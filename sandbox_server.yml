@@ -73,10 +73,9 @@ services:
     networks:
       - sandbox_net
     command: "node hello.js echo0"
-    deploy:
-      labels:
-        gateway.route: _root_
-        gateway.port: 8080
+    labels:
+      gateway.route: _root_
+      gateway.port: 8080
 
   wireguard_server:
     image: lscr.io/linuxserver/wireguard
