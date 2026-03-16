@@ -1,5 +1,72 @@
 services:
 
+  etcd:
+    image: bitnamilegacy/etcd:3.5.11
+    restart: always
+    volumes:
+      - etcd_data:/bitnami/etcd
+    environment:
+      ETCD_ENABLE_V2: "true"
+      ALLOW_NONE_AUTHENTICATION: "yes"
+      ETCD_ADVERTISE_CLIENT_URLS: "http://etcd:2379"
+      ETCD_LISTEN_CLIENT_URLS: "http://0.0.0.0:2379"
+    networks:
+      - sandbox_net
+
+  prometheus:
+    image: prom/prometheus:v2.25.0
+    restart: always
+    volumes:
+      - ./app/gateway/prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      sandbox_net:
+
+  gateway:
+    image: apache/apisix:3.15.0-debian
+    restart: always
+    ports:
+      - target: 80
+        published: 80 # HTTP
+        mode: host
+      - target: 443
+        published: 443 # HTTPS
+        mode: host
+    environment:
+      - APISIX_ADMIN_KEY=${GATEWAY_ADMIN_KEY}
+      - APISIX_VIEWER_KEY=${GATEWAY_VIEWER_KEY}
+      - ACME_EMAIL=${ACME_EMAIL}
+    volumes:
+      - ./app/gateway/apisix.yml:/usr/local/apisix/conf/config.yaml:ro
+    depends_on:
+      - etcd
+    networks:
+      - sandbox_net
+
+  service_discovery:
+    image: node:18-slim
+    working_dir: /app
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./app/gateway/discovery.js:/app/discovery.js
+    environment:
+      - APISIX_ADMIN_URL=http://gateway:9180/apisix/admin
+      - APISIX_ADMIN_KEY=${GATEWAY_ADMIN_KEY}
+      - JWT_SECRET_URL=auth:19721/secret
+      - JWT_COOKIE_NAME=JWT_Token
+      - DEFAULT_REQ_RATE=${GATEWAY_DEFAULT_REQ_RATE}
+      - DEFAULT_BURST=${GATEWAY_DEFAULT_BURST}
+      - DEFAULT_CONN_MAX=${GATEWAY_DEFAULT_CONN_MAX}
+      - GATEWAY_DOMAIN=${GATEWAY_DOMAIN}
+      - GATEWAY_CF_PROTECT=${GATEWAY_CF_PROTECT}
+    networks:
+      - sandbox_net
+    entrypoint:
+      - "bash"
+      - "-c"
+      - |
+        npm install dockerode axios
+        node discovery.js
+
   wireguard_server:
     image: lscr.io/linuxserver/wireguard
     ports:
@@ -165,6 +232,10 @@ services:
         condition: service_started
     networks:
       - sandbox_net
+    deploy:
+      labels:
+        gateway.route: file-api
+        gateway.port: 8971
 
   collabora_wopi:
     image: collabora/code
@@ -172,24 +243,30 @@ services:
       - extra_params=--o:ssl.enable=false
     networks:
       - sandbox_net
+    deploy:
+      labels:
+        gateway.route: wopi
+        gateway.port: 9980
 
   file_browser_frontend:
     image: node:18-slim
     working_dir: /app
-    ports:
-      - "5173:5173"
     volumes:
       - ./app/file_browser/frontend:/app
     environment:
-      - VITE_BACKEND_URL=http://file_browser_backend:8971
-      - VITE_WOPI_SERVER_URL=http://collabora_wopi:9980
+      - VITE_BACKEND_URL=/file-api
+      - VITE_WOPI_SERVER_URL=/wopi
     command: >
-      sh -c "npm install && npm run dev"
+      sh -c "npm install && npm run build && npm run preview -- --host 0.0.0.0 --port 8080"
     depends_on:
       - file_browser_backend
       - collabora_wopi
     networks:
       - sandbox_net
+    deploy:
+      labels:
+        gateway.route: file-browser
+        gateway.port: 8080
 
 networks:
   proxy_net:
@@ -201,3 +278,4 @@ networks:
 
 volumes:
   wg_server_config:
+  etcd_data:
