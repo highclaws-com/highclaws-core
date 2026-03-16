@@ -99,8 +99,6 @@ Create the g-namespace sandbox service with only WireGuard proxy services:
 ```sh
 WG_SERVER_ID=50 \
 WG_DB_IP=10.8.0.1 \
-JFS_S3_ENDPOINT=NA \
-JFS_S3_BUCKET_NAME=NA \
 docker compose -f sandbox_server.yml -p g up --remove-orphans \
 wireguard_server proxy
 ```
