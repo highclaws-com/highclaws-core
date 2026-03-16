@@ -68,13 +68,13 @@ services:
         npm install dockerode axios
         node discovery.js
 
-  echo0:
+  echo:
     image: approach0/echo-httpd
     networks:
       - sandbox_net
     command: "node hello.js echo0"
     labels:
-      gateway.route: _root_
+      gateway.route: echo
       gateway.port: 8080
 
   wireguard_server:
@@ -253,7 +253,7 @@ services:
     networks:
       - sandbox_net
     labels:
-      gateway.route: wopi
+      gateway.route: _root_
       gateway.port: 9980
 
   file_browser_frontend:
@@ -264,7 +264,6 @@ services:
     environment:
       - VITE_UI_BASE=/file-browser
       - VITE_BACKEND_URL=/file-api
-      - VITE_WOPI_SERVER_URL=/wopi
     command: >
       sh -c "npm install && npm run build && node server.js"
     depends_on:
