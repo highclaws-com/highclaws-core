@@ -176,6 +176,8 @@ services:
   file_browser_frontend:
     image: node:18-slim
     working_dir: /app
+    ports:
+      - "5173:5173"
     volumes:
       - ./app/file_browser/frontend:/app
     environment:
