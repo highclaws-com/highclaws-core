@@ -89,7 +89,6 @@ services:
   proxy:
     image: gogost/gost
     restart: always
-    network_mode: service:wireguard_server
     environment:
       - GOST_LOGGER_LEVEL=warn
     command:
@@ -98,6 +97,8 @@ services:
     depends_on:
       wireguard_server:
         condition: service_started
+    networks:
+      - proxy_net
 
   jfs_redis:
     image: redis
@@ -211,10 +212,11 @@ services:
 
   devtool_proxy:
     image: gogost/gost
-    network_mode: service:web_browser
-    command: -L tcp://:9223/127.0.0.1:9222
+    command: -L tcp://:9223/web_browser:9222
     depends_on:
       - web_browser
+    networks:
+      - sandbox_net
 
   file_browser_backend:
     image: node:18-slim
@@ -274,7 +276,7 @@ networks:
     driver: overlay
 
   sandbox_net:
-    driver: bridge
+    driver: overlay
 
 volumes:
   wg_server_config:
