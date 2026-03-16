@@ -99,15 +99,14 @@ Create the g-namespace sandbox service with only WireGuard proxy services:
 ```sh
 WG_SERVER_ID=50 \
 WG_DB_IP=10.8.0.1 \
-docker compose -f sandbox_server.yml -p g up --remove-orphans \
-wireguard_server proxy
+docker stack deploy --compose-file sandbox_swarm.yml g
 ```
 this is used to set up an overlay `g_proxy_net` for a swarm service to talk to client services.
 
 On the client service side, manually establish WireGuard connections via:
 ```sh
-./app/wg_customized/connect.sh REMOTE_USER REMOTE_IP g-wireguard_server-1 db_1-wireguard_client-1
-./app/wg_customized/connect.sh REMOTE_USER REMOTE_IP g-wireguard_server-1 s3_2-wireguard_client-1
+./app/wg_customized/connect.sh REMOTE_USER REMOTE_IP g_wireguard_server-1 db_1-wireguard_client-1
+./app/wg_customized/connect.sh REMOTE_USER REMOTE_IP g_wireguard_server-1 s3_2-wireguard_client-1
 ```
 
 Back to the server side, check the `wg show` and connections:
@@ -134,7 +133,7 @@ WG_S3_IP=10.8.0.2 \
 JFS_S3_ENDPOINT=http://wireguard_server:8333 \
 JFS_S3_BUCKET_NAME=test-bucket \
 JFS_S3_KEY_NAME=sandbox-51 \
-docker compose -f sandbox_server.yml -p sandbox-51 up --remove-orphans
+docker stack deploy --compose-file sandbox_swarm.yml sandbox-51
 ```
 
 Create a `sandbox-52` using 3rd-party S3:
@@ -145,7 +144,7 @@ AWS_SECRET_ACCESS_KEY=$S3_SECRET_ACCESS_KEY \
 JFS_S3_ENDPOINT=https://XXXXXX.r2.cloudflarestorage.com \
 JFS_S3_BUCKET_NAME=test-bucket \
 JFS_S3_KEY_NAME=sandbox-52 \
-docker compose -f sandbox_server.yml -p sandbox-52 up --remove-orphans
+docker stack deploy --compose-file sandbox_swarm.yml sandbox-52
 ```
 
 We can create sandbox services on demand, but be sure to run `connect.sh` to establish establish WireGuard connections for accessing remote S3. For example:
@@ -162,8 +161,8 @@ We can create sandbox services on demand, but be sure to run `connect.sh` to est
 When `g_proxy_net` is ready, we can start swarm services, e.g., `swarm-1`:
 ```sh
 docker stack rm swarm-1
-docker-compose -f swarm_service.yml build && \
-docker stack deploy --prune --compose-file swarm_service.yml swarm-1 --detach=false
+docker-compose -f gateway_swarm.yml build && \
+docker stack deploy --prune --compose-file gateway_swarm.yml swarm-1 --detach=false
 ```
 
 ### Testing

@@ -95,8 +95,7 @@ services:
       - "-L=tcp://:8333/${WG_S3_IP}:8333"
       - "-L=tcp://:5432/${WG_DB_IP}:5432"
     depends_on:
-      wireguard_server:
-        condition: service_started
+      - wireguard_server
     networks:
       - proxy_net
 
@@ -139,10 +138,8 @@ services:
             ${JFS_S3_KEY_NAME}
         fi
     depends_on:
-      jfs_redis:
-        condition: service_healthy
-      proxy:
-        condition: service_started
+      - jfs_redis
+      - proxy
     networks:
       - proxy_net
 
@@ -170,10 +167,8 @@ services:
       redis://jfs_redis:6379/1
       /mnt/jfs
     depends_on:
-      jfs_format:
-        condition: service_completed_successfully
-      proxy:
-        condition: service_started
+      - jfs_format
+      - proxy
     networks:
       - proxy_net
 
@@ -230,8 +225,7 @@ services:
     command: >
       sh -c "npm install && node server.js"
     depends_on:
-      jfs_mount:
-        condition: service_started
+      - jfs_mount
     networks:
       - sandbox_net
     deploy:
