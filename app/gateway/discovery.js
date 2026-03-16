@@ -210,7 +210,7 @@ async function rewriteRoute(serviceName, labels, sslOpen) {
 }
 
 function getRouteUris(routePath) {
-  if (routePath === '_root_') return ["/"];
+  if (routePath === '_root_') return ["/", "/*"];
   if (routePath === '_404_') return ["/*"];
   return [`/${routePath}`, `/${routePath}/*` ];
 }
