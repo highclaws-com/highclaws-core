@@ -68,6 +68,16 @@ services:
         npm install dockerode axios
         node discovery.js
 
+  echo0:
+    image: approach0/echo-httpd
+    networks:
+      - sandbox_net
+    command: "node hello.js echo0"
+    deploy:
+      labels:
+        gateway.route: _root_
+        gateway.port: 8080
+
   wireguard_server:
     image: lscr.io/linuxserver/wireguard
     ports:
@@ -257,7 +267,7 @@ services:
       - VITE_BACKEND_URL=/file-api
       - VITE_WOPI_SERVER_URL=/wopi
     command: >
-      sh -c "npm install && npm run build && npm run preview -- --host 0.0.0.0 --port 8080"
+      sh -c "npm install && npm run build && node server.js"
     depends_on:
       - file_browser_backend
       - collabora_wopi
