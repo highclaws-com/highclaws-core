@@ -250,11 +250,10 @@ services:
     image: collabora/code
     environment:
       - extra_params=--o:ssl.enable=false
+    ports:
+      - "9980:9980"
     networks:
       - sandbox_net
-    labels:
-      gateway.route: _root_
-      gateway.port: 9980
 
   file_browser_frontend:
     image: node:20-slim
