@@ -32,7 +32,7 @@ services:
       wireguard_server:
         condition: service_started
 
-  redis_srv:
+  jfs_redis:
     image: redis
     restart: always
     # expose Redis port only for testing!
@@ -57,7 +57,8 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
-        if juicefs status redis://redis_srv:6379/1; then
+        set -x
+        if juicefs status redis://jfs_redis:6379/1; then
           echo '✅ JuiceFS already initialized (skipping format).'
         else
           juicefs format \
@@ -66,11 +67,11 @@ services:
             --access-key ${AWS_ACCESS_KEY_ID} \
             --secret-key ${AWS_SECRET_ACCESS_KEY} \
             --capacity ${JFS_CAPACITY_GB} \
-            redis://redis_srv:6379/1 \
+            redis://jfs_redis:6379/1 \
             ${JFS_S3_KEY_NAME}
         fi
     depends_on:
-      redis_srv:
+      jfs_redis:
         condition: service_healthy
       proxy:
         condition: service_started
@@ -98,7 +99,7 @@ services:
       --get-timeout 10
       --put-timeout 10
       --io-retries 2
-      redis://redis_srv:6379/1
+      redis://jfs_redis:6379/1
       /mnt/jfs
     depends_on:
       jfs_format:
