@@ -148,6 +148,46 @@ services:
     depends_on:
       - web_browser
 
+  file_browser_backend:
+    image: node:18-slim
+    working_dir: /app
+    volumes:
+      - ./app/file_browser/backend:/app
+      - ./mnt/jfs:/mnt/jfs:shared
+    environment:
+      - ROOT=/mnt/jfs
+      - PAGE_LIMIT=10
+    command: >
+      sh -c "npm install && node server.js"
+    depends_on:
+      jfs_mount:
+        condition: service_started
+    networks:
+      - sandbox_net
+
+  collabora_wopi:
+    image: collabora/code
+    environment:
+      - extra_params=--o:ssl.enable=false
+    networks:
+      - sandbox_net
+
+  file_browser_frontend:
+    image: node:18-slim
+    working_dir: /app
+    volumes:
+      - ./app/file_browser/frontend:/app
+    environment:
+      - VITE_BACKEND_URL=http://file_browser_backend:8971
+      - VITE_WOPI_SERVER_URL=http://collabora_wopi:9980
+    command: >
+      sh -c "npm install && npm run dev"
+    depends_on:
+      - file_browser_backend
+      - collabora_wopi
+    networks:
+      - sandbox_net
+
 networks:
   proxy_net:
     attachable: true

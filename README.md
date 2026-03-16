@@ -197,10 +197,3 @@ docker run --rm --network g_proxy_net postgres:18 psql \
     postgresql://$DB_USER:$DB_PASS@g-wireguard_server-1:5432/backend_db \
     -c "\dt"
 ```
-
-### File browser (sandbox)
-```sh
-ROOT=`pwd` PAGE_LIMIT=10 node server.js
-docker run -it --rm -p 9980:9980 -e "extra_params=--o:ssl.enable=false" --name collabora_wopi collabora/code
-VITE_BACKEND_URL=http://yetiarch:8971 VITE_WOPI_SERVER_URL=http://192.168.232.115:9980 npm run dev
-```
