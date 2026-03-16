@@ -43,7 +43,7 @@ services:
       - sandbox_net
 
   service_discovery:
-    image: node:18-slim
+    image: node:20-slim
     working_dir: /app
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
@@ -218,7 +218,7 @@ services:
       - web_browser
 
   file_browser_backend:
-    image: node:18-slim
+    image: node:20-slim
     working_dir: /app
     volumes:
       - ./app/file_browser/backend:/app
@@ -248,7 +248,7 @@ services:
       gateway.port: 9980
 
   file_browser_frontend:
-    image: node:18-slim
+    image: node:20-slim
     working_dir: /app
     volumes:
       - ./app/file_browser/frontend:/app
