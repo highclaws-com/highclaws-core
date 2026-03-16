@@ -23,7 +23,7 @@ docker service update --force my_project_my_container
 And logging:
 ```sh
 # service level logs
-docker service logs -ft demo_gateway
+docker service logs -ft my_project_gateway
 # alternative, container level logs:
 docker logs -ft $(docker ps -q --filter "name=gateway")
 ```
@@ -50,6 +50,12 @@ WG_CLIENT_IP=10.8.0.1 docker compose -f db_client.yml -p db_1 up --remove-orphan
 ```sh
 docker exec $(docker ps -qf "name=wireguard_client") ip addr # check WG IP
 docker exec $(docker ps -qf "name=wireguard_client") wg show # check WG stats
+```
+
+To test DB locally:
+```sh
+docker run --rm --network container:db_1-wireguard_client-1 \
+    postgres:18 psql postgresql://$DB_USER:$DB_PASS@db:5432/backend_db -c "\dt"
 ```
 
 Visit http://localhost:5433 for a `pgweb` WebUI.
@@ -92,7 +98,7 @@ docker swarm init
 Create the g-namespace sandbox service with only WireGuard proxy services:
 ```sh
 WG_SERVER_ID=50 \
-WG_S3_IP=10.8.0.2 \
+WG_DB_IP=10.8.0.1 \
 JFS_S3_ENDPOINT=NA \
 JFS_S3_BUCKET_NAME=NA \
 docker compose -f sandbox_server.yml -p g up --remove-orphans \
