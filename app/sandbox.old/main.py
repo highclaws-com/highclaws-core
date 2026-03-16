@@ -20,11 +20,22 @@ def main():
         pub_key_content = pub_key_file.read().strip()
 
     ComputeEngine = get_driver(Provider.GCE)
+    
+    zones_to_try = [
+        "northamerica-northeast2-b",
+        "northamerica-northeast2-a",
+        "northamerica-northeast2-c",
+        "us-east1-b",
+        "us-east1-c",
+        "us-east1-d"
+    ]
+
+    # Use first zone to perform global node listing/cleanup and fetching image
     driver = ComputeEngine(
         service_account_email,
         service_account_json,
         project=project_id,
-        datacenter="northamerica-northeast2-b",
+        datacenter=zones_to_try[0],
     )
     nodes = driver.list_nodes()
     print("Nodes:", nodes)
@@ -32,11 +43,8 @@ def main():
         node.destroy()
 
     images = driver.list_images()
-    sizes = driver.list_sizes()
     image = [i for i in images if i.name.startswith("ubuntu-minimal-2510-questing-amd64")][0]
-    size = [s for s in sizes if s.name == "e2-medium"][0]
     print(image)
-    print(size)
 
     ex_metadata = {
         "items": [
@@ -47,15 +55,39 @@ def main():
 
     timestamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
 
-    node = driver.create_node(
-        name=f"sandbox-{timestamp}",
-        image=image,
-        size=size,
-        ex_metadata=ex_metadata,
-        ex_tags=['http-server', 'https-server'],
-        ex_disk_auto_delete=True,
-        ex_disk_size=20
-    )
+    node = None
+    for zone in zones_to_try:
+        print(f"Attempting to create node in zone: {zone}")
+        try:
+            zone_driver = ComputeEngine(
+                service_account_email,
+                service_account_json,
+                project=project_id,
+                datacenter=zone,
+            )
+            sizes = zone_driver.list_sizes()
+            size = [s for s in sizes if s.name == "e2-medium"][0]
+            
+            node = zone_driver.create_node(
+                name=f"sandbox-{timestamp}",
+                image=image,
+                size=size,
+                ex_metadata=ex_metadata,
+                ex_tags=['http-server', 'https-server'],
+                ex_disk_auto_delete=True,
+                ex_disk_size=20
+            )
+            print(f"Successfully created node in {zone}!")
+            break
+        except Exception as e:
+            error_msg = str(e).lower()
+            if "not have enough resources" in error_msg:
+                print(f"Zone {zone} lacks resources. Trying next zone...")
+            else:
+                print(f"Error creating node in {zone}: {e}")
+                
+    if not node:
+        print("Failed to create node in all attempted zones.")
 
 
 if __name__ == "__main__":
