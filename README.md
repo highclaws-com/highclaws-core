@@ -178,17 +178,21 @@ curl -sI http://localhost/test_route_protect/private
 
 Testing CloudFlare-Gateway Spoof:
 ```sh
-curl -k --resolve your_domain.com:your_ip H "X-Real-IP: 2.2.2.2" -H "CF-Connecting-IP: 1.1.1.1" \
+curl -k --resolve your_domain.com:your_ip \
+    -H "X-Real-IP: 2.2.2.2" \
+    -H "CF-Connecting-IP: 1.1.1.1" \
     https://your_domain.com
 ```
 
-Test swarm to backend connection:
+Test end-to-end DB connection:
 ```sh
-docker run --rm --network proxy_net postgres:18 psql \
-    postgresql://$DB_USER:$DB_PASS@wireguard_server:5432/backend_db -c "\dt"
+docker exec g-wireguard_server-1 nc -zv 10.8.0.1 5432
+docker run --rm --network g_proxy_net postgres:18 psql \
+    postgresql://$DB_USER:$DB_PASS@g-wireguard_server-1:5432/backend_db \
+    -c "\dt" 
 ```
 
-### File browser
+### File browser (sandbox)
 ```sh
 ROOT=`pwd` PAGE_LIMIT=10 node server.js
 docker run -it --rm -p 9980:9980 -e "extra_params=--o:ssl.enable=false" --name collabora_wopi collabora/code
