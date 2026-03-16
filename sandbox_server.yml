@@ -263,6 +263,7 @@ services:
     environment:
       - VITE_UI_BASE=/file-browser
       - VITE_BACKEND_URL=/file-api
+      - VITE_WOPI_SERVER_URL=http://${WOPI_SERVER}:9980
     command: >
       sh -c "npm install && npm run build && node server.js"
     depends_on:
