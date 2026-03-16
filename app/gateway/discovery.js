@@ -31,16 +31,17 @@ async function discover() {
     const sslOpen = await syncSsl();
     await updateConsumer(jwtSecret);
 
-    const activeRouteIds = new Set();
+    // Discover available containers or services
     let targets = [];
-
     if (DISCOVERY_MODE === 'container') {
       const containers = await docker.listContainers();
       for (const container of containers) {
         const labels = container.Labels || {};
         if (labels['gateway.route']) {
-          // Use docker-compose service name if available, otherwise fallback to container name
-          const name = labels['com.docker.compose.service'] || container.Names[0].replace(/^\//, '');
+          // Use docker-compose service name if available, otherwise fallback to container name.
+          // The container name in Docker Engine API may contain a leading slash which will be trimmed.
+          const container_name = container.Names[0].replace(/^\//, '');
+          const name = labels['com.docker.compose.service'] || container_name;
           targets.push({ name, labels });
         }
       }
@@ -55,6 +56,7 @@ async function discover() {
     }
 
     // Discover new routes
+    const activeRouteIds = new Set();
     for (const target of targets) {
       activeRouteIds.add(target.name);
       await rewriteRoute(target.name, target.labels, sslOpen);
