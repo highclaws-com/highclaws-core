@@ -33,7 +33,7 @@ def main():
 
     images = driver.list_images()
     sizes = driver.list_sizes()
-    image = [i for i in images if i.name == "ubuntu-minimal-2510-questing-amd64-v20260225"][0]
+    image = [i for i in images if i.name.startswith("ubuntu-minimal-2510-questing-amd64")][0]
     size = [s for s in sizes if s.name == "e2-medium"][0]
     print(image)
     print(size)
@@ -53,7 +53,8 @@ def main():
         size=size,
         ex_metadata=ex_metadata,
         ex_tags=['http-server', 'https-server'],
-        ex_disk_auto_delete=True
+        ex_disk_auto_delete=True,
+        ex_disk_size=20
     )
 
 
