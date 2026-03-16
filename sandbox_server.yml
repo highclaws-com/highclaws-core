@@ -58,6 +58,7 @@ services:
       - DEFAULT_CONN_MAX=${GATEWAY_DEFAULT_CONN_MAX}
       - GATEWAY_DOMAIN=${GATEWAY_DOMAIN}
       - GATEWAY_CF_PROTECT=${GATEWAY_CF_PROTECT}
+      - DISCOVERY_MODE=container
     networks:
       - sandbox_net
     entrypoint:
@@ -232,10 +233,9 @@ services:
         condition: service_started
     networks:
       - sandbox_net
-    deploy:
-      labels:
-        gateway.route: file-api
-        gateway.port: 8971
+    labels:
+      gateway.route: file-api
+      gateway.port: 8971
 
   collabora_wopi:
     image: collabora/code
@@ -243,10 +243,9 @@ services:
       - extra_params=--o:ssl.enable=false
     networks:
       - sandbox_net
-    deploy:
-      labels:
-        gateway.route: wopi
-        gateway.port: 9980
+    labels:
+      gateway.route: wopi
+      gateway.port: 9980
 
   file_browser_frontend:
     image: node:18-slim
@@ -263,10 +262,9 @@ services:
       - collabora_wopi
     networks:
       - sandbox_net
-    deploy:
-      labels:
-        gateway.route: file-browser
-        gateway.port: 8080
+    labels:
+      gateway.route: file-browser
+      gateway.port: 8080
 
 networks:
   proxy_net:

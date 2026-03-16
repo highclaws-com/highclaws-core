@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const docker = new Docker({ socketPath: '/var/run/docker.sock' });
 const ADMIN_URL = process.env.APISIX_ADMIN_URL;
 const ADMIN_KEY = process.env.APISIX_ADMIN_KEY;
+const DISCOVERY_MODE = process.env.DISCOVERY_MODE || 'swarm'; // 'swarm' or 'container'
 
 let cloudflareIps = [];
 const cfProtect = process.env.GATEWAY_CF_PROTECT === 'true';
@@ -31,15 +32,32 @@ async function discover() {
     await updateConsumer(jwtSecret);
 
     const activeRouteIds = new Set();
-    const services = await docker.listServices();
+    let targets = [];
+
+    if (DISCOVERY_MODE === 'container') {
+      const containers = await docker.listContainers();
+      for (const container of containers) {
+        const labels = container.Labels || {};
+        if (labels['gateway.route']) {
+          // Use docker-compose service name if available, otherwise fallback to container name
+          const name = labels['com.docker.compose.service'] || container.Names[0].replace(/^\//, '');
+          targets.push({ name, labels });
+        }
+      }
+    } else {
+      const services = await docker.listServices();
+      for (const service of services) {
+        const labels = service.Spec.Labels || {};
+        if (labels['gateway.route']) {
+          targets.push({ name: service.Spec.Name, labels });
+        }
+      }
+    }
 
     // Discover new routes
-    for (const service of services) {
-      const labels = service.Spec.Labels || {};
-      if (labels['gateway.route']) {
-        activeRouteIds.add(service.Spec.Name);
-        await rewriteRoute(service, labels, sslOpen);
-      }
+    for (const target of targets) {
+      activeRouteIds.add(target.name);
+      await rewriteRoute(target.name, target.labels, sslOpen);
     }
 
     // Prune existing orphaned routes
@@ -161,8 +179,7 @@ async function updateConsumer(jwtSecret) {
   }
 }
 
-async function rewriteRoute(service, labels, sslOpen) {
-  const serviceName = service.Spec.Name;
+async function rewriteRoute(serviceName, labels, sslOpen) {
   const routePath = labels['gateway.route'];
   const port = labels['gateway.port'] || '80';
   const priority = getRoutePriority(routePath, labels['gateway.route_priority']);
