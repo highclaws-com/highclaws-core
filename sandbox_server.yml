@@ -31,6 +31,10 @@ services:
       - target: 443
         published: 443 # HTTPS
         mode: host
+      # # route admin API, or /ui for a built-in UI
+      # - target: 9180
+      #   published: 9180
+      #   mode: ingress
     environment:
       - APISIX_ADMIN_KEY=${GATEWAY_ADMIN_KEY}
       - APISIX_VIEWER_KEY=${GATEWAY_VIEWER_KEY}
@@ -211,10 +215,14 @@ services:
     volumes:
       - ./mnt/web_browser:/config
       - ./app/web_browser/openbox/:/config/.config/openbox
-    ports:
-      - 9222:9223 # devtools port, TEST ONLY!
-      - 3000:3000 # http port, must be proxied!
-      - 3001:3001 # https port, TEST ONLY!
+    #ports:
+    #  - 9222:9223 # devtools port, TEST ONLY!
+    #  - 3000:3000 # http port, must be proxied!
+    #  - 3001:3001 # https port, TEST ONLY!
+    labels:
+      gateway.route: web-browser
+      gateway.port: 3000
+      gateway.websocket: "true"
     shm_size: "1gb"
     networks:
       - sandbox_net
