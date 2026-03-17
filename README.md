@@ -13,9 +13,14 @@ sudo OVERWRITE_VAR=overwrite_value docker ...
 
 Some commonly used docker-compose commands to look up here:
 ```sh
+# nice print containers
 docker ps --format 'table {{.Names}} \t {{.Status}}'
-docker compose -f my_compose.yml up --force-recreate my_container
+# rebuild
 docker compose -f my_compose.yml build
+# docker-compose way to start containers or update a container
+docker compose -f my_compose.yml -p my_project up
+docker compose -f my_compose.yml -p my_project up --force-recreate my_container
+# docker-swarm way to start services or update a service
 docker stack deploy --prune --compose-file my_compose.yml my_project --detach=false
 docker service update --force my_project_my_container
 ```
@@ -197,8 +202,15 @@ docker run --rm --network g_proxy_net postgres:18 psql \
 ```
 
 Testing RQ tasks:
+```sh
+docker compose -f swarm_service.yml build && \
+docker service update --force swarm-1_rq_api && \
+docker service update --force swarm-1_rq_worker
 ```
-docker compose -f swarm_service.yml build &&
-docker run --rm -e REDIS_URL=redis://rq_redis:6379 -e PYTHONUNBUFFERED=1 \
-    --network swarm-1_gateway_net rq_api:latest python main.py --test
+```sh
+docker exec $(docker ps -q --filter "name=rq_api") \
+    curl -X POST http://localhost:8000/api/v1/sandbox/sandbox_low_tier1
+# assuming job_id=1e57408d-6987-4413-96d9-06529bb00b1f
+docker exec $(docker ps -q --filter "name=rq_api") \
+    curl -X GET http://localhost:8000/api/v1/sandbox/1e57408d-6987-4413-96d9-06529bb00b1f
 ```

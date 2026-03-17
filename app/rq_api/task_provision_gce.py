@@ -64,7 +64,10 @@ def task_provision_gce(tier):
 
             update_job_meta("progress", f"Trying zone {zone}")
             node_name = new_node_name('sandbox-')
-            update_job_meta("node_name", node_name)
+            update_job_meta("node_handler", dict(
+                node_name=node_name,
+                data_center=zone
+            ))
             node = driver.create_node(
                 name=node_name,
                 image=image,
