@@ -257,6 +257,8 @@ function getPluginsConfig(routePath, labels, forceHttps) {
 
   if (!isRoot && !is404) {
     proxyRewrite["regex_uri"] = [`^/${routePath}/(.*)`, "/$1", `^/${routePath}$`, "/"];
+  } else if (isRoot) {
+    proxyRewrite["use_real_request_uri_unsafe"] = true;
   }
 
   plugins["proxy-rewrite"] = proxyRewrite;
