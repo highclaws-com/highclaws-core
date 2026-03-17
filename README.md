@@ -162,7 +162,7 @@ We can create sandbox services on demand, but be sure to run `connect.sh` to est
 When `g_proxy_net` is ready, we can start swarm services, e.g., `swarm-1`:
 ```sh
 docker stack rm swarm-1
-docker-compose -f swarm_service.yml build && \
+docker compose -f swarm_service.yml build && \
 docker stack deploy --prune --compose-file swarm_service.yml swarm-1 --detach=false
 ```
 
@@ -188,10 +188,17 @@ curl -k --resolve your_domain.com:your_ip \
     https://your_domain.com
 ```
 
-Test end-to-end DB connection:
+Testing end-to-end DB connection:
 ```sh
 docker exec g-wireguard_server-1 nc -zv 10.8.0.1 5432
 docker run --rm --network g_proxy_net postgres:18 psql \
     postgresql://$DB_USER:$DB_PASS@g-wireguard_server-1:5432/backend_db \
     -c "\dt"
+```
+
+Testing RQ tasks:
+```
+docker compose -f swarm_service.yml build &&
+docker run --rm -e REDIS_URL=redis://rq_redis:6379 -e PYTHONUNBUFFERED=1 \
+    --network swarm-1_gateway_net rq_api:latest python main.py --test
 ```

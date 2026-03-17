@@ -269,25 +269,27 @@ services:
       - gateway_net
 
   rq_api:
-    image: sandbox:latest
+    image: rq_api:latest
     build:
       context: ./app/rq_api
       dockerfile: Dockerfile
     environment:
+      - PYTHONUNBUFFERED=1
       - REDIS_URL=redis://rq_redis:6379
     deploy:
       labels:
         gateway.route: rq
+        gateway.protect: '["/"]'
         gateway.port: 8000
     networks:
       - gateway_net
 
   rq_worker:
-    image: sandbox:latest
+    image: rq_api:latest
     build:
       context: ./app/rq_api
       dockerfile: Dockerfile
-    command: "uv run python -m rq.cli worker-pool --num-workers ${RQ_WORKER_POOL_SIZE}"
+    command: "rq worker-pool --num-workers ${RQ_WORKER_POOL_SIZE}"
     environment:
       - REDIS_URL=redis://rq_redis:6379
     volumes:
