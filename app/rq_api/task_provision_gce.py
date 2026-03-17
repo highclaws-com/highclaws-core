@@ -1,113 +1,70 @@
-import os
+import os, json
 import datetime
 from libcloud.compute.types import Provider
 from libcloud.compute.providers import get_driver
-from rq import get_current_job
+from task_utils import update_job_meta
 
-# Configs - Hardcoded for quick helloworld, matching old main.py
-service_account_email = "40679009188-compute@developer.gserviceaccount.com"
-service_account_json = "../../secrets/google_service_account.json"
-project_id = "united-storm-489917-a3"
-cloud_init_path = './cloud-init/gcp-ubuntu-min-questing.yml'
-pub_key_path = os.path.expanduser("~/.ssh/id_rsa.pub")
+gcp_json_path = os.getenv('GCP_JSON', "/secrets/gce_service_account.json")
+cloud_init_path = os.getenv('CLOUD_INIT', "/cloud-init/gcp-ubuntu-min-questing.yml")
+pubkey_path = os.getenv('PUBKEY', "/secrets/id_rsa.pub")
+
+
+def parse_service_account_json(path):
+    with open(path, 'r') as fh:
+        j = json.load(fh)
+    return dict(
+        user_id=j['client_email'],
+        project=j['project_id'],
+        key=path
+    )
+
 
 def task_provision_gce():
-    """
-    This function will be executed by the RQ worker in a separate process.
-    RQ natively supports synchronous functions, so we don't need asyncio wrappers.
-    """
-    job = get_current_job()
+    update_job_meta("progress", "Begining")
 
-    def update_progress(msg):
-        print(msg)
-        if job:
-            job.meta['progress'] = msg
-            job.save_meta()
-
-    update_progress("Reading cloud-init and pub_key...")
-    # Get absolute paths relative to where the worker runs, 
-    # but for simplicity assuming the worker runs from app/sandbox
-    base_dir = os.path.dirname(__file__)
-    actual_cloud_init_path = os.path.join(base_dir, cloud_init_path)
-    actual_sa_json_path = os.path.join(base_dir, service_account_json)
-
-    with open(actual_cloud_init_path, 'r') as cloud_init_file:
+    service_account_config = parse_service_account_json(gcp_json_path)
+    with open(cloud_init_path, 'r') as cloud_init_file:
         cloud_init = cloud_init_file.read()
+    with open(pubkey_path) as pub_key_file:
+        pubkey_content = pub_key_file.read().strip()
 
-    with open(pub_key_path) as pub_key_file:
-        pub_key_content = pub_key_file.read().strip()
-
-    update_progress("Connecting to GCE...")
+    update_job_meta("progress", "Connecting to GCE")
     ComputeEngine = get_driver(Provider.GCE)
     driver = ComputeEngine(
-        service_account_email,
-        actual_sa_json_path,
-        project=project_id,
         datacenter="northamerica-northeast2-b",
+        **service_account_config
     )
-    
-    update_progress("Listing existing nodes and destroying them (as per original logic)...")
-    nodes = driver.list_nodes()
-    for node in nodes:
-        node.destroy()
 
-    update_progress("Fetching images and sizes...")
+    update_job_meta("progress", "Fetching images")
     images = driver.list_images()
-    sizes = driver.list_sizes()
-    
-    # Match dynamically using the prefix and return the first matching image
-    try:
-        image = next(i for i in images if i.name.startswith("ubuntu-minimal-2510-questing-amd64"))
-    except StopIteration:
-        raise ValueError("Could not find an image starting with 'ubuntu-minimal-2510-questing-amd64'")
-    
-    size = next(s for s in sizes if s.name == "e2-medium")
+    image = next(i for i in images if i.name.startswith("ubuntu-minimal-2510-questing-amd64"))
 
-    ex_metadata = {
-        "items": [
-            {"key": "user-data", "value": cloud_init},
-            {"key": "ssh-keys", "value": f"sandbox:{pub_key_content}"}
-        ]
-    }
+    update_job_meta("progress", "Fetching specs")
+    sizes = driver.list_sizes()
+    size = next(s for s in sizes if s.name == "e2-medium")
 
     timestamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     node_name = f"sandbox-{timestamp}"
-    
-    if job:
-        job.meta['node_name'] = node_name
-        job.save_meta()
-    
-    try:
-        update_progress(f"Creating new node {node_name}...")
-        node = driver.create_node(
-            name=node_name,
-            image=image,
-            size=size,
-            ex_metadata=ex_metadata,
-            ex_tags=['http-server', 'https-server'],
-            ex_disk_auto_delete=True
-        )
-        
-        public_ips = node.public_ips
-        private_ips = node.private_ips
-        update_progress(f"Node created successfully! IPs: {public_ips}, {private_ips}")
-        
-        # Return value will be stored in Redis by RQ and accessible via job.result
-        return {"name": node_name, "public_ips": public_ips, "private_ips": private_ips}
+    update_job_meta("node_name", node_name)
 
-    except Exception as e:
-        update_progress(f"Provisioning failed: {str(e)}. Attempting cleanup...")
-        try:
-            # Re-fetch nodes to find the partially created one
-            current_nodes = driver.list_nodes()
-            for n in current_nodes:
-                if n.name == node_name:
-                    n.destroy()
-                    update_progress(f"Cleanup: Destroyed node {node_name}")
-        except Exception as cleanup_err:
-            update_progress(f"Cleanup failed: {str(cleanup_err)}")
-        
-        raise # re-raise the exception so the job is marked as failed in RQ
+    update_job_meta("progress", f"Creating {node_name}")
+    node = driver.create_node(
+        name=node_name,
+        image=image,
+        size=size,
+        ex_metadata={
+            "items": [
+                {"key": "user-data", "value": cloud_init},
+                {"key": "ssh-keys", "value": f"sandbox:{pubkey_content}"}
+            ]
+        },
+        ex_tags=['http-server', 'https-server'],
+        ex_disk_auto_delete=True
+    )
+
+    public_ips = node.public_ips
+    private_ips = node.private_ips
+    return {"name": node_name, "public_ips": public_ips, "private_ips": private_ips}
 
 
 def task_teardown_gce(node_name: str):
@@ -115,32 +72,26 @@ def task_teardown_gce(node_name: str):
     Dedicated task to destroy a specific GCE node by name.
     """
     job = get_current_job()
-    def update_progress(msg):
-        print(msg)
-        if job:
-            job.meta['progress'] = msg
-            job.save_meta()
 
-    update_progress(f"Starting teardown for node {node_name}...")
-    base_dir = os.path.dirname(__file__)
-    actual_sa_json_path = os.path.join(base_dir, service_account_json)
+    update_job_meta("progress", f"Starting teardown for node {node_name}")
 
+    service_account_config = parse_service_account_json(gcp_json_path)
     ComputeEngine = get_driver(Provider.GCE)
     driver = ComputeEngine(
-        service_account_email,
-        actual_sa_json_path,
-        project=project_id,
         datacenter="northamerica-northeast2-b",
+        **service_account_config
     )
 
-    update_progress("Finding node...")
+    update_job_meta("progress", "Finding node")
     nodes = driver.list_nodes()
     for n in nodes:
         if n.name == node_name:
-            update_progress(f"Node found, destroying {node_name}...")
+            update_job_meta("progress", f"Node found, destroying {node_name}")
             n.destroy()
-            update_progress("Node destroyed successfully.")
             return {"status": "destroyed", "name": node_name}
-    
-    update_progress(f"Node {node_name} not found, maybe already destroyed.")
+
     return {"status": "not_found", "name": node_name}
+
+
+if __name__ == "__main__":
+    task_provision_gce()

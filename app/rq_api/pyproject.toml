@@ -1,5 +1,5 @@
 [project]
-name = "sandbox"
+name = "rq_api"
 version = "0.1.0"
 description = "Sandbox API"
 readme = "README.md"
