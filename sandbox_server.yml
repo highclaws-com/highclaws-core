@@ -255,6 +255,8 @@ services:
     labels:
       gateway.route: _root_
       gateway.port: 9980
+      gateway.unsafe_uri: "true"
+      gateway.websocket: "true"
 
   file_browser_frontend:
     image: node:20-slim

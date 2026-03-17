@@ -189,12 +189,14 @@ async function rewriteRoute(serviceName, labels, sslOpen) {
   // Redirect HTTP to HTTPS if SSL is on, EXCEPT for high priority routes
   const forceHttps = (sslOpen && priority !== 100)
 
+  const enableWebsocket = labels['gateway.websocket'] === 'true';
+
   const d = {
     name: `${serviceName}-route`,
     uris: getRouteUris(routePath),
     priority: priority,
-    enable_websocket: true,
-    upstream: getUpstreamConfig(serviceName, port),
+    enable_websocket: enableWebsocket,
+    upstream: getUpstreamConfig(serviceName, port, enableWebsocket),
     plugins: getPluginsConfig(routePath, labels, forceHttps)
   };
 
@@ -222,14 +224,14 @@ function getRoutePriority(routePath, customPriority) {
   return 10;
 }
 
-function getUpstreamConfig(serviceName, port) {
+function getUpstreamConfig(serviceName, port, enableWebsocket) {
   return {
     type: 'roundrobin',
     nodes: { [`${serviceName}:${port}`]: 1 },
     timeout: {
       connect: 60,
       send: 60,
-      read: 3600 // 1 hour timeout for websockets
+      read: enableWebsocket ? 3600 : 60 // 1 hour timeout for websockets
     }
   };
 }
@@ -257,7 +259,9 @@ function getPluginsConfig(routePath, labels, forceHttps) {
 
   if (!isRoot && !is404) {
     proxyRewrite["regex_uri"] = [`^/${routePath}/(.*)`, "/$1", `^/${routePath}$`, "/"];
-  } else if (isRoot) {
+  }
+
+  if (labels['gateway.unsafe_uri'] === 'true') {
     proxyRewrite["use_real_request_uri_unsafe"] = true;
   }
 
