@@ -46,6 +46,7 @@ def sandbox_provision_start():
 
     job = task_queue.enqueue(
         task_provision_gce,
+        tier='sandbox_low_tier1',
         job_timeout=max_provision_timeout
     )
     return {

@@ -293,7 +293,8 @@ services:
     environment:
       - REDIS_URL=redis://rq_redis:6379
     volumes:
-      - ./secrets:/secrets:ro
+      - ./secrets/provision:/secrets:ro
+      - ./app/rq_api/cloud-init:/cloud-init:ro
     deploy:
       replicas: ${RQ_WORKER_POOL_REPLICAS}
     networks:

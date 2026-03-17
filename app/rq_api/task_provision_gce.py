@@ -1,12 +1,12 @@
-import os, json
 import datetime
+import re, os, json
 from libcloud.compute.types import Provider
 from libcloud.compute.providers import get_driver
-from task_utils import update_job_meta
+from task_utils import update_job_meta, parse_spec_configs, new_node_name
 
-gcp_json_path = os.getenv('GCP_JSON', "/secrets/gce_service_account.json")
-cloud_init_path = os.getenv('CLOUD_INIT', "/cloud-init/gcp-ubuntu-min-questing.yml")
 pubkey_path = os.getenv('PUBKEY', "/secrets/id_rsa.pub")
+gcp_json_path = os.getenv('GCP_JSON', "/secrets/gce_service_account.json")
+spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
 
 
 def parse_service_account_json(path):
@@ -19,79 +19,106 @@ def parse_service_account_json(path):
     )
 
 
-def task_provision_gce():
+def task_provision_gce(tier):
     update_job_meta("progress", "Begining")
 
-    service_account_config = parse_service_account_json(gcp_json_path)
-    with open(cloud_init_path, 'r') as cloud_init_file:
-        cloud_init = cloud_init_file.read()
+    # parsing secrets
     with open(pubkey_path) as pub_key_file:
         pubkey_content = pub_key_file.read().strip()
+    service_account_config = parse_service_account_json(gcp_json_path)
 
-    update_job_meta("progress", "Connecting to GCE")
+    # parsing specs
+    spec_dir = os.path.dirname(spec_cfg_path)
+    spec_configs = parse_spec_configs(spec_cfg_path, f"gce.{tier}")
+    spec_cfg_abs_path = os.path.join(spec_dir, spec_configs["cloud_init_path"])
+    with open(spec_cfg_abs_path, 'r') as cloud_init_file:
+        cloud_init = cloud_init_file.read()
+    image_prefix = spec_configs["image_prefix"]
+    node_type = spec_configs["node_type"]
+    disk_size = spec_configs["disk_size"]
+    zones_to_try = json.loads(spec_configs["zones_to_try"])
+
+    update_job_meta("progress", f"Connecting to GCE")
     ComputeEngine = get_driver(Provider.GCE)
     driver = ComputeEngine(
-        datacenter="northamerica-northeast2-b",
+        datacenter=zones_to_try[0],
         **service_account_config
     )
 
     update_job_meta("progress", "Fetching images")
     images = driver.list_images()
-    image = next(i for i in images if i.name.startswith("ubuntu-minimal-2510-questing-amd64"))
+    image = next(i for i in images if re.match(image_prefix, i.name))
 
-    update_job_meta("progress", "Fetching specs")
-    sizes = driver.list_sizes()
-    size = next(s for s in sizes if s.name == "e2-medium")
+    # To list all zones: driver.ex_list_zones()
+    for zone in zones_to_try:
+        update_job_meta("progress", f"Connecting to GCE zone: {zone}")
+        try:
+            driver = ComputeEngine(
+                datacenter=zone,
+                **service_account_config
+            )
 
-    timestamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-    node_name = f"sandbox-{timestamp}"
-    update_job_meta("node_name", node_name)
+            update_job_meta("progress", "Fetching specs")
+            sizes = driver.list_sizes()
+            size = next(s for s in sizes if s.name == node_type)
 
-    update_job_meta("progress", f"Creating {node_name}")
-    node = driver.create_node(
-        name=node_name,
-        image=image,
-        size=size,
-        ex_metadata={
-            "items": [
-                {"key": "user-data", "value": cloud_init},
-                {"key": "ssh-keys", "value": f"sandbox:{pubkey_content}"}
-            ]
-        },
-        ex_tags=['http-server', 'https-server'],
-        ex_disk_auto_delete=True
+            update_job_meta("progress", f"Trying zone {zone}")
+            node_name = new_node_name('sandbox-')
+            update_job_meta("node_name", node_name)
+            node = driver.create_node(
+                name=node_name,
+                image=image,
+                size=size,
+                ex_metadata={
+                    "items": [
+                        {"key": "user-data", "value": cloud_init},
+                        {"key": "ssh-keys", "value": f"sandbox:{pubkey_content}"}
+                    ]
+                },
+                ex_tags=['http-server', 'https-server'],
+                ex_disk_size=disk_size,
+                ex_disk_auto_delete=True
+            )
+
+            update_job_meta("progress", "Successfully created.")
+            break
+        except Exception as e:
+            update_job_meta("progress", str(e))
+
+    else:
+        raise Exception("No available nodes.")
+
+    return dict(
+        node_name=node_name,
+        public_ips=node.public_ips,
+        private_ips=node.private_ips,
+        data_center=zone
     )
 
-    public_ips = node.public_ips
-    private_ips = node.private_ips
-    return {"name": node_name, "public_ips": public_ips, "private_ips": private_ips}
 
-
-def task_teardown_gce(node_name: str):
-    """
-    Dedicated task to destroy a specific GCE node by name.
-    """
-    job = get_current_job()
+def task_teardown_gce(node_name, data_center, **kwargs):
+    service_account_config = parse_service_account_json(gcp_json_path)
 
     update_job_meta("progress", f"Starting teardown for node {node_name}")
-
-    service_account_config = parse_service_account_json(gcp_json_path)
     ComputeEngine = get_driver(Provider.GCE)
     driver = ComputeEngine(
-        datacenter="northamerica-northeast2-b",
+        datacenter=data_center,
         **service_account_config
     )
 
     update_job_meta("progress", "Finding node")
-    nodes = driver.list_nodes()
-    for n in nodes:
-        if n.name == node_name:
-            update_job_meta("progress", f"Node found, destroying {node_name}")
-            n.destroy()
-            return {"status": "destroyed", "name": node_name}
-
-    return {"status": "not_found", "name": node_name}
+    node = driver.ex_get_node(node_name)
+    if node:
+        update_job_meta("progress", f"Node found, destroying {node_name}")
+        driver.destroy_node(node, ex_sync=False)
+        return {"status": "destroyed", "name": node_name}
+    else:
+        return {"status": "not_found", "name": node_name}
 
 
 if __name__ == "__main__":
-    task_provision_gce()
+    try:
+        node = task_provision_gce('sandbox_low_tier1')
+        task_teardown_gce(**node)
+    except Exception as e:
+        print(e)
