@@ -225,7 +225,12 @@ function getRoutePriority(routePath, customPriority) {
 function getUpstreamConfig(serviceName, port) {
   return {
     type: 'roundrobin',
-    nodes: { [`${serviceName}:${port}`]: 1 }
+    nodes: { [`${serviceName}:${port}`]: 1 },
+    timeout: {
+      connect: 60,
+      send: 60,
+      read: 3600 // 1 hour timeout for websockets
+    }
   };
 }
 
@@ -243,7 +248,10 @@ function getPluginsConfig(routePath, labels, forceHttps) {
   const proxyRewrite = {
     headers: {
       "X-Original-URI": "$request_uri",
-      "X-Real-IP": "$remote_addr"
+      "X-Real-IP": "$remote_addr",
+      "X-Forwarded-For": "$remote_addr",
+      "X-Forwarded-Proto": "$scheme",
+      "X-Forwarded-Host": "$http_host"
     }
   };
 

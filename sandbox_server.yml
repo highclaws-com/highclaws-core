@@ -250,10 +250,11 @@ services:
     image: collabora/code
     environment:
       - extra_params=--o:ssl.enable=false
-    ports:
-      - "9980:9980"
     networks:
       - sandbox_net
+    labels:
+      gateway.route: _root_
+      gateway.port: 9980
 
   file_browser_frontend:
     image: node:20-slim
@@ -263,7 +264,6 @@ services:
     environment:
       - VITE_UI_BASE=/file-browser
       - VITE_BACKEND_URL=/file-api
-      - VITE_WOPI_SERVER_URL=http://${WOPI_SERVER}:9980
     command: >
       sh -c "npm install && npm run build && node server.js"
     depends_on:

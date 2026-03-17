@@ -11,8 +11,7 @@ const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8971';
 const absoluteBackendUrl = BACKEND_URL.startsWith('http') ? BACKEND_URL : window.location.origin + BACKEND_URL;
 const backendWopiUrl = `${absoluteBackendUrl}/wopi/files/${btoa(props.file.path)}`;
 
-const frontendWopiUrl = import.meta.env.VITE_WOPI_SERVER_URL;
-const WOPI_SERVER_URL = frontendWopiUrl || `http://${window.location.hostname}:9980`;
+const WOPI_SERVER_URL = import.meta.env.VITE_WOPI_SERVER_URL || '';
 const wopiServerURL = `${WOPI_SERVER_URL}/browser/dist/cool.html?WOPISrc=`;
 const isConfigured = ref(false);
 
