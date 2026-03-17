@@ -83,8 +83,6 @@ services:
     image: busybox:stable
     volumes:
       - acme_data:/acme_data
-    # ports:
-    #   - "8080:80"
     entrypoint:
       - "sh"
       - "-c"
@@ -257,31 +255,48 @@ services:
     networks:
       - gateway_net
 
-  #rq_redis:
-  #  image: redis
-  #  restart: always
-  #  # expose Redis port only for testing!
-  #  #ports:
-  #  #  - 6379:6379
-  #  volumes:
-  #    - ./mnt/redis_dump:/data
-  #  command: >
-  #    redis-server
-  #    --maxmemory ${JFS_REDIS_MAX_MEMORY:-128mb}
-  #    --maxmemory-policy noeviction
-  #  healthcheck:
-  #    test: ["CMD", "redis-cli", "ping"]
-  #    interval: 10s
-  #    timeout: 5s
-  #    retries: 5
-  #  networks:
-  #    - proxy_net
+  rq_redis:
+    image: redis
+    restart: always
+    command: >
+      redis-server
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - gateway_net
 
-  #rq_api:
-  #  image: sandbox:latest
-  #  build:
-  #    context: ./app/sandbox
-  #    dockerfile: Dockerfile
+  rq_api:
+    image: sandbox:latest
+    build:
+      context: ./app/rq_api
+      dockerfile: Dockerfile
+    environment:
+      - REDIS_URL=redis://rq_redis:6379
+    deploy:
+      labels:
+        gateway.route: rq
+        gateway.port: 8000
+    networks:
+      - gateway_net
+
+  rq_worker:
+    image: sandbox:latest
+    build:
+      context: ./app/rq_api
+      dockerfile: Dockerfile
+    command: "uv run python -m rq.cli worker-pool --num-workers ${RQ_WORKER_POOL_SIZE}"
+    environment:
+      - REDIS_URL=redis://rq_redis:6379
+    volumes:
+      - ./secrets:/secrets:ro
+    deploy:
+      replicas: ${RQ_WORKER_POOL_REPLICAS}
+    networks:
+      - gateway_net
+      - proxy_net
 
 networks:
   gateway_net:
