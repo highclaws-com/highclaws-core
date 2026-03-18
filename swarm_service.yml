@@ -276,11 +276,6 @@ services:
     environment:
       - PYTHONUNBUFFERED=1
       - REDIS_URL=redis://rq_redis:6379
-    deploy:
-      labels:
-        gateway.route: rq
-        gateway.protect: '["/"]'
-        gateway.port: 8000
     networks:
       - gateway_net
 
@@ -302,6 +297,22 @@ services:
     networks:
       - gateway_net
       - proxy_net
+
+  rq_dashboard:
+    image: python:3.11-alpine
+    command:
+      - sh
+      - -c
+      - |
+        pip install rq-dashboard
+        rq-dashboard -b 0.0.0.0 -p 9181 -u redis://rq_redis:6379
+    deploy:
+      labels:
+        gateway.route: rq
+        gateway.protect: '["/"]'
+        gateway.port: 9181
+    networks:
+      - gateway_net
 
 networks:
   gateway_net:
