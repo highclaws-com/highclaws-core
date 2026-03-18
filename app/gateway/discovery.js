@@ -167,6 +167,7 @@ async function updateConsumer(jwtSecret) {
       username: "dummy-consumer",
       plugins: {
         "jwt-auth": {
+          store_in_ctx: true, /* to pass along jwt in ctx.jwt_auth_payload */
           key: "gateway-auth", /* for `iss: gateway-auth` in a JWT payload */
           /* the secret is used globally, if it is unset, fallback to random */
           secret: jwtSecret || crypto.randomBytes(32).toString('hex')
@@ -238,37 +239,11 @@ function getUpstreamConfig(serviceName, port, enableWebsocket) {
 
 function getPluginsConfig(routePath, labels, forceHttps) {
   const plugins = {};
-  if (forceHttps) {
-    plugins["redirect"] = {
-      "http_to_https": true
-    };
-  }
-
-  const isRoot = routePath === '_root_';
-  const is404 = routePath === '_404_';
-
-  const proxyRewrite = {
-    headers: {
-      "X-Original-URI": "$request_uri",
-      "X-Real-IP": "$remote_addr",
-      "X-Forwarded-For": "$remote_addr",
-      "X-Forwarded-Proto": "$scheme",
-      "X-Forwarded-Host": "$http_host"
-    }
-  };
-
-  if (!isRoot && !is404) {
-    proxyRewrite["regex_uri"] = [`^/${routePath}/(.*)`, "/$1", `^/${routePath}$`, "/"];
-  }
-
-  if (labels['gateway.unsafe_uri'] === 'true') {
-    proxyRewrite["use_real_request_uri_unsafe"] = true;
-  }
-
-  plugins["proxy-rewrite"] = proxyRewrite;
-
   applyRealIpPlugin(plugins);
+  applyForceHttpsPlugin(plugins, forceHttps)
   applyRateLimitPlugins(plugins, labels['gateway.limits']);
+  applyRequireRolePlugin(plugins, labels['gateway.require_role']);
+  applyUriRewritePlugin(plugins, routePath, labels['gateway.unsafe_uri'])
   applyUriBlockerPlugin(plugins, routePath, labels['gateway.internal']);
   applyJwtProtectPlugin(plugins, routePath, labels['gateway.protect']);
   return plugins;
@@ -280,6 +255,14 @@ function applyRealIpPlugin(plugins) {
     plugins['real-ip'] = {
       source: "http_cf_connecting_ip", // restored from CF-Connecting-IP header
       trusted_addresses: cloudflareIps
+    };
+  }
+}
+
+function applyForceHttpsPlugin(plugins, forceHttps) {
+  if (forceHttps) {
+    plugins["redirect"] = {
+      "http_to_https": true
     };
   }
 }
@@ -321,6 +304,42 @@ function applyRateLimitPlugins(plugins, limitsLabel) {
       key: "remote_addr"
     };
   }
+}
+
+function applyRequireRolePlugin(plugins, require_role) {
+  if (require_role) {
+    plugins["serverless-post-function"] = {
+      "functions": [
+        "return function(conf, ctx)\n" +
+        "  local jwt = ctx.jwt_auth_payload\n" +
+        "  if not jwt or jwt.role ~= '" + require_role + "' then\n" +
+        "    return 403, { error = '" + require_role + " role required.' }\n" +
+        "  end\n" +
+        "end"
+      ]
+    };
+  }
+}
+
+function applyUriRewritePlugin(plugins, routePath, unsafe_uri) {
+  const isRoot = routePath === '_root_';
+  const is404 = routePath === '_404_';
+  const proxyRewrite = {
+    headers: {
+      "X-Original-URI": "$request_uri",
+      "X-Real-IP": "$remote_addr",
+      "X-Forwarded-For": "$remote_addr",
+      "X-Forwarded-Proto": "$scheme",
+      "X-Forwarded-Host": "$http_host"
+    }
+  };
+  if (!isRoot && !is404) {
+    proxyRewrite["regex_uri"] = [`^/${routePath}/(.*)`, "/$1", `^/${routePath}$`, "/"];
+  }
+  if (unsafe_uri === 'true') {
+    proxyRewrite["use_real_request_uri_unsafe"] = true;
+  }
+  plugins["proxy-rewrite"] = proxyRewrite;
 }
 
 function applyUriBlockerPlugin(plugins, routePath, internalLabel) {

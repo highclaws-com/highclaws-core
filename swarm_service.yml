@@ -315,6 +315,7 @@ services:
       labels:
         gateway.route: rq
         gateway.protect: '["/"]'
+        gateway.require_role: admin
         gateway.port: 9181
     networks:
       - gateway_net
