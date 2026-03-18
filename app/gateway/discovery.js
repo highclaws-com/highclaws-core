@@ -307,17 +307,15 @@ function applyRateLimitPlugins(plugins, limitsLabel) {
 
 function applyRequireRolePlugin(plugins, require_role) {
   if (require_role) {
-    const pluginConfig = {
-      "functions": [
-        "return function(conf, ctx)\n" +
-        "  local jwt = ctx.jwt_auth_payload\n" +
-        "  if not jwt or jwt.role ~= '" + require_role + "' then\n" +
-        "    return 403, { error = '" + require_role + " role required.', payload = jwt }\n" +
-        "  end\n" +
-        "end"
-      ]
-    };
-    plugins["serverless-post-function"] = pluginConfig;
+    plugins["serverless-post-function"] = plugins["serverless-post-function"] || { functions: [] };
+    plugins["serverless-post-function"].functions.push(
+      "return function(conf, ctx)\n" +
+      "  local jwt = ctx.jwt_auth_payload\n" +
+      "  if not jwt or jwt.role ~= '" + require_role + "' then\n" +
+      "    return 403, { error = '" + require_role + " role required.', payload = jwt }\n" +
+      "  end\n" +
+      "end"
+    );
   }
 }
 
@@ -364,6 +362,18 @@ function applyJwtProtectPlugin(plugins, routePath, protectLabel) {
         ]
       }
     };
+
+    plugins["serverless-post-function"] = plugins["serverless-post-function"] || { functions: [] };
+    plugins["serverless-post-function"].functions.push(
+      "return function(conf, ctx)\n" +
+      "  local core = require('apisix.core')\n" +
+      "  local jwt = ctx.jwt_auth_payload\n" +
+      "  if jwt and jwt.uid then\n" +
+      "    core.request.set_header(ctx, 'X-User-Uid', jwt.uid)\n" +
+      "  end\n" +
+      "end"
+    );
+
   } catch (e) {
     console.error(`Protect paths parse error: ${e.message}`);
   }
@@ -376,7 +386,8 @@ function applyUriRewritePlugin(plugins, routePath, unsafe_uri, preserve_uri) {
       "X-Real-IP": "$remote_addr",
       "X-Forwarded-For": "$remote_addr",
       "X-Forwarded-Proto": "$scheme",
-      "X-Forwarded-Host": "$http_host"
+      "X-Forwarded-Host": "$http_host",
+      "X-User-Uid": "0"
     }
   };
   if (unsafe_uri === 'true') {

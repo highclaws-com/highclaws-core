@@ -13,8 +13,4 @@ RUN uv pip compile pyproject.toml -o requirements.txt && \
     uv pip install --system -r requirements.txt
 
 COPY . .
-
-# By default, run the FastAPI server.
-# To run a worker, override the command in your docker-compose:
-# command: ["rq", "worker-pool", "-n", "N"]
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
