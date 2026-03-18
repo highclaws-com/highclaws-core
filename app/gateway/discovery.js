@@ -242,9 +242,9 @@ function getPluginsConfig(routePath, labels, forceHttps) {
   applyForceHttpsPlugin(plugins, forceHttps)
   applyRateLimitPlugins(plugins, labels['gateway.limits']);
   applyRequireRolePlugin(plugins, labels['gateway.require_role']);
-  applyUriRewritePlugin(plugins, routePath, labels['gateway.unsafe_uri'])
   applyUriBlockerPlugin(plugins, routePath, labels['gateway.internal']);
   applyJwtProtectPlugin(plugins, routePath, labels['gateway.protect']);
+  applyUriRewritePlugin(plugins, routePath, labels['gateway.unsafe_uri'], labels['gateway.preserve_uri'])
   return plugins;
 }
 
@@ -321,27 +321,6 @@ function applyRequireRolePlugin(plugins, require_role) {
   }
 }
 
-function applyUriRewritePlugin(plugins, routePath, unsafe_uri) {
-  const isRoot = routePath === '_root_';
-  const is404 = routePath === '_404_';
-  const proxyRewrite = {
-    headers: {
-      "X-Original-URI": "$request_uri",
-      "X-Real-IP": "$remote_addr",
-      "X-Forwarded-For": "$remote_addr",
-      "X-Forwarded-Proto": "$scheme",
-      "X-Forwarded-Host": "$http_host"
-    }
-  };
-  if (!isRoot && !is404) {
-    proxyRewrite["regex_uri"] = [`^/${routePath}/(.*)`, "/$1", `^/${routePath}$`, "/"];
-  }
-  if (unsafe_uri === 'true') {
-    proxyRewrite["use_real_request_uri_unsafe"] = true;
-  }
-  plugins["proxy-rewrite"] = proxyRewrite;
-}
-
 function applyUriBlockerPlugin(plugins, routePath, internalLabel) {
   if (!internalLabel) return;
   try {
@@ -388,6 +367,27 @@ function applyJwtProtectPlugin(plugins, routePath, protectLabel) {
   } catch (e) {
     console.error(`Protect paths parse error: ${e.message}`);
   }
+}
+
+function applyUriRewritePlugin(plugins, routePath, unsafe_uri, preserve_uri) {
+  const proxyRewrite = {
+    headers: {
+      "X-Original-URI": "$request_uri",
+      "X-Real-IP": "$remote_addr",
+      "X-Forwarded-For": "$remote_addr",
+      "X-Forwarded-Proto": "$scheme",
+      "X-Forwarded-Host": "$http_host"
+    }
+  };
+  if (unsafe_uri === 'true') {
+    proxyRewrite["use_real_request_uri_unsafe"] = true;
+  }
+  const isRoot = routePath === '_root_';
+  const is404 = routePath === '_404_';
+  if (!isRoot && !is404 && preserve_uri !== 'true') {
+    proxyRewrite["regex_uri"] = [`^/${routePath}/(.*)`, "/$1", `^/${routePath}$`, "/"];
+  }
+  plugins["proxy-rewrite"] = proxyRewrite;
 }
 
 if (cfProtect) {

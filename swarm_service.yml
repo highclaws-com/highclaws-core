@@ -315,6 +315,7 @@ services:
     deploy:
       labels:
         gateway.route: rq
+        gateway.preserve_uri: 'true'
         gateway.protect: '["/"]'
         gateway.require_role: admin
         gateway.port: 5001
