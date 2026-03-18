@@ -2,6 +2,7 @@ import datetime
 import re, os, json
 from libcloud.compute.types import Provider
 from libcloud.compute.providers import get_driver
+
 from task_utils import update_job_meta, parse_spec_configs, new_node_name
 
 pubkey_path = os.getenv('PUBKEY', "/secrets/id_rsa.pub")
