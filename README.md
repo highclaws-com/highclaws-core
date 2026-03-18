@@ -204,8 +204,11 @@ docker run --rm --network g_proxy_net postgres:18 psql \
 Testing RQ tasks:
 ```sh
 docker compose -f swarm_service.yml build && \
+# if .yml file is not changed:
 docker service update --force swarm-1_rq_api && \
 docker service update --force swarm-1_rq_worker
+# otherwise, re-run deploy:
+docker stack deploy --prune -c swarm_service.yml swarm-1 --detach=false
 ```
 ```sh
 docker exec $(docker ps -q --filter "name=rq_api") \
@@ -213,4 +216,7 @@ docker exec $(docker ps -q --filter "name=rq_api") \
 # assuming job_id=1e57408d-6987-4413-96d9-06529bb00b1f
 docker exec $(docker ps -q --filter "name=rq_api") \
     curl -X GET http://localhost:8000/api/v1/sandbox/1e57408d-6987-4413-96d9-06529bb00b1f
+# assuming data_center=us-east1-b and node_name=sandbox-20260318-000349
+docker exec $(docker ps -q --filter "name=rq_api") \
+    curl -X DELETE http://localhost:8000/api/v1/sandbox/us-east1-b/sandbox-20260318-000349
 ```

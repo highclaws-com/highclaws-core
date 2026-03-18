@@ -11,8 +11,9 @@ from task_provision_gce import task_provision_gce, task_teardown_gce
 
 
 app = FastAPI()
-max_queue_per_worker = int(os.getenv('MAX_QUEUE_PER_WORKER', '1'))
-max_provision_timeout = int(os.getenv('MAX_PROVISION_TIMEOUT', '600'))
+max_queue_per_worker =  int(os.getenv('MAX_QUEUE_PER_WORKER', '1'))
+max_provision_timeout = int(os.getenv('MAX_PROVISION_TIMEOUT', '600')) # 10 min
+max_broker_job_ttl =    int(os.getenv('BROKER_JOB_TTL', '86400')) # 1 day
 redis_url = os.getenv('REDIS_URL', 'redis://localhost:6379')
 redis_conn = Redis.from_url(redis_url)
 redis_queue = Queue('default', connection=redis_conn)
@@ -47,7 +48,9 @@ def sandbox_provision_start(tier: str):
     print(task_provision_gce)
     job = redis_queue.enqueue(
         task_provision_gce, tier,
-        job_timeout=max_provision_timeout
+        job_timeout=max_provision_timeout,
+        result_ttl=max_broker_job_ttl,
+        failure_ttl=max_broker_job_ttl
     )
     return {
         "job_id": job.id,
@@ -71,40 +74,25 @@ def sandbox_provision_check(job_id: str):
     }
 
 
-@app.delete("/api/v1/sandbox/{job_id}")
-def sandbox_provision_destroy(job_id: str):
+@app.delete("/api/v1/sandbox/{data_center}/{node_name}")
+def sandbox_provision_destroy(data_center: str, node_name: str):
     try:
-        job = Job.fetch(job_id, connection=redis_conn)
-    except NoSuchJobError:
-        raise HTTPException(status_code=404, detail="Task not found")
-
-    status = job.get_status()
-    node_handler = job.meta.get("node_handler")
-
-    if status in ['queued', 'deferred']:
-        job.cancel()
-        return {"message": "Job cancelled before starting."}
-
-    elif status == 'started':
-        try:
-            send_stop_job_command(redis_conn, job.id)
-        except Exception:
-            pass # Ignore if stopping fails or is not supported
-
-    elif status in ['finished', 'failed']:
-        pass
-
-    # If we know the node name, enqueue a teardown just in case
-    if node_handler:
         teardown_job = redis_queue.enqueue(
-            task_teardown_gce, **node_handler
+            task_teardown_gce, node_name, data_center,
+            job_timeout=max_provision_timeout,
+            result_ttl=max_broker_job_ttl,
+            failure_ttl=max_broker_job_ttl
         )
         return {
-            "message": f"Job was already {status}. Teardown enqueued.",
-            "teardown_job_id": teardown_job.id
+            "code": "ok",
+            "message": "successful"
         }
-    else:
-        return {"message": f"Job was {status}, but no node name found."}
+
+    except Exception as e:
+        return {
+            "code": "failed",
+            "message": str(e)
+        }
 
 
 if __name__ == "__main__":

@@ -64,10 +64,6 @@ def task_provision_gce(tier):
 
             update_job_meta("progress", f"Trying zone {zone}")
             node_name = new_node_name('sandbox-')
-            update_job_meta("node_handler", dict(
-                node_name=node_name,
-                data_center=zone
-            ))
             node = driver.create_node(
                 name=node_name,
                 image=image,
@@ -113,7 +109,7 @@ def task_teardown_gce(node_name, data_center, **kwargs):
     node = driver.ex_get_node(node_name)
     if node:
         update_job_meta("progress", f"Node found, destroying {node_name}")
-        driver.destroy_node(node, ex_sync=False)
+        driver.destroy_node(node, ex_sync=True)
         return {"status": "destroyed", "name": node_name}
     else:
         return {"status": "not_found", "name": node_name}

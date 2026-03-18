@@ -60,4 +60,4 @@ nginx_config:
     proxy_cache off;
     proxy_redirect off;
     proxy_buffering off;
-    client_max_body_size 100m;
+    client_max_body_size 10m;
