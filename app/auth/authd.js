@@ -46,10 +46,9 @@ function formatSpan(m) {
  *
  * @param {Object} res - The Express response object used to set the cookie.
  * @param {Object} [claims={}] - Additional custom claims to embed in the JWT.
- * @param {Array<string>} [scope=null] - The authorization scopes for the user (defaults to `["/*"]`).
  * @returns {Promise<{token: string, payload: Object}>} The generated token and its decoded payload object.
  */
-async function grantTokenAsSetCookie(res, claims={}, scope=null) {
+async function grantTokenAsSetCookie(res, claims={}) {
   const isDev = process.env.NODE_ENV === 'development';
   const now = Math.floor(Date.now() / 1000);
   const durationSeconds = isDev ? 10 : JWT_EXPIRE_DAYS * 24 * 60 * 60;
@@ -57,7 +56,8 @@ async function grantTokenAsSetCookie(res, claims={}, scope=null) {
   const payload = {
     ...claims,
     iss: "gateway-auth",
-    scope: scope || ["read,write"], exp
+    role: (claims.uid == 1) ? "admin" : "member",
+    exp
   };
   const secret = await database.getJwtSecret();
   const token = jwt.sign(payload, secret, {
