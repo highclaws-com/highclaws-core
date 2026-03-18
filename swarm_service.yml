@@ -310,13 +310,14 @@ services:
       - -c
       - |
         pip install rq-dashboard
-        rq-dashboard -b 0.0.0.0 -p 9181 -u redis://rq_redis:6379
+        set -x
+        rq-dashboard -b 0.0.0.0 -p 5001 -u redis://rq_redis:6379 --url-prefix /rq
     deploy:
       labels:
         gateway.route: rq
         gateway.protect: '["/"]'
         gateway.require_role: admin
-        gateway.port: 9181
+        gateway.port: 5001
     networks:
       - gateway_net
 
