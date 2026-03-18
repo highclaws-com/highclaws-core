@@ -284,9 +284,14 @@ services:
     build:
       context: ./app/rq_api
       dockerfile: Dockerfile
-    command: "rq worker-pool --num-workers ${RQ_WORKER_POOL_SIZE}"
+    command:
+      - rq
+      - worker-pool
+      - --num-workers
+      - ${RQ_WORKER_POOL_SIZE}
     environment:
       - PYTHONUNBUFFERED=1
+      - MAX_QUEUE_PER_WORKER=${RQ_MAX_QUEUE_PER_WORKER}
       - REDIS_URL=redis://rq_redis:6379
       - PUBKEY=/secrets/id_ed25519.pub
     volumes:
