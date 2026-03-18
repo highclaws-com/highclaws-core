@@ -171,6 +171,13 @@ docker compose -f swarm_service.yml build && \
 docker stack deploy --prune --compose-file swarm_service.yml swarm-1 --detach=false
 ```
 
+### Reset users in auth database
+```sh
+docker exec -it $(docker ps -q --filter "name=auth\.") node database.js --reset
+docker exec -it $(docker ps -q --filter "name=auth\.") node database.js \
+    --bind-or-change-password admin@admin.local "changeme!"
+```
+
 ### Testing
 Testing gateway rate limits:
 ```sh
