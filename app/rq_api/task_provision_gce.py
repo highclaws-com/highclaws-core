@@ -20,7 +20,7 @@ def parse_service_account_json(path):
     )
 
 
-def task_provision_gce(tier):
+def task_provision_gce_node(tier):
     update_job_meta("progress", "Begining")
 
     # parsing secrets
@@ -96,7 +96,7 @@ def task_provision_gce(tier):
     )
 
 
-def task_teardown_gce(node_name, data_center, **kwargs):
+def task_teardown_gce_node(node_name, data_center, **kwargs):
     service_account_config = parse_service_account_json(gcp_json_path)
 
     update_job_meta("progress", f"Starting teardown for node {node_name}")
@@ -118,7 +118,7 @@ def task_teardown_gce(node_name, data_center, **kwargs):
 
 if __name__ == "__main__":
     try:
-        node = task_provision_gce('sandbox_low_tier1')
-        task_teardown_gce(**node)
+        node = task_provision_gce_node('sandbox_low_tier1')
+        task_teardown_gce_node(**node)
     except Exception as e:
         print(e)

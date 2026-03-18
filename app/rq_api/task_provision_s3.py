@@ -49,7 +49,7 @@ def task_provision_s3_bucket(tier, provider='r2'):
         update_job_meta("progress", str(e))
 
 
-def task_teardown_s3(provider, bucket_name, **kwargs):
+def task_teardown_s3_bucket(provider, bucket_name, **kwargs):
     update_job_meta("progress", "Connecting S3")
     try:
         s3_resource, _ = connect_bucket(kwargs.get('tier'), provider)
@@ -75,4 +75,4 @@ if __name__ == "__main__":
     if bucket:
         print('deleting in 5 sec...')
         time.sleep(5)
-        task_teardown_s3(**bucket)
+        task_teardown_s3_bucket(**bucket)

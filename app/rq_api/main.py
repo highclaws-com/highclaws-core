@@ -7,8 +7,8 @@ from rq.job import Job
 from rq.exceptions import NoSuchJobError
 from rq.command import send_stop_job_command
 
-from task_provision_gce import task_provision_gce, task_teardown_gce
-
+from task_provision_gce import task_provision_gce_node, task_teardown_gce_node
+from task_provision_s3 import task_provision_s3_bucket, task_teardown_s3_bucket
 
 app = FastAPI()
 max_queue_per_worker =  int(os.getenv('MAX_QUEUE_PER_WORKER', '1'))
@@ -45,15 +45,23 @@ def sandbox_provision_start(tier: str):
             )
         )
 
-    print(task_provision_gce)
-    job = redis_queue.enqueue(
-        task_provision_gce, tier,
+    node_job = redis_queue.enqueue(
+        task_provision_gce_node, tier,
         job_timeout=max_provision_timeout,
         result_ttl=max_broker_job_ttl,
         failure_ttl=max_broker_job_ttl
     )
+
+    s3_job = redis_queue.enqueue(
+        task_provision_s3_bucket, tier,
+        job_timeout=max_provision_timeout,
+        result_ttl=max_broker_job_ttl,
+        failure_ttl=max_broker_job_ttl
+    )
+
     return {
-        "job_id": job.id,
+        "node_job_id": node_job.id,
+        "s3_job_id": s3_job.id,
         "message": "Provisioning enqueued in RQ"
     }
 
@@ -78,7 +86,7 @@ def sandbox_provision_check(job_id: str):
 def sandbox_provision_destroy(data_center: str, node_name: str):
     try:
         teardown_job = redis_queue.enqueue(
-            task_teardown_gce, node_name, data_center,
+            task_teardown_gce_node, node_name, data_center,
             job_timeout=max_provision_timeout,
             result_ttl=max_broker_job_ttl,
             failure_ttl=max_broker_job_ttl
