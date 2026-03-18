@@ -167,7 +167,6 @@ async function updateConsumer(jwtSecret) {
       username: "dummy-consumer",
       plugins: {
         "jwt-auth": {
-          store_in_ctx: true, /* to pass along jwt in ctx.jwt_auth_payload */
           key: "gateway-auth", /* for `iss: gateway-auth` in a JWT payload */
           /* the secret is used globally, if it is unset, fallback to random */
           secret: jwtSecret || crypto.randomBytes(32).toString('hex')
@@ -308,16 +307,17 @@ function applyRateLimitPlugins(plugins, limitsLabel) {
 
 function applyRequireRolePlugin(plugins, require_role) {
   if (require_role) {
-    plugins["serverless-post-function"] = {
+    const pluginConfig = {
       "functions": [
         "return function(conf, ctx)\n" +
         "  local jwt = ctx.jwt_auth_payload\n" +
         "  if not jwt or jwt.role ~= '" + require_role + "' then\n" +
-        "    return 403, { error = '" + require_role + " role required.' }\n" +
+        "    return 403, { error = '" + require_role + " role required.', payload = jwt }\n" +
         "  end\n" +
         "end"
       ]
     };
+    plugins["serverless-post-function"] = pluginConfig;
   }
 }
 
@@ -347,7 +347,11 @@ function applyUriBlockerPlugin(plugins, routePath, internalLabel) {
   try {
     const rules = JSON.parse(internalLabel).map(p => {
       const path = p.startsWith('/') ? p : `/${p}`;
-      return `^/${routePath}${path}(/.*)?$`;
+      if (path === '/') {
+        return `^/${routePath}(/.*)?$`;
+      } else {
+        return `^/${routePath}${path}(/.*)?$`;
+      }
     });
     plugins['uri-blocker'] = {
       block_rules: rules,
@@ -363,11 +367,16 @@ function applyJwtProtectPlugin(plugins, routePath, protectLabel) {
   try {
     const paths = JSON.parse(protectLabel).map(p => {
       const path = p.startsWith('/') ? p : `/${p}`;
-      return `/${routePath}${path}`;
+      if (path === '/') {
+        return `/${routePath}(/|$)`;
+      } else {
+        return `/${routePath}${path}(/|$)`;
+      }
     });
     const regex = `^(${paths.join('|')})`;
 
     plugins["jwt-auth"] = {
+      store_in_ctx: true,
       cookie: jwtCookieName,
       key_claim_name: "iss",
       _meta: {
