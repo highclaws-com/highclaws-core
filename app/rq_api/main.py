@@ -1,9 +1,11 @@
 import os
 from fastapi import FastAPI, HTTPException
 
+import psycopg
+
 from redis import Redis
 from rq import Queue, Worker
-from rq.job import Job
+from rq.job import Job, Dependency
 from rq.exceptions import NoSuchJobError
 from rq.command import send_stop_job_command
 
@@ -11,12 +13,52 @@ from task_provision_gce import task_provision_gce_node, task_teardown_gce_node
 from task_provision_s3 import task_provision_s3_bucket, task_teardown_s3_bucket
 
 app = FastAPI()
+
+db_url = os.getenv('DB_URL', 'postgresql://postgres:postgres@localhost:5432/backend_db')
+
 max_queue_per_worker =  int(os.getenv('MAX_QUEUE_PER_WORKER', '1'))
 max_provision_timeout = int(os.getenv('MAX_PROVISION_TIMEOUT', '600')) # 10 min
 max_broker_job_ttl =    int(os.getenv('BROKER_JOB_TTL', '86400')) # 1 day
 redis_url = os.getenv('REDIS_URL', 'redis://localhost:6379')
 redis_conn = Redis.from_url(redis_url)
 redis_queue = Queue('default', connection=redis_conn)
+
+
+def task_db_sync(node_job_id, s3_job_id):
+    redis_conn = Redis.from_url(redis_url)
+
+    node_job = Job.fetch(node_job_id, connection=redis_conn)
+    s3_job = Job.fetch(s3_job_id, connection=redis_conn)
+
+    node_result = node_job.result if node_job.is_finished else None
+    s3_result = s3_job.result if s3_job.is_finished else None
+
+    # Connecting to DB
+    with psycopg.connect(db_url) as conn:
+        with conn.cursor() as cur:
+            # We assume a table `sandbox_resources` exists with generic columns:
+            # id (serial), resource_type (varchar), name (varchar), details (jsonb), status (varchar)
+
+            if node_result:
+                cur.execute(
+                    "INSERT INTO sandbox_resources (resource_type, name, details, status) VALUES (%s, %s, %s, %s)",
+                    ('gce_node', node_result.get('node_name'), json.dumps(node_result), 'active')
+                )
+
+            if s3_result:
+                cur.execute(
+                    "INSERT INTO sandbox_resources (resource_type, name, details, status) VALUES (%s, %s, %s, %s)",
+                    ('s3_bucket', s3_result.get('bucket_name'), json.dumps(s3_result), 'active')
+                )
+
+        # Commit the transaction
+        conn.commit()
+
+    return {
+        "status": "synced",
+        "node_synced": bool(node_result),
+        "s3_synced": bool(s3_result)
+    }
 
 
 @app.post("/api/v1/sandbox/{tier}")
@@ -59,9 +101,16 @@ def sandbox_provision_start(tier: str):
         failure_ttl=max_broker_job_ttl
     )
 
+    db_job = redis_queue.enqueue(task_db_sync, node_job.id, s3_job.id,
+        depends_on=Dependency(
+        jobs=[node_job, s3_job],
+        allow_failure=True # execute regardless if the jobs has any failures
+    ))
+
     return {
         "node_job_id": node_job.id,
         "s3_job_id": s3_job.id,
+        "db_job_id": db_job.id,
         "message": "Provisioning enqueued in RQ"
     }
 
@@ -80,27 +129,6 @@ def sandbox_provision_check(job_id: str):
         "result": job.result,       # Will be populated when finished
         "error": job.exc_info       # Exception traceback if failed
     }
-
-
-@app.delete("/api/v1/sandbox/{data_center}/{node_name}")
-def sandbox_provision_destroy(data_center: str, node_name: str):
-    try:
-        teardown_job = redis_queue.enqueue(
-            task_teardown_gce_node, node_name, data_center,
-            job_timeout=max_provision_timeout,
-            result_ttl=max_broker_job_ttl,
-            failure_ttl=max_broker_job_ttl
-        )
-        return {
-            "code": "ok",
-            "message": "successful"
-        }
-
-    except Exception as e:
-        return {
-            "code": "failed",
-            "message": str(e)
-        }
 
 
 if __name__ == "__main__":
