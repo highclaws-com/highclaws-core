@@ -30,13 +30,33 @@ def get_redis_connection():
     return redis_conn, redis_queue
 
 
+def db_create_tables_if_not_exists():
+    tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionEnv']
+    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        for table in tables:
+            cur.execute(f"""
+                CREATE TABLE IF NOT EXISTS "{table}" (
+                    id SERIAL PRIMARY KEY,
+                    user_uid INTEGER NOT NULL,
+                    init_timestamp TIMESTAMP WITH TIME ZONE NOT NULL,
+                    last_timestamp TIMESTAMP WITH TIME ZONE,
+                    task_name TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    params JSONB,
+                    result JSONB
+                )
+            """)
+        conn.commit()
+    print(f"Tables ensured: {', '.join(tables)}")
+
+
 def db_add_provision_record(table, user_uid, task_name):
     init_timestamp = datetime.now(timezone.utc)
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         cur.execute(
             f"""INSERT INTO "{table}"
                 (user_uid, init_timestamp, last_timestamp, task_name, status, params, result)
-                VALUES (%s, %s, %s, %s, %s, %s) RETURNING id""",
+                VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id""",
             (user_uid, init_timestamp, None, task_name, "provisioning", None, None)
         )
         rid = cur.fetchone()[0] # Record ID
@@ -58,7 +78,8 @@ def db_update_status(table, record_id, key, val):
 def task_wrap(table, user_uid, task_func, teardown_func):
     resources = dict()
     # add record before actual provisioning to be able to track resources.
-    rid = db_add_provision_record(table, user_uid, task_func.__name__)
+    func = task_func.func if hasattr(task_func, "func") else task_func
+    rid = db_add_provision_record(table, user_uid, func.__name__)
 
     def task_with_db_sync(**kwargs):
         db_update_status(table, rid, 'params', json.dumps(kwargs))
@@ -190,6 +211,8 @@ if __name__ == "__main__":
     parser.add_argument('--test-provision', action='store_true', help='Test sandbox provision')
     parser.add_argument('--check', type=str, help='Check job status by job_id')
     args = parser.parse_args()
+
+    db_create_tables_if_not_exists()
 
     if args.test_provision:
         result = sandbox_provision_start(tier='sandbox_low_tier1', user_uid=1)
