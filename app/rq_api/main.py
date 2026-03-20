@@ -22,59 +22,72 @@ max_queue_per_worker =  int(os.getenv('MAX_QUEUE_PER_WORKER', '1'))
 max_provision_timeout = int(os.getenv('MAX_PROVISION_TIMEOUT', '600')) # 10 min
 max_broker_job_ttl =    int(os.getenv('BROKER_JOB_TTL', '86400')) # 1 day
 redis_url = os.getenv('REDIS_URL', 'redis://localhost:6379')
-redis_conn = Redis.from_url(redis_url)
-redis_queue = Queue('default', connection=redis_conn)
 
 
-# add record before actual provisioning to be able to track resources.
-def db_add_provision_record(table, user_uid, provider):
-    start_timestamp = datetime.now(timezone.utc)
+def get_redis_connection():
+    redis_conn = Redis.from_url(redis_url)
+    redis_queue = Queue('default', connection=redis_conn)
+    return redis_conn, redis_queue
+
+
+def db_add_provision_record(table, user_uid, task_name):
+    init_timestamp = datetime.now(timezone.utc)
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         cur.execute(
-            f"""INSERT INTO "{table}" (user_uid, start_timestamp, complete_timestamp, provider, status)
-               VALUES (%s, %s, %s, %s, %s, %s) RETURNING id""",
-            (user_uid, start_timestamp, None, provider, "provisioning")
+            f"""INSERT INTO "{table}"
+                (user_uid, init_timestamp, last_timestamp, task_name, status, params, result)
+                VALUES (%s, %s, %s, %s, %s, %s) RETURNING id""",
+            (user_uid, init_timestamp, None, task_name, "provisioning", None, None)
         )
-        db_record_id = cur.fetchone()[0]
-    return db_record_id
+        rid = cur.fetchone()[0] # Record ID
+    return rid
 
 
-# update record status so we are able to recognize and potentially delete orphan resources.
-def db_update_status(table, record_id, status):
-    complete_timestamp = datetime.now(timezone.utc)
+def db_update_status(table, record_id, key, val):
+    last_timestamp = datetime.now(timezone.utc)
     try:
         with psycopg.connect(db_url) as conn, conn.cursor() as cur:
             cur.execute(
-                f'UPDATE "{table}" SET status=%s, complete_timestamp=%s WHERE id=%s',
-                (status, complete_timestamp, record_id)
+                f'UPDATE "{table}" SET {key}=%s, last_timestamp=%s WHERE id=%s',
+                (val, last_timestamp, record_id)
             )
     except Exception as e:
         print(f"Failed to update {table}:{record_id}: {e}")
 
 
-def task_provision_cloudinit(node_job_id, s3_job_id, user_id, tier):
-    redis_conn = Redis.from_url(redis_url)
+def task_wrap(table, user_uid, task_func, teardown_func):
+    resources = dict()
+    # add record before actual provisioning to be able to track resources.
+    rid = db_add_provision_record(table, user_uid, task_func.__name__)
 
-    node_job = Job.fetch(node_job_id, connection=redis_conn)
-    s3_job = Job.fetch(s3_job_id, connection=redis_conn)
+    def task_with_db_sync(**kwargs):
+        db_update_status(table, rid, 'params', json.dumps(kwargs))
+        result = task_func(**kwargs)
+        db_update_status(table, rid, 'result', json.dumps(result))
+        resources.update(result)
 
-    if node_job.is_finished and s3_job.is_finished:
-        # TODO: provisioning here
+    def task_teardown():
+        if resources:
+            db_update_status(table, rid, 'status', 'failure_unfree')
+            teardown_func(**resources)
+        db_update_status(table, rid, 'status', 'failure')
 
-        cur.execute(
-            """INSERT INTO "ProvisionEnv" (user_id, vps, storage, tier)
-               VALUES (%s, %s, %s, %s)""",
-            (user_id, json.dumps(node_job.result), json.dumps(s3_job.result), tier)
-        )
-    else:
-        return {
-            "status": "skipped",
-            "reason": "one or more dependencies did not finish successfully"
-        }
+    return dict(
+        rid=rid, task=task_with_db_sync,
+        on_success=partial(db_update_status, table, rid, 'status', 'success'),
+        on_failure=task_teardown
+    )
 
 
-@app.post("/api/v1/sandbox/{tier}")
-def sandbox_provision_start(tier: str, user_uid: int = Header(alias="X-User-Uid")):
+def task_provision_agent_env(user_id, vps_rid, bkt_rid, vps_job_id, bkt_job_id):
+    redis_conn, redis_queue = get_redis_connection()
+    vps_resource = Job.fetch(vps_job_id, connection=redis_conn).result
+    bkt_resource = Job.fetch(bkt_job_id, connection=redis_conn).result
+    print(vps_resource, bkt_resource)
+    # TODO: mount zfs, etc.
+
+
+def check_and_guard_workload(redis_conn, redis_queue):
     workers = Worker.all(connection=redis_conn)
     total_workers = len(workers)
 
@@ -99,54 +112,64 @@ def sandbox_provision_start(tier: str, user_uid: int = Header(alias="X-User-Uid"
             )
         )
 
+@app.post("/api/v1/sandbox/{tier}")
+def sandbox_provision_start(tier: str, user_uid: int = Header(alias="X-User-Uid")):
+    redis_conn, redis_queue = get_redis_connection()
+    check_and_guard_workload(redis_conn, redis_queue)
+
     try:
-        vps_db_id = db_add_provision_record("ProvisionVPS", user_uid, "gce")
-        bucket_db_id = db_add_provision_record("ProvisionBucket", user_uid, "r2")
-        env_id = db_add_provision_record("ProvisionEnv", user_uid, "VPS+S3Bucket")
+        uid = user_uid
+        vps = task_wrap("ProvisionVPS", uid, task_provision_gce_node, task_teardown_gce_node)
+        bkt = task_wrap("ProvisionBkt", uid, task_provision_s3_bucket, task_teardown_s3_bucket)
+        env = task_wrap("ProvisionEnv", uid,
+            partial(task_provision_agent_env, uid, vps['rid'], bkt['rid']),
+            lambda x: (task_teardown_gce_node(*x), task_teardown_s3_bucket(*x))
+        )
     except Exception as e:
-        raise HTTPException(status_code=503, detail=f"Database connection or query failed: {e}")
+        raise HTTPException(status_code=503, detail=str(e))
 
-    node_job = redis_queue.enqueue(
-        task_provision_gce_node, tier,
+    vps_job = redis_queue.enqueue(
+        vps['task'], tier=tier,
         job_timeout=max_provision_timeout,
         result_ttl=max_broker_job_ttl,
         failure_ttl=max_broker_job_ttl,
-        on_success=partial(db_update_status, 'ProvisionVPS', vps_db_id, 'success'),
-        on_failure=partial(db_update_status, 'ProvisionVPS', vps_db_id, 'failure')
+        on_success=vps['on_success'],
+        on_failure=vps['on_failure'],
     )
 
-    s3_job = redis_queue.enqueue(
-        task_provision_s3_bucket, tier, provider='r2',
+    bkt_job = redis_queue.enqueue(
+        bkt['task'], tier, provider='r2',
         job_timeout=max_provision_timeout,
         result_ttl=max_broker_job_ttl,
         failure_ttl=max_broker_job_ttl,
-        on_success=partial(db_update_status, 'ProvisionBucket', bucket_db_id, 'success'),
-        on_failure=partial(db_update_status, 'ProvisionBucket', bucket_db_id, 'failure')
+        on_success=bkt['on_success'],
+        on_failure=bkt['on_failure'],
     )
 
-    cloudinit_job = redis_queue.enqueue(
-        task_provision_cloudinit, node_job.id, s3_job.id, user_uid, tier,
+    env_job = redis_queue.enqueue(
+        env['task'], vps_job.id, bkt_job.id,
         depends_on=Dependency(
-            jobs=[node_job, s3_job],
-            allow_failure=True # execute regardless if the jobs has any failures
+            jobs=[vps_job, bkt_job],
+            allow_failure=False # default, only execute if both vps and bkt jobs succeed
         ),
         job_timeout=max_provision_timeout,
         result_ttl=max_broker_job_ttl,
         failure_ttl=max_broker_job_ttl,
-        on_success=partial(db_update_status, 'ProvisionEnv', env_id, 'success'),
-        on_failure=partial(db_update_status, 'ProvisionEnv', env_id, 'failure')
+        on_success=env['on_success'],
+        on_failure=env['on_failure'],
     )
 
     return {
-        "node_job_id": node_job.id,
-        "s3_job_id": s3_job.id,
-        "cloudinit_job_id": cloudinit_job.id,
+        "vps_job_id": vps_job.id,
+        "bkt_job_id": bkt_job.id,
+        "env_job_id": env_job.id,
         "message": "Provisioning enqueued in RQ"
     }
 
 
 @app.get("/api/v1/sandbox/{job_id}")
 def sandbox_provision_check(job_id: str):
+    redis_conn, redis_queue = get_redis_connection()
     try:
         job = Job.fetch(job_id, connection=redis_conn)
     except NoSuchJobError:
@@ -162,5 +185,18 @@ def sandbox_provision_check(job_id: str):
 
 
 if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--test-provision', action='store_true', help='Test sandbox provision')
+    parser.add_argument('--check', type=str, help='Check job status by job_id')
+    args = parser.parse_args()
+
+    if args.test_provision:
+        result = sandbox_provision_start(tier='sandbox_low_tier1', user_uid=1)
+        print(result)
+    elif args.check:
+        result = sandbox_provision_check(job_id=args.check)
+        print(result)
+    else:
+        import uvicorn
+        uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)

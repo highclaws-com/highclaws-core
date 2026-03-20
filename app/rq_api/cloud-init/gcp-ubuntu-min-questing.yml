@@ -8,21 +8,15 @@ packages:
   - docker-compose-v2
 
 write_files:
-  - path: /opt/sandbox/init_agent.sh
-    permissions: '0755'  # 赋予可执行权限 (非常重要！)
+  - path: /opt/sandbox/init.sh
+    permissions: '0755' # executable permission
     content: |
       #!/bin/bash
-      echo "开始配置 Agent 沙盒..."
-      mkdir -p /opt/sandbox/data
-      # 这里可以写几十行你需要的脚本逻辑
-      docker run -d -p 3000:3000 --name webtop lscr.io/linuxserver/webtop:ubuntu-kasmVNC --no-first-run
-      echo "沙盒启动成功！" > /opt/sandbox/status.txt
 
-  - path: /opt/sandbox/init.sh
-    permissions: '0755'
+  - path: /opt/sandbox/sandbox_server.yml
     encoding: b64
-    content: YOUR_SH_SCRIPT_B64
+    content: SANDBOX_YML_IN_BASE64
 
 runcmd:
   - mkdir -p /opt/sandbox
-  - touch /opt/sandbox/hello
+  - /opt/sandbox/init.sh
