@@ -278,6 +278,7 @@ services:
       - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard_server:5432/backend_db
       - REDIS_URL=redis://rq_redis:6379
       - MAX_QUEUE_PER_WORKER=${RQ_MAX_QUEUE_PER_WORKER}
+      - PROJECT_BUCKET_NAME=${PROJECT_BUCKET_NAME}
     networks:
       - gateway_net
       - proxy_net
@@ -297,6 +298,7 @@ services:
       - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard_server:5432/backend_db
       - REDIS_URL=redis://rq_redis:6379
       - MAX_QUEUE_PER_WORKER=${RQ_MAX_QUEUE_PER_WORKER}
+      - PROJECT_BUCKET_NAME=${PROJECT_BUCKET_NAME}
     volumes:
       - ./secrets/provision:/secrets:ro
       - ./app/rq_api/cloud-init:/cloud-init:ro

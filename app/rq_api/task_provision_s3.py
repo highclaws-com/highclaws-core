@@ -6,6 +6,7 @@ from task_utils import update_job_meta, parse_spec_configs, new_node_name
 
 spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
 s3_secrets_ini_path = os.getenv('S3_SECRET_INI', "/secrets/s3.ini")
+project_bucket_name = os.getenv("PROJECT_BUCKET_NAME", "test")
 
 
 def connect_bucket(tier, provider):
@@ -28,9 +29,16 @@ def task_provision_s3_bucket(tier, provider='r2'):
         s3_resource, s3_specs = connect_bucket(tier, provider)
 
         update_job_meta("progress", "Creating bucket")
-        bucket_name = new_node_name('sandbox-')
-        bucket = s3_resource.Bucket(bucket_name)
-        bucket.create()
+        bucket_name = project_bucket_name
+        try:
+            bucket = s3_resource.Bucket(bucket_name)
+            bucket.create()
+        except ClientError as e:
+            error_code = e.response['Error']['Code']
+            if error_code in ['BucketAlreadyOwnedByYou', 'BucketAlreadyExists']:
+                pass
+            else:
+                raise
 
         return dict(
             bucket_name=bucket_name,

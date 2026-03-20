@@ -227,9 +227,9 @@ docker exec $(docker ps -q --filter "name=rq_api") \
 # testing provisioning via Web API
 docker exec $(docker ps -q --filter "name=rq_api") \
     curl -H "X-User-Uid: 1" -X POST http://localhost:8000/api/v1/sandbox/sandbox_low_tier1
-# assuming job_id=1e57408d-6987-4413-96d9-06529bb00b1f
+# assuming job_id=xxx-xxx-xxx
 docker exec $(docker ps -q --filter "name=rq_api") \
-    curl -H "X-User-Uid: 1" -X GET http://localhost:8000/api/v1/sandbox/1e57408d-6987-4413-96d9-06529bb00b1f
+    curl -H "X-User-Uid: 1" -X GET http://localhost:8000/api/v1/sandbox/xxx-xxx-xxx
 # checking stdout/stderr
 docker logs -t --tail 100 $(docker ps -q --filter "name=rq_worker" | tail -1)
 ```
