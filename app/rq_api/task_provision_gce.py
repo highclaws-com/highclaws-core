@@ -1,5 +1,5 @@
 import datetime
-import re, os, json
+import re, os, json, base64
 from libcloud.compute.types import Provider
 from libcloud.compute.providers import get_driver
 
@@ -31,9 +31,17 @@ def task_provision_gce_node(tier):
     # parsing specs
     spec_dir = os.path.dirname(spec_cfg_path)
     spec_configs = parse_spec_configs(spec_cfg_path, f"gce.{tier}")
+
     spec_cfg_abs_path = os.path.join(spec_dir, spec_configs["cloud_init_path"])
     with open(spec_cfg_abs_path, 'r') as cloud_init_file:
         cloud_init = cloud_init_file.read()
+
+    inject_dst, inject_src_file_rel_path = json.loads(spec_configs['base64_inject'])
+    inject_src_file_abs_path = os.path.join(spec_dir, inject_src_file_rel_path)
+    with open(inject_src_file_abs_path, 'r') as inject_src_file:
+        inject_b64 = base64.b64encode(inject_src_file.read()).decode()
+    cloud_init = cloud_init.replace(inject_dst, inject_b64)
+
     image_prefix = spec_configs["image_prefix"]
     node_type = spec_configs["node_type"]
     disk_size = spec_configs["disk_size"]

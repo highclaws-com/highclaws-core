@@ -123,7 +123,7 @@ def sandbox_provision_start(tier: str, user_uid: int = Header(alias="X-User-Uid"
         bkt = task_wrap("ProvisionBkt", uid, task_provision_s3_bucket, task_teardown_s3_bucket)
         env = task_wrap("ProvisionEnv", uid,
             partial(task_provision_agent_env, uid, vps['rid'], bkt['rid']),
-            lambda x: (task_teardown_gce_node(*x), task_teardown_s3_bucket(*x))
+            lambda x: (task_teardown_gce_node(**x), task_teardown_s3_bucket(**x))
         )
     except Exception as e:
         raise HTTPException(status_code=503, detail=str(e))
