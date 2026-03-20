@@ -204,7 +204,7 @@ Testing end-to-end DB connection:
 ```sh
 docker exec g-wireguard_server-1 nc -zv 10.8.0.1 5432
 docker run --rm --network g_proxy_net postgres:18 psql \
-    postgresql://$DB_USER:$DB_PASS@g-wireguard_server-1:5432/backend_db \
+    postgresql://$DB_USER:$DB_PASS@wireguard_server:5432/backend_db \
     -c "\dt"
 ```
 
@@ -218,6 +218,16 @@ docker service update --force swarm-1_rq_worker
 docker stack deploy --prune -c swarm_service.yml swarm-1 --detach=false
 ```
 ```sh
+# testing Redis
+docker exec $(docker ps -q --filter "name=rq_api") \
+    bash -c "echo -en 'PING\r\nQUIT\r\n' | nc rq_redis 6379"
+# testing DB
+docker exec $(docker ps -q --filter "name=rq_api") \
+    nc -zv wireguard_server 5432
+# testing directly provisioning
+docker exec $(docker ps -q --filter "name=rq_api") \
+    python main.py --test-provision
+# testing provisioning via Web API
 docker exec $(docker ps -q --filter "name=rq_api") \
     curl -X POST http://localhost:8000/api/v1/sandbox/sandbox_low_tier1
 # assuming job_id=1e57408d-6987-4413-96d9-06529bb00b1f
