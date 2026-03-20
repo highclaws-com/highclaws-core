@@ -28,15 +28,9 @@ def task_provision_s3_bucket(tier, provider='r2'):
         s3_resource, s3_specs = connect_bucket(tier, provider)
 
         update_job_meta("progress", "Creating bucket")
-        while True:
-            bucket_name = new_node_name('sandbox-')
-            bucket = s3_resource.Bucket(bucket_name)
-            try:
-                bucket.create()
-                break
-            except Exception:
-                # Bucket might already exist
-                pass
+        bucket_name = new_node_name('sandbox-')
+        bucket = s3_resource.Bucket(bucket_name)
+        bucket.create()
 
         return dict(
             bucket_name=bucket_name,
@@ -46,7 +40,8 @@ def task_provision_s3_bucket(tier, provider='r2'):
         )
 
     except Exception as e:
-        update_job_meta("progress", str(e))
+        errmsg = f"{type(e).__name__}: {str(e)}"
+        update_job_meta("progress", errmsg)
 
 
 def task_teardown_s3_bucket(provider, bucket_name, **kwargs):
@@ -66,12 +61,13 @@ def task_teardown_s3_bucket(provider, bucket_name, **kwargs):
         return {"status": "destroyed", "name": bucket_name}
 
     except Exception as e:
-        update_job_meta("progress", str(e))
+        errmsg = f"{type(e).__name__}: {str(e)}"
+        update_job_meta("progress", errmsg)
 
 
 if __name__ == "__main__":
     import time
-    bucket = task_provision_s3_bucket('storage_low_tier1')
+    bucket = task_provision_s3_bucket('sandbox_low_tier1')
     if bucket:
         print('deleting in 5 sec...')
         time.sleep(5)

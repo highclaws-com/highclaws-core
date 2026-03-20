@@ -224,16 +224,12 @@ docker exec $(docker ps -q --filter "name=rq_api") \
 # testing DB
 docker exec $(docker ps -q --filter "name=rq_api") \
     nc -zv wireguard_server 5432
-# testing directly provisioning
-docker exec $(docker ps -q --filter "name=rq_api") \
-    python main.py --test-provision
 # testing provisioning via Web API
 docker exec $(docker ps -q --filter "name=rq_api") \
-    curl -X POST http://localhost:8000/api/v1/sandbox/sandbox_low_tier1
+    curl -H "X-User-Uid: 1" -X POST http://localhost:8000/api/v1/sandbox/sandbox_low_tier1
 # assuming job_id=1e57408d-6987-4413-96d9-06529bb00b1f
 docker exec $(docker ps -q --filter "name=rq_api") \
-    curl -X GET http://localhost:8000/api/v1/sandbox/1e57408d-6987-4413-96d9-06529bb00b1f
-# assuming data_center=us-east1-b and node_name=sandbox-20260318-000349
-docker exec $(docker ps -q --filter "name=rq_api") \
-    curl -X DELETE http://localhost:8000/api/v1/sandbox/us-east1-b/sandbox-20260318-000349
+    curl -H "X-User-Uid: 1" -X GET http://localhost:8000/api/v1/sandbox/1e57408d-6987-4413-96d9-06529bb00b1f
+# checking stdout/stderr
+docker logs -t --tail 100 $(docker ps -q --filter "name=rq_worker" | tail -1)
 ```

@@ -91,7 +91,8 @@ def task_provision_gce_node(tier):
             update_job_meta("progress", "Successfully created.")
             break
         except Exception as e:
-            update_job_meta("progress", str(e))
+            errmsg = f"{type(e).__name__}: {str(e)}"
+            update_job_meta("progress", errmsg)
 
     else:
         raise Exception("No available nodes.")
@@ -129,4 +130,5 @@ if __name__ == "__main__":
         node = task_provision_gce_node('sandbox_low_tier1')
         task_teardown_gce_node(**node)
     except Exception as e:
-        print(e)
+        errmsg = f"{type(e).__name__}: {str(e)}"
+        update_job_meta("progress", errmsg)
