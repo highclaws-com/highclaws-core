@@ -5,7 +5,7 @@ from libcloud.compute.providers import get_driver
 
 from task_utils import update_job_meta, parse_spec_configs, new_node_name
 
-pubkey_path = os.getenv('PUBKEY', "/secrets/id_rsa.pub")
+pubkey_path = os.getenv('PUBKEY_PATH', "/secrets/id_rsa.pub")
 gcp_json_path = os.getenv('GCP_JSON', "/secrets/gce_service_account.json")
 spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
 
@@ -36,9 +36,8 @@ def task_provision_gce_node(tier):
     with open(spec_cfg_abs_path, 'r') as cloud_init_file:
         cloud_init = cloud_init_file.read()
 
-    inject_dst, inject_src_file_rel_path = json.loads(spec_configs['base64_inject'])
-    inject_src_file_abs_path = os.path.join(spec_dir, inject_src_file_rel_path)
-    with open(inject_src_file_abs_path, 'r') as inject_src_file:
+    inject_dst, inject_src_file_path = json.loads(spec_configs['cloud_init_inject'])
+    with open(inject_src_file_path, 'rb') as inject_src_file:
         inject_b64 = base64.b64encode(inject_src_file.read()).decode()
     cloud_init = cloud_init.replace(inject_dst, inject_b64)
 

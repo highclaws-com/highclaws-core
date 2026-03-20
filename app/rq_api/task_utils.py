@@ -83,10 +83,10 @@ def db_update_status(table, record_id, key, val):
         print(f"Failed to update {table}:{record_id}: {e}")
 
 
-def task_with_db_sync(table, rid, articifical_failure,
+def task_with_db_sync(table, rid, artificial_fail,
                       task_func, *args, **kwargs):
     db_update_status(table, rid, 'params', json.dumps(kwargs))
-    if articifical_failure: raise RuntimeError("Articifical Failure")
+    if artificial_fail: raise RuntimeError("Articifical Failure")
     result = task_func(*args, **kwargs)
     db_update_status(table, rid, 'result', json.dumps(result))
     return result
@@ -109,12 +109,12 @@ def task_with_db_mark_failure(job, connection, type, value, tb):
     db_update_status(table, rid, 'result', json.dumps(error_trace))
 
 
-def task_wrap(table, user_uid, task_func, articifical_failure=False):
+def task_wrap(table, user_uid, task_func, artificial_fail=False):
     # add record before actual provisioning to be able to track resources.
     func = task_func.func if hasattr(task_func, "func") else task_func
     rid = db_add_provision_record(table, user_uid, func.__name__)
     return dict(
-        task=partial(task_with_db_sync, table, rid, articifical_failure, task_func),
+        task=partial(task_with_db_sync, table, rid, artificial_fail, task_func),
         on_success=task_with_db_mark_success,
         on_failure=task_with_db_mark_failure,
         meta=dict(table=table, rid=rid)

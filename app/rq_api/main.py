@@ -63,18 +63,11 @@ def sandbox_provision_start(tier: str, uid: int = Header(alias="X-User-Uid")):
     check_and_guard_workload(redis_conn, redis_queue)
 
     try:
-        vps = task_wrap("ProvisionVPS", uid, task_provision_gce_node)
         bkt = task_wrap("ProvisionBkt", uid, task_provision_s3_bucket)
-        env = task_wrap("ProvisionEnv", uid, task_provision_agent_env)
+        vps = task_wrap("ProvisionVPS", uid, task_provision_gce_node)
+        #env = task_wrap("ProvisionEnv", uid, task_provision_agent_env)
     except Exception as e:
         raise HTTPException(status_code=503, detail=str(e))
-
-    vps_job = redis_queue.enqueue(
-        vps.pop('task'), tier=tier, **vps,
-        job_timeout=max_provision_timeout,
-        result_ttl=max_broker_job_ttl,
-        failure_ttl=max_broker_job_ttl
-    )
 
     bkt_job = redis_queue.enqueue(
         bkt.pop('task'), tier, provider='r2', **bkt,
@@ -83,21 +76,28 @@ def sandbox_provision_start(tier: str, uid: int = Header(alias="X-User-Uid")):
         failure_ttl=max_broker_job_ttl
     )
 
-    env_job = redis_queue.enqueue(
-        env.pop('task'), vps_job.id, bkt_job.id, **env,
-        depends_on=Dependency(
-            jobs=[vps_job, bkt_job],
-            allow_failure=False # default, only execute if both vps and bkt jobs succeed
-        ),
+    vps_job = redis_queue.enqueue(
+        vps.pop('task'), tier=tier, **vps,
         job_timeout=max_provision_timeout,
         result_ttl=max_broker_job_ttl,
         failure_ttl=max_broker_job_ttl
     )
 
+    #env_job = redis_queue.enqueue(
+    #    env.pop('task'), vps_job.id, bkt_job.id, **env,
+    #    depends_on=Dependency(
+    #        jobs=[vps_job, bkt_job],
+    #        allow_failure=False # default, only execute if both vps and bkt jobs succeed
+    #    ),
+    #    job_timeout=max_provision_timeout,
+    #    result_ttl=max_broker_job_ttl,
+    #    failure_ttl=max_broker_job_ttl
+    #)
+
     return {
         "vps_job_id": vps_job.id,
         "bkt_job_id": bkt_job.id,
-        "env_job_id": env_job.id,
+        #"env_job_id": env_job.id,
         "message": "Provisioning enqueued in RQ"
     }
 

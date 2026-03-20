@@ -1,6 +1,7 @@
 import os
 import boto3
 from botocore.config import Config
+from botocore.exceptions import ClientError
 
 from task_utils import update_job_meta, parse_spec_configs, new_node_name
 
