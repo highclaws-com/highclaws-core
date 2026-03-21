@@ -1,10 +1,20 @@
 import os
 import json
 import configparser
-from functools import partial
-from rq import get_current_job
 from datetime import datetime, timezone
 
+from redis import Redis
+from rq import get_current_job
+from rq import Queue, Worker
+from rq.job import Job, Dependency
+from rq.exceptions import NoSuchJobError
+
+import psycopg
+import traceback
+
+##############
+# Shorthands
+##############
 
 def update_job_meta(key, val):
     job = get_current_job()
@@ -28,12 +38,50 @@ def new_node_name(prefix):
     node_name = f"{prefix}{timestamp}"
     return node_name
 
+#####################
+# Redis Queue Utils
+#####################
+max_queue_per_worker =  int(os.getenv('MAX_QUEUE_PER_WORKER', '1'))
+max_provision_timeout = int(os.getenv('MAX_PROVISION_TIMEOUT', '600')) # 10 min
+max_broker_job_ttl =    int(os.getenv('BROKER_JOB_TTL', '86400')) # 1 day
+redis_url = os.getenv('REDIS_URL', 'redis://localhost:6379')
 
-####################################
-# task wrapper with DB status sync
-####################################
-import psycopg
-import traceback
+
+def get_redis_connection():
+    redis_conn = Redis.from_url(redis_url)
+    redis_queue = Queue('default', connection=redis_conn, is_async=True)
+    return redis_conn, redis_queue
+
+
+def check_and_guard_workload(redis_conn, redis_queue):
+    workers = Worker.all(connection=redis_conn)
+    total_workers = len(workers)
+
+    # Usually better to fail fast if the entire backend is down.
+    if total_workers == 0:
+        raise HTTPException(
+            status_code=503,
+            detail="No workers are currently available."
+        )
+
+    # We only accept new jobs if the total jobs (queued, not running)
+    # doesn't exceed max_allowed_in_queue.
+    max_allowed_in_queue = total_workers * max_queue_per_worker
+    current_queue_len = len(redis_queue)
+    if current_queue_len >= max_allowed_in_queue:
+        busy_workers = sum(1 for w in workers if w.get_state() == 'busy')
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Service is at capacity." +
+                f"{busy_workers} workers busy, {current_queue_len} in queue."
+            )
+        )
+
+
+#####################
+# Task with DB Sync
+#####################
 
 db_url = os.getenv('DB_URL', 'postgresql://postgres:postgres@localhost:5432/backend_db')
 
@@ -83,11 +131,22 @@ def db_update_status(table, record_id, key, val):
         print(f"Failed to update {table}:{record_id}: {e}")
 
 
-def task_with_db_sync(table, rid, artificial_fail,
-                      task_func, *args, **kwargs):
+def task_with_db_sync(prov_func, artificial_fail):
+    job = get_current_job()
+
+    vars = dict()
+    if dep_job_ids := job.meta.get('dep_job_ids'):
+        dep_jobs = Job.fetch_many(dep_job_ids, connection=job.connection)
+        for job in dep_jobs:
+            var.update(job.result)
+
+    table, rid = job.meta.get('table'), job.meta.get('rid')
+
     db_update_status(table, rid, 'params', json.dumps(kwargs))
+
     if artificial_fail: raise RuntimeError("Articifical Failure")
-    result = task_func(*args, **kwargs)
+    result = prov_func(**vars)
+
     db_update_status(table, rid, 'result', json.dumps(result))
     return result
 
@@ -109,13 +168,20 @@ def task_with_db_mark_failure(job, connection, type, value, tb):
     db_update_status(table, rid, 'result', json.dumps(error_trace))
 
 
-def task_wrap(table, user_uid, task_func, artificial_fail=False):
+def run_provision(table, user_uid, prov_func, dep_jobs=[], artificial_fail=False):
     # add record before actual provisioning to be able to track resources.
-    func = task_func.func if hasattr(task_func, "func") else task_func
+    func = prov_func.func if hasattr(prov_func, "func") else prov_func
     rid = db_add_provision_record(table, user_uid, func.__name__)
-    return dict(
-        task=partial(task_with_db_sync, table, rid, artificial_fail, task_func),
+    return redis_queue.enqueue(
+        task=parial(task_with_db_syn, cprov_func, artificial_fail)
+        meta=dict(table=table, rid=rid, dep_job_ids=[job.id for job in dep_jobs]),
+        depends_on=Dependency(
+            jobs=dep_jobs,
+            allow_failure=False # default, only execute if both vps and bkt jobs succeed
+        ),
         on_success=task_with_db_mark_success,
         on_failure=task_with_db_mark_failure,
-        meta=dict(table=table, rid=rid)
+        job_timeout=max_provision_timeout,
+        result_ttl=max_broker_job_ttl,
+        failure_ttl=max_broker_job_ttl
     )

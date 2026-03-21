@@ -21,13 +21,13 @@ def connect_bucket(tier, provider):
         region_name=s3_specs['region'],
         config=Config(signature_version=s3_specs['signature_ver'])
     )
-    return s3_resource, s3_specs
+    return s3_resource, s3_specs, s3_secrets
 
 
-def task_provision_s3_bucket(tier, provider='r2'):
+def task_provision_s3_bucket(tier, provider='r2', **job_vars):
     update_job_meta("progress", "Connecting S3")
     try:
-        s3_resource, s3_specs = connect_bucket(tier, provider)
+        s3_resource, s3_specs, s3_secrets = connect_bucket(tier, provider)
 
         update_job_meta("progress", "Creating bucket")
         bucket_name = project_bucket_name
@@ -45,7 +45,8 @@ def task_provision_s3_bucket(tier, provider='r2'):
             bucket_name=bucket_name,
             provider=provider,
             tier=tier,
-            **s3_specs
+            **s3_specs,
+            **s3_secrets
         )
 
     except Exception as e:

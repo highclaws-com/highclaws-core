@@ -280,6 +280,7 @@ services:
       - MAX_QUEUE_PER_WORKER=${RQ_MAX_QUEUE_PER_WORKER}
       - PROJECT_BUCKET_NAME=${JFS_S3_BUCKET_NAME}
       - PUBKEY_PATH=/cloud-init/secrets/id_ed25519.pub
+      - SANDBOX_GIT_REMOTE=${SOURCE_GIT_REMOTE}
     networks:
       - gateway_net
       - proxy_net
@@ -301,8 +302,10 @@ services:
       - MAX_QUEUE_PER_WORKER=${RQ_MAX_QUEUE_PER_WORKER}
       - PROJECT_BUCKET_NAME=${JFS_S3_BUCKET_NAME}
       - PUBKEY_PATH=/cloud-init/secrets/id_ed25519.pub
+      - SANDBOX_GIT_REMOTE=${SOURCE_GIT_REMOTE}
     volumes:
       - ./app/rq_api/cloud-init:/cloud-init
+      - ./config.env:/cloud-init/config.env:ro
       - ./secrets/provision:/cloud-init/secrets:ro
     deploy:
       replicas: ${RQ_WORKER_POOL_REPLICAS}

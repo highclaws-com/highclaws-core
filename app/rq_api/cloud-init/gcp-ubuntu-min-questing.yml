@@ -13,5 +13,9 @@ write_files:
     permissions: '0755' # executable permission
     content: SANDBOX_INIT_IN_BASE64
 
+  - path: /opt/sandbox/init.env
+    encoding: b64
+    content: SANDBOX_ENV_IN_BASE64
+
 runcmd:
   - /opt/sandbox/init.sh

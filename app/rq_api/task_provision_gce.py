@@ -8,6 +8,7 @@ from task_utils import update_job_meta, parse_spec_configs, new_node_name
 pubkey_path = os.getenv('PUBKEY_PATH', "/cloud-init/secrets/id_rsa.pub")
 gcp_json_path = os.getenv('GCP_JSON', "/cloud-init/secrets/gce_service_account.json")
 spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
+sandbox_git_remote = os.getenv('SANDBOX_GIT_REMOTE')
 
 
 def parse_service_account_json(path):
@@ -20,7 +21,7 @@ def parse_service_account_json(path):
     )
 
 
-def task_provision_gce_node(tier):
+def task_provision_gce_node(tier, **job_vars):
     update_job_meta("progress", "Begining")
 
     # parsing secrets
@@ -41,6 +42,11 @@ def task_provision_gce_node(tier):
         with open(inject_src_file_path, 'rb') as inject_src_file:
             inject_b64 = base64.b64encode(inject_src_file.read()).decode()
         cloud_init = cloud_init.replace(inject_dst, inject_b64)
+
+    import secrets # for injecting random secrets
+    injects = json.loads(spec_configs['cloud_init_inject_vars'])
+    for inject_dst, inject_src in injects:
+        cloud_init = cloud_init.replace(inject_dst, eval(inject_src))
 
     image_prefix = spec_configs["image_prefix"]
     node_type = spec_configs["node_type"]
