@@ -4,10 +4,9 @@ Set up secrets. An example structure:
 $ find secrets/ -type f
 secrets/config.env
 secrets/provision/id_ed25519.pub
-secrets/provision/config.env
-secrets/provision/gce_service_account.json
 secrets/provision/id_ed25519
 secrets/provision/s3.ini
+secrets/provision/gce_service_account.json
 ```
 
 Modify `config.env`, and run Portainer (modify DOCKER_SOCK as needed):
