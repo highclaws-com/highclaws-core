@@ -1,4 +1,15 @@
 ## Docker Compose Setup
+Set up secrets. An example structure:
+```sh
+$ find secrets/ -type f
+secrets/config.env
+secrets/provision/id_ed25519.pub
+secrets/provision/config.env
+secrets/provision/gce_service_account.json
+secrets/provision/id_ed25519
+secrets/provision/s3.ini
+```
+
 Modify `config.env`, and run Portainer (modify DOCKER_SOCK as needed):
 ```sh
 source config.env
@@ -28,7 +39,9 @@ docker service update --force my_project_my_container
 And logging:
 ```sh
 # service level logs
-docker service logs -ft my_project_gateway
+docker service logs -ft my_project_my_container
+# inspect an immediately crashed service
+docker service ps my_project_my_container --no-trunc
 # alternative, container level logs:
 docker logs -ft $(docker ps -q --filter "name=gateway")
 ```

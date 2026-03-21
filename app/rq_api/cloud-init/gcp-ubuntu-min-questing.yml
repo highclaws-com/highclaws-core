@@ -12,10 +12,24 @@ write_files:
     permissions: '0755' # executable permission
     content: |
       #!/bin/bash
+      until docker info >/dev/null 2>&1; do sleep 1; done
+      #docker compose -f sandbox.yml up -d
 
-  - path: /opt/sandbox/sandbox_server.yml
+  - path: /opt/sandbox/sandbox.yml
     encoding: b64
     content: SANDBOX_YML_IN_BASE64
+
+  - path: /opt/sandbox/.env
+    encoding: b64
+    content: SANDBOX_ENV_IN_BASE64
+
+  - path: /opt/sandbox/secrets/config.env
+    encoding: b64
+    content: SANDBOX_SEC_IN_BASE64
+
+  - path: /opt/sandbox/s3.ini
+    encoding: b64
+    content: SANDBOX_S3_IN_BASE64
 
 runcmd:
   - /opt/sandbox/init.sh

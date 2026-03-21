@@ -6,7 +6,7 @@ from botocore.exceptions import ClientError
 from task_utils import update_job_meta, parse_spec_configs, new_node_name
 
 spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
-s3_secrets_ini_path = os.getenv('S3_SECRET_INI', "/secrets/s3.ini")
+s3_secrets_ini_path = os.getenv('S3_SECRET_INI', "/cloud-init/secrets/s3.ini")
 project_bucket_name = os.getenv("PROJECT_BUCKET_NAME", "test")
 
 

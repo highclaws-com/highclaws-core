@@ -279,7 +279,7 @@ services:
       - REDIS_URL=redis://rq_redis:6379
       - MAX_QUEUE_PER_WORKER=${RQ_MAX_QUEUE_PER_WORKER}
       - PROJECT_BUCKET_NAME=${PROJECT_BUCKET_NAME}
-      - PUBKEY_PATH=/secrets/id_ed25519.pub
+      - PUBKEY_PATH=/cloud-init/secrets/id_ed25519.pub
     networks:
       - gateway_net
       - proxy_net
@@ -300,11 +300,12 @@ services:
       - REDIS_URL=redis://rq_redis:6379
       - MAX_QUEUE_PER_WORKER=${RQ_MAX_QUEUE_PER_WORKER}
       - PROJECT_BUCKET_NAME=${PROJECT_BUCKET_NAME}
-      - PUBKEY_PATH=/secrets/id_ed25519.pub
+      - PUBKEY_PATH=/cloud-init/secrets/id_ed25519.pub
     volumes:
-      - ./secrets/provision:/secrets:ro
-      - ./app/rq_api/cloud-init:/cloud-init:ro
-      - ./sandbox_server.yml:/sandbox.yml:ro
+      - ./app/rq_api/cloud-init:/cloud-init
+      - ./secrets/provision:/cloud-init/secrets:ro
+      - ./sandbox_server.yml:/cloud-init/sandbox.yml:ro
+      - ./config.env:/cloud-init/.env:ro
     deploy:
       replicas: ${RQ_WORKER_POOL_REPLICAS}
     networks:
