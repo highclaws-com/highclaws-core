@@ -46,7 +46,8 @@ def task_provision_gce_node(tier, **job_vars):
     import secrets # for injecting random secrets
     injects = json.loads(spec_configs['cloud_init_inject_vars'])
     for inject_dst, inject_src in injects:
-        cloud_init = cloud_init.replace(inject_dst, eval(inject_src))
+        val = eval(inject_src)
+        cloud_init = cloud_init.replace(inject_dst, str(val) if val is not None else "")
 
     image_prefix = spec_configs["image_prefix"]
     node_type = spec_configs["node_type"]

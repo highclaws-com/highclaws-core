@@ -1,6 +1,8 @@
 import os
 from functools import partial
 from fastapi import FastAPI, HTTPException, Header
+from rq.job import Job
+from rq.exceptions import NoSuchJobError
 
 from task_provision_gce import task_provision_gce_node, task_teardown_gce_node
 from task_provision_s3 import task_provision_s3_bucket, task_teardown_s3_bucket
@@ -19,8 +21,10 @@ def sandbox_provision_start(tier: str, uid: int = Header(alias="X-User-Uid")):
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)
 
-    bkt_job = run_provision("ProvisionBkt", uid, partial(task_provision_s3_bucket, tier, provider='r2'))
-    vps_job = run_provision("ProvisionVPS", uid, partial(task_provision_gce_node, tier), [bkt_job])
+    bkt_job = run_provision(redis_queue, "ProvisionBkt", uid,
+                            partial(task_provision_s3_bucket, tier, provider='r2'))
+    vps_job = run_provision(redis_queue, "ProvisionVPS", uid,
+                            partial(task_provision_gce_node, tier), [bkt_job])
 
     return {
         "vps_job_id": vps_job.id,
