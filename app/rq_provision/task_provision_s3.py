@@ -35,11 +35,8 @@ def task_provision_s3_bucket(tier, provider='r2', **job_vars):
             bucket = s3_resource.Bucket(bucket_name)
             bucket.create()
         except ClientError as e:
-            error_code = e.response['Error']['Code']
-            if error_code in ['BucketAlreadyOwnedByYou', 'BucketAlreadyExists']:
-                pass
-            else:
-                raise
+            update_job_meta("progress", f"Skipping bucket creation: {e.response['Error']['Code']}")
+            pass
 
         return dict(
             bucket_name=bucket_name,
