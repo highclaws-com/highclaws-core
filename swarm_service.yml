@@ -278,7 +278,7 @@ services:
       - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard_server:5432/backend_db
       - REDIS_URL=redis://rq_redis:6379
       - MAX_QUEUE_PER_WORKER=${RQ_MAX_QUEUE_PER_WORKER}
-      - PROJECT_BUCKET_NAME=${PROJECT_BUCKET_NAME}
+      - PROJECT_BUCKET_NAME=${JFS_S3_BUCKET_NAME}
       - PUBKEY_PATH=/cloud-init/secrets/id_ed25519.pub
     networks:
       - gateway_net
@@ -299,13 +299,11 @@ services:
       - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard_server:5432/backend_db
       - REDIS_URL=redis://rq_redis:6379
       - MAX_QUEUE_PER_WORKER=${RQ_MAX_QUEUE_PER_WORKER}
-      - PROJECT_BUCKET_NAME=${PROJECT_BUCKET_NAME}
+      - PROJECT_BUCKET_NAME=${JFS_S3_BUCKET_NAME}
       - PUBKEY_PATH=/cloud-init/secrets/id_ed25519.pub
     volumes:
       - ./app/rq_api/cloud-init:/cloud-init
       - ./secrets/provision:/cloud-init/secrets:ro
-      - ./sandbox_server.yml:/cloud-init/sandbox.yml:ro
-      - ./config.env:/cloud-init/.env:ro
     deploy:
       replicas: ${RQ_WORKER_POOL_REPLICAS}
     networks:
