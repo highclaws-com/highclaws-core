@@ -269,9 +269,9 @@ services:
       - gateway_net
 
   rq_api:
-    image: rq_api:latest
+    image: rq_provision:latest
     build:
-      context: ./app/rq_api
+      context: ./app/rq_provision
       dockerfile: Dockerfile
     environment:
       - PYTHONUNBUFFERED=1
@@ -286,9 +286,9 @@ services:
       - proxy_net
 
   rq_worker:
-    image: rq_api:latest
+    image: rq_provision:latest
     build:
-      context: ./app/rq_api
+      context: ./app/rq_provision
       dockerfile: Dockerfile
     command:
       - rq
@@ -304,7 +304,7 @@ services:
       - PUBKEY_PATH=/cloud-init/secrets/id_ed25519.pub
       - SANDBOX_GIT_REMOTE=${SOURCE_GIT_REMOTE}
     volumes:
-      - ./app/rq_api/cloud-init:/cloud-init
+      - ./app/rq_provision/cloud-init:/cloud-init
       - ./config.env:/cloud-init/config.env:ro
       - ./secrets/provision:/cloud-init/secrets:ro
     deploy:
