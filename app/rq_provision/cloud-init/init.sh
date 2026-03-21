@@ -7,8 +7,10 @@ source init.env
 env > .env
 
 # add repo files for bootstrapping
+ssh-keyscan github.com >> ~/.ssh/known_hosts
 git init
 git remote add origin $SANDBOX_GIT_REMOTE
+git config --global url."https://github.com/".insteadOf "git@github.com:"
 git fetch --depth=1 origin master
 git checkout master
 
