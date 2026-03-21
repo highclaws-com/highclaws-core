@@ -9,6 +9,14 @@ secrets/provision/s3.ini
 secrets/provision/gce_service_account.json
 ```
 
+For `s3.ini`, the format is:
+```
+[r2]
+s3_access_key=...
+s3_secret_key=...
+s3_endpoint_url=http...
+```
+
 Modify `config.env`, and run Portainer (modify DOCKER_SOCK as needed):
 ```sh
 source config.env
