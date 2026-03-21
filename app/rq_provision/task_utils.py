@@ -143,6 +143,27 @@ def task_with_db_sync(prov_func, artificial_fail):
                 job_vars.update(dep_job.result)
 
     if artificial_fail: raise RuntimeError("Artificial Failure")
+
+    # Remove any keys from job_vars that are already bound.
+    # Example:
+    #   def my_task(tier, region="us-east", **job_vars): pass
+    #   prov_func = partial(my_task, "sandbox_tier", region="eu-west")
+
+    # 1. Remove bound keyword arguments (e.g., prov_func.keywords is {'region': 'eu-west'})
+    if hasattr(prov_func, 'keywords') and prov_func.keywords:
+        bound_kwargs = prov_func.keywords
+        for k in bound_kwargs:
+            job_vars.pop(k, None)
+
+    # 2. Remove bound positional arguments (e.g., prov_func.args is ('sandbox_tier',))
+    if hasattr(prov_func, 'func') and hasattr(prov_func, 'args'):
+        import inspect
+        sig = inspect.signature(prov_func.func)
+        # bind_partial maps the raw values to their variable names: {'tier': 'sandbox_tier'}
+        bound_args = sig.bind_partial(*prov_func.args).arguments
+        for k in bound_args:
+            job_vars.pop(k, None)
+
     result = prov_func(**job_vars)
 
     table, rid = job.meta.get('table'), job.meta.get('rid')
