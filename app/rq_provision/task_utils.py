@@ -175,16 +175,22 @@ def run_provision(redis_queue, table, user_uid, prov_func, dep_jobs=None, artifi
     func = prov_func.func if hasattr(prov_func, "func") else prov_func
     rid = db_add_provision_record(table, user_uid, func.__name__)
 
-    return redis_queue.enqueue(
-        task=partial(task_with_db_sync, prov_func, artificial_fail),
+    enqueue_kwargs = dict(
         meta=dict(table=table, rid=rid, dep_job_ids=[job.id for job in dep_jobs]),
-        depends_on=Dependency(
-            jobs=dep_jobs,
-            allow_failure=False # default, only execute if both vps and bkt jobs succeed
-        ),
         on_success=task_with_db_mark_success,
         on_failure=task_with_db_mark_failure,
         job_timeout=max_provision_timeout,
         result_ttl=max_broker_job_ttl,
         failure_ttl=max_broker_job_ttl
+    )
+
+    if dep_jobs:
+        enqueue_kwargs['depends_on'] = Dependency(
+            jobs=dep_jobs,
+            allow_failure=False # default, only execute if both vps and bkt jobs succeed
+        )
+
+    return redis_queue.enqueue(
+        partial(task_with_db_sync, prov_func, artificial_fail),
+        **enqueue_kwargs
     )
