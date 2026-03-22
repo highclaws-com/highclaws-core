@@ -341,7 +341,8 @@ services:
       - DOCKER_STEPCA_INIT_DNS_NAMES=${STEPCA_INIT_DNS_NAMES}
     deploy:
       labels:
-        gateway.route: ca
+        gateway.route: root,provisioners,sign,renew,revoke,acme
+        gateway.preserve_uri: 'true'
         gateway.port: 9000
         gateway.scheme: https
     networks:

@@ -215,7 +215,17 @@ async function rewriteRoute(serviceName, labels, sslOpen) {
 function getRouteUris(routePath) {
   if (routePath === '_root_') return ["/", "/*"];
   if (routePath === '_404_') return ["/*"];
-  return [`/${routePath}`, `/${routePath}/*` ];
+
+  // Split comma-separated routes and build the uri array
+  const paths = routePath.split(',').map(p => p.trim());
+  const uris = [];
+  for (const p of paths) {
+    if (p) {
+      uris.push(`/${p}`);
+      uris.push(`/${p}/*`);
+    }
+  }
+  return uris;
 }
 
 function getRoutePriority(routePath, customPriority) {
@@ -398,9 +408,17 @@ function applyUriRewritePlugin(plugins, routePath, unsafe_uri, preserve_uri) {
   }
   const isRoot = routePath === '_root_';
   const is404 = routePath === '_404_';
+
+  // If multiple routes are used, it's highly recommended to use preserve_uri: 'true'
   if (!isRoot && !is404 && preserve_uri !== 'true') {
-    proxyRewrite["regex_uri"] = [`^/${routePath}/(.*)`, "/$1", `^/${routePath}$`, "/"];
+    // If it's a comma-separated list of routes and preserve_uri is false,
+    // we would need to rewrite all of them. However, standard proxy-rewrite
+    // with regex_uri doesn't easily support dynamic list stripping in a single rule cleanly.
+    // As a result, we only give basic backward compatibility for single routes here:
+    const firstPath = routePath.split(',')[0].trim();
+    proxyRewrite["regex_uri"] = [`^/${firstPath}/(.*)`, "/$1", `^/${firstPath}$`, "/"];
   }
+
   plugins["proxy-rewrite"] = proxyRewrite;
 }
 
