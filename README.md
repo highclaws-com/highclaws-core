@@ -253,3 +253,43 @@ docker exec $(docker ps -q --filter "name=rq_api") \
 # checking stdout/stderr
 docker logs -t --tail 100 $(docker ps -q --filter "name=rq_worker" | tail -1)
 ```
+
+Testing the CA:
+
+Firstly, some concepts:
+* CA sever is the center of the Public Key Infrastructure (PKI), in our case, it is the `swarm-1_step_ca` service.
+The CA server is the only node that has the `ca.json` file.
+* CA clients need to "bootstrap" (i.e., save the CA server URL and CA cert to their local config files) with an URL to the CA server, along with a "fingerprint" to verify the CA cert is the correct cert they are requesting (no MITM attacks).
+* In our case, both gateway services and VPS sandboxes are CA clients, as they ask the CA server to generate certificates (raw pubkey + metadata + signature from the CA sever) by first verifying themselves to the CA server and then signing their pubkeys, so they can talk to each other securely over HTTPS or mTLS.
+* For any two CA clients to talk to each other securely, each of them only needs 3 things: their generated private key and public key pairs where the pubkey is certificated by the CA server, and the CA server's pubkey.
+
+The root certificate defaults to expire in 10 years:
+```sh
+docker exec -it $(docker ps -q --filter "name=step_ca") step certificate inspect ./certs/root_ca.crt
+```
+
+The CA's URL and root certificate's SHA256 fingerprint are all clients need to "bootstrap".
+To get the fingerprint:
+```sh
+$ docker exec -it $(docker ps -q --filter "name=step_ca") step certificate fingerprint certs/root_ca.crt
+236e14e236xxxxxx
+```
+
+And for the client to obtain a signed certificate by the root CA:
+```sh
+sudo rm -rf mnt/test_step_ca/
+docker run -u root --rm -v ./mnt/test_step_ca:/home/step \
+    smallstep/step-ca step ca bootstrap \
+    --ca-url https://$GATEWAY_DOMAIN \
+    --fingerprint 236e14e236xxxxxx
+```
+
+After bootstrap, a client (assuming a VPS) can request to gets its own identity:
+```sh
+docker run -u root --rm -v ./mnt/test_step_ca:/home/step \
+    smallstep/step-ca step ca certificate \
+    "1.2.3.4" vps.crt vps.key --san 1.2.3.4
+```
+where the first IP address is for the certificate "Subject name",
+while the `--san` flag specifies the Subject Alternative Name.
+(the Subject name for the CA server is set by STEPCA_INIT_DNS_NAMES in the swarm yaml file)
