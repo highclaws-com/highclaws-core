@@ -183,6 +183,7 @@ async function updateConsumer(jwtSecret) {
 
 async function rewriteRoute(serviceName, labels, sslOpen) {
   const routePath = labels['gateway.route'];
+  const scheme = labels['gateway.scheme'] || 'http';
   const port = labels['gateway.port'] || '80';
   const priority = getRoutePriority(routePath, labels['gateway.route_priority']);
 
@@ -196,7 +197,7 @@ async function rewriteRoute(serviceName, labels, sslOpen) {
     uris: getRouteUris(routePath),
     priority: priority,
     enable_websocket: enableWebsocket,
-    upstream: getUpstreamConfig(serviceName, port, enableWebsocket),
+    upstream: getUpstreamConfig(scheme, serviceName, port, enableWebsocket),
     plugins: getPluginsConfig(routePath, labels, forceHttps)
   };
 
@@ -224,8 +225,9 @@ function getRoutePriority(routePath, customPriority) {
   return 10;
 }
 
-function getUpstreamConfig(serviceName, port, enableWebsocket) {
-  return {
+function getUpstreamConfig(scheme, serviceName, port, enableWebsocket) {
+  const upstream_config = {
+    scheme: scheme,
     type: 'roundrobin',
     nodes: { [`${serviceName}:${port}`]: 1 },
     timeout: {
@@ -234,6 +236,7 @@ function getUpstreamConfig(serviceName, port, enableWebsocket) {
       read: enableWebsocket ? 3600 : 60 // 1 hour timeout for websockets
     }
   };
+  return upstream_config;
 }
 
 function getPluginsConfig(routePath, labels, forceHttps) {
