@@ -332,6 +332,18 @@ services:
     networks:
       - gateway_net
 
+  step_ca:
+    image: smallstep/step-ca
+    ports:
+      - "9000:9000"
+    volumes:
+      - step_data:/home/step
+    environment:
+      - DOCKER_STEPCA_INIT_NAME=SmallStepCA
+      - DOCKER_STEPCA_INIT_DNS_NAMES=${STEPCA_INIT_DNS_NAMES}
+    networks:
+      - gateway_net
+
 networks:
   gateway_net:
     driver: overlay
@@ -344,3 +356,5 @@ networks:
 volumes:
   etcd_data:
   acme_data:
+  step_data:
+
