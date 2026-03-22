@@ -265,29 +265,30 @@ The CA server is the only node that has the `ca.json` file.
 
 The root certificate defaults to expire in 10 years:
 ```sh
-docker exec -it $(docker ps -q --filter "name=step_ca") step certificate inspect ./certs/root_ca.crt
+docker exec -it $(docker ps -q --filter "name=step_ca") \
+    step certificate inspect ./certs/root_ca.crt
 ```
 
 The CA's URL and root certificate's SHA256 fingerprint are all clients need to "bootstrap".
 To get the fingerprint:
 ```sh
-$ docker exec -it $(docker ps -q --filter "name=step_ca") step certificate fingerprint certs/root_ca.crt
-236e14e236xxxxxx
+$ docker exec -it $(docker ps -q --filter "name=step_ca") \
+    step certificate fingerprint certs/root_ca.crt 236e14e236xxxxxx
 ```
 
-And for the client to obtain a signed certificate by the root CA:
+And for the client to bootstrap, i.e., to save the root CA certificate:
 ```sh
 sudo rm -rf mnt/test_step_ca/
-docker run -u root --rm -v ./mnt/test_step_ca:/home/step \
-    smallstep/step-ca step ca bootstrap \
+docker run -u root --rm -v ./mnt/test_step_ca:/home/step smallstep/step-ca \
+    step ca bootstrap \
     --ca-url https://$GATEWAY_DOMAIN \
     --fingerprint 236e14e236xxxxxx
 ```
 
-After bootstrap, a client (assuming a VPS) can request to gets its own identity:
+After bootstrap, we invoke CA to sign a client (assuming a VPS) identity:
 ```sh
-docker run -u root --rm -v ./mnt/test_step_ca:/home/step \
-    smallstep/step-ca step ca certificate \
+docker exec -it $(docker ps -q --filter "name=step_ca") \
+    step ca certificate \
     "1.2.3.4" vps.crt vps.key --san 1.2.3.4
 ```
 where the first IP address is for the certificate "Subject name",
