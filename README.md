@@ -270,27 +270,52 @@ docker exec -it $(docker ps -q --filter "name=step_ca") \
 ```
 
 The CA's URL and root certificate's SHA256 fingerprint are all clients need to "bootstrap".
-To get the fingerprint:
-```sh
-$ docker exec -it $(docker ps -q --filter "name=step_ca") \
-    step certificate fingerprint certs/root_ca.crt 236e14e236xxxxxx
-```
-
-And for the client to bootstrap, i.e., to save the root CA certificate:
-```sh
-sudo rm -rf mnt/test_step_ca/
-docker run -u root --rm -v ./mnt/test_step_ca:/home/step smallstep/step-ca \
-    step ca bootstrap \
-    --ca-url https://$GATEWAY_DOMAIN \
-    --fingerprint 236e14e236xxxxxx
-```
-
-After bootstrap, we invoke CA to sign a client (assuming a VPS) identity:
+To get the FINGERPRINT:
 ```sh
 docker exec -it $(docker ps -q --filter "name=step_ca") \
-    step ca certificate \
-    "1.2.3.4" vps.crt vps.key --san 1.2.3.4
+    step certificate fingerprint certs/root_ca.crt
 ```
-where the first IP address is for the certificate "Subject name",
-while the `--san` flag specifies the Subject Alternative Name.
-(the Subject name for the CA server is set by STEPCA_INIT_DNS_NAMES in the swarm yaml file)
+
+Make sure the DNS names contain the `--ca-url` hostname we are about to query:
+```sh
+docker exec -it $(docker ps -q --filter "name=step_ca") \
+    cat config/ca.json | grep -A5 dnsNames
+```
+
+The default mean (provisioner) to let CA trust is a JWK password which is obtained from:
+```sh
+docker exec -it $(docker ps -q --filter "name=step_ca") \
+    cat secrets/password
+```
+alternative, it is set by `$STEPCA_INIT_PASSWORD` when initializating the CA.
+
+At the beginning of a sandbox provision, let CA generate a short-lived ONE_TIME_TOKEN:
+```sh
+docker exec -it $(docker ps -q --filter "name=step_ca") \
+    step ca token sandbox-123
+# enter STEPCA_INIT_PASSWORD here and get ONE_TIME_TOKEN
+```
+or, pass in the password file directly:
+```sh
+docker exec -it $(docker ps -q --filter "name=step_ca") \
+    step ca token sandbox-123 --password-file secrets/password
+```
+
+When the client is up, first connect to the root CA (bootstrap):
+```sh
+sudo rm -rf mnt/test_step_ca/
+docker run -u root -it --rm -v ./mnt/test_step_ca:/home/step smallstep/step-ca \
+    step ca bootstrap \
+    --ca-url https://$(cat /etc/hostname):9000 \
+    --fingerprint FINGERPRINT
+```
+which saves CA information to `mnt/test_step_ca/config/defaults.json`.
+
+After bootstrap, we invoke CA (e.g., from remote) to sign its identity:
+```sh
+docker run -u root -it --rm -v ./mnt/test_step_ca:/home/step smallstep/step-ca \
+    step ca certificate \
+    sandbox-123 sandbox-123.crt sandbox-123.key --token ONE_TIME_TOKEN
+```
+after which `mnt/test_step_ca` will contain the private key and a certificate:
+`sandbox-123.key` and `./sandbox-123.csr`.
