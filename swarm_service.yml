@@ -293,6 +293,9 @@ services:
       context: ./app/rq_provision
       dockerfile: Dockerfile
     environment:
+      - JWT_COOKIE_NAME=JWT_Token
+      - JWT_SECRET_URL=http://auth:19721/secret
+      - ROOT_CA_URL=https://step_ca:9000
       - PYTHONUNBUFFERED=1
       - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard_server:5432/backend_db
       - REDIS_URL=redis://rq_redis:6379

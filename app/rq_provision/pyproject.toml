@@ -14,4 +14,5 @@ dependencies = [
     "apache-libcloud",
     "boto3>=1.42.70",
     "psycopg[binary]",
+    "PyJWT>=2.0.0",
 ]

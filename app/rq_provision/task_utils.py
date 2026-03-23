@@ -1,5 +1,6 @@
 import os
 import json
+import subprocess
 import configparser
 from datetime import datetime, timezone
 from functools import partial
@@ -80,7 +81,6 @@ def check_and_guard_workload(redis_conn, redis_queue):
             )
         )
 
-
 #####################
 # Task with DB Sync
 #####################
@@ -89,7 +89,7 @@ db_url = os.getenv('DB_URL', 'postgresql://postgres:postgres@localhost:5432/back
 
 
 def db_create_tables_if_not_exists():
-    tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionEnv']
+    tables = ['ProvisionVPS', 'ProvisionBkt']
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         for table in tables:
             cur.execute(f"""
@@ -215,3 +215,32 @@ def run_provision(redis_queue, table, user_uid, prov_func, dep_jobs=None, artifi
         partial(task_with_db_sync, prov_func, artificial_fail),
         **enqueue_kwargs
     )
+
+#####################
+# Task with DB Sync
+#####################
+root_ca_url = os.getenv('ROOT_CA_URL', "https://localhost:9000")
+root_ca_config = os.getenv('STEP_CONFIG', "/step/config/defaults.json")
+bootstrap_file = os.getenv('BOOTSTRAP_FILE', "/root/.step/config/defaults.json")
+
+
+def certs_cli_bootstrap():
+    with open(root_ca_config, 'r') as fh:
+        j = json.load(fh)
+    fingerprint = j.get('fingerprint', '')
+    cmd = [
+        "step", "ca", "bootstrap", "--force", root_ca_url, "--fingerprint", fingerprint
+    ]
+    subprocess.run(cmd, capture_output=True, text=True, check=True)
+
+
+def certs_cli_gen_token(subject, alt_subject=None):
+    cmd = [
+        "step", "ca", "token", subject, "--force", "--password-file", "/step/secrets/password"
+    ]
+    if alt_subject:
+        cmd += ["--san", subject]
+    result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+    token = result.stdout.strip()
+
+    return dict(token=token, root_ca_fingerprint=fingerprint, root_ca_url=root_ca_url)
