@@ -1,5 +1,6 @@
 import os
 import json
+import base64
 import subprocess
 import configparser
 from functools import partial
@@ -240,14 +241,16 @@ def run_provision(redis_queue, table, user_uid, prov_func, dep_jobs=None, artifi
     )
 
 #####################
-# Task with DB Sync
+# CA certificates
 #####################
 root_ca_url = os.getenv('ROOT_CA_URL', "https://localhost:9000")
+root_ca_fingerprint = None
 root_ca_config = os.getenv('STEP_CONFIG', "/step/config/defaults.json")
 bootstrap_file = os.getenv('BOOTSTRAP_FILE', "/root/.step/config/defaults.json")
 
 
 def certs_cli_bootstrap():
+    global root_ca_fingerprint
     with open(root_ca_config, 'r') as fh:
         j = json.load(fh)
     fingerprint = j.get('fingerprint', '')
@@ -255,6 +258,7 @@ def certs_cli_bootstrap():
         "step", "ca", "bootstrap", "--force", root_ca_url, "--fingerprint", fingerprint
     ]
     subprocess.run(cmd, capture_output=True, text=True, check=True)
+    root_ca_fingerprint = fingerprint
 
 
 def certs_cli_gen_token(subject, alt_subject=None):
@@ -266,7 +270,11 @@ def certs_cli_gen_token(subject, alt_subject=None):
     result = subprocess.run(cmd, capture_output=True, text=True, check=True)
     token = result.stdout.strip()
 
-    return dict(token=token, root_ca_fingerprint=fingerprint, root_ca_url=root_ca_url)
+    return dict(
+        token=token,
+        root_ca_fingerprint=root_ca_fingerprint,
+        root_ca_url=root_ca_url
+    )
 
 ########################
 # short-lived JWT token

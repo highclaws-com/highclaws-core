@@ -72,7 +72,7 @@ async def get_certs_token(subject: str, alt_subject: str | None = None,
         raise HTTPException(status_code=401, detail=f"jwt: {e}")
 
     try:
-        certs_token = certs_cli_gen_token(subject, alt_subject=alt_subject):
+        certs_token = certs_cli_gen_token(subject, alt_subject=alt_subject)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"certs_cli: {e}")
 

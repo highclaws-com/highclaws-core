@@ -1,12 +1,12 @@
-import datetime
-import re, os, json, base64
+import re, os, json
 from libcloud.compute.types import Provider
 from libcloud.compute.providers import get_driver
 
 from task_utils import (
     update_job_meta,
+    get_db_record_id,
     parse_spec_configs,
-    gen_short_lived_jwt,
+    generate_short_lived_jwt,
     cloud_init_inject,
     new_node_name
 )
