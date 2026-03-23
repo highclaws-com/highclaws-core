@@ -3,14 +3,11 @@ import re, os, json, base64
 from libcloud.compute.types import Provider
 from libcloud.compute.providers import get_driver
 
-from task_utils import update_job_meta, parse_spec_configs, new_node_name
+from task_utils import update_job_meta, parse_spec_configs, cloud_init_inject, new_node_name
 
 pubkey_path = os.getenv('PUBKEY_PATH', "/secrets/id_rsa.pub")
 gcp_json_path = os.getenv('GCP_JSON', "/secrets/gce_service_account.json")
 spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
-
-import secrets # for injecting random secrets
-sandbox_git_remote = os.getenv('SANDBOX_GIT_REMOTE')
 
 
 def parse_service_account_json(path):
@@ -23,7 +20,7 @@ def parse_service_account_json(path):
     )
 
 
-def task_provision_gce_node(tier, **job_vars):
+def task_provision_gce_node(node_id, tier, **job_vars):
     update_job_meta("progress", "Begining")
 
     # parsing secrets
@@ -32,32 +29,21 @@ def task_provision_gce_node(tier, **job_vars):
     service_account_config = parse_service_account_json(gcp_json_path)
 
     # parsing specs
-    spec_dir = os.path.dirname(spec_cfg_path)
     spec_configs = parse_spec_configs(spec_cfg_path, f"gce.{tier}")
+    cloud_init_file_path = os.path.join(
+        os.path.dirname(spec_cfg_path), spec_configs["cloud_init_path"]
+    )
+    with open(cloud_init_file_path, 'r') as cloud_init_file:
+        cloud_init = cloud_init_file.read()
 
     image_prefix = spec_configs["image_prefix"]
     node_type = spec_configs["node_type"]
     disk_size = spec_configs["disk_size"]
     zones_to_try = json.loads(spec_configs["zones_to_try"])
-
-    cloud_init_file_path = os.path.join(spec_dir, spec_configs["cloud_init_path"])
-    with open(cloud_init_file_path, 'r') as cloud_init_file:
-        cloud_init = cloud_init_file.read()
-
-    # injecting vars
     inject_files = json.loads(spec_configs['cloud_init_inject_files'])
     inject_vars = json.loads(spec_configs['cloud_init_inject_vars'])
-    for inject_dst, inject_src_file_path in inject_files:
-        with open(inject_src_file_path, 'r') as inject_src_file:
-            text_data = inject_src_file.read()
-            for dst, src in inject_vars:
-                val = eval(src)
-                #print(f"INJECT var: {inject_dst} => {val}")
-                text_data = text_data.replace(dst, str(val) if val is not None else "")
-            # then, encode to base64:
-            byte_data = text_data.encode('utf-8')
-            inject_b64 = base64.b64encode(byte_data).decode()
-        cloud_init = cloud_init.replace(inject_dst, inject_b64)
+    V = dict(node_id=node_id, **job_vars)
+    cloud_init = cloud_init_inject(cloud_init, inject_files, inject_vars, V)
 
     # provisioning...
     update_job_meta("progress", f"Connecting to GCE")
@@ -140,7 +126,7 @@ def task_teardown_gce_node(node_name, data_center, **kwargs):
 
 if __name__ == "__main__":
     try:
-        node = task_provision_gce_node('sandbox_low_tier1')
+        node = task_provision_gce_node('foo', 'sandbox_low_tier1')
         task_teardown_gce_node(**node)
     except Exception as e:
         errmsg = f"{type(e).__name__}: {str(e)}"

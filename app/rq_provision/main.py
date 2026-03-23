@@ -1,4 +1,5 @@
 import os
+import secrets
 from functools import partial
 
 import urllib.request
@@ -11,6 +12,7 @@ from rq.job import Job
 from rq.exceptions import NoSuchJobError
 
 from task_utils import (
+    new_node_name,
     db_create_tables_if_not_exists,
     certs_cli_bootstrap,
     certs_cli_gen_token,
@@ -31,12 +33,15 @@ def sandbox_provision_start(tier: str, uid: int = Header(alias="X-User-Uid")):
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)
 
+    node_id = new_node_name(secrets.token_hex(8) + '.')
+
     bkt_job = run_provision(redis_queue, "ProvisionBkt", uid,
                             partial(task_provision_s3_bucket, tier, provider='r2'))
     vps_job = run_provision(redis_queue, "ProvisionVPS", uid,
-                            partial(task_provision_gce_node, tier), [bkt_job])
+                            partial(task_provision_gce_node, node_id, tier), [bkt_job])
 
     return {
+        "node_id": node_id,
         "vps_job_id": vps_job.id,
         "bkt_job_id": bkt_job.id,
         "message": "Provisioning enqueued in RQ"

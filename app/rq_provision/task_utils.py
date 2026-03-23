@@ -41,6 +41,25 @@ def new_node_name(prefix):
     node_name = f"{prefix}{timestamp}"
     return node_name
 
+
+def cloud_init_inject(cloud_init, inject_files, inject_vars, V):
+    import secrets # for injecting random secrets
+    sandbox_git_remote = os.getenv('SANDBOX_GIT_REMOTE')
+    for file_dst, inject_src_file_path in inject_files:
+        with open(inject_src_file_path, 'r') as inject_src_file:
+            file_content = inject_src_file.read()
+            # first, inject template variables
+            for var_dst, src in inject_vars:
+                val = eval(src)
+                val = str(val) if val is not None else ""
+                file_content = file_content.replace(var_dst, val)
+            # then, encode source file to base64
+            file_bytes = file_content.encode('utf-8')
+            inject_b64 = base64.b64encode(file_bytes).decode()
+        cloud_init = cloud_init.replace(file_dst, inject_b64)
+    return cloud_init
+
+
 #####################
 # Redis Queue Utils
 #####################
@@ -84,7 +103,6 @@ def check_and_guard_workload(redis_conn, redis_queue):
 #####################
 # Task with DB Sync
 #####################
-
 db_url = os.getenv('DB_URL', 'postgresql://postgres:postgres@localhost:5432/backend_db')
 
 
