@@ -2,10 +2,7 @@ import os
 import secrets
 from functools import partial
 
-import urllib.request
 from fastapi import FastAPI, HTTPException, Header, Cookie
-import jwt as pyjwt
-from jwt.exceptions import InvalidTokenError
 from typing import Annotated
 
 from rq.job import Job
@@ -18,14 +15,14 @@ from task_utils import (
     certs_cli_gen_token,
     check_and_guard_workload,
     get_redis_connection,
-    run_provision
+    run_provision,
+    verify_short_lived_jwt
 )
 from task_provision_gce   import task_provision_gce_node, task_teardown_gce_node
 from task_provision_s3    import task_provision_s3_bucket, task_teardown_s3_bucket
 
 app = FastAPI()
 jwt_cookie_name = os.getenv('JWT_COOKIE_NAME')
-jwt_secret_url = os.getenv('JWT_SECRET_URL')
 
 
 @app.post("/api/v1/sandbox/{tier}")
@@ -69,26 +66,11 @@ def sandbox_provision_check(job_id: str):
 @app.get("/api/v1/certs_token/{subject}/{alt_subject}")
 async def get_certs_token(subject: str, alt_subject: str | None = None,
                           jwt_token: Annotated[str, Cookie(alias=jwt_cookie_name)]):
-    # request JWT secret from jwt_secret_url (do not cache)
     try:
-        req = urllib.request.Request(jwt_secret_url)
-        with urllib.request.urlopen(req, timeout=5) as response:
-            secret = response.read().decode('utf-8')
+        verify_short_lived_jwt(jwt_token)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch JWT secret: {e}")
+        raise HTTPException(status_code=401, detail=f"jwt: {e}")
 
-    # verify and decode jwt_token
-    try:
-        payload = pyjwt.decode(
-            jwt_token,
-            secret,
-            algorithms=["HS256"],
-            options={"require": ["exp", "iss"]},
-        )
-    except Exception as e:
-        raise HTTPException(status_code=401, detail=f"pyjwt: {e}")
-
-    # provide certs token
     try:
         certs_token = certs_cli_gen_token(subject, alt_subject=alt_subject):
     except Exception as e:

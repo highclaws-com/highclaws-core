@@ -2,8 +2,8 @@ import os
 import json
 import subprocess
 import configparser
-from datetime import datetime, timezone
 from functools import partial
+from datetime import datetime, timezone, timedelta
 
 from fastapi import HTTPException
 from redis import Redis
@@ -27,6 +27,11 @@ def update_job_meta(key, val):
     else:
         job = 'NoBroker'
     print(f'{job}.meta[{key}] = {val}')
+    return job
+
+
+def get_db_record_id(job):
+    return job.meta.get('rid', None) if job else None
 
 
 def parse_spec_configs(path, tier):
@@ -262,3 +267,39 @@ def certs_cli_gen_token(subject, alt_subject=None):
     token = result.stdout.strip()
 
     return dict(token=token, root_ca_fingerprint=fingerprint, root_ca_url=root_ca_url)
+
+########################
+# short-lived JWT token
+########################
+import urllib.request
+import jwt as pyjwt
+from jwt.exceptions import InvalidTokenError
+
+jwt_secret_url = os.getenv('JWT_SECRET_URL')
+
+
+def _get_jwt_secret():
+    req = urllib.request.Request(jwt_secret_url)
+    with urllib.request.urlopen(req, timeout=5) as response:
+        secret = response.read().decode('utf-8')
+    return secret
+
+
+def verify_short_lived_jwt(token):
+    secret = _get_jwt_secret()
+    payload = pyjwt.decode(
+        token, secret,
+        algorithms=["HS256"],
+        options={"require": ["exp", "iss"]},
+    )
+    return payload
+
+
+def generate_short_lived_jwt(data, minutes=10):
+    secret = _get_jwt_secret()
+    payload = dict(
+        iss="gateway-auth",
+        exp=datetime.now(tz=timezone.utc) + timedelta(minutes=minutes),
+        data=data
+    )
+    return pyjwt.encode(payload, secret, algorithm="HS256")

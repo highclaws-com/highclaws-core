@@ -3,7 +3,13 @@ import re, os, json, base64
 from libcloud.compute.types import Provider
 from libcloud.compute.providers import get_driver
 
-from task_utils import update_job_meta, parse_spec_configs, cloud_init_inject, new_node_name
+from task_utils import (
+    update_job_meta,
+    parse_spec_configs,
+    gen_short_lived_jwt,
+    cloud_init_inject,
+    new_node_name
+)
 
 pubkey_path = os.getenv('PUBKEY_PATH', "/secrets/id_rsa.pub")
 gcp_json_path = os.getenv('GCP_JSON', "/secrets/gce_service_account.json")
@@ -21,7 +27,8 @@ def parse_service_account_json(path):
 
 
 def task_provision_gce_node(node_id, tier, **job_vars):
-    update_job_meta("progress", "Begining")
+    job = update_job_meta("progress", "Begining")
+    rid = get_db_record_id(job)
 
     # parsing secrets
     with open(pubkey_path) as pub_key_file:
@@ -42,7 +49,8 @@ def task_provision_gce_node(node_id, tier, **job_vars):
     zones_to_try = json.loads(spec_configs["zones_to_try"])
     inject_files = json.loads(spec_configs['cloud_init_inject_files'])
     inject_vars = json.loads(spec_configs['cloud_init_inject_vars'])
-    V = dict(node_id=node_id, **job_vars)
+
+    V = dict(node_id=node_id, jwt=generate_short_lived_jwt(rid), **job_vars)
     cloud_init = cloud_init_inject(cloud_init, inject_files, inject_vars, V)
 
     # provisioning...
@@ -71,7 +79,7 @@ def task_provision_gce_node(node_id, tier, **job_vars):
             size = next(s for s in sizes if s.name == node_type)
 
             update_job_meta("progress", f"Trying zone {zone}")
-            node_name = new_node_name('sandbox-')
+            node_name = node_id
             node = driver.create_node(
                 name=node_name,
                 image=image,

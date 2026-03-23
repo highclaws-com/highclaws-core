@@ -17,3 +17,5 @@ git checkout master
 # docker services
 until docker info >/dev/null 2>&1; do sleep 1; done
 docker swarm init
+
+echo "$SANDBOX_ID: curl -b 'JWT_Token=$SANDBOX_JWT' $GATEWAY_DOMAIN/provision/api/v1/certs_token/$SANDBOX_IP/$SANDBOX_IP" > SANDBOX.md

@@ -296,6 +296,7 @@ services:
       - JWT_COOKIE_NAME=JWT_Token
       - JWT_SECRET_URL=http://auth:19721/secret
       - ROOT_CA_URL=https://step_ca:9000
+
       - PYTHONUNBUFFERED=1
       - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard_server:5432/backend_db
       - REDIS_URL=redis://rq_redis:6379
@@ -303,6 +304,11 @@ services:
       - PROJECT_BUCKET_NAME=${JFS_S3_BUCKET_NAME}
       - PUBKEY_PATH=/secrets/id_ed25519.pub
       - SANDBOX_GIT_REMOTE=${SOURCE_GIT_REMOTE}
+    deploy:
+      labels:
+        gateway.route: provision
+        gateway.protect: '["/"]'
+        gateway.port: 8000
     volumes:
       - step_data:/step
     depends_on:
