@@ -65,7 +65,7 @@ def sandbox_provision_check(job_id: str):
 @app.get("/api/v1/certs_token/{subject}")
 @app.get("/api/v1/certs_token/{subject}/{alt_subject}")
 async def get_certs_token(subject: str, alt_subject: str | None = None,
-                          jwt_token: Annotated[str, Cookie(alias=jwt_cookie_name)]):
+                          jwt_token: Annotated[str, Cookie(alias=jwt_cookie_name)] = None):
     try:
         verify_short_lived_jwt(jwt_token)
     except Exception as e:
