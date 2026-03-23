@@ -66,6 +66,11 @@ docker network prune -f
 sudo rm -rf ./mnt
 ```
 
+For debugging, it is useful to convert an existing declaration into a noop service:
+```yml
+entrypoint: ["tail", "-f", "/dev/null"]
+```
+
 ### Database
 To start a PostgreSQL database with WireGuard address `10.8.0.1`:
 ```sh

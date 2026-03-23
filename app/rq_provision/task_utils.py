@@ -255,7 +255,8 @@ def certs_cli_bootstrap():
         j = json.load(fh)
     fingerprint = j.get('fingerprint', '')
     cmd = [
-        "step", "ca", "bootstrap", "--force", root_ca_url, "--fingerprint", fingerprint
+        "step", "ca", "bootstrap", "--force",
+        "--ca-url", root_ca_url, "--fingerprint", fingerprint
     ]
     subprocess.run(cmd, capture_output=True, text=True, check=True)
     root_ca_fingerprint = fingerprint
@@ -263,7 +264,8 @@ def certs_cli_bootstrap():
 
 def certs_cli_gen_token(subject, alt_subject=None):
     cmd = [
-        "step", "ca", "token", subject, "--force", "--password-file", "/step/secrets/password"
+        "step", "ca", "token", subject, "--force",
+        "--password-file", "/step/secrets/password"
     ]
     if alt_subject:
         cmd += ["--san", subject]

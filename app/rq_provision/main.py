@@ -80,17 +80,8 @@ async def get_certs_token(subject: str, alt_subject: str | None = None,
 
 
 if __name__ == "__main__":
-    import argparse
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--check', type=str, help='Check job status by job_id')
-    args = parser.parse_args()
-
     db_create_tables_if_not_exists()
     certs_cli_bootstrap()
 
-    if args.check:
-        result = sandbox_provision_check(job_id=args.check)
-        print(result)
-    else:
-        import uvicorn
-        uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+    import uvicorn
+    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
