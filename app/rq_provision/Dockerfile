@@ -1,4 +1,6 @@
+FROM smallstep/step-cli:latest AS step-cli
 FROM python:3.12-slim
+COPY --from=step-cli /usr/local/bin/step /usr/local/bin/step
 
 WORKDIR /app
 

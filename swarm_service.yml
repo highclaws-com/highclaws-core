@@ -255,6 +255,25 @@ services:
     networks:
       - gateway_net
 
+  step_ca:
+    image: smallstep/step-ca
+    volumes:
+      - step_data:/home/step
+    environment:
+      - DOCKER_STEPCA_INIT_NAME=SmallStepCA
+      - DOCKER_STEPCA_INIT_DNS_NAMES=${STEPCA_INIT_DNS_NAMES}
+      - DOCKER_STEPCA_INIT_PASSWORD=${STEPCA_INIT_PASSWORD}
+    ports:
+      - "9000:9000"
+    deploy:
+      labels:
+        gateway.route: root,provisioners,sign,renew,revoke,acme
+        gateway.preserve_uri: 'true'
+        gateway.port: 9000
+        gateway.scheme: https
+    networks:
+      - gateway_net
+
   rq_redis:
     image: redis
     restart: always
@@ -281,6 +300,11 @@ services:
       - PROJECT_BUCKET_NAME=${JFS_S3_BUCKET_NAME}
       - PUBKEY_PATH=/secrets/id_ed25519.pub
       - SANDBOX_GIT_REMOTE=${SOURCE_GIT_REMOTE}
+    volumes:
+      - step_data:/step
+    depends_on:
+      - step_ca
+      - rq_redis
     networks:
       - gateway_net
       - proxy_net
@@ -332,25 +356,6 @@ services:
     networks:
       - gateway_net
 
-  step_ca:
-    image: smallstep/step-ca
-    volumes:
-      - step_data:/home/step
-    environment:
-      - DOCKER_STEPCA_INIT_NAME=SmallStepCA
-      - DOCKER_STEPCA_INIT_DNS_NAMES=${STEPCA_INIT_DNS_NAMES}
-      - DOCKER_STEPCA_INIT_PASSWORD=${STEPCA_INIT_PASSWORD}
-    ports:
-      - "9000:9000"
-    deploy:
-      labels:
-        gateway.route: root,provisioners,sign,renew,revoke,acme
-        gateway.preserve_uri: 'true'
-        gateway.port: 9000
-        gateway.scheme: https
-    networks:
-      - gateway_net
-
 networks:
   gateway_net:
     driver: overlay
@@ -364,4 +369,3 @@ volumes:
   etcd_data:
   acme_data:
   step_data:
-
