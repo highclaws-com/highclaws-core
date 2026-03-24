@@ -54,7 +54,7 @@ def task_provision_gce_node(node_id, tier, **job_vars):
     cloud_init = cloud_init_inject(cloud_init, inject_files, inject_vars, V)
 
     # provisioning...
-    update_job_meta("progress", f"Connecting to GCE")
+    update_job_meta("progress", "Connecting to GCE")
     ComputeEngine = get_driver(Provider.GCE)
     driver = ComputeEngine(
         datacenter=zones_to_try[0],
