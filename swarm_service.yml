@@ -65,6 +65,8 @@ services:
       - APISIX_ADMIN_KEY=${GATEWAY_ADMIN_KEY}
       - APISIX_VIEWER_KEY=${GATEWAY_VIEWER_KEY}
       - ACME_EMAIL=${ACME_EMAIL}
+      - STEPCA_INIT_PASSWORD=${STEPCA_INIT_PASSWORD}
+      - CA_NAMES=${STEPCA_INIT_DNS_NAMES}
     entrypoint:
       - "sh"
       - "-c"
@@ -75,6 +77,11 @@ services:
         curl -b "JWT_Token=$$JWT" http://rq_api:8000/api/v1/certs_token/gateway > tok.json
         FINGERPRINT=$$(jq -r .root_ca_fingerprint < tok.json)
         step ca bootstrap --ca-url https://step_ca:9000 --fingerprint $$FINGERPRINT
+
+        echo 'Generating gateway certificates ...'
+        echo $$STEPCA_INIT_PASSWORD > ~/pass.txt
+        step ca certificate $$CA_NAMES ~/gw.crt ~/gw.key --force --password-file ~/pass.txt
+
         echo 'Starting gateway service ...'
         exec /docker-entrypoint.sh docker-start
     volumes:
