@@ -51,6 +51,7 @@ def new_node_name(prefix):
 def cloud_init_inject(cloud_init, inject_files, inject_vars, V):
     import secrets # for injecting random secrets
     sandbox_git_remote = os.getenv('SANDBOX_GIT_REMOTE')
+    sandbox_ca_callback_prefix = os.getenv('SANDBOX_CA_CALLBACK_PREFIX')
     for file_dst, inject_src_file_path in inject_files:
         with open(inject_src_file_path, 'r') as inject_src_file:
             file_content = inject_src_file.read()

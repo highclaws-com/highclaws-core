@@ -17,5 +17,7 @@ git checkout master
 # docker services
 until docker info >/dev/null 2>&1; do sleep 1; done
 docker swarm init
+docker compose -f sandbox_server.yml -p $SANDBOX_ID up --remove-orphans
 
-echo "$SANDBOX_ID: curl -b 'JWT_Token=$SANDBOX_JWT' $GATEWAY_DOMAIN/provision/api/v1/certs_token/ip/ip" > SANDBOX.md
+public_ip=$(curl checkip.amazonaws.com)
+echo "$SANDBOX_ID: curl -b 'JWT_Token=$SANDBOX_JWT' $SANDBOX_CA_CALLBACK_PREFIX/api/v1/certs_token/$public_ip/$public_ip" > SANDBOX.md

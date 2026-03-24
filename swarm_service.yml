@@ -301,6 +301,7 @@ services:
       - PUBKEY_PATH=/secrets/id_ed25519.pub
       - SANDBOX_GIT_REMOTE=${SOURCE_GIT_REMOTE}
       - ROOT_CA_URL=https://step_ca:9000
+      - SANDBOX_CA_CALLBACK_PREFIX=https://$GATEWAY_DOMAIN/provision
       - JWT_COOKIE_NAME=JWT_Token
       - JWT_SECRET_URL=http://auth:19721/secret
     deploy:
