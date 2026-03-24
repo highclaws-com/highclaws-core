@@ -31,7 +31,7 @@ def sandbox_provision_start(tier: str, uid: int = Header(alias="X-User-Uid")):
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)
 
-    node_id = new_node_name(secrets.token_hex(8) + '.')
+    node_id = new_node_name(secrets.token_hex(8) + '-')
 
     bkt_job = run_provision(redis_queue, "ProvisionBkt", uid,
                             partial(task_provision_s3_bucket, tier, provider='r2'))
