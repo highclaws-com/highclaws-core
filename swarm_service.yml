@@ -21,6 +21,25 @@ services:
     networks:
       gateway_net:
 
+  step_ca:
+    image: smallstep/step-ca
+    volumes:
+      - step_data:/home/step
+    environment:
+      - DOCKER_STEPCA_INIT_NAME=SmallStepCA
+      - DOCKER_STEPCA_INIT_DNS_NAMES=${STEPCA_INIT_DNS_NAMES}
+      - DOCKER_STEPCA_INIT_PASSWORD=${STEPCA_INIT_PASSWORD}
+    ports:
+      - "9000:9000"
+    deploy:
+      labels:
+        gateway.route: root,provisioners,sign,renew,revoke,acme
+        gateway.preserve_uri: 'true'
+        gateway.port: 9000
+        gateway.scheme: https
+    networks:
+      - gateway_net
+
   gateway:
     image: apache/apisix:3.15.0-debian
     restart: always
@@ -45,6 +64,7 @@ services:
       - ACME_EMAIL=${ACME_EMAIL}
     volumes:
       - ./app/gateway/apisix.yml:/usr/local/apisix/conf/config.yaml:ro
+      - step_data:/step
     depends_on:
       - etcd
     networks:
@@ -252,25 +272,6 @@ services:
       labels:
         gateway.route: _404_
         gateway.port: 8080
-    networks:
-      - gateway_net
-
-  step_ca:
-    image: smallstep/step-ca
-    volumes:
-      - step_data:/home/step
-    environment:
-      - DOCKER_STEPCA_INIT_NAME=SmallStepCA
-      - DOCKER_STEPCA_INIT_DNS_NAMES=${STEPCA_INIT_DNS_NAMES}
-      - DOCKER_STEPCA_INIT_PASSWORD=${STEPCA_INIT_PASSWORD}
-    ports:
-      - "9000:9000"
-    deploy:
-      labels:
-        gateway.route: root,provisioners,sign,renew,revoke,acme
-        gateway.preserve_uri: 'true'
-        gateway.port: 9000
-        gateway.scheme: https
     networks:
       - gateway_net
 
