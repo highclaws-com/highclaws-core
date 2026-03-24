@@ -79,7 +79,7 @@ def task_provision_gce_node(node_id, tier, **job_vars):
             size = next(s for s in sizes if s.name == node_type)
 
             update_job_meta("progress", f"Trying zone {zone}")
-            node_name = node_id
+            node_name = 'gce-' + node_id.replace('.', '-')
             node = driver.create_node(
                 name=node_name,
                 image=image,
