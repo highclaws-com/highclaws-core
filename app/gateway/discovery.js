@@ -20,6 +20,7 @@ const defaultBurst = parseInt(process.env.DEFAULT_BURST);
 const defaultConnMax = parseInt(process.env.DEFAULT_CONN_MAX);
 
 const gatewayDomain = process.env.GATEWAY_DOMAIN;
+const ROUTE_ID_PREFIX = 'discovered_';
 
 /**
  * Main discovery loop
@@ -58,7 +59,7 @@ async function discover() {
     // Discover new routes
     const activeRouteIds = new Set();
     for (const target of targets) {
-      activeRouteIds.add(target.name);
+      activeRouteIds.add(`${ROUTE_ID_PREFIX}${target.name}`);
       await rewriteRoute(target.name, target.labels, sslOpen);
     }
 
@@ -69,6 +70,7 @@ async function discover() {
 
       for (const route of routes) {
         const routeId = route.value.id;
+        if (!routeId.startsWith(ROUTE_ID_PREFIX)) continue;
         if (!activeRouteIds.has(routeId)) {
           console.log(`[Cleanup] Removing orphaned route: ${routeId}`);
           await axios.delete(`${ADMIN_URL}/routes/${routeId}`, { headers: { 'X-API-KEY': ADMIN_KEY } });
@@ -204,7 +206,7 @@ async function rewriteRoute(serviceName, labels, sslOpen) {
   console.log(`[${d.priority}]: ${d.uris} => ${serviceName}:${port}`);
 
   try {
-    await axios.put(`${ADMIN_URL}/routes/${serviceName}`, d, {
+    await axios.put(`${ADMIN_URL}/routes/${ROUTE_ID_PREFIX}${serviceName}`, d, {
       headers: { 'X-API-KEY': ADMIN_KEY }
     });
   } catch (err) {
