@@ -114,7 +114,7 @@ db_url = os.getenv('DB_URL', 'postgresql://postgres:postgres@localhost:5432/back
 
 
 def db_create_tables_if_not_exists():
-    tables = ['ProvisionVPS', 'ProvisionBkt']
+    tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         for table in tables:
             cur.execute(f"""

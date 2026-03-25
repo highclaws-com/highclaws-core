@@ -21,6 +21,7 @@ from task_utils import (
 )
 from task_provision_gce   import task_provision_gce_node, task_teardown_gce_node
 from task_provision_s3    import task_provision_s3_bucket, task_teardown_s3_bucket
+from task_provision_proxy import task_provision_mtls_proxy, task_teardown_mtls_proxy
 
 app = FastAPI()
 jwt_cookie_name = os.getenv('JWT_COOKIE_NAME')
@@ -37,11 +38,14 @@ def sandbox_provision_start(tier: str, uid: int = Header(alias="X-User-Uid")):
                             partial(task_provision_s3_bucket, tier, provider='r2'))
     vps_job = run_provision(redis_queue, "ProvisionVPS", uid,
                             partial(task_provision_gce_node, node_id, tier), [bkt_job])
+    proxy_job = run_provision(redis_queue, "ProvisionProxy", uid,
+                              task_provision_mtls_proxy, [vps_job])
 
     return {
         "node_id": node_id,
         "vps_job_id": vps_job.id,
         "bkt_job_id": bkt_job.id,
+        "proxy_job_id": proxy_job.id,
         "message": "Provisioning enqueued in RQ"
     }
 
@@ -87,6 +91,12 @@ def get_certs_token(subject: str,
         raise HTTPException(status_code=500, detail=f"certs_cli: {e}")
 
     return dict(**certs_token)
+
+
+@app.post("/api/v1/ready")
+def sandbox_ready(uid: int = Header(alias="X-User-Uid")):
+    # Placeholder for sandbox readiness signal
+    return {"message": "Sandbox marked as ready"}
 
 
 if __name__ == "__main__":

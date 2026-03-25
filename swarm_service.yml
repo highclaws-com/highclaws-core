@@ -82,8 +82,22 @@ services:
         echo $$STEPCA_INIT_PASSWORD > ~/pass.txt
         step ca certificate $$CA_NAMES ~/gw.crt ~/gw.key --force --password-file ~/pass.txt
 
-        echo 'Starting gateway service ...'
-        exec /docker-entrypoint.sh docker-start
+        echo 'Starting gateway service in background...'
+        /docker-entrypoint.sh docker-start &
+
+        echo 'Waiting ...'
+        sleep 10
+
+        echo 'Uploading gateway client cert for mTLS upstreams'
+        jq -n --arg cert "$$(cat ~/gw.crt)" --arg key "$$(cat ~/gw.key)" \
+           '{id: "gateway-client-cert", type: "client", cert: $$cert, key: $$key}' > /tmp/d.json
+
+        curl -X PUT http://127.0.0.1:9180/apisix/admin/ssls/gateway-client-cert \
+             -H "X-API-KEY: $$APISIX_ADMIN_KEY" \
+             -H "Content-Type: application/json" \
+             -d @/tmp/d.json
+
+        wait
     volumes:
       - ./app/gateway/apisix.yml:/usr/local/apisix/conf/config.yaml:ro
     depends_on:
@@ -326,6 +340,8 @@ services:
       - SANDBOX_CA_CALLBACK_PREFIX=https://${GATEWAY_DOMAIN}/provision
       - JWT_COOKIE_NAME=JWT_Token
       - JWT_SECRET_URL=http://auth:19721/secret
+      - GATEWAY_ADMIN_URL=http://gateway:9180/apisix/admin
+      - GATEWAY_ADMIN_KEY=${GATEWAY_ADMIN_KEY}
     deploy:
       labels:
         gateway.route: provision
@@ -362,6 +378,8 @@ services:
       - SANDBOX_CA_CALLBACK_PREFIX=https://${GATEWAY_DOMAIN}/provision
       - JWT_COOKIE_NAME=JWT_Token
       - JWT_SECRET_URL=http://auth:19721/secret
+      - GATEWAY_ADMIN_URL=http://gateway:9180/apisix/admin
+      - GATEWAY_ADMIN_KEY=${GATEWAY_ADMIN_KEY}
     volumes:
       - ./app/rq_provision/cloud-init:/cloud-init
       - ./config.env:/config.env:ro
