@@ -8,7 +8,7 @@ env > .env
 
 # add repo files for bootstrapping
 git init
-git remote add origin $SANDBOX_GIT_REMOTE
+git remote add origin $BOOTSTRAP_GIT_REMOTE
 ssh-keyscan github.com >> ~/.ssh/known_hosts
 git config --system url."https://github.com/".insteadOf "git@github.com:"
 git fetch --depth=1 origin master
@@ -16,6 +16,23 @@ git checkout master
 
 # docker services
 until docker info >/dev/null 2>&1; do sleep 1; done
-docker swarm init
-docker compose -f sandbox_server.yml -p $SANDBOX_ID up \
-    --build --detach > docker-compose.log 2>&1
+
+if [ "$BOOTSTRAP_MODE" == "sandbox" ]; then
+    docker swarm init > docker-swarm.log 2>&1
+    docker compose -f sandbox_server.yml -p $BOOTSTRAP_NODE_ID up \
+        --build --detach --remove-orphans > docker-compose.log 2>&1
+
+elif [ "$BOOTSTRAP_MODE" == "swarm" ]; then
+
+    if [ -z "$BOOTSTRAP_MASTER_AD_PRIVATE_ADDR" ]; then
+        # manager
+        docker swarm init > docker-swarm.log 2>&1
+        docker compose -f sandbox_server.yml -p g up \
+            wireguard_server proxy \
+            --build --detach --remove-orphans > docker-compose.log 2>&1
+    else
+        # worker
+        docker swarm join --token $BOOTSTRAP_SWARM_TOKEN \
+            $BOOTSTRAP_MASTER_AD_PRIVATE_ADDR > docker-swarm.log 2>&1
+    fi
+fi

@@ -41,7 +41,7 @@ docker logs -ft $(docker ps -q --filter "name=gateway")
 Before hosting a client service, double check if an existing one is running.
 All client services will share a host disk mount point at `./mnt`.
 
-To nuke existing host, assuming all running containers are targeted:
+To nuke an existing host, assuming all running containers are targeted:
 ```sh
 docker stop $(docker ps -q)
 docker container prune -f
