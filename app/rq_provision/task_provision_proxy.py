@@ -6,26 +6,26 @@ gateway_admin_url = os.getenv("GATEWAY_ADMIN_URL", None)
 gateway_admin_key = os.getenv("GATEWAY_ADMIN_KEY", None)
 
 
-def task_provision_mtls_proxy(node_name, public_ips, **job_vars):
+def task_provision_mtls_proxy(node_id, public_ips, **job_vars):
     update_job_meta("progress", "Setting up mTLS proxy")
 
     if not public_ips:
-        raise ValueError(f"No public IPs provided for {node_name}")
+        raise ValueError(f"No public IPs provided for {node_id}")
 
     public_ip = public_ips[0]
-    route_id = f"sandbox-{node_name}"
+    route_id = f"sandbox-{node_id}"
 
     data = {
         "name": f"{route_id}-route",
         "uris": [
-            f"/sandbox/{node_name}",
-            f"/sandbox/{node_name}/*"
+            f"/sandbox/{node_id}",
+            f"/sandbox/{node_id}/*"
         ],
         "plugins": {
             "proxy-rewrite": {
                 "regex_uri": [
-                    f"^/sandbox/{node_name}/(.*)", "/$1",
-                    f"^/sandbox/{node_name}$", "/"
+                    f"^/sandbox/{node_id}/(.*)", "/$1",
+                    f"^/sandbox/{node_id}$", "/"
                 ]
             }
         },

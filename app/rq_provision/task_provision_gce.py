@@ -105,6 +105,7 @@ def task_provision_gce_node(node_id, tier, **job_vars):
         raise Exception("No available nodes.")
 
     return dict(
+        node_id=node_id,
         node_name=node_name,
         public_ips=node.public_ips,
         private_ips=node.private_ips,
