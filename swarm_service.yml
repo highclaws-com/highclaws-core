@@ -309,7 +309,7 @@ services:
       - PROJECT_BUCKET_NAME=${JFS_S3_BUCKET_NAME}
       - PUBKEY_PATH=/secrets/id_ed25519.pub
       - ROOT_CA_URL=https://step_ca:9000
-      - BOOTSTRAP_GIT_REMOTE=${BOOTSTRAP_GIT_REMOTE}
+      - BOOTSTRAP_GIT_REMOTE=${SOURCE_GIT_REMOTE}
       - SANDBOX_CA_CALLBACK_PREFIX=https://${GATEWAY_DOMAIN}/provision
       - JWT_COOKIE_NAME=JWT_Token
       - JWT_SECRET_URL=http://auth:19721/secret
@@ -322,6 +322,7 @@ services:
         gateway.require_role: admin
         gateway.port: 8000
     volumes:
+      - ./app/rq_provision/cloud-init:/cloud-init
       - step_data:/step
     depends_on:
       - step_ca
@@ -348,7 +349,7 @@ services:
       - PROJECT_BUCKET_NAME=${JFS_S3_BUCKET_NAME}
       - PUBKEY_PATH=/secrets/id_ed25519.pub
       - ROOT_CA_URL=https://step_ca:9000
-      - BOOTSTRAP_GIT_REMOTE=${BOOTSTRAP_GIT_REMOTE}
+      - BOOTSTRAP_GIT_REMOTE=${SOURCE_GIT_REMOTE}
       - SANDBOX_CA_CALLBACK_PREFIX=https://${GATEWAY_DOMAIN}/provision
       - JWT_COOKIE_NAME=JWT_Token
       - JWT_SECRET_URL=http://auth:19721/secret

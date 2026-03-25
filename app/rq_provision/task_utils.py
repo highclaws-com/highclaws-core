@@ -1,6 +1,7 @@
 import os
 import json
 import base64
+import secrets
 import subprocess
 import configparser
 from functools import partial
@@ -49,7 +50,6 @@ def new_uuid(prefix_nbytes):
 
 
 def cloud_init_inject(cloud_init, inject_files, inject_vars, V):
-    import secrets # for injecting random secrets
     bootstrap_git_remote = os.getenv('BOOTSTRAP_GIT_REMOTE')
     sandbox_ca_callback_prefix = os.getenv('SANDBOX_CA_CALLBACK_PREFIX')
     for file_dst, inject_src_file_path in inject_files:

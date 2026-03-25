@@ -8,9 +8,10 @@ from rq.job import Job
 from rq.exceptions import NoSuchJobError
 
 from task_utils import (
-    new_uuid,
     db_create_tables_if_not_exists,
     certs_cli_bootstrap,
+    parse_spec_configs,
+    new_uuid,
     certs_cli_gen_token,
     check_and_guard_workload,
     get_redis_connection,

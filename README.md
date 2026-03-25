@@ -191,8 +191,9 @@ docker exec -it $(docker ps -q --filter "name=auth\.") node database.js \
 ```
 
 ### Bootstrap the remote swarm
-Change `config.env`:
-* `BOOTSTRAP_MODE` should be changed to `sandbox` (this initializer node is for `swarm` provision only, while the remote node we are provisioning to become the swarm manager will have to be set for `sandbox` provision)
+Change `config.env` (because this file will be the template source of the provisioning `.env`):
+* `WG_SERVER_ID` should be changed to a different and a greater number than the current one, i.e., `docker exec -it g-wireguard_server-1 sh -c 'echo $WG_SERVER_ID'`.
+* `WG_DB_IP` should be the same WireGuard IP of what you have assigned for the database node.
 
 Head to `http://localhost/auth-test/login` to perform a test login as `admin`.
 Now, you should be able to visit `http://localhost/rq/` to exam provision jobs.
@@ -201,6 +202,19 @@ With this, post a job to bootstrap the remote swarm manager:
 docker exec $(docker ps -q --filter "name=rq_api") \
     curl -H "X-User-Uid: 1" -X POST http://localhost:8000/api/v1/job/swarm_mid_tier1
 ```
+
+Upon success, manually ssh to the provisioned node (assuming IP is `1.2.3.4`):
+```sh
+ssh-keygen -R 1.2.3.4
+ssh -i secrets/provision/id_ed25519 sandbox@1.2.3.4
+cd /opt/sandbox
+```
+
+Also, set your domain name DNS A record to point to this IP.
+
+Change `config.env`:
+* (on the newly provisioned remote) `BOOTSTRAP_MODE` should be changed to `sandbox` (this node is no longer an initializer node for `swarm` provision)
+* (on the original bootstrap node) `BOOTSTRAP_MASTER_AD_PRIVATE_ADDR` and `BOOTSTRAP_SWARM_TOKEN` should be set according to the provisioned node cluster IP, and the swarm token can be found via `cat docker-swarm.log`.
 
 ### Testing
 Testing gateway rate limits:
