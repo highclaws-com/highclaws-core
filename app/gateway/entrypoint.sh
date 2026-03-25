@@ -3,7 +3,7 @@ mode=${1:-gateway} # or sandbox
 
 echo "Bootstraping gateway CA ... ($mode mode)"
 
-if [ $mode == "gateway" ]; then
+if [ "$mode" = "gateway" ]; then
     curl -s http://rq_api:8000/api/v1/test_jwt_token > jwt.json
     JWT=$(jq -r .token < jwt.json)
 
@@ -16,7 +16,7 @@ if [ $mode == "gateway" ]; then
     echo $STEPCA_INIT_PASSWORD > ~/pass.txt
     step ca certificate $CA_NAMES ~/gateway.crt ~/gateway.key --force --password-file ~/pass.txt
 
-elif [ $mode == "sandbox" ]; then
+elif [ "$mode" = "sandbox" ]; then
     ip=$(curl -s checkip.amazonaws.com)
     url="$SANDBOX_CA_CALLBACK_PREFIX/api/v1/certs_token/$ip/$ip"
     curl -s -b "JWT_Token=$SANDBOX_JWT" $url > ~/tok.json 2> ~/tok.err.log
@@ -41,7 +41,7 @@ sleep 10
 
 echo 'Uploading mTLS certs to APISIX...'
 
-if [ $mode == "gateway" ]; then
+if [ "$mode" = "gateway" ]; then
     jq -n --arg cert "$(cat ~/gateway.crt)" --arg key "$(cat ~/gateway.key)" \
        '{id: "gateway-client-cert", type: "client", cert: $cert, key: $key}' > /tmp/d.json
 
@@ -50,7 +50,7 @@ if [ $mode == "gateway" ]; then
          -H "Content-Type: application/json" \
          -d @/tmp/d.json
 
-elif [ $mode == "sandbox" ]; then
+elif [ "$mode" = "sandbox" ]; then
 
     jq -n --arg cert "$(cat ~/sandbox.crt)" --arg key "$(cat ~/sandbox.key)" --arg snis "$ip" \
        '{id: "sandbox-server-cert", cert: $cert, key: $key, snis: [$snis]}' > /tmp/d.json
