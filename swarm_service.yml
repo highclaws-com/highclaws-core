@@ -29,8 +29,10 @@ services:
       - DOCKER_STEPCA_INIT_NAME=SmallStepCA
       - DOCKER_STEPCA_INIT_DNS_NAMES=${STEPCA_INIT_DNS_NAMES}
       - DOCKER_STEPCA_INIT_PASSWORD=${STEPCA_INIT_PASSWORD}
-    ports:
-      - "9000:9000"
+
+    # # expose for DEBUG only!
+    # ports:
+    #   - "9000:9000"
     deploy:
       labels:
         gateway.route: root,provisioners,sign,renew,revoke,acme

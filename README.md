@@ -123,6 +123,7 @@ On the client service side, manually establish WireGuard connections via:
 ./app/wg_customized/connect.sh REMOTE_USER REMOTE_IP g-wireguard_server-1 db_1-wireguard_client-1
 ./app/wg_customized/connect.sh REMOTE_USER REMOTE_IP g-wireguard_server-1 s3_2-wireguard_client-1
 ```
+(REMOTE_IP should be not be a localhost, nor a hostname if both endpoints are at the same host)
 
 Back to the server side, check the `wg show` and connections:
 ```sh
@@ -138,6 +139,8 @@ docker exec $(docker ps -qf "name=wireguard_server") nc -zv 10.8.0.1 5432 # DB
 ```
 
 ### Full sandbox service
+(Only for testing. Skip this section if running a bootstrap)
+
 A sandbox service should be a namespaced combo of multiple containers: file browser, web browser, agent CLI, and a search engine.
 Below are examples to create sandbox services alone.
 
@@ -187,6 +190,18 @@ docker exec -it $(docker ps -q --filter "name=auth\.") node database.js \
     --bind-or-change-password admin@admin.local "changeme!"
 ```
 
+### Bootstrap the remote swarm
+Change `config.env`:
+* `BOOTSTRAP_MODE` should be changed to `sandbox` (this initializer node is for `swarm` provision only, while the remote node we are provisioning to become the swarm manager will have to be set for `sandbox` provision)
+
+Head to `http://localhost/auth-test/login` to perform a test login as `admin`.
+Now, you should be able to visit `http://localhost/rq/` to exam provision jobs.
+With this, post a job to bootstrap the remote swarm manager:
+```sh
+docker exec $(docker ps -q --filter "name=rq_api") \
+    curl -H "X-User-Uid: 1" -X POST http://localhost:8000/api/v1/job/swarm_mid_tier1
+```
+
 ### Testing
 Testing gateway rate limits:
 ```sh
@@ -217,7 +232,7 @@ docker run --rm --network g_proxy_net postgres:18 psql \
     -c "\dt"
 ```
 
-Testing RQ tasks:
+Testing RQ provisioning:
 ```sh
 docker compose -f swarm_service.yml build && \
 # if .yml file is not changed:
