@@ -12,5 +12,8 @@ RUN apt-get update && apt-get install -y \
 # to hold step-cli bootstrap files:
 RUN mkdir /home/apisix && chown -R apisix:apisix /home/apisix
 
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
 USER apisix
 CMD ["tail", "-f", "/dev/null"]
