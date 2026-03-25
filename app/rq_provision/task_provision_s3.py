@@ -3,7 +3,7 @@ import boto3
 from botocore.config import Config
 from botocore.exceptions import ClientError
 
-from task_utils import update_job_meta, parse_spec_configs, new_node_name
+from task_utils import update_job_meta, parse_spec_configs
 
 spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
 s3_secrets_ini_path = os.getenv('S3_SECRET_INI', "/secrets/s3.ini")

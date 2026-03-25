@@ -1,5 +1,4 @@
 import os
-import secrets
 from functools import partial
 
 from fastapi import FastAPI, HTTPException, Header, Cookie
@@ -9,7 +8,7 @@ from rq.job import Job
 from rq.exceptions import NoSuchJobError
 
 from task_utils import (
-    new_node_name,
+    new_uuid,
     db_create_tables_if_not_exists,
     certs_cli_bootstrap,
     certs_cli_gen_token,
@@ -24,23 +23,35 @@ from task_provision_proxy import task_provision_mtls_proxy, task_teardown_mtls_p
 
 app = FastAPI()
 jwt_cookie_name = os.getenv('JWT_COOKIE_NAME')
+spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
 
 
-@app.post("/api/v1/sandbox/{tier}")
+@app.post("/api/v1/job/{tier}")
 def sandbox_provision_start(tier: str, uid: int = Header(alias="X-User-Uid")):
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)
 
-    node_id = new_node_name(secrets.token_hex(8) + '-')
+    provider_specs = parse_spec_configs(spec_cfg_path, "provider")
+    vps_provider = provider_specs["vps"]
+    s3_provider = provider_specs["s3"]
 
-    bkt_job = run_provision(redis_queue, "ProvisionBkt", uid,
-                            partial(task_provision_s3_bucket, tier, provider='r2'))
-    vps_job = run_provision(redis_queue, "ProvisionVPS", uid,
-                            partial(task_provision_gce_node, node_id, tier), [bkt_job])
-    proxy_job = run_provision(redis_queue, "ProvisionProxy", uid,
+    node_id = new_uuid(8)
+    provision_id = new_uuid(16)
+
+    if vps_provider == "gce":
+        task_provision_vps_node = task_provision_gce_node
+    else:
+        task_provision_vps_node = None # fall fast
+
+    bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
+                            partial(task_provision_s3_bucket, tier, provider=s3_provider))
+    vps_job = run_provision(redis_queue, "ProvisionVPS", uid, provision_id,
+                            partial(task_provision_vps_node, node_id, tier), [bkt_job])
+    proxy_job = run_provision(redis_queue, "ProvisionProxy", uid, provision_id,
                               task_provision_mtls_proxy, [vps_job])
 
     return {
+        "provision_id": provision_id,
         "node_id": node_id,
         "vps_job_id": vps_job.id,
         "bkt_job_id": bkt_job.id,
@@ -49,7 +60,7 @@ def sandbox_provision_start(tier: str, uid: int = Header(alias="X-User-Uid")):
     }
 
 
-@app.get("/api/v1/sandbox/{job_id}")
+@app.get("/api/v1/job/{job_id}")
 def sandbox_provision_check(job_id: str):
     redis_conn, _ = get_redis_connection()
     try:

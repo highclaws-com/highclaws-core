@@ -42,10 +42,10 @@ def parse_spec_configs(path, tier):
     return dict(config[tier])
 
 
-def new_node_name(prefix):
+def new_uuid(prefix_nbytes):
+    random_prefix = secrets.token_hex(prefix_nbytes)
     timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    node_name = f"{prefix}{timestamp}"
-    return node_name
+    return f"{random_prefix}-{timestamp}"
 
 
 def cloud_init_inject(cloud_init, inject_files, inject_vars, V):
@@ -121,9 +121,9 @@ def db_create_tables_if_not_exists():
                 CREATE TABLE IF NOT EXISTS "{table}" (
                     id SERIAL PRIMARY KEY,
                     user_uid INTEGER NOT NULL,
+                    provision_id TEXT NOT NULL UNIQUE,
                     init_timestamp TIMESTAMP WITH TIME ZONE NOT NULL,
                     last_timestamp TIMESTAMP WITH TIME ZONE,
-                    task_name TEXT NOT NULL,
                     status TEXT NOT NULL,
                     result JSONB
                 )
@@ -132,14 +132,14 @@ def db_create_tables_if_not_exists():
     print(f"Tables ensured: {', '.join(tables)}")
 
 
-def db_add_provision_record(table, user_uid, task_name):
+def db_add_provision_record(table, user_uid, provision_id):
     init_timestamp = datetime.now(timezone.utc)
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         cur.execute(
             f"""INSERT INTO "{table}"
-                (user_uid, init_timestamp, last_timestamp, task_name, status, result)
+                (user_uid, provision_id, init_timestamp, last_timestamp, status, result)
                 VALUES (%s, %s, %s, %s, %s, %s) RETURNING id""",
-            (user_uid, init_timestamp, None, task_name, "provisioning", None)
+            (user_uid, provision_id, init_timestamp, None, "provisioning", None)
         )
         rid = cur.fetchone()[0] # Record ID
     return rid
@@ -213,13 +213,13 @@ def task_with_db_mark_failure(job, connection, type, value, tb):
     db_update_status(table, rid, 'result', json.dumps(error_trace))
 
 
-def run_provision(redis_queue, table, user_uid, prov_func, dep_jobs=None, artificial_fail=False):
+def run_provision(redis_queue, table, user_uid, provision_id,
+                  prov_func, dep_jobs=None, artificial_fail=False):
     if dep_jobs is None:
         dep_jobs = []
 
     # add record before actual provisioning to be able to track resources.
-    func = prov_func.func if hasattr(prov_func, "func") else prov_func
-    rid = db_add_provision_record(table, user_uid, func.__name__)
+    rid = db_add_provision_record(table, user_uid, provision_id)
 
     enqueue_kwargs = dict(
         meta=dict(table=table, rid=rid, dep_job_ids=[job.id for job in dep_jobs]),

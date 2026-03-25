@@ -235,10 +235,10 @@ docker exec $(docker ps -q --filter "name=rq_api") \
     nc -zv wireguard_server 5432
 # testing provisioning via Web API
 docker exec $(docker ps -q --filter "name=rq_api") \
-    curl -H "X-User-Uid: 1" -X POST http://localhost:8000/api/v1/sandbox/sandbox_low_tier1
+    curl -H "X-User-Uid: 1" -X POST http://localhost:8000/api/v1/job/sandbox_low_tier1
 # assuming job_id=xxx-xxx-xxx
 docker exec $(docker ps -q --filter "name=rq_api") \
-    curl -H "X-User-Uid: 1" -X GET http://localhost:8000/api/v1/sandbox/xxx-xxx-xxx
+    curl -H "X-User-Uid: 1" -X GET http://localhost:8000/api/v1/job/xxx-xxx-xxx
 # checking stdout/stderr
 docker logs -t --tail 100 $(docker ps -q --filter "name=rq_worker" | tail -1)
 ```

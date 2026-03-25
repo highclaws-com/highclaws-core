@@ -7,7 +7,6 @@ from task_utils import (
     parse_spec_configs,
     generate_admin_jwt,
     cloud_init_inject,
-    new_node_name
 )
 
 pubkey_path = os.getenv('PUBKEY_PATH', "/secrets/id_rsa.pub")
