@@ -4,9 +4,8 @@ from libcloud.compute.providers import get_driver
 
 from task_utils import (
     update_job_meta,
-    get_db_record_id,
     parse_spec_configs,
-    generate_short_lived_jwt,
+    generate_admin_jwt,
     cloud_init_inject,
     new_node_name
 )
@@ -28,7 +27,6 @@ def parse_service_account_json(path):
 
 def task_provision_gce_node(node_id, tier, **job_vars):
     job = update_job_meta("progress", "Begining")
-    rid = get_db_record_id(job)
 
     # parsing secrets
     with open(pubkey_path) as pub_key_file:
@@ -50,7 +48,7 @@ def task_provision_gce_node(node_id, tier, **job_vars):
     inject_files = json.loads(spec_configs['cloud_init_inject_files'])
     inject_vars = json.loads(spec_configs['cloud_init_inject_vars'])
 
-    V = dict(node_id=node_id, jwt=generate_short_lived_jwt(rid), **job_vars)
+    V = dict(node_id=node_id, jwt=generate_admin_jwt(), **job_vars)
     cloud_init = cloud_init_inject(cloud_init, inject_files, inject_vars, V)
 
     # provisioning...

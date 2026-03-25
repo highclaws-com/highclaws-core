@@ -298,11 +298,10 @@ def _get_jwt_secret():
     return secret
 
 
-def generate_short_lived_jwt(data, minutes=10):
+def generate_admin_jwt(minutes=10):
     secret = _get_jwt_secret()
     payload = dict(
-        iss="gateway-auth",
         exp=datetime.now(tz=timezone.utc) + timedelta(minutes=minutes),
-        data=data
+        uid=1, iss="gateway-auth", role="admin"
     )
     return pyjwt.encode(payload, secret, algorithm="HS256")
