@@ -44,7 +44,6 @@ services:
       - ACME_EMAIL=${ACME_EMAIL}
       - SANDBOX_CA_CALLBACK_PREFIX=${SANDBOX_CA_CALLBACK_PREFIX}
       - SANDBOX_JWT=${SANDBOX_JWT}
-      - SANDBOX_WG_ID=${SANDBOX_WG_ID}
     entrypoint:
       - /entrypoint.sh
       - sandbox
