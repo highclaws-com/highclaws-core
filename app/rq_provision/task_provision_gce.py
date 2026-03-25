@@ -48,7 +48,7 @@ def task_provision_gce_node(node_id, tier, **job_vars):
     inject_files = json.loads(spec_configs['cloud_init_inject_files'])
     inject_vars = json.loads(spec_configs['cloud_init_inject_vars'])
 
-    V = dict(node_id=node_id, jwt=generate_admin_jwt(), **job_vars)
+    V = dict(node_id=node_id, jwt=generate_admin_jwt(minutes=20), **job_vars)
     cloud_init = cloud_init_inject(cloud_init, inject_files, inject_vars, V)
 
     # provisioning...
