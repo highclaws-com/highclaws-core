@@ -10,7 +10,7 @@ if [ "$mode" = "gateway" ]; then
     curl -s -b "JWT_Token=$JWT" http://rq_api:8000/api/v1/certs_token/gateway > tok.json
     FINGERPRINT=$(jq -r .root_ca_fingerprint < tok.json)
 
-    step ca bootstrap --ca-url https://step_ca:9000 --fingerprint $FINGERPRINT
+    step ca bootstrap --ca-url https://step_ca:9000 --force --fingerprint $FINGERPRINT
 
     echo 'Generating gateway certificates ...'
     echo $STEPCA_INIT_PASSWORD > ~/pass.txt
@@ -23,7 +23,7 @@ elif [ "$mode" = "sandbox" ]; then
     FINGERPRINT=$(jq -r .root_ca_fingerprint < ~/tok.json)
     CERTS_TOKEN=$(jq -r .token < ~/tok.json)
 
-    step ca bootstrap --ca-url $SANDBOX_CA_CALLBACK_PREFIX --fingerprint $FINGERPRINT
+    step ca bootstrap --ca-url $SANDBOX_CA_CALLBACK_PREFIX --force --fingerprint $FINGERPRINT
 
     echo 'Generating gateway certificates ...'
     step ca certificate $ip ~/sandbox.crt ~/sandbox.key --force --token $CERTS_TOKEN
