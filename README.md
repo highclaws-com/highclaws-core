@@ -1,21 +1,5 @@
 ## Docker Compose Setup
-Set up secrets. An example structure:
-```sh
-$ find secrets/ -type f
-secrets/config.env
-secrets/provision/id_ed25519.pub
-secrets/provision/id_ed25519
-secrets/provision/s3.ini
-secrets/provision/gce_service_account.json
-```
-
-For `s3.ini`, the format is:
-```
-[r2]
-s3_access_key=...
-s3_secret_key=...
-s3_endpoint_url=http...
-```
+Copy and fill in `./secrets` from `./templates`.
 
 Modify `config.env`, and run Portainer (modify DOCKER_SOCK as needed):
 ```sh
