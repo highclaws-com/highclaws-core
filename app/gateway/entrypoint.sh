@@ -4,7 +4,7 @@ mode=${1:-gateway} # or sandbox
 echo "Bootstraping gateway CA ... ($mode mode)"
 
 if [ "$mode" = "gateway" ]; then
-    curl -s http://rq_api:8000/api/v1/test_jwt_token > jwt.json
+    curl -s http://rq_api:8000/api/v1/admin_jwt_token > jwt.json
     JWT=$(jq -r .token < jwt.json)
 
     curl -s -b "JWT_Token=$JWT" http://rq_api:8000/api/v1/certs_token/gateway > tok.json

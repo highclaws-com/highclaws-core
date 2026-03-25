@@ -298,16 +298,6 @@ def _get_jwt_secret():
     return secret
 
 
-def verify_short_lived_jwt(token):
-    secret = _get_jwt_secret()
-    payload = pyjwt.decode(
-        token, secret,
-        algorithms=["HS256"],
-        options={"require": ["exp", "iss"]},
-    )
-    return payload
-
-
 def generate_short_lived_jwt(data, minutes=10):
     secret = _get_jwt_secret()
     payload = dict(

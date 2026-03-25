@@ -328,7 +328,7 @@ after which `mnt/test_step_ca` will contain the private key and a certificate:
 Testing the deployed CA:
 ```sh
 docker exec $(docker ps -q --filter "name=rq_api") \
-    curl http://localhost:8000/api/v1/test_jwt_token
+    curl http://localhost:8000/api/v1/admin_jwt_token
 docker exec $(docker ps -q --filter "name=rq_api") \
-    curl -b "JWT_Token=xxx" http://localhost:8000/api/v1/certs_token/1.2.3.4/1.2.3.4
+    curl -b "JWT_Token=xxx" https://your_domain/api/v1/certs_token/1.2.3.4/1.2.3.4
 ```
