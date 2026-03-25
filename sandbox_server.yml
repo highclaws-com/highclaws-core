@@ -22,7 +22,10 @@ services:
       sandbox_net:
 
   gateway:
-    image: apache/apisix:3.15.0-debian
+    image: gateway:latest
+    build:
+      context: ./app/gateway
+      dockerfile: Dockerfile
     restart: always
     ports:
       - target: 80
@@ -39,6 +42,12 @@ services:
       - APISIX_ADMIN_KEY=${GATEWAY_ADMIN_KEY}
       - APISIX_VIEWER_KEY=${GATEWAY_VIEWER_KEY}
       - ACME_EMAIL=${ACME_EMAIL}
+      - SANDBOX_CA_CALLBACK_PREFIX=${SANDBOX_CA_CALLBACK_PREFIX}
+      - SANDBOX_JWT=${SANDBOX_JWT}
+      - SANDBOX_WG_ID=${SANDBOX_WG_ID}
+    entrypoint:
+      - /entrypoint.sh
+      - sandbox
     volumes:
       - ./app/gateway/apisix.yml:/usr/local/apisix/conf/config.yaml:ro
     depends_on:
