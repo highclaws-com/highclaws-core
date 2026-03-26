@@ -195,6 +195,10 @@ Change `config.env` (because this file will be the template source of the provis
 * `WG_SERVER_ID` should be changed to a different and a greater number than the current one, i.e., `docker exec -it g-wireguard_server-1 sh -c 'echo $WG_SERVER_ID'`.
 * `WG_DB_IP` should be the same WireGuard IP of what you have assigned for the database node.
 
+> [!CAUTION]
+> Updating `config.env` may change the host inode of the "file", not updating the bind-mounted
+> `config.env` inside the container. So make sure you force rebuild and update the `rq_workers`.
+
 Head to `http://localhost/auth-test/login` to perform a test login as `admin`.
 Now, you should be able to visit `http://localhost/rq/` to exam provision jobs.
 With this, post a job to bootstrap the remote swarm manager:
@@ -203,18 +207,27 @@ docker exec $(docker ps -q --filter "name=rq_api") \
     curl -H "X-User-Uid: 1" -X POST http://localhost:8000/api/v1/job/swarm_mid_tier1
 ```
 
-Upon success, manually ssh to the provisioned node (assuming IP is `1.2.3.4`):
+Upon success, set your domain name DNS A record to point to this IP.
+Then, manually ssh to the provisioned node (assuming IP is `1.2.3.4`) and deploy the stack:
 ```sh
 ssh-keygen -R 1.2.3.4
 ssh -i secrets/provision/id_ed25519 sandbox@1.2.3.4
 cd /opt/sandbox
+# (to be continued)
 ```
-
-Also, set your domain name DNS A record to point to this IP.
+In case you need to add more swarm nodes as workers, the swarm advertise address and its token can be found via `cat docker-swarm.log`.
 
 Change `config.env`:
-* (on the newly provisioned remote) `BOOTSTRAP_MODE` should be changed to `sandbox` (this node is no longer an initializer node for `swarm` provision)
-* (on the original bootstrap node) `BOOTSTRAP_MASTER_AD_PRIVATE_ADDR` and `BOOTSTRAP_SWARM_TOKEN` should be set according to the provisioned node cluster IP, and the swarm token can be found via `cat docker-swarm.log`.
+* (on the newly provisioned remote) `BOOTSTRAP_MODE` should be changed to `sandbox` (this node is no longer an initializer node for `swarm` provision).
+* (on the original bootstrap node) `BOOTSTRAP_MASTER_AD_PRIVATE_ADDR` and `BOOTSTRAP_SWARM_TOKEN` should be set according to the provisioned node cluster IP, and provision additional nodes as swarm workers as you wish.
+
+Copy and fill in `./secrets` from `./templates`, and finally deploy:
+```sh
+# (continuing)
+source config.env
+docker compose -f swarm_service.yml build && \
+docker stack deploy --prune --compose-file swarm_service.yml swarm-1
+```
 
 ### Testing
 Testing gateway rate limits:
@@ -246,7 +259,7 @@ docker run --rm --network g_proxy_net postgres:18 psql \
     -c "\dt"
 ```
 
-Testing RQ provisioning:
+Testing sandbox provisioning:
 ```sh
 docker compose -f swarm_service.yml build && \
 # if .yml file is not changed:
