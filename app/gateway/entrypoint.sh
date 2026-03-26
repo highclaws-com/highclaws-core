@@ -22,6 +22,14 @@ elif [ "$mode" = "sandbox" ]; then
 
     step ca bootstrap --ca-url $SANDBOX_CA_CALLBACK_PREFIX --force --fingerprint $FINGERPRINT
 
+    echo "======================================================="
+    echo "DEBUG: The callback CA URL should have a cert matching the Step CA cert!"
+    echo "======================================================="
+    step certificate inspect $SANDBOX_CA_CALLBACK_PREFIX --bundle
+    echo "======================================================="
+    openssl x509 -in $(step path)/certs/root_ca.crt -text -noout
+    echo "======================================================="
+
     echo 'Generating gateway certificates ...'
     step ca certificate $ip ~/sandbox.crt ~/sandbox.key --force --token $CERTS_TOKEN
 
