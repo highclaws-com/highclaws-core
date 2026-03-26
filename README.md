@@ -1,4 +1,4 @@
-## Docker Compose Setup
+## Setup and Tricks
 Copy and fill in `./secrets` from `./templates`.
 
 Modify `config.env`, and run Portainer (modify DOCKER_SOCK as needed):
@@ -7,13 +7,7 @@ source config.env
 DOCKER_SOCK=$XDG_RUNTIME_DIR/docker.sock docker compose -f portainer.yml up --remove-orphans
 ```
 
-For root docker, use `.env` to pass environment variables (insecure, testing only!)
-```sh
-env > .env
-sudo OVERWRITE_VAR=overwrite_value docker ...
-```
-
-Some commonly used docker-compose commands to look up here:
+Some commonly-used docker tricks and oneliners:
 ```sh
 # nice print containers
 docker ps --format 'table {{.Names}} \t {{.Status}}'
@@ -27,7 +21,12 @@ docker stack deploy --prune --compose-file my_compose.yml my_project --detach=fa
 docker service update --force my_project_my_container
 ```
 
-And logging:
+For debugging, it is useful to convert an existing declaration into a noop service:
+```yml
+entrypoint: ["tail", "-f", "/dev/null"]
+```
+
+And for logging:
 ```sh
 # service level logs
 docker service logs -ft my_project_my_container
@@ -48,11 +47,6 @@ docker container prune -f
 docker volume prune -f
 docker network prune -f
 sudo rm -rf ./mnt
-```
-
-For debugging, it is useful to convert an existing declaration into a noop service:
-```yml
-entrypoint: ["tail", "-f", "/dev/null"]
 ```
 
 ### Database
@@ -123,7 +117,7 @@ On the client service side, manually establish WireGuard connections via:
 ./app/wg_customized/connect.sh REMOTE_USER REMOTE_IP g-wireguard_server-1 db_1-wireguard_client-1
 ./app/wg_customized/connect.sh REMOTE_USER REMOTE_IP g-wireguard_server-1 s3_2-wireguard_client-1
 ```
-(REMOTE_IP should be not be a localhost, nor a hostname if both endpoints are at the same host)
+(REMOTE_IP should be not be `localhost`, nor a hostname if both endpoints are at the same host)
 
 Back to the server side, check the `wg show` and connections:
 ```sh
