@@ -5,6 +5,7 @@ from libcloud.compute.providers import get_driver
 from task_utils import (
     update_job_meta,
     parse_spec_configs,
+    get_job_meta,
     generate_jwt,
     cloud_init_inject,
 )
