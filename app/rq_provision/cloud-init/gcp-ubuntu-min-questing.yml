@@ -19,4 +19,5 @@ write_files:
     content: SANDBOX_ENV_IN_BASE64
 
 runcmd:
+  - hostname > /etc/hostname
   - cd /opt/sandbox && ./init.sh

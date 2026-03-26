@@ -223,10 +223,17 @@ Change `config.env`:
 
 Copy and fill in `./secrets` from `./templates`, and finally deploy:
 ```sh
-# (continuing)
+# (continuing on the remote provisioned node)
+sudo su
 source config.env
 docker compose -f swarm_service.yml build && \
 docker stack deploy --prune --compose-file swarm_service.yml swarm-1
+```
+
+Alternative to filling in the secrets, it is more convenient to use the local copy:
+```sh
+scp -i secrets/provision/id_ed25519 -r ./secrets sandbox@1.2.3.4:/home/sandbox
+ssh -i secrets/provision/id_ed25519 sandbox@1.2.3.4 sudo ln -s {/home,/opt}/sandbox/secrets
 ```
 
 ### Testing
