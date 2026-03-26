@@ -165,7 +165,7 @@ JFS_S3_KEY_NAME=sandbox-52 \
 docker compose -f sandbox_server.yml -p sandbox-52 up --remove-orphans
 ```
 
-We can create sandbox services on demand, but be sure to run `connect.sh` to establish establish WireGuard connections for accessing remote S3. For example:
+We can create sandbox services on demand, but be sure to establish establish WireGuard connections for accessing remote S3. For example:
 ```sh
 ./app/wg_customized/connect.sh \
     sandbox 34.130.185.253 \
@@ -207,8 +207,19 @@ docker exec $(docker ps -q --filter "name=rq_api") \
     curl -H "X-User-Uid: 1" -X POST http://localhost:8000/api/v1/job/swarm_mid_tier1
 ```
 
-Upon success, set your domain name DNS A record to point to this IP.
-Then, manually scp secrets and ssh to the provisioned node (assuming IP is `1.2.3.4`) and deploy the stack:
+Upon success, set your domain name DNS A record to point to this IP (in the following, assume it is `1.2.3.4`).
+And establish the WireGuard connection:
+```sh
+./app/wg_customized/connect.sh sandbox 1.2.3.4 \
+    g-wireguard_server-1 db_1-wireguard_client-1 \
+    "ssh -i ./secrets/provision/id_ed25519" \
+    "sudo docker"
+# Optional: test the 2-way connections to the bootstrap node and to the remote node
+docker exec db_1-wireguard_client-1 ping 10.8.0.50
+docker exec db_1-wireguard_client-1 ping 10.8.0.51
+```
+
+Then, manually scp secrets and ssh to the provisioned node and deploy the stack:
 ```sh
 ./scripts/scp_secrets.sh 1.2.3.4
 ssh -i secrets/provision/id_ed25519 sandbox@1.2.3.4
@@ -219,9 +230,9 @@ In case you need to add more swarm nodes as workers, the swarm advertise address
 
 Change `config.env`:
 * (on the newly provisioned remote) `BOOTSTRAP_MODE` should be changed to `sandbox` (this node is no longer an initializer node for `swarm` provision).
-* (on the original bootstrap node) `BOOTSTRAP_MASTER_AD_PRIVATE_ADDR` and `BOOTSTRAP_SWARM_TOKEN` should be set according to the provisioned node cluster IP, and provision additional nodes as swarm workers as you wish.
+* (on the original bootstrap node) `BOOTSTRAP_MASTER_AD_PRIVATE_ADDR` and `BOOTSTRAP_SWARM_TOKEN` should be set according to the provisioned node cluster IP, and provision additional swarm worker(s) as you wish.
 
-Copy and fill in `./secrets` from `./templates`, and finally deploy:
+Finally, deploy:
 ```sh
 # (continuing on the remote provisioned node)
 sudo su
