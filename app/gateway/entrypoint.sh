@@ -4,10 +4,7 @@ mode=${1:-gateway} # or sandbox
 echo "Bootstraping gateway CA ... ($mode mode)"
 
 if [ "$mode" = "gateway" ]; then
-    curl -s http://rq_api:8000/api/v1/admin_jwt_token > jwt.json
-    JWT=$(jq -r .token < jwt.json)
-
-    curl -s -b "JWT_Token=$JWT" http://rq_api:8000/api/v1/certs_token/gateway > tok.json
+    curl -s http://rq_api:8000/api/v1/certs_token/gateway > tok.json
     FINGERPRINT=$(jq -r .root_ca_fingerprint < tok.json)
 
     step ca bootstrap --ca-url https://step_ca:9000 --force --fingerprint $FINGERPRINT

@@ -1,8 +1,7 @@
 import os
 from functools import partial
 
-from fastapi import FastAPI, HTTPException, Header, Cookie
-from typing import Annotated
+from fastapi import FastAPI, HTTPException, Header
 
 from rq.job import Job
 from rq.exceptions import NoSuchJobError
@@ -16,7 +15,6 @@ from task_utils import (
     check_and_guard_workload,
     get_redis_connection,
     run_provision,
-    generate_jwt,
 )
 from task_provision_gce   import task_provision_gce_node, task_teardown_gce_node
 from task_provision_s3    import task_provision_s3_bucket, task_teardown_s3_bucket
@@ -78,19 +76,9 @@ def sandbox_provision_check(job_id: str):
     }
 
 
-@app.get("/api/v1/jwt_token")
-def get_jwt_token(uid: int = Header(alias="X-User-Uid")):
-    try:
-        return dict(token=generate_jwt(uid))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"test_token: {e}")
-
-
 @app.get("/api/v1/certs_token/{subject}")
 @app.get("/api/v1/certs_token/{subject}/{alt_subject}")
-def get_certs_token(subject: str,
-                    jwt_token: Annotated[str, Cookie(alias=jwt_cookie_name)],
-                    alt_subject: str | None = None):
+def get_certs_token(subject: str, alt_subject: str | None = None):
     try:
         certs_token = certs_cli_gen_token(subject, alt_subject=alt_subject)
     except Exception as e:
