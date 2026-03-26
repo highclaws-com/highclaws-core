@@ -191,7 +191,7 @@ docker exec -it $(docker ps -q --filter "name=auth\.") node database.js \
 ```
 
 ### Bootstrap the remote swarm
-Change `config.env` (because this file will be the template source of the provisioning `.env`):
+Because `config.env` will be the template source of the provisioning `.env`, ensure:
 * `WG_SERVER_ID` should be changed to a different and a greater number than the current one, i.e., `docker exec -it g-wireguard_server-1 sh -c 'echo $WG_SERVER_ID'`.
 * `WG_DB_IP` should be the same WireGuard IP of what you have assigned for the database node.
 
@@ -229,7 +229,6 @@ cd /opt/sandbox
 In case you need to add more swarm nodes as workers, the swarm advertise address and its token can be found via `cat docker-swarm.log`.
 
 Change `config.env`:
-* (on the newly provisioned remote) `BOOTSTRAP_MODE` should be changed to `sandbox` (this node is no longer an initializer node for `swarm` provision).
 * (on the original bootstrap node) `BOOTSTRAP_MASTER_AD_PRIVATE_ADDR` and `BOOTSTRAP_SWARM_TOKEN` should be set according to the provisioned node cluster IP, and provision additional swarm worker(s) as you wish.
 
 Finally, deploy:
