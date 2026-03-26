@@ -317,7 +317,6 @@ services:
       labels:
         gateway.route: provision
         gateway.protect: '["/"]'
-        gateway.require_role: admin
         gateway.port: 8000
     volumes:
       - ./app/rq_provision/cloud-init:/cloud-init

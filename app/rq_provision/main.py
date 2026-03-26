@@ -16,7 +16,7 @@ from task_utils import (
     check_and_guard_workload,
     get_redis_connection,
     run_provision,
-    generate_admin_jwt,
+    generate_jwt,
 )
 from task_provision_gce   import task_provision_gce_node, task_teardown_gce_node
 from task_provision_s3    import task_provision_s3_bucket, task_teardown_s3_bucket
@@ -78,10 +78,10 @@ def sandbox_provision_check(job_id: str):
     }
 
 
-@app.get("/api/v1/admin_jwt_token")
-def get_admin_jwt_token():
+@app.get("/api/v1/jwt_token")
+def get_jwt_token(uid: int = Header(alias="X-User-Uid")):
     try:
-        return dict(token=generate_admin_jwt())
+        return dict(token=generate_jwt(uid))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"test_token: {e}")
 

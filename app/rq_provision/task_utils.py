@@ -32,8 +32,8 @@ def update_job_meta(key, val):
     return job
 
 
-def get_db_record_id(job):
-    return job.meta.get('rid', None) if job else None
+def get_job_meta(job, key):
+    return job.meta.get(key, None) if job else None
 
 
 def parse_spec_configs(path, tier):
@@ -223,7 +223,12 @@ def run_provision(redis_queue, table, user_uid, provision_id,
     rid = db_add_provision_record(table, user_uid, provision_id)
 
     enqueue_kwargs = dict(
-        meta=dict(table=table, rid=rid, dep_job_ids=[job.id for job in dep_jobs]),
+        meta=dict(
+            table=table,
+            user_uid=user_uid,
+            rid=rid,
+            dep_job_ids=[job.id for job in dep_jobs]
+        ),
         on_success=task_with_db_mark_success,
         on_failure=task_with_db_mark_failure,
         job_timeout=max_provision_timeout,
@@ -299,10 +304,10 @@ def _get_jwt_secret():
     return secret
 
 
-def generate_admin_jwt(minutes=10):
+def generate_jwt(uid, minutes=10):
     secret = _get_jwt_secret()
     payload = dict(
         exp=datetime.now(tz=timezone.utc) + timedelta(minutes=minutes),
-        uid=1, iss="gateway-auth", role="admin"
+        uid=uid, iss="gateway-auth", role=("admin" if uid == 1 else "member")
     )
     return pyjwt.encode(payload, secret, algorithm="HS256")

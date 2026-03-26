@@ -361,11 +361,3 @@ docker run -u root -it --rm -v ./mnt/test_step_ca:/home/step smallstep/step-ca \
 ```
 after which `mnt/test_step_ca` will contain the private key and a certificate:
 `sandbox-123.key` and `./sandbox-123.csr`.
-
-Testing the deployed CA:
-```sh
-docker exec $(docker ps -q --filter "name=rq_api") \
-    curl http://localhost:8000/api/v1/admin_jwt_token
-docker exec $(docker ps -q --filter "name=rq_api") \
-    curl -b "JWT_Token=xxx" https://your_domain/api/v1/certs_token/1.2.3.4/1.2.3.4
-```
