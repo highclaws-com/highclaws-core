@@ -128,6 +128,7 @@ def db_create_tables_if_not_exists():
                     result JSONB
                 )
             """)
+            cur.execute(f'CREATE INDEX IF NOT EXISTS "idx_{table}_user_uid" ON "{table}" (user_uid)')
         conn.commit()
     print(f"Tables ensured: {', '.join(tables)}")
 
