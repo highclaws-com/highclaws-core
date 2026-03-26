@@ -19,5 +19,4 @@ write_files:
     content: SANDBOX_ENV_IN_BASE64
 
 runcmd:
-  - chown -R sandbox:sandbox /opt/sandbox
   - cd /opt/sandbox && ./init.sh
