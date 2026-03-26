@@ -92,13 +92,11 @@ services:
       - "sh"
       - "-c"
       - |
-        if ! acme.sh --list | grep -q "$$DOMAIN"; then
-          # verify domain ownership by creating .well-known/acme-challenge at /acme.sh
-          acme.sh --issue -d $$DOMAIN -d www.$$DOMAIN --webroot /acme.sh --server letsencrypt
-        else
-          echo "auto renew cronjob is on!"
-          cat /acme.sh/crontab
-        fi
+        set -e
+        # verify domain ownership by creating .well-known/acme-challenge at /acme.sh
+        acme.sh --issue -d $$DOMAIN -d www.$$DOMAIN --webroot /acme.sh --server letsencrypt
+        echo "auto renew cronjob should become active!"
+        cat /acme.sh/crontab
         echo "======================================================================="
         echo "To revoke: acme.sh --revoke -d $$DOMAIN -d www.$$DOMAIN"
         echo "To renew manually: acme.sh --renew -d $$DOMAIN -d www.$$DOMAIN --force"
