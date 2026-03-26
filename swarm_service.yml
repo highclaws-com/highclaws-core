@@ -93,6 +93,10 @@ services:
       - "-c"
       - |
         if ! acme.sh --list | grep -q "$$DOMAIN"; then
+          while ! wget -q -O - "http://$$DOMAIN/.well-known/test" | grep -q "test"; do
+            echo "Gateway or DNS not ready yet. Retrying in 10 seconds..."
+            sleep 10
+          done
           # verify domain ownership by creating .well-known/acme-challenge at /acme.sh
           acme.sh --issue -d $$DOMAIN -d www.$$DOMAIN --webroot /acme.sh --server letsencrypt
         else
