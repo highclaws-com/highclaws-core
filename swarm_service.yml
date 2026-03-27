@@ -316,7 +316,7 @@ services:
       - PUBKEY_PATH=/secrets/id_ed25519.pub
       - ROOT_CA_URL=https://step_ca:9000
       - BOOTSTRAP_GIT_REMOTE=${SOURCE_GIT_REMOTE}
-      - SANDBOX_CA_CALLBACK_PREFIX=https://${STEPCA_CA_SNI}/provision
+      - SANDBOX_CA_CALLBACK_PREFIX=https://${GATEWAY_DOMAIN}/provision
       - JWT_COOKIE_NAME=JWT_Token
       - JWT_SECRET_URL=http://auth:19721/secret
       - GATEWAY_ADMIN_URL=http://gateway:9180/apisix/admin
@@ -355,7 +355,7 @@ services:
       - PUBKEY_PATH=/secrets/id_ed25519.pub
       - ROOT_CA_URL=https://step_ca:9000
       - BOOTSTRAP_GIT_REMOTE=${SOURCE_GIT_REMOTE}
-      - SANDBOX_CA_CALLBACK_PREFIX=https://${STEPCA_CA_SNI}/provision
+      - SANDBOX_CA_CALLBACK_PREFIX=https://${GATEWAY_DOMAIN}/provision
       - JWT_COOKIE_NAME=JWT_Token
       - JWT_SECRET_URL=http://auth:19721/secret
       - GATEWAY_ADMIN_URL=http://gateway:9180/apisix/admin
