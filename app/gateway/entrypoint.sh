@@ -1,9 +1,8 @@
 #!/bin/sh
 mode=${1:-gateway} # or sandbox
-sni=${STEPCA_CA_SNI}
 
 set -e
-echo "Bootstraping gateway CA ... ($mode mode)"
+echo "Bootstraping CA ... ($mode mode)"
 
 if [ "$mode" = "gateway" ]; then
     curl -s http://rq_api:8000/api/v1/certs_token/gateway > tok.json
@@ -11,33 +10,33 @@ if [ "$mode" = "gateway" ]; then
 
     step ca bootstrap --ca-url https://step_ca:9000 --force --fingerprint $FINGERPRINT
 
-    if [ ! -f "$HOME/gateway.crt" ] || [ ! -f "$HOME/gateway.key" ]; then
-        echo 'Generating gateway certificates ...'
-        echo $STEPCA_INIT_PASSWORD > ~/pass.txt
-        step ca certificate $CA_NAMES ~/gateway.crt ~/gateway.key --password-file ~/pass.txt
-    fi
+    echo "Generating gateway certificates (CA Names: $CA_NAMES) ..."
+    echo $STEPCA_INIT_PASSWORD > ~/pass.txt
+    step ca certificate $CA_NAMES ~/gateway.crt ~/gateway.key \
+        --force --password-file ~/pass.txt
 
 elif [ "$mode" = "sandbox" ]; then
     ip=$(curl -s checkip.amazonaws.com)
     url="$SANDBOX_CA_CALLBACK_PREFIX/api/v1/certs_token/$ip/$ip"
     curl -s -b "JWT_Token=$SANDBOX_JWT" $url > ~/tok.json 2> ~/tok.err.log
     FINGERPRINT=$(jq -r .root_ca_fingerprint < ~/tok.json)
+    CERTS_TOKEN=$(jq -r .token < ~/tok.json)
 
+    sni=$(echo "$SANDBOX_CA_CALLBACK_PREFIX" | cut -d'/' -f3)
     step ca bootstrap --ca-url https://$sni --force --fingerprint $FINGERPRINT
 
-    echo "======================================================="
-    echo "DEBUG: The callback CA should have a cert matching the Step CA!"
-    echo "======================================================="
-    step certificate inspect https://$sni --bundle
-    echo "======================================================="
-    openssl x509 -in $(step path)/certs/root_ca.crt -text -noout
-    echo "======================================================="
+    echo "Generating sandbox certificates (SNI: $sni) ..."
+    step ca certificate $ip ~/sandbox.crt ~/sandbox.key \
+        --force --token $CERTS_TOKEN
 
-    if [ ! -f "$HOME/sandbox.crt" ] || [ ! -f "$HOME/sandbox.key" ]; then
-        echo 'Generating sandbox certificates ...'
-        CERTS_TOKEN=$(jq -r .token < ~/tok.json)
-        step ca certificate $ip ~/sandbox.crt ~/sandbox.key --token $CERTS_TOKEN
-    fi
+    echo "===== Expected CA Certificates ========"
+    openssl x509 -in $(step path)/certs/root_ca.crt -text -noout
+    echo "===== The Gateway side SNI response ====="
+    gateway_ip=$(getent ahostsv4 $sni | awk '{print $1}' | head -n 1)
+    openssl s_client -connect $gateway_ip:443 -servername $sni -showcerts </dev/null
+    echo "===== SmallStep SNI verification ======="
+    step certificate inspect https://$sni --bundle
+    echo "========================================"
 
 else
     echo "bad mode: $mode"
@@ -61,7 +60,8 @@ if [ "$mode" = "gateway" ]; then
          -H "Content-Type: application/json" \
          -d @/tmp/d.json
 
-    jq -n --arg cert "$(cat ~/gateway.crt)" --arg key "$(cat ~/gateway.key)" --arg snis "$sni" \
+    jq -n --arg cert "$(cat ~/gateway.crt)" --arg key "$(cat ~/gateway.key)" \
+        --arg snis "$CA_NAMES" \
        '{id: "gateway-ssl-ca", cert: $cert, key: $key, snis: [$snis]}' > /tmp/d.json
 
     curl -X PUT http://127.0.0.1:9180/apisix/admin/ssls/gateway-ssl-ca \
