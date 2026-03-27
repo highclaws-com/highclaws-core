@@ -272,11 +272,14 @@ docker run --rm --network g_proxy_net postgres:18 psql \
 
 Testing sandbox provisioning:
 ```sh
-docker compose -f swarm_service.yml build && \
+# down scale to a single replica for easy logging
+docker service scale swarm-1_rq_worker=1
 # if .yml file is not changed:
+docker compose -f swarm_service.yml build && \
 docker service update --force swarm-1_rq_api && \
 docker service update --force swarm-1_rq_worker
 # otherwise, re-run deploy:
+docker compose -f swarm_service.yml build && \
 docker stack deploy --prune -c swarm_service.yml swarm-1 --detach=false
 ```
 ```sh

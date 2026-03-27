@@ -21,6 +21,7 @@ if [ "$mode" = "gateway" ]; then
         SAN_ARGS="$SAN_ARGS --san $domain"
     done
     IFS="$OLD_IFS"
+    # Idempotent operation, equivalent to a certificate rotation
     step ca certificate $SUBJECT ~/gateway.crt ~/gateway.key \
         $SAN_ARGS --force --password-file ~/pass.txt
 

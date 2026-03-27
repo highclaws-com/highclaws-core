@@ -47,6 +47,8 @@ def task_provision_mtls_proxy(node_id, public_ips, **job_vars):
     url = f"{gateway_admin_url}/routes/{route_id}"
 
     response = requests.put(url, headers=headers, json=data, timeout=10)
+
+    if not response.ok: print(f"🚨 {response.text}")
     response.raise_for_status()
 
     update_job_meta("progress", "route successfully created")
