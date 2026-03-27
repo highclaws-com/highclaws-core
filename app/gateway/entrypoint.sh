@@ -24,14 +24,14 @@ if [ "$mode" = "gateway" ]; then
         $SAN_ARGS --force --password-file ~/pass.txt
 
 elif [ "$mode" = "sandbox" ]; then
+    sni="${BOOTSTRAP_NODE_ID}.sandbox.internal"
     ip=$(curl -s checkip.amazonaws.com)
-    url="$SANDBOX_PROVISION_API_CALLBK_PREFIX/api/v1/certs_token/$ip/$ip"
+    url="$SANDBOX_PROVISION_API_CALLBK_PREFIX/api/v1/certs_token/$sni/$ip"
     curl -s -b "JWT_Token=$SANDBOX_JWT" $url > ~/tok.json 2> ~/tok.err.log
     FINGERPRINT=$(jq -r .root_ca_fingerprint < ~/tok.json)
     CERTS_TOKEN=$(jq -r .token < ~/tok.json)
 
     ca_url=https://${SANDBOX_CA_CALLBK_SNI}
-    sni="${BOOTSTRAP_NODE_ID}.sandbox.internal"
     step ca bootstrap --ca-url $ca_url --force --fingerprint $FINGERPRINT
 
     echo "Generating sandbox certificates (SNI: $sni) ..."
