@@ -36,7 +36,7 @@ def task_provision_mtls_proxy(node_id, public_ips, **job_vars):
                 f"{public_ip}:443": 1
             },
             "tls": {
-                "client_cert_id": "gateway-client-cert"
+                "client_cert_id": "gateway-mlts-client"
             }
         }
     }
