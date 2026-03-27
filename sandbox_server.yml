@@ -203,7 +203,7 @@ services:
       - proxy_net
 
   web_browser:
-    image: lscr.io/linuxserver/chromium:latest
+    image: lscr.io/linuxserver/chromium
     environment:
       - SUBFOLDER=/web-browser/
       - PUID=1000
@@ -233,7 +233,9 @@ services:
     #  - 3001:3001 # https port, TEST ONLY!
     labels:
       gateway.route: web-browser
-      gateway.port: 3000
+      gateway.port: 3001
+      gateway.preserve_uri: 'true'
+      gateway.scheme: https
       gateway.websocket: "true"
     shm_size: "1gb"
     networks:

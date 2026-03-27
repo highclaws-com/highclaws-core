@@ -41,6 +41,19 @@ elif [ "$mode" = "sandbox" ]; then
     step ca certificate $sni ~/sandbox.crt ~/sandbox.key \
         --force --token $CERTS_TOKEN
 
+elif [ "$mode" = "barebone" ]; then
+    mkdir -p /home/apisix/.step/certs/
+
+    step certificate create "Placeholder Root CA" \
+      /home/apisix/.step/certs/root_ca.crt \
+      /home/apisix/.step/certs/root_ca.key \
+      --profile root-ca \
+      --no-password --insecure \
+      --not-after 87600h
+
+    echo 'Barebone gateway service is on ...'
+    exec /docker-entrypoint.sh docker-start
+
 else
     echo "bad mode: $mode"
     exit 1

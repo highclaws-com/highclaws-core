@@ -141,8 +141,18 @@ docker exec $(docker ps -qf "name=wireguard_server") nc -zv 10.8.0.1 5432 # DB
 ### Full sandbox service
 (Only for testing. Skip this section if running a bootstrap)
 
-A sandbox service should be a namespaced combo of multiple containers: file browser, web browser, agent CLI, and a search engine.
-Below are examples to create sandbox services alone.
+> [!NOTE]
+> If using rootless docker, add `net.ipv4.ip_unprivileged_port_start=0` to
+> `/etc/sysctl.conf` and run `sudo sysctl --system`, so that gateway can
+> expose port 80. In addition, find out your real `docker.sock` path via
+> `docker context inspect | grep Host` and modify `sandbox_server.yml` relevant
+> volumes, e.g., to bind `${XDG_RUNTIME_DIR}/docker.sock:/var/run/docker.sock`.
+
+A sandbox service should be a namespaced combo of multiple containers: file browser,
+web browser, agent CLI, and a search engine.
+Creating standalone sandbox services is a great way to test them without relying on
+necessary tokens or remote services. However, you may need to manually change the
+2nd argument passed to `sandbox_server.yml:gateway` entrypoint to `barebone`.
 
 Create a `sandbox-51` using self-hosted S3:
 ```sh
