@@ -12,8 +12,16 @@ if [ "$mode" = "gateway" ]; then
 
     echo "Generating gateway certificates (CA Names: $CA_NAMES) ..."
     echo $STEPCA_INIT_PASSWORD > ~/pass.txt
-    step ca certificate $CA_NAMES ~/gateway.crt ~/gateway.key \
-        --force --password-file ~/pass.txt
+    SUBJECT=$(echo "$CA_NAMES" | cut -d',' -f1)
+    SAN_ARGS=""
+    OLD_IFS="$IFS"
+    IFS=","
+    for domain in $CA_NAMES; do
+        SAN_ARGS="$SAN_ARGS --san $domain"
+    done
+    IFS="$OLD_IFS"
+    step ca certificate $SUBJECT ~/gateway.crt ~/gateway.key \
+        $SAN_ARGS --force --password-file ~/pass.txt
 
 elif [ "$mode" = "sandbox" ]; then
     ip=$(curl -s checkip.amazonaws.com)
