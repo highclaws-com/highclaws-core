@@ -43,10 +43,16 @@ All client services will share a host disk mount point at `./mnt`.
 To nuke an existing host, assuming all running containers are targeted:
 ```sh
 docker stop $(docker ps -q)
+docker rm -f $(docker ps -aq)
 docker container prune -f
 docker volume prune -f
 docker network prune -f
 sudo rm -rf ./mnt
+# more completely:
+docker swarm leave --force
+sudo systemctl restart docker
+# much more completely:
+docker system prune -a --volumes -f
 ```
 
 ### Database

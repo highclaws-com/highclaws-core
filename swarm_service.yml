@@ -41,6 +41,8 @@ services:
         gateway.scheme: https
     networks:
       - gateway_net
+    healthcheck:
+      disable: true
 
   gateway:
     image: gateway:latest
