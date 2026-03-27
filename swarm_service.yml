@@ -68,6 +68,7 @@ services:
       - APISIX_VIEWER_KEY=${GATEWAY_VIEWER_KEY}
       - ACME_EMAIL=${ACME_EMAIL}
       - STEPCA_INIT_PASSWORD=${STEPCA_INIT_PASSWORD}
+      - STEPCA_CA_SNI=${STEPCA_CA_SNI}
       - CA_NAMES=${STEPCA_INIT_DNS_NAMES}
     entrypoint:
       - /entrypoint.sh

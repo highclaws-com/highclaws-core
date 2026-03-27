@@ -1,5 +1,6 @@
 #!/bin/sh
 mode=${1:-gateway} # or sandbox
+sni=${STEPCA_CA_SNI}
 
 set -e
 echo "Bootstraping gateway CA ... ($mode mode)"
@@ -22,7 +23,6 @@ elif [ "$mode" = "sandbox" ]; then
     curl -s -b "JWT_Token=$SANDBOX_JWT" $url > ~/tok.json 2> ~/tok.err.log
     FINGERPRINT=$(jq -r .root_ca_fingerprint < ~/tok.json)
 
-    sni=$(echo $SANDBOX_CA_CALLBACK_PREFIX | cut -d'/' -f3)
     step ca bootstrap --ca-url https://$sni --force --fingerprint $FINGERPRINT
 
     echo "======================================================="
@@ -50,7 +50,7 @@ echo 'Starting gateway service in background...'
 echo 'Waiting for APISIX container startup...'
 sleep 10
 
-echo 'Uploading mTLS certs to APISIX...'
+echo "Uploading mTLS certs to APISIX..."
 
 if [ "$mode" = "gateway" ]; then
     jq -n --arg cert "$(cat ~/gateway.crt)" --arg key "$(cat ~/gateway.key)" \

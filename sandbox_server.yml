@@ -45,6 +45,7 @@ services:
       - APISIX_VIEWER_KEY=${GATEWAY_VIEWER_KEY}
       - ACME_EMAIL=${ACME_EMAIL}
       - SANDBOX_CA_CALLBACK_PREFIX=${SANDBOX_CA_CALLBACK_PREFIX}
+      - STEPCA_CA_SNI=${STEPCA_CA_SNI}
       - SANDBOX_JWT=${SANDBOX_JWT}
     entrypoint:
       - /entrypoint.sh
