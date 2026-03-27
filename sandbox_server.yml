@@ -205,6 +205,7 @@ services:
   web_browser:
     image: lscr.io/linuxserver/chromium:latest
     environment:
+      - SUBFOLDER=/web-browser/
       - PUID=1000
       - PGID=1000
       - TZ=Etc/UTC
