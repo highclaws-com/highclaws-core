@@ -10,7 +10,7 @@ if [ "$mode" = "gateway" ]; then
 
     step ca bootstrap --ca-url https://step_ca:9000 --force --fingerprint $FINGERPRINT
 
-    if [[ ! -f "~/gateway.crt" || ! -f "~/gateway.key" ]]; then
+    if [ ! -f "$HOME/gateway.crt" ] || [ ! -f "$HOME/gateway.key" ]; then
         echo 'Generating gateway certificates ...'
         echo $STEPCA_INIT_PASSWORD > ~/pass.txt
         step ca certificate $CA_NAMES ~/gateway.crt ~/gateway.key --password-file ~/pass.txt
@@ -33,7 +33,7 @@ elif [ "$mode" = "sandbox" ]; then
     openssl x509 -in $(step path)/certs/root_ca.crt -text -noout
     echo "======================================================="
 
-    if [[ ! -f "~/sandbox.crt" || ! -f "~/sandbox.key" ]]; then
+    if [ ! -f "$HOME/sandbox.crt" ] || [ ! -f "$HOME/sandbox.key" ]; then
         echo 'Generating sandbox certificates ...'
         CERTS_TOKEN=$(jq -r .token < ~/tok.json)
         step ca certificate $ip ~/sandbox.crt ~/sandbox.key --token $CERTS_TOKEN
