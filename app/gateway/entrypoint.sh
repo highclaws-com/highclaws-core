@@ -62,7 +62,11 @@ if [ "$mode" = "gateway" ]; then
 
     jq -n --arg cert "$(cat ~/gateway.crt)" --arg key "$(cat ~/gateway.key)" \
         --arg snis "$CA_NAMES" \
-       '{id: "gateway-ssl-ca", cert: $cert, key: $key, snis: [$snis]}' > /tmp/d.json
+       '{
+           id: "gateway-ssl-ca",
+           cert: $cert, key: $key,
+           snis: ($snis | split(","))
+        }' > /tmp/d.json
 
     curl -X PUT http://127.0.0.1:9180/apisix/admin/ssls/gateway-ssl-ca \
          -H "X-API-KEY: $APISIX_ADMIN_KEY" \
