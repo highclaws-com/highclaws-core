@@ -13,8 +13,8 @@ Some commonly-used docker tricks and oneliners:
 docker ps --format 'table {{.Names}} \t {{.Status}}'
 # rebuild
 docker compose -f my_compose.yml build
-# docker-compose way to start containers or update a container
-docker compose -f my_compose.yml -p my_project up
+# docker-compose way to build, start, or update container(s)
+docker compose -f my_compose.yml -p my_project up --build
 docker compose -f my_compose.yml -p my_project up --force-recreate my_container
 # docker-swarm way to start services or update a service
 docker stack deploy --prune --compose-file my_compose.yml my_project --detach=false
@@ -113,7 +113,7 @@ Create the g-namespace sandbox service with only WireGuard proxy services:
 ```sh
 WG_SERVER_ID=50 \
 WG_DB_IP=10.8.0.1 \
-docker compose -f sandbox_server.yml -p g up --remove-orphans \
+docker compose -f sandbox_server.yml -p g up --build --remove-orphans \
 wireguard_server proxy
 ```
 this is used to set up an overlay `g_proxy_net` for a swarm service to talk to client services.
@@ -151,7 +151,7 @@ WG_S3_IP=10.8.0.2 \
 JFS_S3_ENDPOINT=http://wireguard_server:8333 \
 JFS_S3_BUCKET_NAME=test-bucket \
 JFS_S3_KEY_NAME=sandbox-51 \
-docker compose -f sandbox_server.yml -p sandbox-51 up --remove-orphans
+docker compose -f sandbox_server.yml -p sandbox-51 up --build --remove-orphans
 ```
 
 Create a `sandbox-52` using 3rd-party S3:
@@ -162,7 +162,7 @@ AWS_SECRET_ACCESS_KEY=$S3_SECRET_ACCESS_KEY \
 JFS_S3_ENDPOINT=https://XXXXXX.r2.cloudflarestorage.com \
 JFS_S3_BUCKET_NAME=test-bucket \
 JFS_S3_KEY_NAME=sandbox-52 \
-docker compose -f sandbox_server.yml -p sandbox-52 up --remove-orphans
+docker compose -f sandbox_server.yml -p sandbox-52 up --build --remove-orphans
 ```
 
 We can create sandbox services on demand, but be sure to establish establish WireGuard connections for accessing remote S3. For example:
