@@ -25,16 +25,17 @@ if [ "$mode" = "gateway" ]; then
 
 elif [ "$mode" = "sandbox" ]; then
     ip=$(curl -s checkip.amazonaws.com)
-    url="$SANDBOX_CA_CALLBACK_PREFIX/api/v1/certs_token/$ip/$ip"
+    url="$SANDBOX_PROVISION_API_CALLBK_PREFIX/api/v1/certs_token/$ip/$ip"
     curl -s -b "JWT_Token=$SANDBOX_JWT" $url > ~/tok.json 2> ~/tok.err.log
     FINGERPRINT=$(jq -r .root_ca_fingerprint < ~/tok.json)
     CERTS_TOKEN=$(jq -r .token < ~/tok.json)
 
-    sni=$(echo "$SANDBOX_CA_CALLBACK_PREFIX" | cut -d'/' -f3)
-    step ca bootstrap --ca-url https://$sni --force --fingerprint $FINGERPRINT
+    ca_url=https://${STEPCA_CA_SNI}
+    sni="${BOOTSTRAP_NODE_ID}.sandbox.internal"
+    step ca bootstrap --ca-url $ca_url --force --fingerprint $FINGERPRINT
 
     echo "Generating sandbox certificates (SNI: $sni) ..."
-    step ca certificate $ip ~/sandbox.crt ~/sandbox.key \
+    step ca certificate $sni ~/sandbox.crt ~/sandbox.key \
         --force --token $CERTS_TOKEN
 
     echo "===== Expected CA Certificates =========="
@@ -87,7 +88,7 @@ elif [ "$mode" = "sandbox" ]; then
     INTERNAL_SNI="${BOOTSTRAP_NODE_ID}.sandbox.internal"
     jq -n --arg cert "$(cat ~/sandbox.crt)" --arg key "$(cat ~/sandbox.key)" \
       --arg ca "$(cat ~/.step/certs/root_ca.crt)" \
-      --arg sni "$INTERNAL_SNI" \
+      --arg sni "$sni" \
       '{
          id: "sandbox-mlts-server",
          cert: $cert,
@@ -118,7 +119,7 @@ elif [ "$mode" = "sandbox" ]; then
     done
 
     echo 'Notifying gateway that sandbox is ready'
-    url="$SANDBOX_CA_CALLBACK_PREFIX/api/v1/ready"
+    url="$SANDBOX_PROVISION_API_CALLBK_PREFIX/api/v1/ready"
     curl -s -b "JWT_Token=$SANDBOX_JWT" $url > ~/ready.json 2> ~/ready.err.log
 
 else
