@@ -50,6 +50,7 @@ echo 'Waiting for APISIX container startup...'
 sleep 10
 
 echo "Uploading mTLS certs to APISIX..."
+set -x
 
 if [ "$mode" = "gateway" ]; then
     jq -n --arg cert "$(cat ~/gateway.crt)" --arg key "$(cat ~/gateway.key)" \
@@ -75,7 +76,6 @@ if [ "$mode" = "gateway" ]; then
 
 elif [ "$mode" = "sandbox" ]; then
 
-    INTERNAL_SNI="${BOOTSTRAP_NODE_ID}.sandbox.internal"
     jq -n --arg cert "$(cat ~/sandbox.crt)" --arg key "$(cat ~/sandbox.key)" \
       --arg ca "$(cat ~/.step/certs/root_ca.crt)" \
       --arg sni "$sni" \
