@@ -5,8 +5,10 @@ set -e
 echo "Bootstraping CA ... ($mode mode)"
 
 if [ "$mode" = "gateway" ]; then
-    curl -s http://rq_api:8000/api/v1/certs_token/gateway > tok.json
-    FINGERPRINT=$(jq -r .root_ca_fingerprint < tok.json)
+    curl -s http://rq_api:8000/api/v1/certs_token/gateway \
+        --fail --retry 10 --retry-delay 10 --retry-all-errors \
+        --output ~/tok.json
+    FINGERPRINT=$(jq -r .root_ca_fingerprint < ~/tok.json)
 
     step ca bootstrap --ca-url https://step_ca:9000 --force --fingerprint $FINGERPRINT
 
@@ -25,9 +27,10 @@ if [ "$mode" = "gateway" ]; then
 
 elif [ "$mode" = "sandbox" ]; then
     sni="${BOOTSTRAP_NODE_ID}.sandbox.internal"
-    ip=$(curl -s checkip.amazonaws.com)
-    url="$SANDBOX_PROVISION_API_CALLBK_PREFIX/api/v1/certs_token/$sni/$ip"
-    curl -s -b "JWT_Token=$SANDBOX_JWT" $url > ~/tok.json 2> ~/tok.err.log
+    url="$SANDBOX_PROVISION_API_CALLBK_PREFIX/api/v1/certs_token/$sni"
+    curl -s -b "JWT_Token=$SANDBOX_JWT" $url \
+        --fail --retry 10 --retry-delay 10 --retry-all-errors \
+        --output ~/tok.json
     FINGERPRINT=$(jq -r .root_ca_fingerprint < ~/tok.json)
     CERTS_TOKEN=$(jq -r .token < ~/tok.json)
 
@@ -59,7 +62,8 @@ if [ "$mode" = "gateway" ]; then
     curl -X PUT http://127.0.0.1:9180/apisix/admin/ssls/gateway-mlts-client \
          -H "X-API-KEY: $APISIX_ADMIN_KEY" \
          -H "Content-Type: application/json" \
-         -d @/tmp/d.json
+        --fail --retry 10 --retry-delay 10 --retry-all-errors \
+        -d @/tmp/d.json
 
     jq -n --arg cert "$(cat ~/gateway.crt)" --arg key "$(cat ~/gateway.key)" \
         --arg snis "$CA_NAMES" \
@@ -72,7 +76,8 @@ if [ "$mode" = "gateway" ]; then
     curl -X PUT http://127.0.0.1:9180/apisix/admin/ssls/gateway-ssl-ca \
          -H "X-API-KEY: $APISIX_ADMIN_KEY" \
          -H "Content-Type: application/json" \
-         -d @/tmp/d.json
+        --fail --retry 10 --retry-delay 10 --retry-all-errors \
+        -d @/tmp/d.json
 
 elif [ "$mode" = "sandbox" ]; then
 
@@ -90,27 +95,17 @@ elif [ "$mode" = "sandbox" ]; then
          }
       }' > /tmp/d.json
 
-    max_retries=10
-    cnt_retries=0
-    while [ $cnt_retries -lt $max_retries ]; do
-      curl -s -X PUT http://127.0.0.1:9180/apisix/admin/ssls/sandbox-mlts-server \
-           -H "X-API-KEY: $APISIX_ADMIN_KEY" \
-           -H "Content-Type: application/json" \
-           -d @/tmp/d.json
-
-      if [ $? -eq 0 ]; then
-        echo "Successfully uploaded server cert to APISIX"
-        break
-      fi
-
-      echo "Retrying... (attempt $cnt_retries/$max_retries)"
-      sleep 10
-      cnt_retries=$((cnt_retries+1))
-    done
+    curl -s -X PUT http://127.0.0.1:9180/apisix/admin/ssls/sandbox-mlts-server \
+        -H "X-API-KEY: $APISIX_ADMIN_KEY" \
+        -H "Content-Type: application/json" \
+        --fail --retry 10 --retry-delay 10 --retry-all-errors \
+        -d @/tmp/d.json
 
     echo 'Notifying gateway that sandbox is ready'
     url="$SANDBOX_PROVISION_API_CALLBK_PREFIX/api/v1/ready"
-    curl -s -b "JWT_Token=$SANDBOX_JWT" $url > ~/ready.json 2> ~/ready.err.log
+    curl -s -b "JWT_Token=$SANDBOX_JWT" $url \
+        --fail --retry 10 --retry-delay 10 --retry-all-errors \
+        --output ~/ready.json
 
 else
     echo "bad mode: $mode"
