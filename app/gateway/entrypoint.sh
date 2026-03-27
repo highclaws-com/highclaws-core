@@ -89,7 +89,7 @@ fi
              snis: [$sni],
              client: {
                  ca: $ca,
-                 depth: 1
+                 depth: 2
              }
           }' > /tmp/d.json
 
