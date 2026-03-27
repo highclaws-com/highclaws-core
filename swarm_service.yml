@@ -320,6 +320,7 @@ services:
       - SANDBOX_CA_CALLBK_SNI=${STEPCA_CA_SNI}
       - JWT_COOKIE_NAME=JWT_Token
       - JWT_SECRET_URL=http://auth:19721/secret
+      - GATEWAY_DOMAIN=${GATEWAY_DOMAIN}
       - GATEWAY_ADMIN_URL=http://gateway:9180/apisix/admin
       - GATEWAY_ADMIN_KEY=${GATEWAY_ADMIN_KEY}
     deploy:
@@ -360,6 +361,7 @@ services:
       - SANDBOX_CA_CALLBK_SNI=${STEPCA_CA_SNI}
       - JWT_COOKIE_NAME=JWT_Token
       - JWT_SECRET_URL=http://auth:19721/secret
+      - GATEWAY_DOMAIN=${GATEWAY_DOMAIN}
       - GATEWAY_ADMIN_URL=http://gateway:9180/apisix/admin
       - GATEWAY_ADMIN_KEY=${GATEWAY_ADMIN_KEY}
     volumes:

@@ -28,14 +28,14 @@ services:
       dockerfile: Dockerfile
     restart: always
     ports:
-      - target: 80
-        published: 80 # HTTP
-        mode: host
       - target: 443
         published: 443 # HTTPS
         mode: host
 
       # expose for DEBUG only! Admin API, or /ui for a WebUI
+      - target: 80
+        published: 80 # HTTP
+        mode: host
       - target: 9180
         published: 9180
         mode: ingress

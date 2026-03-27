@@ -2,6 +2,7 @@ import os
 import requests
 from task_utils import update_job_meta
 
+gateway_domain = os.getenv("GATEWAY_DOMAIN", None)
 gateway_admin_url = os.getenv("GATEWAY_ADMIN_URL", None)
 gateway_admin_key = os.getenv("GATEWAY_ADMIN_KEY", None)
 
@@ -17,18 +18,12 @@ def task_provision_mtls_proxy(node_id, public_ips, **job_vars):
 
     data = {
         "name": f"{route_id}-route",
-        "uris": [
-            f"/sandbox/{node_id}",
-            f"/sandbox/{node_id}/*"
+        "hosts": [
+            f"{node_id}.{gateway_domain}"
         ],
-        "plugins": {
-            "proxy-rewrite": {
-                "regex_uri": [
-                    f"^/sandbox/{node_id}/(.*)", "/$1",
-                    f"^/sandbox/{node_id}$", "/"
-                ]
-            }
-        },
+        "uris": [
+            "/*"
+        ],
         "upstream": {
             "scheme": "https",
             "type": "roundrobin",
