@@ -1,7 +1,6 @@
 #!/bin/sh
 mode=${1:-gateway} # or sandbox
 
-set -e
 echo "Bootstraping CA ... ($mode mode)"
 
 if [ "$mode" = "gateway" ]; then
@@ -46,70 +45,71 @@ else
     exit 1
 fi
 
-echo 'Starting gateway service in background...'
-/docker-entrypoint.sh docker-start &
+(
+    echo 'Waiting for APISIX container startup...'
+    sleep 10
 
-echo 'Waiting for APISIX container startup...'
-sleep 10
+    echo "Uploading mTLS certs to APISIX..."
+    set -x
 
-echo "Uploading mTLS certs to APISIX..."
-set -x
+    if [ "$mode" = "gateway" ]; then
+        jq -n --arg cert "$(cat ~/gateway.crt)" --arg key "$(cat ~/gateway.key)" \
+           '{id: "gateway-mtls-client", type: "client", cert: $cert, key: $key}' \
+           > /tmp/d.json
 
-if [ "$mode" = "gateway" ]; then
-    jq -n --arg cert "$(cat ~/gateway.crt)" --arg key "$(cat ~/gateway.key)" \
-       '{id: "gateway-mlts-client", type: "client", cert: $cert, key: $key}' > /tmp/d.json
+        curl -X PUT http://127.0.0.1:9180/apisix/admin/ssls/gateway-mtls-client \
+             -H "X-API-KEY: $APISIX_ADMIN_KEY" \
+             -H "Content-Type: application/json" \
+            --fail --retry 10 --retry-delay 10 --retry-all-errors \
+            -d @/tmp/d.json
 
-    curl -X PUT http://127.0.0.1:9180/apisix/admin/ssls/gateway-mlts-client \
-         -H "X-API-KEY: $APISIX_ADMIN_KEY" \
-         -H "Content-Type: application/json" \
-        --fail --retry 10 --retry-delay 10 --retry-all-errors \
-        -d @/tmp/d.json
+        jq -n --arg cert "$(cat ~/gateway.crt)" --arg key "$(cat ~/gateway.key)" \
+            --arg snis "$CA_NAMES" \
+           '{
+               id: "gateway-ssl-ca",
+               cert: $cert, key: $key,
+               snis: ($snis | split(","))
+            }' > /tmp/d.json
 
-    jq -n --arg cert "$(cat ~/gateway.crt)" --arg key "$(cat ~/gateway.key)" \
-        --arg snis "$CA_NAMES" \
-       '{
-           id: "gateway-ssl-ca",
-           cert: $cert, key: $key,
-           snis: ($snis | split(","))
-        }' > /tmp/d.json
+        curl -X PUT http://127.0.0.1:9180/apisix/admin/ssls/gateway-ssl-ca \
+             -H "X-API-KEY: $APISIX_ADMIN_KEY" \
+             -H "Content-Type: application/json" \
+            --fail --retry 10 --retry-delay 10 --retry-all-errors \
+            -d @/tmp/d.json
 
-    curl -X PUT http://127.0.0.1:9180/apisix/admin/ssls/gateway-ssl-ca \
-         -H "X-API-KEY: $APISIX_ADMIN_KEY" \
-         -H "Content-Type: application/json" \
-        --fail --retry 10 --retry-delay 10 --retry-all-errors \
-        -d @/tmp/d.json
+    elif [ "$mode" = "sandbox" ]; then
 
-elif [ "$mode" = "sandbox" ]; then
+        jq -n --arg cert "$(cat ~/sandbox.crt)" --arg key "$(cat ~/sandbox.key)" \
+          --arg ca "$(cat ~/.step/certs/root_ca.crt)" \
+          --arg sni "$sni" \
+          '{
+             id: "sandbox-mtls-server",
+             cert: $cert,
+             key: $key,
+             snis: [$sni],
+             client: {
+                 ca: $ca,
+                 depth: 1
+             }
+          }' > /tmp/d.json
 
-    jq -n --arg cert "$(cat ~/sandbox.crt)" --arg key "$(cat ~/sandbox.key)" \
-      --arg ca "$(cat ~/.step/certs/root_ca.crt)" \
-      --arg sni "$sni" \
-      '{
-         id: "sandbox-mlts-server",
-         cert: $cert,
-         key: $key,
-         snis: [$sni],
-         client: {
-             ca: $ca,
-             depth: 1
-         }
-      }' > /tmp/d.json
+        curl -s -X PUT http://127.0.0.1:9180/apisix/admin/ssls/sandbox-mtls-server \
+            -H "X-API-KEY: $APISIX_ADMIN_KEY" \
+            -H "Content-Type: application/json" \
+            --fail --retry 10 --retry-delay 10 --retry-all-errors \
+            -d @/tmp/d.json
 
-    curl -s -X PUT http://127.0.0.1:9180/apisix/admin/ssls/sandbox-mlts-server \
-        -H "X-API-KEY: $APISIX_ADMIN_KEY" \
-        -H "Content-Type: application/json" \
-        --fail --retry 10 --retry-delay 10 --retry-all-errors \
-        -d @/tmp/d.json
+        echo 'Notifying gateway that sandbox is ready'
+        url="$SANDBOX_PROVISION_API_CALLBK_PREFIX/api/v1/ready"
+        curl -s -b "JWT_Token=$SANDBOX_JWT" $url \
+            --fail --retry 10 --retry-delay 10 --retry-all-errors \
+            --output ~/ready.json
 
-    echo 'Notifying gateway that sandbox is ready'
-    url="$SANDBOX_PROVISION_API_CALLBK_PREFIX/api/v1/ready"
-    curl -s -b "JWT_Token=$SANDBOX_JWT" $url \
-        --fail --retry 10 --retry-delay 10 --retry-all-errors \
-        --output ~/ready.json
+    else
+        echo "bad mode: $mode"
+        exit 1
+    fi
+) &
 
-else
-    echo "bad mode: $mode"
-    exit 1
-fi
-
-wait
+echo 'Starting gateway service in foreground...'
+exec /docker-entrypoint.sh docker-start
