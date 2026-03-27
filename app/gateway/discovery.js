@@ -402,7 +402,7 @@ function applyUriRewritePlugin(plugins, routePath, unsafe_uri, preserve_uri) {
       "X-Forwarded-For": "$remote_addr",
       "X-Forwarded-Proto": "$scheme",
       "X-Forwarded-Host": "$http_host",
-      "X-User-Uid": "0"
+      "X-User-Uid": "0" /* Authenticated user defaults to 0 */
     }
   };
   if (unsafe_uri === 'true') {
