@@ -207,10 +207,10 @@ docker exec $(docker ps -q --filter "name=rq_api") \
     curl -H "X-User-Uid: 1" -X POST http://localhost:8000/api/v1/job/swarm_mid_tier1
 ```
 
-Upon success, set your domain name DNS A record to point to this IP (in the following, assume it is `1.2.3.4`).
+Upon success, set your domain name DNS A record to point to this IP (in the following, assume it is `$IP`).
 And establish the WireGuard connection:
 ```sh
-./app/wg_customized/connect.sh sandbox 1.2.3.4 \
+./app/wg_customized/connect.sh sandbox $IP \
     g-wireguard_server-1 db_1-wireguard_client-1 \
     "ssh -i ./secrets/provision/id_ed25519" \
     "sudo docker"
@@ -221,8 +221,8 @@ docker exec db_1-wireguard_client-1 ping 10.8.0.51
 
 Then, manually scp secrets and ssh to the provisioned node and deploy the stack:
 ```sh
-./scripts/scp_secrets.sh 1.2.3.4
-ssh -i secrets/provision/id_ed25519 sandbox@1.2.3.4
+./scripts/scp_secrets.sh $IP
+ssh -i secrets/provision/id_ed25519 sandbox@$IP
 cd /opt/sandbox
 # (to be continued)
 ```
