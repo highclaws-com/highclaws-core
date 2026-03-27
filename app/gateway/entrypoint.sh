@@ -38,16 +38,6 @@ elif [ "$mode" = "sandbox" ]; then
     step ca certificate $sni ~/sandbox.crt ~/sandbox.key \
         --force --token $CERTS_TOKEN
 
-    echo "===== Expected CA Certificates =========="
-    openssl x509 -in $(step path)/certs/root_ca.crt -text -noout
-    echo "===== The Gateway side SNI response ====="
-    gateway_ip=$(getent ahostsv4 $sni | awk '{print $1}' | head -n 1)
-    openssl s_client -connect $gateway_ip:443 -servername $sni -showcerts </dev/null
-    echo "===== SmallStep's view of SNI ==========="
-    step certificate inspect https://ca.pandacalws.cloud --bundle \
-        --roots /home/apisix/.step/certs/root_ca.crt
-    echo "========================================="
-
 else
     echo "bad mode: $mode"
     exit 1

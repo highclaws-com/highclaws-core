@@ -361,3 +361,15 @@ docker run -u root -it --rm -v ./mnt/test_step_ca:/home/step smallstep/step-ca \
 ```
 after which `mnt/test_step_ca` will contain the private key and a certificate:
 `sandbox-123.key` and `./sandbox-123.csr`.
+
+To inspect a local or a remote SNI certificate using `step` and `openssl`:
+```sh
+# local certificate:
+openssl x509 -in $(step path)/certs/root_ca.crt -text -noout
+# remote SNI:
+ip=$(getent ahostsv4 $STEPCA_CA_SNI | awk '{print $1}' | head -n 1)
+openssl s_client -connect $ip:443 -servername $STEPCA_CA_SNI -showcerts </dev/null
+# remote SNI via step:
+step certificate inspect https://$STEPCA_CA_SNI --bundle \
+    --roots $(step path)/certs/root_ca.crt
+```
