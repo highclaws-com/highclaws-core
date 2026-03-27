@@ -38,7 +38,7 @@ def task_provision_mtls_proxy(node_id, public_ips, **job_vars):
             "pass_host": "rewrite",
             "upstream_host": f"{node_id}.sandbox.internal",
             "tls": {
-                "client_cert_id": "gateway-mlts-client",
+                "client_cert_id": "gateway-mtls-client",
                 "verify": True
             }
         }
