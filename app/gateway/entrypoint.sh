@@ -37,14 +37,15 @@ elif [ "$mode" = "sandbox" ]; then
     step ca certificate $ip ~/sandbox.crt ~/sandbox.key \
         --force --token $CERTS_TOKEN
 
-    echo "===== Expected CA Certificates ========"
+    echo "===== Expected CA Certificates =========="
     openssl x509 -in $(step path)/certs/root_ca.crt -text -noout
     echo "===== The Gateway side SNI response ====="
     gateway_ip=$(getent ahostsv4 $sni | awk '{print $1}' | head -n 1)
     openssl s_client -connect $gateway_ip:443 -servername $sni -showcerts </dev/null
-    echo "===== SmallStep SNI verification ======="
-    step certificate inspect https://$sni --bundle
-    echo "========================================"
+    echo "===== SmallStep's view of SNI ==========="
+    step certificate inspect https://ca.pandacalws.cloud --bundle \
+        --roots /home/apisix/.step/certs/root_ca.crt
+    echo "========================================="
 
 else
     echo "bad mode: $mode"
@@ -83,8 +84,20 @@ if [ "$mode" = "gateway" ]; then
 
 elif [ "$mode" = "sandbox" ]; then
 
-    jq -n --arg cert "$(cat ~/sandbox.crt)" --arg key "$(cat ~/sandbox.key)" --arg snis "$ip" \
-       '{id: "sandbox-mlts-server", cert: $cert, key: $key, snis: [$snis]}' > /tmp/d.json
+    INTERNAL_SNI="${BOOTSTRAP_NODE_ID}.sandbox.internal"
+    jq -n --arg cert "$(cat ~/sandbox.crt)" --arg key "$(cat ~/sandbox.key)" \
+      --arg ca "$(cat ~/.step/certs/root_ca.crt)" \
+      --arg sni "$INTERNAL_SNI" \
+      '{
+         id: "sandbox-mlts-server",
+         cert: $cert,
+         key: $key,
+         snis: [$sni],
+         client: {
+             ca: $ca,
+             depth: 1
+         }
+      }' > /tmp/d.json
 
     max_retries=10
     cnt_retries=0
