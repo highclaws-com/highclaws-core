@@ -411,14 +411,18 @@ function applyUriRewritePlugin(plugins, routePath, unsafe_uri, preserve_uri) {
   const isRoot = routePath === '_root_';
   const is404 = routePath === '_404_';
 
-  // If multiple routes are used, it's highly recommended to use preserve_uri: 'true'
-  if (!isRoot && !is404 && preserve_uri !== 'true') {
-    // If it's a comma-separated list of routes and preserve_uri is false,
-    // we would need to rewrite all of them. However, standard proxy-rewrite
-    // with regex_uri doesn't easily support dynamic list stripping in a single rule cleanly.
-    // As a result, we only give basic backward compatibility for single routes here:
-    const firstPath = routePath.split(',')[0].trim();
-    proxyRewrite["regex_uri"] = [`^/${firstPath}/(.*)`, "/$1", `^/${firstPath}$`, "/"];
+  if (!isRoot && !is404) {
+    const paths = routePath.split(',').map(p => p.trim()).filter(p => p);
+    const regex_uri = [];
+    for (const p of paths) {
+      if (preserve_uri !== 'true') {
+        // Strip the prefix for standard routes
+        regex_uri.push(`^/${p}/(.*)`, "/$1", `^/${p}$`, "/");
+      }
+    }
+    if (regex_uri.length > 0) {
+      proxyRewrite["regex_uri"] = regex_uri;
+    }
   }
 
   plugins["proxy-rewrite"] = proxyRewrite;
