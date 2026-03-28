@@ -253,7 +253,7 @@ services:
     working_dir: /app
     volumes:
       - ./app/file_browser/backend:/app
-      - ./mnt/jfs:/mnt/jfs:shared
+      - ./mnt/jfs:/mnt/jfs:rslave
     environment:
       - ROOT=/mnt/jfs
       - PAGE_LIMIT=10

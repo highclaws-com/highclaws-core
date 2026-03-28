@@ -151,7 +151,7 @@ docker exec $(docker ps -qf "name=wireguard_server") nc -zv 10.8.0.1 5432 # DB
 A sandbox service should be a namespaced combo of multiple containers: file browser,
 web browser, agent CLI, and a search engine.
 Creating standalone sandbox services is a great way to test them without relying on
-necessary tokens or remote services. However, you may need to:
+necessary tokens or remote services. But prior to testing, you may need to:
 * manually change the 2nd argument passed to `gateway` entrypoint to `barebone` to
   avoid relying on a remote CA.
 * comment out `jfs_mount` and any service "depends_on" it, if JFS is not connected
