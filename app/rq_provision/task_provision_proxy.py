@@ -24,6 +24,7 @@ def task_provision_mtls_proxy(node_id, public_ips, **job_vars):
         "uris": [
             "/*"
         ],
+        "enable_websocket": True,
         "upstream": {
             "scheme": "https",
             "type": "roundrobin",
