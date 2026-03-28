@@ -223,8 +223,12 @@ function getRouteUris(routePath) {
   const uris = [];
   for (const p of paths) {
     if (p) {
-      uris.push(`/${p}`);
-      uris.push(`/${p}/*`);
+      /* cleanP handles p=/foo and p=/foo/ */
+      const cleanP = p.replace(/\/+$/, '');
+      if (cleanP) {
+        uris.push(`/${cleanP}`);
+        uris.push(`/${cleanP}/*`);
+      }
     }
   }
   return uris;
@@ -415,9 +419,13 @@ function applyUriRewritePlugin(plugins, routePath, unsafe_uri, preserve_uri) {
     const paths = routePath.split(',').map(p => p.trim()).filter(p => p);
     const regex_uri = [];
     for (const p of paths) {
+      /* cleanP handles p=/foo and p=/foo/ */
+      const cleanP = p.replace(/\/+$/, '');
+      if (!cleanP) continue;
+
       if (preserve_uri !== 'true') {
         // Strip the prefix for standard routes
-        regex_uri.push(`^/${p}/(.*)`, "/$1", `^/${p}$`, "/");
+        regex_uri.push(`^/${cleanP}/(.*)`, "/$1", `^/${cleanP}$`, "/");
       }
     }
     if (regex_uri.length > 0) {
