@@ -220,8 +220,18 @@ docker exec $(docker ps -q --filter "name=rq_api") \
     curl -H "X-User-Uid: 1" -X POST http://localhost:8000/api/v1/job/swarm_mid_tier1
 ```
 
-Upon success, set your domain name DNS A record to point to this IP (in the following, assume it is `$IP`).
-And establish the WireGuard connection:
+On success, set your domain name DNS A record to point to this IP (in the following, assume it is `$IP`).
+And manually scp secrets and ssh to the provisioned node:
+```sh
+./scripts/scp_secrets.sh $IP
+ssh -i secrets/provision/id_ed25519 sandbox@$IP
+cd /opt/sandbox
+# (to be continued)
+```
+In case you need to add more swarm nodes as workers, the swarm advertise address and its token
+can be found via `cat docker-swarm.log`.
+
+Back on the original bootstrap node, establish the WireGuard connection:
 ```sh
 ./app/wg_customized/connect.sh sandbox $IP \
     g-wireguard_server-1 db_1-wireguard_client-1 \
@@ -232,21 +242,12 @@ docker exec db_1-wireguard_client-1 ping 10.8.0.50
 docker exec db_1-wireguard_client-1 ping 10.8.0.51
 ```
 
-Then, manually scp secrets and ssh to the provisioned node and deploy the stack:
-```sh
-./scripts/scp_secrets.sh $IP
-ssh -i secrets/provision/id_ed25519 sandbox@$IP
-cd /opt/sandbox
-# (to be continued)
-```
-In case you need to add more swarm nodes as workers, the swarm advertise address and its token can be found via `cat docker-swarm.log`.
+And change `config.env`:
+* `BOOTSTRAP_MASTER_AD_PRIVATE_ADDR` and `BOOTSTRAP_SWARM_TOKEN` should be set according to the provisioned node cluster IP, and provision additional swarm worker(s) as you wish.
 
-Change `config.env`:
-* (on the original bootstrap node) `BOOTSTRAP_MASTER_AD_PRIVATE_ADDR` and `BOOTSTRAP_SWARM_TOKEN` should be set according to the provisioned node cluster IP, and provision additional swarm worker(s) as you wish.
-
-Finally, deploy:
+Continue to the provisioned node and finally deploy the stack:
 ```sh
-# (continuing on the remote provisioned node)
+# (continuing on the provisioned node)
 sudo su
 source config.env
 docker compose -f swarm_service.yml build && \
