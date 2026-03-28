@@ -24,10 +24,14 @@ def task_provision_mtls_proxy(node_id, public_ips, **job_vars):
             "/*"
         ],
         "enable_websocket": True,
-        "headers": {
-            "set": {
-                "X-Forwarded-Host": host
-            },
+        "plugins": {
+            "proxy-rewrite": {
+                "headers": {
+                    "set": {
+                        "X-Forwarded-Host": host,
+                    }
+                }
+            }
         },
         "upstream": {
             "scheme": "https",
