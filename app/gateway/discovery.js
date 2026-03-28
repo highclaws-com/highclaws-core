@@ -402,10 +402,6 @@ function applyUriRewritePlugin(plugins, routePath, unsafe_uri, preserve_uri) {
   const proxyRewrite = {
     headers: {
       "X-Original-URI": "$request_uri",
-      "X-Real-IP": "$remote_addr",
-      "X-Forwarded-For": "$remote_addr",
-      "X-Forwarded-Proto": "$scheme",
-      "X-Forwarded-Host": "$http_host",
       "X-User-Uid": "0" /* Authenticated user defaults to 0 */
     }
   };
