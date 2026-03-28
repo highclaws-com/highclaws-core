@@ -15,16 +15,20 @@ def task_provision_mtls_proxy(node_id, public_ips, **job_vars):
 
     public_ip = public_ips[0]
     route_id = f"sandbox-{node_id}"
+    host = f"{node_id}.{gateway_domain}"
 
     data = {
         "name": f"{route_id}-route",
-        "hosts": [
-            f"{node_id}.{gateway_domain}"
-        ],
+        "hosts": [host],
         "uris": [
             "/*"
         ],
         "enable_websocket": True,
+        "headers": {
+            "set": {
+                "X-Forwarded-Host": host
+            },
+        },
         "upstream": {
             "scheme": "https",
             "type": "roundrobin",

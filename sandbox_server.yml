@@ -270,7 +270,11 @@ services:
   collabora_wopi:
     image: collabora/code
     environment:
-      - extra_params=--o:ssl.enable=false
+      - username=admin
+      - password=${GATEWAY_ADMIN_KEY}
+      - extra_params=--o:ssl.enable=false --o:ssl.termination=true
+    cap_add:
+      - MKNOD
     networks:
       - sandbox_net
     labels:
