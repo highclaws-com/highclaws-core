@@ -51,11 +51,12 @@ def new_uuid(prefix_nbytes):
 
 def cloud_init_inject(cloud_init, inject_files, inject_vars, V):
     bootstrap_git_remote = os.getenv('BOOTSTRAP_GIT_REMOTE')
+    # stick with the pub domain so we don't need to worry about X-Forwarded-Host
+    # see: https://github.com/apache/apisix/issues/12721
+    sandbox_ca_domain = os.getenv('GATEWAY_DOMAIN')
+    sandbox_ca_callbk_sni = os.getenv('SANDBOX_CA_CALLBK_SNI')
     sandbox_provision_api_callbk_prefix = os.getenv(
         'SANDBOX_PROVISION_API_CALLBK_PREFIX'
-    )
-    sandbox_ca_callbk_sni = os.getenv(
-        'SANDBOX_CA_CALLBK_SNI'
     )
     for file_dst, inject_src_file_path in inject_files:
         with open(inject_src_file_path, 'r') as inject_src_file:

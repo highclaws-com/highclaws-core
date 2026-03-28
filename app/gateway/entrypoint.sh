@@ -26,7 +26,7 @@ if [ "$mode" = "gateway" ]; then
         $SAN_ARGS --force --password-file ~/pass.txt
 
 elif [ "$mode" = "sandbox" ]; then
-    sni="${BOOTSTRAP_NODE_ID}.sandbox.internal"
+    sni="${BOOTSTRAP_NODE_ID}.${SANDBOX_CA_DOMAIN}"
     url="$SANDBOX_PROVISION_API_CALLBK_PREFIX/api/v1/certs_token/$sni"
     curl -s -b "JWT_Token=$SANDBOX_JWT" $url \
         --fail --retry 10 --retry-delay 10 --retry-all-errors \

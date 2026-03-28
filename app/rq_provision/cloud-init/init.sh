@@ -1,7 +1,7 @@
 #!/bin/bash
-# do not require secret configs
+# sandbox env does not require secret configs
 sed -i '/^source /d' init.env
-# evaluate as a bash .env script
+# evaluate as a bash .env script (expand vars)
 source init.env
 # save as .env to be loaded for docker-compose
 env > .env
@@ -11,8 +11,9 @@ git init
 git remote add origin $BOOTSTRAP_GIT_REMOTE
 ssh-keyscan github.com >> ~/.ssh/known_hosts
 git config --system url."https://github.com/".insteadOf "git@github.com:"
-git fetch --depth=1 origin master
-git checkout master
+git_deploy_branch=master # change to "deploy" later!
+git fetch --depth=1 origin $git_deploy_branch
+git checkout $git_deploy_branch
 
 # docker services
 until docker info >/dev/null 2>&1; do sleep 1; done
