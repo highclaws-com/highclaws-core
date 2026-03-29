@@ -260,8 +260,8 @@ services:
     command: >
       sh -c "npm install && node server.js"
     depends_on:
-      jfs_mount:
-        condition: service_started
+      sandbox_mgr:
+        condition: service_healthy
     networks:
       - sandbox_net
     labels:
@@ -302,6 +302,25 @@ services:
     labels:
       gateway.route: file-browser
       gateway.port: 8080
+
+  sandbox_mgr:
+    build:
+      context: ./app/sandbox_mgr
+      dockerfile: Dockerfile
+    restart: always
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./mnt/jfs:/mnt/jfs:rslave
+    networks:
+      - sandbox_net
+    labels:
+      gateway.route: sandbox-mgr
+      gateway.port: 8000
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
 networks:
   proxy_net:
