@@ -13,7 +13,8 @@ RUN apt-get update && apt-get install -y \
 RUN mkdir /home/apisix && chown -R apisix:apisix /home/apisix
 
 COPY entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
+COPY certs_renew.sh /certs_renew.sh
+RUN chmod +x /*.sh
 
 USER apisix
 CMD ["tail", "-f", "/dev/null"]

@@ -22,7 +22,7 @@ if [ "$mode" = "gateway" ]; then
     done
     IFS="$OLD_IFS"
     # Idempotent operation, equivalent to a certificate rotation
-    step ca certificate $SUBJECT ~/gateway.crt ~/gateway.key \
+    step ca certificate $SUBJECT ~/${mode}.crt ~/${mode}.key \
         $SAN_ARGS --force --password-file ~/pass.txt
 
 elif [ "$mode" = "sandbox" ]; then
@@ -38,7 +38,7 @@ elif [ "$mode" = "sandbox" ]; then
     step ca bootstrap --ca-url $ca_url --force --fingerprint $FINGERPRINT
 
     echo "Generating sandbox certificates (SNI: $sni) ..."
-    step ca certificate $sni ~/sandbox.crt ~/sandbox.key \
+    step ca certificate $sni ~/${mode}.crt ~/${mode}.key \
         --force --token $CERTS_TOKEN
 
 elif [ "$mode" = "barebone" ]; then
@@ -59,71 +59,15 @@ else
     exit 1
 fi
 
-(
-    echo 'Waiting for APISIX container startup...'
-    sleep 10
+echo 'Performing a quick cert sync...'
+step ca renew --mtls=false \
+    --exec "sh ./certs_renew.sh $mode" \
+    --force ~/${mode}.crt ~/${mode}.key
 
-    echo "Uploading mTLS certs to APISIX..."
-    set -x
-
-    if [ "$mode" = "gateway" ]; then
-        jq -n --arg cert "$(cat ~/gateway.crt)" --arg key "$(cat ~/gateway.key)" \
-           '{id: "gateway-mtls-client", type: "client", cert: $cert, key: $key}' \
-           > /tmp/d.json
-
-        curl -X PUT http://127.0.0.1:9180/apisix/admin/ssls/gateway-mtls-client \
-             -H "X-API-KEY: $APISIX_ADMIN_KEY" \
-             -H "Content-Type: application/json" \
-            --fail --retry 10 --retry-delay 10 --retry-all-errors \
-            -d @/tmp/d.json
-
-        jq -n --arg cert "$(cat ~/gateway.crt)" --arg key "$(cat ~/gateway.key)" \
-            --arg snis "$CA_NAMES" \
-           '{
-               id: "gateway-ssl-ca",
-               cert: $cert, key: $key,
-               snis: ($snis | split(","))
-            }' > /tmp/d.json
-
-        curl -X PUT http://127.0.0.1:9180/apisix/admin/ssls/gateway-ssl-ca \
-             -H "X-API-KEY: $APISIX_ADMIN_KEY" \
-             -H "Content-Type: application/json" \
-            --fail --retry 10 --retry-delay 10 --retry-all-errors \
-            -d @/tmp/d.json
-
-    elif [ "$mode" = "sandbox" ]; then
-
-        jq -n --arg cert "$(cat ~/sandbox.crt)" --arg key "$(cat ~/sandbox.key)" \
-          --arg ca "$(cat ~/.step/certs/root_ca.crt)" \
-          --arg sni "$sni" \
-          '{
-             id: "sandbox-mtls-server",
-             cert: $cert,
-             key: $key,
-             snis: [$sni],
-             client: {
-                 ca: $ca,
-                 depth: 2
-             }
-          }' > /tmp/d.json
-
-        curl -s -X PUT http://127.0.0.1:9180/apisix/admin/ssls/sandbox-mtls-server \
-            -H "X-API-KEY: $APISIX_ADMIN_KEY" \
-            -H "Content-Type: application/json" \
-            --fail --retry 10 --retry-delay 10 --retry-all-errors \
-            -d @/tmp/d.json
-
-        echo 'Notifying gateway that sandbox is ready'
-        url="$SANDBOX_PROVISION_API_CALLBK_PREFIX/api/v1/ready"
-        curl -s -b "JWT_Token=$SANDBOX_JWT" $url \
-            --fail --retry 10 --retry-delay 10 --retry-all-errors \
-            --output ~/ready.json
-
-    else
-        echo "bad mode: $mode"
-        exit 1
-    fi
-) &
+echo 'Setting up a renewal daemon...'
+step ca renew --daemon --mtls=false \
+    --exec "sh ./certs_renew.sh $mode" \
+    --force ~/${mode}.crt ~/${mode}.key
 
 echo 'Starting gateway service in foreground...'
 exec /docker-entrypoint.sh docker-start
