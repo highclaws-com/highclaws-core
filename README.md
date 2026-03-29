@@ -98,6 +98,7 @@ S3="docker run \
 $S3 mb s3://test-bucket
 $S3 cp --recursive /usr/lib s3://test-bucket
 $S3 rm --recursive s3://test-bucket
+$S3 rm s3://test-bucket/ --recursive --exclude "*" --include "user123-*"
 $S3 rb s3://test-bucket
 ```
 

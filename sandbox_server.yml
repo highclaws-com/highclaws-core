@@ -157,12 +157,12 @@ services:
         else
           juicefs format \
             --storage s3 \
-            --bucket ${JFS_S3_ENDPOINT:?}/${JFS_S3_BUCKET_NAME:?}/${JFS_S3_KEY_NAME} \
+            --bucket ${JFS_S3_ENDPOINT:?}/${JFS_S3_BUCKET_NAME:?} \
             --access-key ${AWS_ACCESS_KEY_ID} \
             --secret-key ${AWS_SECRET_ACCESS_KEY} \
             --capacity ${JFS_CAPACITY_GB} \
             redis://jfs_redis:6379/1 \
-            jfs-vol
+            ${JFS_S3_KEY_NAME}
         fi
     depends_on:
       jfs_redis:
