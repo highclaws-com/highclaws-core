@@ -7,7 +7,7 @@ gateway_admin_url = os.getenv("GATEWAY_ADMIN_URL", None)
 gateway_admin_key = os.getenv("GATEWAY_ADMIN_KEY", None)
 
 
-def task_provision_mtls_proxy(node_id, public_ips, **job_vars):
+def task_provision_mtls_proxy(node_id, public_ips, **_vars):
     update_job_meta("progress", "Setting up mTLS proxy")
 
     if not public_ips:

@@ -7,7 +7,7 @@ from task_utils import update_job_meta, parse_spec_configs
 
 spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
 s3_secrets_ini_path = os.getenv('S3_SECRET_INI', "/secrets/s3.ini")
-project_bucket_name = os.getenv("PROJECT_BUCKET_NAME", "test")
+project_bucket_name = os.getenv("PROJECT_BUCKET_NAME", "test-bucket")
 
 
 def connect_bucket(tier, provider):
@@ -24,7 +24,7 @@ def connect_bucket(tier, provider):
     return s3_resource, s3_specs, s3_secrets
 
 
-def task_provision_s3_bucket(tier, provider='r2', **job_vars):
+def task_provision_s3_bucket(tier, provider='r2', **_vars):
     update_job_meta("progress", "Connecting S3")
     try:
         s3_resource, s3_specs, s3_secrets = connect_bucket(tier, provider)
@@ -35,11 +35,22 @@ def task_provision_s3_bucket(tier, provider='r2', **job_vars):
             bucket = s3_resource.Bucket(bucket_name)
             bucket.create()
         except ClientError as e:
-            update_job_meta("progress", f"Skipping bucket creation: {e.response['Error']['Code']}")
+            update_job_meta("progress", f"Bucket creation: {e.response['Error']['Code']}")
+            pass
+
+        update_job_meta("progress", "Creating key")
+        user_uid = _vars.get('user_uid', 'unknown_user')
+        provision_id = _vars.get('provision_id', 'unknown_provision')
+        bucket_key = f'{uid}/{provision_id}'
+        try:
+            bucket.put_object(Key=bucket_key)
+        except ClientError as e:
+            update_job_meta("progress", f"Key creation: {e.response['Error']['Code']}")
             pass
 
         return dict(
             bucket_name=bucket_name,
+            bucket_key=bucket_key,
             provider=provider,
             tier=tier,
             **s3_specs,

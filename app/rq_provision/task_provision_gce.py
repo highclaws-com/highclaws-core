@@ -25,7 +25,7 @@ def parse_service_account_json(path):
     )
 
 
-def task_provision_gce_node(node_id, tier, **job_vars):
+def task_provision_gce_node(tier, **_vars):
     job = update_job_meta("progress", "Begining")
     user_uid = get_job_meta(job, "user_uid")
 
@@ -49,8 +49,9 @@ def task_provision_gce_node(node_id, tier, **job_vars):
     inject_files = json.loads(spec_configs['cloud_init_inject_files'])
     inject_vars = json.loads(spec_configs['cloud_init_inject_vars'])
 
+    node_id = new_uuid(4)
     callback_jwt = generate_jwt(user_uid, minutes=20)
-    V = dict(node_id=node_id, jwt=callback_jwt, **job_vars)
+    V = dict(node_id=node_id, jwt=callback_jwt, **_vars)
     cloud_init = cloud_init_inject(cloud_init, inject_files, inject_vars, V)
 
     # provisioning...

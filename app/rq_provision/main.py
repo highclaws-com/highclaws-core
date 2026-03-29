@@ -34,7 +34,6 @@ def sandbox_provision_start(tier: str, uid: int = Header(alias="X-User-Uid")):
     vps_provider = provider_specs["vps"]
     s3_provider = provider_specs["s3"]
 
-    node_id = new_uuid(8)
     provision_id = new_uuid(16)
 
     if vps_provider == "gce":
@@ -45,13 +44,12 @@ def sandbox_provision_start(tier: str, uid: int = Header(alias="X-User-Uid")):
     bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
                             partial(task_provision_s3_bucket, tier, provider=s3_provider))
     vps_job = run_provision(redis_queue, "ProvisionVPS", uid, provision_id,
-                            partial(task_provision_vps_node, node_id, tier), [bkt_job])
+                            partial(task_provision_vps_node, tier), [bkt_job])
     proxy_job = run_provision(redis_queue, "ProvisionProxy", uid, provision_id,
                               task_provision_mtls_proxy, [vps_job])
 
     return {
         "provision_id": provision_id,
-        "node_id": node_id,
         "vps_job_id": vps_job.id,
         "bkt_job_id": bkt_job.id,
         "proxy_job_id": proxy_job.id,

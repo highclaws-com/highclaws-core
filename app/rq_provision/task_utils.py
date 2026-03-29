@@ -196,7 +196,8 @@ def task_with_db_sync(prov_func, artificial_fail):
         for k in bound_args:
             job_vars.pop(k, None)
 
-    result = prov_func(**job_vars)
+    meta_vars = job.meta
+    result = prov_func(**meta_vars, **job_vars)
 
     table, rid = job.meta.get('table'), job.meta.get('rid')
     db_update_status(table, rid, 'result', json.dumps(result))
@@ -230,8 +231,9 @@ def run_provision(redis_queue, table, user_uid, provision_id,
 
     enqueue_kwargs = dict(
         meta=dict(
-            table=table,
+            provision_id=provision_id,
             user_uid=user_uid,
+            table=table,
             rid=rid,
             dep_job_ids=[job.id for job in dep_jobs]
         ),
