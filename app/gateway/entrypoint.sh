@@ -59,7 +59,7 @@ else
     exit 1
 fi
 
-LOG_FILE="/var/log/step-ca-renew-${mode}.log"
+LOG_FILE=~/cert-renew.log
 
 echo 'Performing a quick cert sync...'
 step ca renew --mtls=false \
