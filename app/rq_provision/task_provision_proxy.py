@@ -52,9 +52,10 @@ def task_provision_mtls_proxy(node_id, public_ips, **_vars):
 
     update_job_meta("progress", "route successfully created")
     return {
+        "url": host,
         "route_id": route_id,
         "upstream_ip": public_ip,
-        "message": "mTLS proxy route established"
+        "message": "mTLS proxy established"
     }
 
 
