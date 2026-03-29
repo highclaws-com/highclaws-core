@@ -41,7 +41,7 @@ def task_provision_s3_bucket(tier, provider='r2', **_vars):
         update_job_meta("progress", "Creating key")
         user_uid = _vars.get('user_uid', 'unknown_user')
         provision_id = _vars.get('provision_id', 'unknown_provision')
-        bucket_key = f'{uid}/{provision_id}'
+        bucket_key = f'{user_uid}/{provision_id}'
         try:
             bucket.put_object(Key=bucket_key)
         except ClientError as e:
