@@ -43,9 +43,9 @@ def task_provision_s3_bucket(tier, provider='r2', **_vars):
         provision_id = _vars.get('provision_id', 'unknown_provision')
         # jfs does not support "/" in a key, also, only alphabet, number and dash
         # are allowed, and the length should be 3 to 63 characters.
-        bucket_key = f'user{user_uid}-{provision_id}/'
+        bucket_key = f'user{user_uid}-{provision_id}'
         try:
-            bucket.put_object(Key=bucket_key)
+            bucket.put_object(Key=bucket_key + '/')
         except ClientError as e:
             update_job_meta("progress", f"Key creation: {e.response['Error']['Code']}")
             pass
