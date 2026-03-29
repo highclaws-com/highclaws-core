@@ -67,7 +67,7 @@ step ca renew --mtls=false \
 echo 'Setting up a renewal daemon...'
 step ca renew --daemon --mtls=false \
     --exec "sh ./certs_renew.sh $mode" \
-    --force ~/${mode}.crt ~/${mode}.key
+    --force ~/${mode}.crt ~/${mode}.key &
 
 echo 'Starting gateway service in foreground...'
 exec /docker-entrypoint.sh docker-start

@@ -1,5 +1,7 @@
 #!/bin/sh
+
 mode=${1:-gateway}
+
 echo "Uploading mTLS certs to APISIX... ($mode mode)"
 set -x
 
@@ -14,8 +16,8 @@ if [ "$mode" = "gateway" ]; then
         --fail --retry 10 --retry-delay 10 --retry-all-errors \
         -d @/tmp/d.json
 
-    jq -n --arg cert "$(cat "$(ls -t ~/${mode}.crt | head -n1)")" \
-        --arg key "$(cat "$(ls -t ~/${mode}.key | head -n1)")" \
+    jq -n --arg cert "$(cat ~/${mode}.crt)" \
+        --arg key "$(cat ~/${mode}.key)" \
         --arg snis "$CA_NAMES" \
        '{
            id: "gateway-ssl-ca",
@@ -41,8 +43,8 @@ elif [ "$mode" = "sandbox" ]; then
          key: $key,
          snis: [$sni],
          client: {
-         ca: $ca,
-         depth: 2
+             ca: $ca,
+             depth: 2
          }
       }' > /tmp/d.json
 
@@ -51,12 +53,6 @@ elif [ "$mode" = "sandbox" ]; then
         -H "Content-Type: application/json" \
         --fail --retry 10 --retry-delay 10 --retry-all-errors \
         -d @/tmp/d.json
-
-    echo 'Notifying gateway that sandbox is ready'
-    url="$SANDBOX_PROVISION_API_CALLBK_PREFIX/api/v1/ready"
-    curl -s -b "JWT_Token=$SANDBOX_JWT" $url \
-        --fail --retry 10 --retry-delay 10 --retry-all-errors \
-        --output ~/ready.json
 
 else
     echo "bad mode: $mode"

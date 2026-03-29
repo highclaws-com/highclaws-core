@@ -87,12 +87,6 @@ def get_certs_token(subject: str, alt_subject: str | None = None):
     return dict(**certs_token)
 
 
-@app.post("/api/v1/ready")
-def sandbox_ready(uid: int = Header(alias="X-User-Uid")):
-    # Placeholder for sandbox readiness signal
-    return {"message": "Sandbox marked as ready"}
-
-
 if __name__ == "__main__":
     db_create_tables_if_not_exists()
     certs_cli_bootstrap()
