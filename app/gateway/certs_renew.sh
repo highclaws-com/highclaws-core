@@ -2,7 +2,7 @@
 
 mode=${1:-gateway}
 
-echo "Uploading mTLS certs to APISIX... ($mode mode)"
+echo "Uploading mTLS certs to APISIX at $(date)..."
 set -x
 
 if [ "$mode" = "gateway" ]; then
