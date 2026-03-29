@@ -63,13 +63,13 @@ LOG_FILE=~/cert-renew.log
 
 echo 'Performing a quick cert sync...'
 step ca renew --mtls=false \
-    --exec "sh ./certs_renew.sh $mode" \
+    --exec "sh /certs_renew.sh $mode" \
     --force ~/${mode}.crt ~/${mode}.key \
     >> "$LOG_FILE" 2>&1
 
 echo 'Setting up a renewal daemon...'
 step ca renew --daemon --mtls=false \
-    --exec "sh ./certs_renew.sh $mode" \
+    --exec "sh /certs_renew.sh $mode" \
     --force ~/${mode}.crt ~/${mode}.key \
     >> "$LOG_FILE" 2>&1 &
 
