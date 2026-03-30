@@ -82,10 +82,12 @@ docker compose -f s3_client.yml -p s3_2 up --remove-orphans
 ```
 where its WireGuard address is `10.8.0.2`.
 
-Set the S3 credentials:
+(Optional) Set the S3 credentials:
 ```sh
-echo 's3.configure -access_key any -secret_key any -user admin -actions Admin,Read,Write -apply' \
-| docker exec -i s3_2-seaweed_filer-1 weed shell -master=seaweed_master:9333
+docker exec -i s3_2-seaweed_filer-1 weed shell -master=seaweed_master:9333 << EOF
+    s3.configure -access_key any -secret_key any \
+    -user admin -actions Admin,Read,Write -apply
+EOF
 ```
 
 Visit http://localhost:8888 for the SeaweedFS Filer WebUI.
