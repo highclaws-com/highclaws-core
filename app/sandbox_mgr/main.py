@@ -114,7 +114,12 @@ def rename_disk(old: str, new: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-    return {"status": "ok", "old": old, "new": new}
+    switched = False
+    if os.path.islink(CUR_DISK_LINK) and os.readlink(CUR_DISK_LINK) == old_path:
+        switch_disk(new)
+        switched = True
+
+    return {"status": "ok", "old": old, "new": new, "switched": switched}
 
 
 @app.post("/api/v1/switch/{name}")
