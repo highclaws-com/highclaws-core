@@ -171,6 +171,8 @@ Create a `sandbox-51` using self-hosted S3:
 ```sh
 WG_SERVER_ID=51 \
 WG_S3_IP=10.8.0.2 \
+AWS_ACCESS_KEY_ID=any \
+AWS_SECRET_ACCESS_KEY=any \
 JFS_S3_ENDPOINT=http://wireguard_server:8333 \
 JFS_S3_BUCKET_NAME=test-bucket \
 JFS_S3_KEY_NAME=sandbox-51 \
