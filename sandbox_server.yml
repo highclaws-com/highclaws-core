@@ -175,6 +175,7 @@ services:
 
   jfs_mount:
     image: juicedata/mount
+    container_name: ${JFS_MOUNT_CONTAINER}
     restart: always
     cap_add:
       - SYS_ADMIN
@@ -262,7 +263,7 @@ services:
       - DISKS_FOLDER_NAME=${SANDBOX_DISKS_FOLDER_NAME}
       - INIT_DISK_NAME=${SANDBOX_INIT_DISK_NAME}
       - CUR_DISK_LINK=${SANDBOX_CUR_DISK_LINK}
-      - JFS_MOUNT_CONTAINER=jfs_mount_${WG_SERVER_ID}
+      - JFS_MOUNT_CONTAINER=${JFS_MOUNT_CONTAINER}
     depends_on:
       - jfs_mount
     networks:

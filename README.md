@@ -171,25 +171,31 @@ necessary tokens or remote services. But prior to testing, you may need to:
 
 Create a `sandbox-51` using self-hosted S3:
 ```sh
-WG_SERVER_ID=51 \
-WG_S3_IP=10.8.0.2 \
-AWS_ACCESS_KEY_ID=any \
-AWS_SECRET_ACCESS_KEY=any \
-JFS_S3_ENDPOINT=http://wireguard_server:8333 \
-JFS_S3_BUCKET_NAME=test-bucket \
-JFS_S3_KEY_NAME=sandbox-51 \
-docker compose -f sandbox_server.yml -p sandbox-51 up --build --remove-orphans
+export WG_SERVER_ID=51
+export BOOTSTRAP_NODE_ID=sandbox-${WG_SERVER_ID}
+export DEBUG_SANDBOX_MODE=barebone
+export WG_S3_IP=10.8.0.2
+export AWS_ACCESS_KEY_ID=any
+export AWS_SECRET_ACCESS_KEY=any
+export JFS_S3_ENDPOINT=http://wireguard_server:8333
+export JFS_S3_BUCKET_NAME=test-bucket
+export JFS_S3_KEY_NAME=${BOOTSTRAP_NODE_ID}
+export JFS_MOUNT_CONTAINER=${BOOTSTRAP_NODE_ID}-jfs_mount
+docker compose -f sandbox_server.yml -p $BOOTSTRAP_NODE_ID up --build --remove-orphans
 ```
 
 Create a `sandbox-52` using 3rd-party S3:
 ```sh
-WG_SERVER_ID=52 \
-AWS_ACCESS_KEY_ID=$S3_ACCESS_KEY_ID \
-AWS_SECRET_ACCESS_KEY=$S3_SECRET_ACCESS_KEY \
-JFS_S3_ENDPOINT=https://XXXXXX.r2.cloudflarestorage.com \
-JFS_S3_BUCKET_NAME=test-bucket \
-JFS_S3_KEY_NAME=sandbox-52 \
-docker compose -f sandbox_server.yml -p sandbox-52 up --build --remove-orphans
+export WG_SERVER_ID=52
+export BOOTSTRAP_NODE_ID=sandbox-${WG_SERVER_ID}
+export DEBUG_SANDBOX_MODE=barebone
+export AWS_ACCESS_KEY_ID=$S3_ACCESS_KEY_ID
+export AWS_SECRET_ACCESS_KEY=$S3_SECRET_ACCESS_KEY
+export JFS_S3_ENDPOINT=https://XXXXXX.r2.cloudflarestorage.com
+export JFS_S3_BUCKET_NAME=test-bucket
+export JFS_S3_KEY_NAME=${BOOTSTRAP_NODE_ID}
+export JFS_MOUNT_CONTAINER=${BOOTSTRAP_NODE_ID}-jfs_mount
+docker compose -f sandbox_server.yml -p $BOOTSTRAP_NODE_ID up --build --remove-orphans
 ```
 
 We can create sandbox services on demand, but be sure to establish establish WireGuard connections for accessing remote S3. For example:
