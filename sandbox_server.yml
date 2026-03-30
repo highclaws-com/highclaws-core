@@ -262,6 +262,7 @@ services:
       - DISKS_FOLDER_NAME=${SANDBOX_DISKS_FOLDER_NAME}
       - INIT_DISK_NAME=${SANDBOX_INIT_DISK_NAME}
       - CUR_DISK_LINK=${SANDBOX_CUR_DISK_LINK}
+      - JFS_MOUNT_CONTAINER=jfs_mount_${WG_SERVER_ID}
     depends_on:
       - jfs_mount
     networks:
