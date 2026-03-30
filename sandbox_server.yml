@@ -248,28 +248,6 @@ services:
     depends_on:
       - web_browser
 
-  sandbox_mgr:
-    build:
-      context: ./app/sandbox_mgr
-      dockerfile: Dockerfile
-    restart: always
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - ./mnt/jfs:/mnt/jfs:rslave
-    environment:
-      - JFS_MNT=/mnt/jfs
-      - DISKS_FOLDER_NAME=${SANDBOX_DISKS_FOLDER_NAME}
-    networks:
-      - sandbox_net
-    labels:
-      gateway.route: sandbox-mgr
-      gateway.port: 8000
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/ready"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
   file_browser_backend:
     image: node:20-slim
     working_dir: /app
@@ -277,9 +255,7 @@ services:
       - ./app/file_browser/backend:/app
       - ./mnt/jfs:/mnt/jfs:rslave
     environment:
-      - ROOT=/mnt/jfs
-      - DISKS_FOLDER_NAME=${SANDBOX_DISKS_FOLDER_NAME}
-      - INIT_DISK=${SANDBOX_INIT_DISK_NAME}
+      - ROOT=/mnt/jfs/${SANDBOX_CUR_DISK_LINK}
       - PAGE_LIMIT=10
     command: >
       sh -c "npm install && node server.js"
@@ -326,6 +302,32 @@ services:
     labels:
       gateway.route: file-browser
       gateway.port: 8080
+
+  sandbox_mgr:
+    build:
+      context: ./app/sandbox_mgr
+      dockerfile: Dockerfile
+    restart: always
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./mnt/jfs:/mnt/jfs:rslave
+    environment:
+      - JFS_MNT=/mnt/jfs
+      - DISKS_FOLDER_NAME=${SANDBOX_DISKS_FOLDER_NAME}
+      - INIT_DISK_NAME=${SANDBOX_INIT_DISK_NAME}
+      - CUR_DISK_LINK=${SANDBOX_CUR_DISK_LINK}
+    depends_on:
+      - jfs_mount
+    networks:
+      - sandbox_net
+    labels:
+      gateway.route: sandbox-mgr
+      gateway.port: 8000
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
 networks:
   proxy_net:

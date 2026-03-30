@@ -1,27 +1,24 @@
 import os
 import re
 import subprocess
+import uvicorn
 from fastapi import FastAPI, HTTPException
 
-app = FastAPI()
-
-JFS_MNT = os.environ.get("JFS_MNT")
-DISKS_DIR = os.path.join(JFS_MNT, os.environ.get("DISKS_FOLDER_NAME"))
-
+JFS_MNT = os.environ["JFS_MNT"]
+INIT_DISK_NAME = os.environ["INIT_DISK_NAME"]
+DISKS_DIR = os.path.join(JFS_MNT, os.environ["DISKS_FOLDER_NAME"])
+CUR_DISK_LINK = os.path.join(JFS_MNT, os.environ["CUR_DISK_LINK"])
 # Regex for valid disk names: ASCII alphabets, numbers, dash, underscore
 VALID_NAME_REGEX = re.compile(r"^[a-zA-Z0-9_-]+$")
+
+app = FastAPI()
 
 
 def is_valid_disk_name(name: str) -> bool:
     return bool(VALID_NAME_REGEX.match(name))
 
 
-@app.get("/api/v1/ready")
-def is_ready():
-    if not os.path.exists(JFS_MNT):
-        raise HTTPException(status_code=503, detail="Mount path does not exist")
-
-    is_mounted = False
+def _check_jfs_mounted() -> bool:
     try:
         with open("/proc/mounts", "r") as f:
             for line in f:
@@ -29,26 +26,23 @@ def is_ready():
                 if len(parts) >= 3:
                     mount_point = parts[1]
                     fstype = parts[2]
-                    if mount_point == JFS_MNT and ("fuse" in fstype or "juicefs" in fstype):
-                        is_mounted = True
-                        break
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+                    if (mount_point == JFS_MNT) and ("juicefs" in fstype):
+                        return True
+    except Exception:
+        pass
+    return False
 
-    if not is_mounted:
-        raise HTTPException(status_code=503, detail="Mount point is not JuiceFS")
 
-    # Ensure disks directory exists
-    os.makedirs(DISKS_DIR, exist_ok=True)
-
-    return {"status": "ready"}
+@app.get("/api/v1/ready")
+def is_ready():
+    if not _check_jfs_mounted():
+        raise HTTPException(status_code=503, detail="JFS mount point not found!")
+    else:
+        return {"status": "ready"}
 
 
 @app.get("/api/v1/disks")
 def list_disks():
-    if not os.path.exists(DISKS_DIR):
-        return {"disks": []}
-
     disks = []
     for item in os.listdir(DISKS_DIR):
         full_path = os.path.join(DISKS_DIR, item)
@@ -60,7 +54,7 @@ def list_disks():
 @app.post("/api/v1/disk/{name}")
 def create_disk(name: str):
     if not is_valid_disk_name(name):
-        raise HTTPException(status_code=400, detail="Invalid disk name. Only alphanumeric characters, dashes, and underscores are allowed.")
+        raise HTTPException(status_code=400, detail="Invalid disk name.")
 
     full_path = os.path.join(DISKS_DIR, name)
     if os.path.exists(full_path):
@@ -129,3 +123,36 @@ def rename_disk(old: str, new: str):
         raise HTTPException(status_code=500, detail=str(e))
 
     return {"status": "ok", "old": old, "new": new}
+
+
+@app.post("/api/v1/switch/{name}")
+def switch_disk(name: str):
+    if not is_valid_disk_name(name):
+        raise HTTPException(status_code=400, detail="Invalid disk name.")
+
+    target_path = os.path.join(DISKS_DIR, name)
+    if not os.path.exists(target_path):
+        raise HTTPException(status_code=404, detail="Disk does not exist.")
+
+    symlink_path = CUR_DISK_LINK
+    try:
+        # Atomically update the symlink
+        tmp_symlink = symlink_path + ".tmp"
+        if os.path.lexists(tmp_symlink):
+            os.remove(tmp_symlink)
+        os.symlink(target_path, tmp_symlink)
+        os.rename(tmp_symlink, symlink_path) # rename is atomic on POSIX
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+    return {"status": "ok", "switched_to": name}
+
+
+if __name__ == "__main__":
+    assert _check_jfs_mounted()
+    os.makedirs(DISKS_DIR, exist_ok=True)
+    if not os.path.lexists(CUR_DISK_LINK):
+        create_disk(INIT_DISK_NAME)
+        switch_disk(INIT_DISK_NAME)
+
+    uvicorn.run("main:app", host="0.0.0.0", port=8000)
