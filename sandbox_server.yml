@@ -51,7 +51,7 @@ services:
       - SANDBOX_CA_CALLBK_SNI=${SANDBOX_CA_CALLBK_SNI}
     entrypoint:
       - /entrypoint.sh
-      - sandbox
+      - ${DEBUG_SANDBOX_MODE:-sandbox}
     volumes:
       - ./app/gateway/apisix.yml:/usr/local/apisix/conf/config.yaml:ro
     depends_on:
