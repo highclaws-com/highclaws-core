@@ -77,7 +77,7 @@ Visit http://localhost:5433 for a `pgweb` WebUI.
 ### S3
 Here is an example `.yml` to create a distributed S3 service, including vol8081, vol8082, volmeta in `./mnt`:
 ```sh
-SEAWEED_HOST0=`cat /etc/hostname` WG_CLIENT_IP=10.8.0.2 \
+SEAWEED_HOST0=$HOSTNAME WG_CLIENT_IP=10.8.0.2 \
 docker compose -f s3_client.yml -p s3_2 up --remove-orphans
 ```
 where its WireGuard address is `10.8.0.2`.
@@ -96,7 +96,7 @@ Test local or remote S3:
 ```sh
 export S3_ACCESS_KEY_ID=any
 export S3_SECRET_ACCESS_KEY=any
-export S3_ENDPOINT=http://$(cat /etc/hostname):8333
+export S3_ENDPOINT=http://${HOSTNAME}:8333
 S3="docker run \
     -e AWS_DEFAULT_REGION=auto \
     -e AWS_ACCESS_KEY_ID=$S3_ACCESS_KEY_ID \
@@ -164,8 +164,10 @@ Creating standalone sandbox services is a great way to test them without relying
 necessary tokens or remote services. But prior to testing, you may need to:
 * manually change the 2nd argument passed to `gateway` entrypoint to `barebone` to
   avoid relying on a remote CA.
+* change disable WOPI service SSL termination, i.e., set `--o:ssl.termination=false`.
 * comment out `jfs_mount` and any service "depends_on" it, if JFS is not connected
   to any S3 endpoint.
+* to test `web-browser`, expose the https port and visit `https://${HOSTNAME}:3001/web-browser/`.
 
 Create a `sandbox-51` using self-hosted S3:
 ```sh
@@ -377,7 +379,7 @@ When the client is up, first connect to the root CA (bootstrap):
 sudo rm -rf mnt/test_step_ca/
 docker run -u root -it --rm -v ./mnt/test_step_ca:/home/step smallstep/step-ca \
     step ca bootstrap \
-    --ca-url https://$(cat /etc/hostname):9000 \
+    --ca-url https://${HOSTNAME}:9000 \
     --fingerprint FINGERPRINT
 ```
 which saves CA information to `mnt/test_step_ca/config/defaults.json`.
