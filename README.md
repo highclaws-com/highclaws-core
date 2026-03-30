@@ -82,13 +82,19 @@ docker compose -f s3_client.yml -p s3_2 up --remove-orphans
 ```
 where its WireGuard address is `10.8.0.2`.
 
+Set the S3 credentials:
+```sh
+echo 's3.configure -access_key any -secret_key any -user admin -actions Admin,Read,Write -apply' \
+| docker exec -i s3_2-seaweed_filer-1 weed shell -master=seaweed_master:9333
+```
+
 Visit http://localhost:8888 for the SeaweedFS Filer WebUI.
 
 Test local or remote S3:
 ```sh
 export S3_ACCESS_KEY_ID=any
 export S3_SECRET_ACCESS_KEY=any
-export S3_ENDPOINT=http://$(hostname):8333
+export S3_ENDPOINT=http://$(cat /etc/hostname):8333
 S3="docker run \
     -e AWS_DEFAULT_REGION=auto \
     -e AWS_ACCESS_KEY_ID=$S3_ACCESS_KEY_ID \
