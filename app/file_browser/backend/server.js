@@ -24,14 +24,11 @@ const PAGE_LIMIT = parseInt(process.env.PAGE_LIMIT) || 20;
 const MAX_UPLOAD_MB = parseInt(process.env.MAX_UPLOAD_MB) || 50;
 const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
 const MAX_UPLOAD_STRING = `${MAX_UPLOAD_MB}mb`;
-const STORAGE_DIR = path.resolve(process.env.ROOT || path.join(__dirname, 'storage'));
+const STORAGE_DIR = path.resolve(process.env.ROOT);
 
 const app = express();
 app.use(cors());
 app.use(express.json());
-
-// Ensure storage dir exists
-fs.mkdir(STORAGE_DIR, { recursive: true }).catch(console.error);
 
 // Hardened path resolver:
 // - Rejects null bytes
