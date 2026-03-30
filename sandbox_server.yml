@@ -186,6 +186,8 @@ services:
     volumes:
       - ./mnt/jfs_cache:/var/jfs_cache
       - ./mnt/jfs:/mnt/jfs:shared
+      - ./app/jfs_mount/entrypoint.sh:/entrypoint.sh
+    entrypoint: ["/entrypoint.sh"]
     command: >
       juicefs mount
       --cache-dir /var/jfs_cache
@@ -229,7 +231,7 @@ services:
       - SELKIES_UI_SCALING=100|locked
       - SELKIES_SCALE_LOCALLY=true|locked
     volumes:
-      - ./mnt/web_browser:/config
+      - web_browser_config:/config
     #ports:
     #  - 9222:9223 # devtools port, TEST ONLY!
     #  - 3000:3000 # http port, must be proxied!
@@ -344,5 +346,6 @@ networks:
     driver: bridge
 
 volumes:
+  web_browser_config:
   wg_server_config:
   etcd_data:
