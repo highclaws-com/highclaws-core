@@ -2,24 +2,17 @@
 import { ref, computed, watch, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
-import { 
-  Cloud, Folder, File, Code, Image as ImageIcon, Film, FileText, 
-  ChevronRight, ChevronLeft, UploadCloud, FileMusic, FileType2, 
-  ClipboardCopy, Check, ArrowUp, ArrowDown 
+import {
+  Cloud, Folder, File, Code, Image as ImageIcon, Film, FileText,
+  ChevronRight, ChevronLeft, UploadCloud, FileMusic, FileType2,
+  ClipboardCopy, Check, ArrowUp, ArrowDown
 } from 'lucide-vue-next';
 import ViewerModal from '../components/Viewers/ViewerModal.vue';
 
 const route = useRoute();
 const router = useRouter();
 
-// Dynamically determine backend URL based on current access
-const getBackendUrl = () => {
-  if (import.meta.env.VITE_BACKEND_URL) return import.meta.env.VITE_BACKEND_URL;
-  const hostname = window.location.hostname; // Supports IP-based access
-  return `http://${hostname}:8971`;
-};
-
-const BACKEND_URL = getBackendUrl();
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 const API_BASE = `${BACKEND_URL}/api`;
 
 const currentDir = ref('/');
@@ -90,19 +83,19 @@ const breadcrumbs = computed(() => {
 const fetchFiles = async (dir, page = 1) => {
   loading.value = true;
   highlightedFile.value = null;
-  
+
   // Use sorting from current route or default
   const sBy = route.query.sortBy || 'name';
   const sOrder = route.query.sortOrder || 'asc';
 
   try {
-    const res = await axios.get(`${API_BASE}/files`, { 
-      params: { 
-        dir, 
+    const res = await axios.get(`${API_BASE}/files`, {
+      params: {
+        dir,
         page,
         sortBy: sBy,
         sortOrder: sOrder
-      } 
+      }
     });
     files.value = res.data.items;
     pagination.value = res.data.pagination;
@@ -118,25 +111,25 @@ const locateFile = async (path, mode, sortParams = {}) => {
   loading.value = true;
   const isPreview = mode === 'preview';
   const isDownload = mode === 'download';
-  
+
   // Explicitly decode the path to handle Chinese characters correctly
   const decodedPath = decodeURIComponent(path);
 
   try {
-    const res = await axios.get(`${API_BASE}/locate`, { 
-      params: { 
+    const res = await axios.get(`${API_BASE}/locate`, {
+      params: {
         path: decodedPath,
         sortBy: sortParams.sortBy || 'name',
         sortOrder: sortParams.sortOrder || 'asc'
-      } 
+      }
     });
     files.value = res.data.items;
     pagination.value = res.data.pagination;
     currentDir.value = res.data.dir;
-    
+
     if (res.data.file) {
       highlightedFile.value = res.data.file;
-      
+
       if (isPreview) {
         selectedFile.value = res.data.file;
       } else if (isDownload) {
@@ -170,11 +163,11 @@ const toggleSort = (field) => {
   if (route.query.sortBy === field) {
     newOrder = route.query.sortOrder === 'asc' ? 'desc' : 'asc';
   }
-  
+
   // Push to URL, the watcher will trigger data load
-  router.push({ 
-    path: route.path, 
-    query: { ...route.query, sortBy: field, sortOrder: newOrder } 
+  router.push({
+    path: route.path,
+    query: { ...route.query, sortBy: field, sortOrder: newOrder }
   });
 };
 
@@ -188,12 +181,12 @@ const goUp = () => {
 const handleFileUpload = async (event) => {
   const target = event.target;
   if (!target.files || target.files.length === 0) return;
-  
+
   const file = target.files?.[0];
   if (!file) return;
   const formData = new FormData();
   formData.append('file', file);
-  
+
   try {
     await axios.post(`${API_BASE}/upload`, formData, {
       params: { dir: currentDir.value },
@@ -281,11 +274,11 @@ watch(
   (newRoute) => {
     const path = newRoute.path || '/';
     const mode = newRoute.query.mode;
-    
+
     // Sync internal refs with URL for UI icons
     sortBy.value = newRoute.query.sortBy || 'name';
     sortOrder.value = newRoute.query.sortOrder || 'asc';
-    
+
     // Locate the item and let the backend determine the correct page
     locateFile(decodeURIComponent(path), mode, {
       sortBy: sortBy.value,

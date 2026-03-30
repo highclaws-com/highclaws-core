@@ -128,7 +128,7 @@ app.get('/api/files', async (req, res) => {
         const sortOrder = req.query.sortOrder || 'asc'; // asc, desc
 
         const entries = await fs.readdir(targetPath, { withFileTypes: true });
-        
+
         // To sort by size or mtime, we need stats for all files in the directory
         const allItems = await Promise.allSettled(entries.map(async (f) => {
             const fullPath = path.join(targetPath, f.name);
@@ -189,14 +189,14 @@ app.get('/api/locate', async (req, res) => {
 
         const fullPath = await resolveSafePath(userPath);
         const stat = await fs.stat(fullPath);
-        
+
         const isDir = stat.isDirectory();
         const dirPath = isDir ? userPath : path.dirname(userPath);
         const fileName = isDir ? null : path.basename(userPath);
-        
+
         const targetDir = await resolveSafePath(dirPath);
         const entries = await fs.readdir(targetDir, { withFileTypes: true });
-        
+
         const allItems = await Promise.allSettled(entries.map(async (f) => {
             const fPath = path.join(targetDir, f.name);
             const fStat = await fs.stat(fPath);
@@ -230,7 +230,7 @@ app.get('/api/locate', async (req, res) => {
 
         const limit = PAGE_LIMIT;
         let page = 1;
-        
+
         if (fileName) {
             const index = fileList.findIndex(e => e.name === fileName);
             if (index !== -1) {
