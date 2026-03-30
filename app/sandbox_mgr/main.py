@@ -1,10 +1,12 @@
 import os
 import re
+import subprocess
 from fastapi import FastAPI, HTTPException
 
 app = FastAPI()
 
-JFS_MNT = os.environ.get("JFS_MNT", "/mnt/jfs")
+JFS_MNT = os.environ.get("JFS_MNT")
+DISKS_DIR = os.path.join(JFS_MNT, os.environ.get("DISKS_FOLDER_NAME"))
 
 # Regex for valid disk names: ASCII alphabets, numbers, dash, underscore
 VALID_NAME_REGEX = re.compile(r"^[a-zA-Z0-9_-]+$")
@@ -34,19 +36,22 @@ def is_ready():
         raise HTTPException(status_code=500, detail=str(e))
 
     if not is_mounted:
-        raise HTTPException(status_code=503, detail="JuiceFS not mounted yet")
+        raise HTTPException(status_code=503, detail="Mount point is not JuiceFS")
+
+    # Ensure disks directory exists
+    os.makedirs(DISKS_DIR, exist_ok=True)
 
     return {"status": "ready"}
 
 
 @app.get("/api/v1/disks")
 def list_disks():
-    if not os.path.exists(JFS_MNT):
+    if not os.path.exists(DISKS_DIR):
         return {"disks": []}
 
     disks = []
-    for item in os.listdir(JFS_MNT):
-        full_path = os.path.join(JFS_MNT, item)
+    for item in os.listdir(DISKS_DIR):
+        full_path = os.path.join(DISKS_DIR, item)
         if os.path.isdir(full_path) and is_valid_disk_name(item):
             disks.append(item)
     return {"disks": disks}
@@ -57,7 +62,7 @@ def create_disk(name: str):
     if not is_valid_disk_name(name):
         raise HTTPException(status_code=400, detail="Invalid disk name. Only alphanumeric characters, dashes, and underscores are allowed.")
 
-    full_path = os.path.join(JFS_MNT, name)
+    full_path = os.path.join(DISKS_DIR, name)
     if os.path.exists(full_path):
         raise HTTPException(status_code=409, detail="Disk already exists")
 
@@ -75,8 +80,8 @@ def clone_disk(old: str, new: str):
     if not is_valid_disk_name(old) or not is_valid_disk_name(new):
         raise HTTPException(status_code=400, detail="Invalid disk name.")
 
-    old_path = os.path.join(JFS_MNT, old)
-    new_path = os.path.join(JFS_MNT, new)
+    old_path = os.path.join(DISKS_DIR, old)
+    new_path = os.path.join(DISKS_DIR, new)
 
     if not os.path.exists(old_path):
         raise HTTPException(status_code=404, detail="Source disk does not exist")
@@ -110,8 +115,8 @@ def rename_disk(old: str, new: str):
     if not is_valid_disk_name(old) or not is_valid_disk_name(new):
         raise HTTPException(status_code=400, detail="Invalid disk name.")
 
-    old_path = os.path.join(JFS_MNT, old)
-    new_path = os.path.join(JFS_MNT, new)
+    old_path = os.path.join(DISKS_DIR, old)
+    new_path = os.path.join(DISKS_DIR, new)
 
     if not os.path.exists(old_path):
         raise HTTPException(status_code=404, detail="Source disk does not exist")

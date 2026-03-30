@@ -14,6 +14,7 @@
 const express = require('express');
 const cors = require('cors');
 const fs = require('fs/promises');
+const fsSync = require('fs');
 const path = require('path');
 const multer = require('multer');
 const crypto = require('crypto');
@@ -24,21 +25,43 @@ const PAGE_LIMIT = parseInt(process.env.PAGE_LIMIT) || 20;
 const MAX_UPLOAD_MB = parseInt(process.env.MAX_UPLOAD_MB) || 50;
 const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
 const MAX_UPLOAD_STRING = `${MAX_UPLOAD_MB}mb`;
-let disk_dir = path.resolve(`${process.env.ROOT}/${process.env.INIT_DISK}`);
+
+const ROOT = process.env.ROOT;
+const INIT_DISK = process.env.INIT_DISK;
+const disksDir = path.join(ROOT, process.env.DISKS_FOLDER_NAME);
+const curDiskFile = path.join(ROOT, 'cur_disk');
+
+let curDiskDir;
+if (!fsSync.existsSync(disksDir) || !fsSync.existsSync(curDiskFile)) {
+    fsSync.mkdirSync(path.join(disksDir, INIT_DISK), { recursive: true });
+    fsSync.writeFileSync(curDiskFile, INIT_DISK, 'utf8');
+    curDiskDir = path.resolve(disksDir, INIT_DISK);
+} else {
+    const curDisk = fsSync.readFileSync(curDiskFile, 'utf8').trim();
+    curDiskDir = path.resolve(disksDir, curDisk);
+}
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 
 // API to switch the active disk
-app.all('/api/switch/:disk', (req, res) => {
+app.post('/api/switch/:disk', async (req, res) => {
     const newDisk = req.params.disk;
     const VALID_NAME_REGEX = /^[a-zA-Z0-9_-]+$/;
     if (!VALID_NAME_REGEX.test(newDisk)) {
         return res.status(400).json({ error: 'Invalid disk name' });
     }
-    disk_dir = path.resolve(`${process.env.ROOT}/${newDisk}`);
-    console.log(`Switched to disk: ${newDisk}, disk_dir: ${disk_dir}`);
+
+    const newDiskDir = path.join(disksDir, newDisk);
+    if (!fsSync.existsSync(newDiskDir)) {
+        return res.status(400).json({ error: 'Non-existing disk name' });
+    }
+
+    fsSync.writeFileSync(curDiskFile, newDisk, 'utf8');
+
+    curDiskDir = path.resolve(newDiskDir);
+    console.log(`Switched to disk: ${newDisk}, curDiskDir: ${curDiskDir}`);
     res.json({ message: 'Disk switched successfully', disk: newDisk });
 });
 
@@ -52,17 +75,17 @@ const resolveSafePath = async (userPath) => {
         throw new Error('Invalid path: null byte detected');
     }
 
-    const safePath = path.resolve(disk_dir, userPath.replace(/^\//, ''));
+    const safePath = path.resolve(curDiskDir, userPath.replace(/^\//, ''));
 
     // Boundary check with separator to prevent off-by-one
-    if (safePath !== disk_dir && !safePath.startsWith(disk_dir + path.sep)) {
+    if (safePath !== curDiskDir && !safePath.startsWith(curDiskDir + path.sep)) {
         throw new Error('Invalid path');
     }
 
     // Resolve symlinks to check the real destination
     try {
         const realPath = await fs.realpath(safePath);
-        if (realPath !== disk_dir && !realPath.startsWith(disk_dir + path.sep)) {
+        if (realPath !== curDiskDir && !realPath.startsWith(curDiskDir + path.sep)) {
             throw new Error('Invalid path: symlink escape detected');
         }
         return realPath;
@@ -71,7 +94,7 @@ const resolveSafePath = async (userPath) => {
         if (err.code === 'ENOENT') {
             const parentDir = path.dirname(safePath);
             const realParent = await fs.realpath(parentDir);
-            if (realParent !== disk_dir && !realParent.startsWith(disk_dir + path.sep)) {
+            if (realParent !== curDiskDir && !realParent.startsWith(curDiskDir + path.sep)) {
                 throw new Error('Invalid path: symlink escape detected');
             }
             return path.join(realParent, path.basename(safePath));

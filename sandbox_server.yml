@@ -256,6 +256,9 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./mnt/jfs:/mnt/jfs:rslave
+    environment:
+      - JFS_MNT=/mnt/jfs
+      - DISKS_FOLDER_NAME=${SANDBOX_DISKS_FOLDER_NAME}
     networks:
       - sandbox_net
     labels:
@@ -275,7 +278,8 @@ services:
       - ./mnt/jfs:/mnt/jfs:rslave
     environment:
       - ROOT=/mnt/jfs
-      - INIT_DISK=disk0
+      - DISKS_FOLDER_NAME=${SANDBOX_DISKS_FOLDER_NAME}
+      - INIT_DISK=${SANDBOX_INIT_DISK_NAME}
       - PAGE_LIMIT=10
     command: >
       sh -c "npm install && node server.js"
