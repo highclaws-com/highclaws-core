@@ -248,6 +248,25 @@ services:
     depends_on:
       - web_browser
 
+  sandbox_mgr:
+    build:
+      context: ./app/sandbox_mgr
+      dockerfile: Dockerfile
+    restart: always
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./mnt/jfs:/mnt/jfs:rslave
+    networks:
+      - sandbox_net
+    labels:
+      gateway.route: sandbox-mgr
+      gateway.port: 8000
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   file_browser_backend:
     image: node:20-slim
     working_dir: /app
@@ -256,6 +275,7 @@ services:
       - ./mnt/jfs:/mnt/jfs:rslave
     environment:
       - ROOT=/mnt/jfs
+      - INIT_DISK=disk0
       - PAGE_LIMIT=10
     command: >
       sh -c "npm install && node server.js"
@@ -302,25 +322,6 @@ services:
     labels:
       gateway.route: file-browser
       gateway.port: 8080
-
-  sandbox_mgr:
-    build:
-      context: ./app/sandbox_mgr
-      dockerfile: Dockerfile
-    restart: always
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - ./mnt/jfs:/mnt/jfs:rslave
-    networks:
-      - sandbox_net
-    labels:
-      gateway.route: sandbox-mgr
-      gateway.port: 8000
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/ready"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
 
 networks:
   proxy_net:

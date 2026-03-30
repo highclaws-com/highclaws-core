@@ -24,11 +24,23 @@ const PAGE_LIMIT = parseInt(process.env.PAGE_LIMIT) || 20;
 const MAX_UPLOAD_MB = parseInt(process.env.MAX_UPLOAD_MB) || 50;
 const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
 const MAX_UPLOAD_STRING = `${MAX_UPLOAD_MB}mb`;
-const STORAGE_DIR = path.resolve(process.env.ROOT);
+let disk_dir = path.resolve(`${process.env.ROOT}/${process.env.INIT_DISK}`);
 
 const app = express();
 app.use(cors());
 app.use(express.json());
+
+// API to switch the active disk
+app.all('/api/switch/:disk', (req, res) => {
+    const newDisk = req.params.disk;
+    const VALID_NAME_REGEX = /^[a-zA-Z0-9_-]+$/;
+    if (!VALID_NAME_REGEX.test(newDisk)) {
+        return res.status(400).json({ error: 'Invalid disk name' });
+    }
+    disk_dir = path.resolve(`${process.env.ROOT}/${newDisk}`);
+    console.log(`Switched to disk: ${newDisk}, disk_dir: ${disk_dir}`);
+    res.json({ message: 'Disk switched successfully', disk: newDisk });
+});
 
 // Hardened path resolver:
 // - Rejects null bytes
@@ -40,17 +52,17 @@ const resolveSafePath = async (userPath) => {
         throw new Error('Invalid path: null byte detected');
     }
 
-    const safePath = path.resolve(STORAGE_DIR, userPath.replace(/^\//, ''));
+    const safePath = path.resolve(disk_dir, userPath.replace(/^\//, ''));
 
     // Boundary check with separator to prevent off-by-one
-    if (safePath !== STORAGE_DIR && !safePath.startsWith(STORAGE_DIR + path.sep)) {
+    if (safePath !== disk_dir && !safePath.startsWith(disk_dir + path.sep)) {
         throw new Error('Invalid path');
     }
 
     // Resolve symlinks to check the real destination
     try {
         const realPath = await fs.realpath(safePath);
-        if (realPath !== STORAGE_DIR && !realPath.startsWith(STORAGE_DIR + path.sep)) {
+        if (realPath !== disk_dir && !realPath.startsWith(disk_dir + path.sep)) {
             throw new Error('Invalid path: symlink escape detected');
         }
         return realPath;
@@ -59,7 +71,7 @@ const resolveSafePath = async (userPath) => {
         if (err.code === 'ENOENT') {
             const parentDir = path.dirname(safePath);
             const realParent = await fs.realpath(parentDir);
-            if (realParent !== STORAGE_DIR && !realParent.startsWith(STORAGE_DIR + path.sep)) {
+            if (realParent !== disk_dir && !realParent.startsWith(disk_dir + path.sep)) {
                 throw new Error('Invalid path: symlink escape detected');
             }
             return path.join(realParent, path.basename(safePath));
