@@ -77,7 +77,8 @@ Visit http://localhost:5433 for a `pgweb` WebUI.
 ### S3
 Here is an example `.yml` to create a distributed S3 service, including vol8081, vol8082, volmeta in `./mnt`:
 ```sh
-WG_CLIENT_IP=10.8.0.2 docker compose -f s3_client.yml -p s3_2 up --remove-orphans
+SEAWEED_HOST0=`cat /etc/hostname` WG_CLIENT_IP=10.8.0.2 \
+docker compose -f s3_client.yml -p s3_2 up --remove-orphans
 ```
 where its WireGuard address is `10.8.0.2`.
 
