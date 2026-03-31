@@ -13,7 +13,24 @@
       <TreeTable :value="nodes" class="w-full">
         <Column field="name" :header="$t('instance')" expander style="min-width: 200px">
           <template #body="slotProps">
-            {{ $t(slotProps.node.data.type) }} {{ slotProps.node.data.name }}
+            {{ $t(slotProps.node.data.type) }}
+            <span
+              v-if="editingNodeKey !== slotProps.node.key"
+              class="editable-name"
+              v-tooltip.top="$t('rename')"
+              @click="startEditing(slotProps.node)"
+            >
+              {{ slotProps.node.data.name }}
+            </span>
+            <InputText
+              v-else
+              v-model="slotProps.node.data.name"
+              class="editable-input"
+              v-focus
+              @blur="stopEditing"
+              @keydown.enter="stopEditing"
+              @click.stop
+            />
           </template>
         </Column>
         <Column field="created_at" :header="$t('created_at')" style="min-width: 150px" />
@@ -80,43 +97,6 @@
         </div>
       </Popover>
 
-      <!-- Dialogs for Worktree Actions -->
-      <Dialog v-model:visible="cloneDialogVisible" :header="$t('clone_worktree')" :style="{ width: '25rem' }">
-        <div class="p-fluid">
-          <div class="p-field">
-            <label for="cloneName">{{ $t('name') }}</label>
-            <InputText id="cloneName" v-model="cloneName" />
-          </div>
-        </div>
-        <template #footer>
-          <Button :label="$t('cancel')" icon="pi pi-times" text @click="cloneDialogVisible = false" />
-          <Button :label="$t('clone')" icon="pi pi-copy" @click="confirmClone" />
-        </template>
-      </Dialog>
-
-      <Dialog v-model:visible="renameDialogVisible" :header="$t('rename_worktree')" :style="{ width: '25rem' }">
-        <div class="p-fluid">
-          <div class="p-field">
-            <label for="newName">{{ $t('name') }}</label>
-            <InputText id="newName" v-model="newName" />
-          </div>
-        </div>
-        <template #footer>
-          <Button :label="$t('cancel')" icon="pi pi-times" text @click="renameDialogVisible = false" />
-          <Button :label="$t('save')" icon="pi pi-check" @click="confirmRename" />
-        </template>
-      </Dialog>
-
-      <Dialog v-model:visible="removeDialogVisible" :header="$t('remove_worktree')" :style="{ width: '25rem' }" :closable="false">
-        <div class="flex align-items-center justify-content-center">
-          <i class="pi pi-exclamation-triangle mr-3" style="font-size: 2rem" />
-          <span>{{ $t('confirm_remove_worktree', { name: selectedWorktree?.name }) }}</span>
-        </div>
-        <template #footer>
-          <Button :label="$t('no')" icon="pi pi-times" text @click="removeDialogVisible = false" />
-          <Button :label="$t('yes')" icon="pi pi-check" severity="danger" @click="confirmRemove" />
-        </template>
-      </Dialog>
     </div>
   </div>
 </template>
@@ -130,10 +110,35 @@ import TreeTable from 'primevue/treetable'
 import Column from 'primevue/column'
 import Tag from 'primevue/tag'
 import Popover from 'primevue/popover'
-import Dialog from 'primevue/dialog'
+import Tooltip from 'primevue/tooltip'
 import InputText from 'primevue/inputtext'
 
 const { t } = useTranslation()
+
+// --- Directives ---
+const vTooltip = Tooltip
+const vFocus = {
+  mounted: (el) => {
+    if (el.tagName === 'INPUT') {
+      el.focus()
+    } else {
+      const input = el.querySelector('input')
+      if (input) input.focus()
+      else el.focus()
+    }
+  }
+}
+
+// --- Inline Editing ---
+const editingNodeKey = ref(null)
+
+const startEditing = (node) => {
+  editingNodeKey.value = node.key
+}
+
+const stopEditing = () => {
+  editingNodeKey.value = null
+}
 
 // --- Connector Popover ---
 const connectorPopover = ref()
@@ -188,27 +193,18 @@ const activeWorktreeItems = computed(() => {
       label: t('clone'),
       icon: 'pi pi-copy',
       command: () => {
-        cloneName.value = `${node.data.name}_clone`
-        cloneDialogVisible.value = true
+        console.log(`Clone worktree: ${node.data.name}`)
       }
     },
     { key: 'sep', separator: true },
-    {
-      key: 'rename',
-      label: t('rename'),
-      icon: 'pi pi-pencil',
-      command: () => {
-        newName.value = node.data.name
-        renameDialogVisible.value = true
-      }
-    },
+
     {
       key: 'remove',
       label: t('remove'),
       icon: 'pi pi-trash',
       danger: true,
       command: () => {
-        removeDialogVisible.value = true
+        console.log(`Remove worktree: ${node.data.name}`)
       }
     }
   ]
@@ -223,28 +219,6 @@ const openWorktreeMenu = async (event, node) => {
   worktreePopover.value.show(event)
 }
 
-// --- Dialogs ---
-const cloneDialogVisible = ref(false)
-const renameDialogVisible = ref(false)
-const removeDialogVisible = ref(false)
-const newName = ref('')
-const cloneName = ref('')
-
-const confirmClone = () => {
-  console.log(`Cloned worktree ${selectedWorktree.value.name} as ${cloneName.value}`)
-  cloneDialogVisible.value = false
-}
-
-const confirmRename = () => {
-  console.log(`Renamed worktree from ${selectedWorktree.value.name} to ${newName.value}`)
-  selectedWorktree.value.name = newName.value
-  renameDialogVisible.value = false
-}
-
-const confirmRemove = () => {
-  console.log(`Removed worktree ${selectedWorktree.value.name}`)
-  removeDialogVisible.value = false
-}
 
 // --- Helpers ---
 const connectorIcon = (c) => {
@@ -321,6 +295,18 @@ const createSandbox = () => {
   color: var(--p-text-muted-color);
 }
 
+.editable-name {
+  border-bottom: 1px dashed var(--p-text-muted-color);
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+  margin-left: 0.25rem;
+}
+
+.editable-name:hover {
+  color: var(--p-primary-color);
+  border-bottom-color: var(--p-primary-color);
+}
+
 /* Popover menu styles */
 .popover-menu {
   display: flex;
@@ -367,4 +353,24 @@ const createSandbox = () => {
 .p-dark .popover-separator {
   background: var(--p-surface-700);
 }
+
+:deep(.editable-input) {
+  margin-left: 0.25rem;
+  padding: 0 0.25rem;
+  width: 120px;
+  border: none !important;
+  border-bottom: 1px solid var(--p-primary-color) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  font-size: inherit;
+  color: var(--p-text-color);
+}
+
+:deep(.editable-input:focus) {
+  box-shadow: none !important;
+  border-bottom: 2px solid var(--p-primary-color) !important;
+}
+
 </style>
