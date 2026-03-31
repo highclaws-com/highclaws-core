@@ -1,0 +1,39 @@
+html, body, #app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: var(--p-font-family, system-ui, -apple-system, sans-serif);
+}
+
+body {
+  background-image: url("./assets/stars.png");
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-attachment: fixed;
+  background-color: var(--p-sky-300);
+  overflow: hidden;
+  position: relative;
+}
+
+.p-dark body {
+  background-color: var(--p-blue-950);
+}
+
+/* Root containers */
+.app-container {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Utility Classes */
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.gap-1 { gap: 0.25rem; }
+.gap-2 { gap: 0.5rem; }
+.mt-4 { margin-top: 1rem; }
+.w-full { width: 100%; }
+.mr-2 { margin-right: 0.5rem; }
