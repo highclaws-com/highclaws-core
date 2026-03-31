@@ -397,6 +397,10 @@ function applyJwtProtectPlugin(plugins, routePath, protectLabel) {
       plugins["serverless-pre-function"].functions.push(
         "return function(conf, ctx)\n" +
         "  if ngx.status == 401 then\n" +
+        "    local accept = ngx.req.get_headers()['Accept'] or ''\n" +
+        "    if string.find(accept, 'application/json') then\n" +
+        "      return\n" +
+        "    end\n" +
         "    ngx.status = 302\n" +
         "    ngx.header['Location'] = " + LuaRedirectUrl + "\n" +
         "  end\n" +

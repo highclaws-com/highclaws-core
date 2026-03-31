@@ -334,9 +334,10 @@ docker exec $(docker ps -q --filter "name=rq_api") \
 docker logs -t --tail 100 $(docker ps -q --filter "name=rq_worker" | tail -1)
 ```
 
-For remote calling, obtain a login JWT cookie and
+For remote calling, obtain a login JWT cookie and forge an AJAX
 ```sh
-curl -b "JWT_Token=eyJh..." -X POST http://$HOSTNAME/provision/api/v1/job/sandbox_low_tier1
+curl -b "JWT_Token=eyJh..." -H "Accept: application/json" -X POST \
+    http://$HOSTNAME/provision/api/v1/job/sandbox_low_tier1
 ```
 
 Testing the CA:
