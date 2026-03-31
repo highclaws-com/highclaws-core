@@ -151,6 +151,7 @@ services:
       - DEFAULT_CONN_MAX=${GATEWAY_DEFAULT_CONN_MAX}
       - GATEWAY_DOMAIN=${GATEWAY_DOMAIN}
       - GATEWAY_CF_PROTECT=${GATEWAY_CF_PROTECT}
+      - LOGIN_REDIRECT_URL=/u/login
     networks:
       - gateway_net
     entrypoint:
@@ -285,6 +286,21 @@ services:
     deploy:
       labels:
         gateway.route: _404_
+        gateway.port: 8080
+    networks:
+      - gateway_net
+
+  ui_console:
+    image: ui_console:latest
+    build:
+      context: ./app/ui_console
+      dockerfile: Dockerfile
+      args:
+        - UI_BASE=/console
+    deploy:
+      labels:
+        gateway.route: console
+        gateway.protect: '["/"]'
         gateway.port: 8080
     networks:
       - gateway_net

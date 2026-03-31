@@ -20,6 +20,7 @@ const defaultBurst = parseInt(process.env.DEFAULT_BURST);
 const defaultConnMax = parseInt(process.env.DEFAULT_CONN_MAX);
 
 const gatewayDomain = process.env.GATEWAY_DOMAIN;
+const loginRedirectUrl = process.env.LOGIN_REDIRECT_URL;
 const PRUNE_ROUTE_ID_PREFIX = 'swarm';
 
 /**
@@ -382,6 +383,26 @@ function applyJwtProtectPlugin(plugins, routePath, protectLabel) {
       }
     };
 
+    // Redirect to login page when jwt-auth rejects the request (401).
+    // Uses header_filter phase which runs even on error responses,
+    // so it catches all failures: missing token, expired, invalid, etc.
+    if (loginRedirectUrl) {
+      plugins["serverless-pre-function"] = plugins["serverless-pre-function"] || {
+        phase: "header_filter", functions: []
+      };
+      plugins["serverless-pre-function"].phase = "header_filter";
+      plugins["serverless-pre-function"].functions.push(
+        "return function(conf, ctx)\n" +
+        "  if ngx.status == 401 then\n" +
+        "    ngx.status = 302\n" +
+        "    ngx.header['Location'] = '" + loginRedirectUrl + "'\n" +
+        "  end\n" +
+        "end"
+      );
+    }
+
+    // Set X-User-Uid header from JWT payload after jwt-auth (priority 2510).
+    // serverless-post-function runs at priority -2000 in access phase (default).
     plugins["serverless-post-function"] = plugins["serverless-post-function"] || { functions: [] };
     plugins["serverless-post-function"].functions.push(
       "return function(conf, ctx)\n" +
