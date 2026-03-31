@@ -266,9 +266,9 @@ def db_list_provisions(user_uid, limit=100):
         SELECT
             bkt.provision_id,
             bkt.init_timestamp,
-            bkt.status AS bkt_status, bkt.result AS bkt_result, bkt.job_id AS bkt_job_id,
-            vps.status AS vps_status, vps.result AS vps_result, vps.job_id AS vps_job_id,
-            proxy.status AS proxy_status, proxy.result AS proxy_result, proxy.job_id AS proxy_job_id
+            bkt.status AS bkt_status, bkt.job_id AS bkt_job_id,
+            vps.status AS vps_status, vps.job_id AS vps_job_id,
+            proxy.status AS proxy_status, proxy.job_id AS proxy_job_id
         FROM "ProvisionBkt" bkt
         LEFT JOIN "ProvisionVPS" vps ON bkt.provision_id = vps.provision_id
         LEFT JOIN "ProvisionProxy" proxy ON bkt.provision_id = proxy.provision_id
@@ -284,14 +284,11 @@ def db_list_provisions(user_uid, limit=100):
         "provision_id": r[0],
         "init_timestamp": r[1].isoformat() if hasattr(r[1], 'isoformat') else r[1],
         "bkt_status": r[2],
-        "bkt_result": r[3],
-        "bkt_job_id": r[4],
-        "vps_status": r[5],
-        "vps_result": r[6],
-        "vps_job_id": r[7],
-        "proxy_status": r[8],
-        "proxy_result": r[9],
-        "proxy_job_id": r[10]
+        "bkt_job_id": r[3],
+        "vps_status": r[4],
+        "vps_job_id": r[5],
+        "proxy_status": r[6],
+        "proxy_job_id": r[7]
     } for r in rows]
 
 
