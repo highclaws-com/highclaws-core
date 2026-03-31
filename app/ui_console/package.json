@@ -13,22 +13,17 @@
     "@primeuix/themes": "^2.0.3",
     "@primevue/forms": "^4.5.4",
     "axios": "^1.6.8",
-    "busybot": "^1.2.0",
-    "events": "^3.3.0",
     "express": "^4.19.2",
     "i18next": "^23.10.1",
     "i18next-browser-languagedetector": "^7.2.0",
     "i18next-vue": "^3.0.0",
     "primeicons": "^7.0.0",
     "primevue": "^4.5.4",
-    "vite-plugin-node-polyfills": "^0.25.0",
     "vue": "^3.4.21",
-    "vue-router": "^4.6.4",
-    "zod": "^4.3.6"
+    "vue-router": "^4.6.4"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.0.4",
-    "vite": "^5.2.0",
-    "vm-browserify": "^1.1.2"
+    "vite": "^5.2.0"
   }
 }
