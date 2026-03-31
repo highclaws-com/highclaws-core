@@ -316,6 +316,7 @@ docker service update --force swarm-1_rq_worker
 docker compose -f swarm_service.yml build && \
 docker stack deploy --prune -c swarm_service.yml swarm-1 --detach=false
 ```
+
 ```sh
 # testing Redis
 docker exec $(docker ps -q --filter "name=rq_api") \
@@ -331,6 +332,11 @@ docker exec $(docker ps -q --filter "name=rq_api") \
     curl -H "X-User-Uid: 1" -X GET http://localhost:8000/api/v1/job/xxx-xxx-xxx
 # checking stdout/stderr
 docker logs -t --tail 100 $(docker ps -q --filter "name=rq_worker" | tail -1)
+```
+
+For remote calling, obtain a login JWT cookie and
+```sh
+curl -b "JWT_Token=eyJh..." -X POST http://$HOSTNAME/provision/api/v1/job/sandbox_low_tier1
 ```
 
 Testing the CA:
