@@ -1,7 +1,7 @@
 import os
 from functools import partial
 
-from fastapi import FastAPI, HTTPException, Header
+from fastapi import FastAPI, HTTPException, Header, Query
 
 from rq.job import Job
 from rq.exceptions import NoSuchJobError
@@ -15,6 +15,7 @@ from task_utils import (
     check_and_guard_workload,
     get_redis_connection,
     run_provision,
+    db_list_provisions,
 )
 from task_provision_gce   import task_provision_gce_node, task_teardown_gce_node
 from task_provision_s3    import task_provision_s3_bucket, task_teardown_s3_bucket
@@ -72,6 +73,14 @@ def sandbox_provision_check(job_id: str):
         "status": job.get_status(), # queued, started, finished, failed, etc.
         "error": job.exc_info       # Exception traceback if failed
     }
+
+
+@app.get("/api/v1/provisions/{user_uid}")
+def api_db_list_provisions(user_uid: int, limit: int = Query(100, ge=1, le=100)):
+    try:
+        return db_list_provisions(user_uid, limit=limit)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @app.get("/api/v1/certs_token/{subject}")

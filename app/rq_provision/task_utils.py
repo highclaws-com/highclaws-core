@@ -131,7 +131,8 @@ def db_create_tables_if_not_exists():
                     init_timestamp TIMESTAMP WITH TIME ZONE NOT NULL,
                     last_timestamp TIMESTAMP WITH TIME ZONE,
                     status TEXT NOT NULL,
-                    result JSONB
+                    result JSONB,
+                    job_id TEXT
                 )
             """)
             cur.execute(f'CREATE INDEX IF NOT EXISTS "idx_{table}_user_uid" ON "{table}" (user_uid)')
@@ -166,6 +167,8 @@ def db_update_status(table, record_id, key, val):
 
 def task_with_db_sync(prov_func, artificial_fail):
     job = get_current_job()
+    table, rid = job.meta.get('table'), job.meta.get('rid')
+    db_update_status(table, rid, 'job_id', job.id)
 
     job_vars = dict()
     if dep_job_ids := job.meta.get('dep_job_ids'):
@@ -199,7 +202,6 @@ def task_with_db_sync(prov_func, artificial_fail):
     meta_vars = job.meta
     result = prov_func(**meta_vars, **job_vars)
 
-    table, rid = job.meta.get('table'), job.meta.get('rid')
     db_update_status(table, rid, 'result', json.dumps(result))
     return result
 
@@ -254,6 +256,44 @@ def run_provision(redis_queue, table, user_uid, provision_id,
         partial(task_with_db_sync, prov_func, artificial_fail),
         **enqueue_kwargs
     )
+
+
+###################
+# database query
+###################
+def db_list_provisions(user_uid, limit=100):
+    query = """
+        SELECT
+            bkt.provision_id,
+            bkt.init_timestamp,
+            bkt.status AS bkt_status, bkt.result AS bkt_result, bkt.job_id AS bkt_job_id,
+            vps.status AS vps_status, vps.result AS vps_result, vps.job_id AS vps_job_id,
+            proxy.status AS proxy_status, proxy.result AS proxy_result, proxy.job_id AS proxy_job_id
+        FROM "ProvisionBkt" bkt
+        LEFT JOIN "ProvisionVPS" vps ON bkt.provision_id = vps.provision_id
+        LEFT JOIN "ProvisionProxy" proxy ON bkt.provision_id = proxy.provision_id
+        WHERE bkt.user_uid = %s
+        ORDER BY bkt.init_timestamp DESC LIMIT %s
+    """
+
+    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        cur.execute(query, [user_uid, limit])
+        rows = cur.fetchall()
+
+    return [{
+        "provision_id": r[0],
+        "init_timestamp": r[1].isoformat() if hasattr(r[1], 'isoformat') else r[1],
+        "bkt_status": r[2],
+        "bkt_result": r[3],
+        "bkt_job_id": r[4],
+        "vps_status": r[5],
+        "vps_result": r[6],
+        "vps_job_id": r[7],
+        "proxy_status": r[8],
+        "proxy_result": r[9],
+        "proxy_job_id": r[10]
+    } for r in rows]
+
 
 #####################
 # CA certificates
