@@ -21,6 +21,7 @@ const defaultConnMax = parseInt(process.env.DEFAULT_CONN_MAX);
 
 const gatewayDomain = process.env.GATEWAY_DOMAIN;
 const loginRedirectUrl = process.env.LOGIN_REDIRECT_URL;
+const loginRedirectArgKey = process.env.LOGIN_REDIRECT_URL_ARGKEY;
 const PRUNE_ROUTE_ID_PREFIX = 'swarm';
 
 /**
@@ -391,11 +392,13 @@ function applyJwtProtectPlugin(plugins, routePath, protectLabel) {
         phase: "header_filter", functions: []
       };
       plugins["serverless-pre-function"].phase = "header_filter";
+      const LuaRedirectUrl = `'${loginRedirectUrl}?' .. '${loginRedirectArgKey}='`
+        + " .. ngx.escape_uri(ngx.var.request_uri)";
       plugins["serverless-pre-function"].functions.push(
         "return function(conf, ctx)\n" +
         "  if ngx.status == 401 then\n" +
         "    ngx.status = 302\n" +
-        "    ngx.header['Location'] = '" + loginRedirectUrl + "'\n" +
+        "    ngx.header['Location'] = " + LuaRedirectUrl + "\n" +
         "  end\n" +
         "end"
       );

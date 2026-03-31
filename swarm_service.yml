@@ -152,6 +152,7 @@ services:
       - GATEWAY_DOMAIN=${GATEWAY_DOMAIN}
       - GATEWAY_CF_PROTECT=${GATEWAY_CF_PROTECT}
       - LOGIN_REDIRECT_URL=/u/login
+      - LOGIN_REDIRECT_URL_ARGKEY=next
     networks:
       - gateway_net
     entrypoint:
