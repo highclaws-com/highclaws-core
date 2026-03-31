@@ -7,6 +7,8 @@
   "connectors": "コネクター",
   "sandbox": "サンドボックス",
   "worktree": "ワークツリー",
+  "account": "アカウント",
+  "billing": "請求",
   "login": "ログイン",
   "signup": "新規登録",
   "signin": "サインイン",

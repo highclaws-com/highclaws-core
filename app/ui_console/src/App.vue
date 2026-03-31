@@ -1,8 +1,28 @@
 <template>
   <div class="app-container">
+    <!-- Drawer Sidebar -->
+    <Drawer v-model:visible="drawerVisible" :modal="false" position="left">
+      <template #container="{ closeCallback }">
+        <div class="drawer-content">
+          <div class="drawer-header">
+            <span class="text-xl font-bold">{{ $t('console_title') }}</span>
+            <Button icon="pi pi-times" text rounded @click="closeCallback" />
+          </div>
+          <Menu :model="navItems" class="drawer-menu" />
+        </div>
+      </template>
+    </Drawer>
+
     <!-- Navbar -->
     <Toolbar class="header-glass">
       <template #start>
+        <Button
+          icon="pi pi-bars"
+          text
+          rounded
+          @click="drawerVisible = !drawerVisible"
+          class="mr-2"
+        />
         <span class="text-xl font-bold">{{ title }}</span>
       </template>
       <template #end>
@@ -13,7 +33,6 @@
             rounded
             @click="toggleTheme"
           />
-
           <Button
             icon="pi pi-language"
             text
@@ -36,20 +55,21 @@
 
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { useTranslation } from 'i18next-vue'
 import { usePrimeVue } from 'primevue/config'
 
-// PrimeVue components
 import Toolbar from 'primevue/toolbar'
 import Button from 'primevue/button'
 import Menu from 'primevue/menu'
+import Drawer from 'primevue/drawer'
 
 const { i18next, t } = useTranslation()
 const primevue = usePrimeVue()
+const router = useRouter()
+const route = useRoute()
 
-const title = computed(() => {
-  return t('console_title', 'Sandbox Console')
-})
+const title = computed(() => t('console_title'))
 
 watch(() => i18next.language, () => {
   if (i18next.exists('primevue', { returnObjects: true })) {
@@ -59,6 +79,15 @@ watch(() => i18next.language, () => {
     }
   }
 }, { immediate: true })
+
+// Drawer
+const drawerVisible = ref(false)
+
+const navItems = computed(() => [
+  { label: t('sandbox'), icon: 'pi pi-server', command: () => router.push('/sandbox'), class: route.path === '/sandbox' ? 'p-menuitem-active' : '' },
+  { label: t('account'), icon: 'pi pi-user', command: () => router.push('/account'), class: route.path === '/account' ? 'p-menuitem-active' : '' },
+  { label: t('billing'), icon: 'pi pi-credit-card', command: () => router.push('/billing'), class: route.path === '/billing' ? 'p-menuitem-active' : '' },
+])
 
 // State
 const isDark = ref(false)
@@ -102,7 +131,31 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* Glass Effect Constants */
+/* Drawer */
+.drawer-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem;
+  border-bottom: 1px solid var(--p-surface-200);
+}
+
+.p-dark .drawer-header {
+  border-color: var(--p-surface-700);
+}
+
+.drawer-menu {
+  border: none;
+  width: 100%;
+}
+
+/* Glass Effect */
 .header-glass {
   backdrop-filter: blur(12px);
   border: 1px solid color-mix(in srgb, var(--p-surface-200) 20%, transparent);
@@ -131,6 +184,10 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 1.5rem;
+}
+
+.mr-2 {
+  margin-right: 0.5rem;
 }
 
 /* Main Layout */

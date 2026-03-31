@@ -7,6 +7,8 @@
   "connectors": "Connectors",
   "sandbox": "Sandbox",
   "worktree": "Worktree",
+  "account": "Account",
+  "billing": "Billing",
   "status_running": "Running",
   "status_stopped": "Stopped",
   "status_active": "Active",

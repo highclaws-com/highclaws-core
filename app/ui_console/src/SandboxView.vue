@@ -1,6 +1,6 @@
 <template>
-  <div class="admin-view">
-    <Toolbar class="admin-toolbar">
+  <div class="sandbox-view">
+    <Toolbar class="sandbox-toolbar">
       <template #start>
         <!-- other tools could go here -->
       </template>
@@ -93,14 +93,14 @@ const createSandbox = () => {
 </script>
 
 <style scoped>
-.admin-view {
+.sandbox-view {
   width: 100%;
   display: flex;
   flex-direction: column;
   gap: 1rem;
 }
 
-.admin-toolbar {
+.sandbox-toolbar {
   border-radius: 0.5rem;
 }
 

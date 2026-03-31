@@ -7,6 +7,8 @@
   "connectors": "Connecteurs",
   "sandbox": "Bac à Sable",
   "worktree": "Arbre de travail",
+  "account": "Compte",
+  "billing": "Facturation",
   "status_running": "En cours",
   "status_stopped": "Arrêté",
   "status_active": "Actif",

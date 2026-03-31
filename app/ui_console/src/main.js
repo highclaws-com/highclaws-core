@@ -1,7 +1,9 @@
 import { createApp } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import App from './App.vue'
-import AdminView from './AdminView.vue'
+import SandboxView from './SandboxView.vue'
+import AccountView from './AccountView.vue'
+import BillingView from './BillingView.vue'
 
 import i18next from 'i18next'
 import I18NextVue from 'i18next-vue'
@@ -18,11 +20,10 @@ import frTranslation from './locales/fr/translation.json'
 import jaTranslation from './locales/ja/translation.json'
 
 const routes = [
-  {
-    path: '/',
-    name: 'Admin',
-    component: AdminView
-  }
+  { path: '/', redirect: '/sandbox' },
+  { path: '/sandbox', name: 'Sandbox', component: SandboxView },
+  { path: '/account', name: 'Account', component: AccountView },
+  { path: '/billing', name: 'Billing', component: BillingView },
 ]
 
 const router = createRouter({

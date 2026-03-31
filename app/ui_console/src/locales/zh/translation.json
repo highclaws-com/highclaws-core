@@ -7,6 +7,8 @@
   "connectors": "连接器",
   "sandbox": "沙盒",
   "worktree": "工作树",
+  "account": "账户",
+  "billing": "账单",
   "status_running": "运行中",
   "status_stopped": "已停止",
   "status_active": "活跃",
