@@ -166,16 +166,6 @@ services:
         constraints:
           - node.role == manager
 
-  echo0:
-    image: approach0/echo-httpd
-    networks:
-      - gateway_net
-    command: "node hello.js echo0"
-    deploy:
-      labels:
-        gateway.route: _root_
-        gateway.port: 8080
-
   echo1:
     image: approach0/echo-httpd
     networks:
