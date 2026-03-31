@@ -22,24 +22,19 @@
             <Tag :severity="statusSeverity(slotProps.node.data.status)" :value="$t('status_' + slotProps.node.data.status)" />
           </template>
         </Column>
-        <Column field="connectors" style="min-width: 100px">
+        <Column style="min-width: 80px">
           <template #body="slotProps">
             <Button
-              v-if="slotProps.node.data.connectors && slotProps.node.data.connectors.length > 0"
+              v-if="slotProps.node.data.type === 'sandbox' && slotProps.node.data.connectors && slotProps.node.data.connectors.length > 0"
               type="button"
-              icon="pi pi-share-alt"
+              icon="pi pi-comments"
               severity="secondary"
               text
               rounded
               @click="openConnectorMenu($event, slotProps.node.data.connectors)"
             />
-            <span v-else-if="slotProps.node.data.type === 'sandbox'" class="text-muted">-</span>
-          </template>
-        </Column>
-        <Column field="actions" style="min-width: 80px">
-          <template #body="slotProps">
             <Button
-              v-if="slotProps.node.data.type === 'worktree'"
+              v-else-if="slotProps.node.data.type === 'worktree'"
               type="button"
               icon="pi pi-ellipsis-v"
               severity="secondary"
@@ -47,6 +42,7 @@
               rounded
               @click="openWorktreeMenu($event, slotProps.node)"
             />
+            <span v-else class="text-muted">-</span>
           </template>
         </Column>
       </TreeTable>
@@ -169,16 +165,24 @@ const activeWorktreeItems = computed(() => {
   const node = selectedWorktreeNode.value
   if (!node) return []
   return [
-    {
-      key: 'active',
-      label: t('active'),
-      icon: 'pi pi-check-circle',
-      disabled: node.data.status === 'active',
-      command: () => {
-        node.data.status = 'active'
-        console.log(`Activated worktree: ${node.data.name}`)
-      }
-    },
+    node.data.status === 'active'
+      ? {
+          key: 'rsync',
+          label: t('rsync'),
+          icon: 'pi pi-refresh',
+          command: () => {
+            console.log(`Rsync worktree: ${node.data.name}`)
+          }
+        }
+      : {
+          key: 'activate',
+          label: t('activate'),
+          icon: 'pi pi-play',
+          command: () => {
+            node.data.status = 'active'
+            console.log(`Activated worktree: ${node.data.name}`)
+          }
+        },
     {
       key: 'clone',
       label: t('clone'),
@@ -257,8 +261,8 @@ const statusSeverity = (s) => {
   const severities = {
     running: 'success',
     stopped: 'secondary',
-    active: 'info',
-    ready: 'success',
+    active: 'success',
+    ready: 'secondary',
   }
   return severities[s] || 'secondary'
 }
