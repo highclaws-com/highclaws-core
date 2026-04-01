@@ -330,6 +330,7 @@ services:
       - GATEWAY_DOMAIN=${GATEWAY_DOMAIN}
       - GATEWAY_ADMIN_URL=http://gateway:9180/apisix/admin
       - GATEWAY_ADMIN_KEY=${GATEWAY_ADMIN_KEY}
+      - LOGIN_REDIRECT_URL=/u/login
     deploy:
       labels:
         gateway.route: provision
@@ -371,6 +372,7 @@ services:
       - GATEWAY_DOMAIN=${GATEWAY_DOMAIN}
       - GATEWAY_ADMIN_URL=http://gateway:9180/apisix/admin
       - GATEWAY_ADMIN_KEY=${GATEWAY_ADMIN_KEY}
+      - LOGIN_REDIRECT_URL=/u/login
     volumes:
       - ./app/rq_provision/cloud-init:/cloud-init
       - ./config.env:/config.env:ro

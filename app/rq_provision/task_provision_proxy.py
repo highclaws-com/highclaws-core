@@ -5,9 +5,10 @@ from task_utils import update_job_meta
 gateway_domain = os.getenv("GATEWAY_DOMAIN", None)
 gateway_admin_url = os.getenv("GATEWAY_ADMIN_URL", None)
 gateway_admin_key = os.getenv("GATEWAY_ADMIN_KEY", None)
+login_redirect_url = os.getenv("LOGIN_REDIRECT_URL")
 
 
-def task_provision_mtls_proxy(node_id, public_ips, **_vars):
+def task_provision_mtls_proxy(node_id, public_ips, user_uid, **_vars):
     update_job_meta("progress", "Setting up mTLS proxy")
 
     if not public_ips:
@@ -16,6 +17,19 @@ def task_provision_mtls_proxy(node_id, public_ips, **_vars):
     public_ip = public_ips[0]
     route_id = f"sandbox-{node_id}"
     host = f"{node_id}.{gateway_domain}"
+
+    pre_functions = [
+        "return function(conf, ctx)\n"
+        "  if ngx.status == 401 then\n"
+        "    local accept = ngx.req.get_headers()['Accept'] or ''\n"
+        "    if string.find(accept, 'application/json') then\n"
+        "      return\n"
+        "    end\n"
+        "    ngx.status = 302\n"
+       f"    ngx.header['Location'] = '{login_redirect_url}'\n"
+        "  end\n"
+        "end"
+    ]
 
     data = {
         "name": f"{route_id}-route",
@@ -39,7 +53,22 @@ def task_provision_mtls_proxy(node_id, public_ips, **_vars):
         "plugins": {
             "jwt-auth": {
                 "cookie": os.getenv("JWT_COOKIE_NAME", "JWT_Token"),
-                "key_claim_name": "iss"
+                "key_claim_name": "iss",
+                "store_in_ctx": True
+            },
+            "serverless-pre-function": {
+                "phase": "header_filter",
+                "functions": pre_functions
+            },
+            "serverless-post-function": {
+                "functions": [
+                    "return function(conf, ctx)\n"
+                    "  local jwt = ctx.jwt_auth_payload\n"
+                    f"  if not jwt or tostring(jwt.uid) ~= '{user_uid}' then\n"
+                    "    return 403, {{ error = 'Forbidden: Sandbox user mismatch.' }}\n"
+                    "  end\n"
+                    "end"
+                ]
             }
         }
     }
