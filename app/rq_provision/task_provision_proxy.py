@@ -35,6 +35,12 @@ def task_provision_mtls_proxy(node_id, public_ips, **_vars):
                 "client_cert_id": "gateway-mtls-client",
                 "verify": True
             }
+        },
+        "plugins": {
+            "jwt-auth": {
+                "cookie": os.getenv("JWT_COOKIE_NAME", "JWT_Token"),
+                "key_claim_name": "iss"
+            }
         }
     }
 
