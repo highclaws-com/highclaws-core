@@ -62,7 +62,7 @@ def task_provision_mtls_proxy(node_id, public_ips, user_uid, **_vars):
                     "return function(conf, ctx)\n"
                     "  local jwt = ctx.jwt_auth_payload\n"
                     f"  if not jwt or tostring(jwt.uid) ~= '{user_uid}' then\n"
-                    "    return 403, {{ error = 'Forbidden: Sandbox user mismatch.' }}\n"
+                    "    return 403, { error = 'Forbidden: Sandbox user mismatch.' }\n"
                     "  end\n"
                     "end"
                 ]
