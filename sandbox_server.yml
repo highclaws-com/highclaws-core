@@ -64,7 +64,7 @@ services:
     image: node:20-slim
     working_dir: /app
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
+      - ${HOST_DOCKER_SOCKET}:/var/run/docker.sock
       - ./app/gateway/discovery.js:/app/discovery.js
     environment:
       - APISIX_ADMIN_URL=http://gateway:9180/apisix/admin
@@ -258,7 +258,7 @@ services:
       dockerfile: Dockerfile
     restart: always
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
+      - ${HOST_DOCKER_SOCKET}:/var/run/docker.sock
       - ./mnt/jfs:/mnt/jfs:rslave
     environment:
       - JFS_MNT=/mnt/jfs
