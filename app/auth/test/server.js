@@ -5,10 +5,11 @@ const cookieParser = require('cookie-parser');
 const { requireAuthByGatewayOnly } = require('../middleware');
 
 const PORT = process.env.PORT || 3000;
-const JWT_COOKIE_NAME = process.env.JWT_COOKIE_NAME || "jwt";
 const AUTH_BASE_URL = process.env.AUTH_BASE_URL || "/auth";
 const REDIRECT_URL = process.env.REDIRECT_URL || "/login";
 const REDIRECT_URL_ARGKEY = process.env.REDIRECT_URL_ARGKEY || "next";
+const GATEWAY_DOMAIN = process.env.GATEWAY_DOMAIN || "localhost";
+const JWT_COOKIE_NAME = process.env.JWT_COOKIE_NAME || "jwt";
 
 const app = express();
 app.use(cookieParser());
@@ -24,8 +25,10 @@ function renderTestHtml(req, user = null) {
 }
 
 app.get('/login', (req, res) => {
-    const logout = req.query.logout === 'true';
-    if (logout) { res.clearCookie(JWT_COOKIE_NAME); }
+    if (req.query.logout === 'true') {
+        res.clearCookie(JWT_COOKIE_NAME, { domain: `.${GATEWAY_DOMAIN}` });
+        res.clearCookie(JWT_COOKIE_NAME);
+    }
     res.send(renderTestHtml(req));
 });
 

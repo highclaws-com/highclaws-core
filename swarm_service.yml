@@ -240,10 +240,12 @@ services:
       dockerfile: Dockerfile
     command: ["node", "test/server.js"]
     environment:
-      - JWT_COOKIE_NAME=JWT_Token # for logout to know how to reset cookie
       - AUTH_BASE_URL=/auth
       - REDIRECT_URL=/auth-test/login
       - REDIRECT_URL_ARGKEY=next
+      # for logout:
+      - GATEWAY_DOMAIN=${GATEWAY_DOMAIN}
+      - JWT_COOKIE_NAME=JWT_Token
     deploy:
       labels:
         gateway.route: auth-test
