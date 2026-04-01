@@ -75,10 +75,10 @@ def sandbox_provision_check(job_id: str):
     }
 
 
-@app.get("/api/v1/provisions/{user_uid}")
-def api_db_list_provisions(user_uid: int, limit: int = Query(100, ge=1, le=100)):
+@app.get("/api/v1/provisions")
+def api_db_list_provisions(uid: int = Header(alias="X-User-Uid"), limit: int = Query(100, ge=1, le=100)):
     try:
-        return db_list_provisions(user_uid, limit=limit)
+        return db_list_provisions(uid, limit=limit)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
