@@ -209,6 +209,7 @@ services:
     environment:
       - NODE_ENV=production
       - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard_server:5432/backend_db
+      - GATEWAY_DOMAIN=${GATEWAY_DOMAIN}
       - LOGIN_MAX_ATTEMPTS=10
       - JWT_EXPIRE_DAYS=5
       - JWT_COOKIE_NAME=JWT_Token
@@ -372,7 +373,7 @@ services:
       - GATEWAY_DOMAIN=${GATEWAY_DOMAIN}
       - GATEWAY_ADMIN_URL=http://gateway:9180/apisix/admin
       - GATEWAY_ADMIN_KEY=${GATEWAY_ADMIN_KEY}
-      - LOGIN_REDIRECT_URL=/u/login
+      - LOGIN_REDIRECT_URL=https://${GATEWAY_DOMAIN}/u/login
     volumes:
       - ./app/rq_provision/cloud-init:/cloud-init
       - ./config.env:/config.env:ro

@@ -48,7 +48,7 @@ function formatSpan(m) {
  * @param {Object} [claims={}] - Additional custom claims to embed in the JWT.
  * @returns {Promise<{token: string, payload: Object}>} The generated token and its decoded payload object.
  */
-async function grantTokenAsSetCookie(res, claims={}) {
+async function grantTokenAsSetCookie(req, res, claims={}) {
   const isDev = process.env.NODE_ENV === 'development';
   const now = Math.floor(Date.now() / 1000);
   const durationSeconds = isDev ? 10 : JWT_EXPIRE_DAYS * 24 * 60 * 60;
@@ -63,11 +63,19 @@ async function grantTokenAsSetCookie(res, claims={}) {
   const token = jwt.sign(payload, secret, {
     algorithm: 'HS256'
   });
-  res.cookie(JWT_COOKIE_NAME, token, {
+  const cookieOptions = {
     httpOnly: !isDev,
     sameSite: 'Lax',
     maxAge: durationSeconds * 1000
-  });
+  };
+
+  /* restrict domain only against an actual public domain (containing a dot) */
+  const reqHost = req.hostname;
+  if (reqHost && reqHost.includes('.')) {
+    cookieOptions.domain = `.${reqHost}`;
+  }
+
+  res.cookie(JWT_COOKIE_NAME, token, cookieOptions);
   return { token, payload };
 }
 
@@ -271,7 +279,7 @@ function EnableOAuth2Routes(app, providers) {
             const [uid, newlyCreated] = await database.createOrMapUserWithOauth2(
               provider, mappedProfile.oauth2_sub, mappedProfile
             );
-            await grantTokenAsSetCookie(res, {...mappedProfile, provider, uid, newlyCreated});
+            await grantTokenAsSetCookie(req, res, {...mappedProfile, provider, uid, newlyCreated});
 
             // Redirect to the original state (unencoded)
             res.redirect(nextUrl);
@@ -387,7 +395,7 @@ app.post('/login', async (req, res) => {
   }
 
   if (msg.pass) {
-    await grantTokenAsSetCookie(res, msg);
+    await grantTokenAsSetCookie(req, res, msg);
   }
   res.json(msg);
 });
