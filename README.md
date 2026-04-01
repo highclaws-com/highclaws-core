@@ -312,6 +312,8 @@ docker service scale swarm-1_rq_worker=1
 docker compose -f swarm_service.yml build && \
 docker service update --force swarm-1_rq_api && \
 docker service update --force swarm-1_rq_worker
+# double check config updates:
+docker exec $(docker ps -q --filter "name=rq_worker"|head -1) cat /config.env
 # otherwise, re-run deploy:
 docker compose -f swarm_service.yml build && \
 docker stack deploy --prune -c swarm_service.yml swarm-1 --detach=false
