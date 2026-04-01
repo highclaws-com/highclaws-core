@@ -17,20 +17,6 @@ def task_provision_mtls_proxy(node_id, public_ips, user_uid, **_vars):
     public_ip = public_ips[0]
     route_id = f"sandbox-{node_id}"
     host = f"{node_id}.{gateway_domain}"
-
-    pre_functions = [
-        "return function(conf, ctx)\n"
-        "  if ngx.status == 401 then\n"
-        "    local accept = ngx.req.get_headers()['Accept'] or ''\n"
-        "    if string.find(accept, 'application/json') then\n"
-        "      return\n"
-        "    end\n"
-        "    ngx.status = 302\n"
-       f"    ngx.header['Location'] = '{login_redirect_url}'\n"
-        "  end\n"
-        "end"
-    ]
-
     data = {
         "name": f"{route_id}-route",
         "hosts": [host],
@@ -58,7 +44,18 @@ def task_provision_mtls_proxy(node_id, public_ips, user_uid, **_vars):
             },
             "serverless-pre-function": {
                 "phase": "header_filter",
-                "functions": pre_functions
+                "functions": [
+                    "return function(conf, ctx)\n"
+                    "  if ngx.status == 401 then\n"
+                    "    local accept = ngx.req.get_headers()['Accept'] or ''\n"
+                    "    if string.find(accept, 'application/json') then\n"
+                    "      return\n"
+                    "    end\n"
+                    "    ngx.status = 302\n"
+                   f"    ngx.header['Location'] = '{login_redirect_url}'\n"
+                    "  end\n"
+                    "end"
+                ]
             },
             "serverless-post-function": {
                 "functions": [
