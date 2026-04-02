@@ -237,7 +237,7 @@ Now, you should be able to visit `http://localhost/rq/` to exam provision jobs.
 With this, post a job to bootstrap the remote swarm manager:
 ```sh
 docker exec $(docker ps -q --filter "name=rq_api") \
-    curl -H "X-User-Uid: 1" -X POST http://localhost:8000/api/v1/job/swarm_mid_tier1
+    curl -H "X-User-Uid: 1" -X POST http://localhost:8000/api/v1/job/swarm_mid_tier1/foo
 ```
 
 On success, set your domain name DNS A record to point to this IP (in the following, assume it is `$IP`).
@@ -328,7 +328,7 @@ docker exec $(docker ps -q --filter "name=rq_api") \
     nc -zv wireguard_server 5432
 # testing provisioning via Web API
 docker exec $(docker ps -q --filter "name=rq_api") \
-    curl -H "X-User-Uid: 1" -X POST http://localhost:8000/api/v1/job/sandbox_low_tier1
+    curl -H "X-User-Uid: 1" -X POST http://localhost:8000/api/v1/job/sandbox_low_tier1/foo
 # assuming job_id=xxx-xxx-xxx
 docker exec $(docker ps -q --filter "name=rq_api") \
     curl -H "X-User-Uid: 1" -X GET http://localhost:8000/api/v1/job/xxx-xxx-xxx

@@ -39,8 +39,8 @@ def task_provision_s3_bucket(tier, provider='r2', **_vars):
             pass
 
         update_job_meta("progress", "Creating key")
-        user_uid = _vars.get('user_uid', 'unknown_user')
-        provision_id = _vars.get('provision_id', 'unknown_provision')
+        user_uid = _vars['meta']['user_uid']
+        provision_id = _vars['meta']['provision_id']
         # jfs does not support "/" in a key, also, only alphabet, number and dash
         # are allowed, and the length should be 3 to 63 characters.
         bucket_key = f'user{user_uid}-{provision_id}'

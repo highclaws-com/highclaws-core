@@ -1,7 +1,7 @@
 import os
 from functools import partial
 
-from fastapi import FastAPI, HTTPException, Header, Query
+from fastapi import FastAPI, HTTPException, Header, Query, Path
 
 from rq.job import Job
 from rq.exceptions import NoSuchJobError
@@ -15,19 +15,24 @@ from task_utils import (
     check_and_guard_workload,
     get_redis_connection,
     run_provision,
-    db_list_provisions,
+    provision_summary,
 )
-from task_provision_gce   import task_provision_gce_node, task_teardown_gce_node
-from task_provision_s3    import task_provision_s3_bucket, task_teardown_s3_bucket
-from task_provision_proxy import task_provision_mtls_proxy, task_teardown_mtls_proxy
+from task_provision_gce     import task_provision_gce_node, task_teardown_gce_node
+from task_provision_s3      import task_provision_s3_bucket, task_teardown_s3_bucket
+from task_provision_proxy   import task_provision_mtls_proxy, task_teardown_mtls_proxy
 
 app = FastAPI()
 jwt_cookie_name = os.getenv('JWT_COOKIE_NAME')
 spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
+provision_tables = ['ProvisionDef', 'ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
 
 
-@app.post("/api/v1/job/{tier}")
-def sandbox_provision_start(tier: str, uid: int = Header(alias="X-User-Uid")):
+@app.post("/api/v1/job/{tier}/{name}")
+def sandbox_provision_start(
+    tier: str,
+    name: str = Path(..., min_length=1, max_length=16, pattern=r"^[\w-]+$"),
+    uid: int = Header(alias="X-User-Uid")
+):
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)
 
@@ -42,8 +47,10 @@ def sandbox_provision_start(tier: str, uid: int = Header(alias="X-User-Uid")):
     else:
         task_provision_vps_node = None # fall fast
 
+    def_job = run_provision(redis_queue, "ProvisionDef", uid, provision_id,
+                            lambda name: dict(name=name), is_define_job=True)
     bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
-                            partial(task_provision_s3_bucket, tier, provider=s3_provider))
+                            partial(task_provision_s3_bucket, tier, s3_provider))
     vps_job = run_provision(redis_queue, "ProvisionVPS", uid, provision_id,
                             partial(task_provision_vps_node, tier), [bkt_job])
     proxy_job = run_provision(redis_queue, "ProvisionProxy", uid, provision_id,
@@ -51,8 +58,9 @@ def sandbox_provision_start(tier: str, uid: int = Header(alias="X-User-Uid")):
 
     return {
         "provision_id": provision_id,
-        "vps_job_id": vps_job.id,
+        "def_job_id": def_job.id,
         "bkt_job_id": bkt_job.id,
+        "vps_job_id": vps_job.id,
         "proxy_job_id": proxy_job.id,
         "message": "Provisioning enqueued in RQ"
     }
@@ -78,7 +86,7 @@ def sandbox_provision_check(job_id: str):
 @app.get("/api/v1/provisions")
 def api_db_list_provisions(uid: int = Header(alias="X-User-Uid"), limit: int = Query(100, ge=1, le=100)):
     try:
-        return db_list_provisions(uid, limit=limit)
+        return provision_summary(uid, provision_tables[1:], limit=limit)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -95,7 +103,7 @@ def get_certs_token(subject: str, alt_subject: str | None = None):
 
 
 if __name__ == "__main__":
-    db_create_tables_if_not_exists()
+    db_create_tables_if_not_exists(provision_tables)
     certs_cli_bootstrap()
 
     import uvicorn
