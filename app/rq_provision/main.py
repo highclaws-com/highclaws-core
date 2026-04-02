@@ -24,7 +24,7 @@ from task_provision_proxy   import task_provision_mtls_proxy, task_teardown_mtls
 app = FastAPI()
 jwt_cookie_name = os.getenv('JWT_COOKIE_NAME')
 spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
-provision_tables = ['ProvisionDef', 'ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
+provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
 
 
 @app.post("/api/v1/job/{tier}/{name}")
@@ -47,14 +47,13 @@ def sandbox_provision_start(
     else:
         task_provision_vps_node = None # fall fast
 
-    def_job = run_provision(redis_queue, "ProvisionDef", uid, provision_id,
-                            lambda name: dict(name=name), is_define_job=True)
+    def_job = run_provision(redis_queue, "Sandbox", uid, provision_id, dict(name=name))
     bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
                             partial(task_provision_s3_bucket, tier, s3_provider))
     vps_job = run_provision(redis_queue, "ProvisionVPS", uid, provision_id,
-                            partial(task_provision_vps_node, tier), [bkt_job])
+                            partial(task_provision_vps_node, tier), dep_jobs=[bkt_job])
     proxy_job = run_provision(redis_queue, "ProvisionProxy", uid, provision_id,
-                              task_provision_mtls_proxy, [vps_job])
+                              task_provision_mtls_proxy, dep_jobs=[vps_job])
 
     return {
         "provision_id": provision_id,
@@ -86,7 +85,7 @@ def sandbox_provision_check(job_id: str):
 @app.get("/api/v1/provisions")
 def api_db_list_provisions(uid: int = Header(alias="X-User-Uid"), limit: int = Query(100, ge=1, le=100)):
     try:
-        return provision_summary(uid, provision_tables[1:], limit=limit)
+        return provision_summary(uid, "Sandbox", provision_tables, limit=limit)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -103,6 +102,7 @@ def get_certs_token(subject: str, alt_subject: str | None = None):
 
 
 if __name__ == "__main__":
+    db_create_tables_if_not_exists(['Sandbox'], 'name TEXT')
     db_create_tables_if_not_exists(provision_tables)
     certs_cli_bootstrap()
 

@@ -121,7 +121,7 @@ from psycopg.rows import dict_row
 db_url = os.getenv('DB_URL', 'postgresql://postgres:postgres@localhost:5432/backend_db')
 
 
-def db_create_tables_if_not_exists(tables):
+def db_create_tables_if_not_exists(tables, extra_fields='result JSONB'):
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         for table in tables:
             cur.execute(f"""
@@ -132,8 +132,8 @@ def db_create_tables_if_not_exists(tables):
                     init_timestamp TIMESTAMP WITH TIME ZONE NOT NULL,
                     last_timestamp TIMESTAMP WITH TIME ZONE,
                     status TEXT NOT NULL,
-                    result JSONB,
-                    job_id TEXT
+                    job_id TEXT,
+                    {extra_fields}
                 )
             """)
             cur.execute(f'CREATE INDEX IF NOT EXISTS "idx_{table}_user_uid" ON "{table}" (user_uid)')
@@ -146,69 +146,79 @@ def db_add_provision_record(table, user_uid, provision_id):
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         cur.execute(
             f"""INSERT INTO "{table}"
-                (user_uid, provision_id, init_timestamp, last_timestamp, status, result)
-                VALUES (%s, %s, %s, %s, %s, %s) RETURNING id""",
-            (user_uid, provision_id, init_timestamp, None, "provisioning", None)
+                (user_uid, provision_id, init_timestamp, last_timestamp, status)
+                VALUES (%s, %s, %s, %s, %s) RETURNING id""",
+            (user_uid, provision_id, init_timestamp, None, "started")
         )
-        rid = cur.fetchone()[0] # Record ID
+        row = cur.fetchone()
+        rid = row[0] if row else None # Record ID
     return rid
 
 
-def db_update_status(table, record_id, key, val):
+def db_update_status(table, record_id, set_dict):
     last_timestamp = datetime.now(timezone.utc)
     try:
+        set_clauses = [f"{k}=%s" for k in set_dict.keys()]
+        values = list(set_dict.values())
+
+        set_clauses.append("last_timestamp=%s")
+        values.append(last_timestamp)
+
+        set_string = ", ".join(set_clauses)
         with psycopg.connect(db_url) as conn, conn.cursor() as cur:
             cur.execute(
-                f'UPDATE "{table}" SET {key}=%s, last_timestamp=%s WHERE id=%s',
-                (val, last_timestamp, record_id)
+                f'UPDATE "{table}" SET {set_string} WHERE id=%s',
+                tuple(values + [record_id])
             )
     except Exception as e:
         print(f"Failed to update {table}:{record_id}: {e}")
 
 
-def task_with_db_sync(prov_func, is_define_job, artificial_fail):
+def task_with_db_sync(prov_func_or_fields, artificial_fail):
     job = get_current_job()
     table, rid = job.meta.get('table'), job.meta.get('rid')
-    db_update_status(table, rid, 'job_id', job.id)
+    db_update_status(table, rid, dict(job_id=job.id))
 
-    job_vars = defaultdict(dict)
+    job_vars = dict()
     if dep_job_ids := job.meta.get('dep_job_ids'):
         dep_jobs = Job.fetch_many(dep_job_ids, connection=job.connection)
         for dep_job in dep_jobs:
-            table = dep_job.meta.get('table')
-            job_vars[table].update(dep_job.result or dict())
+            dep_table = dep_job.meta.get('table')
+            job_vars[dep_table] = dep_job.result
 
     if artificial_fail: raise RuntimeError("Artificial Failure")
 
-    result = prov_func(meta=job.meta, dep_result=job_vars)
+    if isinstance(prov_func_or_fields, dict):
+        db_update_status(table, rid, prov_func_or_fields)
 
-    if is_define_job:
-        for key, val in result.items():
-            db_update_status(table, rid, key, val)
+    elif callable(prov_func_or_fields):
+        result = prov_func_or_fields(meta=job.meta, dep_result=job_vars)
+        db_update_status(table, rid, dict(result=json.dumps(result)))
+        return result
+
     else:
-        db_update_status(table, rid, 'result', json.dumps(result))
-    return result
+        raise NotImplementedError
 
 
 def task_with_db_mark_success(job, connection, result, *args, **kwargs):
     table, rid = job.meta.get('table'), job.meta.get('rid')
-    db_update_status(table, rid, 'status', 'success')
+    db_update_status(table, rid, dict(status='success'))
 
 
 def task_with_db_mark_failure(job, connection, type, value, tb):
     table, rid = job.meta.get('table'), job.meta.get('rid')
-    db_update_status(table, rid, 'status', 'failure')
+    db_update_status(table, rid, dict(status='failure'))
 
     error_trace = {
         "type": type.__name__,
         "message": str(value),
         "traceback": "".join(traceback.format_exception(type, value, tb))
     }
-    db_update_status(table, rid, 'result', json.dumps(error_trace))
+    db_update_status(table, rid, dict(result=json.dumps(error_trace)))
 
 
-def run_provision(redis_queue, table, user_uid, provision_id, prov_func,
-                  dep_jobs=None, is_define_job=False, artificial_fail=False):
+def run_provision(redis_queue, table, user_uid, provision_id, prov_func_or_fields,
+                  dep_jobs=None, artificial_fail=False):
     if dep_jobs is None:
         dep_jobs = []
 
@@ -233,17 +243,17 @@ def run_provision(redis_queue, table, user_uid, provision_id, prov_func,
     if dep_jobs:
         enqueue_kwargs['depends_on'] = Dependency(
             jobs=dep_jobs,
-            allow_failure=False # default, only execute if both vps and bkt jobs succeed
+            allow_failure=False # default, only execute if all dep_jobs succeed
         )
 
     return redis_queue.enqueue(
-        partial(task_with_db_sync, prov_func, is_define_job, artificial_fail),
+        partial(task_with_db_sync, prov_func_or_fields, artificial_fail),
         **enqueue_kwargs
     )
 
 
 
-def provision_summary(user_uid, tables, limit=100):
+def provision_summary(user_uid, def_table, tables, limit=100):
     status_cols = []
     for tab in tables:
         status_cols.append(f'"{tab}".status AS "{tab}_status"')
@@ -259,7 +269,7 @@ def provision_summary(user_uid, tables, limit=100):
         SELECT
             def.*,
             {status}
-        FROM "ProvisionDef" def
+        FROM "{def_table}" def
         {joins}
         WHERE def.user_uid = %s
         ORDER BY def.init_timestamp DESC LIMIT %s

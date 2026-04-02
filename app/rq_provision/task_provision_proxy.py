@@ -8,13 +8,13 @@ gateway_admin_key = os.getenv("GATEWAY_ADMIN_KEY", None)
 login_redirect_url = os.getenv("LOGIN_REDIRECT_URL")
 
 
-def task_provision_mtls_proxy(node_id, public_ips, user_uid, **_vars):
+def task_provision_mtls_proxy(**_vars):
     update_job_meta("progress", "Setting up mTLS proxy")
 
-    if not public_ips:
-        raise ValueError(f"No public IPs provided for {node_id}")
+    user_uid = _vars['meta']['user_uid']
+    node_id = _vars['dep_result']['ProvisionVPS']['node_id']
+    public_ip = _vars['dep_result']['ProvisionVPS']['public_ips'][0]
 
-    public_ip = public_ips[0]
     route_id = f"sandbox-{node_id}"
     host = f"{node_id}.{gateway_domain}"
     data = {
