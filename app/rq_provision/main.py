@@ -16,6 +16,8 @@ from task_utils import (
     get_redis_connection,
     run_provision,
     provision_summary,
+    claim_prebuilt_node,
+    assign_available
 )
 from task_provision_gce     import task_provision_gce_node, task_teardown_gce_node
 from task_provision_s3      import task_provision_s3_bucket, task_teardown_s3_bucket
@@ -47,20 +49,37 @@ def sandbox_provision_start(
     else:
         task_provision_vps_node = None # fall fast
 
-    def_job = run_provision(redis_queue, "Sandbox", uid, provision_id, dict(name=name))
-    bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
-                            partial(task_provision_s3_bucket, tier, s3_provider))
-    vps_job = run_provision(redis_queue, "ProvisionVPS", uid, provision_id,
-                            partial(task_provision_vps_node, tier), dep_jobs=[bkt_job])
-    proxy_job = run_provision(redis_queue, "ProvisionProxy", uid, provision_id,
-                              task_provision_mtls_proxy, dep_jobs=[vps_job])
+    if uid == 1:
+        def_job = run_provision(redis_queue, "Sandbox", uid, provision_id, dict(name='prebuilt'))
+        bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
+                                partial(task_provision_s3_bucket, tier, s3_provider))
+        vps_job = run_provision(redis_queue, "ProvisionVPS", uid, provision_id,
+                                partial(task_provision_vps_node, tier), dep_jobs=[bkt_job])
+        proxy_job = None
+    else:
+        free_node = claim_prebuilt_node(uid, name, "Sandbox", provision_tables[:-1])
+        if free_node is None:
+            def_job = run_provision(redis_queue, "Sandbox", uid, provision_id, dict(name=name))
+            bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
+                                    partial(task_provision_s3_bucket, tier, s3_provider))
+            vps_job = run_provision(redis_queue, "ProvisionVPS", uid, provision_id,
+                                    partial(task_provision_vps_node, tier), dep_jobs=[bkt_job])
+            proxy_job = run_provision(redis_queue, "ProvisionProxy", uid, provision_id,
+                                      task_provision_mtls_proxy, dep_jobs=[vps_job])
+        else:
+            provision_id = free_node['provision_id']
+            def_job = bkt_job = vps_job = None
+            mock_job = run_provision(redis_queue, "ProvisionVPS", uid, provision_id,
+                                    partial(assign_available, provision_id))
+            proxy_job = run_provision(redis_queue, "ProvisionProxy", uid, provision_id,
+                                      task_provision_mtls_proxy, dep_jobs=[mock_job])
 
     return {
         "provision_id": provision_id,
-        "def_job_id": def_job.id,
-        "bkt_job_id": bkt_job.id,
-        "vps_job_id": vps_job.id,
-        "proxy_job_id": proxy_job.id,
+        "def_job_id": def_job.id if def_job else None,
+        "bkt_job_id": bkt_job.id if bkt_job else None,
+        "vps_job_id": vps_job.id if vps_job else None,
+        "proxy_job_id": proxy_job.id if proxy_job else None,
         "message": "Provisioning enqueued in RQ"
     }
 
@@ -83,7 +102,7 @@ def sandbox_provision_check(job_id: str):
 
 
 @app.get("/api/v1/provisions")
-def api_db_list_provisions(uid: int = Header(alias="X-User-Uid"), limit: int = Query(100, ge=1, le=100)):
+def list_provisions(uid: int = Header(alias="X-User-Uid"), limit: int = Query(100, ge=1, le=100)):
     try:
         return provision_summary(uid, "Sandbox", provision_tables, limit=limit)
     except Exception as e:

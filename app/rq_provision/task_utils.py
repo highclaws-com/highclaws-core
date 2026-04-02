@@ -282,6 +282,60 @@ def provision_summary(user_uid, def_table, tables, limit=100):
     return rows
 
 
+def claim_prebuilt_node(user_uid: int, name: str, def_table: str, tables: list[str]):
+    joins = "\n".join([
+        f'JOIN "{tab}" ON def.provision_id = "{tab}".provision_id'
+        for tab in tables
+    ])
+    conditions = "\n".join([
+        f'AND "{tab}".status = \'success\''
+        for tab in tables
+    ])
+    query = f"""
+        UPDATE "{def_table}"
+        SET user_uid = %s, name = %s
+        WHERE id = (
+            SELECT def.id
+            FROM "{def_table}" def
+            {joins}
+            WHERE def.user_uid = 1
+            {conditions}
+            ORDER BY def.init_timestamp ASC
+            FOR UPDATE SKIP LOCKED
+            LIMIT 1
+        )
+        RETURNING *
+    """
+    try:
+        with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(query, [user_uid, name])
+            row = cur.fetchone()
+            if not row:
+                return None
+            conn.commit()
+            return row
+    except Exception as e:
+        print(f"claim_prebuilt_node failed: {e}")
+        return None
+
+
+def assign_available(provision_id, meta=None, **kwargs):
+    table = meta['table']
+
+    query = f"""
+        SELECT result FROM "{table}"
+        WHERE provision_id = %s
+    """
+
+    with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(query, [provision_id])
+        rows = cur.fetchall()
+
+    if not rows:
+        raise RuntimeError("No available instance to assign")
+    return rows[0]['result']
+
+
 #####################
 # CA certificates
 #####################
