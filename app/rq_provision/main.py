@@ -33,8 +33,8 @@ provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
 def sandbox_provision_start(
     tier: str,
     name: str = Path(..., min_length=1, max_length=16, pattern=r"^[\w-]+$"),
-    uid: int = Header(alias="X-User-Uid")
-):
+    uid: int = Header(alias="X-User-Uid")):
+
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)
 
