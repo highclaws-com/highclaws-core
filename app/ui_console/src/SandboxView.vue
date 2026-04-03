@@ -36,7 +36,12 @@
         <Column field="created_at" :header="$t('created_at')" style="min-width: 150px" />
         <Column field="status" :header="$t('status')" style="min-width: 150px">
           <template #body="slotProps">
-            <Tag :severity="statusSeverity(slotProps.node.data.status)" :value="$t('status_' + slotProps.node.data.status)" />
+            <template v-if="slotProps.node.data.status && slotProps.node.data.status.includes(':')">
+              <ProgressBar :value="progressPercentage(slotProps.node.data.status)" style="height: 1.5rem">
+                {{ $t('status_' + slotProps.node.data.status.split(':')[0]) }} ({{ slotProps.node.data.status.split(':')[1] }})
+              </ProgressBar>
+            </template>
+            <Tag v-else :severity="statusSeverity(slotProps.node.data.status)" :value="$t('status_' + slotProps.node.data.status)" />
           </template>
         </Column>
         <Column style="min-width: 80px">
@@ -122,6 +127,7 @@ import Button from 'primevue/button'
 import TreeTable from 'primevue/treetable'
 import Column from 'primevue/column'
 import Tag from 'primevue/tag'
+import ProgressBar from 'primevue/progressbar'
 import Popover from 'primevue/popover'
 import Tooltip from 'primevue/tooltip'
 import InputText from 'primevue/inputtext'
@@ -245,6 +251,7 @@ const connectorIcon = (c) => {
 }
 
 const statusSeverity = (s) => {
+  s = s.split(':')[0]
   const severities = {
     running: 'success',
     stopped: 'secondary',
@@ -282,6 +289,18 @@ const mockNodes = [
     ]
   }
 ]
+
+const progressPercentage = (s) => {
+  if (!s || !s.includes(':')) return 0
+  const progressStr = s.split(':')[1]
+  const parts = progressStr.split('/')
+  if (parts.length === 2) {
+    const num = parseFloat(parts[0])
+    const den = parseFloat(parts[1])
+    if (den > 0) return Math.round((num / den) * 100)
+  }
+  return 0
+}
 
 // --- State ---
 const rawProvisions = ref([])
@@ -323,7 +342,7 @@ const getDetailedStatus = async (item) => {
 
     try {
       const res = await axios.get(`${apiPrefix}job/${item.ProvisionVPS_job_id}`)
-      status = res.data.status === 'failed' ? 'failure' : `vps_${res.data.status}`
+      status = res.data.status === 'failed' ? 'failure' : `vps_${res.data.status}:${res.data.progress}`
     } catch (e) {
       status = 'provisioning'
     }
@@ -430,6 +449,11 @@ const createSandbox = () => {
 </script>
 
 <style scoped>
+:deep(.p-progressbar) {
+  position: relative;
+  overflow: hidden;
+}
+
 .sandbox-view {
   width: 100%;
   display: flex;

@@ -27,7 +27,7 @@ def parse_service_account_json(path):
 
 
 def task_provision_gce_node(tier, **_vars):
-    job = update_job_meta("progress", "Begining")
+    job = update_job_meta("progress", "0/4")
     user_uid = get_job_meta(job, "user_uid")
 
     # parsing secrets
@@ -56,31 +56,30 @@ def task_provision_gce_node(tier, **_vars):
     cloud_init = cloud_init_inject(cloud_init, inject_files, inject_vars, V)
 
     # provisioning...
-    update_job_meta("progress", "Connecting to GCE")
+    update_job_meta("progress", "1/4")
     ComputeEngine = get_driver(Provider.GCE)
     driver = ComputeEngine(
         datacenter=zones_to_try[0],
         **service_account_config
     )
 
-    update_job_meta("progress", "Fetching images")
+    update_job_meta("progress", "2/4")
     images = driver.list_images()
     image = next(i for i in images if re.match(image_prefix, i.name))
 
     # To list all zones: driver.ex_list_zones()
     for zone in zones_to_try:
-        update_job_meta("progress", f"Connecting to GCE zone: {zone}")
+        update_job_meta("progress", "3/4")
         try:
             driver = ComputeEngine(
                 datacenter=zone,
                 **service_account_config
             )
 
-            update_job_meta("progress", "Fetching specs")
             sizes = driver.list_sizes()
             size = next(s for s in sizes if s.name == node_type)
 
-            update_job_meta("progress", f"Trying zone {zone}")
+            update_job_meta("progress", "4/4")
             node_name = 'gce-' + node_id # adding prefix here per GCE naming requirements
             node = driver.create_node(
                 name=node_name,
@@ -97,11 +96,9 @@ def task_provision_gce_node(tier, **_vars):
                 ex_disk_auto_delete=True
             )
 
-            update_job_meta("progress", "Successfully created.")
             break
         except Exception as e:
             errmsg = f"{type(e).__name__}: {str(e)}"
-            update_job_meta("progress", errmsg)
 
     else:
         raise Exception("No available nodes.")
