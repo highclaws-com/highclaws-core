@@ -355,7 +355,7 @@ const getDetailedStatus = async (item) => {
 
   if (url) {
     try {
-      const readyRes = await axios.get(`${url}/mgr/api/v1/ready`, { timeout: 2000 })
+      const readyRes = await axios.get(`${url}/mgr/api/v1/ready`, { timeout: 3000 })
       status = readyRes.status === 200 ? 'ready' : 'sandbox_installing'
     } catch (e) {
       status = 'sandbox_installing'
