@@ -306,7 +306,7 @@ const nodes = computed(() => {
         connectors: [] // empty for now
       },
       icon: 'pi pi-fw pi-server',
-      children: [] // no worktree for now
+      children: details.disks || []
     }
   })
 })
@@ -314,17 +314,12 @@ const nodes = computed(() => {
 const getDetailedStatus = async (item) => {
   let status = 'started'
   let url = null
-
-  if (item.status === 'failure') return { status: 'failure', url }
-  if (item.status === 'success') {
-    // Only the first step (DB entry) succeeded. Do not trust it's fully ready!
-    status = 'provisioning'
-  }
+  let disks = []
 
   // Step 1: VPS Check
   if (item.ProvisionVPS_status !== 'success') {
-    if (item.ProvisionVPS_status === 'failure') return { status: 'failure', url }
-    if (!item.ProvisionVPS_job_id) return { status: 'provisioning', url }
+    if (item.ProvisionVPS_status === 'failure') return { status: 'failure', url, disks }
+    if (!item.ProvisionVPS_job_id) return { status: 'provisioning', url, disks }
 
     try {
       const res = await axios.get(`${apiPrefix}job/${item.ProvisionVPS_job_id}`)
@@ -332,13 +327,13 @@ const getDetailedStatus = async (item) => {
     } catch (e) {
       status = 'provisioning'
     }
-    return { status, url }
+    return { status, url, disks }
   }
 
   // Step 2: Proxy Check (VPS is success)
   if (item.ProvisionProxy_status !== 'success') {
-    if (item.ProvisionProxy_status === 'failure') return { status: 'failure', url }
-    return { status: 'proxy_setup', url }
+    if (item.ProvisionProxy_status === 'failure') return { status: 'failure', url, disks }
+    return { status: 'proxy_setup', url, disks }
   }
 
   // Step 3 & 4: Sandbox Ready Check
@@ -355,10 +350,52 @@ const getDetailedStatus = async (item) => {
 
   if (url) {
     try {
-      const readyRes = await axios.get(`${url}/mgr/api/v1/ready`, {
-        timeout: 3000, withCredentials: true
-      })
+      const readyRes = await axios.get(`${url}/mgr/api/v1/ready`, { timeout: 3000, withCredentials: true })
       status = readyRes.status === 200 ? 'ready' : 'sandbox_installing'
+
+      if (status === 'ready') {
+        try {
+          const diskRes = await axios.get(`${url}/mgr/api/v1/disks`, {
+            headers: { 'Accept': 'application/json' },
+            timeout: 5000,
+            withCredentials: true
+          })
+
+          let diskArray = []
+          if (Array.isArray(diskRes.data)) {
+            diskArray = diskRes.data
+          } else if (diskRes.data && Array.isArray(diskRes.data.disks)) {
+            diskArray = diskRes.data.disks
+          } else if (diskRes.data && Array.isArray(diskRes.data.data)) {
+            diskArray = diskRes.data.data
+          } else if (typeof diskRes.data === 'object') {
+            // handle dictionary-like disk list if needed
+            diskArray = Object.keys(diskRes.data).map(key => {
+               if (typeof diskRes.data[key] === 'object') return { id: key, ...diskRes.data[key] }
+               return { id: key, name: diskRes.data[key] }
+            })
+          }
+
+          disks = diskArray.map((d, index) => {
+            const name = d.name || d.id || d.mountpoint || `disk-${index}`
+            return {
+              key: `${item.provision_id}-disk-${name}`,
+              data: {
+                type: 'worktree',
+                name: name,
+                status: d.status || d.state || 'active',
+                url: null,
+                created_at: d.created_at || d.timestamp ? new Date(d.created_at || d.timestamp).toLocaleString() : '',
+                connectors: []
+              },
+              icon: 'pi pi-fw pi-database',
+              children: []
+            }
+          })
+        } catch (e) {
+          console.error("Failed to load disks:", e)
+        }
+      }
     } catch (e) {
       status = 'sandbox_installing'
     }
@@ -366,7 +403,7 @@ const getDetailedStatus = async (item) => {
     status = 'failure'
   }
 
-  return { status, url }
+  return { status, url, disks }
 }
 
 const loadProvisions = async () => {
