@@ -24,7 +24,6 @@ from task_provision_s3      import task_provision_s3_bucket, task_teardown_s3_bu
 from task_provision_proxy   import task_provision_mtls_proxy, task_teardown_mtls_proxy
 
 app = FastAPI()
-jwt_cookie_name = os.getenv('JWT_COOKIE_NAME')
 spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
 provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
 
