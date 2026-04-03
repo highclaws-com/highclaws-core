@@ -37,6 +37,12 @@ def task_provision_mtls_proxy(**_vars):
             }
         },
         "plugins": {
+            "cors": {
+                "allow_origins": "**",
+                "allow_methods": "**",
+                "allow_headers": "**",
+                "allow_credential": True
+            },
             "jwt-auth": {
                 "cookie": os.getenv("JWT_COOKIE_NAME", "JWT_Token"),
                 "key_claim_name": "iss",
