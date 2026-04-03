@@ -222,8 +222,10 @@ def run_provision(redis_queue, table, user_uid, provision_id, prov_func_or_field
     if dep_jobs is None:
         dep_jobs = []
 
-    # add record before actual provisioning to be able to track resources.
-    rid = db_add_provision_record(table, user_uid, provision_id)
+    if provision_id is not None:
+        rid = db_add_provision_record(table, user_uid, provision_id)
+    else:
+        rid = None
 
     enqueue_kwargs = dict(
         meta=dict(
@@ -319,7 +321,7 @@ def claim_prebuilt_node(user_uid: int, name: str, def_table: str, tables: list[s
         return None
 
 
-def assign_available(provision_id, meta=None, **kwargs):
+def assign_available(provision_id, meta=None, dep_result=None):
     table = meta['table']
 
     query = f"""

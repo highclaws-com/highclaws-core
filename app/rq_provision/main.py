@@ -69,7 +69,7 @@ def sandbox_provision_start(
         else:
             provision_id = free_node['provision_id']
             def_job = bkt_job = vps_job = None
-            mock_job = run_provision(redis_queue, "ProvisionVPS", uid, provision_id,
+            mock_job = run_provision(redis_queue, "ProvisionVPS", uid, None,
                                     partial(assign_available, provision_id))
             proxy_job = run_provision(redis_queue, "ProvisionProxy", uid, provision_id,
                                       task_provision_mtls_proxy, dep_jobs=[mock_job])
