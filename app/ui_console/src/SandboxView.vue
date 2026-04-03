@@ -283,14 +283,43 @@ const mockNodes = [
   }
 ]
 
-const nodes = ref([])
+// --- State ---
+const rawProvisions = ref([])
+const detailedStates = ref({})
 
 const apiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
 if (!apiPrefix) throw new Error("VITE_PROVISION_API_PREFIX is not set")
 
+// --- Computed Nodes ---
+//const nodes = mockNodes // in case of a UI redesign, please keep mockNodes!
+const nodes = computed(() => {
+  return rawProvisions.value.map(item => {
+    const details = detailedStates.value[item.provision_id] || { status: 'started', url: null }
+    return {
+      key: item.provision_id,
+      data: {
+        type: 'sandbox',
+        name: item.name,
+        status: details.status,
+        url: details.url,
+        created_at: new Date(item.init_timestamp).toLocaleString(),
+        connectors: [] // empty for now
+      },
+      icon: 'pi pi-fw pi-server',
+      children: [] // no worktree for now
+    }
+  })
+})
+
 const getDetailedStatus = async (item) => {
   let status = 'started'
   let url = null
+
+  if (item.status === 'failure') return { status: 'failure', url }
+  if (item.status === 'success') {
+    // Only the first step (DB entry) succeeded. Do not trust it's fully ready!
+    status = 'provisioning'
+  }
 
   // Step 1: VPS Check
   if (item.ProvisionVPS_status !== 'success') {
@@ -341,41 +370,11 @@ const getDetailedStatus = async (item) => {
 const loadProvisions = async () => {
   try {
     const response = await axios.get(`${apiPrefix}provisions`)
+    rawProvisions.value = response.data
 
-    // Render the initial UI state immediately using the backend response
-    // to prevent blocking the UI while checking individual statuses.
-    const initialNodes = response.data.map(item => {
-      const createdAt = new Date(item.init_timestamp).toLocaleString()
-      const existing = nodes.value.find(n => n.key === item.provision_id)
-      return {
-        key: item.provision_id,
-        data: {
-          type: 'sandbox',
-          name: existing && editingNodeKey.value === item.provision_id ? existing.data.name : item.name,
-          status: existing ? existing.data.status : 'started',
-          url: existing ? existing.data.url : null,
-          created_at: createdAt,
-          connectors: [] // empty for now as requested
-        },
-        icon: 'pi pi-fw pi-server',
-        children: [] // no worktree for now
-      }
-    })
-
-    // Assign the fast initial nodes immediately
-    nodes.value = initialNodes
-
-    // Then, asynchronously check detailed statuses in the background
     response.data.forEach(async (item) => {
-      const details = await getDetailedStatus(item)
-      // Find the node in the already-rendered array and update it reactively
-      const targetNode = nodes.value.find(n => n.key === item.provision_id)
-      if (targetNode) {
-        targetNode.data.status = details.status
-        targetNode.data.url = details.url
-      }
+      detailedStates.value[item.provision_id] = await getDetailedStatus(item)
     })
-
   } catch (error) {
     console.error("Failed to load provisions:", error)
   }
