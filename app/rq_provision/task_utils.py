@@ -255,11 +255,15 @@ def run_provision(redis_queue, table, user_uid, provision_id, prov_func_or_field
 
 
 
-def provision_summary(user_uid, def_table, tables, limit=100):
+def provision_summary(user_uid, def_table, tables, result_src=None, limit=100):
     status_cols = []
     for tab in tables:
         status_cols.append(f'"{tab}".status AS "{tab}_status"')
         status_cols.append(f'"{tab}".job_id AS "{tab}_job_id"')
+
+    if result_src:
+        status_cols.append(f'"{result_src}".result AS "{result_src}_result"')
+
     status = ",\n".join(status_cols)
 
     joins = "\n".join([

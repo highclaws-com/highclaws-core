@@ -291,6 +291,7 @@ services:
       dockerfile: Dockerfile
       args:
         - UI_BASE=/console
+        - PROVISION_API_PREFIX=/provision/api/v1/
     deploy:
       labels:
         gateway.route: console

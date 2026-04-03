@@ -103,7 +103,8 @@ def sandbox_provision_check(job_id: str):
 @app.get("/api/v1/provisions")
 def list_provisions(uid: int = Header(alias="X-User-Uid"), limit: int = Query(100, ge=1, le=100)):
     try:
-        return provision_summary(uid, "Sandbox", provision_tables, limit=limit)
+        return provision_summary(uid, "Sandbox", provision_tables,
+                                 result_src="ProvisionProxy", limit=limit)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

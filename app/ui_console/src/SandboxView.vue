@@ -42,6 +42,18 @@
         <Column style="min-width: 80px">
           <template #body="slotProps">
             <Button
+              v-if="slotProps.node.data.type === 'sandbox' && slotProps.node.data.url"
+              as="a"
+              :href="slotProps.node.data.url"
+              target="_blank"
+              icon="pi pi-external-link"
+              :label="$t('open')"
+              severity="secondary"
+              text
+              size="small"
+              class="mr-2"
+            />
+            <Button
               v-if="slotProps.node.data.type === 'sandbox' && slotProps.node.data.connectors && slotProps.node.data.connectors.length > 0"
               type="button"
               icon="pi pi-comments"
@@ -102,7 +114,8 @@
 </template>
 
 <script setup>
-import { ref, computed, nextTick } from 'vue'
+import { ref, computed, nextTick, onMounted } from 'vue'
+import axios from 'axios'
 import { useTranslation } from 'i18next-vue'
 import Toolbar from 'primevue/toolbar'
 import Button from 'primevue/button'
@@ -237,11 +250,15 @@ const statusSeverity = (s) => {
     stopped: 'secondary',
     active: 'success',
     ready: 'secondary',
+    success: 'success',
+    failure: 'danger',
+    started: 'info',
+    provisioning: 'warn'
   }
   return severities[s] || 'secondary'
 }
 
-const nodes = ref([
+const mockNodes = [
   {
     key: '0',
     data: { type: 'sandbox', name: 'A', status: 'running', created_at: '2025-03-15 10:00', connectors: ['telegram', 'discord'] },
@@ -260,7 +277,60 @@ const nodes = ref([
       { key: '1-0', data: { type: 'worktree', name: 'state0', status: 'active', created_at: '2025-03-10 08:30' }, icon: 'pi pi-fw pi-database' }
     ]
   }
-])
+]
+
+const nodes = ref([])
+
+const apiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
+if (!apiPrefix) throw new Error("VITE_PROVISION_API_PREFIX is not set")
+
+const loadProvisions = async () => {
+  try {
+    const response = await axios.get(`${apiPrefix}provisions`)
+
+    nodes.value = response.data.map(item => {
+      // Use ProvisionProxy_status as the status, fallback to the main status if not present
+      const status = item.ProvisionProxy_status || item.status || 'unknown'
+
+      let url = null
+      if (item.ProvisionProxy_result) {
+        try {
+          const res = typeof item.ProvisionProxy_result === 'string'
+            ? JSON.parse(item.ProvisionProxy_result)
+            : item.ProvisionProxy_result
+          if (res && res.url) {
+            url = `https://${res.url}`
+          }
+        } catch (e) {
+          // ignore parsing error
+        }
+      }
+
+      // Format the date if needed, or just use init_timestamp directly
+      const createdAt = new Date(item.init_timestamp).toLocaleString()
+
+      return {
+        key: item.provision_id,
+        data: {
+          type: 'sandbox',
+          name: item.name,
+          status: status,
+          url: url,
+          created_at: createdAt,
+          connectors: [] // empty for now as requested
+        },
+        icon: 'pi pi-fw pi-server',
+        children: [] // no worktree for now
+      }
+    })
+  } catch (error) {
+    console.error("Failed to load provisions:", error)
+  }
+}
+
+onMounted(() => {
+  loadProvisions()
+})
 
 const createSandbox = () => {
   console.log("Create sandbox clicked")
