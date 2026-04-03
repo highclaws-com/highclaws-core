@@ -50,7 +50,7 @@ def sandbox_provision_start(
         task_provision_vps_node = None # fall fast
 
     if uid == 1:
-        def_job = run_provision(redis_queue, "Sandbox", uid, provision_id, dict(name='prebuilt'))
+        def_job = run_provision(redis_queue, "Sandbox", uid, provision_id, dict(name=name))
         bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
                                 partial(task_provision_s3_bucket, tier, s3_provider))
         vps_job = run_provision(redis_queue, "ProvisionVPS", uid, provision_id,
