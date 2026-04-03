@@ -34,7 +34,7 @@
           </template>
         </Column>
         <Column field="created_at" :header="$t('created_at')" style="min-width: 150px" />
-        <Column field="status" :header="$t('status')" style="min-width: 100px">
+        <Column field="status" :header="$t('status')" style="min-width: 150px">
           <template #body="slotProps">
             <Tag :severity="statusSeverity(slotProps.node.data.status)" :value="$t('status_' + slotProps.node.data.status)" />
           </template>
@@ -42,7 +42,7 @@
         <Column style="min-width: 80px">
           <template #body="slotProps">
             <Button
-              v-if="slotProps.node.data.type === 'sandbox' && slotProps.node.data.url"
+              v-if="slotProps.node.data.type === 'sandbox' && slotProps.node.data.status === 'ready' && slotProps.node.data.url"
               as="a"
               :href="slotProps.node.data.url"
               target="_blank"
@@ -249,11 +249,15 @@ const statusSeverity = (s) => {
     running: 'success',
     stopped: 'secondary',
     active: 'success',
-    ready: 'secondary',
+    ready: 'success',
     success: 'success',
     failure: 'danger',
     started: 'info',
-    provisioning: 'warn'
+    provisioning: 'warn',
+    vps_queued: 'warn',
+    vps_started: 'info',
+    proxy_setup: 'info',
+    sandbox_installing: 'info'
   }
   return severities[s] || 'secondary'
 }
@@ -284,38 +288,72 @@ const nodes = ref([])
 const apiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
 if (!apiPrefix) throw new Error("VITE_PROVISION_API_PREFIX is not set")
 
+const getDetailedStatus = async (item) => {
+  let status = 'started'
+  let url = null
+
+  // Step 1: VPS Check
+  if (item.ProvisionVPS_status !== 'success') {
+    if (item.ProvisionVPS_status === 'failure') return { status: 'failure', url }
+    if (!item.ProvisionVPS_job_id) return { status: 'provisioning', url }
+
+    try {
+      const res = await axios.get(`${apiPrefix}job/${item.ProvisionVPS_job_id}`)
+      status = res.data.status === 'failed' ? 'failure' : `vps_${res.data.status}`
+    } catch (e) {
+      status = 'provisioning'
+    }
+    return { status, url }
+  }
+
+  // Step 2: Proxy Check (VPS is success)
+  if (item.ProvisionProxy_status !== 'success') {
+    if (item.ProvisionProxy_status === 'failure') return { status: 'failure', url }
+    return { status: 'proxy_setup', url }
+  }
+
+  // Step 3 & 4: Sandbox Ready Check
+  if (item.ProvisionProxy_result) {
+    try {
+      const resObj = typeof item.ProvisionProxy_result === 'string'
+        ? JSON.parse(item.ProvisionProxy_result)
+        : item.ProvisionProxy_result
+      if (resObj && resObj.url) url = `https://${resObj.url}`
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  if (url) {
+    try {
+      const readyRes = await axios.get(`${url}/mgr/api/v1/ready`, { timeout: 2000 })
+      status = readyRes.status === 200 ? 'ready' : 'sandbox_installing'
+    } catch (e) {
+      status = 'sandbox_installing'
+    }
+  } else {
+    status = 'failure'
+  }
+
+  return { status, url }
+}
+
 const loadProvisions = async () => {
   try {
     const response = await axios.get(`${apiPrefix}provisions`)
 
-    nodes.value = response.data.map(item => {
-      // Use ProvisionProxy_status as the status, fallback to the main status if not present
-      const status = item.ProvisionProxy_status || item.status || 'unknown'
-
-      let url = null
-      if (item.ProvisionProxy_result) {
-        try {
-          const res = typeof item.ProvisionProxy_result === 'string'
-            ? JSON.parse(item.ProvisionProxy_result)
-            : item.ProvisionProxy_result
-          if (res && res.url) {
-            url = `https://${res.url}`
-          }
-        } catch (e) {
-          // ignore parsing error
-        }
-      }
-
-      // Format the date if needed, or just use init_timestamp directly
+    // Render the initial UI state immediately using the backend response
+    // to prevent blocking the UI while checking individual statuses.
+    const initialNodes = response.data.map(item => {
       const createdAt = new Date(item.init_timestamp).toLocaleString()
-
+      const existing = nodes.value.find(n => n.key === item.provision_id)
       return {
         key: item.provision_id,
         data: {
           type: 'sandbox',
-          name: item.name,
-          status: status,
-          url: url,
+          name: existing && editingNodeKey.value === item.provision_id ? existing.data.name : item.name,
+          status: existing ? existing.data.status : 'started',
+          url: existing ? existing.data.url : null,
           created_at: createdAt,
           connectors: [] // empty for now as requested
         },
@@ -323,6 +361,21 @@ const loadProvisions = async () => {
         children: [] // no worktree for now
       }
     })
+
+    // Assign the fast initial nodes immediately
+    nodes.value = initialNodes
+
+    // Then, asynchronously check detailed statuses in the background
+    response.data.forEach(async (item) => {
+      const details = await getDetailedStatus(item)
+      // Find the node in the already-rendered array and update it reactively
+      const targetNode = nodes.value.find(n => n.key === item.provision_id)
+      if (targetNode) {
+        targetNode.data.status = details.status
+        targetNode.data.url = details.url
+      }
+    })
+
   } catch (error) {
     console.error("Failed to load provisions:", error)
   }
@@ -330,6 +383,7 @@ const loadProvisions = async () => {
 
 onMounted(() => {
   loadProvisions()
+  setInterval(loadProvisions, 2000)
 })
 
 const createSandbox = () => {
