@@ -5,7 +5,7 @@ JSON_FILE="./progress.json"
 while true; do
 	if [ -f "$LOG_FILE" ]; then
 		STAGE1=$(grep -E '(Pulled|Created)' "$LOG_FILE" 2>/dev/null | wc -l)
-		STAGE2=$(grep -Eo '^#[0-9]+' "$LOG_FILE" 2>/dev/null | sort -u | wc -l)
+		STAGE2=$(grep -n 'DONE' "$LOG_FILE" 2>/dev/null | wc -l)
 		cat <<-EOF > "$JSON_FILE.tmp"
 		{
 			"stage1": $STAGE1,
