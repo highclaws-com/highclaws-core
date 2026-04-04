@@ -206,11 +206,11 @@ const activeWorktreeItems = computed(() => {
           }
         },
     {
-      key: 'clone',
-      label: t('clone'),
+      key: 'snapshot',
+      label: t('snapshot'),
       icon: 'pi pi-copy',
       command: () => {
-        console.log(`Clone worktree: ${node.data.name}`)
+        console.log(`Snapshot worktree: ${node.data.name}`)
       }
     },
     { key: 'sep', separator: true },
@@ -274,8 +274,8 @@ const mockNodes = [
     icon: 'pi pi-fw pi-server',
     children: [
       { key: '0-0', data: { type: 'worktree', name: 'state0', status: 'active', created_at: '2025-03-15 10:00' }, icon: 'pi pi-fw pi-database' },
-      { key: '0-1', data: { type: 'worktree', name: 'state1', status: 'ready', created_at: '2025-03-20 14:30' }, icon: 'pi pi-fw pi-camera' },
-      { key: '0-2', data: { type: 'worktree', name: 'state2', status: 'ready', created_at: '2025-03-25 09:15' }, icon: 'pi pi-fw pi-camera' }
+      { key: '0-1', data: { type: 'worktree', name: 'state1', status: 'ready', created_at: '2025-03-20 14:30' }, icon: 'pi pi-fw pi-copy' },
+      { key: '0-2', data: { type: 'worktree', name: 'state2', status: 'ready', created_at: '2025-03-25 09:15' }, icon: 'pi pi-fw pi-copy' }
     ]
   },
   {
@@ -455,10 +455,6 @@ const createSandbox = () => {
 
 .mr-2 {
   margin-right: 0.5rem;
-}
-
-.text-muted {
-  color: var(--p-text-muted-color);
 }
 
 .editable-name {
