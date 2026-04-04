@@ -255,6 +255,25 @@ def run_provision(redis_queue, table, user_uid, provision_id, prov_func_or_field
     )
 
 
+def task_with_db_mark_deleted(job, connection, result, *args, **kwargs):
+    table, rid = job.meta.get('table'), job.meta.get('rid')
+    db_update_status(table, rid, dict(status='deleted'))
+
+
+def delete_provision(redis_queue, table, provision_id, teardown_fn, **kwargs):
+    enqueue_kwargs = dict(
+        meta=dict(
+            table=table,
+            rid=provision_id
+        ),
+        on_success=task_with_db_mark_deleted,
+        job_timeout=max_provision_timeout,
+        result_ttl=max_broker_job_ttl,
+        failure_ttl=max_broker_job_ttl
+    )
+    return redis_queue.enqueue(teardown_fn, **kwargs, **enqueue_kwargs)
+
+
 #######################
 # Provision Interface
 #######################

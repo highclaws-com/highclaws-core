@@ -19,10 +19,11 @@ from task_utils import (
     run_provision,
     provision_summary,
     claim_prebuilt_node,
-    assign_available
+    assign_available,
+    delete_provision
 )
-from task_provision_gce     import task_provision_gce_node, task_teardown_gce_node
 from task_provision_s3      import task_provision_s3_bucket, task_teardown_s3_bucket
+from task_provision_gce     import task_provision_gce_node, task_teardown_gce_node
 from task_provision_proxy   import task_provision_mtls_proxy, task_teardown_mtls_proxy
 
 app = FastAPI()
@@ -81,7 +82,7 @@ def sandbox_provision_start(
         "bkt_job_id": bkt_job.id if bkt_job else None,
         "vps_job_id": vps_job.id if vps_job else None,
         "proxy_job_id": proxy_job.id if proxy_job else None,
-        "message": "Provisioning enqueued in RQ"
+        "message": "Provisioning enqueued"
     }
 
 
@@ -130,6 +131,34 @@ def get_certs_token(subject: str, alt_subject: str | None = None):
         raise HTTPException(status_code=500, detail=f"certs_cli: {e}")
 
     return dict(**certs_token)
+
+
+@app.delete("/api/v1/job/{provision_id}")
+def sandbox_provision_delete(provision_id: str, uid: int = Header(alias="X-User-Uid")):
+    import json
+    redis_conn, redis_queue = get_redis_connection()
+    check_and_guard_workload(redis_conn, redis_queue)
+
+    provision = provision_summary(uid, "Sandbox", provision_tables,
+                                  result_src=provision_tables, provision_id=provision_id)
+    if not provision:
+        raise HTTPException(status_code=404, detail="Provision not found")
+
+    job_ids = dict()
+    teardown_fn_table = dict(
+        ProvisionBkt=task_teardown_s3_bucket,
+        ProvisionVPS=task_teardown_gce_node,
+        ProvisionProxy=task_teardown_mtls_proxy
+    )
+    for tab in provision_tables:
+        prov_result = provision[0].get(f'{tab}_result')
+        kwargs = json.loads(prov_result)
+        job = delete_provision(redis_queue, tab, provision_id, teardown_fn_table[tab], **kwargs)
+        job_ids[tab] = job.id
+
+    return {
+        "provision_id": provision_id, **job_ids, "message": "Deletion enqueued"
+    }
 
 
 if __name__ == "__main__":
