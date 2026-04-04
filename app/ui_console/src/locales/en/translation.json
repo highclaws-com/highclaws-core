@@ -1,6 +1,7 @@
 {
   "console_title": "Console",
   "create": "Create",
+  "create_sandbox": "Create Sandbox",
   "instance": "Instance",
   "created_at": "Created At",
   "status": "Status",
@@ -32,6 +33,10 @@
   "remove_worktree": "Remove Worktree",
   "confirm_remove_worktree": "Remove worktree \"{{name}}\"?",
   "name": "Name",
+  "err_name_required": "Name is required.",
+  "err_name_too_long": "Name must be 16 characters or fewer.",
+  "err_name_invalid_format": "Name can only contain letters, numbers, hyphens, and underscores.",
+  "enter_sandbox_name": "Enter a name for the new sandbox instance.",
   "cancel": "Cancel",
   "save": "Save",
   "no": "No",

@@ -1,6 +1,7 @@
 {
   "console_title": "控制台",
   "create": "创建",
+  "create_sandbox": "创建沙盒",
   "instance": "实例",
   "created_at": "创建时间",
   "status": "状态",
@@ -32,6 +33,10 @@
   "remove_worktree": "删除工作树",
   "confirm_remove_worktree": "确定删除工作树「{{name}}」？",
   "name": "名称",
+  "err_name_required": "名称是必需的。",
+  "err_name_too_long": "名称最多包含 16 个字符。",
+  "err_name_invalid_format": "名称只能包含字母、数字、连字符和下划线。",
+  "enter_sandbox_name": "输入新沙盒实例的名称。",
   "cancel": "取消",
   "save": "保存",
   "no": "否",

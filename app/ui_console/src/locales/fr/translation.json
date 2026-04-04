@@ -1,6 +1,7 @@
 {
   "console_title": "Console",
   "create": "Créer",
+  "create_sandbox": "Créer un Bac à Sable",
   "instance": "Instance",
   "created_at": "Créé le",
   "status": "Statut",
@@ -32,6 +33,10 @@
   "remove_worktree": "Supprimer l'arbre de travail",
   "confirm_remove_worktree": "Supprimer l'arbre de travail « {{name}} » ?",
   "name": "Nom",
+  "err_name_required": "Le nom est requis.",
+  "err_name_too_long": "Le nom doit comporter au maximum 16 caractères.",
+  "err_name_invalid_format": "Le nom ne peut contenir que des lettres, des chiffres, des tirets et des traits de soulignement.",
+  "enter_sandbox_name": "Entrez un nom pour la nouvelle instance du bac à sable.",
   "cancel": "Annuler",
   "save": "Enregistrer",
   "no": "Non",

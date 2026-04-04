@@ -1,6 +1,7 @@
 {
   "console_title": "コンソール",
   "create": "作成",
+  "create_sandbox": "サンドボックスを作成",
   "instance": "インスタンス",
   "created_at": "作成日時",
   "status": "ステータス",
@@ -28,6 +29,10 @@
   "remove_worktree": "ワークツリーを削除",
   "confirm_remove_worktree": "ワークツリー「{{name}}」を削除しますか？",
   "name": "名前",
+  "err_name_required": "名前は必須です。",
+  "err_name_too_long": "名前は16文字以内で入力してください。",
+  "err_name_invalid_format": "名前には文字、数字、ハイフン、アンダースコアのみを使用できます。",
+  "enter_sandbox_name": "新しいサンドボックスインスタンスの名前を入力してください。",
   "cancel": "キャンセル",
   "save": "保存",
   "no": "いいえ",

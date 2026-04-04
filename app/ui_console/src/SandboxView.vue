@@ -5,7 +5,7 @@
         <!-- other tools could go here -->
       </template>
       <template #end>
-        <Button :label="$t('create')" icon="pi pi-plus" severity="primary" @click="createSandbox" />
+        <Button :label="$t('create_sandbox')" icon="pi pi-plus" severity="primary" @click="createSandbox" />
       </template>
     </Toolbar>
 
@@ -112,6 +112,20 @@
         </div>
       </Popover>
 
+      <!-- Create Sandbox Dialog -->
+      <Dialog v-model:visible="createDialogVisible" modal :header="$t('create_sandbox')" :style="{ width: '25rem' }">
+        <div class="flex flex-col gap-2 mb-4 mt-2">
+          <label for="sandbox_name" class="font-semibold">{{ $t('name') }}</label>
+          <InputText id="sandbox_name" v-model="newSandboxName" autocomplete="off" :invalid="!!nameError" @update:modelValue="validateName" />
+          <Message v-if="nameError" size="small" severity="error" variant="simple">{{ nameError }}</Message>
+          <small v-else class="text-surface-500 dark:text-surface-400">{{ $t('enter_sandbox_name') }}</small>
+        </div>
+        <div class="flex justify-end gap-2 mt-4">
+          <Button type="button" :label="$t('cancel')" severity="secondary" @click="createDialogVisible = false"></Button>
+          <Button type="button" :label="$t('save')" :disabled="!!nameError" @click="confirmCreateSandbox"></Button>
+        </div>
+      </Dialog>
+
     </div>
   </div>
 </template>
@@ -129,6 +143,9 @@ import ProgressBar from 'primevue/progressbar'
 import Popover from 'primevue/popover'
 import Tooltip from 'primevue/tooltip'
 import InputText from 'primevue/inputtext'
+import Dialog from 'primevue/dialog'
+import Message from 'primevue/message'
+import { z } from 'zod'
 
 const { t } = useTranslation()
 
@@ -423,8 +440,36 @@ onMounted(() => {
   setInterval(loadProvisions, 4000)
 })
 
+const createDialogVisible = ref(false)
+const newSandboxName = ref('')
+const nameError = ref(null)
+
+const nameSchema = z.string()
+  .min(1, { message: 'err_name_required' })
+  .max(16, { message: 'err_name_too_long' })
+  .regex(/^[\w-]+$/, { message: 'err_name_invalid_format' })
+
+const validateName = () => {
+  const result = nameSchema.safeParse(newSandboxName.value)
+  if (!result.success) {
+    nameError.value = t(result.error.issues[0].message)
+  } else {
+    nameError.value = null
+  }
+}
+
 const createSandbox = () => {
-  console.log("Create sandbox clicked")
+  newSandboxName.value = ''
+  nameError.value = null
+  createDialogVisible.value = true
+}
+
+const confirmCreateSandbox = () => {
+  validateName()
+  if (nameError.value) return
+
+  console.log("Confirm create sandbox with name:", newSandboxName.value)
+  createDialogVisible.value = false
 }
 </script>
 
