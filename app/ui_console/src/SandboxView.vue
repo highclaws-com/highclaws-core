@@ -113,16 +113,16 @@
       </Popover>
 
       <!-- Create Sandbox Dialog -->
-      <Dialog v-model:visible="createDialogVisible" modal :header="$t('create_sandbox')" :style="{ width: '25rem' }">
+      <Dialog v-model:visible="createForm.visible" modal :header="$t('create_sandbox')" :style="{ width: '25rem' }">
         <div class="flex flex-col gap-2 mb-4 mt-2">
           <label for="sandbox_name" class="font-semibold">{{ $t('name') }}</label>
-          <InputText id="sandbox_name" v-model="newSandboxName" autocomplete="off" :invalid="!!nameError" @update:modelValue="validateName" />
-          <Message v-if="nameError" size="small" severity="error" variant="simple">{{ nameError }}</Message>
+          <InputText id="sandbox_name" v-model="createForm.name" autocomplete="off" :invalid="!!createForm.error" @update:modelValue="validateName" />
+          <Message v-if="createForm.error" size="small" severity="error" variant="simple">{{ createForm.error }}</Message>
           <small v-else class="text-surface-500 dark:text-surface-400">{{ $t('enter_sandbox_name') }}</small>
         </div>
         <div class="flex justify-end gap-2 mt-4">
-          <Button type="button" :label="$t('cancel')" severity="secondary" @click="createDialogVisible = false"></Button>
-          <Button type="button" :label="$t('save')" :disabled="!!nameError" @click="confirmCreateSandbox"></Button>
+          <Button type="button" :label="$t('cancel')" severity="secondary" @click="createForm.visible = false" :disabled="createForm.loading"></Button>
+          <Button type="button" :label="$t('save')" :disabled="!!createForm.error || !createForm.name" :loading="createForm.loading" @click="confirmCreateSandbox"></Button>
         </div>
       </Dialog>
 
@@ -131,7 +131,7 @@
 </template>
 
 <script setup>
-import { ref, computed, nextTick, onMounted } from 'vue'
+import { ref, reactive, computed, nextTick, onMounted } from 'vue'
 import axios from 'axios'
 import { useTranslation } from 'i18next-vue'
 import Toolbar from 'primevue/toolbar'
@@ -440,36 +440,56 @@ onMounted(() => {
   setInterval(loadProvisions, 4000)
 })
 
-const createDialogVisible = ref(false)
-const newSandboxName = ref('')
-const nameError = ref(null)
-
-const nameSchema = z.string()
-  .min(1, { message: 'err_name_required' })
-  .max(16, { message: 'err_name_too_long' })
-  .regex(/^[\w-]+$/, { message: 'err_name_invalid_format' })
+const createForm = reactive({
+  visible: false,
+  name: '',
+  error: null,
+  loading: false
+})
 
 const validateName = () => {
-  const result = nameSchema.safeParse(newSandboxName.value)
+  const nameSchema = z.string()
+    .min(1, { message: 'err_name_required' })
+    .max(16, { message: 'err_name_too_long' })
+    .regex(/^[\w-]+$/, { message: 'err_name_invalid_format' })
+
+  const result = nameSchema.safeParse(createForm.name)
   if (!result.success) {
-    nameError.value = t(result.error.issues[0].message)
+    createForm.error = t(result.error.issues[0].message)
+    return false
   } else {
-    nameError.value = null
+    createForm.error = null
+    return true
   }
 }
 
 const createSandbox = () => {
-  newSandboxName.value = ''
-  nameError.value = null
-  createDialogVisible.value = true
+  createForm.name = ''
+  createForm.error = null
+  createForm.loading = false
+  createForm.visible = true
 }
 
-const confirmCreateSandbox = () => {
-  validateName()
-  if (nameError.value) return
+const confirmCreateSandbox = async () => {
+  createForm.loading = true
 
-  console.log("Confirm create sandbox with name:", newSandboxName.value)
-  createDialogVisible.value = false
+  try {
+    await axios.post(`${apiPrefix}job/sandbox_low_tier1/${createForm.name}`)
+    setTimeout(() => {
+      createForm.visible = false
+      createForm.loading = false
+      loadProvisions()
+    }, 1000)
+
+  } catch (error) {
+    createForm.loading = false
+    console.error("Failed to create sandbox:", error)
+    if (error.response?.data?.detail) {
+      createForm.error = error.response.data.detail
+    } else {
+      createForm.error = t('err_create_sandbox_failed')
+    }
+  }
 }
 </script>
 

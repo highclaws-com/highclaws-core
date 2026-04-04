@@ -33,6 +33,7 @@
   "err_name_too_long": "名前は16文字以内で入力してください。",
   "err_name_invalid_format": "名前には文字、数字、ハイフン、アンダースコアのみを使用できます。",
   "enter_sandbox_name": "新しいサンドボックスインスタンスの名前を入力してください。",
+  "err_create_sandbox_failed": "サンドボックスの作成に失敗しました。",
   "cancel": "キャンセル",
   "save": "保存",
   "no": "いいえ",

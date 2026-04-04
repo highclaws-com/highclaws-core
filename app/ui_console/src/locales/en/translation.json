@@ -37,6 +37,7 @@
   "err_name_too_long": "Name must be 16 characters or fewer.",
   "err_name_invalid_format": "Name can only contain letters, numbers, hyphens, and underscores.",
   "enter_sandbox_name": "Enter a name for the new sandbox instance.",
+  "err_create_sandbox_failed": "Failed to create sandbox.",
   "cancel": "Cancel",
   "save": "Save",
   "no": "No",

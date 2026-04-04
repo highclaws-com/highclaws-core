@@ -37,6 +37,7 @@
   "err_name_too_long": "名称最多包含 16 个字符。",
   "err_name_invalid_format": "名称只能包含字母、数字、连字符和下划线。",
   "enter_sandbox_name": "输入新沙盒实例的名称。",
+  "err_create_sandbox_failed": "创建沙盒失败。",
   "cancel": "取消",
   "save": "保存",
   "no": "否",
