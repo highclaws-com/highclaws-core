@@ -28,8 +28,6 @@
   "rename": "Renommer",
   "remove": "Supprimer",
   "snapshot": "Instantané",
-  "snapshot_worktree": "Instantané l'arbre de travail",
-  "clone_worktree": "Cloner l'arbre de travail",
   "rename_worktree": "Renommer l'arbre de travail",
   "remove_worktree": "Supprimer l'arbre de travail",
   "confirm_remove_worktree": "Supprimer l'arbre de travail « {{name}} » ?",

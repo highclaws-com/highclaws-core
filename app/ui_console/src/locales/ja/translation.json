@@ -24,8 +24,6 @@
   "rename": "名前を変更",
   "remove": "削除",
   "snapshot": "スナップショット",
-  "snapshot_worktree": "ワークツリーのスナップショット",
-  "clone_worktree": "ワークツリーをクローン",
   "rename_worktree": "ワークツリーの名前変更",
   "remove_worktree": "ワークツリーを削除",
   "confirm_remove_worktree": "ワークツリー「{{name}}」を削除しますか？",

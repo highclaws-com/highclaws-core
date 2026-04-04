@@ -28,8 +28,6 @@
   "rename": "Rename",
   "remove": "Remove",
   "snapshot": "Snapshot",
-  "snapshot_worktree": "Snapshot Worktree",
-  "clone_worktree": "Clone Worktree",
   "rename_worktree": "Rename Worktree",
   "remove_worktree": "Remove Worktree",
   "confirm_remove_worktree": "Remove worktree \"{{name}}\"?",

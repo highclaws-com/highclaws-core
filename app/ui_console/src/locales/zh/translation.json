@@ -28,8 +28,6 @@
   "rename": "重命名",
   "remove": "删除",
   "snapshot": "快照",
-  "snapshot_worktree": "工作树快照",
-  "clone_worktree": "克隆工作树",
   "rename_worktree": "重命名工作树",
   "remove_worktree": "删除工作树",
   "confirm_remove_worktree": "确定删除工作树「{{name}}」？",
