@@ -263,11 +263,11 @@ def task_with_db_mark_deleted(job, connection, result, *args, **kwargs):
     db_update_status(table, rid, dict(status='deleted'))
 
 
-def delete_provision(redis_queue, table, provision_id, teardown_fn, **kwargs):
+def delete_provision(redis_queue, table, rid, teardown_fn, **kwargs):
     enqueue_kwargs = dict(
         meta=dict(
             table=table,
-            rid=provision_id
+            rid=rid
         ),
         on_success=task_with_db_mark_deleted,
         job_timeout=max_provision_timeout,
@@ -284,6 +284,7 @@ def provision_summary(user_uid, def_table, tables,
                       result_src=None, provision_id=None, limit=1):
     status_cols = []
     for tab in tables:
+        status_cols.append(f'"{tab}".id AS "{tab}_rid"')
         status_cols.append(f'"{tab}".status AS "{tab}_status"')
         status_cols.append(f'"{tab}".job_id AS "{tab}_job_id"')
 

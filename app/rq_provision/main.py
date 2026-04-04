@@ -131,7 +131,8 @@ def sandbox_provision_delete(provision_id: str, uid: int = Header(alias="X-User-
     )
     for tab in provision_tables:
         kwargs = provision.get(f'{tab}_result')
-        job = delete_provision(redis_queue, tab, provision_id, teardown_fn_table[tab], **kwargs)
+        rid = provision.get(f'{tab}_rid')
+        job = delete_provision(redis_queue, tab, rid, teardown_fn_table[tab], **kwargs)
         job_ids[tab] = job.id
 
     return {
