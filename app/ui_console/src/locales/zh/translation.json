@@ -104,5 +104,6 @@
   "forgot_password": "忘记密码了？ ",
   "click_here": "点此找回",
   "no_account": "还没有账号？ ",
-  "signup_here": "在此注册"
+  "signup_here": "在此注册",
+  "err_load_provisions_failed": "无法获取沙盒信息，网络是否断开？"
 }

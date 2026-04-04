@@ -104,5 +104,6 @@
   "forgot_password": "Forgot password? ",
   "click_here": "click here",
   "no_account": "Do not have an account? ",
-  "signup_here": "Signup here"
+  "signup_here": "Signup here",
+  "err_load_provisions_failed": "Unable to get sandbox information. Is the network disconnected?"
 }

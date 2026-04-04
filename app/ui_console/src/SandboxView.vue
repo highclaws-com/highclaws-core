@@ -1,4 +1,5 @@
 <template>
+  <Toast />
   <div class="sandbox-view">
     <Toolbar class="sandbox-toolbar">
       <template #start>
@@ -145,9 +146,12 @@ import Tooltip from 'primevue/tooltip'
 import InputText from 'primevue/inputtext'
 import Dialog from 'primevue/dialog'
 import Message from 'primevue/message'
+import Toast from 'primevue/toast'
+import { useToast } from 'primevue/usetoast'
 import { z } from 'zod'
 
 const { t } = useTranslation()
+const toast = useToast()
 
 // --- Directives ---
 const vTooltip = Tooltip
@@ -462,6 +466,7 @@ const loadProvisions = async () => {
 
   } catch (error) {
     console.error("Failed to load provisions:", error)
+    toast.add({ severity: 'error', summary: 'Error', detail: t('err_load_provisions_failed'), life: 3000 })
     pollTimer = setTimeout(loadProvisions, 15000)
   }
 }
