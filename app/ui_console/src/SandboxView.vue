@@ -131,7 +131,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, nextTick, onMounted } from 'vue'
+import { ref, reactive, computed, nextTick, onMounted, onUnmounted } from 'vue'
 import axios from 'axios'
 import { useTranslation } from 'i18next-vue'
 import Toolbar from 'primevue/toolbar'
@@ -439,22 +439,39 @@ const getDetailedStatus = async (item) => {
   return { status, url, disks }
 }
 
+let pollTimer = null
+
 const loadProvisions = async () => {
   try {
     const response = await axios.get(`${apiPrefix}provisions`)
     rawProvisions.value = response.data
 
-    response.data.forEach(async (item) => {
-      detailedStates.value[item.provision_id] = await getDetailedStatus(item)
-    })
+    let hasActiveProvisioning = false
+
+    await Promise.all(response.data.map(async (item) => {
+      const details = await getDetailedStatus(item)
+      detailedStates.value[item.provision_id] = details
+
+      if (details.status !== 'ready' && details.status !== 'failure') {
+        hasActiveProvisioning = true
+      }
+    }))
+
+    const nextInterval = hasActiveProvisioning ? 4000 : 15000
+    pollTimer = setTimeout(loadProvisions, nextInterval)
+
   } catch (error) {
     console.error("Failed to load provisions:", error)
+    pollTimer = setTimeout(loadProvisions, 15000)
   }
 }
 
 onMounted(() => {
   loadProvisions()
-  setInterval(loadProvisions, 4000)
+})
+
+onUnmounted(() => {
+  if (pollTimer) clearTimeout(pollTimer)
 })
 
 const createForm = reactive({
