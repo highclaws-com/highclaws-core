@@ -37,11 +37,10 @@
         <Column field="status" :header="$t('status')" style="min-width: 150px">
           <template #body="slotProps">
             <template v-if="slotProps.node.data.status && slotProps.node.data.status.includes(':')">
-              <ProgressBar :value="progressPercentage(slotProps.node.data.status)" style="height: 1.5rem">
-                {{ $t('status_' + slotProps.node.data.status.split(':')[0]) }} ({{ slotProps.node.data.status.split(':')[1] }})
-              </ProgressBar>
+              <ProgressBar :value="progressPercentage(slotProps.node.data.status)" style="height: 1.5rem" />
             </template>
-            <Tag v-else :severity="statusSeverity(slotProps.node.data.status)" :value="$t('status_' + slotProps.node.data.status)" />
+            <Tag v-else :severity="statusSeverity(slotProps.node.data.status)"
+                        :value="$t('status_' + slotProps.node.data.status)" />
           </template>
         </Column>
         <Column style="min-width: 80px">
