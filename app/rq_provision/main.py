@@ -112,28 +112,7 @@ def list_provisions(uid: int = Header(alias="X-User-Uid"), limit: int = Query(10
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@app.get("/api/v1/progress/{ip}")
-def get_provision_progress(ip: str):
-    try:
-        req = urllib.request.Request(f"http://{ip}:8912/progress.json", headers={'Accept': 'application/json'})
-        with urllib.request.urlopen(req, timeout=5) as response:
-            return json.loads(response.read().decode('utf-8'))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@app.get("/api/v1/certs_token/{subject}")
-@app.get("/api/v1/certs_token/{subject}/{alt_subject}")
-def get_certs_token(subject: str, alt_subject: str | None = None):
-    try:
-        certs_token = certs_cli_gen_token(subject, alt_subject=alt_subject)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"certs_cli: {e}")
-
-    return dict(**certs_token)
-
-
-@app.delete("/api/v1/job/{provision_id}")
+@app.delete("/api/v1/provision/{provision_id}")
 def sandbox_provision_delete(provision_id: str, uid: int = Header(alias="X-User-Uid")):
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)
@@ -156,6 +135,27 @@ def sandbox_provision_delete(provision_id: str, uid: int = Header(alias="X-User-
     return {
         "provision_id": provision_id, **job_ids, "message": "Deletion enqueued"
     }
+
+
+@app.get("/api/v1/progress/{ip}")
+def get_provision_progress(ip: str):
+    try:
+        req = urllib.request.Request(f"http://{ip}:8912/progress.json", headers={'Accept': 'application/json'})
+        with urllib.request.urlopen(req, timeout=5) as response:
+            return json.loads(response.read().decode('utf-8'))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/v1/certs_token/{subject}")
+@app.get("/api/v1/certs_token/{subject}/{alt_subject}")
+def get_certs_token(subject: str, alt_subject: str | None = None):
+    try:
+        certs_token = certs_cli_gen_token(subject, alt_subject=alt_subject)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"certs_cli: {e}")
+
+    return dict(**certs_token)
 
 
 if __name__ == "__main__":
