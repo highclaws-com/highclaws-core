@@ -370,7 +370,7 @@ const fetchDisks = async (url, provision_id) => {
 }
 
 const fetchSandboxProgress = async (ip) => {
-  const progressRes = await axios.get(`http://${ip}:8912/progress.json`, {
+  const progressRes = await axios.get(`${apiPrefix}progress/${ip}`, {
     headers: { 'Accept': 'application/json' },
     timeout: 5000,
   })

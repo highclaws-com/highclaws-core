@@ -1,4 +1,6 @@
 import os
+import json
+import urllib.request
 from functools import partial
 
 from fastapi import FastAPI, HTTPException, Header, Query, Path
@@ -105,6 +107,16 @@ def list_provisions(uid: int = Header(alias="X-User-Uid"), limit: int = Query(10
     try:
         return provision_summary(uid, "Sandbox", provision_tables,
                                  result_src="ProvisionProxy", limit=limit)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/v1/progress/{ip}")
+def get_provision_progress(ip: str):
+    try:
+        req = urllib.request.Request(f"http://{ip}:8912/progress.json", headers={'Accept': 'application/json'})
+        with urllib.request.urlopen(req, timeout=5) as response:
+            return json.loads(response.read().decode('utf-8'))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
