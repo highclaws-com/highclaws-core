@@ -328,6 +328,31 @@ const nodes = computed(() => {
   })
 })
 
+
+const fetchDisks = async (url, provision_id) => {
+  const diskRes = await axios.get(`${url}/mgr/api/v1/disks`, {
+    headers: { 'Accept': 'application/json' },
+    timeout: 5000,
+    withCredentials: true
+  })
+
+  return (diskRes.data || []).map((diskName) => {
+    return {
+      key: `${provision_id}-disk-${diskName}`,
+      data: {
+        type: 'worktree',
+        name: diskName,
+        status: 'active',
+        url: null,
+        created_at: '',
+        connectors: []
+      },
+      icon: 'pi pi-fw pi-database',
+      children: []
+    }
+  })
+}
+
 const getDetailedStatus = async (item) => {
   let status = 'started'
   let url = null
@@ -367,54 +392,11 @@ const getDetailedStatus = async (item) => {
 
   if (url) {
     try {
-      const readyRes = await axios.get(`${url}/mgr/api/v1/ready`, { timeout: 3000, withCredentials: true })
-      status = readyRes.status === 200 ? 'ready' : 'sandbox_installing'
-
-      if (status === 'ready') {
-        try {
-          const diskRes = await axios.get(`${url}/mgr/api/v1/disks`, {
-            headers: { 'Accept': 'application/json' },
-            timeout: 5000,
-            withCredentials: true
-          })
-
-          let diskArray = []
-          if (Array.isArray(diskRes.data)) {
-            diskArray = diskRes.data
-          } else if (diskRes.data && Array.isArray(diskRes.data.disks)) {
-            diskArray = diskRes.data.disks
-          } else if (diskRes.data && Array.isArray(diskRes.data.data)) {
-            diskArray = diskRes.data.data
-          } else if (typeof diskRes.data === 'object') {
-            // handle dictionary-like disk list if needed
-            diskArray = Object.keys(diskRes.data).map(key => {
-               if (typeof diskRes.data[key] === 'object') return { id: key, ...diskRes.data[key] }
-               return { id: key, name: diskRes.data[key] }
-            })
-          }
-
-          disks = diskArray.map((d, index) => {
-            const name = d.name || d.id || d.mountpoint || `disk-${index}`
-            return {
-              key: `${item.provision_id}-disk-${name}`,
-              data: {
-                type: 'worktree',
-                name: name,
-                status: d.status || d.state || 'active',
-                url: null,
-                created_at: d.created_at || d.timestamp ? new Date(d.created_at || d.timestamp).toLocaleString() : '',
-                connectors: []
-              },
-              icon: 'pi pi-fw pi-database',
-              children: []
-            }
-          })
-        } catch (e) {
-          console.error("Failed to load disks:", e)
-        }
-      }
+      disks = await fetchDisks(url, item.provision_id)
+      status = 'ready'
     } catch (e) {
       status = 'sandbox_installing'
+      disks = []
     }
   } else {
     status = 'failure'

@@ -44,12 +44,14 @@ def is_ready():
 
 @app.get("/api/v1/disks")
 def list_disks():
+    if not _check_jfs_mounted():
+        raise HTTPException(status_code=503, detail="JFS mount point not found!")
     disks = []
     for item in os.listdir(DISKS_DIR):
         full_path = os.path.join(DISKS_DIR, item)
         if os.path.isdir(full_path) and is_valid_disk_name(item):
             disks.append(item)
-    return {"disks": disks}
+    return disks
 
 
 @app.post("/api/v1/disk/{name}")
@@ -59,7 +61,7 @@ def create_disk(name: str):
 
     full_path = os.path.join(DISKS_DIR, name)
     if os.path.exists(full_path):
-        raise HTTPException(status_code=409, detail="Disk already exists")
+        raise HTTPException(status_code=409, detail="Disk exists")
 
     try:
         os.makedirs(full_path)
@@ -81,7 +83,7 @@ def clone_disk(old: str, new: str):
     if not os.path.exists(old_path):
         raise HTTPException(status_code=404, detail="Source disk does not exist")
     if os.path.exists(new_path):
-        raise HTTPException(status_code=409, detail="Destination disk already exists")
+        raise HTTPException(status_code=409, detail="Disk exists")
 
     try:
         # Run juicefs clone
@@ -107,7 +109,7 @@ def rename_disk(old: str, new: str):
     if not os.path.exists(old_path):
         raise HTTPException(status_code=404, detail="Source disk does not exist")
     if os.path.exists(new_path):
-        raise HTTPException(status_code=409, detail="Destination disk already exists")
+        raise HTTPException(status_code=409, detail="Name exists")
 
     try:
         os.rename(old_path, new_path)
