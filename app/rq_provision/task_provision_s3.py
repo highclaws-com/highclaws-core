@@ -64,21 +64,18 @@ def task_provision_s3_bucket(tier, provider='r2', **_vars):
         update_job_meta("progress", errmsg)
 
 
-def task_teardown_s3_bucket(provider, bucket_name, **kwargs):
+def task_teardown_s3_bucket(tier, provider, bucket_name, bucket_key, **kwargs):
     update_job_meta("progress", "Connecting S3")
     try:
-        s3_resource, _ = connect_bucket(kwargs.get('tier'), provider)
+        s3_resource, _, _ = connect_bucket(tier, provider)
         bucket = s3_resource.Bucket(bucket_name)
 
         update_job_meta("progress", "Deleting bucket files")
         # filter().delete() handles batching and pagination automatically
-        folder_name = bucket_name + "/"
+        folder_name = bucket_key + "/"
         bucket.objects.filter(Prefix=folder_name).delete()
 
-        update_job_meta("progress", "Deleting bucket")
-        bucket.delete()
-
-        return {"status": "destroyed", "name": bucket_name}
+        return {"status": "destroyed", "name": bucket_key}
 
     except Exception as e:
         errmsg = f"{type(e).__name__}: {str(e)}"
