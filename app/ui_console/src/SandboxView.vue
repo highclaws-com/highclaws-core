@@ -5,7 +5,7 @@
         <!-- other tools could go here -->
       </template>
       <template #end>
-        <Button :label="$t('create_sandbox')" icon="pi pi-plus" severity="primary" @click="createSandbox" />
+        <Button :label="$t('create')" icon="pi pi-plus" severity="primary" @click="createSandbox" />
       </template>
     </Toolbar>
 
