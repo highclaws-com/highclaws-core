@@ -46,7 +46,7 @@
         <Column style="min-width: 80px">
           <template #body="slotProps">
             <Button
-              v-if="slotProps.node.data.type === 'sandbox' && slotProps.node.data.status === 'ready' && slotProps.node.data.url"
+              v-if="slotProps.node.data.type === 'sandbox' && slotProps.node.data.status === 'ready'"
               as="a"
               :href="slotProps.node.data.url"
               target="_blank"
@@ -58,7 +58,7 @@
               class="mr-2"
             />
             <Button
-              v-if="slotProps.node.data.type === 'sandbox' && slotProps.node.data.connectors && slotProps.node.data.connectors.length > 0"
+              v-if="slotProps.node.data.type === 'sandbox' && slotProps.node.data.connectors.length > 0"
               type="button"
               icon="pi pi-comments"
               severity="secondary"
@@ -67,7 +67,7 @@
               @click="openConnectorMenu($event, slotProps.node.data.connectors)"
             />
             <Button
-              v-else-if="slotProps.node.data.type === 'worktree'"
+              v-if="slotProps.node.data.type === 'worktree'"
               type="button"
               icon="pi pi-ellipsis-v"
               severity="secondary"
@@ -75,7 +75,6 @@
               rounded
               @click="openWorktreeMenu($event, slotProps.node)"
             />
-            <span v-else class="text-muted">-</span>
           </template>
         </Column>
       </TreeTable>

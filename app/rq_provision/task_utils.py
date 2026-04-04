@@ -18,10 +18,10 @@ from rq.exceptions import NoSuchJobError
 import psycopg
 import traceback
 
+
 ##############
 # Shorthands
 ##############
-
 def update_job_meta(key, val):
     job = get_current_job()
     if job:
@@ -113,6 +113,7 @@ def check_and_guard_workload(redis_conn, redis_queue):
                 f"{busy_workers} workers busy, {current_queue_len} in queue."
             )
         )
+
 
 #####################
 # Task with DB Sync
@@ -383,6 +384,7 @@ def certs_cli_gen_token(subject, alt_subject=None):
         root_ca_fingerprint=fingerprint,
         root_ca_url=root_ca_url
     )
+
 
 ########################
 # short-lived JWT token
