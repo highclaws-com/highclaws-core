@@ -345,7 +345,6 @@ const nodes = computed(() => {
   })
 })
 
-
 const fetchDisks = async (url, provision_id) => {
   const diskRes = await axios.get(`${url}/mgr/api/v1/disks`, {
     headers: { 'Accept': 'application/json' },
@@ -368,6 +367,17 @@ const fetchDisks = async (url, provision_id) => {
       children: []
     }
   })
+}
+
+const fetchSandboxProgress = async (ip) => {
+  const progressRes = await axios.get(`http://${ip}:8912/progress.json`, {
+    headers: { 'Accept': 'application/json' },
+    timeout: 5000,
+  })
+  const stage1 = parseInt(progressRes.data.stage1)
+  const stage2 = parseInt(progressRes.data.stage2)
+  const total = Math.max(1, stage1 + stage2)
+  return `${Math.log(total)}/4.16`
 }
 
 const getDetailedStatus = async (item) => {
@@ -396,12 +406,14 @@ const getDetailedStatus = async (item) => {
   }
 
   // Step 3 & 4: Sandbox Ready Check
+  let ip = null
   if (item.ProvisionProxy_result) {
     try {
       const resObj = typeof item.ProvisionProxy_result === 'string'
         ? JSON.parse(item.ProvisionProxy_result)
         : item.ProvisionProxy_result
       if (resObj && resObj.url) url = `https://${resObj.url}`
+      if (resObj && resObj.upstream_ip) ip = resObj.upstream_ip
     } catch (e) {
       // ignore
     }
@@ -412,8 +424,13 @@ const getDetailedStatus = async (item) => {
       disks = await fetchDisks(url, item.provision_id)
       status = 'ready'
     } catch (e) {
-      status = 'sandbox_installing'
       disks = []
+      try {
+        const progress = await fetchSandboxProgress(ip)
+        status = `sandbox_installing:${progress}`
+      } catch (ee) {
+        status = 'sandbox_installing'
+      }
     }
   } else {
     status = 'failure'
