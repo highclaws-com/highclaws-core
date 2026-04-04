@@ -14,5 +14,5 @@ while true; do
 		EOF
 		mv "$JSON_FILE.tmp" "$JSON_FILE"
 	fi
-	sleep 1
+	sleep 0.1
 done

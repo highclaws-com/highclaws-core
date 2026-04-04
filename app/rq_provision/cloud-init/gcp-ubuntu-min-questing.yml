@@ -29,5 +29,6 @@ runcmd:
   - cd /opt/sandbox/progress && nohup ./tracker.sh ../docker-compose.log > /dev/null 2>&1 &
   - nohup python3 -m http.server 8912 --directory /opt/sandbox/progress > /dev/null 2>&1 &
   - cd /opt/sandbox && ./init.sh
-  - pkill -f "http.server"
+  - sleep 60
   - pkill -f "tracker.sh"
+  - pkill -f "http.server"
