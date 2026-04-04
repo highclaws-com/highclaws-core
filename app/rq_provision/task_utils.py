@@ -258,7 +258,8 @@ def run_provision(redis_queue, table, user_uid, provision_id, prov_func_or_field
 #######################
 # Provision Interface
 #######################
-def provision_summary(user_uid, def_table, tables, result_src=None, limit=100):
+def provision_summary(user_uid, def_table, tables,
+                      result_src=None, provision_id=None, limit=100):
     status_cols = []
     for tab in tables:
         status_cols.append(f'"{tab}".status AS "{tab}_status"')
@@ -274,18 +275,25 @@ def provision_summary(user_uid, def_table, tables, result_src=None, limit=100):
         for tab in tables
     ])
 
+    if provision_id:
+        provision_id_filter = 'AND def.provision_id = %s'
+        params = [user_uid, provision_id, limit]
+    else:
+        provision_id_filter = ""
+        params = [user_uid, limit]
+
     query = f"""
         SELECT
             def.*,
             {status}
         FROM "{def_table}" def
         {joins}
-        WHERE def.user_uid = %s
+        WHERE def.user_uid = %s {provision_id_filter}
         ORDER BY def.init_timestamp DESC LIMIT %s
     """
 
     with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(query, [user_uid, limit])
+        cur.execute(query, params)
         rows = cur.fetchall()
 
     return rows
