@@ -336,7 +336,7 @@ const fetchDisks = async (url, provision_id) => {
     withCredentials: true
   })
 
-  return (diskRes.data || []).map((diskName) => {
+  return (diskRes.data.disks || []).map((diskName) => {
     return {
       key: `${provision_id}-disk-${diskName}`,
       data: {
