@@ -39,7 +39,6 @@
   "enter_sandbox_name": "Entrez un nom pour la nouvelle instance du bac à sable.",
   "err_create_sandbox_failed": "Échec de la création du bac à sable.",
   "cancel": "Annuler",
-  "save": "Enregistrer",
   "no": "Non",
   "yes": "Oui",
   "login": "Connexion",

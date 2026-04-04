@@ -35,7 +35,6 @@
   "enter_sandbox_name": "新しいサンドボックスインスタンスの名前を入力してください。",
   "err_create_sandbox_failed": "サンドボックスの作成に失敗しました。",
   "cancel": "キャンセル",
-  "save": "保存",
   "no": "いいえ",
   "yes": "はい",
   "sandbox": "サンドボックス",

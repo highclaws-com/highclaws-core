@@ -39,7 +39,6 @@
   "enter_sandbox_name": "输入新沙盒实例的名称。",
   "err_create_sandbox_failed": "创建沙盒失败。",
   "cancel": "取消",
-  "save": "保存",
   "no": "否",
   "yes": "是",
   "login": "登录",

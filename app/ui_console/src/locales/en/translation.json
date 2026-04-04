@@ -39,7 +39,6 @@
   "enter_sandbox_name": "Enter a name for the new sandbox instance.",
   "err_create_sandbox_failed": "Failed to create sandbox.",
   "cancel": "Cancel",
-  "save": "Save",
   "no": "No",
   "yes": "Yes",
   "login": "Login",

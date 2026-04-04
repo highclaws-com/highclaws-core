@@ -122,7 +122,7 @@
         </div>
         <div class="flex justify-end gap-2 mt-4">
           <Button type="button" :label="$t('cancel')" severity="secondary" @click="createForm.visible = false" :disabled="createForm.loading"></Button>
-          <Button type="button" :label="$t('save')" :disabled="!!createForm.error || !createForm.name" :loading="createForm.loading" @click="confirmCreateSandbox"></Button>
+          <Button type="button" :label="$t('create')" :disabled="!!createForm.error || !createForm.name" :loading="createForm.loading" @click="confirmCreateSandbox"></Button>
         </div>
       </Dialog>
 
