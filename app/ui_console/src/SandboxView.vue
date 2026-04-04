@@ -297,7 +297,7 @@ const mockNodes = [
   },
   {
     key: '1',
-    data: { type: 'sandbox', name: 'B', status: 'stopped', created_at: '2025-03-10 08:30', connectors: ['slack'] },
+    data: { type: 'sandbox', name: 'B', status: 'started:3/5', created_at: '2025-03-10 08:30', connectors: ['slack'] },
     icon: 'pi pi-fw pi-server',
     children: [
       { key: '1-0', data: { type: 'worktree', name: 'state0', status: 'active', created_at: '2025-03-10 08:30' }, icon: 'pi pi-fw pi-database' }
@@ -325,7 +325,7 @@ const apiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
 if (!apiPrefix) throw new Error("VITE_PROVISION_API_PREFIX is not set")
 
 // --- Computed Nodes ---
-//const nodes = mockNodes // in case of a UI redesign, please keep mockNodes!
+//const nodes = mockNodes // in case of a UI redesign, use mockNodes!
 const nodes = computed(() => {
   return rawProvisions.value.map(item => {
     const details = detailedStates.value[item.provision_id] || { status: 'started', url: null }
@@ -497,6 +497,29 @@ const confirmCreateSandbox = async () => {
 :deep(.p-progressbar) {
   position: relative;
   overflow: hidden;
+  background-color: var(--p-surface-200);
+  border-radius: 0.25rem;
+  display: block;
+  width: 100%;
+}
+
+:deep(.p-progressbar-value) {
+  background-color: var(--p-primary-color);
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+}
+
+:deep(.p-progressbar-label) {
+  color: var(--p-primary-contrast-color);
+  font-size: 0.75rem;
+  font-weight: bold;
+}
+
+.p-dark :deep(.p-progressbar) {
+  background-color: var(--p-surface-700);
 }
 
 .sandbox-view {
