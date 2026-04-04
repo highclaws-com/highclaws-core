@@ -119,6 +119,9 @@ def sandbox_provision_delete(provision_id: str, uid: int = Header(alias="X-User-
 
     res = provision_summary(uid, "Sandbox", provision_tables,
                             result_src=provision_tables, provision_id=provision_id)
+    if res is None or len(res) == 0:
+        raise HTTPException(status_code=500, detail=f"No such provision for user {uid}.")
+
     provision = res[0]
     job_ids = dict()
     teardown_fn_table = dict(
