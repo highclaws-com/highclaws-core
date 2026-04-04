@@ -24,11 +24,16 @@ write_files:
     permissions: '0755'
     content: SANDBOX_PROGRESS_TRACKER_IN_BASE64
 
+  - path: /opt/sandbox/progress/server.py
+    encoding: b64
+    permissions: '0755'
+    content: SANDBOX_PROGRESS_SERVER_IN_BASE64
+
 runcmd:
   - hostname > /etc/hostname
   - cd /opt/sandbox/progress && nohup ./tracker.sh ../docker-compose.log > /dev/null 2>&1 &
-  - nohup python3 -m http.server 8912 --directory /opt/sandbox/progress > /dev/null 2>&1 &
+  - cd /opt/sandbox/progress && nohup python3 ./server.py > /dev/null 2>&1 &
   - cd /opt/sandbox && ./init.sh
   - sleep 60
   - pkill -f "tracker.sh"
-  - pkill -f "http.server"
+  - pkill -f "server.py"
