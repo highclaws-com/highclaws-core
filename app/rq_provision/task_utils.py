@@ -122,7 +122,7 @@ from psycopg.rows import dict_row
 db_url = os.getenv('DB_URL', 'postgresql://postgres:postgres@localhost:5432/backend_db')
 
 
-def db_create_tables_if_not_exists(tables, extra_fields='result JSONB'):
+def db_create_tables_if_not_exists(tables, extra_fields='result JSONB', index_deletion=False):
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         for table in tables:
             cur.execute(f"""
@@ -138,6 +138,9 @@ def db_create_tables_if_not_exists(tables, extra_fields='result JSONB'):
                 )
             """)
             cur.execute(f'CREATE INDEX IF NOT EXISTS "idx_{table}_user_uid" ON "{table}" (user_uid)')
+            if index_deletion:
+                cur.execute(f'CREATE INDEX IF NOT EXISTS "idx_{table}_active" ON "{table}" (user_uid)'
+                    + " WHERE status != 'deleted'")
         conn.commit()
     print(f"Tables ensured: {', '.join(tables)}")
 
@@ -308,6 +311,7 @@ def provision_summary(user_uid, def_table, tables,
         FROM "{def_table}" def
         {joins}
         WHERE def.user_uid = %s {provision_id_filter}
+        AND def.status != 'deleted'
         ORDER BY def.init_timestamp DESC LIMIT %s
     """
 

@@ -135,15 +135,12 @@ def get_certs_token(subject: str, alt_subject: str | None = None):
 
 @app.delete("/api/v1/job/{provision_id}")
 def sandbox_provision_delete(provision_id: str, uid: int = Header(alias="X-User-Uid")):
-    import json
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)
 
-    provision = provision_summary(uid, "Sandbox", provision_tables,
-                                  result_src=provision_tables, provision_id=provision_id)
-    if not provision:
-        raise HTTPException(status_code=404, detail="Provision not found")
-
+    res = provision_summary(uid, "Sandbox", provision_tables,
+                            result_src=provision_tables, provision_id=provision_id)
+    provision = res[0]
     job_ids = dict()
     teardown_fn_table = dict(
         ProvisionBkt=task_teardown_s3_bucket,
@@ -151,7 +148,7 @@ def sandbox_provision_delete(provision_id: str, uid: int = Header(alias="X-User-
         ProvisionProxy=task_teardown_mtls_proxy
     )
     for tab in provision_tables:
-        prov_result = provision[0].get(f'{tab}_result')
+        prov_result = provision.get(f'{tab}_result')
         kwargs = json.loads(prov_result)
         job = delete_provision(redis_queue, tab, provision_id, teardown_fn_table[tab], **kwargs)
         job_ids[tab] = job.id
@@ -162,7 +159,7 @@ def sandbox_provision_delete(provision_id: str, uid: int = Header(alias="X-User-
 
 
 if __name__ == "__main__":
-    db_create_tables_if_not_exists(['Sandbox'], 'name TEXT')
+    db_create_tables_if_not_exists(['Sandbox'], 'name TEXT', index_deletion=True)
     db_create_tables_if_not_exists(provision_tables)
     certs_cli_bootstrap()
 
