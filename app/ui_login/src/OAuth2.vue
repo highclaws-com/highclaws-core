@@ -45,7 +45,8 @@ const handleOAuthLogin = (provider) => {
   loading.value = true
   errorKey.value = ''
   const argKey = import.meta.env.VITE_REDIRECT_URL_ARGKEY || 'next'
-  const next = new URLSearchParams(window.location.search).get(argKey) || '/'
+  const fallback = import.meta.env.VITE_REDIRECT_URL_FALLBACK
+  const next = new URLSearchParams(window.location.search).get(argKey) || fallback
   const authBaseUrl = import.meta.env.VITE_AUTH_BASE_URL.replace(/\/$/, '') || '/auth'
   window.location.href = `${authBaseUrl}/oauth2/${provider}?${argKey}=${encodeURIComponent(next)}`
 }

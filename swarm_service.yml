@@ -262,6 +262,7 @@ services:
         - AUTH_BASE_URL=/auth
         - UI_BASE=/u
         - REDIRECT_URL_ARGKEY=next
+        - REDIRECT_URL_FALLBACK=/console
     deploy:
       labels:
         gateway.route: u

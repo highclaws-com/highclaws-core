@@ -71,7 +71,6 @@ def create_disk(name: str):
     return {"status": "ok", "name": name}
 
 
-# Placeholders for future APIs
 @app.post("/api/v1/clone/{old}/{new}")
 def clone_disk(old: str, new: str):
     if not is_valid_disk_name(old) or not is_valid_disk_name(new):

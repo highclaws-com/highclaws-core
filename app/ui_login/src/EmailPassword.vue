@@ -228,7 +228,8 @@ const onFormSubmit = async ({ valid, states }) => {
     if (data.pass) {
       succKey.value = 'success_redirect'
       const argKey = import.meta.env.VITE_REDIRECT_URL_ARGKEY || 'next'
-      const next = new URLSearchParams(window.location.search).get(argKey) || '/'
+      const fallback = import.meta.env.VITE_REDIRECT_URL_FALLBACK
+      const next = new URLSearchParams(window.location.search).get(argKey) || fallback
       setTimeout(() => window.location.assign(next), 2000)
     } else {
       emit('login-failed')

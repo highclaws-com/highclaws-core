@@ -219,7 +219,8 @@ const onFormSubmit = async ({ valid, states }) => {
       succKey.value = 'success_redirect'
       setTimeout(() => {
         const argKey = import.meta.env.VITE_REDIRECT_URL_ARGKEY || 'next'
-        const next = new URLSearchParams(window.location.search).get(argKey) || '/'
+        const fallback = import.meta.env.VITE_REDIRECT_URL_FALLBACK
+        const next = new URLSearchParams(window.location.search).get(argKey) || fallback
         const query = window.location.search
         if (route.params.action === 'signup') {
           router.push(`/signup/password${query}`)
