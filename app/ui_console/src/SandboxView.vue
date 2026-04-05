@@ -267,7 +267,6 @@ const activeActionItems = computed(() => {
 
 const openActionMenu = async (event, node) => {
   selectedActionNode.value = node
-  connectorPopover.value.hide()
   actionPopover.value.hide()
   await nextTick()
   actionPopover.value.show(event)
