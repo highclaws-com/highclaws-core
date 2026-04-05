@@ -56,7 +56,8 @@
         </Column>
         <Column field="status" :header="$t('status')" style="width: 15%; min-width: 120px">
           <template #body="slotProps">
-            <Tag :severity="statusSeverity(slotProps.node.data.status)"
+            <Tag v-if="slotProps.node.data.type === 'sandbox'"
+                 :severity="statusSeverity(slotProps.node.data.status)"
                  :value="$t('status_' + slotProps.node.data.status.split(':')[0])" />
           </template>
         </Column>
@@ -90,13 +91,12 @@
               <Button
                 v-if="slotProps.node.data.type === 'worktree'"
                 type="button"
-                icon="pi pi-play"
-                v-tooltip.top="$t('activate')"
-                severity="secondary"
+                :icon="slotProps.node.data.status === 'active' ? 'pi pi-check-circle' : 'pi pi-play'"
+                v-tooltip.top="slotProps.node.data.status === 'active' ? $t('status_active') : $t('activate')"
+                :severity="slotProps.node.data.status === 'active' ? 'primary' : 'secondary'"
                 text
                 size="small"
-                :disabled="slotProps.node.data.status === 'active'"
-                class="mr-2"
+                :class="['mr-2', { 'active-worktree-btn': slotProps.node.data.status === 'active' }]"
                 @click="() => {}"
               />
               <Button
@@ -212,6 +212,14 @@ const activeActionItems = computed(() => {
         icon: 'pi pi-comments',
         command: () => {
           console.log(`Connect to IM: ${node.data.name}`)
+        }
+      },
+      {
+        key: 'new_empty_worktree',
+        label: t('new_empty_worktree'),
+        icon: 'pi pi-plus',
+        command: () => {
+          console.log(`New empty worktree for sandbox: ${node.data.name}`)
         }
       },
       { key: 'sep', separator: true },
@@ -692,6 +700,14 @@ const confirmCreateSandbox = async () => {
   align-items: center;
   justify-content: flex-end;
   width: 100%;
+}
+
+.active-worktree-btn {
+  cursor: default !important;
+}
+
+.active-worktree-btn:hover {
+  background: transparent !important;
 }
 
 </style>

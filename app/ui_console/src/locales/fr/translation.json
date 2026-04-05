@@ -32,6 +32,7 @@
   "delete": "Supprimer",
   "connect_to_im": "Connecter à IM",
   "snapshot": "Instantané",
+  "new_empty_worktree": "Nouvel arbre de travail vide",
   "name": "Nom",
   "err_name_required": "Le nom est requis.",
   "err_name_too_long": "Le nom doit comporter au maximum 16 caractères.",

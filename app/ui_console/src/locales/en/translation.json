@@ -32,6 +32,7 @@
   "delete": "Delete",
   "connect_to_im": "Connect to IM",
   "snapshot": "Snapshot",
+  "new_empty_worktree": "New empty worktree",
   "name": "Name",
   "err_name_required": "Name is required.",
   "err_name_too_long": "Name must be 16 characters or fewer.",

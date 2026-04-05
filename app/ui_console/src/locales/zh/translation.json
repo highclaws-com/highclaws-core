@@ -32,6 +32,7 @@
   "delete": "删除",
   "connect_to_im": "连接到 IM",
   "snapshot": "快照",
+  "new_empty_worktree": "新建空工作树",
   "name": "名称",
   "err_name_required": "名称是必需的。",
   "err_name_too_long": "名称最多包含 16 个字符。",

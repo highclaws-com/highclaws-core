@@ -28,6 +28,7 @@
   "delete": "削除",
   "connect_to_im": "IM に接続",
   "snapshot": "スナップショット",
+  "new_empty_worktree": "新しい空のワークツリー",
   "name": "名前",
   "err_name_required": "名前は必須です。",
   "err_name_too_long": "名前は16文字以内で入力してください。",
