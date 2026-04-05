@@ -267,7 +267,7 @@ def noob_teardown(**kwargs):
     return None
 
 
-def delete_provision(redis_queue, table, rid, teardown_fn, depends_on=None):
+def delete_provision(redis_queue, table, rid, teardown_fn, dep_jobs=None):
     if dep_jobs is None:
         dep_jobs = []
 
