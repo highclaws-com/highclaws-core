@@ -25,7 +25,7 @@
   "status_deleting": "删除中",
   "status_deleted": "已删除",
   "open": "打开",
-  "activate": "激活",
+  "activate": "启用",
   "rsync": "Rsync",
   "clone": "克隆",
   "rename": "重命名",

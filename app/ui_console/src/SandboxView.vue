@@ -56,14 +56,23 @@
         </Column>
         <Column field="status" :header="$t('status')" style="min-width: 150px">
           <template #body="slotProps">
+            <Tag :severity="statusSeverity(slotProps.node.data.status)"
+                 :value="$t('status_' + slotProps.node.data.status)" />
+          </template>
+        </Column>
+        <Column style="min-width: 150px">
+          <template #body="slotProps">
             <template v-if="slotProps.node.data.status && slotProps.node.data.status.includes(':')">
               <ProgressBar :value="progressPercentage(slotProps.node.data.status)" style="height: 1.5rem" />
             </template>
-            <Tag v-else :severity="statusSeverity(slotProps.node.data.status)"
-                        :value="$t('status_' + slotProps.node.data.status)" />
+            <template v-else-if="slotProps.node.data.type === 'sandbox' && slotProps.node.data.connectors && slotProps.node.data.connectors.length > 0">
+              <div style="display: flex; gap: 0.5rem; align-items: center; color: var(--p-text-color-secondary);">
+                <i v-for="c in slotProps.node.data.connectors" :key="c" :class="connectorIcon(c)" v-tooltip.top="c" style="font-size: 1.25rem;"></i>
+              </div>
+            </template>
           </template>
         </Column>
-        <Column style="min-width: 80px">
+        <Column style="width: 15%; min-width: 120px">
           <template #body="slotProps">
             <Button
               v-if="slotProps.node.data.type === 'sandbox' && slotProps.node.data.status === 'ready'"
@@ -78,13 +87,16 @@
               class="mr-2"
             />
             <Button
-              v-if="slotProps.node.data.type === 'sandbox' && slotProps.node.data.connectors.length > 0"
+              v-if="slotProps.node.data.type === 'worktree'"
               type="button"
-              icon="pi pi-comments"
+              icon="pi pi-play"
+              :label="$t('activate')"
               severity="secondary"
               text
-              rounded
-              @click="openConnectorMenu($event, slotProps.node.data.connectors)"
+              size="small"
+              :disabled="slotProps.node.data.status === 'active'"
+              class="mr-2"
+              @click="() => {}"
             />
             <Button
               type="button"
@@ -97,21 +109,6 @@
           </template>
         </Column>
       </TreeTable>
-
-      <!-- Connector Popover -->
-      <Popover ref="connectorPopover">
-        <div class="popover-menu">
-          <div
-            v-for="item in activeConnectors"
-            :key="item.key"
-            class="popover-menu-item"
-            @click="item.command(); connectorPopover.hide()"
-          >
-            <i :class="item.icon" />
-            <span>{{ item.label }}</span>
-          </div>
-        </div>
-      </Popover>
 
       <!-- Action Popover -->
       <Popover ref="actionPopover">
@@ -195,27 +192,6 @@ const startEditing = (node) => {
 
 const stopEditing = () => {
   editingNodeKey.value = null
-}
-
-// --- Connector Popover ---
-const connectorPopover = ref()
-const selectedConnectors = ref([])
-
-const activeConnectors = computed(() =>
-  selectedConnectors.value.map(c => ({
-    key: c,
-    label: c,
-    icon: connectorIcon(c),
-    command: () => console.log(`Clicked connector: ${c}`)
-  }))
-)
-
-const openConnectorMenu = async (event, connectors) => {
-  selectedConnectors.value = connectors
-  if (actionPopover.value) actionPopover.value.hide()
-  connectorPopover.value.hide()
-  await nextTick()
-  connectorPopover.value.show(event)
 }
 
 // --- Action Popover ---
