@@ -114,16 +114,16 @@
         </div>
       </Popover>
 
-      <!-- Worktree Popover -->
-      <Popover ref="worktreePopover">
+      <!-- Action Popover -->
+      <Popover ref="actionPopover">
         <div class="popover-menu">
-          <template v-for="item in activeWorktreeItems" :key="item.key">
+          <template v-for="item in activeActionItems" :key="item.key">
             <div v-if="item.separator" class="popover-separator" />
             <div
               v-else
               class="popover-menu-item"
               :class="{ disabled: item.disabled, danger: item.danger }"
-              @click="!item.disabled && (item.command(), worktreePopover.hide())"
+              @click="!item.disabled && (item.command(), actionPopover.hide())"
             >
               <i :class="item.icon" />
               <span>{{ item.label }}</span>
@@ -213,68 +213,89 @@ const activeConnectors = computed(() =>
 
 const openConnectorMenu = async (event, connectors) => {
   selectedConnectors.value = connectors
-  worktreePopover.value.hide()
+  if (actionPopover.value) actionPopover.value.hide()
   connectorPopover.value.hide()
   await nextTick()
   connectorPopover.value.show(event)
 }
 
-// --- Worktree Popover ---
-const worktreePopover = ref()
-const selectedWorktree = ref(null)
-const selectedWorktreeNode = ref(null)
+// --- Action Popover ---
+const actionPopover = ref()
+const selectedActionNode = ref(null)
 
-const activeWorktreeItems = computed(() => {
-  const node = selectedWorktreeNode.value
+const activeActionItems = computed(() => {
+  const node = selectedActionNode.value
   if (!node) return []
-  return [
-    node.data.status === 'active'
-      ? {
-          key: 'rsync',
-          label: t('rsync'),
-          icon: 'pi pi-refresh',
-          command: () => {
-            console.log(`Rsync worktree: ${node.data.name}`)
-          }
-        }
-      : {
-          key: 'activate',
-          label: t('activate'),
-          icon: 'pi pi-play',
-          command: () => {
-            node.data.status = 'active'
-            console.log(`Activated worktree: ${node.data.name}`)
-          }
-        },
-    {
-      key: 'snapshot',
-      label: t('snapshot'),
-      icon: 'pi pi-copy',
-      command: () => {
-        console.log(`Snapshot worktree: ${node.data.name}`)
-      }
-    },
-    { key: 'sep', separator: true },
 
-    {
-      key: 'remove',
-      label: t('remove'),
-      icon: 'pi pi-trash',
-      danger: true,
-      command: () => {
-        console.log(`Remove worktree: ${node.data.name}`)
+  if (node.data.type === 'sandbox') {
+    return [
+      {
+        key: 'connect_im',
+        label: t('connect_to_im'),
+        icon: 'pi pi-comments',
+        command: () => {
+          console.log(`Connect to IM: ${node.data.name}`)
+        }
+      },
+      { key: 'sep', separator: true },
+      {
+        key: 'delete_sandbox',
+        label: t('delete'),
+        icon: 'pi pi-trash',
+        danger: true,
+        command: () => {
+          console.log(`Delete sandbox: ${node.data.name}`)
+        }
       }
-    }
-  ]
+    ]
+  } else {
+    return [
+      node.data.status === 'active'
+        ? {
+            key: 'rsync',
+            label: t('rsync'),
+            icon: 'pi pi-refresh',
+            command: () => {
+              console.log(`Rsync worktree: ${node.data.name}`)
+            }
+          }
+        : {
+            key: 'activate',
+            label: t('activate'),
+            icon: 'pi pi-play',
+            command: () => {
+              node.data.status = 'active'
+              console.log(`Activated worktree: ${node.data.name}`)
+            }
+          },
+      {
+        key: 'snapshot',
+        label: t('snapshot'),
+        icon: 'pi pi-copy',
+        command: () => {
+          console.log(`Snapshot worktree: ${node.data.name}`)
+        }
+      },
+      { key: 'sep', separator: true },
+      {
+        key: 'remove',
+        label: t('remove'),
+        icon: 'pi pi-trash',
+        danger: true,
+        command: () => {
+          console.log(`Remove worktree: ${node.data.name}`)
+        }
+      }
+    ]
+  }
 })
 
-const openWorktreeMenu = async (event, node) => {
-  selectedWorktreeNode.value = node
-  selectedWorktree.value = node.data
+const openActionMenu = async (event, node) => {
+  selectedActionNode.value = node
   connectorPopover.value.hide()
-  worktreePopover.value.hide()
+  actionPopover.value.hide()
   await nextTick()
-  worktreePopover.value.show(event)
+  actionPopover.value.show(event)
 }
 
 

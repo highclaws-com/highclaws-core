@@ -30,6 +30,8 @@
   "clone": "Cloner",
   "rename": "Renommer",
   "remove": "Supprimer",
+  "delete": "Supprimer",
+  "connect_to_im": "Connecter à IM",
   "snapshot": "Instantané",
   "rename_worktree": "Renommer l'arbre de travail",
   "remove_worktree": "Supprimer l'arbre de travail",

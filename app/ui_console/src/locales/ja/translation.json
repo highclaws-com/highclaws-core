@@ -26,6 +26,8 @@
   "clone": "クローン",
   "rename": "名前を変更",
   "remove": "削除",
+  "delete": "削除",
+  "connect_to_im": "IM に接続",
   "snapshot": "スナップショット",
   "rename_worktree": "ワークツリーの名前変更",
   "remove_worktree": "ワークツリーを削除",
