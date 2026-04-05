@@ -34,9 +34,24 @@
             />
           </template>
         </Column>
-        <Column field="created_at" :header="$t('created_at')" style="min-width: 150px">
+        <Column field="created_at" style="min-width: 180px">
+          <template #header>
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+              <span>{{ $t('created_at') }}</span>
+              <Button
+                type="button"
+                :icon="showDetailedTime ? 'pi pi-calendar' : 'pi pi-clock'"
+                @click="showDetailedTime = !showDetailedTime"
+                severity="secondary"
+                text
+                rounded
+                style="width: 2rem; height: 2rem; padding: 0;"
+              />
+            </div>
+          </template>
           <template #body="slotProps">
-            {{ $timeAgo(slotProps.node.data.created_at) }}
+            <span v-if="!showDetailedTime">{{ $timeAgo(slotProps.node.data.created_at) }}</span>
+            <span v-else>{{ new Date(slotProps.node.data.created_at).toLocaleString() }}</span>
           </template>
         </Column>
         <Column field="status" :header="$t('status')" style="min-width: 150px">
@@ -172,6 +187,7 @@ const vFocus = {
 }
 
 // --- Inline Editing ---
+const showDetailedTime = ref(false)
 const editingNodeKey = ref(null)
 
 const startEditing = (node) => {
