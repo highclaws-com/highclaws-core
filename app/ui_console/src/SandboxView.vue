@@ -87,13 +87,12 @@
               @click="openConnectorMenu($event, slotProps.node.data.connectors)"
             />
             <Button
-              v-if="slotProps.node.data.type === 'worktree'"
               type="button"
               icon="pi pi-ellipsis-v"
               severity="secondary"
               text
               rounded
-              @click="openWorktreeMenu($event, slotProps.node)"
+              @click="openActionMenu($event, slotProps.node)"
             />
           </template>
         </Column>
