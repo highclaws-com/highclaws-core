@@ -297,20 +297,20 @@ const connectorIcon = (c) => {
 const statusSeverity = (s) => {
   s = s.split(':')[0]
   const severities = {
-    running: 'success',
-    stopped: 'secondary',
-    active: 'success',
-    ready: 'success',
-    success: 'success',
-    failure: 'danger',
+    // 0. Base states
     started: 'info',
-    provisioning: 'warn',
-    vps_queued: 'warn',
-    vps_started: 'info',
-    proxy_setup: 'info',
-    sandbox_installing: 'info',
     deleting: 'warn',
-    deleted: 'secondary'
+    deleted: 'secondary',
+    failure: 'danger',
+
+    // 1. VPS Provisioning & 2. Proxy Setup
+    provisioning: 'warn',
+
+    // 3. Sandbox Installing
+    sandbox_installing: 'info',
+
+    // 4. Ready
+    ready: 'success'
   }
   return severities[s] || 'secondary'
 }
@@ -429,7 +429,7 @@ const getDetailedStatus = async (item) => {
 
     try {
       const res = await axios.get(`${apiPrefix}job/${item.ProvisionVPS_job_id}`)
-      status = res.data.status === 'failed' ? 'failure' : `vps_${res.data.status}:${res.data.progress}`
+      status = res.data.status === 'failed' ? 'failure' : `provisioning:${res.data.progress}`
     } catch (e) {
       status = 'provisioning'
     }
@@ -439,7 +439,7 @@ const getDetailedStatus = async (item) => {
   // Step 2: Proxy Check (VPS is success)
   if (item.ProvisionProxy_status !== 'success') {
     if (item.ProvisionProxy_status === 'failure') return { status: 'failure', url, disks }
-    return { status: 'proxy_setup', url, disks }
+    return { status: 'provisioning', url, disks }
   }
 
   // Step 3 & 4: Sandbox Ready Check
