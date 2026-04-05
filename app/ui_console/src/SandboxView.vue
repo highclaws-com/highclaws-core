@@ -12,7 +12,7 @@
 
     <div class="tree-container">
       <TreeTable :value="nodes" class="w-full">
-        <Column field="name" :header="$t('instance')" expander style="min-width: 200px">
+        <Column field="name" :header="$t('instance')" expander style="width: 35%; min-width: 200px">
           <template #body="slotProps">
             {{ $t(slotProps.node.data.type) }}
             <span
@@ -34,7 +34,7 @@
             />
           </template>
         </Column>
-        <Column field="created_at" style="min-width: 180px">
+        <Column field="created_at" style="width: 20%; min-width: 150px">
           <template #header>
             <div style="display: flex; align-items: center; gap: 0.5rem;">
               <span>{{ $t('created_at') }}</span>
@@ -54,13 +54,13 @@
             <span v-else>{{ new Date(slotProps.node.data.created_at).toLocaleString() }}</span>
           </template>
         </Column>
-        <Column field="status" :header="$t('status')" style="min-width: 150px">
+        <Column field="status" :header="$t('status')" style="width: 15%; min-width: 120px">
           <template #body="slotProps">
             <Tag :severity="statusSeverity(slotProps.node.data.status)"
-                 :value="$t('status_' + slotProps.node.data.status)" />
+                 :value="$t('status_' + slotProps.node.data.status.split(':')[0])" />
           </template>
         </Column>
-        <Column style="min-width: 150px">
+        <Column style="width: 15%; min-width: 150px">
           <template #body="slotProps">
             <template v-if="slotProps.node.data.status && slotProps.node.data.status.includes(':')">
               <ProgressBar :value="progressPercentage(slotProps.node.data.status)" style="height: 1.5rem" />
@@ -80,7 +80,7 @@
               :href="slotProps.node.data.url"
               target="_blank"
               icon="pi pi-external-link"
-              :label="$t('open')"
+              v-tooltip.top="$t('enter_sandbox')"
               severity="secondary"
               text
               size="small"
@@ -90,7 +90,7 @@
               v-if="slotProps.node.data.type === 'worktree'"
               type="button"
               icon="pi pi-play"
-              :label="$t('activate')"
+              v-tooltip.top="$t('activate')"
               severity="secondary"
               text
               size="small"
@@ -306,27 +306,6 @@ const statusSeverity = (s) => {
   return severities[s] || 'secondary'
 }
 
-const mockNodes = [
-  {
-    key: '0',
-    data: { type: 'sandbox', name: 'A', status: 'running', created_at: '2025-03-15 10:00', connectors: ['telegram', 'discord'] },
-    icon: 'pi pi-fw pi-server',
-    children: [
-      { key: '0-0', data: { type: 'worktree', name: 'state0', status: 'active', created_at: '2025-03-15 10:00' }, icon: 'pi pi-fw pi-database' },
-      { key: '0-1', data: { type: 'worktree', name: 'state1', status: 'ready', created_at: '2025-03-20 14:30' }, icon: 'pi pi-fw pi-copy' },
-      { key: '0-2', data: { type: 'worktree', name: 'state2', status: 'ready', created_at: '2025-03-25 09:15' }, icon: 'pi pi-fw pi-copy' }
-    ]
-  },
-  {
-    key: '1',
-    data: { type: 'sandbox', name: 'B', status: 'started:3/5', created_at: '2025-03-10 08:30', connectors: ['slack'] },
-    icon: 'pi pi-fw pi-server',
-    children: [
-      { key: '1-0', data: { type: 'worktree', name: 'state0', status: 'active', created_at: '2025-03-10 08:30' }, icon: 'pi pi-fw pi-database' }
-    ]
-  }
-]
-
 const progressPercentage = (s) => {
   if (!s || !s.includes(':')) return 0
   const progressStr = s.split(':')[1]
@@ -346,9 +325,32 @@ const detailedStates = ref({})
 const apiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
 if (!apiPrefix) throw new Error("VITE_PROVISION_API_PREFIX is not set")
 
+const isLayoutDebug = !!import.meta.env.VITE_UI_LAYOUT_DEBUG
+
 // --- Computed Nodes ---
-//const nodes = mockNodes // in case of a UI redesign, use mockNodes!
+const mockNodes = [
+  {
+    key: '0',
+    data: { type: 'sandbox', name: 'A', status: 'ready', url: 'https://example.com', created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectors: ['telegram', 'discord'] },
+    icon: 'pi pi-fw pi-server',
+    children: [
+      { key: '0-0', data: { type: 'worktree', name: 'state0', status: 'active', created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString() }, icon: 'pi pi-fw pi-database' },
+      { key: '0-1', data: { type: 'worktree', name: 'state1', status: 'ready', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString() }, icon: 'pi pi-fw pi-copy' },
+      { key: '0-2', data: { type: 'worktree', name: 'state2', status: 'ready', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60).toISOString() }, icon: 'pi pi-fw pi-copy' }
+    ]
+  },
+  {
+    key: '1',
+    data: { type: 'sandbox', name: 'B', status: 'started:3/5', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), connectors: ['slack'] },
+    icon: 'pi pi-fw pi-server',
+    children: [
+      { key: '1-0', data: { type: 'worktree', name: 'state0', status: 'active', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString() }, icon: 'pi pi-fw pi-database' }
+    ]
+  }
+]
+
 const nodes = computed(() => {
+  if (isLayoutDebug) return mockNodes
   return rawProvisions.value.map(item => {
     const details = detailedStates.value[item.provision_id] || { status: 'started', url: null }
     return {
