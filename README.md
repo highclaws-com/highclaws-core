@@ -314,7 +314,7 @@ docker service update --force swarm-1_rq_api && \
 docker service update --force swarm-1_rq_worker
 # double check config updates:
 docker exec $(docker ps -q --filter "name=rq_worker"|head -1) cat /config.env
-# otherwise, re-run deploy:
+# otherwise, re-run deploy (and then force service update):
 docker compose -f swarm_service.yml build && \
 docker stack deploy --prune -c swarm_service.yml swarm-1 --detach=false
 ```
