@@ -263,7 +263,25 @@ def task_with_db_mark_deleted(job, connection, result, *args, **kwargs):
     db_update_status(table, rid, dict(status='deleted'))
 
 
-def delete_provision(redis_queue, table, rid, teardown_fn, **kwargs):
+def noob_teardown(**kwargs):
+    return None
+
+
+def delete_provision(redis_queue, table, rid, teardown_fn, depends_on=None):
+    if dep_jobs is None:
+        dep_jobs = []
+
+    # conditional modify: avoid assigning "deleting" label if it is "deleted".
+    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        cur.execute(
+            f"""UPDATE "{table}" SET status='deleting', last_timestamp=%s
+                WHERE id=%s AND status NOT IN ('deleting', 'deleted')""",
+            (datetime.now(timezone.utc), rid)
+        )
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=409, detail="deletion conflict.")
+        conn.commit()
+
     enqueue_kwargs = dict(
         meta=dict(
             table=table,
@@ -274,7 +292,15 @@ def delete_provision(redis_queue, table, rid, teardown_fn, **kwargs):
         result_ttl=max_broker_job_ttl,
         failure_ttl=max_broker_job_ttl
     )
-    return redis_queue.enqueue(teardown_fn, **kwargs, **enqueue_kwargs)
+
+    if dep_jobs:
+        enqueue_kwargs['depends_on'] = Dependency(
+            jobs=dep_jobs,
+            allow_failure=False # default, only execute if all dep_jobs succeed
+        )
+
+    fn = noob_teardown if teardown_fn is None else teardown_fn
+    return redis_queue.enqueue(fn, **enqueue_kwargs)
 
 
 #######################

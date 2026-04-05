@@ -123,17 +123,22 @@ def sandbox_provision_delete(provision_id: str, uid: int = Header(alias="X-User-
         raise HTTPException(status_code=500, detail=f"No such provision for user {uid}.")
 
     job_ids = dict()
+    dep_jobs = list()
     provision = res[0]
     teardown_fn_table = dict(
         ProvisionBkt=task_teardown_s3_bucket,
         ProvisionVPS=task_teardown_gce_node,
-        ProvisionProxy=task_teardown_mtls_proxy
+        ProvisionProxy=task_teardown_mtls_proxy,
     )
     for tab in provision_tables:
         kwargs = provision.get(f'{tab}_result')
         rid = provision.get(f'{tab}_rid')
-        job = delete_provision(redis_queue, tab, rid, teardown_fn_table[tab], **kwargs)
+        job = delete_provision(redis_queue, tab, rid, partial(teardown_fn_table[tab], **kwargs))
         job_ids[tab] = job.id
+        dep_jobs.append(job)
+
+    job = delete_provision(redis_queue, "Sandbox", provision.get('id'), None, dep_jobs)
+    job_ids["Sandbox"] = job.id
 
     return {
         "provision_id": provision_id, **job_ids, "message": "Deletion enqueued"
