@@ -9,6 +9,14 @@ import i18next from 'i18next'
 import I18NextVue from 'i18next-vue'
 import LanguageDetector from 'i18next-browser-languagedetector'
 
+import dayjs from 'dayjs'
+import relativeTime from 'dayjs/plugin/relativeTime'
+import 'dayjs/locale/fr'
+import 'dayjs/locale/ja'
+import 'dayjs/locale/zh-cn'
+
+dayjs.extend(relativeTime)
+
 import PrimeVue from 'primevue/config'
 import ToastService from 'primevue/toastservice'
 import UsingTheme from '@primeuix/themes/nora'
@@ -50,7 +58,23 @@ i18next
     }
   })
 
+const setDayjsLocale = (lng) => {
+  if (!lng) return
+  const normalizedLng = lng.toLowerCase().startsWith('zh') ? 'zh-cn' : lng
+  dayjs.locale(normalizedLng)
+}
+setDayjsLocale(i18next.language)
+
+i18next.on('languageChanged', (lng) => {
+  setDayjsLocale(lng)
+})
+
 const app = createApp(App)
+
+app.config.globalProperties.$timeAgo = (date) => {
+  if (!date) return ''
+  return dayjs(date).fromNow()
+}
 
 app.use(router)
 app.use(I18NextVue, { i18next })

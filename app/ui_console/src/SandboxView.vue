@@ -34,7 +34,11 @@
             />
           </template>
         </Column>
-        <Column field="created_at" :header="$t('created_at')" style="min-width: 150px" />
+        <Column field="created_at" :header="$t('created_at')" style="min-width: 150px">
+          <template #body="slotProps">
+            {{ $timeAgo(slotProps.node.data.created_at) }}
+          </template>
+        </Column>
         <Column field="status" :header="$t('status')" style="min-width: 150px">
           <template #body="slotProps">
             <template v-if="slotProps.node.data.status && slotProps.node.data.status.includes(':')">
@@ -340,7 +344,7 @@ const nodes = computed(() => {
         name: item.name,
         status: details.status,
         url: details.url,
-        created_at: new Date(item.init_timestamp).toLocaleString(),
+        created_at: item.init_timestamp,
         connectors: [] // empty for now
       },
       icon: 'pi pi-fw pi-server',
