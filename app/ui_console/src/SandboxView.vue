@@ -74,38 +74,40 @@
         </Column>
         <Column style="width: 15%; min-width: 120px">
           <template #body="slotProps">
-            <Button
-              v-if="slotProps.node.data.type === 'sandbox' && slotProps.node.data.status === 'ready'"
-              as="a"
-              :href="slotProps.node.data.url"
-              target="_blank"
-              icon="pi pi-external-link"
-              v-tooltip.top="$t('enter_sandbox')"
-              severity="secondary"
-              text
-              size="small"
-              class="mr-2"
-            />
-            <Button
-              v-if="slotProps.node.data.type === 'worktree'"
-              type="button"
-              icon="pi pi-play"
-              v-tooltip.top="$t('activate')"
-              severity="secondary"
-              text
-              size="small"
-              :disabled="slotProps.node.data.status === 'active'"
-              class="mr-2"
-              @click="() => {}"
-            />
-            <Button
-              type="button"
-              icon="pi pi-ellipsis-v"
-              severity="secondary"
-              text
-              rounded
-              @click="openActionMenu($event, slotProps.node)"
-            />
+            <div class="action-buttons">
+              <Button
+                v-if="slotProps.node.data.type === 'sandbox' && slotProps.node.data.status === 'ready'"
+                as="a"
+                :href="slotProps.node.data.url"
+                target="_blank"
+                icon="pi pi-external-link"
+                v-tooltip.top="$t('enter_sandbox')"
+                severity="secondary"
+                text
+                size="small"
+                class="mr-2"
+              />
+              <Button
+                v-if="slotProps.node.data.type === 'worktree'"
+                type="button"
+                icon="pi pi-play"
+                v-tooltip.top="$t('activate')"
+                severity="secondary"
+                text
+                size="small"
+                :disabled="slotProps.node.data.status === 'active'"
+                class="mr-2"
+                @click="() => {}"
+              />
+              <Button
+                type="button"
+                icon="pi pi-ellipsis-v"
+                severity="secondary"
+                text
+                rounded
+                @click="openActionMenu($event, slotProps.node)"
+              />
+            </div>
           </template>
         </Column>
       </TreeTable>
@@ -683,6 +685,13 @@ const confirmCreateSandbox = async () => {
 :deep(.editable-input:focus) {
   box-shadow: none !important;
   border-bottom: 2px solid var(--p-primary-color) !important;
+}
+
+.action-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
 }
 
 </style>
