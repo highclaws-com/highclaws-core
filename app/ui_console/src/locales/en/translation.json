@@ -22,6 +22,8 @@
   "status_vps_started": "VPS Starting",
   "status_proxy_setup": "Setting up mTLS",
   "status_sandbox_installing": "Sandbox installing",
+  "status_deleting": "Deleting",
+  "status_deleted": "Deleted",
   "open": "Open",
   "activate": "Activate",
   "rsync": "Rsync",

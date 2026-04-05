@@ -18,6 +18,8 @@
   "status_vps_started": "VPS 起動中",
   "status_proxy_setup": "mTLS 設定中",
   "status_sandbox_installing": "サンドボックス設定中",
+  "status_deleting": "削除中",
+  "status_deleted": "削除済み",
   "open": "開く",
   "activate": "有効化",
   "rsync": "Rsync",

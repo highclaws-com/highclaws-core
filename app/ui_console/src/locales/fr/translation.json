@@ -22,6 +22,8 @@
   "status_vps_started": "VPS Démarrage",
   "status_proxy_setup": "Configuration mTLS",
   "status_sandbox_installing": "Installation du bac à sable",
+  "status_deleting": "Suppression en cours",
+  "status_deleted": "Supprimé",
   "open": "Ouvrir",
   "activate": "Activer",
   "rsync": "Rsync",

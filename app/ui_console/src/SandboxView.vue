@@ -303,7 +303,9 @@ const statusSeverity = (s) => {
     vps_queued: 'warn',
     vps_started: 'info',
     proxy_setup: 'info',
-    sandbox_installing: 'info'
+    sandbox_installing: 'info',
+    deleting: 'warn',
+    deleted: 'secondary'
   }
   return severities[s] || 'secondary'
 }
@@ -408,6 +410,10 @@ const getDetailedStatus = async (item) => {
   let status = 'started'
   let url = null
   let disks = []
+
+  if (item.status === 'deleted' || item.status === 'deleting') {
+    return { status: item.status, url, disks }
+  }
 
   // Step 1: VPS Check
   if (item.ProvisionVPS_status !== 'success') {
