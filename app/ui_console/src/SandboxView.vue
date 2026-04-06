@@ -36,6 +36,7 @@
               v-focus
               @blur="stopEditing(slotProps.node)"
               @keydown.enter="stopEditing(slotProps.node)"
+              @keydown.stop
               @click.stop
             />
           </template>
@@ -656,7 +657,11 @@ const onDialogConfirmClick = async (dialogState) => {
   dialogState.loading = true
   dialogState.error = null
 
-  const apiParams = typeof dialogState.apiParams === 'function' ? dialogState.apiParams() : dialogState.apiParams
+  const apiParams = (
+    typeof dialogState.apiParams === 'function'
+      ? dialogState.apiParams()
+      : dialogState.apiParams
+  )
 
   try {
     await axios(apiParams)
