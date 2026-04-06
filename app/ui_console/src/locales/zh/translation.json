@@ -24,6 +24,7 @@
   "rename": "重命名",
   "remove": "移除",
   "delete": "删除",
+  "show_deleted": "显示已删除",
   "connect_to_im": "连接到 IM",
   "snapshot": "快照",
   "new_empty_worktree": "新建空工作树",

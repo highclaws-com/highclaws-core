@@ -3,7 +3,10 @@
   <div class="sandbox-view">
     <Toolbar class="sandbox-toolbar">
       <template #start>
-        <!-- other tools could go here -->
+        <div class="flex items-center gap-2">
+          <ToggleSwitch v-model="showDeleted" @change="refreshViewList" />
+          <label class="font-semibold">{{ $t('show_deleted') }}</label>
+        </div>
       </template>
       <template #end>
         <div class="flex gap-2">
@@ -177,6 +180,7 @@ import Button from 'primevue/button'
 import TreeTable from 'primevue/treetable'
 import Column from 'primevue/column'
 import Tag from 'primevue/tag'
+import ToggleSwitch from 'primevue/toggleswitch'
 import ProgressBar from 'primevue/progressbar'
 import Popover from 'primevue/popover'
 import Tooltip from 'primevue/tooltip'
@@ -206,6 +210,7 @@ const vFocus = {
 
 // --- Inline Editing ---
 const showDetailedTime = ref(false)
+const showDeleted = ref(false)
 const editingNodeKey = ref(null)
 
 const startEditing = (node) => {
@@ -381,11 +386,23 @@ const mockNodes = [
     children: [
       { key: '1-0', data: { type: 'worktree', name: 'state0', status: 'active', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString() }, icon: 'pi pi-fw pi-database' }
     ]
+  },
+  {
+    key: '2',
+    data: { type: 'sandbox', name: 'Deleted Sandbox', status: 'deleted', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 3).toISOString(), connectors: [] },
+    icon: 'pi pi-fw pi-server',
+    children: []
   }
 ]
 
 const nodes = computed(() => {
-  if (isLayoutDebug) return mockNodes
+  if (isLayoutDebug) {
+    if (showDeleted.value) {
+      return mockNodes
+    } else {
+      return mockNodes.filter(node => node.data.status !== 'deleted')
+    }
+  }
   return rawProvisions.value.map(item => {
     const details = detailedStates.value[item.provision_id] || { status: 'started', url: null }
     return {
@@ -508,7 +525,11 @@ const refreshViewList = async () => {
   if (pollTimer) clearTimeout(pollTimer)
 
   try {
-    const response = await axios.get(`${apiPrefix}provisions`)
+    const response = await axios.get(`${apiPrefix}provisions`, {
+      params: {
+        show_deleted: showDeleted.value
+      }
+    })
     rawProvisions.value = response.data
 
     let hasActiveProvisioning = false

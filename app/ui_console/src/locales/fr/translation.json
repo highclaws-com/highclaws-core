@@ -24,6 +24,7 @@
   "rename": "Renommer",
   "remove": "Supprimer",
   "delete": "Supprimer",
+  "show_deleted": "Afficher les éléments supprimés",
   "connect_to_im": "Connecter à IM",
   "snapshot": "Instantané",
   "new_empty_worktree": "Nouvel arbre de travail vide",

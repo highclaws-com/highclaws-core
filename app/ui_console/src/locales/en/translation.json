@@ -24,6 +24,7 @@
   "rename": "Rename",
   "remove": "Remove",
   "delete": "Delete",
+  "show_deleted": "Show deleted",
   "connect_to_im": "Connect to IM",
   "snapshot": "Snapshot",
   "new_empty_worktree": "New empty worktree",

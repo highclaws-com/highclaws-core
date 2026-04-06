@@ -104,10 +104,11 @@ def sandbox_provision_check(job_id: str):
 
 
 @app.get("/api/v1/provisions")
-def list_provisions(uid: int = Header(alias="X-User-Uid"), limit: int = Query(100, ge=1, le=100)):
+def list_provisions(uid: int = Header(alias="X-User-Uid"),
+                    limit: int = Query(100, ge=1, le=100), show_deleted: bool = Query(False)):
     try:
         return provision_summary(uid, "Sandbox", provision_tables,
-                                 result_src=["ProvisionProxy"], limit=limit)
+                                 result_src=["ProvisionProxy"], limit=limit, show_deleted=show_deleted)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
