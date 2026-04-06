@@ -30,13 +30,12 @@ from task_provision_proxy   import task_provision_mtls_proxy, task_teardown_mtls
 app = FastAPI()
 spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
 provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
-NamePattern = Path(..., min_length=1, max_length=16, pattern=r"^[\w-]+$")
 
 
 @app.post("/api/v1/job/{tier}/{name}")
 def sandbox_provision_start(
     tier: str,
-    name: str = NamePattern,
+    name: str = Path(..., min_length=1, max_length=16, pattern=r"^[\w-]+$"),
     uid: int = Header(alias="X-User-Uid")):
 
     redis_conn, redis_queue = get_redis_connection()
@@ -150,12 +149,10 @@ def sandbox_provision_delete(provision_id: str, uid: int = Header(alias="X-User-
 
 @app.post("/api/v1/sandbox/rename/{new_name}")
 def sandbox_provision_rename(
-    new_name: str = NamePattern,
-    table: str = Query(...),
-    record_id: int = Query(...),
-    uid: int = Header(alias="X-User-Uid")):
+    new_name: str = Path(..., min_length=1, max_length=16, pattern=r"^[\w-]+$"),
+    rid: int = Query(...), uid: int = Header(alias="X-User-Uid")):
 
-    rowcount = db_update_field(table, record_id, {"name": new_name}, allows_user=uid)
+    rowcount = db_update_field("Sandbox", rid, {"name": new_name}, allows_user=uid)
     if rowcount == 0:
         raise HTTPException(status_code=403, detail="Not authorized or instance not found.")
 

@@ -213,6 +213,11 @@ const showDetailedTime = ref(false)
 const showDeleted = ref(false)
 const editingNodeKey = ref(null)
 
+const nameSchema = z.string()
+  .min(1, { message: 'err_name_required' })
+  .max(16, { message: 'err_name_too_long' })
+  .regex(/^[\w-]+$/, { message: 'err_name_invalid_format' })
+
 const startEditing = (node) => {
   editingNodeKey.value = node.key
 }
@@ -222,25 +227,32 @@ const stopEditing = async (node) => {
   if (!node) return
 
   const newName = node.data.name
-  if (newName.trim() !== '') {
-    try {
-      if (node.data.type === 'sandbox') {
+  const result = nameSchema.safeParse(newName)
+  if (!result.success) {
+    toast.add({
+      severity: 'error', summary: 'Error',
+      detail: t(result.error.issues[0].message), life: 3000
+    })
+    return
+  }
 
-        // Optimistically update the local data source
-        const targetProvision = rawProvisions.value.find(p => p.id === node.data.rid)
-        if (targetProvision) {
-          targetProvision.name = newName
-        }
+  try {
+    if (node.data.type === 'sandbox') {
 
-        await axios.post(`${apiPrefix}sandbox/rename/${newName}?table=Sandbox&record_id=${node.data.rid}`)
-        setTimeout(() => {
-          refreshViewList()
-        }, 1000)
+      // Optimistically update the local data source
+      const targetProvision = rawProvisions.value.find(p => p.id === node.data.rid)
+      if (targetProvision) {
+        targetProvision.name = newName
       }
-    } catch (error) {
-      console.error("Rename failed:", error)
-      toast.add({ severity: 'error', summary: 'Error', detail: t('err_rename_failed'), life: 3000 })
+
+      await axios.post(`${apiPrefix}sandbox/rename/${newName}?rid=${node.data.rid}`)
+      setTimeout(() => {
+        refreshViewList()
+      }, 1000)
     }
+  } catch (error) {
+    console.error("Rename failed:", error)
+    toast.add({ severity: 'error', summary: 'Error', detail: t('err_rename_failed'), life: 3000 })
   }
 }
 
@@ -594,11 +606,6 @@ const createForm = reactive({
 })
 
 const validateName = () => {
-  const nameSchema = z.string()
-    .min(1, { message: 'err_name_required' })
-    .max(16, { message: 'err_name_too_long' })
-    .regex(/^[\w-]+$/, { message: 'err_name_invalid_format' })
-
   const result = nameSchema.safeParse(createForm.name)
   if (!result.success) {
     createForm.error = t(result.error.issues[0].message)
