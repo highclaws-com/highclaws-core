@@ -382,7 +382,7 @@ const refreshViewList = async () => {
 
   } catch (error) {
     console.error("Failed to load provisions:", error)
-    toast.add({ severity: 'error', summary: 'Error', detail: t('err_load_provisions_failed'), life: 3000 })
+    toast.add({ severity: 'error', summary: t('error'), detail: t('err_load_provisions_failed'), life: 3000 })
   }
 }
 
@@ -438,7 +438,7 @@ const stopEditing = async (node) => {
   const result = nameSchema.safeParse(newName)
   if (!result.success) {
     toast.add({
-      severity: 'error', summary: 'Error',
+      severity: 'error', summary: t('error'),
       detail: t(result.error.issues[0].message), life: 3000
     })
     return
@@ -462,7 +462,7 @@ const stopEditing = async (node) => {
   } catch (error) {
     node.data.name = oldName
     console.error("Rename failed:", error)
-    toast.add({ severity: 'error', summary: 'Error', detail: t('err_rename_failed'), life: 3000 })
+    toast.add({ severity: 'error', summary: t('error'), detail: t('err_rename_failed'), life: 3000 })
   }
 }
 

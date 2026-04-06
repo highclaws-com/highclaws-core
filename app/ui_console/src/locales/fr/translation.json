@@ -108,5 +108,6 @@
   "no_account": "Vous n'avez pas de compte ? ",
   "signup_here": "Inscrivez-vous ici",
   "err_load_provisions_failed": "Impossible d'obtenir les informations du bac à sable, le réseau est-il déconnecté ?",
-  "err_rename_failed": "Échec du renommage."
+  "err_rename_failed": "Échec du renommage.",
+  "error": "Erreur"
 }

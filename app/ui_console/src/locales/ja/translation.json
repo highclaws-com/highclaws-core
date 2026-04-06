@@ -108,5 +108,6 @@
   "no_account": "アカウントをお持ちでないですか？ ",
   "signup_here": "ここで登録",
   "err_load_provisions_failed": "サンドボックス情報を取得できません。ネットワークが切断されていますか？",
-  "err_rename_failed": "名前の変更に失敗しました。"
+  "err_rename_failed": "名前の変更に失敗しました。",
+  "error": "エラー"
 }

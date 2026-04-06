@@ -108,5 +108,6 @@
   "no_account": "Do not have an account? ",
   "signup_here": "Signup here",
   "err_load_provisions_failed": "Unable to get sandbox information. Is the network disconnected?",
-  "err_rename_failed": "Failed to rename."
+  "err_rename_failed": "Failed to rename.",
+  "error": "Error"
 }
