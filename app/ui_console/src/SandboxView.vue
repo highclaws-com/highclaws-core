@@ -131,26 +131,31 @@
       </Popover>
 
       <!-- Create Sandbox Dialog -->
-      <Dialog v-model:visible="createForm.visible" modal :style="{ width: '25rem' }">
-        <div class="flex flex-col gap-2 mb-4 mt-2">
+      <Dialog v-model:visible="createForm.visible" modal :header="$t('create')">
+        <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <label for="sandbox_name" class="font-semibold">{{ $t('name') }}</label>
-          <InputText id="sandbox_name" v-model="createForm.name" autocomplete="off" :invalid="!!createForm.error" @update:modelValue="validateName" />
-          <Message v-if="createForm.error" size="small" severity="error" variant="simple">{{ createForm.error }}</Message>
+          <InputText id="sandbox_name" v-model="createForm.name" autocomplete="off"
+                    :invalid="!!createForm.error" @update:modelValue="validateName" />
+          <Message v-if="createForm.error" size="small" severity="error" variant="simple">
+            {{ createForm.error }}
+          </Message>
           <small v-else class="text-surface-500 dark:text-surface-400">{{ $t('enter_sandbox_name') }}</small>
         </div>
-        <div class="flex justify-center gap-2 mt-4">
+        <div class="flex" style="gap: 2rem; justify-content: center;">
           <Button type="button" :label="$t('cancel')" severity="secondary" @click="createForm.visible = false" :disabled="createForm.loading"></Button>
           <Button type="button" :label="$t('create')" :disabled="!!createForm.error || !createForm.name" :loading="createForm.loading" @click="onDialogConfirmClick(createForm, 'post', `${apiPrefix}job/sandbox_low_tier1/${createForm.name}`, 'err_create_sandbox_failed')"></Button>
         </div>
       </Dialog>
 
       <!-- Delete Sandbox Dialog -->
-      <Dialog v-model:visible="deleteDialog.visible" modal :style="{ width: '25rem' }">
-        <div class="flex flex-col gap-2 mb-4 mt-2">
+      <Dialog v-model:visible="deleteDialog.visible" modal :header="$t('delete')">
+        <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <span v-html="$t('confirm_delete_prompt', { name: deleteDialog.name })"></span>
-          <Message v-if="deleteDialog.error" size="small" severity="error" variant="simple" class="mt-2">{{ deleteDialog.error }}</Message>
+          <Message v-if="deleteDialog.error" size="small" severity="error" variant="simple" class="mt-2">
+            {{ deleteDialog.error }}
+          </Message>
         </div>
-        <div class="flex justify-center gap-2 mt-4">
+        <div class="flex" style="gap: 2rem; justify-content: center;">
           <Button type="button" :label="$t('cancel')" severity="secondary" @click="deleteDialog.visible = false" :disabled="deleteDialog.loading"></Button>
           <Button type="button" :label="$t('confirm')" severity="danger" :loading="deleteDialog.loading" @click="onDialogConfirmClick(deleteDialog, 'delete', `${apiPrefix}provision/${deleteDialog.provisionId}`, 'err_delete_sandbox_failed')"></Button>
         </div>

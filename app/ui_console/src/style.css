@@ -34,6 +34,8 @@ body {
 .flex-col { flex-direction: column; }
 .gap-1 { gap: 0.25rem; }
 .gap-2 { gap: 0.5rem; }
+.gap-4 { gap: 1rem; }
 .mt-4 { margin-top: 1rem; }
+.mt-6 { margin-top: 1.5rem; }
 .w-full { width: 100%; }
 .mr-2 { margin-right: 0.5rem; }
