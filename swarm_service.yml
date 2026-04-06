@@ -292,7 +292,7 @@ services:
       dockerfile: Dockerfile
       args:
         - UI_BASE=/console
-        - UI_LAYOUT_DEBUG=true
+        #- UI_LAYOUT_DEBUG=true
         - PROVISION_API_PREFIX=/provision/api/v1/
     deploy:
       labels:
