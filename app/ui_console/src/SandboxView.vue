@@ -72,7 +72,7 @@
             <template v-if="slotProps.node.data.status && slotProps.node.data.status.includes(':')">
               <ProgressBar :value="progressPercentage(slotProps.node.data.status)" style="height: 1.5rem" />
             </template>
-            <template v-else-if="slotProps.node.data.type === 'sandbox' && slotProps.node.data.connectors && slotProps.node.data.connectors.length > 0">
+            <template v-else-if="slotProps.node.data.type === 'sandbox' && isAlive(slotProps.node.data.status)">
               <div style="display: flex; gap: 0.5rem; align-items: center; color: var(--p-text-color-secondary);">
                 <i v-for="c in slotProps.node.data.connectors" :key="c" :class="connectorIcon(c)" v-tooltip.top="c" style="font-size: 1.25rem;"></i>
               </div>
@@ -81,7 +81,7 @@
         </Column>
         <Column style="width: 15%; min-width: 120px">
           <template #body="slotProps">
-            <div class="action-buttons">
+            <div class="action-buttons" v-if="isAlive(slotProps.node.data.status)">
               <Button
                 v-if="slotProps.node.data.type === 'sandbox' && slotProps.node.data.status === 'ready'"
                 as="a"
@@ -314,6 +314,8 @@ const openActionMenu = async (event, node) => {
 
 // --- Helpers ---
 const TERMINATE_STATES = ['ready', 'failure', 'deleted']
+
+const isAlive = (s) => s !== 'deleted' && s !== 'deleting'
 
 const connectorIcon = (c) => {
   const icons = {
