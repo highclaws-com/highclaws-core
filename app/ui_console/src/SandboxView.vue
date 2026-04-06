@@ -194,7 +194,207 @@ import { z } from 'zod'
 const { t } = useTranslation()
 const toast = useToast()
 
-// --- Directives ---
+const apiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
+if (!apiPrefix) throw new Error("VITE_PROVISION_API_PREFIX is not set")
+
+// --- Computed Nodes ---
+const isLayoutDebug = !!import.meta.env.VITE_UI_LAYOUT_DEBUG
+const rawProvisions = ref([])
+const detailedStates = ref({})
+
+const mockNodes = [
+  {
+    key: '0',
+    data: { type: 'sandbox', name: 'A', status: 'ready', url: 'https://example.com', created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectors: ['telegram', 'discord'] },
+    icon: 'pi pi-fw pi-server',
+    children: [
+      { key: '0-0', data: { type: 'worktree', name: 'state0', status: 'active', created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString() }, icon: 'pi pi-fw pi-database' },
+      { key: '0-1', data: { type: 'worktree', name: 'state1', status: 'ready', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString() }, icon: 'pi pi-fw pi-copy' },
+      { key: '0-2', data: { type: 'worktree', name: 'state2', status: 'ready', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60).toISOString() }, icon: 'pi pi-fw pi-copy' }
+    ]
+  },
+  {
+    key: '1',
+    data: { type: 'sandbox', name: 'B', status: 'started:3/5', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), connectors: ['slack'] },
+    icon: 'pi pi-fw pi-server',
+    children: [
+      { key: '1-0', data: { type: 'worktree', name: 'state0', status: 'active', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString() }, icon: 'pi pi-fw pi-database' }
+    ]
+  },
+  {
+    key: '2',
+    data: { type: 'sandbox', name: 'Deleted Sandbox', status: 'deleted', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 3).toISOString(), connectors: [] },
+    icon: 'pi pi-fw pi-server',
+    children: []
+  }
+]
+
+const nodes = computed(() => {
+  if (isLayoutDebug) {
+    if (showDeleted.value) {
+      return mockNodes
+    } else {
+      return mockNodes.filter(node => node.data.status !== 'deleted')
+    }
+  }
+  return rawProvisions.value.map(item => {
+    const details = detailedStates.value[item.provision_id] || { status: 'started', url: null }
+    return {
+      key: item.provision_id,
+      data: {
+        type: 'sandbox',
+        name: item.name,
+        status: details.status,
+        url: details.url,
+        created_at: item.init_timestamp,
+        connectors: [], // empty for now
+        rid: item.id
+      },
+      icon: 'pi pi-fw pi-server',
+      children: details.disks || []
+    }
+  })
+})
+
+const fetchDisks = async (url, provision_id) => {
+  const diskRes = await axios.get(`${url}/mgr/api/v1/disks`, {
+    headers: { 'Accept': 'application/json' },
+    timeout: 5000,
+    withCredentials: true
+  })
+
+  return (diskRes.data.disks || []).map((diskName) => {
+    return {
+      key: `${provision_id}-disk-${diskName}`,
+      data: {
+        type: 'worktree',
+        name: diskName,
+        status: 'active',
+        url: null,
+        created_at: '',
+        connectors: []
+      },
+      icon: 'pi pi-fw pi-database',
+      children: []
+    }
+  })
+}
+
+const fetchSandboxProgress = async (ip) => {
+  const progressRes = await axios.get(`${apiPrefix}progress/${ip}`, {
+    headers: { 'Accept': 'application/json' },
+    timeout: 5000,
+  })
+  const stage1 = parseInt(progressRes.data.stage1)
+  const stage2 = parseInt(progressRes.data.stage2)
+  const total = Math.max(1, stage1 + stage2)
+  return `${Math.log(total)}/4.16`
+}
+
+const fetchSandboxStatus = async (item) => {
+  let status = 'started'
+  let url = null
+  let disks = []
+
+  if (item.status === 'deleted' || item.status === 'deleting') {
+    return { status: item.status, url, disks }
+  }
+
+  // Step 1: VPS Check
+  if (item.ProvisionVPS_status !== 'success') {
+    if (item.ProvisionVPS_status === 'failure') return { status: 'failure', url, disks }
+    if (!item.ProvisionVPS_job_id) return { status: 'provisioning', url, disks }
+
+    try {
+      const res = await axios.get(`${apiPrefix}job/${item.ProvisionVPS_job_id}`)
+      status = res.data.status === 'failed' ? 'failure' : `provisioning:${res.data.progress}`
+    } catch (e) {
+      status = 'provisioning'
+    }
+    return { status, url, disks }
+  }
+
+  // Step 2: Proxy Check (VPS is success)
+  if (item.ProvisionProxy_status !== 'success') {
+    if (item.ProvisionProxy_status === 'failure') return { status: 'failure', url, disks }
+    return { status: 'provisioning', url, disks }
+  }
+
+  // Step 3 & 4: Sandbox Ready Check
+  let ip = null
+  if (item.ProvisionProxy_result) {
+    try {
+      const resObj = typeof item.ProvisionProxy_result === 'string'
+        ? JSON.parse(item.ProvisionProxy_result)
+        : item.ProvisionProxy_result
+      if (resObj && resObj.url) url = `https://${resObj.url}`
+      if (resObj && resObj.upstream_ip) ip = resObj.upstream_ip
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  if (url) {
+    try {
+      disks = await fetchDisks(url, item.provision_id)
+      status = 'ready'
+    } catch (e) {
+      disks = []
+      try {
+        const progress = await fetchSandboxProgress(ip)
+        status = `sandbox_installing:${progress}`
+      } catch (ee) {
+        status = 'sandbox_installing'
+      }
+    }
+  } else {
+    status = 'failure'
+  }
+
+  return { status, url, disks }
+}
+
+let pollTimer = null
+const refreshViewList = async () => {
+  if (pollTimer) clearTimeout(pollTimer)
+
+  try {
+    const response = await axios.get(`${apiPrefix}provisions`, {
+      params: {
+        show_deleted: showDeleted.value
+      }
+    })
+    rawProvisions.value = response.data
+
+    let hasActiveProvisioning = false
+
+    await Promise.all(response.data.map(async (item) => {
+      const details = await fetchSandboxStatus(item)
+      if (!TERMINATE_STATES.includes(details?.status)) {
+        hasActiveProvisioning = true
+      }
+      detailedStates.value[item.provision_id] = details
+    }))
+
+    if (hasActiveProvisioning) {
+      pollTimer = setTimeout(refreshViewList, 4000)
+    }
+
+  } catch (error) {
+    console.error("Failed to load provisions:", error)
+    toast.add({ severity: 'error', summary: 'Error', detail: t('err_load_provisions_failed'), life: 3000 })
+  }
+}
+
+onMounted(() => {
+  refreshViewList()
+})
+
+onUnmounted(() => {
+  if (pollTimer) clearTimeout(pollTimer)
+})
+
+// --- Tooltip (v-tooltip and v-focus) ---
 const vTooltip = Tooltip
 const vFocus = {
   mounted: (el) => {
@@ -208,9 +408,11 @@ const vFocus = {
   }
 }
 
-// --- Inline Editing ---
+// --- Table Options ---
 const showDetailedTime = ref(false)
 const showDeleted = ref(false)
+
+// --- Inline Editing ---
 const editingNodeKey = ref(null)
 
 const nameSchema = z.string()
@@ -254,6 +456,54 @@ const stopEditing = async (node) => {
     console.error("Rename failed:", error)
     toast.add({ severity: 'error', summary: 'Error', detail: t('err_rename_failed'), life: 3000 })
   }
+}
+
+// --- States and Progress ---
+const TERMINATE_STATES = ['ready', 'failure', 'deleted']
+
+const isAlive = (s) => s !== 'deleted' && s !== 'deleting'
+
+const connectorIcon = (c) => {
+  const icons = {
+    telegram: 'pi pi-telegram',
+    discord: 'pi pi-discord',
+    slack: 'pi pi-slack',
+    whatsapp: 'pi pi-whatsapp',
+  }
+  return icons[c] || 'pi pi-link'
+}
+
+const statusSeverity = (s) => {
+  s = s.split(':')[0]
+  const severities = {
+    // 0. Base states
+    started: 'info',
+    deleting: 'warn',
+    deleted: 'secondary',
+    failure: 'danger',
+
+    // 1. VPS Provisioning & 2. Proxy Setup
+    provisioning: 'warn',
+
+    // 3. Sandbox Installing
+    sandbox_installing: 'info',
+
+    // 4. Ready
+    ready: 'success'
+  }
+  return severities[s] || 'secondary'
+}
+
+const progressPercentage = (s) => {
+  if (!s || !s.includes(':')) return 0
+  const progressStr = s.split(':')[1]
+  const parts = progressStr.split('/')
+  if (parts.length === 2) {
+    const num = parseFloat(parts[0])
+    const den = parseFloat(parts[1])
+    if (den > 0) return Math.round((num / den) * 100)
+  }
+  return 0
 }
 
 // --- Action Popover ---
@@ -346,258 +596,7 @@ const openActionMenu = async (event, node) => {
   actionPopover.value.show(event)
 }
 
-
-// --- Helpers ---
-const TERMINATE_STATES = ['ready', 'failure', 'deleted']
-
-const isAlive = (s) => s !== 'deleted' && s !== 'deleting'
-
-const connectorIcon = (c) => {
-  const icons = {
-    telegram: 'pi pi-telegram',
-    discord: 'pi pi-discord',
-    slack: 'pi pi-slack',
-    whatsapp: 'pi pi-whatsapp',
-  }
-  return icons[c] || 'pi pi-link'
-}
-
-const statusSeverity = (s) => {
-  s = s.split(':')[0]
-  const severities = {
-    // 0. Base states
-    started: 'info',
-    deleting: 'warn',
-    deleted: 'secondary',
-    failure: 'danger',
-
-    // 1. VPS Provisioning & 2. Proxy Setup
-    provisioning: 'warn',
-
-    // 3. Sandbox Installing
-    sandbox_installing: 'info',
-
-    // 4. Ready
-    ready: 'success'
-  }
-  return severities[s] || 'secondary'
-}
-
-const progressPercentage = (s) => {
-  if (!s || !s.includes(':')) return 0
-  const progressStr = s.split(':')[1]
-  const parts = progressStr.split('/')
-  if (parts.length === 2) {
-    const num = parseFloat(parts[0])
-    const den = parseFloat(parts[1])
-    if (den > 0) return Math.round((num / den) * 100)
-  }
-  return 0
-}
-
-// --- State ---
-const rawProvisions = ref([])
-const detailedStates = ref({})
-
-const apiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
-if (!apiPrefix) throw new Error("VITE_PROVISION_API_PREFIX is not set")
-
-const isLayoutDebug = !!import.meta.env.VITE_UI_LAYOUT_DEBUG
-
-// --- Computed Nodes ---
-const mockNodes = [
-  {
-    key: '0',
-    data: { type: 'sandbox', name: 'A', status: 'ready', url: 'https://example.com', created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectors: ['telegram', 'discord'] },
-    icon: 'pi pi-fw pi-server',
-    children: [
-      { key: '0-0', data: { type: 'worktree', name: 'state0', status: 'active', created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString() }, icon: 'pi pi-fw pi-database' },
-      { key: '0-1', data: { type: 'worktree', name: 'state1', status: 'ready', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString() }, icon: 'pi pi-fw pi-copy' },
-      { key: '0-2', data: { type: 'worktree', name: 'state2', status: 'ready', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60).toISOString() }, icon: 'pi pi-fw pi-copy' }
-    ]
-  },
-  {
-    key: '1',
-    data: { type: 'sandbox', name: 'B', status: 'started:3/5', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), connectors: ['slack'] },
-    icon: 'pi pi-fw pi-server',
-    children: [
-      { key: '1-0', data: { type: 'worktree', name: 'state0', status: 'active', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString() }, icon: 'pi pi-fw pi-database' }
-    ]
-  },
-  {
-    key: '2',
-    data: { type: 'sandbox', name: 'Deleted Sandbox', status: 'deleted', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 3).toISOString(), connectors: [] },
-    icon: 'pi pi-fw pi-server',
-    children: []
-  }
-]
-
-const nodes = computed(() => {
-  if (isLayoutDebug) {
-    if (showDeleted.value) {
-      return mockNodes
-    } else {
-      return mockNodes.filter(node => node.data.status !== 'deleted')
-    }
-  }
-  return rawProvisions.value.map(item => {
-    const details = detailedStates.value[item.provision_id] || { status: 'started', url: null }
-    return {
-      key: item.provision_id,
-      data: {
-        type: 'sandbox',
-        name: item.name,
-        status: details.status,
-        url: details.url,
-        created_at: item.init_timestamp,
-        connectors: [], // empty for now
-        rid: item.id
-      },
-      icon: 'pi pi-fw pi-server',
-      children: details.disks || []
-    }
-  })
-})
-
-const fetchDisks = async (url, provision_id) => {
-  const diskRes = await axios.get(`${url}/mgr/api/v1/disks`, {
-    headers: { 'Accept': 'application/json' },
-    timeout: 5000,
-    withCredentials: true
-  })
-
-  return (diskRes.data.disks || []).map((diskName) => {
-    return {
-      key: `${provision_id}-disk-${diskName}`,
-      data: {
-        type: 'worktree',
-        name: diskName,
-        status: 'active',
-        url: null,
-        created_at: '',
-        connectors: []
-      },
-      icon: 'pi pi-fw pi-database',
-      children: []
-    }
-  })
-}
-
-const fetchSandboxProgress = async (ip) => {
-  const progressRes = await axios.get(`${apiPrefix}progress/${ip}`, {
-    headers: { 'Accept': 'application/json' },
-    timeout: 5000,
-  })
-  const stage1 = parseInt(progressRes.data.stage1)
-  const stage2 = parseInt(progressRes.data.stage2)
-  const total = Math.max(1, stage1 + stage2)
-  return `${Math.log(total)}/4.16`
-}
-
-const getDetailedStatus = async (item) => {
-  let status = 'started'
-  let url = null
-  let disks = []
-
-  if (item.status === 'deleted' || item.status === 'deleting') {
-    return { status: item.status, url, disks }
-  }
-
-  // Step 1: VPS Check
-  if (item.ProvisionVPS_status !== 'success') {
-    if (item.ProvisionVPS_status === 'failure') return { status: 'failure', url, disks }
-    if (!item.ProvisionVPS_job_id) return { status: 'provisioning', url, disks }
-
-    try {
-      const res = await axios.get(`${apiPrefix}job/${item.ProvisionVPS_job_id}`)
-      status = res.data.status === 'failed' ? 'failure' : `provisioning:${res.data.progress}`
-    } catch (e) {
-      status = 'provisioning'
-    }
-    return { status, url, disks }
-  }
-
-  // Step 2: Proxy Check (VPS is success)
-  if (item.ProvisionProxy_status !== 'success') {
-    if (item.ProvisionProxy_status === 'failure') return { status: 'failure', url, disks }
-    return { status: 'provisioning', url, disks }
-  }
-
-  // Step 3 & 4: Sandbox Ready Check
-  let ip = null
-  if (item.ProvisionProxy_result) {
-    try {
-      const resObj = typeof item.ProvisionProxy_result === 'string'
-        ? JSON.parse(item.ProvisionProxy_result)
-        : item.ProvisionProxy_result
-      if (resObj && resObj.url) url = `https://${resObj.url}`
-      if (resObj && resObj.upstream_ip) ip = resObj.upstream_ip
-    } catch (e) {
-      // ignore
-    }
-  }
-
-  if (url) {
-    try {
-      disks = await fetchDisks(url, item.provision_id)
-      status = 'ready'
-    } catch (e) {
-      disks = []
-      try {
-        const progress = await fetchSandboxProgress(ip)
-        status = `sandbox_installing:${progress}`
-      } catch (ee) {
-        status = 'sandbox_installing'
-      }
-    }
-  } else {
-    status = 'failure'
-  }
-
-  return { status, url, disks }
-}
-
-let pollTimer = null
-
-const refreshViewList = async () => {
-  if (pollTimer) clearTimeout(pollTimer)
-
-  try {
-    const response = await axios.get(`${apiPrefix}provisions`, {
-      params: {
-        show_deleted: showDeleted.value
-      }
-    })
-    rawProvisions.value = response.data
-
-    let hasActiveProvisioning = false
-
-    await Promise.all(response.data.map(async (item) => {
-      const details = await getDetailedStatus(item)
-      if (!TERMINATE_STATES.includes(details?.status)) {
-        hasActiveProvisioning = true
-      }
-      detailedStates.value[item.provision_id] = details
-    }))
-
-    if (hasActiveProvisioning) {
-      pollTimer = setTimeout(refreshViewList, 4000)
-    }
-
-  } catch (error) {
-    console.error("Failed to load provisions:", error)
-    toast.add({ severity: 'error', summary: 'Error', detail: t('err_load_provisions_failed'), life: 3000 })
-  }
-}
-
-onMounted(() => {
-  refreshViewList()
-})
-
-onUnmounted(() => {
-  if (pollTimer) clearTimeout(pollTimer)
-})
-
+// --- Dialogs ---
 const createForm = reactive({
   visible: false,
   name: '',
