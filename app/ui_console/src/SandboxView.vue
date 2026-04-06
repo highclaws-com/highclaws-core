@@ -553,7 +553,7 @@ const activeActionItems = computed(() => {
         ? {
             key: 'rsync',
             label: t('rsync'),
-            icon: 'pi pi-refresh',
+            icon: 'pi pi-sync',
             command: () => {
               console.log(`Rsync worktree: ${node.data.name}`)
             }
