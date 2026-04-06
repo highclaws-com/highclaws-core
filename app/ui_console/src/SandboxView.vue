@@ -549,24 +549,14 @@ const activeActionItems = computed(() => {
     ]
   } else {
     return [
-      node.data.status === 'active'
-        ? {
-            key: 'rsync',
-            label: t('rsync'),
-            icon: 'pi pi-sync',
-            command: () => {
-              console.log(`Rsync worktree: ${node.data.name}`)
-            }
-          }
-        : {
-            key: 'activate',
-            label: t('activate'),
-            icon: 'pi pi-play',
-            command: () => {
-              node.data.status = 'active'
-              console.log(`Activated worktree: ${node.data.name}`)
-            }
-          },
+      {
+        key: 'rsync',
+        label: t('rsync'),
+        icon: 'pi pi-sync',
+        command: () => {
+          console.log(`Rsync worktree: ${node.data.name}`)
+        }
+      },
       {
         key: 'snapshot',
         label: t('snapshot'),
