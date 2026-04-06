@@ -1,5 +1,8 @@
 {
   "console_title": "Console",
+  "sandbox_route_title": "Sandbox Management",
+  "account_route_title": "Account Settings",
+  "billing_route_title": "Billing Info",
   "create": "Create",
   "refresh": "Refresh",
   "instance": "Instance",

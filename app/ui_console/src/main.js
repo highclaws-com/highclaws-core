@@ -65,9 +65,25 @@ const setDayjsLocale = (lng) => {
 }
 setDayjsLocale(i18next.language)
 
+const updateHtmlTitle = () => {
+  const routeName = router.currentRoute.value.name
+  if (routeName) {
+    document.title = i18next.t(`${routeName.toLowerCase()}_route_title`)
+  } else {
+    document.title = i18next.t('console_title')
+  }
+}
+
+router.afterEach(() => {
+  updateHtmlTitle()
+})
+
 i18next.on('languageChanged', (lng) => {
   setDayjsLocale(lng)
+  updateHtmlTitle()
 })
+
+updateHtmlTitle()
 
 const app = createApp(App)
 

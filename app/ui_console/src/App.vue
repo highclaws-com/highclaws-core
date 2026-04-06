@@ -69,7 +69,13 @@ const primevue = usePrimeVue()
 const router = useRouter()
 const route = useRoute()
 
-const title = computed(() => t('console_title'))
+const title = computed(() => {
+  const routeName = route.name
+  if (routeName) {
+    return t(`${routeName.toLowerCase()}_route_title`)
+  }
+  return t('console_title')
+})
 
 watch(() => i18next.language, () => {
   if (i18next.exists('primevue', { returnObjects: true })) {

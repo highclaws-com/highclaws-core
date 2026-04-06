@@ -1,5 +1,8 @@
 {
   "console_title": "コンソール",
+  "sandbox_route_title": "サンドボックス管理",
+  "account_route_title": "アカウント設定",
+  "billing_route_title": "請求情報",
   "create": "作成",
   "refresh": "更新",
   "instance": "インスタンス",

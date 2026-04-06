@@ -1,5 +1,8 @@
 {
   "console_title": "Console",
+  "sandbox_route_title": "Gestion du bac à sable",
+  "account_route_title": "Paramètres du compte",
+  "billing_route_title": "Informations de facturation",
   "create": "Créer",
   "refresh": "Actualiser",
   "instance": "Instance",

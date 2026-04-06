@@ -1,5 +1,8 @@
 {
   "console_title": "控制台",
+  "sandbox_route_title": "沙箱管理",
+  "account_route_title": "账户设置",
+  "billing_route_title": "账单信息",
   "create": "创建",
   "refresh": "刷新",
   "instance": "实例",
