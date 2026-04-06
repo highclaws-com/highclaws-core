@@ -138,7 +138,7 @@
       </Popover>
 
       <!-- Create Dialog -->
-      <Dialog v-model:visible="createForm.visible" modal :header="$t('create')">
+      <Dialog v-model:visible="createForm.visible" modal :header="$t('create')" :style="{ width: '28rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <label for="sandbox_name" class="font-semibold">{{ $t('name') }}</label>
           <InputText id="sandbox_name" v-model="createForm.name" autocomplete="off"
@@ -155,9 +155,9 @@
       </Dialog>
 
       <!-- Confirm Dialog -->
-      <Dialog v-model:visible="confirmDialog.visible" modal :header="$t(confirmDialog.headerKey)">
+      <Dialog v-model:visible="confirmDialog.visible" modal :header="$t(confirmDialog.headerKey)" :style="{ width: '32rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
-          <span v-html="$t(confirmDialog.promptKey, { name: confirmDialog.name })"></span>
+          <span style="word-break: break-word; line-height: 1.6;" v-html="$t(confirmDialog.promptKey, { name: confirmDialog.name })"></span>
           <Message v-if="confirmDialog.error" size="small" severity="error" variant="simple" class="mt-2">
             {{ confirmDialog.error }}
           </Message>
