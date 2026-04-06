@@ -51,7 +51,18 @@ def list_disks():
         full_path = os.path.join(DISKS_DIR, item)
         if os.path.isdir(full_path) and is_valid_disk_name(item):
             disks.append(item)
-    return {"status": "ready", "disks": disks}
+
+    active_disk = None
+    if os.path.islink(CUR_DISK_LINK):
+        try:
+            target_path = os.readlink(CUR_DISK_LINK)
+            disk_name = os.path.basename(target_path.rstrip("/"))
+            if is_valid_disk_name(disk_name):
+                active_disk = disk_name
+        except Exception:
+            pass
+
+    return {"status": "ready", "disks": disks, "active": active_disk}
 
 
 @app.post("/api/v1/disk/{name}")

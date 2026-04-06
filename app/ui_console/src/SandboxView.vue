@@ -270,7 +270,7 @@ const fetchDisks = async (url, provision_id) => {
       data: {
         type: 'worktree',
         name: diskName,
-        status: 'active',
+        status: diskName === diskRes.data.active ? 'active' : 'inactive',
         url: url,
         created_at: '',
         connectors: []
