@@ -34,8 +34,8 @@
               v-model="slotProps.node.data.name"
               class="editable-input"
               v-focus
-              @blur="stopEditing"
-              @keydown.enter="stopEditing"
+              @blur="stopEditing(slotProps.node)"
+              @keydown.enter="stopEditing(slotProps.node)"
               @click.stop
             />
           </template>
@@ -217,8 +217,31 @@ const startEditing = (node) => {
   editingNodeKey.value = node.key
 }
 
-const stopEditing = () => {
+const stopEditing = async (node) => {
   editingNodeKey.value = null
+  if (!node) return
+
+  const newName = node.data.name
+  if (newName.trim() !== '') {
+    try {
+      if (node.data.type === 'sandbox') {
+
+        // Optimistically update the local data source
+        const targetProvision = rawProvisions.value.find(p => p.id === node.data.rid)
+        if (targetProvision) {
+          targetProvision.name = newName
+        }
+
+        await axios.post(`${apiPrefix}sandbox/rename/${newName}?table=Sandbox&record_id=${node.data.rid}`)
+        setTimeout(() => {
+          refreshViewList()
+        }, 1000)
+      }
+    } catch (error) {
+      console.error("Rename failed:", error)
+      toast.add({ severity: 'error', summary: 'Error', detail: t('err_rename_failed'), life: 3000 })
+    }
+  }
 }
 
 // --- Action Popover ---
@@ -415,7 +438,8 @@ const nodes = computed(() => {
         status: details.status,
         url: details.url,
         created_at: item.init_timestamp,
-        connectors: [] // empty for now
+        connectors: [], // empty for now
+        rid: item.id
       },
       icon: 'pi pi-fw pi-server',
       children: details.disks || []
