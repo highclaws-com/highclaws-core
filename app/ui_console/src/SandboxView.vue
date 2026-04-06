@@ -284,6 +284,8 @@ const openActionMenu = async (event, node) => {
 
 
 // --- Helpers ---
+const TERMINATE_STATES = ['ready', 'failure', 'deleted']
+
 const connectorIcon = (c) => {
   const icons = {
     telegram: 'pi pi-telegram',
@@ -478,7 +480,9 @@ const getDetailedStatus = async (item) => {
 
 let pollTimer = null
 
-const loadProvisions = async () => {
+const refreshViewList = async () => {
+  if (pollTimer) clearTimeout(pollTimer)
+
   try {
     const response = await axios.get(`${apiPrefix}provisions`)
     rawProvisions.value = response.data
@@ -486,26 +490,26 @@ const loadProvisions = async () => {
     let hasActiveProvisioning = false
 
     await Promise.all(response.data.map(async (item) => {
-      const details = await getDetailedStatus(item)
-      detailedStates.value[item.provision_id] = details
+      const details = detailedStates.value[item.provision_id]
 
-      if (details.status !== 'ready' && details.status !== 'failure') {
+      if (!TERMINATE_STATES.includes(details?.status)) {
         hasActiveProvisioning = true
+        detailedStates.value[item.provision_id] = await getDetailedStatus(item)
       }
     }))
 
-    const nextInterval = hasActiveProvisioning ? 4000 : 15000
-    pollTimer = setTimeout(loadProvisions, nextInterval)
+    if (hasActiveProvisioning) {
+      pollTimer = setTimeout(refreshViewList, 4000)
+    }
 
   } catch (error) {
     console.error("Failed to load provisions:", error)
     toast.add({ severity: 'error', summary: 'Error', detail: t('err_load_provisions_failed'), life: 3000 })
-    pollTimer = setTimeout(loadProvisions, 15000)
   }
 }
 
 onMounted(() => {
-  loadProvisions()
+  refreshViewList()
 })
 
 onUnmounted(() => {
@@ -550,7 +554,7 @@ const confirmCreateSandbox = async () => {
     setTimeout(() => {
       createForm.visible = false
       createForm.loading = false
-      loadProvisions()
+      refreshViewList()
     }, 1000)
 
   } catch (error) {
