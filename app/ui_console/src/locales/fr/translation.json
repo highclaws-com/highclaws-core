@@ -113,5 +113,5 @@
   "err_rename_failed": "Échec du renommage.",
   "error": "Erreur",
   "confirm_remove_prompt": "Voulez-vous vraiment supprimer le Worktree <b>{{name}}</b> ?",
-  "confirm_switch_prompt": "Voulez-vous vraiment passer au Worktree <b>{{name}}</b> ?"
+  "confirm_switch_prompt": "Voulez-vous vraiment passer au Worktree <b>{{name}}</b> ? Avant de changer, assurez-vous que l'Agent n'est pas en train d'opérer sur des fichiers dans ce worktree, sinon cela pourrait entraîner une lecture ou écriture accidentelle de données inattendues par l'Agent."
 }

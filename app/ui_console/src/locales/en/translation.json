@@ -113,5 +113,5 @@
   "err_rename_failed": "Failed to rename.",
   "error": "Error",
   "confirm_remove_prompt": "Are you sure you want to remove the Worktree <b>{{name}}</b>?",
-  "confirm_switch_prompt": "Are you sure you want to switch to the Worktree <b>{{name}}</b>?"
+  "confirm_switch_prompt": "Are you sure you want to switch to the Worktree <b>{{name}}</b>? Before switching, please ensure the Agent is not operating on files in this worktree, otherwise it may cause the Agent to accidentally read or write unexpected data."
 }

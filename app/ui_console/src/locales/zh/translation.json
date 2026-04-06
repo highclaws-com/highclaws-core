@@ -113,5 +113,5 @@
   "err_rename_failed": "重命名失败。",
   "error": "错误",
   "confirm_remove_prompt": "确定要删除工作树 <b>{{name}}</b> 吗？",
-  "confirm_switch_prompt": "确定要切换到工作树 <b>{{name}}</b> 吗？"
+  "confirm_switch_prompt": "确定要切换到工作树 <b>{{name}}</b> 吗？切换前请确保 Agent 没有正在此工作树操作文件，否则可能导致 Agent 意外读写错误的资料。"
 }
