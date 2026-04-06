@@ -431,8 +431,9 @@ const stopEditing = async (node) => {
   if (editingNodeKey.value !== node.key) return
   editingNodeKey.value = null
 
+  const oldName = node.data.name
   const newName = editingNodeName.value
-  if (newName === node.data.name) return
+  if (newName === oldName) return
 
   const result = nameSchema.safeParse(newName)
   if (!result.success) {
@@ -441,18 +442,21 @@ const stopEditing = async (node) => {
       detail: t(result.error.issues[0].message), life: 3000
     })
     return
-
-  } else {
-    node.data.name = newName
   }
 
   try {
-    await axios.post(`${apiPrefix}sandbox/rename/${newName}?rid=${node.data.rid}`)
+    node.data.name = newName
+    if (node.data.type === 'worktree') {
+      await axios.post(`${node.data.url}/mgr/api/v1/rename/${oldName}/${newName}`)
+    } else {
+      await axios.post(`${apiPrefix}sandbox/rename/${newName}?rid=${node.data.rid}`)
+    }
     setTimeout(() => {
       refreshViewList()
     }, 1000)
 
   } catch (error) {
+    node.data.name = oldName
     console.error("Rename failed:", error)
     toast.add({ severity: 'error', summary: 'Error', detail: t('err_rename_failed'), life: 3000 })
   }
