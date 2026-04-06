@@ -140,7 +140,19 @@
         </div>
         <div class="flex justify-end gap-2 mt-4">
           <Button type="button" :label="$t('cancel')" severity="secondary" @click="createForm.visible = false" :disabled="createForm.loading"></Button>
-          <Button type="button" :label="$t('create')" :disabled="!!createForm.error || !createForm.name" :loading="createForm.loading" @click="confirmCreateSandbox"></Button>
+          <Button type="button" :label="$t('create')" :disabled="!!createForm.error || !createForm.name" :loading="createForm.loading" @click="onDialogConfirmClick(createForm, 'post', `${apiPrefix}job/sandbox_low_tier1/${createForm.name}`, 'err_create_sandbox_failed')"></Button>
+        </div>
+      </Dialog>
+
+      <!-- Delete Sandbox Dialog -->
+      <Dialog v-model:visible="deleteDialog.visible" modal :header="$t('delete')" :style="{ width: '25rem' }">
+        <div class="flex flex-col gap-2 mb-4 mt-2">
+          <span v-html="$t('confirm_delete_prompt', { name: deleteDialog.name })"></span>
+          <Message v-if="deleteDialog.error" size="small" severity="error" variant="simple" class="mt-2">{{ deleteDialog.error }}</Message>
+        </div>
+        <div class="flex justify-end gap-2 mt-4">
+          <Button type="button" :label="$t('cancel')" severity="secondary" @click="deleteDialog.visible = false" :disabled="deleteDialog.loading"></Button>
+          <Button type="button" :label="$t('confirm')" severity="danger" :loading="deleteDialog.loading" @click="onDialogConfirmClick(deleteDialog, 'delete', `${apiPrefix}provision/${deleteDialog.provisionId}`, 'err_delete_sandbox_failed')"></Button>
         </div>
       </Dialog>
 
@@ -229,7 +241,11 @@ const activeActionItems = computed(() => {
         icon: 'pi pi-trash',
         danger: true,
         command: () => {
-          console.log(`Delete sandbox: ${node.data.name}`)
+          deleteDialog.provisionId = node.key
+          deleteDialog.name = node.data.name
+          deleteDialog.error = null
+          deleteDialog.loading = false
+          deleteDialog.visible = true
         }
       }
     ]
@@ -546,25 +562,30 @@ const createSandbox = () => {
   createForm.visible = true
 }
 
-const confirmCreateSandbox = async () => {
-  createForm.loading = true
+const deleteDialog = reactive({
+  visible: false,
+  provisionId: null,
+  name: '',
+  loading: false,
+  error: null
+})
+
+const onDialogConfirmClick = async (dialogState, method, apiUrl, errorKey) => {
+  dialogState.loading = true
+  dialogState.error = null
 
   try {
-    await axios.post(`${apiPrefix}job/sandbox_low_tier1/${createForm.name}`)
+    await axios({ method, url: apiUrl })
     setTimeout(() => {
-      createForm.visible = false
-      createForm.loading = false
+      dialogState.visible = false
+      dialogState.loading = false
       refreshViewList()
     }, 1000)
 
   } catch (error) {
-    createForm.loading = false
-    console.error("Failed to create sandbox:", error)
-    if (error.response?.data?.detail) {
-      createForm.error = error.response.data.detail
-    } else {
-      createForm.error = t('err_create_sandbox_failed')
-    }
+    dialogState.loading = false
+    console.error(`Request failed [${method.toUpperCase()} ${apiUrl}]:`, error)
+    dialogState.error = t(errorKey)
   }
 }
 </script>
