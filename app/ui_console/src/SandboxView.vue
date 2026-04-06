@@ -31,7 +31,7 @@
             </span>
             <InputText
               v-else
-              v-model="slotProps.node.data.name"
+              v-model="editingNodeName"
               class="editable-input"
               v-focus
               @blur="stopEditing(slotProps.node)"
@@ -414,6 +414,7 @@ const showDeleted = ref(false)
 
 // --- Inline Editing ---
 const editingNodeKey = ref(null)
+const editingNodeName = ref('')
 
 const nameSchema = z.string()
   .min(1, { message: 'err_name_required' })
@@ -422,13 +423,17 @@ const nameSchema = z.string()
 
 const startEditing = (node) => {
   editingNodeKey.value = node.key
+  editingNodeName.value = node.data.name
 }
 
 const stopEditing = async (node) => {
+  /* execution guard */
+  if (editingNodeKey.value !== node.key) return
   editingNodeKey.value = null
-  if (!node) return
 
-  const newName = node.data.name
+  const newName = editingNodeName.value
+  if (newName === node.data.name) return
+
   const result = nameSchema.safeParse(newName)
   if (!result.success) {
     toast.add({
@@ -436,22 +441,17 @@ const stopEditing = async (node) => {
       detail: t(result.error.issues[0].message), life: 3000
     })
     return
+
+  } else {
+    node.data.name = newName
   }
 
   try {
-    if (node.data.type === 'sandbox') {
+    await axios.post(`${apiPrefix}sandbox/rename/${newName}?rid=${node.data.rid}`)
+    setTimeout(() => {
+      refreshViewList()
+    }, 1000)
 
-      // Optimistically update the local data source
-      const targetProvision = rawProvisions.value.find(p => p.id === node.data.rid)
-      if (targetProvision) {
-        targetProvision.name = newName
-      }
-
-      await axios.post(`${apiPrefix}sandbox/rename/${newName}?rid=${node.data.rid}`)
-      setTimeout(() => {
-        refreshViewList()
-      }, 1000)
-    }
   } catch (error) {
     console.error("Rename failed:", error)
     toast.add({ severity: 'error', summary: 'Error', detail: t('err_rename_failed'), life: 3000 })
