@@ -159,29 +159,37 @@ def db_add_provision_record(table, user_uid, provision_id):
     return rid
 
 
-def db_update_status(table, record_id, set_dict):
+def db_update_field(table, record_id, set_dict, allows_user=None):
     last_timestamp = datetime.now(timezone.utc)
     try:
         set_clauses = [f"{k}=%s" for k in set_dict.keys()]
-        values = list(set_dict.values())
-
         set_clauses.append("last_timestamp=%s")
+        set_string = ", ".join(set_clauses)
+
+        values = list(set_dict.values())
         values.append(last_timestamp)
 
-        set_string = ", ".join(set_clauses)
+        where_clause = "id=%s"
+        where_values = [record_id]
+        if allows_user is not None:
+            where_clause += " AND user_uid=%s"
+            where_values.append(allows_user)
+
         with psycopg.connect(db_url) as conn, conn.cursor() as cur:
             cur.execute(
-                f'UPDATE "{table}" SET {set_string} WHERE id=%s',
-                tuple(values + [record_id])
+                f'UPDATE "{table}" SET {set_string} WHERE {where_clause}',
+                tuple(values + where_values)
             )
+            return cur.rowcount
     except Exception as e:
         print(f"Failed to update {table}:{record_id}: {e}")
+        return 0
 
 
 def task_with_db_sync(prov_func_or_fields, artificial_fail):
     job = get_current_job()
     table, rid = job.meta.get('table'), job.meta.get('rid')
-    db_update_status(table, rid, dict(job_id=job.id))
+    db_update_field(table, rid, dict(job_id=job.id))
 
     job_vars = dict()
     if dep_job_ids := job.meta.get('dep_job_ids'):
@@ -193,11 +201,11 @@ def task_with_db_sync(prov_func_or_fields, artificial_fail):
     if artificial_fail: raise RuntimeError("Artificial Failure")
 
     if isinstance(prov_func_or_fields, dict):
-        db_update_status(table, rid, prov_func_or_fields)
+        db_update_field(table, rid, prov_func_or_fields)
 
     elif callable(prov_func_or_fields):
         result = prov_func_or_fields(meta=job.meta, dep_result=job_vars)
-        db_update_status(table, rid, dict(result=json.dumps(result)))
+        db_update_field(table, rid, dict(result=json.dumps(result)))
         return result
 
     else:
@@ -206,19 +214,19 @@ def task_with_db_sync(prov_func_or_fields, artificial_fail):
 
 def task_with_db_mark_success(job, connection, result, *args, **kwargs):
     table, rid = job.meta.get('table'), job.meta.get('rid')
-    db_update_status(table, rid, dict(status='success'))
+    db_update_field(table, rid, dict(status='success'))
 
 
 def task_with_db_mark_failure(job, connection, type, value, tb):
     table, rid = job.meta.get('table'), job.meta.get('rid')
-    db_update_status(table, rid, dict(status='failure'))
+    db_update_field(table, rid, dict(status='failure'))
 
     error_trace = {
         "type": type.__name__,
         "message": str(value),
         "traceback": "".join(traceback.format_exception(type, value, tb))
     }
-    db_update_status(table, rid, dict(result=json.dumps(error_trace)))
+    db_update_field(table, rid, dict(result=json.dumps(error_trace)))
 
 
 def run_provision(redis_queue, table, user_uid, provision_id, prov_func_or_fields,
@@ -260,7 +268,7 @@ def run_provision(redis_queue, table, user_uid, provision_id, prov_func_or_field
 
 def task_with_db_mark_deleted(job, connection, result, *args, **kwargs):
     table, rid = job.meta.get('table'), job.meta.get('rid')
-    db_update_status(table, rid, dict(status='deleted'))
+    db_update_field(table, rid, dict(status='deleted'))
 
 
 def noob_teardown(**kwargs):
