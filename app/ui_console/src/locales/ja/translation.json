@@ -33,6 +33,8 @@
   "err_name_invalid_format": "名前には文字、数字、ハイフン、アンダースコアのみを使用できます。",
   "enter_sandbox_name": "新しいサンドボックスインスタンスの名前を入力してください。",
   "err_create_sandbox_failed": "サンドボックスの作成に失敗しました。",
+  "enter_worktree_name": "新しいワークツリーの名前を入力してください。",
+  "err_create_worktree_failed": "ワークツリーの作成に失敗しました。",
   "cancel": "キャンセル",
   "confirm": "確認",
   "confirm_delete_prompt": "サンドボックス <b>{{name}}</b> を本当に削除しますか？",

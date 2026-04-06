@@ -136,7 +136,7 @@
         </div>
       </Popover>
 
-      <!-- Create Sandbox Dialog -->
+      <!-- Create Dialog -->
       <Dialog v-model:visible="createForm.visible" modal :header="$t('create')">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <label for="sandbox_name" class="font-semibold">{{ $t('name') }}</label>
@@ -145,11 +145,11 @@
           <Message v-if="createForm.error" size="small" severity="error" variant="simple">
             {{ createForm.error }}
           </Message>
-          <small v-else class="text-surface-500 dark:text-surface-400">{{ $t('enter_sandbox_name') }}</small>
+          <small v-else class="text-surface-500 dark:text-surface-400">{{ $t(`enter_${createForm.subject}_name`) }}</small>
         </div>
         <div class="flex" style="gap: 2rem; justify-content: center;">
           <Button type="button" :label="$t('cancel')" severity="secondary" @click="createForm.visible = false" :disabled="createForm.loading"></Button>
-          <Button type="button" :label="$t('create')" :disabled="!!createForm.error || !createForm.name" :loading="createForm.loading" @click="onDialogConfirmClick(createForm, 'post', `${apiPrefix}job/sandbox_low_tier1/${createForm.name}`, 'err_create_sandbox_failed')"></Button>
+          <Button type="button" :label="$t('create')" :disabled="!!createForm.error || !createForm.name" :loading="createForm.loading" @click="onDialogConfirmClick(createForm)"></Button>
         </div>
       </Dialog>
 
@@ -163,7 +163,7 @@
         </div>
         <div class="flex" style="gap: 2rem; justify-content: center;">
           <Button type="button" :label="$t('cancel')" severity="secondary" @click="deleteDialog.visible = false" :disabled="deleteDialog.loading"></Button>
-          <Button type="button" :label="$t('confirm')" severity="danger" :loading="deleteDialog.loading" @click="onDialogConfirmClick(deleteDialog, 'delete', `${apiPrefix}provision/${deleteDialog.provisionId}`, 'err_delete_sandbox_failed')"></Button>
+          <Button type="button" :label="$t('confirm')" severity="danger" :loading="deleteDialog.loading" @click="onDialogConfirmClick(deleteDialog)"></Button>
         </div>
       </Dialog>
 
@@ -537,7 +537,19 @@ const activeActionItems = computed(() => {
         label: t('new_empty_worktree'),
         icon: 'pi pi-plus',
         command: () => {
-          console.log(`New empty worktree for sandbox: ${node.data.name}`)
+          createForm.subject = 'worktree'
+          createForm.errorKey = 'err_create_worktree_failed'
+          createForm.apiParams = () => ({
+            method: 'post',
+            url: `${node.data.url}/mgr/api/v1/disk/${createForm.name}`,
+            headers: { 'Accept': 'application/json' },
+            timeout: 5000,
+            withCredentials: true
+          })
+          createForm.name = ''
+          createForm.error = null
+          createForm.loading = false
+          createForm.visible = true
         }
       },
       { key: 'sep', separator: true },
@@ -549,6 +561,10 @@ const activeActionItems = computed(() => {
         command: () => {
           deleteDialog.provisionId = node.key
           deleteDialog.name = node.data.name
+          deleteDialog.apiParams = {
+            method: 'delete',
+            url: `${apiPrefix}provision/${node.key}`
+          }
           deleteDialog.error = null
           deleteDialog.loading = false
           deleteDialog.visible = true
@@ -597,6 +613,8 @@ const openActionMenu = async (event, node) => {
 // --- Dialogs ---
 const createForm = reactive({
   visible: false,
+  subject: 'sandbox',
+  apiParams: {},
   name: '',
   error: null,
   loading: false
@@ -614,6 +632,12 @@ const validateName = () => {
 }
 
 const createSandbox = () => {
+  createForm.subject = 'sandbox'
+  createForm.errorKey = 'err_create_sandbox_failed'
+  createForm.apiParams = () => ({
+    method: 'post',
+    url: `${apiPrefix}job/sandbox_low_tier1/${createForm.name}`
+  })
   createForm.name = ''
   createForm.error = null
   createForm.loading = false
@@ -628,12 +652,14 @@ const deleteDialog = reactive({
   error: null
 })
 
-const onDialogConfirmClick = async (dialogState, method, apiUrl, errorKey) => {
+const onDialogConfirmClick = async (dialogState) => {
   dialogState.loading = true
   dialogState.error = null
 
+  const apiParams = typeof dialogState.apiParams === 'function' ? dialogState.apiParams() : dialogState.apiParams
+
   try {
-    await axios({ method, url: apiUrl })
+    await axios(apiParams)
     setTimeout(() => {
       dialogState.visible = false
       dialogState.loading = false
@@ -642,8 +668,8 @@ const onDialogConfirmClick = async (dialogState, method, apiUrl, errorKey) => {
 
   } catch (error) {
     dialogState.loading = false
-    console.error(`Request failed [${method.toUpperCase()} ${apiUrl}]:`, error)
-    dialogState.error = t(errorKey)
+    console.error(`Request failed [${apiParams.method?.toUpperCase()} ${apiParams.url}]:`, error)
+    dialogState.error = t(dialogState.errorKey)
   }
 }
 </script>

@@ -37,6 +37,8 @@
   "err_name_invalid_format": "Le nom ne peut contenir que des lettres, des chiffres, des tirets et des traits de soulignement.",
   "enter_sandbox_name": "Entrez un nom pour la nouvelle instance du bac à sable.",
   "err_create_sandbox_failed": "Échec de la création du bac à sable.",
+  "enter_worktree_name": "Entrez un nom pour le nouvel arbre de travail.",
+  "err_create_worktree_failed": "Échec de la création de l'arbre de travail.",
   "cancel": "Annuler",
   "confirm": "Confirmer",
   "confirm_delete_prompt": "Êtes-vous sûr de vouloir supprimer le Bac à Sable <b>{{name}}</b> ?",
