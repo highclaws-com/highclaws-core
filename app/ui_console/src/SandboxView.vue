@@ -18,7 +18,7 @@
 
     <div class="tree-container">
       <TreeTable :value="nodes" class="w-full">
-        <Column field="name" :header="$t('instance')" expander style="width: 35%; min-width: 200px">
+        <Column field="name" :header="$t('instance')" expander style="width: 30%; min-width: 200px">
           <template #body="slotProps">
             {{ $t(slotProps.node.data.type) }}
             <span
@@ -40,9 +40,9 @@
             />
           </template>
         </Column>
-        <Column field="created_at" style="width: 20%; min-width: 150px">
+        <Column field="created_at" style="width: 25%; min-width: 200px">
           <template #header>
-            <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <div style="display: flex; align-items: center; gap: 0.5rem; font-weight: 700;">
               <span>{{ $t('created_at') }}</span>
               <Button
                 type="button"
