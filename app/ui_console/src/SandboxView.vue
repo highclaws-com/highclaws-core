@@ -270,7 +270,7 @@ const fetchDisks = async (url, provision_id) => {
         type: 'worktree',
         name: diskName,
         status: 'active',
-        url: null,
+        url: url,
         created_at: '',
         connectors: []
       },
@@ -447,7 +447,11 @@ const stopEditing = async (node) => {
   try {
     node.data.name = newName
     if (node.data.type === 'worktree') {
-      await axios.post(`${node.data.url}/mgr/api/v1/rename/${oldName}/${newName}`)
+      await axios.post(`${node.data.url}/mgr/api/v1/rename/${oldName}/${newName}`, null, {
+        headers: { 'Accept': 'application/json' },
+        timeout: 5000,
+        withCredentials: true
+      })
     } else {
       await axios.post(`${apiPrefix}sandbox/rename/${newName}?rid=${node.data.rid}`)
     }
