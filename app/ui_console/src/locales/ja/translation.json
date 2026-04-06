@@ -111,5 +111,7 @@
   "signup_here": "ここで登録",
   "err_load_provisions_failed": "サンドボックス情報を取得できません。ネットワークが切断されていますか？",
   "err_rename_failed": "名前の変更に失敗しました。",
-  "error": "エラー"
+  "error": "エラー",
+  "confirm_remove_prompt": "ワークツリー <b>{{name}}</b> を削除してもよろしいですか？",
+  "confirm_switch_prompt": "ワークツリー <b>{{name}}</b> に切り替えてもよろしいですか？"
 }

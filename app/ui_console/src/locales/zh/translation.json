@@ -111,5 +111,7 @@
   "signup_here": "在此注册",
   "err_load_provisions_failed": "无法获取沙盒信息，网络是否断开？",
   "err_rename_failed": "重命名失败。",
-  "error": "错误"
+  "error": "错误",
+  "confirm_remove_prompt": "确定要删除工作区 <b>{{name}}</b> 吗？",
+  "confirm_switch_prompt": "确定要切换到工作区 <b>{{name}}</b> 吗？"
 }

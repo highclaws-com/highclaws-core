@@ -111,5 +111,7 @@
   "signup_here": "Signup here",
   "err_load_provisions_failed": "Unable to get sandbox information. Is the network disconnected?",
   "err_rename_failed": "Failed to rename.",
-  "error": "Error"
+  "error": "Error",
+  "confirm_remove_prompt": "Are you sure you want to remove the Worktree <b>{{name}}</b>?",
+  "confirm_switch_prompt": "Are you sure you want to switch to the Worktree <b>{{name}}</b>?"
 }

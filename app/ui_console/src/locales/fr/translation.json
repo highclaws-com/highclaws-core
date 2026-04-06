@@ -111,5 +111,7 @@
   "signup_here": "Inscrivez-vous ici",
   "err_load_provisions_failed": "Impossible d'obtenir les informations du bac à sable, le réseau est-il déconnecté ?",
   "err_rename_failed": "Échec du renommage.",
-  "error": "Erreur"
+  "error": "Erreur",
+  "confirm_remove_prompt": "Voulez-vous vraiment supprimer le Worktree <b>{{name}}</b> ?",
+  "confirm_switch_prompt": "Voulez-vous vraiment passer au Worktree <b>{{name}}</b> ?"
 }

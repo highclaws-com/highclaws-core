@@ -134,6 +134,30 @@ def rename_disk(old: str, new: str):
     return {"status": "ok", "old": old, "new": new, "switched": switched}
 
 
+@app.delete("/api/v1/disk/{name}")
+def delete_disk(name: str):
+    if not is_valid_disk_name(name):
+        raise HTTPException(status_code=400, detail="Invalid disk name.")
+
+    target_path = os.path.join(DISKS_DIR, name)
+    if not os.path.exists(target_path):
+        raise HTTPException(status_code=404, detail="Disk does not exist.")
+
+    if os.path.islink(CUR_DISK_LINK) and os.readlink(CUR_DISK_LINK) == target_path:
+        raise HTTPException(status_code=400, detail="Cannot delete active disk.")
+
+    try:
+        import uuid
+        import subprocess
+        tmp_path = f"/tmp/deleting_{uuid.uuid4().hex}"
+        os.rename(target_path, tmp_path)
+        subprocess.Popen(["rm", "-rf", tmp_path])
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+    return {"status": "ok", "deleted": name}
+
+
 @app.post("/api/v1/switch/{name}")
 def switch_disk(name: str):
     if not is_valid_disk_name(name):

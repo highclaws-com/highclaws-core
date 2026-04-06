@@ -104,7 +104,7 @@
                 text
                 size="small"
                 :class="['mr-2', { 'active-worktree-btn': slotProps.node.data.status === 'active' }]"
-                @click="() => {}"
+                @click="activateWorktree(slotProps.node)"
               />
               <Button
                 type="button"
@@ -154,17 +154,17 @@
         </div>
       </Dialog>
 
-      <!-- Delete Sandbox Dialog -->
-      <Dialog v-model:visible="deleteDialog.visible" modal :header="$t('delete')">
+      <!-- Confirm Dialog -->
+      <Dialog v-model:visible="confirmDialog.visible" modal :header="$t(confirmDialog.headerKey)">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
-          <span v-html="$t('confirm_delete_prompt', { name: deleteDialog.name })"></span>
-          <Message v-if="deleteDialog.error" size="small" severity="error" variant="simple" class="mt-2">
-            {{ deleteDialog.error }}
+          <span v-html="$t(confirmDialog.promptKey, { name: confirmDialog.name })"></span>
+          <Message v-if="confirmDialog.error" size="small" severity="error" variant="simple" class="mt-2">
+            {{ confirmDialog.error }}
           </Message>
         </div>
         <div class="flex" style="gap: 2rem; justify-content: center;">
-          <Button type="button" :label="$t('cancel')" severity="secondary" @click="deleteDialog.visible = false" :disabled="deleteDialog.loading"></Button>
-          <Button type="button" :label="$t('confirm')" severity="danger" :loading="deleteDialog.loading" @click="onDialogConfirmClick(deleteDialog)"></Button>
+          <Button type="button" :label="$t('cancel')" severity="secondary" @click="confirmDialog.visible = false" :disabled="confirmDialog.loading"></Button>
+          <Button type="button" :label="$t('confirm')" severity="danger" :loading="confirmDialog.loading" @click="onDialogConfirmClick(confirmDialog)"></Button>
         </div>
       </Dialog>
 
@@ -560,15 +560,17 @@ const activeActionItems = computed(() => {
         icon: 'pi pi-trash',
         danger: true,
         command: () => {
-          deleteDialog.provisionId = node.key
-          deleteDialog.name = node.data.name
-          deleteDialog.apiParams = {
+          confirmDialog.provisionId = node.key
+          confirmDialog.name = node.data.name
+          confirmDialog.headerKey = 'delete'
+          confirmDialog.promptKey = 'confirm_delete_prompt'
+          confirmDialog.apiParams = {
             method: 'delete',
             url: `${apiPrefix}provision/${node.key}`
           }
-          deleteDialog.error = null
-          deleteDialog.loading = false
-          deleteDialog.visible = true
+          confirmDialog.error = null
+          confirmDialog.loading = false
+          confirmDialog.visible = true
         }
       }
     ]
@@ -587,7 +589,19 @@ const activeActionItems = computed(() => {
         label: t('snapshot'),
         icon: 'pi pi-copy',
         command: () => {
-          console.log(`Snapshot worktree: ${node.data.name}`)
+          createForm.subject = 'worktree';
+          createForm.errorKey = 'err_create_worktree_failed';
+          createForm.apiParams = () => ({
+            method: 'post',
+            url: `${node.data.url}/mgr/api/v1/clone/${node.data.name}/${createForm.name}`,
+            headers: { 'Accept': 'application/json' },
+            timeout: 5000,
+            withCredentials: true
+          });
+          createForm.name = '';
+          createForm.error = null;
+          createForm.loading = false;
+          createForm.visible = true;
         }
       },
       { key: 'sep', separator: true },
@@ -597,7 +611,20 @@ const activeActionItems = computed(() => {
         icon: 'pi pi-trash',
         danger: true,
         command: () => {
-          console.log(`Remove worktree: ${node.data.name}`)
+          confirmDialog.provisionId = node.key;
+          confirmDialog.name = node.data.name;
+          confirmDialog.headerKey = 'remove';
+          confirmDialog.promptKey = 'confirm_remove_prompt';
+          confirmDialog.apiParams = {
+            method: 'delete',
+            url: `${node.data.url}/mgr/api/v1/disk/${node.data.name}`,
+            headers: { 'Accept': 'application/json' },
+            timeout: 5000,
+            withCredentials: true
+          };
+          confirmDialog.error = null;
+          confirmDialog.loading = false;
+          confirmDialog.visible = true;
         }
       }
     ]
@@ -609,6 +636,24 @@ const openActionMenu = async (event, node) => {
   actionPopover.value.hide()
   await nextTick()
   actionPopover.value.show(event)
+}
+
+const activateWorktree = (node) => {
+  if (node.data.status === 'active') return
+  confirmDialog.provisionId = node.key
+  confirmDialog.name = node.data.name
+  confirmDialog.headerKey = 'activate'
+  confirmDialog.promptKey = 'confirm_switch_prompt'
+  confirmDialog.apiParams = {
+    method: 'post',
+    url: `${node.data.url}/mgr/api/v1/switch/${node.data.name}`,
+    headers: { 'Accept': 'application/json' },
+    timeout: 5000,
+    withCredentials: true
+  }
+  confirmDialog.error = null
+  confirmDialog.loading = false
+  confirmDialog.visible = true
 }
 
 // --- Dialogs ---
@@ -645,12 +690,14 @@ const createSandbox = () => {
   createForm.visible = true
 }
 
-const deleteDialog = reactive({
+const confirmDialog = reactive({
   visible: false,
   provisionId: null,
   name: '',
   loading: false,
-  error: null
+  error: null,
+  headerKey: 'delete',
+  promptKey: 'confirm_delete_prompt'
 })
 
 const onDialogConfirmClick = async (dialogState) => {
