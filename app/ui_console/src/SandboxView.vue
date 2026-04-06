@@ -98,7 +98,7 @@
               <Button
                 v-if="slotProps.node.data.type === 'worktree'"
                 type="button"
-                :icon="slotProps.node.data.status === 'active' ? 'pi pi-check-circle' : 'pi pi-play'"
+                :icon="slotProps.node.data.status === 'active' ? 'pi pi-check-circle' : 'pi pi-circle-off'"
                 v-tooltip.top="slotProps.node.data.status === 'active' ? $t('status_active') : $t('activate')"
                 :severity="slotProps.node.data.status === 'active' ? 'primary' : 'secondary'"
                 text
