@@ -31,7 +31,7 @@
   "err_create_sandbox_failed": "サンドボックスの作成に失敗しました。",
   "cancel": "キャンセル",
   "confirm": "確認",
-  "confirm_delete_prompt": "<b>{{name}}</b> を本当に削除しますか？",
+  "confirm_delete_prompt": "サンドボックス <b>{{name}}</b> を本当に削除しますか？",
   "err_delete_sandbox_failed": "サンドボックスの削除に失敗しました。",
   "no": "いいえ",
   "yes": "はい",

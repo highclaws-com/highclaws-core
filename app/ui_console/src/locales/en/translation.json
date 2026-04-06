@@ -35,7 +35,7 @@
   "err_create_sandbox_failed": "Failed to create sandbox.",
   "cancel": "Cancel",
   "confirm": "Confirm",
-  "confirm_delete_prompt": "Are you sure you want to delete <b>{{name}}</b>?",
+  "confirm_delete_prompt": "Are you sure you want to delete the Sandbox <b>{{name}}</b>?",
   "err_delete_sandbox_failed": "Failed to delete sandbox.",
   "no": "No",
   "yes": "Yes",
