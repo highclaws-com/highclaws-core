@@ -6,7 +6,10 @@
         <!-- other tools could go here -->
       </template>
       <template #end>
-        <Button :label="$t('create')" icon="pi pi-plus" severity="primary" @click="createSandbox" />
+        <div class="flex gap-2">
+          <Button :label="$t('refresh')" icon="pi pi-refresh" severity="secondary" @click="refreshViewList" />
+          <Button :label="$t('create')" icon="pi pi-plus" severity="primary" @click="createSandbox" />
+        </div>
       </template>
     </Toolbar>
 

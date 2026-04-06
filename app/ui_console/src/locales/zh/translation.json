@@ -1,6 +1,7 @@
 {
   "console_title": "控制台",
   "create": "创建",
+  "refresh": "刷新",
   "instance": "实例",
   "created_at": "创建时间",
   "status": "状态",
