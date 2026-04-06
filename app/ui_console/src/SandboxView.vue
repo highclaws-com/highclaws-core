@@ -537,12 +537,11 @@ const refreshViewList = async () => {
     let hasActiveProvisioning = false
 
     await Promise.all(response.data.map(async (item) => {
-      const details = detailedStates.value[item.provision_id]
-
+      const details = await getDetailedStatus(item)
       if (!TERMINATE_STATES.includes(details?.status)) {
         hasActiveProvisioning = true
-        detailedStates.value[item.provision_id] = await getDetailedStatus(item)
       }
+      detailedStates.value[item.provision_id] = details
     }))
 
     if (hasActiveProvisioning) {
