@@ -304,7 +304,7 @@ def delete_provision(redis_queue, table, rid, teardown_fn, dep_jobs=None):
     if dep_jobs:
         enqueue_kwargs['depends_on'] = Dependency(
             jobs=dep_jobs,
-            allow_failure=False # default, only execute if all dep_jobs succeed
+            allow_failure=True # allow failure, to avoid getting stuck in "deleting" state
         )
 
     fn = noob_teardown if teardown_fn is None else teardown_fn
