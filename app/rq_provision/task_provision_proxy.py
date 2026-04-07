@@ -46,7 +46,12 @@ def task_provision_mtls_proxy(**_vars):
             "jwt-auth": {
                 "cookie": os.getenv("JWT_COOKIE_NAME", "JWT_Token"),
                 "key_claim_name": "iss",
-                "store_in_ctx": True
+                "store_in_ctx": True,
+                "_meta": {
+                    "filter": [
+                        ["uri", "!", "~~", "^/file-api/wopi/"]
+                    ]
+                }
             },
             "serverless-pre-function": {
                 "phase": "header_filter",
@@ -61,7 +66,12 @@ def task_provision_mtls_proxy(**_vars):
                    f"    ngx.header['Location'] = '{login_redirect_url}'\n"
                     "  end\n"
                     "end"
-                ]
+                ],
+                "_meta": {
+                    "filter": [
+                        ["uri", "!", "~~", "^/file-api/wopi/"]
+                    ]
+                }
             },
             "serverless-post-function": {
                 "functions": [
@@ -71,7 +81,12 @@ def task_provision_mtls_proxy(**_vars):
                     "    return 403, { error = 'Forbidden: Sandbox user mismatch.' }\n"
                     "  end\n"
                     "end"
-                ]
+                ],
+                "_meta": {
+                    "filter": [
+                        ["uri", "!", "~~", "^/file-api/wopi/"]
+                    ]
+                }
             }
         }
     }
