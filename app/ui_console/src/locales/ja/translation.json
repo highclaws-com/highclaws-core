@@ -37,8 +37,10 @@
   "err_create_worktree_failed": "ワークツリーの作成に失敗しました。",
   "cancel": "キャンセル",
   "confirm": "確認",
-  "confirm_delete_prompt": "サンドボックス <b>{{name}}</b> を本当に削除しますか？",
+  "confirm_delete_prompt": "サンドボックス <b>{{subject}}</b> を本当に削除しますか？",
   "err_delete_sandbox_failed": "サンドボックスの削除に失敗しました。",
+  "err_remove_worktree_failed": "ワークツリーの削除に失敗しました。",
+  "err_switch_worktree_failed": "ワークツリーの切り替えに失敗しました。",
   "no": "いいえ",
   "yes": "はい",
   "sandbox": "サンドボックス",
@@ -112,6 +114,6 @@
   "err_load_provisions_failed": "サンドボックス情報を取得できません。ネットワークが切断されていますか？",
   "err_rename_failed": "名前の変更に失敗しました。",
   "error": "エラー",
-  "confirm_remove_prompt": "ワークツリー <b>{{name}}</b> を削除してもよろしいですか？",
-  "confirm_switch_prompt": "ワークツリー <b>{{name}}</b> に切り替えてもよろしいですか？切り替え前に、エージェントがこのワークツリーのファイルを操作中でないことを確認してください。操作されている場合、エージェントが意図せず予期しないデータを読み書きする可能性があります。"
+  "confirm_remove_prompt": "ワークツリー <b>{{subject}}</b> を削除してもよろしいですか？",
+  "confirm_switch_prompt": "ワークツリー <b>{{subject}}</b> に切り替えてもよろしいですか？切り替え前に、エージェントがこのワークツリーのファイルを操作中でないことを確認してください。操作されている場合、エージェントが意図せず予期しないデータを読み書きする可能性があります。"
 }

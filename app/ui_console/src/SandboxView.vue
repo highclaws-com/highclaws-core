@@ -139,7 +139,7 @@
       </Popover>
 
       <!-- Create Dialog -->
-      <Dialog v-model:visible="createForm.visible" modal :header="$t('create')" :style="{ width: '28rem', maxWidth: '90vw' }">
+      <Dialog v-model:visible="createForm.visible" modal :header="$t(createForm.headerKey)" :style="{ width: '28rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <label for="sandbox_name" class="font-semibold">{{ $t('name') }}</label>
           <InputText id="sandbox_name" v-model="createForm.name" autocomplete="off"
@@ -158,7 +158,7 @@
       <!-- Confirm Dialog -->
       <Dialog v-model:visible="confirmDialog.visible" modal :header="$t(confirmDialog.headerKey)" :style="{ width: '32rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
-          <span style="word-break: break-word; line-height: 1.6;" v-html="$t(confirmDialog.promptKey, { name: confirmDialog.name })"></span>
+          <span style="word-break: break-word; line-height: 1.6;" v-html="$t(confirmDialog.promptKey, { subject: confirmDialog.subject })"></span>
           <Message v-if="confirmDialog.error" size="small" severity="error" variant="simple" class="mt-2">
             {{ confirmDialog.error }}
           </Message>
@@ -542,7 +542,8 @@ const activeActionItems = computed(() => {
         icon: 'pi pi-plus',
         command: () => {
           createForm.subject = 'worktree'
-          createForm.errorKey = 'err_create_worktree_failed'
+          createForm.headerKey = 'create'
+          createForm.name = ''
           createForm.apiParams = () => ({
             method: 'post',
             url: `${node.data.url}/mgr/api/v1/disk/${createForm.name}`,
@@ -550,8 +551,8 @@ const activeActionItems = computed(() => {
             timeout: 5000,
             withCredentials: true
           })
-          createForm.name = ''
           createForm.error = null
+          createForm.errorKey = 'err_create_worktree_failed'
           createForm.loading = false
           createForm.visible = true
         }
@@ -563,8 +564,7 @@ const activeActionItems = computed(() => {
         icon: 'pi pi-trash',
         danger: true,
         command: () => {
-          confirmDialog.provisionId = node.key
-          confirmDialog.name = node.data.name
+          confirmDialog.subject = node.data.name
           confirmDialog.headerKey = 'delete'
           confirmDialog.promptKey = 'confirm_delete_prompt'
           confirmDialog.apiParams = {
@@ -572,6 +572,7 @@ const activeActionItems = computed(() => {
             url: `${apiPrefix}provision/${node.key}`
           }
           confirmDialog.error = null
+          confirmDialog.errorKey = 'err_delete_sandbox_failed'
           confirmDialog.loading = false
           confirmDialog.visible = true
         }
@@ -593,7 +594,8 @@ const activeActionItems = computed(() => {
         icon: 'pi pi-copy',
         command: () => {
           createForm.subject = 'worktree';
-          createForm.errorKey = 'err_create_worktree_failed';
+          createForm.headerKey = 'create';
+          createForm.name = '';
           createForm.apiParams = () => ({
             method: 'post',
             url: `${node.data.url}/mgr/api/v1/clone/${node.data.name}/${createForm.name}`,
@@ -601,8 +603,8 @@ const activeActionItems = computed(() => {
             timeout: 5000,
             withCredentials: true
           });
-          createForm.name = '';
           createForm.error = null;
+          createForm.errorKey = 'err_create_worktree_failed';
           createForm.loading = false;
           createForm.visible = true;
         }
@@ -614,8 +616,7 @@ const activeActionItems = computed(() => {
         icon: 'pi pi-trash',
         danger: true,
         command: () => {
-          confirmDialog.provisionId = node.key;
-          confirmDialog.name = node.data.name;
+          confirmDialog.subject = node.data.name;
           confirmDialog.headerKey = 'remove';
           confirmDialog.promptKey = 'confirm_remove_prompt';
           confirmDialog.apiParams = {
@@ -626,6 +627,7 @@ const activeActionItems = computed(() => {
             withCredentials: true
           };
           confirmDialog.error = null;
+          confirmDialog.errorKey = 'err_remove_worktree_failed';
           confirmDialog.loading = false;
           confirmDialog.visible = true;
         }
@@ -643,8 +645,7 @@ const openActionMenu = async (event, node) => {
 
 const activateWorktree = (node) => {
   if (node.data.status === 'active') return
-  confirmDialog.provisionId = node.key
-  confirmDialog.name = node.data.name
+  confirmDialog.subject = node.data.name
   confirmDialog.headerKey = 'activate'
   confirmDialog.promptKey = 'confirm_switch_prompt'
   confirmDialog.apiParams = {
@@ -655,6 +656,7 @@ const activateWorktree = (node) => {
     withCredentials: true
   }
   confirmDialog.error = null
+  confirmDialog.errorKey = 'err_switch_worktree_failed'
   confirmDialog.loading = false
   confirmDialog.visible = true
 }
@@ -663,6 +665,7 @@ const activateWorktree = (node) => {
 const createForm = reactive({
   visible: false,
   subject: 'sandbox',
+  headerKey: 'create',
   apiParams: {},
   name: '',
   error: null,
@@ -682,21 +685,21 @@ const validateName = () => {
 
 const createSandbox = () => {
   createForm.subject = 'sandbox'
-  createForm.errorKey = 'err_create_sandbox_failed'
+  createForm.headerKey = 'create'
+  createForm.name = ''
   createForm.apiParams = () => ({
     method: 'post',
     url: `${apiPrefix}job/sandbox_low_tier1/${createForm.name}`
   })
-  createForm.name = ''
   createForm.error = null
+  createForm.errorKey = 'err_create_sandbox_failed'
   createForm.loading = false
   createForm.visible = true
 }
 
 const confirmDialog = reactive({
   visible: false,
-  provisionId: null,
-  name: '',
+  subject: '',
   loading: false,
   error: null,
   headerKey: 'delete',

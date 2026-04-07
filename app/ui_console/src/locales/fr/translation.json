@@ -41,8 +41,10 @@
   "err_create_worktree_failed": "Échec de la création de l'arbre de travail.",
   "cancel": "Annuler",
   "confirm": "Confirmer",
-  "confirm_delete_prompt": "Êtes-vous sûr de vouloir supprimer le bac à sable <b>{{name}}</b> ?",
+  "confirm_delete_prompt": "Êtes-vous sûr de vouloir supprimer le bac à sable <b>{{subject}}</b> ?",
   "err_delete_sandbox_failed": "Échec de la suppression du bac à sable.",
+  "err_remove_worktree_failed": "Échec de la suppression de l'arbre de travail.",
+  "err_switch_worktree_failed": "Échec du changement d'arbre de travail.",
   "no": "Non",
   "yes": "Oui",
   "login": "Connexion",
@@ -112,6 +114,6 @@
   "err_load_provisions_failed": "Impossible d'obtenir les informations du bac à sable, le réseau est-il déconnecté ?",
   "err_rename_failed": "Échec du renommage.",
   "error": "Erreur",
-  "confirm_remove_prompt": "Voulez-vous vraiment supprimer l'arbre de travail <b>{{name}}</b> ?",
-  "confirm_switch_prompt": "Voulez-vous vraiment passer à l'arbre de travail <b>{{name}}</b> ? Avant de changer, assurez-vous que l'Agent n'est pas en train d'opérer sur des fichiers dans cet arbre de travail, sinon cela pourrait entraîner une lecture ou écriture accidentelle de données inattendues par l'Agent."
+  "confirm_remove_prompt": "Voulez-vous vraiment supprimer l'arbre de travail <b>{{subject}}</b> ?",
+  "confirm_switch_prompt": "Voulez-vous vraiment passer à l'arbre de travail <b>{{subject}}</b> ? Avant de changer, assurez-vous que l'Agent n'est pas en train d'opérer sur des fichiers dans cet arbre de travail, sinon cela pourrait entraîner une lecture ou écriture accidentelle de données inattendues par l'Agent."
 }

@@ -41,8 +41,10 @@
   "err_create_worktree_failed": "创建工作树失败。",
   "cancel": "取消",
   "confirm": "确认",
-  "confirm_delete_prompt": "您确定要删除沙箱 <b>{{name}}</b> 吗？",
+  "confirm_delete_prompt": "您确定要删除沙箱 <b>{{subject}}</b> 吗？",
   "err_delete_sandbox_failed": "删除沙箱失败。",
+  "err_remove_worktree_failed": "删除工作树失败。",
+  "err_switch_worktree_failed": "切换工作树失败。",
   "no": "否",
   "yes": "是",
   "login": "登录",
@@ -112,6 +114,6 @@
   "err_load_provisions_failed": "无法获取沙箱信息，网络是否断开？",
   "err_rename_failed": "重命名失败。",
   "error": "错误",
-  "confirm_remove_prompt": "确定要删除工作树 <b>{{name}}</b> 吗？",
-  "confirm_switch_prompt": "确定要切换到工作树 <b>{{name}}</b> 吗？切换前请确保 Agent 没有正在此工作树操作文件，否则可能导致 Agent 意外读写错误的资料。"
+  "confirm_remove_prompt": "确定要删除工作树 <b>{{subject}}</b> 吗？",
+  "confirm_switch_prompt": "确定要切换到工作树 <b>{{subject}}</b> 吗？切换前请确保 Agent 没有正在此工作树操作文件，否则可能导致 Agent 意外读写错误的资料。"
 }
