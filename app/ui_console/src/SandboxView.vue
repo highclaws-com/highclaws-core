@@ -107,6 +107,7 @@
                 @click="activateWorktree(slotProps.node)"
               />
               <Button
+                v-if="slotProps.node.data.status === 'ready'"
                 type="button"
                 icon="pi pi-ellipsis-v"
                 severity="secondary"
