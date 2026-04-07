@@ -50,21 +50,21 @@ def new_uuid(prefix_nbytes):
     return f"{random_prefix}-{timestamp}"
 
 
-def cloud_init_inject(cloud_init, inject_files, inject_vars, V):
-    bootstrap_git_remote = os.getenv('BOOTSTRAP_GIT_REMOTE')
+def cloud_init_inject(cloud_init, inject_files, inject_vars, EX):
+    env_bootstrap_git_remote = os.getenv('BOOTSTRAP_GIT_REMOTE')
     # stick with the pub domain so we don't need to worry about X-Forwarded-Host
     # see: https://github.com/apache/apisix/issues/12721
-    sandbox_ca_domain = os.getenv('GATEWAY_DOMAIN')
-    sandbox_ca_callbk_sni = os.getenv('SANDBOX_CA_CALLBK_SNI')
-    sandbox_provision_api_callbk_prefix = os.getenv(
-        'SANDBOX_PROVISION_API_CALLBK_PREFIX'
-    )
+    env_gateway_domain = os.getenv('GATEWAY_DOMAIN')
+    env_sandbox_ca_callbk_sni = os.getenv('SANDBOX_CA_CALLBK_SNI')
+    env_sandbox_provision_api_callbk_prefix = os.getenv('SANDBOX_PROVISION_API_CALLBK_PREFIX')
+
     for file_dst, inject_src_file_path in inject_files:
         with open(inject_src_file_path, 'r') as inject_src_file:
             file_content = inject_src_file.read()
             # first, inject template variables
             for var_dst, src in inject_vars:
-                val = eval(src)
+                val = None
+                exec(src)
                 val = str(val) if val is not None else ""
                 file_content = file_content.replace(var_dst, val)
             # then, encode source file to base64

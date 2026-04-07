@@ -13,6 +13,7 @@ const backendWopiUrl = `${absoluteBackendUrl}/wopi/files/${btoa(props.file.path)
 
 const WOPI_SERVER_URL = import.meta.env.VITE_WOPI_SERVER_URL || '';
 const wopiServerURL = `${WOPI_SERVER_URL}/browser/dist/cool.html?WOPISrc=`;
+const wopiToken = import.meta.env.VITE_WOPI_TOKEN || 'dummy_wopi_token';
 const isConfigured = ref(false);
 
 onMounted(() => {
@@ -34,7 +35,7 @@ onMounted(() => {
       method="post"
       class="hidden"
     >
-      <input name="access_token" value="dummy_token_for_test" type="hidden" />
+      <input name="access_token" :value="wopiToken" type="hidden" />
       <input name="access_token_ttl" value="0" type="hidden" />
     </form>
 

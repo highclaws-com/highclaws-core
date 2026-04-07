@@ -51,9 +51,8 @@ def task_provision_gce_node(tier, **_vars):
     inject_vars = json.loads(spec_configs['cloud_init_inject_vars'])
 
     node_id = new_uuid(4)
-    callback_jwt = generate_jwt(user_uid, minutes=20)
-    V = dict(node_id=node_id, jwt=callback_jwt, **_vars)
-    cloud_init = cloud_init_inject(cloud_init, inject_files, inject_vars, V)
+    exchange_kwargs = dict(node_id=node_id, user_uid=user_uid, **_vars)
+    cloud_init = cloud_init_inject(cloud_init, inject_files, inject_vars, exchange_kwargs)
 
     # provisioning...
     update_job_meta("progress", "1/4")
@@ -104,11 +103,11 @@ def task_provision_gce_node(tier, **_vars):
         raise Exception("No available nodes.")
 
     return dict(
-        node_id=node_id,
         node_name=node_name,
         public_ips=node.public_ips,
         private_ips=node.private_ips,
-        data_center=zone
+        data_center=zone,
+        **exchange_kwargs
     )
 
 

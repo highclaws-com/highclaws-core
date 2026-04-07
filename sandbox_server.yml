@@ -323,6 +323,7 @@ services:
     environment:
       - VITE_UI_BASE=/file-browser
       - VITE_BACKEND_URL=/file-api
+      - VITE_WOPI_TOKEN=${SANDBOX_WOPI_TOKEN}
     command: >
       sh -c "npm install && npm run build && node server.js"
     depends_on:
@@ -342,8 +343,8 @@ services:
       - -c
       - |
         apk add --no-cache rsync
-        echo 'root:password' > /etc/rsyncd.secrets
-        chmod 600 /etc/rsyncd.secrets
+
+        secrets_file=/mnt/rsync/rsyncd.secrets
         cat <<EOF > /etc/rsyncd.conf
         uid = root
         gid = root
@@ -354,11 +355,15 @@ services:
         path = /mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}
         read only = no
         auth users = root
-        secrets file = /etc/rsyncd.secrets
+        secrets file = $${secrets_file}
         EOF
+
+        echo 'root:${SANDBOX_RSYNC_TOKEN}' > $${secrets_file}
+        chmod 600 $${secrets_file}
         exec rsync --daemon --no-detach --log-file=/dev/stdout
     volumes:
       - ./mnt/jfs:/mnt/jfs:rslave
+      - ./mnt/rsync:/mnt/rsync
     ports:
       - "873:873"
 

@@ -14,7 +14,13 @@ def task_provision_mtls_proxy(**_vars):
     user_uid = _vars['meta']['user_uid']
     node_id = _vars['dep_result']['ProvisionVPS']['node_id']
     public_ip = _vars['dep_result']['ProvisionVPS']['public_ips'][0]
+    wopi_token = _vars['dep_result']['ProvisionVPS']['wopi_token']
 
+    wopi_bypass_meta = {
+        "filter": [
+            ["uri", "!", "~~", "^/file-api/wopi/"]
+        ]
+    }
     route_id = f"sandbox-{node_id}"
     host = f"{node_id}.{gateway_domain}"
     data = {
@@ -47,11 +53,7 @@ def task_provision_mtls_proxy(**_vars):
                 "cookie": os.getenv("JWT_COOKIE_NAME", "JWT_Token"),
                 "key_claim_name": "iss",
                 "store_in_ctx": True,
-                "_meta": {
-                    "filter": [
-                        ["uri", "!", "~~", "^/file-api/wopi/"]
-                    ]
-                }
+                "_meta": wopi_bypass_meta
             },
             "serverless-pre-function": {
                 "phase": "header_filter",
@@ -67,26 +69,25 @@ def task_provision_mtls_proxy(**_vars):
                     "  end\n"
                     "end"
                 ],
-                "_meta": {
-                    "filter": [
-                        ["uri", "!", "~~", "^/file-api/wopi/"]
-                    ]
-                }
+                "_meta": wopi_bypass_meta
             },
             "serverless-post-function": {
                 "functions": [
                     "return function(conf, ctx)\n"
+                    "  local uri = ctx.var.uri\n"
+                    "  if string.match(uri, '^/file%-api/wopi/') then\n"
+                    "    local auth = ngx.req.get_headers()['Authorization']\n"
+                    f"    if auth ~= 'Bearer {wopi_token}' then\n"
+                    "      return 401, { error = 'Unauthorized WOPI access' }\n"
+                    "    end\n"
+                    "    return\n"
+                    "  end\n"
                     "  local jwt = ctx.jwt_auth_payload\n"
                     f"  if not jwt or tostring(jwt.uid) ~= '{user_uid}' then\n"
                     "    return 403, { error = 'Forbidden: Sandbox user mismatch.' }\n"
                     "  end\n"
                     "end"
-                ],
-                "_meta": {
-                    "filter": [
-                        ["uri", "!", "~~", "^/file-api/wopi/"]
-                    ]
-                }
+                ]
             }
         }
     }
