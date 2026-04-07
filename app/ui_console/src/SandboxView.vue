@@ -265,12 +265,14 @@ const fetchDisks = async (url, provision_id) => {
   })
 
   return (diskRes.data.disks || []).map((disk) => {
+    const diskName = disk.name
+    const activeDiskName = diskRes.data.active
     return {
       key: `${provision_id}-disk-${diskName}`,
       data: {
         type: 'worktree',
-        name: disk.name,
-        status: diskName === diskRes.data.active ? 'active' : 'inactive',
+        name: diskName,
+        status: diskName === activeDiskName ? 'active' : 'inactive',
         url: url,
         created_at: disk.created_at,
         connectors: []
