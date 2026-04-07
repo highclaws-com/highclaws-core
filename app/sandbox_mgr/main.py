@@ -149,7 +149,7 @@ def delete_disk(name: str):
     try:
         import uuid
         import subprocess
-        tmp_path = f"/tmp/deleting_{uuid.uuid4().hex}"
+        tmp_path = os.path.join(DISKS_DIR, f".deleting_{uuid.uuid4().hex}")
         os.rename(target_path, tmp_path)
         subprocess.Popen(["rm", "-rf", tmp_path])
     except Exception as e:
