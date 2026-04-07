@@ -344,6 +344,11 @@ curl -b "JWT_Token=eyJh..." -H "Accept: application/json" -X POST \
     http://$HOSTNAME/provision/api/v1/job/sandbox_low_tier1/bar
 ```
 
+Testing Rsync:
+```
+RSYNC_PASSWORD="changeme!" rsync -r ./README.md rsync://root@$IP/data/disk-1
+```
+
 Testing the CA:
 
 Firstly, some concepts:
