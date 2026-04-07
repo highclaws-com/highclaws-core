@@ -334,6 +334,34 @@ services:
       gateway.route: file-browser
       gateway.port: 8080
 
+  rsync:
+    image: alpine:latest
+    restart: always
+    command:
+      - sh
+      - -c
+      - |
+        apk add --no-cache rsync
+        echo 'root:password' > /etc/rsyncd.secrets
+        chmod 600 /etc/rsyncd.secrets
+        cat <<EOF > /etc/rsyncd.conf
+        uid = root
+        gid = root
+        use chroot = yes
+        pid file = /var/run/rsyncd.pid
+        log file = /dev/stdout
+        [data]
+        path = /data
+        read only = no
+        auth users = root
+        secrets file = /etc/rsyncd.secrets
+        EOF
+        exec rsync --daemon --no-detach --log-file=/dev/stdout
+    volumes:
+      - ./mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/data
+    ports:
+      - "873:873"
+
 networks:
   proxy_net:
     attachable: true
