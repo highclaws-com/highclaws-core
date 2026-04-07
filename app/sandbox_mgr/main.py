@@ -3,6 +3,7 @@ import re
 import uuid
 import subprocess
 import uvicorn
+from datetime import datetime, timezone
 from fastapi import FastAPI, HTTPException
 
 JFS_MNT = os.environ["JFS_MNT"]
@@ -51,7 +52,12 @@ def list_disks():
     for item in os.listdir(DISKS_DIR):
         full_path = os.path.join(DISKS_DIR, item)
         if os.path.isdir(full_path) and is_valid_disk_name(item):
-            disks.append(item)
+            disks.append({
+                "name": item,
+                "created_at": datetime.fromtimestamp(
+                    os.path.getctime(full_path), tz=timezone.utc
+                ).isoformat()
+            })
 
     active_disk = None
     if os.path.islink(CUR_DISK_LINK):

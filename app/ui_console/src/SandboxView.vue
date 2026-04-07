@@ -264,15 +264,15 @@ const fetchDisks = async (url, provision_id) => {
     withCredentials: true
   })
 
-  return (diskRes.data.disks || []).map((diskName) => {
+  return (diskRes.data.disks || []).map((disk) => {
     return {
       key: `${provision_id}-disk-${diskName}`,
       data: {
         type: 'worktree',
-        name: diskName,
+        name: disk.name,
         status: diskName === diskRes.data.active ? 'active' : 'inactive',
         url: url,
-        created_at: '',
+        created_at: disk.created_at,
         connectors: []
       },
       icon: 'pi pi-fw pi-database',
