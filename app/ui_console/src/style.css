@@ -12,7 +12,7 @@ body {
   background-position: center;
   background-attachment: fixed;
   background-color: var(--p-sky-300);
-  overflow: hidden;
+  overflow: auto;
   position: relative;
 }
 
