@@ -1,5 +1,6 @@
 import os
 import re
+import uuid
 import subprocess
 import uvicorn
 from fastapi import FastAPI, HTTPException
@@ -98,6 +99,7 @@ def clone_disk(old: str, new: str):
     try:
         # Run juicefs clone
         cmd_clone = ["docker", "exec", JFS_MOUNT_CONTAINER, "juicefs", "clone", old_path, new_path]
+        # blocking, but juicefs clone command is fast, metadata-only operation.
         res_clone = subprocess.run(cmd_clone, capture_output=True, text=True, check=True)
 
     except subprocess.CalledProcessError as e:
@@ -147,11 +149,9 @@ def delete_disk(name: str):
         raise HTTPException(status_code=400, detail="Cannot delete active disk.")
 
     try:
-        import uuid
-        import subprocess
         tmp_path = os.path.join(DISKS_DIR, f".deleting_{uuid.uuid4().hex}")
         os.rename(target_path, tmp_path)
-        subprocess.Popen(["rm", "-rf", tmp_path])
+        subprocess.Popen(["rm", "-rf", tmp_path]) # non-blocking
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
