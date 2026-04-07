@@ -70,8 +70,7 @@
         </Column>
         <Column field="status" style="width: 15%; min-width: 120px">
           <template #header>
-            <div class="cursor-pointer flex items-center gap-2" @click="toggleSort('status')" style="font-weight: 700;">
-              <i :class="sortIcon('status')"></i>
+            <div class="flex items-center gap-2" style="font-weight: 700;">
               <span>{{ $t('status') }}</span>
             </div>
           </template>
