@@ -115,5 +115,6 @@
   "err_rename_failed": "Échec du renommage.",
   "error": "Erreur",
   "confirm_remove_prompt": "Voulez-vous vraiment supprimer l'arbre de travail <b>{{subject}}</b> ?",
-  "confirm_switch_prompt": "Voulez-vous vraiment passer à l'arbre de travail <b>{{subject}}</b> ? Avant de changer, assurez-vous que l'Agent n'est pas en train d'opérer sur des fichiers dans cet arbre de travail, sinon cela pourrait entraîner une lecture ou écriture accidentelle de données inattendues par l'Agent."
+  "confirm_switch_prompt": "Voulez-vous vraiment passer à l'arbre de travail <b>{{subject}}</b> ? Avant de changer, assurez-vous que l'Agent n'est pas en train d'opérer sur des fichiers dans cet arbre de travail, sinon cela pourrait entraîner une lecture ou écriture accidentelle de données inattendues par l'Agent.",
+  "toggle_time_format": "Basculer le format de l'heure"
 }

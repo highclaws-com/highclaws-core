@@ -56,6 +56,7 @@
                 type="button"
                 :icon="showDetailedTime ? 'pi pi-calendar' : 'pi pi-clock'"
                 @click.stop="showDetailedTime = !showDetailedTime"
+                v-tooltip.top="$t('toggle_time_format')"
                 severity="secondary"
                 text
                 rounded
