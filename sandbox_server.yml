@@ -351,14 +351,14 @@ services:
         pid file = /var/run/rsyncd.pid
         log file = /dev/stdout
         [data]
-        path = /data
+        path = /mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}
         read only = no
         auth users = root
         secrets file = /etc/rsyncd.secrets
         EOF
         exec rsync --daemon --no-detach --log-file=/dev/stdout
     volumes:
-      - ./mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/data
+      - ./mnt/jfs:/mnt/jfs:rslave
     ports:
       - "873:873"
 
