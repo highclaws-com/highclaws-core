@@ -106,10 +106,20 @@ def sandbox_provision_check(job_id: str):
 
 @app.get("/api/v1/provisions")
 def list_provisions(uid: int = Header(alias="X-User-Uid"),
-                    limit: int = Query(100, ge=1, le=100), show_deleted: bool = Query(False)):
+                    page: int = Query(0, ge=0),
+                    limit: int = Query(10, ge=1, le=100),
+                    sort_field: str = Query("created_at"),
+                    sort_order: int = Query(-1, ge=-1, le=1),
+                    show_deleted: bool = Query(False)):
     try:
-        return provision_summary(uid, "Sandbox", provision_tables,
-                                 result_src=["ProvisionProxy"], limit=limit, show_deleted=show_deleted)
+        rows = provision_summary(uid, "Sandbox", provision_tables,
+            result_src=["ProvisionProxy"],
+            page=page, limit=limit,
+            show_deleted=show_deleted,
+            sort_field=sort_field, sort_order=sort_order
+        )
+        total_records = rows[0]['total_count'] if rows else 0
+        return {"items": rows, "total_records": total_records}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

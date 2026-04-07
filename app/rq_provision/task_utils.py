@@ -315,7 +315,12 @@ def delete_provision(redis_queue, table, rid, teardown_fn, dep_jobs=None):
 # Provision Interface
 #######################
 def provision_summary(user_uid, def_table, tables,
-                      result_src=None, provision_id=None, limit=1, show_deleted=False):
+    result_src=None,
+    provision_id=None,
+    limit=1, page=0,
+    show_deleted=False,
+    sort_field='created_at', sort_order=-1):
+
     status_cols = []
     for tab in tables:
         status_cols.append(f'"{tab}".id AS "{tab}_rid"')
@@ -334,21 +339,31 @@ def provision_summary(user_uid, def_table, tables,
 
     if provision_id:
         provision_id_filter = 'AND def.provision_id = %s'
-        params = [user_uid, provision_id, limit]
+        params = [user_uid, provision_id, limit, page * limit]
     else:
         provision_id_filter = ""
-        params = [user_uid, limit]
+        params = [user_uid, limit, page * limit]
 
     deleted_filter = "AND def.status != 'deleted'" if not show_deleted else ""
+
+    sort_dir = "ASC" if sort_order == 1 else "DESC"
+    if sort_field == 'name':
+        order_by = f'def.name {sort_dir}'
+    elif sort_field == 'status':
+        order_by = f'def.status {sort_dir}'
+    else: # created_at
+        order_by = f'def.init_timestamp {sort_dir}'
+
     query = f"""
         SELECT
             def.*,
-            {status}
+            {status},
+            COUNT(*) OVER() AS total_count
         FROM "{def_table}" def
         {joins}
         WHERE def.user_uid = %s {provision_id_filter}
         {deleted_filter}
-        ORDER BY def.init_timestamp DESC LIMIT %s
+        ORDER BY {order_by} LIMIT %s OFFSET %s
     """
 
     with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:

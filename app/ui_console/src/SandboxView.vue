@@ -4,7 +4,7 @@
     <Toolbar class="sandbox-toolbar">
       <template #start>
         <div class="flex items-center gap-2">
-          <ToggleSwitch v-model="showDeleted" @change="refreshViewList" />
+          <ToggleSwitch v-model="showDeleted" @change="() => { currentPage = 0; refreshViewList(); }" />
           <label class="font-semibold">{{ $t('show_deleted') }}</label>
         </div>
       </template>
@@ -18,7 +18,13 @@
 
     <div class="tree-container">
       <TreeTable :value="nodes" class="w-full">
-        <Column field="name" :header="$t('instance')" expander style="width: 30%; min-width: 200px">
+        <Column field="name" expander style="width: 30%; min-width: 200px">
+          <template #header>
+            <div class="cursor-pointer flex items-center gap-2" @click="toggleSort('name')" style="font-weight: 700;">
+              <i :class="sortIcon('name')"></i>
+              <span>{{ $t('instance') }}</span>
+            </div>
+          </template>
           <template #body="slotProps">
             {{ $t(slotProps.node.data.type) }}
             <span
@@ -43,12 +49,13 @@
         </Column>
         <Column field="created_at" style="width: 25%; min-width: 200px">
           <template #header>
-            <div style="display: flex; align-items: center; gap: 0.5rem; font-weight: 700;">
+            <div class="cursor-pointer" style="display: flex; align-items: center; gap: 0.5rem; font-weight: 700;" @click="toggleSort('created_at')">
+              <i :class="sortIcon('created_at')"></i>
               <span>{{ $t('created_at') }}</span>
               <Button
                 type="button"
                 :icon="showDetailedTime ? 'pi pi-calendar' : 'pi pi-clock'"
-                @click="showDetailedTime = !showDetailedTime"
+                @click.stop="showDetailedTime = !showDetailedTime"
                 severity="secondary"
                 text
                 rounded
@@ -61,7 +68,13 @@
             <span v-else>{{ new Date(slotProps.node.data.created_at).toLocaleString() }}</span>
           </template>
         </Column>
-        <Column field="status" :header="$t('status')" style="width: 15%; min-width: 120px">
+        <Column field="status" style="width: 15%; min-width: 120px">
+          <template #header>
+            <div class="cursor-pointer flex items-center gap-2" @click="toggleSort('status')" style="font-weight: 700;">
+              <i :class="sortIcon('status')"></i>
+              <span>{{ $t('status') }}</span>
+            </div>
+          </template>
           <template #body="slotProps">
             <Tag v-if="slotProps.node.data.type === 'sandbox'"
                  :severity="statusSeverity(slotProps.node.data.status)"
@@ -119,6 +132,15 @@
           </template>
         </Column>
       </TreeTable>
+
+      <Paginator
+        v-if="totalRecords > itemsPerPage"
+        :rows="itemsPerPage"
+        :totalRecords="totalRecords"
+        :first="currentPage * itemsPerPage"
+        @page="onPageChange"
+        :template="{ default: 'PrevPageLink PageLinks NextPageLink' }"
+      ></Paginator>
 
       <!-- Action Popover -->
       <Popover ref="actionPopover">
@@ -190,6 +212,7 @@ import InputText from 'primevue/inputtext'
 import Dialog from 'primevue/dialog'
 import Message from 'primevue/message'
 import Toast from 'primevue/toast'
+import Paginator from 'primevue/paginator'
 import { useToast } from 'primevue/usetoast'
 import { z } from 'zod'
 
@@ -228,6 +251,27 @@ const mockNodes = [
     data: { type: 'sandbox', name: 'Deleted Sandbox', status: 'deleted', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 3).toISOString(), connectors: [] },
     icon: 'pi pi-fw pi-server',
     children: []
+  },
+  {
+    key: '3',
+    data: { type: 'sandbox', name: 'C', status: 'provisioning', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(), connectors: [] },
+    icon: 'pi pi-fw pi-server',
+    children: []
+  },
+  {
+    key: '4',
+    data: { type: 'sandbox', name: 'D', status: 'failure', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(), connectors: [] },
+    icon: 'pi pi-fw pi-server',
+    children: []
+  },
+  {
+    key: '5',
+    data: { type: 'sandbox', name: 'E', status: 'ready', url: 'https://example.org', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), connectors: ['whatsapp'] },
+    icon: 'pi pi-fw pi-server',
+    children: [
+      { key: '5-0', data: { type: 'worktree', name: 'main', status: 'active', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString() }, icon: 'pi pi-fw pi-database' },
+      { key: '5-1', data: { type: 'worktree', name: 'test_branch', status: 'ready', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString() }, icon: 'pi pi-fw pi-copy' }
+    ]
   }
 ]
 
@@ -365,14 +409,23 @@ const refreshViewList = async () => {
   try {
     const response = await axios.get(`${apiPrefix}provisions`, {
       params: {
-        show_deleted: showDeleted.value
+        show_deleted: showDeleted.value,
+        limit: itemsPerPage.value,
+        page: currentPage.value,
+        sort_field: sortField.value,
+        sort_order: sortOrder.value
       }
     })
-    rawProvisions.value = response.data
+
+    const items = response.data.items
+    const total = response.data.total_records
+
+    rawProvisions.value = items
+    totalRecords.value = total
 
     let hasActiveProvisioning = false
 
-    await Promise.all(response.data.map(async (item) => {
+    await Promise.all(items.map(async (item) => {
       const details = await fetchSandboxStatus(item)
       if (!TERMINATE_STATES.includes(details?.status)) {
         hasActiveProvisioning = true
@@ -729,6 +782,45 @@ const onDialogConfirmClick = async (dialogState) => {
     console.error(`Request failed [${apiParams.method?.toUpperCase()} ${apiParams.url}]:`, error)
     dialogState.error = t(dialogState.errorKey)
   }
+}
+
+// --- Pagination ---
+PAGINATION_ROWS = isLayoutDebug ? 2 : 10
+const itemsPerPage = ref(PAGINATION_ROWS)
+const currentPage = ref(0)
+const totalRecords = ref(0)
+
+const sortField = ref('created_at')
+const sortOrder = ref(-1)
+
+const toggleSort = (field) => {
+  if (sortField.value === field) {
+    /* toggle the same field */
+    sortOrder.value = sortOrder.value === 1 ? -1 : 1
+  } else {
+    /* sort by a new field */
+    sortField.value = field
+    sortOrder.value = field === 'created_at' ? -1 : 1
+  }
+  currentPage.value = 0
+  refreshViewList()
+}
+
+const sortIcon = (field) => {
+  if (sortField.value !== field) {
+    /* this is not a sorting column */
+    return 'pi pi-sort text-surface-400'
+  } else {
+    /* this is the sorting column */
+    return (sortOrder.value === 1 ?
+    'pi pi-sort-amount-up-alt text-primary-500'
+    :'pi pi-sort-amount-down text-primary-500')
+  }
+}
+
+const onPageChange = (event) => {
+  currentPage.value = event.page
+  refreshViewList()
 }
 </script>
 
