@@ -823,8 +823,8 @@ const onDialogConfirmClick = async (dialogState) => {
 }
 
 // --- Pagination ---
-const PAGINATION_ROWS = isLayoutDebug ? 2 : 10
-const itemsPerPage = ref(PAGINATION_ROWS)
+const defaultItemsPerPage = isLayoutDebug ? 2 : 10
+const itemsPerPage = ref(defaultItemsPerPage)
 const currentPage = ref(0)
 const totalRecords = ref(0)
 
