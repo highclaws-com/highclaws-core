@@ -64,10 +64,16 @@ def cloud_init_inject(cloud_init, inject_files, inject_vars, EX):
             file_content = inject_src_file.read()
             temp_content[file_dst] = file_content
 
+    # We must explicitly pass a dictionary to exec() to capture local variables.
+    # Otherwise, Python 3's exec() will modify locals() but those modifications
+    # will not be reflected in actual local variables (like 'val').
+    exec_locals = locals().copy()
+
     # ensure each inject_var "executes" only once
     for var_dst, src in inject_vars:
-        val = None
-        exec(src)
+        exec_locals['val'] = None
+        exec(src, globals(), exec_locals)
+        val = exec_locals.get('val')
         val = str(val) if val is not None else ""
         for file_dst in temp_content.keys():
             temp_content[file_dst] = temp_content[file_dst].replace(var_dst, val)
