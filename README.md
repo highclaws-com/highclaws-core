@@ -348,3 +348,12 @@ Testing Rsync:
 ```
 RSYNC_PASSWORD="changeme!" rsync -r ./README.md rsync://root@$IP/data/disk-1
 ```
+
+Testing WOPI (`ZG9jdW1lbnQuZG9jeA==` is the Base64 code for `document.docx`):
+```
+SANDBOX_WOPI_TOKEN=83f3bd15360ace9b63d6f4810ff20ac2
+SANDBOX_URL=https://b99cd81a-20260408-031542.pandacalws.cloud
+curl -H "Authorization: Bearer $SANDBOX_WOPI_TOKEN" \
+    "$SANDBOX_URL/file-api/wopi/files/ZG9jdW1lbnQuZG9jeA==/contents" \
+    -o document.docx
+```
