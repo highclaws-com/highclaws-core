@@ -39,7 +39,7 @@
   "confirm": "確認",
   "confirm_delete_prompt": "サンドボックス <b>{{subject}}</b> を本当に削除しますか？",
   "err_delete_sandbox_failed": "サンドボックスの削除に失敗しました。",
-  "err_remove_worktree_failed": "ワークツリーの削除に失敗しました。少なくとも1つのワークツリーを保持してください！",
+  "err_remove_worktree_failed": "ワークツリーの削除に失敗しました。ワークツリーは現在使用中です！",
   "err_switch_worktree_failed": "ワークツリーの切り替えに失敗しました。",
   "no": "いいえ",
   "yes": "はい",

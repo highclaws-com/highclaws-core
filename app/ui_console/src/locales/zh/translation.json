@@ -43,7 +43,7 @@
   "confirm": "确认",
   "confirm_delete_prompt": "您确定要删除沙箱 <b>{{subject}}</b> 吗？",
   "err_delete_sandbox_failed": "删除沙箱失败。",
-  "err_remove_worktree_failed": "删除工作树失败，请至少保留一个工作树！",
+  "err_remove_worktree_failed": "删除工作树失败，工作树正在被使用！",
   "err_switch_worktree_failed": "切换工作树失败。",
   "no": "否",
   "yes": "是",

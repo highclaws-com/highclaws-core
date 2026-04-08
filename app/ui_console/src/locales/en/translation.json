@@ -43,7 +43,7 @@
   "confirm": "Confirm",
   "confirm_delete_prompt": "Are you sure you want to delete the Sandbox <b>{{subject}}</b>?",
   "err_delete_sandbox_failed": "Failed to delete sandbox.",
-  "err_remove_worktree_failed": "Failed to remove worktree. Please keep at least one worktree!",
+  "err_remove_worktree_failed": "Failed to delete worktree. The worktree is currently in use!",
   "err_switch_worktree_failed": "Failed to switch worktree.",
   "no": "No",
   "yes": "Yes",
