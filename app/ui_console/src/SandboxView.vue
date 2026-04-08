@@ -165,7 +165,8 @@
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <label for="sandbox_name" class="font-semibold">{{ $t('name') }}</label>
           <InputText id="sandbox_name" v-model="createForm.name" autocomplete="off"
-                    :invalid="!!createForm.error" @update:modelValue="validateName" />
+                    :invalid="!!createForm.error" @update:modelValue="validateName"
+                    autofocus/>
           <Message v-if="createForm.error" size="small" severity="error" variant="simple">
             {{ createForm.error }}
           </Message>
@@ -187,7 +188,8 @@
         </div>
         <div class="flex" style="gap: 2rem; justify-content: center;">
           <Button type="button" :label="$t('cancel')" severity="secondary" @click="confirmDialog.visible = false" :disabled="confirmDialog.loading"></Button>
-          <Button type="button" :label="$t('confirm')" severity="danger" :loading="confirmDialog.loading" @click="onDialogConfirmClick(confirmDialog)"></Button>
+          <Button type="button" :label="$t('confirm')" severity="danger" :loading="confirmDialog.loading"
+                  @click="onDialogConfirmClick(confirmDialog)" autofocus></Button>
         </div>
       </Dialog>
 
