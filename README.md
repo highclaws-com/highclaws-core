@@ -346,7 +346,7 @@ curl -b "JWT_Token=eyJh..." -H "Accept: application/json" -X POST \
 
 Testing Rsync:
 ```
-RSYNC_PASSWORD="changeme!" rsync -r ./README.md rsync://root@$IP/data/disk-1
+RSYNC_PASSWORD="changeme!" rsync -r ./README.md rsync://rsync@$IP/data/disk-1
 ```
 
 Testing WOPI (`ZG9jdW1lbnQuZG9jeA==` is the Base64 code for `document.docx`):
