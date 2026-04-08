@@ -120,7 +120,7 @@
                 @click="activateWorktree(slotProps.node)"
               />
               <Button
-                v-if="slotProps.node.data.status === 'ready' || slotProps.node.data.type === 'worktree'"
+                v-if="slotProps.node.data.status === 'ready' || slotProps.node.data.type === 'worktree' || isSandboxRemoteState(slotProps.node.data.status)"
                 type="button"
                 icon="pi pi-ellipsis-v"
                 severity="secondary"
@@ -272,6 +272,12 @@ const isLayoutDebug = !!import.meta.env.VITE_UI_LAYOUT_DEBUG
 const rawProvisions = ref([])
 const detailedStates = ref({})
 
+const SANDBOX_REMOTE_STATES = ['sandbox_installing', 'failure']
+const isSandboxRemoteState = (status) => {
+  if (!status) return false
+  return SANDBOX_REMOTE_STATES.includes(status) || status.startsWith('sandbox_installing:')
+}
+
 const mockNodes = [
   {
     key: '0',
@@ -285,7 +291,7 @@ const mockNodes = [
   },
   {
     key: '1',
-    data: { type: 'sandbox', name: 'B', status: 'started:3/5', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), connectors: ['slack'] },
+    data: { type: 'sandbox', name: 'B', status: 'sandbox_installing:3/5', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), connectors: ['slack'] },
     icon: 'pi pi-fw pi-server',
     children: [
       { key: '1-0', data: { type: 'worktree', name: 'state0', status: 'active', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString() }, icon: 'pi pi-fw pi-database' }
@@ -638,58 +644,64 @@ const activeActionItems = computed(() => {
   if (!node) return []
 
   if (node.data.type === 'sandbox') {
-    return [
-      {
-        key: 'connect_im',
-        label: t('connect_to_im'),
-        icon: 'pi pi-comments',
-        command: () => {
-          console.log(`Connect to IM: ${node.data.name}`)
+    const deleteAction = {
+      key: 'delete_sandbox',
+      label: t('delete_sandbox'),
+      icon: 'pi pi-trash',
+      danger: true,
+      command: () => {
+        confirmDialog.subject = node.data.name
+        confirmDialog.headerKey = 'delete_sandbox'
+        confirmDialog.promptKey = 'confirm_delete_prompt'
+        confirmDialog.apiParams = {
+          method: 'delete',
+          url: `${apiPrefix}provision/${node.key}`
         }
-      },
-      {
-        key: 'new_empty_worktree',
-        label: t('new_empty_worktree'),
-        icon: 'pi pi-plus',
-        command: () => {
-          createForm.subject = 'worktree'
-          createForm.headerKey = 'create'
-          createForm.name = ''
-          createForm.apiParams = () => ({
-            method: 'post',
-            url: `${node.data.url}/mgr/api/v1/disk/${createForm.name}`,
-            headers: { 'Accept': 'application/json' },
-            timeout: 5000,
-            withCredentials: true
-          })
-          createForm.error = null
-          createForm.errorKey = 'err_create_worktree_failed'
-          createForm.loading = false
-          createForm.visible = true
-          createForm.click_off_toast = null
-        }
-      },
-      { key: 'sep', separator: true },
-      {
-        key: 'delete_sandbox',
-        label: t('delete_sandbox'),
-        icon: 'pi pi-trash',
-        danger: true,
-        command: () => {
-          confirmDialog.subject = node.data.name
-          confirmDialog.headerKey = 'delete_sandbox'
-          confirmDialog.promptKey = 'confirm_delete_prompt'
-          confirmDialog.apiParams = {
-            method: 'delete',
-            url: `${apiPrefix}provision/${node.key}`
-          }
-          confirmDialog.error = null
-          confirmDialog.errorKey = 'err_delete_sandbox_failed'
-          confirmDialog.loading = false
-          confirmDialog.visible = true
-        }
+        confirmDialog.error = null
+        confirmDialog.errorKey = 'err_delete_sandbox_failed'
+        confirmDialog.loading = false
+        confirmDialog.visible = true
       }
-    ]
+    }
+
+    if (isSandboxRemoteState(node.data.status)) {
+      return [deleteAction]
+    } else {
+      return [
+        {
+          key: 'connect_im',
+          label: t('connect_to_im'),
+          icon: 'pi pi-comments',
+          command: () => {
+            console.log(`Connect to IM: ${node.data.name}`)
+          }
+        },
+        {
+          key: 'new_empty_worktree',
+          label: t('new_empty_worktree'),
+          icon: 'pi pi-plus',
+          command: () => {
+            createForm.subject = 'worktree'
+            createForm.headerKey = 'create'
+            createForm.name = ''
+            createForm.apiParams = () => ({
+              method: 'post',
+              url: `${node.data.url}/mgr/api/v1/disk/${createForm.name}`,
+              headers: { 'Accept': 'application/json' },
+              timeout: 5000,
+              withCredentials: true
+            })
+            createForm.error = null
+            createForm.errorKey = 'err_create_worktree_failed'
+            createForm.loading = false
+            createForm.visible = true
+            createForm.click_off_toast = null
+          }
+        },
+        { key: 'sep', separator: true },
+        deleteAction
+      ]
+    }
   } else {
     return [
       {
