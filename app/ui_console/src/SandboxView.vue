@@ -65,8 +65,8 @@
             </div>
           </template>
           <template #body="slotProps">
-            <span v-if="!showDetailedTime">{{ $timeAgo(slotProps.node.data.created_at) }}</span>
-            <span v-else>{{ new Date(slotProps.node.data.created_at).toLocaleString() }}</span>
+            <span v-if="!showDetailedTime">{{ formatTimeAgo(slotProps.node.data.created_at) }}</span>
+            <span v-else>{{ formatDetailedTime(slotProps.node.data.created_at) }}</span>
           </template>
         </Column>
         <Column field="status" style="width: 15%; min-width: 120px">
@@ -198,6 +198,7 @@
 <script setup>
 import { ref, reactive, computed, nextTick, onMounted, onUnmounted } from 'vue'
 import axios from 'axios'
+import dayjs from 'dayjs'
 import { useTranslation } from 'i18next-vue'
 import Toolbar from 'primevue/toolbar'
 import Button from 'primevue/button'
@@ -216,8 +217,20 @@ import Paginator from 'primevue/paginator'
 import { useToast } from 'primevue/usetoast'
 import { z } from 'zod'
 
-const { t } = useTranslation()
+const { t, i18next } = useTranslation()
 const toast = useToast()
+
+const formatTimeAgo = (date) => {
+  if (!date) return ''
+  // Accessing i18next.language triggers reactivity on language change
+  const _lang = i18next.language
+  return dayjs(date).fromNow()
+}
+
+const formatDetailedTime = (date) => {
+  if (!date) return ''
+  return new Date(date).toLocaleString(i18next.language)
+}
 
 const apiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
 if (!apiPrefix) throw new Error("VITE_PROVISION_API_PREFIX is not set")
