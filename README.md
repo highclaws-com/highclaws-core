@@ -1,4 +1,4 @@
-## Setup and Tricks
+## Setup and Tips
 Copy and fill in `./secrets` from `./templates`.
 
 Modify `config.env`, and run Portainer (modify DOCKER_SOCK as needed):
