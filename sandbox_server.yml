@@ -260,12 +260,14 @@ services:
     volumes:
       - ${HOST_DOCKER_SOCKET}:/var/run/docker.sock
       - ./mnt/jfs:/mnt/jfs:rslave
+      - ./mnt/rsync:/mnt/rsync
     environment:
       - JFS_MNT=/mnt/jfs
       - DISKS_FOLDER_NAME=${SANDBOX_DISKS_FOLDER_NAME}
       - INIT_DISK_NAME=${SANDBOX_INIT_DISK_NAME}
       - CUR_DISK_LINK=${SANDBOX_CUR_DISK_LINK}
       - JFS_MOUNT_CONTAINER=${JFS_MOUNT_CONTAINER}
+      - RSYNC_SECRETS_FILE=/mnt/rsync/rsyncd.secrets
     depends_on:
       - jfs_mount
     networks:
