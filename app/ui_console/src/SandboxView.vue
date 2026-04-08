@@ -626,12 +626,12 @@ const activeActionItems = computed(() => {
       { key: 'sep', separator: true },
       {
         key: 'delete_sandbox',
-        label: t('delete'),
+        label: t('delete_sandbox'),
         icon: 'pi pi-trash',
         danger: true,
         command: () => {
           confirmDialog.subject = node.data.name
-          confirmDialog.headerKey = 'delete'
+          confirmDialog.headerKey = 'delete_sandbox'
           confirmDialog.promptKey = 'confirm_delete_prompt'
           confirmDialog.apiParams = {
             method: 'delete',
@@ -678,12 +678,12 @@ const activeActionItems = computed(() => {
       { key: 'sep', separator: true },
       {
         key: 'remove',
-        label: t('remove'),
+        label: t('delete_worktree'),
         icon: 'pi pi-trash',
         danger: true,
         command: () => {
           confirmDialog.subject = node.data.name;
-          confirmDialog.headerKey = 'remove';
+          confirmDialog.headerKey = 'delete_worktree';
           confirmDialog.promptKey = 'confirm_remove_prompt';
           confirmDialog.apiParams = {
             method: 'delete',
@@ -768,7 +768,7 @@ const confirmDialog = reactive({
   subject: '',
   loading: false,
   error: null,
-  headerKey: 'delete',
+  headerKey: 'delete_sandbox',
   promptKey: 'confirm_delete_prompt'
 })
 
