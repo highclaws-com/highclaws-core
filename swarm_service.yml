@@ -288,6 +288,8 @@ services:
       - gateway_net
 
   ui_console:
+    # Layout design:
+    # VITE_PROVISION_API_PREFIX=/api VITE_UI_LAYOUT_DEBUG=1 npm run dev
     image: ui_console:latest
     build:
       context: ./app/ui_console

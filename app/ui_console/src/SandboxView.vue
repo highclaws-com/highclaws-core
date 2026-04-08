@@ -166,7 +166,7 @@
           <label for="sandbox_name" class="font-semibold">{{ $t('name') }}</label>
           <InputText id="sandbox_name" v-model="createForm.name" autocomplete="off"
                     :invalid="!!createForm.error" @update:modelValue="validateName"
-                    autofocus/>
+                    autofocus @keydown.enter="onDialogConfirmClick(createForm)"/>
           <Message v-if="createForm.error" size="small" severity="error" variant="simple">
             {{ createForm.error }}
           </Message>
@@ -174,7 +174,8 @@
         </div>
         <div class="flex" style="gap: 2rem; justify-content: center;">
           <Button type="button" :label="$t('cancel')" severity="secondary" @click="createForm.visible = false" :disabled="createForm.loading"></Button>
-          <Button type="button" :label="$t('create')" :disabled="!!createForm.error || !createForm.name" :loading="createForm.loading" @click="onDialogConfirmClick(createForm)"></Button>
+          <Button type="button" :label="$t('create')" @click="onDialogConfirmClick(createForm)"
+            :disabled="!!createForm.error || !createForm.name" :loading="createForm.loading"></Button>
         </div>
       </Dialog>
 
