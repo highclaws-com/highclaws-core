@@ -3,6 +3,7 @@ import re
 import uuid
 import subprocess
 import uvicorn
+import secrets
 from datetime import datetime, timezone
 from fastapi import FastAPI, HTTPException
 
@@ -13,6 +14,7 @@ CUR_DISK_LINK = os.path.join(JFS_MNT, os.environ["CUR_DISK_LINK"])
 JFS_MOUNT_CONTAINER = os.environ["JFS_MOUNT_CONTAINER"]
 # Regex for valid disk names: ASCII alphabets, numbers, dash, underscore
 VALID_NAME_REGEX = re.compile(r"^[a-zA-Z0-9_-]+$")
+RSYNC_SECRETS_FILE = os.environ["RSYNC_SECRETS_FILE"]
 
 app = FastAPI()
 
@@ -185,6 +187,42 @@ def switch_disk(name: str):
         raise HTTPException(status_code=500, detail=str(e))
 
     return {"status": "ok", "switched_to": name}
+
+
+@app.get("/api/v1/rsync/token")
+def get_rsync_token():
+    if not os.path.exists(RSYNC_SECRETS_FILE):
+        raise HTTPException(status_code=404, detail="Secrets file not found.")
+
+    try:
+        with open(RSYNC_SECRETS_FILE, "r") as f:
+            for line in f:
+                if line.startswith("rsync:"):
+                    return {"status": "ok", "token": line.strip().split(":", 1)[1]}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+    raise HTTPException(status_code=404, detail="rsync token not found in file.")
+
+
+@app.post("/api/v1/rsync/token")
+def generate_rsync_token():
+    new_token = secrets.token_hex(16)
+    try:
+        with open(RSYNC_SECRETS_FILE, "r") as f:
+            content = f.read()
+        old_token = get_rsync_token()["token"]
+        content = content.replace(f"rsync:{old_token}", f"rsync:{new_token}")
+
+        tmp_file = RSYNC_SECRETS_FILE + ".tmp"
+        with open(tmp_file, "w") as f:
+            f.write(content)
+        os.chmod(tmp_file, 0o600)
+        os.rename(tmp_file, RSYNC_SECRETS_FILE)
+
+        return {"status": "ok", "token": new_token}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 if __name__ == "__main__":
