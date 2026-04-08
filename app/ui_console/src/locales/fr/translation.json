@@ -118,5 +118,13 @@
   "info": "Info",
   "confirm_remove_prompt": "Voulez-vous vraiment supprimer l'arbre de travail <b>{{subject}}</b> ?",
   "confirm_switch_prompt": "Voulez-vous vraiment passer à l'arbre de travail <b>{{subject}}</b> ? Avant de changer, assurez-vous que l'Agent n'est pas en train d'opérer sur des fichiers dans cet arbre de travail, sinon cela pourrait entraîner une lecture ou écriture accidentelle de données inattendues par l'Agent.",
-  "toggle_time_format": "Basculer le format de l'heure"
+  "toggle_time_format": "Basculer le format de l'heure",
+  "rsync_description": "Veuillez utiliser n'importe quel client Rsync avec le jeton ci-dessous pour la synchronisation et le téléchargement de fichiers à haut débit. Veuillez ne pas partager ce jeton.",
+  "err_fetch_rsync_token": "Échec de l'obtention du jeton Rsync",
+  "err_rotate_rsync_token": "Échec de l'actualisation du jeton Rsync",
+  "copy": "Copier",
+  "success": "Succès",
+  "token_copied_successfully": "Jeton copié dans le presse-papiers avec succès.",
+  "rsync_example_command": "Commande d'exemple",
+  "command_copied_successfully": "Commande copiée dans le presse-papiers avec succès."
 }

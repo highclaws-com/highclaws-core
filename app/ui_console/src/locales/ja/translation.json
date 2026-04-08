@@ -118,5 +118,13 @@
   "info": "情報",
   "confirm_remove_prompt": "ワークツリー <b>{{subject}}</b> を削除してもよろしいですか？",
   "confirm_switch_prompt": "ワークツリー <b>{{subject}}</b> に切り替えてもよろしいですか？切り替え前に、エージェントがこのワークツリーのファイルを操作中でないことを確認してください。操作されている場合、エージェントが意図せず予期しないデータを読み書きする可能性があります。",
-  "toggle_time_format": "時間形式の切り替え"
+  "toggle_time_format": "時間形式の切り替え",
+  "rsync_description": "下記のトークンを使用して、任意のRsyncクライアントで高速なファイル同期とダウンロードを行ってください。トークンを他人に漏らさないでください。",
+  "err_fetch_rsync_token": "Rsync トークンの取得に失敗しました",
+  "err_rotate_rsync_token": "Rsync トークンの更新に失敗しました",
+  "copy": "コピー",
+  "success": "成功",
+  "token_copied_successfully": "トークンをクリップボードに正常にコピーしました。",
+  "rsync_example_command": "コマンド例",
+  "command_copied_successfully": "コマンドをクリップボードに正常にコピーしました。"
 }

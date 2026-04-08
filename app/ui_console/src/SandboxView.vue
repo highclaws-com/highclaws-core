@@ -194,6 +194,34 @@
         </div>
       </Dialog>
 
+      <!-- Rsync Dialog -->
+      <Dialog v-model:visible="rsyncDialog.visible" modal :header="$t('rsync')" :style="{ width: '38rem', maxWidth: '90vw' }">
+        <div class="flex flex-col gap-4" style="margin-top: 0.5rem; margin-bottom: 1rem;">
+          <span style="word-break: break-word; line-height: 1.5;">{{ $t('rsync_description') }}</span>
+          <div class="flex gap-2 w-full">
+            <InputText id="rsync_token" :value="rsyncDialog.token" autocomplete="off" disabled style="flex: 1; min-width: 0;" />
+            <Button icon="pi pi-copy" severity="secondary" @click="copyRsyncToken" :disabled="!rsyncDialog.token" v-tooltip.top="$t('copy')"/>
+            <Button icon="pi pi-refresh" severity="secondary" @click="rotateRsyncToken" :loading="rsyncDialog.loading" v-tooltip.top="$t('refresh')"/>
+          </div>
+
+          <div class="flex flex-col gap-1 w-full" v-if="rsyncDialog.upstream_ip">
+             <span class="text-sm font-semibold">{{ $t('rsync_example_command') }}</span>
+             <div class="flex gap-2 w-full items-stretch">
+               <div class="cmd-block font-mono">
+                 <div v-for="(line, index) in getRsyncCommandLines()" :key="index" class="cmd-line" data-prefix="$">
+                   <span class="cmd-text">{{ line }}</span>
+                 </div>
+               </div>
+               <Button icon="pi pi-copy" severity="secondary" @click="copyRsyncCommand" v-tooltip.top="$t('copy')"/>
+             </div>
+          </div>
+
+          <Message v-if="rsyncDialog.error" size="small" severity="error" variant="simple">
+            {{ $t(rsyncDialog.errorKey) }}
+          </Message>
+        </div>
+      </Dialog>
+
     </div>
   </div>
 </template>
@@ -213,6 +241,7 @@ import ProgressBar from 'primevue/progressbar'
 import Popover from 'primevue/popover'
 import Tooltip from 'primevue/tooltip'
 import InputText from 'primevue/inputtext'
+import Textarea from 'primevue/textarea'
 import Dialog from 'primevue/dialog'
 import Message from 'primevue/message'
 import Toast from 'primevue/toast'
@@ -249,9 +278,9 @@ const mockNodes = [
     data: { type: 'sandbox', name: 'A', status: 'ready', url: 'https://example.com', created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectors: ['telegram', 'discord'] },
     icon: 'pi pi-fw pi-server',
     children: [
-      { key: '0-0', data: { type: 'worktree', name: 'state0', status: 'active', created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString() }, icon: 'pi pi-fw pi-database' },
-      { key: '0-1', data: { type: 'worktree', name: 'state1', status: 'ready', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString() }, icon: 'pi pi-fw pi-copy' },
-      { key: '0-2', data: { type: 'worktree', name: 'state2', status: 'ready', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60).toISOString() }, icon: 'pi pi-fw pi-copy' }
+      { key: '0-0', data: { type: 'worktree', name: 'state0', status: 'active', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString() }, icon: 'pi pi-fw pi-database' },
+      { key: '0-1', data: { type: 'worktree', name: 'state1', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString() }, icon: 'pi pi-fw pi-copy' },
+      { key: '0-2', data: { type: 'worktree', name: 'state2', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60).toISOString() }, icon: 'pi pi-fw pi-copy' }
     ]
   },
   {
@@ -259,7 +288,7 @@ const mockNodes = [
     data: { type: 'sandbox', name: 'B', status: 'started:3/5', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), connectors: ['slack'] },
     icon: 'pi pi-fw pi-server',
     children: [
-      { key: '1-0', data: { type: 'worktree', name: 'state0', status: 'active', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString() }, icon: 'pi pi-fw pi-database' }
+      { key: '1-0', data: { type: 'worktree', name: 'state0', status: 'active', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString() }, icon: 'pi pi-fw pi-database' }
     ]
   },
   {
@@ -285,8 +314,8 @@ const mockNodes = [
     data: { type: 'sandbox', name: 'E', status: 'ready', url: 'https://example.org', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), connectors: ['whatsapp'] },
     icon: 'pi pi-fw pi-server',
     children: [
-      { key: '5-0', data: { type: 'worktree', name: 'main', status: 'active', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString() }, icon: 'pi pi-fw pi-database' },
-      { key: '5-1', data: { type: 'worktree', name: 'test_branch', status: 'ready', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString() }, icon: 'pi pi-fw pi-copy' }
+      { key: '5-0', data: { type: 'worktree', name: 'main', status: 'active', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString() }, icon: 'pi pi-fw pi-database' },
+      { key: '5-1', data: { type: 'worktree', name: 'test_branch', status: 'ready', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString() }, icon: 'pi pi-fw pi-copy' }
     ]
   }
 ]
@@ -318,7 +347,7 @@ const nodes = computed(() => {
   })
 })
 
-const fetchDisks = async (url, provision_id) => {
+const fetchDisks = async (url, provision_id, ip) => {
   const diskRes = await axios.get(`${url}/mgr/api/v1/disks`, {
     headers: { 'Accept': 'application/json' },
     timeout: 5000,
@@ -336,7 +365,8 @@ const fetchDisks = async (url, provision_id) => {
         status: diskName === activeDiskName ? 'active' : 'inactive',
         url: url,
         created_at: disk.created_at,
-        connectors: []
+        connectors: [],
+        upstream_ip: ip
       },
       icon: 'pi pi-fw pi-database',
       children: []
@@ -400,7 +430,7 @@ const fetchSandboxStatus = async (item) => {
 
   if (url) {
     try {
-      disks = await fetchDisks(url, item.provision_id)
+      disks = await fetchDisks(url, item.provision_id, ip)
       status = 'ready'
     } catch (e) {
       disks = []
@@ -667,7 +697,11 @@ const activeActionItems = computed(() => {
         label: t('rsync'),
         icon: 'pi pi-sync',
         command: () => {
-          console.log(`Rsync worktree: ${node.data.name}`)
+          rsyncDialog.url = node.data.url
+          rsyncDialog.upstream_ip = node.data.upstream_ip
+          rsyncDialog.disk_name = node.data.name
+          rsyncDialog.visible = true
+          fetchRsyncToken(node.data.url)
         }
       },
       {
@@ -822,6 +856,111 @@ const onDialogConfirmClick = async (dialogState) => {
     dialogState.loading = false
     console.error(`Request failed [${apiParams.method?.toUpperCase()} ${apiParams.url}]:`, error)
     dialogState.error = t(dialogState.errorKey)
+  }
+}
+
+const rsyncDialog = reactive({
+  url: '',
+  upstream_ip: '',
+  disk_name: '',
+  visible: false,
+  token: '',
+  loading: false,
+  error: false,
+  errorKey: ''
+})
+
+const fetchRsyncToken = async (url) => {
+  rsyncDialog.loading = true
+  rsyncDialog.error = false
+  rsyncDialog.token = ''
+  try {
+    const res = await axios.get(`${url}/mgr/api/v1/rsync/token`, {
+      headers: { 'Accept': 'application/json' },
+      timeout: 5000,
+      withCredentials: true
+    })
+    rsyncDialog.token = res.data.token
+  } catch (e) {
+    rsyncDialog.error = true
+    rsyncDialog.errorKey = 'err_fetch_rsync_token'
+  } finally {
+    rsyncDialog.loading = false
+  }
+}
+
+const copyToClipboard = async (text) => {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  // Fallback for non-secure contexts
+  const el = document.createElement('textarea');
+  el.value = text;
+  el.style.position = 'fixed';
+  el.style.opacity = '0';
+  document.body.appendChild(el);
+  el.focus();
+  el.select();
+  document.execCommand('copy');
+  document.body.removeChild(el);
+}
+
+const copyRsyncToken = async () => {
+  if (!rsyncDialog.token) return;
+  try {
+    await copyToClipboard(rsyncDialog.token);
+    toast.add({
+      severity: 'success',
+      summary: t('success'),
+      detail: t('token_copied_successfully'),
+      life: 3000
+    });
+  } catch (err) {
+    console.error('Failed to copy token:', err);
+  }
+}
+
+const getRsyncCommandLines = () => {
+  if (!rsyncDialog.upstream_ip || !rsyncDialog.disk_name) return [];
+  return [
+    `RSYNC_PASSWORD=${rsyncDialog.token || ''}`,
+    `rsync rsync://rsync@${rsyncDialog.upstream_ip}/data/${rsyncDialog.disk_name}`
+  ];
+}
+
+const copyRsyncCommand = async () => {
+  const lines = getRsyncCommandLines();
+  if (!lines.length) return;
+  const cmd = lines.join('\n');
+  try {
+    await copyToClipboard(cmd);
+    toast.add({
+      severity: 'success',
+      summary: t('success'),
+      detail: t('command_copied_successfully'),
+      life: 3000
+    });
+  } catch (err) {
+    console.error('Failed to copy command:', err);
+  }
+}
+
+const rotateRsyncToken = async () => {
+  rsyncDialog.loading = true
+  rsyncDialog.error = false
+  try {
+    const res = await axios.post(`${rsyncDialog.url}/mgr/api/v1/rsync/token`, null, {
+      headers: { 'Accept': 'application/json' },
+      timeout: 5000,
+      withCredentials: true
+    })
+    rsyncDialog.token = res.data.token
+  } catch (e) {
+    rsyncDialog.error = true
+    rsyncDialog.errorKey = 'err_rotate_rsync_token'
+  } finally {
+    rsyncDialog.loading = false
   }
 }
 
@@ -1008,6 +1147,43 @@ const onPageChange = (event) => {
 
 .active-worktree-btn:hover {
   background: transparent !important;
+}
+
+.cmd-block {
+  flex: 1;
+  min-width: 0;
+  border-radius: var(--p-border-radius);
+  background-color: var(--p-surface-900);
+  color: var(--p-surface-50);
+  padding: 0.6rem 0.75rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.p-dark .cmd-block {
+  background-color: #000;
+}
+
+.cmd-line {
+  display: flex;
+  position: relative;
+  padding-left: 1.25rem;
+}
+
+.cmd-line::before {
+  content: attr(data-prefix);
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--p-surface-400);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cmd-text {
+  word-break: break-all;
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 </style>
