@@ -122,6 +122,7 @@
   "rsync_description": "下記のトークンを使用して、任意のRsyncクライアントで高速なファイル同期とダウンロードを行ってください。トークンを他人に漏らさないでください。",
   "err_fetch_rsync_token": "Rsync トークンの取得に失敗しました",
   "err_rotate_rsync_token": "Rsync トークンの更新に失敗しました",
+  "rotate_token": "トークンを再発行",
   "copy": "コピー",
   "success": "成功",
   "token_copied_successfully": "トークンをクリップボードに正常にコピーしました。",

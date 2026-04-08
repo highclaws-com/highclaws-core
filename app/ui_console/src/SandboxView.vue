@@ -200,8 +200,8 @@
           <span style="word-break: break-word; line-height: 1.5;">{{ $t('rsync_description') }}</span>
           <div class="flex gap-2 w-full">
             <InputText id="rsync_token" :value="rsyncDialog.token" autocomplete="off" disabled style="flex: 1; min-width: 0;" />
-            <Button icon="pi pi-copy" severity="secondary" @click="copyRsyncToken" :disabled="!rsyncDialog.token" v-tooltip.top="$t('copy')"/>
-            <Button icon="pi pi-refresh" severity="secondary" @click="rotateRsyncToken" :loading="rsyncDialog.loading" v-tooltip.top="$t('refresh')"/>
+            <Button icon="pi pi-copy" severity="secondary" @click="copyRsyncToken" :disabled="!rsyncDialog.token" v-tooltip.top="$t('copy')" autofocus/>
+            <Button icon="pi pi-refresh" severity="secondary" @click="rotateRsyncToken" :loading="rsyncDialog.loading" v-tooltip.top="$t('rotate_token')"/>
           </div>
 
           <div class="flex flex-col gap-1 w-full" v-if="rsyncDialog.upstream_ip">
@@ -924,7 +924,7 @@ const copyRsyncToken = async () => {
 const getRsyncCommandLines = () => {
   if (!rsyncDialog.upstream_ip || !rsyncDialog.disk_name) return [];
   return [
-    `RSYNC_PASSWORD=${rsyncDialog.token || ''}`,
+    `export RSYNC_PASSWORD=${rsyncDialog.token || ''}`,
     `rsync rsync://rsync@${rsyncDialog.upstream_ip}/data/${rsyncDialog.disk_name}`
   ];
 }

@@ -122,6 +122,7 @@
   "rsync_description": "Veuillez utiliser n'importe quel client Rsync avec le jeton ci-dessous pour la synchronisation et le téléchargement de fichiers à haut débit. Veuillez ne pas partager ce jeton.",
   "err_fetch_rsync_token": "Échec de l'obtention du jeton Rsync",
   "err_rotate_rsync_token": "Échec de l'actualisation du jeton Rsync",
+  "rotate_token": "Rotation du jeton",
   "copy": "Copier",
   "success": "Succès",
   "token_copied_successfully": "Jeton copié dans le presse-papiers avec succès.",

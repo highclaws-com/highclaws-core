@@ -122,6 +122,7 @@
   "rsync_description": "请使用任意 Rsync 客户端和下面的 token 进行极速文件同步和下载。请勿将 token 随意泄漏。",
   "err_fetch_rsync_token": "获取 Rsync token 失败",
   "err_rotate_rsync_token": "刷新 Rsync token 失败",
+  "rotate_token": "轮换 Token",
   "copy": "复制",
   "success": "成功",
   "token_copied_successfully": "Token 已成功复制到剪贴板。",

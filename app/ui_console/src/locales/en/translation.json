@@ -122,6 +122,7 @@
   "rsync_description": "Please use any Rsync client with the token below for high-speed file synchronization and downloading. Please do not share the token.",
   "err_fetch_rsync_token": "Failed to fetch Rsync token",
   "err_rotate_rsync_token": "Failed to refresh Rsync token",
+  "rotate_token": "Rotate Token",
   "copy": "Copy",
   "success": "Success",
   "token_copied_successfully": "Token copied to clipboard successfully.",
