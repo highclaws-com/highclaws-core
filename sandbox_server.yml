@@ -358,7 +358,9 @@ services:
         secrets file = $${secrets_file}
         EOF
 
-        echo 'root:${SANDBOX_RSYNC_TOKEN}' > $${secrets_file}
+        if [ ! -f $${secrets_file} ]; then
+          echo 'root:${SANDBOX_RSYNC_TOKEN}' > $${secrets_file}
+        fi
         chmod 600 $${secrets_file}
         exec rsync --daemon --no-detach --log-file=/dev/stdout
     volumes:
