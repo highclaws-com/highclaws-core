@@ -37,6 +37,7 @@
   "err_name_invalid_format": "名称只能包含字母、数字、连字符和下划线。",
   "enter_sandbox_name": "输入新沙箱实例的名称。",
   "err_create_sandbox_failed": "创建沙箱失败。",
+  "patient_wait_sandbox_ready": "沙盒创建可长达 5 分钟，请耐心等待！",
   "enter_worktree_name": "请输入新工作树的名称。",
   "err_create_worktree_failed": "创建工作树失败。",
   "cancel": "取消",
@@ -114,6 +115,7 @@
   "err_load_provisions_failed": "无法获取沙箱信息，网络是否断开？",
   "err_rename_failed": "重命名失败。",
   "error": "错误",
+  "info": "提示",
   "confirm_remove_prompt": "确定要删除工作树 <b>{{subject}}</b> 吗？",
   "confirm_switch_prompt": "确定要切换到工作树 <b>{{subject}}</b> 吗？切换前请确保 Agent 没有正在此工作树操作文件，否则可能导致 Agent 意外读写错误的资料。",
   "toggle_time_format": "切换时间格式"

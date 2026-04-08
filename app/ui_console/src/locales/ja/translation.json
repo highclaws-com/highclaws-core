@@ -33,6 +33,7 @@
   "err_name_invalid_format": "名前には文字、数字、ハイフン、アンダースコアのみを使用できます。",
   "enter_sandbox_name": "新しいサンドボックスインスタンスの名前を入力してください。",
   "err_create_sandbox_failed": "サンドボックスの作成に失敗しました。",
+  "patient_wait_sandbox_ready": "サンドボックスの作成には最大5分かかる場合があります。少々お待ちください！",
   "enter_worktree_name": "新しいワークツリーの名前を入力してください。",
   "err_create_worktree_failed": "ワークツリーの作成に失敗しました。",
   "cancel": "キャンセル",
@@ -114,6 +115,7 @@
   "err_load_provisions_failed": "サンドボックス情報を取得できません。ネットワークが切断されていますか？",
   "err_rename_failed": "名前の変更に失敗しました。",
   "error": "エラー",
+  "info": "情報",
   "confirm_remove_prompt": "ワークツリー <b>{{subject}}</b> を削除してもよろしいですか？",
   "confirm_switch_prompt": "ワークツリー <b>{{subject}}</b> に切り替えてもよろしいですか？切り替え前に、エージェントがこのワークツリーのファイルを操作中でないことを確認してください。操作されている場合、エージェントが意図せず予期しないデータを読み書きする可能性があります。",
   "toggle_time_format": "時間形式の切り替え"

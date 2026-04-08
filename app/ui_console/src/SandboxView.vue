@@ -452,7 +452,12 @@ const refreshViewList = async () => {
 
   } catch (error) {
     console.error("Failed to load provisions:", error)
-    toast.add({ severity: 'error', summary: t('error'), detail: t('err_load_provisions_failed'), life: 3000 })
+    toast.add({
+      severity: 'error',
+      summary: t('error'),
+      detail: t('err_load_provisions_failed'),
+      life: 5000
+    })
   }
 }
 
@@ -508,8 +513,10 @@ const stopEditing = async (node) => {
   const result = nameSchema.safeParse(newName)
   if (!result.success) {
     toast.add({
-      severity: 'error', summary: t('error'),
-      detail: t(result.error.issues[0].message), life: 3000
+      severity: 'error',
+      summary: t('error'),
+      detail: t(result.error.issues[0].message),
+      life: 5000
     })
     return
   }
@@ -532,7 +539,12 @@ const stopEditing = async (node) => {
   } catch (error) {
     node.data.name = oldName
     console.error("Rename failed:", error)
-    toast.add({ severity: 'error', summary: t('error'), detail: t('err_rename_failed'), life: 3000 })
+    toast.add({
+      severity: 'error',
+      summary: t('error'),
+      detail: t('err_rename_failed'),
+      life: 5000
+    })
   }
 }
 
@@ -621,6 +633,7 @@ const activeActionItems = computed(() => {
           createForm.errorKey = 'err_create_worktree_failed'
           createForm.loading = false
           createForm.visible = true
+          createForm.click_off_toast = null
         }
       },
       { key: 'sep', separator: true },
@@ -735,7 +748,8 @@ const createForm = reactive({
   apiParams: {},
   name: '',
   error: null,
-  loading: false
+  loading: false,
+  click_off_toast: null
 })
 
 const validateName = () => {
@@ -761,6 +775,7 @@ const createSandbox = () => {
   createForm.errorKey = 'err_create_sandbox_failed'
   createForm.loading = false
   createForm.visible = true
+  createForm.click_off_toast = t('patient_wait_sandbox_ready')
 }
 
 const confirmDialog = reactive({
@@ -769,7 +784,8 @@ const confirmDialog = reactive({
   loading: false,
   error: null,
   headerKey: 'delete_sandbox',
-  promptKey: 'confirm_delete_prompt'
+  promptKey: 'confirm_delete_prompt',
+  click_off_toast: null
 })
 
 const onDialogConfirmClick = async (dialogState) => {
@@ -788,6 +804,15 @@ const onDialogConfirmClick = async (dialogState) => {
       dialogState.visible = false
       dialogState.loading = false
       refreshViewList()
+      if (dialogState.click_off_toast) {
+        toast.add({
+          severity: 'info',
+          summary: t('info'),
+          detail: dialogState.click_off_toast,
+          life: 5000
+        })
+      }
+      dialogState.click_off_toast = null
     }, 1000)
 
   } catch (error) {

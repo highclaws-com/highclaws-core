@@ -37,6 +37,7 @@
   "err_name_invalid_format": "Name can only contain letters, numbers, hyphens, and underscores.",
   "enter_sandbox_name": "Enter a name for the new sandbox instance.",
   "err_create_sandbox_failed": "Failed to create sandbox.",
+  "patient_wait_sandbox_ready": "Sandbox creation can take up to 5 minutes. Please be patient!",
   "enter_worktree_name": "Enter a name for the new worktree.",
   "err_create_worktree_failed": "Failed to create worktree.",
   "cancel": "Cancel",
@@ -114,6 +115,7 @@
   "err_load_provisions_failed": "Unable to get sandbox information. Is the network disconnected?",
   "err_rename_failed": "Failed to rename.",
   "error": "Error",
+  "info": "Info",
   "confirm_remove_prompt": "Are you sure you want to remove the Worktree <b>{{subject}}</b>?",
   "confirm_switch_prompt": "Are you sure you want to switch to the Worktree <b>{{subject}}</b>? Before switching, please ensure the Agent is not operating on files in this worktree, otherwise it may cause the Agent to accidentally read or write unexpected data.",
   "toggle_time_format": "Toggle Time Format"

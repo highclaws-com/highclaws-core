@@ -37,6 +37,7 @@
   "err_name_invalid_format": "Le nom ne peut contenir que des lettres, des chiffres, des tirets et des traits de soulignement.",
   "enter_sandbox_name": "Entrez un nom pour la nouvelle instance du bac à sable.",
   "err_create_sandbox_failed": "Échec de la création du bac à sable.",
+  "patient_wait_sandbox_ready": "La création du bac à sable peut prendre jusqu'à 5 minutes. Veuillez patienter !",
   "enter_worktree_name": "Entrez un nom pour le nouvel arbre de travail.",
   "err_create_worktree_failed": "Échec de la création de l'arbre de travail.",
   "cancel": "Annuler",
@@ -114,6 +115,7 @@
   "err_load_provisions_failed": "Impossible d'obtenir les informations du bac à sable, le réseau est-il déconnecté ?",
   "err_rename_failed": "Échec du renommage.",
   "error": "Erreur",
+  "info": "Info",
   "confirm_remove_prompt": "Voulez-vous vraiment supprimer l'arbre de travail <b>{{subject}}</b> ?",
   "confirm_switch_prompt": "Voulez-vous vraiment passer à l'arbre de travail <b>{{subject}}</b> ? Avant de changer, assurez-vous que l'Agent n'est pas en train d'opérer sur des fichiers dans cet arbre de travail, sinon cela pourrait entraîner une lecture ou écriture accidentelle de données inattendues par l'Agent.",
   "toggle_time_format": "Basculer le format de l'heure"
