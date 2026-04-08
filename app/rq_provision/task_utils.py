@@ -58,19 +58,27 @@ def cloud_init_inject(cloud_init, inject_files, inject_vars, EX):
     env_sandbox_ca_callbk_sni = os.getenv('SANDBOX_CA_CALLBK_SNI')
     env_sandbox_provision_api_callbk_prefix = os.getenv('SANDBOX_PROVISION_API_CALLBK_PREFIX')
 
+    temp_content = dict()
     for file_dst, inject_src_file_path in inject_files:
         with open(inject_src_file_path, 'r') as inject_src_file:
             file_content = inject_src_file.read()
-            # first, inject template variables
-            for var_dst, src in inject_vars:
-                val = None
-                exec(src)
-                val = str(val) if val is not None else ""
-                file_content = file_content.replace(var_dst, val)
-            # then, encode source file to base64
-            file_bytes = file_content.encode('utf-8')
-            inject_b64 = base64.b64encode(file_bytes).decode()
+            temp_content[file_dst] = file_content
+
+    # ensure each inject_var "executes" only once
+    for var_dst, src in inject_vars:
+        val = None
+        exec(src)
+        val = str(val) if val is not None else ""
+        for file_dst in temp_content.keys():
+            temp_content[file_dst] = temp_content[file_dst].replace(var_dst, val)
+
+    for file_dst in temp_content.keys():
+        file_content = temp_content[file_dst]
+        # encode source file to base64
+        file_bytes = file_content.encode('utf-8')
+        inject_b64 = base64.b64encode(file_bytes).decode()
         cloud_init = cloud_init.replace(file_dst, inject_b64)
+
     return cloud_init
 
 
