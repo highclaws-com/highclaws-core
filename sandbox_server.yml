@@ -217,19 +217,6 @@ services:
       - CHROME_CLI=--kiosk --remote-debugging-port=9222 --remote-allow-origins=* https://www.google.com/
       - HARDEN_DESKTOP=true
       - HARDEN_OPENBOX=true
-      - SELKIES_UI_SHOW_SIDEBAR=false
-      - SELKIES_TURBO=false|locked
-      - SELKIES_MANUAL_WIDTH=1280
-      - SELKIES_MANUAL_HEIGHT=720
-      - SELKIES_ENCODER=x264enc-striped
-      - SELKIES_H264_CRF=30
-      - SELKIES_FRAMERATE=6
-      - SELKIES_USE_PAINT_OVERS=false|locked
-      - SELKIES_HIDPI=false|locked
-      - SELKIES_ANTI_ALIASING=false|locked
-      - SELKIES_USE_CSS_CURSORS=true|locked
-      - SELKIES_UI_SCALING=100|locked
-      - SELKIES_SCALE_LOCALLY=true|locked
     volumes:
       - web_browser_config:/config
       - ./app/web_browser/svc-kasmvnc-run.sh:/etc/s6-overlay/s6-rc.d/svc-kasmvnc/run:ro
