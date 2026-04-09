@@ -7,11 +7,15 @@
         /* Only layout essentials */
         .container {
             width: 800px;
+            min-width: 400px;
+            max-width: 1200px;
             aspect-ratio: 16 / 9;
-            border: 1px dashed black;
+            border: 1px solid black;
             display: flex;
             justify-content: center;
             align-items: center;
+            resize: horizontal;
+            overflow: hidden;
         }
         iframe {
             width: 100%;
@@ -29,8 +33,7 @@
         <button id="startBtn">Start Stream</button>
         <button id="stopBtn">Stop Stream</button>
     </div>
-
-    <br>
+    <p><small>Drag the bottom-right corner of the box to resize it!</small></p>
 
     <div class="container">
         <div id="msg">Stream is Off</div>
