@@ -155,14 +155,20 @@ A sandbox service should be a namespaced combo of multiple containers: file brow
 web browser, agent CLI, and a search engine.
 Creating standalone sandbox services is a great way to test them without relying on
 necessary tokens or remote services. But prior to testing, you may need to:
-* change the 2nd argument passed to `gateway` entrypoint to `barebone` to
+* Open port 80 on sandbox gateway.
+* Change the 2nd argument passed to `gateway` entrypoint to `barebone` to
   avoid relying on a remote CA.
-* export port 80 on gateway
-* change disable WOPI service SSL termination, i.e., set `--o:ssl.termination=false`.
-* comment out `jfs_mount` and any service "depends_on" it, if JFS is not connected
+* Change disable WOPI service SSL termination, i.e., set `--o:ssl.termination=false`.
+* Manually comment out `jfs_mount` and any service "depends_on" it, if JFS is not connected
   to any S3 endpoint.
-* to test `web-browser`, expose the https port and visit `https://${HOSTNAME}:3001/web-browser/`.
+* Use `hostname` to visit `http://${HOSTNAME}/file-browser`
+  so that WOPI can call back and locate the host again.
+* Use `localhost` to visit `http://localhost/web-browser/`
+  as Chromium requires strictly HTTPS or from a localhost.
 
+Many above configurations are extracted to `sandbox.debug.env` and can be sourced conveniently.
+
+Be sure to establish establish WireGuard connections for accessing remote S3. For example:
 ```sh
 WG_SERVER_ID=51 \
 BOOTSTRAP_NODE_ID=sandbox-${WG_SERVER_ID} \
@@ -171,7 +177,6 @@ docker compose -f sandbox_server.yml -p $BOOTSTRAP_NODE_ID up \
     --build --remove-orphans wireguard_server proxy
 ```
 
-Be sure to establish establish WireGuard connections for accessing remote S3. For example:
 ```sh
 sudo ./app/wg_customized/connect.sh \
     $USER $HOSTNAME \
@@ -181,32 +186,21 @@ sudo ./app/wg_customized/connect.sh \
 
 Create a `sandbox-51` using self-hosted S3:
 ```sh
-export WG_SERVER_ID=51
-export BOOTSTRAP_NODE_ID=sandbox-${WG_SERVER_ID}
-export DEBUG_SANDBOX_MODE=barebone
-export WG_S3_IP=10.8.0.2
-export AWS_ACCESS_KEY_ID=any
-export AWS_SECRET_ACCESS_KEY=any
-export JFS_S3_ENDPOINT=http://wireguard_server:8333
-export JFS_S3_BUCKET_NAME=test-bucket
-export JFS_S3_KEY_NAME=${BOOTSTRAP_NODE_ID}
-export JFS_MOUNT_CONTAINER=${BOOTSTRAP_NODE_ID}-jfs_mount
+source sandbox.debug.env
+WG_SERVER_ID=51 WG_S3_IP=10.8.0.2 \
 docker compose -f sandbox_server.yml -p $BOOTSTRAP_NODE_ID up \
     --build --remove-orphans
 ```
 
 Create a `sandbox-52` using 3rd-party S3:
 ```sh
+source sandbox.local.env
 export WG_SERVER_ID=52
-export BOOTSTRAP_NODE_ID=sandbox-${WG_SERVER_ID}
-export DEBUG_SANDBOX_MODE=barebone
 export AWS_ACCESS_KEY_ID=$S3_ACCESS_KEY_ID
 export AWS_SECRET_ACCESS_KEY=$S3_SECRET_ACCESS_KEY
 export JFS_S3_ENDPOINT=https://XXXXXX.r2.cloudflarestorage.com
-export JFS_S3_BUCKET_NAME=test-bucket
-export JFS_S3_KEY_NAME=${BOOTSTRAP_NODE_ID}
-export JFS_MOUNT_CONTAINER=${BOOTSTRAP_NODE_ID}-jfs_mount
-docker compose -f sandbox_server.yml -p $BOOTSTRAP_NODE_ID up --build --remove-orphans
+docker compose -f sandbox_server.yml -p $BOOTSTRAP_NODE_ID up \
+    --build --remove-orphans
 ```
 
 ## Swarm Services
