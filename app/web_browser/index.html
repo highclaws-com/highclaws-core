@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Browser Learning</title>
+    <style>
+        /* Only layout essentials */
+        .container {
+            width: 800px;
+            aspect-ratio: 16 / 9;
+            border: 1px dashed black;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Browser Stream</h1>
+
+    <div>
+        <button id="startBtn">Start Stream</button>
+        <button id="stopBtn">Stop Stream</button>
+    </div>
+
+    <br>
+
+    <div class="container">
+        <div id="msg">Stream is Off</div>
+        <iframe id="browserIframe"></iframe>
+    </div>
+
+    <script>
+        const iframe = document.getElementById('browserIframe');
+        const msg = document.getElementById('msg');
+
+        document.getElementById('startBtn').onclick = () => {
+            iframe.src = '/web-browser/';
+            iframe.style.display = 'block';
+            msg.style.display = 'none';
+        };
+
+        document.getElementById('stopBtn').onclick = () => {
+            iframe.src = 'about:blank';
+            iframe.style.display = 'none';
+            msg.style.display = 'block';
+            msg.textContent = "Stream is Off";
+        };
+    </script>
+
+</body>
+</html>
