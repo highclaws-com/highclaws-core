@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <title>Browser Learning</title>
     <style>
-        /* Only layout essentials */
         .container {
             width: 800px;
             min-width: 400px;
@@ -23,17 +22,31 @@
             border: none;
             display: none;
         }
+        #tabList, #historyList { margin-top: 10px; font-size: 12px; }
+        .tab-item { cursor: pointer; color: blue; text-decoration: underline; }
+        .tab-row { display: flex; gap: 10px; margin-bottom: 5px; align-items: center; }
+        .close-btn { color: red; cursor: pointer; text-decoration: underline; }
     </style>
 </head>
 <body>
-
-    <h1>Browser Stream</h1>
 
     <div>
         <button id="startBtn">Start Stream</button>
         <button id="stopBtn">Stop Stream</button>
     </div>
-    <p><small>Drag the bottom-right corner of the box to resize it!</small></p>
+
+    <div>
+        <button onclick="browserAPI('api/back', 'POST')">Back</button>
+        <button onclick="browserAPI('api/forward', 'POST')">Forward</button>
+        <button onclick="browserAPI('api/new-tab', 'POST')">New Tab</button>
+        <button onclick="loadTabs()">Refresh Tabs</button>
+        <button onclick="loadHistory()">Refresh Page History</button>
+    </div>
+
+    <div id="tabList"></div>
+    <div id="historyList"></div>
+
+    <br>
 
     <div class="container">
         <div id="msg">Stream is Off</div>
@@ -45,7 +58,7 @@
         const msg = document.getElementById('msg');
 
         document.getElementById('startBtn').onclick = () => {
-            iframe.src = '/web-browser/';
+            iframe.src = '../web-browser/';
             iframe.style.display = 'block';
             msg.style.display = 'none';
         };
@@ -54,8 +67,54 @@
             iframe.src = 'about:blank';
             iframe.style.display = 'none';
             msg.style.display = 'block';
-            msg.textContent = "Stream is Off";
         };
+
+        async function browserAPI(path, method = 'GET') {
+            await fetch(path, { method });
+            setTimeout(loadTabs, 500);
+        }
+
+        async function loadTabs() {
+            try {
+                const res = await fetch('api/tabs');
+                if (!res.ok) throw new Error(res.statusText);
+                const tabs = await res.json();
+                const div = document.getElementById('tabList');
+                div.innerHTML = '<h2>Open Tabs:</h2>';
+
+                tabs.forEach(t => {
+                    const row = document.createElement('div');
+                    row.className = 'tab-row';
+
+                    const link = document.createElement('span');
+                    link.className = 'tab-item';
+                    link.innerText = `${t.title || 'Untitled'} (${t.url.substring(0, 30)}...)`;
+                    link.onclick = () => browserAPI(`api/switch-tab/${t.id}`, 'POST');
+
+                    const close = document.createElement('span');
+                    close.className = 'close-btn';
+                    close.innerText = '[Close]';
+                    close.onclick = (e) => {
+                        e.stopPropagation();
+                        browserAPI(`api/close-tab/${t.id}`, 'POST');
+                    };
+
+                    row.appendChild(link);
+                    row.appendChild(close);
+                    div.appendChild(row);
+                });
+            } catch (e) {
+                console.error("Failed to load tabs:", e);
+            }
+        }
+
+        async function loadHistory() {
+            const res = await fetch('api/history');
+            const history = await res.json();
+            document.getElementById('historyList').innerText = 'History stack: ' + JSON.stringify(history.map(h => h.title));
+        }
+
+        loadTabs();
     </script>
 
 </body>
