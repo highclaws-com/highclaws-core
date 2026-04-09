@@ -45,7 +45,7 @@ To nuke an existing host, assuming all running containers are targeted:
 docker stop $(docker ps -q)
 docker rm -f $(docker ps -aq)
 docker container prune -f
-docker volume prune -f
+docker volume rm $(docker volume ls -q)
 docker network prune -f
 sudo rm -rf ./mnt
 # more completely:
@@ -82,7 +82,7 @@ docker compose -f s3_client.yml -p s3_2 up --remove-orphans
 ```
 where its WireGuard address is `10.8.0.2`.
 
-(Optional) Set the S3 credentials:
+Set the S3 credentials:
 ```sh
 docker exec -i s3_2-seaweed_filer-1 weed shell -master=seaweed_master:9333 << EOF
     s3.configure -access_key any -secret_key any \
@@ -155,12 +155,29 @@ A sandbox service should be a namespaced combo of multiple containers: file brow
 web browser, agent CLI, and a search engine.
 Creating standalone sandbox services is a great way to test them without relying on
 necessary tokens or remote services. But prior to testing, you may need to:
-* manually change the 2nd argument passed to `gateway` entrypoint to `barebone` to
+* change the 2nd argument passed to `gateway` entrypoint to `barebone` to
   avoid relying on a remote CA.
+* export port 80 on gateway
 * change disable WOPI service SSL termination, i.e., set `--o:ssl.termination=false`.
 * comment out `jfs_mount` and any service "depends_on" it, if JFS is not connected
   to any S3 endpoint.
 * to test `web-browser`, expose the https port and visit `https://${HOSTNAME}:3001/web-browser/`.
+
+```sh
+WG_SERVER_ID=51 \
+BOOTSTRAP_NODE_ID=sandbox-${WG_SERVER_ID} \
+WG_S3_IP=10.8.0.2 \
+docker compose -f sandbox_server.yml -p $BOOTSTRAP_NODE_ID up \
+    --build --remove-orphans wireguard_server proxy
+```
+
+Be sure to establish establish WireGuard connections for accessing remote S3. For example:
+```sh
+sudo ./app/wg_customized/connect.sh \
+    $USER $HOSTNAME \
+    sandbox-51-wireguard_server-1 \
+    s3_2-wireguard_client-1
+```
 
 Create a `sandbox-51` using self-hosted S3:
 ```sh
@@ -174,7 +191,8 @@ export JFS_S3_ENDPOINT=http://wireguard_server:8333
 export JFS_S3_BUCKET_NAME=test-bucket
 export JFS_S3_KEY_NAME=${BOOTSTRAP_NODE_ID}
 export JFS_MOUNT_CONTAINER=${BOOTSTRAP_NODE_ID}-jfs_mount
-docker compose -f sandbox_server.yml -p $BOOTSTRAP_NODE_ID up --build --remove-orphans
+docker compose -f sandbox_server.yml -p $BOOTSTRAP_NODE_ID up \
+    --build --remove-orphans
 ```
 
 Create a `sandbox-52` using 3rd-party S3:
@@ -189,16 +207,6 @@ export JFS_S3_BUCKET_NAME=test-bucket
 export JFS_S3_KEY_NAME=${BOOTSTRAP_NODE_ID}
 export JFS_MOUNT_CONTAINER=${BOOTSTRAP_NODE_ID}-jfs_mount
 docker compose -f sandbox_server.yml -p $BOOTSTRAP_NODE_ID up --build --remove-orphans
-```
-
-We can create sandbox services on demand, but be sure to establish establish WireGuard connections for accessing remote S3. For example:
-```sh
-./app/wg_customized/connect.sh \
-    sandbox 34.130.185.253 \
-    sandbox-51-wireguard_server-1 \
-    s3_2-wireguard_client-1 \
-    ssh \
-    "sudo docker"
 ```
 
 ## Swarm Services

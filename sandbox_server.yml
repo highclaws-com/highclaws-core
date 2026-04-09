@@ -34,13 +34,10 @@ services:
         published: 443 # HTTPS
         mode: host
 
-      # expose for DEBUG only! Admin API, or /ui for a WebUI
+      # expose for DEBUG only!
       - target: 80
         published: 80 # HTTP
         mode: host
-      - target: 9180
-        published: 9180
-        mode: ingress
 
     environment:
       - APISIX_ADMIN_KEY=${GATEWAY_ADMIN_KEY}
