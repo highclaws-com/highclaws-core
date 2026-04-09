@@ -252,7 +252,7 @@ services:
     depends_on:
       - web_browser
 
-  web_browser_demo:
+  web_browser_test:
     image: node:20-slim
     working_dir: /app
     volumes:
@@ -262,7 +262,7 @@ services:
     networks:
       - sandbox_net
     labels:
-      gateway.route: web-browser-html
+      gateway.route: web-browser-test
       gateway.port: 8080
 
   sandbox_mgr:
