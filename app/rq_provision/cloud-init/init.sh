@@ -19,6 +19,11 @@ git checkout $git_deploy_branch
 until docker info >/dev/null 2>&1; do sleep 1; done
 
 if [ "$BOOTSTRAP_MODE" == "sandbox" ]; then
+    PUBLIC_IP=$(retry -t 5 -s 5 -- curl -s --max-time 10 http://checkip.amazonaws.com)
+    if [ -z "$PUBLIC_IP" ]; then
+      PUBLIC_IP="127.0.0.1"
+    fi
+    echo "NEKO_WEBRTC_NAT1TO1=$PUBLIC_IP" >> .env
     docker swarm init > docker-swarm.log 2>&1
     retry -t 3 -d 10 docker compose --progress=plain -f sandbox_server.yml \
         -p $BOOTSTRAP_NODE_ID up --build --detach --remove-orphans --quiet-pull \

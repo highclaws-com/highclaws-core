@@ -208,32 +208,31 @@ services:
       - proxy_net
 
   web_browser:
-    image: lscr.io/linuxserver/chromium:kasm
+    image: m1k1o/neko:chromium
     environment:
-      - SUBFOLDER=/web-browser/
-      - PUID=1000
-      - PGID=1000
-      - TZ=Etc/UTC
-      - CHROME_CLI=--kiosk --remote-debugging-port=9222 --remote-allow-origins=* https://www.google.com/
-      - HARDEN_DESKTOP=true
-      - HARDEN_OPENBOX=true
+      - NEKO_SERVER_PATH_PREFIX=/web-browser/
+      - NEKO_SERVER_PROXY=true
+      - NEKO_WEBRTC_NAT1TO1=${NEKO_WEBRTC_NAT1TO1}
+      - NEKO_WEBRTC_EPR=4900-4910 # WebRTC Ephemeral Port Range
+      - NEKO_DESKTOP_SCREEN=1280x720@6
+      - NEKO_MEMBER_MULTIUSER_USER_PASSWORD=admin
+      - NEKO_MEMBER_MULTIUSER_ADMIN_PASSWORD=admin
+    cap_add:
+      - SYS_ADMIN
+    shm_size: 1gb
     volumes:
-      - web_browser_config:/config
-      - ./app/web_browser/svc-kasmvnc-run.sh:/etc/s6-overlay/s6-rc.d/svc-kasmvnc/run:ro
+      - web_browser_config:/home/neko/.config/chromium
+      - ./app/web_browser/chromium.conf:/etc/neko/supervisord/chromium.conf:ro
     ports:
-      - target: 4901
-        published: 4901
+      - target: 4900-4910
+        published: 4900-4910
         protocol: udp
         mode: host
-    #  - 9222:9223 # devtools port, TEST ONLY!
-    #  - 3000:3000 # http port, must be proxied!
-    #  - 3001:3001 # https port, TEST ONLY!
     labels:
       gateway.route: web-browser
-      gateway.port: 3000
+      gateway.port: 8080 # "Signaling" handshake
       gateway.preserve_uri: 'true'
       gateway.websocket: "true"
-    shm_size: "1gb"
     networks:
       - sandbox_net
 
@@ -248,7 +247,7 @@ services:
     image: node:20-slim
     working_dir: /app
     volumes:
-      - ./app/web_browser:/app
+      - ./app/web_browser/test:/app
     command: >
       sh -c "npm install && node server.js"
     networks:
