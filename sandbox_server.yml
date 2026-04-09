@@ -208,7 +208,7 @@ services:
       - proxy_net
 
   web_browser:
-    image: lscr.io/linuxserver/chromium
+    image: lscr.io/linuxserver/chromium:kasm
     environment:
       - SUBFOLDER=/web-browser/
       - PUID=1000
@@ -232,7 +232,12 @@ services:
       - SELKIES_SCALE_LOCALLY=true|locked
     volumes:
       - web_browser_config:/config
-    #ports:
+      - ./app/web_browser/svc-kasmvnc-run.sh:/etc/s6-overlay/s6-rc.d/svc-kasmvnc/run:ro
+    ports:
+      - target: 4901
+        published: 4901
+        protocol: udp
+        mode: host
     #  - 9222:9223 # devtools port, TEST ONLY!
     #  - 3000:3000 # http port, must be proxied!
     #  - 3001:3001 # https port, TEST ONLY!
