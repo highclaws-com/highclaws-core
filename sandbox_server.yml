@@ -224,10 +224,7 @@ services:
       - web_browser_config:/home/neko/.config/chromium
       - ./app/web_browser/chromium.conf:/etc/neko/supervisord/chromium.conf:ro
     ports:
-      - target: 4900-4910
-        published: 4900-4910
-        protocol: udp
-        mode: host
+      - "4900-4910:4900-4910/udp"
     labels:
       gateway.route: web-browser
       gateway.port: 8080 # "Signaling" handshake
