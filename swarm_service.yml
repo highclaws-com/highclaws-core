@@ -64,7 +64,6 @@ services:
       - target: 9180
         published: 9180
         mode: ingress
-        host_ip: ${DEBUG_PORTS_BIND_TO_HOST}
 
       # Prometheus metrics, /apisix/prometheus/metrics
       #- "9091:9091/tcp"
