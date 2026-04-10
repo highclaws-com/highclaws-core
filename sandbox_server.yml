@@ -225,6 +225,7 @@ services:
     volumes:
       - web_browser_config:/home/neko/.config/chromium
       - ./app/web_browser/chromium.conf:/etc/neko/supervisord/chromium.conf:ro
+      - ./app/web_browser/index.html:/var/www/index.html:ro
     ports:
       - "52000-52100:52000-52100/udp"
     labels:
