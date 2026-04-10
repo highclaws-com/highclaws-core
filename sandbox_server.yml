@@ -208,23 +208,25 @@ services:
       - proxy_net
 
   web_browser:
-    image: m1k1o/neko:chromium
+    image: "ghcr.io/m1k1o/neko/chromium:3.0.10"
     environment:
       - NEKO_SERVER_PATH_PREFIX=/web-browser/
       - NEKO_SERVER_PROXY=true
       - NEKO_WEBRTC_NAT1TO1=${SANDBOX_PUBLIC_IP}
-      - NEKO_WEBRTC_EPR=4900-4910 # WebRTC Ephemeral Port Range
       - NEKO_DESKTOP_SCREEN=1280x720@6
       - NEKO_MEMBER_MULTIUSER_USER_PASSWORD=admin
       - NEKO_MEMBER_MULTIUSER_ADMIN_PASSWORD=admin
+      - NEKO_WEBRTC_EPR=52000-52100 # WebRTC Ephemeral Port Range
+      - NEKO_WEBRTC_ICELITE=1 # Neko: You figure out how to reach me!
+      - NEKO_SESSION_IMPLICIT_HOSTING=true # automatically grants control
     cap_add:
       - SYS_ADMIN
-    shm_size: 1gb
+    shm_size: "1gb"
     volumes:
       - web_browser_config:/home/neko/.config/chromium
       - ./app/web_browser/chromium.conf:/etc/neko/supervisord/chromium.conf:ro
     ports:
-      - "4900-4910:4900-4910/udp"
+      - "52000-52100:52000-52100/udp"
     labels:
       gateway.route: web-browser
       gateway.port: 8080 # "Signaling" handshake
