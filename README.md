@@ -363,3 +363,6 @@ curl -H "Authorization: Bearer $SANDBOX_WOPI_TOKEN" \
     "$SANDBOX_URL/file-api/wopi/files/ZG9jdW1lbnQuZG9jeA==/contents" \
     -o document.docx
 ```
+
+Testing web-browser: Remember to also restart `devtool_proxy`:
+`... --force-recreate web_browser_test web_browser devtool_proxy`
