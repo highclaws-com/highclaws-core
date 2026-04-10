@@ -209,6 +209,13 @@ services:
 
   web_browser:
     image: "ghcr.io/m1k1o/neko/chromium:3.0.10"
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/web-browser/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
     environment:
       - NEKO_SERVER_PATH_PREFIX=/web-browser/
       - NEKO_SERVER_PROXY=true
@@ -239,6 +246,7 @@ services:
 
   devtool_proxy:
     image: gogost/gost
+    restart: always
     network_mode: service:web_browser
     command: -L tcp://:9223/127.0.0.1:9222
     depends_on:

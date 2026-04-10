@@ -21,6 +21,8 @@ until docker info >/dev/null 2>&1; do sleep 1; done
 if [ "$BOOTSTRAP_MODE" == "sandbox" ]; then
     checkip_url="http://checkip.amazonaws.com"
     public_ip=$(retry --times=5 --delay=10 -- curl -s --max-time 10 "$checkip_url")
+    # Docker compose prioritizes host environment variables over .env file values:
+    export SANDBOX_PUBLIC_IP=$public_ip
     echo "SANDBOX_PUBLIC_IP=$public_ip" >> .env
 
     docker swarm init > docker-swarm.log 2>&1
