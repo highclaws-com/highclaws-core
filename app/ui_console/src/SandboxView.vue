@@ -630,7 +630,10 @@ const progressPercentage = (s) => {
   if (parts.length === 2) {
     const num = parseFloat(parts[0])
     const den = parseFloat(parts[1])
-    if (den > 0) return Math.round((num / den) * 100)
+    if (den > 0) {
+      const percentage = Math.round((num / den) * 100)
+      return Math.min(percentage, 99)
+    }
   }
   return 0
 }
