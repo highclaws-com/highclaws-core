@@ -169,10 +169,13 @@ services:
           - node.role == manager
 
   echo1:
-    image: approach0/echo-httpd
+    image: echo:latest
+    build:
+      context: ./app/echo
+      dockerfile: Dockerfile
     networks:
       - gateway_net
-    command: "node hello.js echo1"
+    command: "node server.js echo1"
     deploy:
       labels:
         gateway.route: test_conn_limit
@@ -181,10 +184,13 @@ services:
       endpoint_mode: dnsrr
 
   echo2:
-    image: approach0/echo-httpd
+    image: echo:latest
+    build:
+      context: ./app/echo
+      dockerfile: Dockerfile
     networks:
       - gateway_net
-    command: "node hello.js echo2"
+    command: "node server.js echo2"
     deploy:
       labels:
         gateway.route: test_rate_limit
@@ -192,10 +198,13 @@ services:
         gateway.limits: '{"rate": 1, "burst": 0, "conn": 10}'
 
   echo3:
-    image: approach0/echo-httpd
+    image: echo:latest
+    build:
+      context: ./app/echo
+      dockerfile: Dockerfile
     networks:
       - gateway_net
-    command: "node hello.js echo3"
+    command: "node server.js echo3"
     deploy:
       labels:
         gateway.route: test_route_protect

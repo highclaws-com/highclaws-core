@@ -87,10 +87,13 @@ services:
         node discovery.js
 
   echo:
-    image: approach0/echo-httpd
+    image: echo:latest
+    build:
+      context: ./app/echo
+      dockerfile: Dockerfile
     networks:
       - sandbox_net
-    command: "node hello.js echo0"
+    command: "node server.js echo0"
     labels:
       gateway.route: echo
       gateway.port: 8080
