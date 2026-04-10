@@ -365,4 +365,8 @@ curl -H "Authorization: Bearer $SANDBOX_WOPI_TOKEN" \
 ```
 
 Testing web-browser: Remember to also restart `devtool_proxy`:
-`... --force-recreate web_browser_test web_browser devtool_proxy`
+`... --force-recreate web_browser_test web_browser devtool_proxy`.
+And to know if the streaming is P2P, either:
+* on the VPS: `conntrack -L -p udp | grep -E '520[0-9]{2}'` and check if the
+  `dst=` is client's public IP rather than our proxy gateway IP.
+* alternatively, on the client, visit `chrome://webrtc-internals/`

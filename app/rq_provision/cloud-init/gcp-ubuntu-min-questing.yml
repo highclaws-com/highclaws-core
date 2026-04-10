@@ -8,6 +8,7 @@ packages:
   - retry
   - tmux
   - vim
+  - conntrack
 
 write_files:
   - path: /opt/sandbox/init.sh
