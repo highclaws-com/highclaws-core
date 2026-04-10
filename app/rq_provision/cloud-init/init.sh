@@ -20,11 +20,11 @@ until docker info >/dev/null 2>&1; do sleep 1; done
 
 if [ "$BOOTSTRAP_MODE" == "sandbox" ]; then
     checkip_url="http://checkip.amazonaws.com"
-    public_ip=$(retry -t 5 -s 10 -- curl -s --max-time 10 "$checkip_url")
+    public_ip=$(retry --times=5 --delay=10 -- curl -s --max-time 10 "$checkip_url")
     echo "SANDBOX_PUBLIC_IP=$public_ip" >> .env
 
     docker swarm init > docker-swarm.log 2>&1
-    retry -t 3 -s 10 docker compose --progress=plain -f sandbox_server.yml \
+    retry --times=5 --delay=10 docker compose --progress=plain -f sandbox_server.yml \
         -p $BOOTSTRAP_NODE_ID up --build --detach --remove-orphans --quiet-pull \
         > docker-compose.log 2>&1
 
