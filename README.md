@@ -10,7 +10,7 @@ DOCKER_SOCK=$XDG_RUNTIME_DIR/docker.sock docker compose -f portainer.yml up --re
 Some commonly-used docker tricks and oneliners:
 ```sh
 # nice print containers
-docker ps --format 'table {{.Names}} \t {{.Status}}'
+docker ps --format 'table {{.ID}} \t {{.Names}} \t {{.Status}}'
 # rebuild
 docker compose -f my_compose.yml build
 # docker-compose way to build, start, or update container(s)
@@ -163,8 +163,8 @@ necessary tokens or remote services. But prior to testing, you may need to:
   to any S3 endpoint.
 * Use `hostname` to visit `http://${HOSTNAME}/file-browser`
   so that WOPI can call back and locate the host again.
-* Use `localhost` to visit `http://localhost/web-browser/`
-  as Chromium requires strictly HTTPS or from a localhost.
+* User `localhost` and add a trailing slash when visiting `http://localhost/web-browser-test/`
+  so that copy&paste would work (browsers consider localhost to be secure).
 
 Many above configurations are extracted to `sandbox.debug.env` and can be sourced conveniently.
 
@@ -182,6 +182,17 @@ sudo ./app/wg_customized/connect.sh \
     $USER $HOSTNAME \
     sandbox-51-wireguard_server-1 \
     s3_2-wireguard_client-1
+```
+
+Make sure the S3 is working end to end (because `wireguard_server` has an underscore, aws-cli
+cannot simply look up IP from its hostname, instead, we pass in its container ID):
+```sh
+docker run \
+    -e AWS_DEFAULT_REGION=auto -e AWS_ACCESS_KEY_ID=any -e AWS_SECRET_ACCESS_KEY=any \
+    --network sandbox-51_proxy_net \
+    -it amazon/aws-cli \
+    --endpoint-url http://$(docker ps -q --filter "name=wireguard_server"):8333 \
+    s3 ls
 ```
 
 Create a `sandbox-51` using self-hosted S3:
