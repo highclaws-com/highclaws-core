@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>n.eko</title>
+    <title>Web Browser</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
@@ -38,6 +38,16 @@
       html, body {
         overflow: hidden !important;
       }
+
+      /* Hide the cat logo image and its accompanying text */
+      .logo img, .logo span, img[alt="n.eko"], img[src*="logo.svg"] {
+        display: none !important;
+      }
+      .window {
+        background-color: transparent !important;
+        background-image: none !important;
+      }
+
     </style>
     <script
       defer="defer"
