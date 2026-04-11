@@ -37,25 +37,22 @@ app.use(express.json());
 // - Checks path boundary with separator (prevents /storage_evil bypass)
 // - Resolves symlinks to prevent escape via symlink
 const resolveSafePath = async (userPath) => {
-    // Re-resolve ROOT dynamically in case the symlink changed
-    const activeRoot = await fs.realpath(ROOT).catch(() => ROOT);
-
     // Null byte sanitization
     if (userPath.includes('\0')) {
         throw new Error('Invalid path: null byte detected');
     }
 
-    const safePath = path.resolve(activeRoot, userPath.replace(/^\//, ''));
+    const safePath = path.resolve(ROOT, userPath.replace(/^\//, ''));
 
     // Boundary check with separator to prevent off-by-one
-    if (safePath !== activeRoot && !safePath.startsWith(activeRoot + path.sep)) {
+    if (safePath !== ROOT && !safePath.startsWith(ROOT + path.sep)) {
         throw new Error('Invalid path');
     }
 
     // Resolve symlinks to check the real destination
     try {
         const realPath = await fs.realpath(safePath);
-        if (realPath !== activeRoot && !realPath.startsWith(activeRoot + path.sep)) {
+        if (realPath !== ROOT && !realPath.startsWith(ROOT + path.sep)) {
             throw new Error('Invalid path: symlink escape detected');
         }
         return realPath;
@@ -64,7 +61,7 @@ const resolveSafePath = async (userPath) => {
         if (err.code === 'ENOENT') {
             const parentDir = path.dirname(safePath);
             const realParent = await fs.realpath(parentDir);
-            if (realParent !== activeRoot && !realParent.startsWith(activeRoot + path.sep)) {
+            if (realParent !== ROOT && !realParent.startsWith(ROOT + path.sep)) {
                 throw new Error('Invalid path: symlink escape detected');
             }
             return path.join(realParent, path.basename(safePath));

@@ -13,7 +13,6 @@ from fastapi import FastAPI, HTTPException
 JFS_MNT = os.environ["JFS_MNT"]
 INIT_DISK_NAME = os.environ["INIT_DISK_NAME"]
 DISKS_DIR = os.path.join(JFS_MNT, os.environ["DISKS_FOLDER_NAME"])
-CUR_DISK_LINK = os.path.join(JFS_MNT, os.environ["CUR_DISK_LINK"])
 JFS_MOUNT_CONTAINER = os.environ["JFS_MOUNT_CONTAINER"]
 # Regex for valid disk names: ASCII alphabets, numbers, dash, underscore
 VALID_NAME_REGEX = re.compile(r"^[a-zA-Z0-9_-]+$")
@@ -45,8 +44,10 @@ def monitor_disk_activity():
     while not shutdown_event.is_set():
         try:
             cmd = ["docker", "exec", JFS_MOUNT_CONTAINER, "cat", accesslog_path]
-            longrun_process = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True, errors="replace")
-            for line in longrun_process.stdout: # forever streaming here
+            longrun_process = subprocess.Popen(
+                cmd, stdout=subprocess.PIPE, text=True, errors="replace"
+            )
+            for line in longrun_process.stdout:  # forever streaming here
                 if "lookup" in line:
                     match = lookup_pattern.search(line)
                     if match:
@@ -122,7 +123,7 @@ def list_disks():
                 "name": item,
                 "created_at": datetime.fromtimestamp(
                     os.path.getctime(full_path), tz=timezone.utc
-                ).isoformat()
+                ).isoformat(),
             }
             if item in accesses:
                 disk_info["last_accessed_at"] = accesses[item]
@@ -130,17 +131,7 @@ def list_disks():
                 disk_info["last_accessed_at"] = disk_info["created_at"]
             disks.append(disk_info)
 
-    active_disk = None
-    if os.path.islink(CUR_DISK_LINK):
-        try:
-            target_path = os.readlink(CUR_DISK_LINK)
-            disk_name = os.path.basename(target_path.rstrip("/"))
-            if is_valid_disk_name(disk_name):
-                active_disk = disk_name
-        except Exception:
-            pass
-
-    return {"status": "ready", "disks": disks, "active": active_disk}
+    return {"status": "ready", "disks": disks}
 
 
 @app.post("/api/v1/disk/{name}")
@@ -175,9 +166,19 @@ def clone_disk(old: str, new: str):
 
     try:
         # Run juicefs clone
-        cmd_clone = ["docker", "exec", JFS_MOUNT_CONTAINER, "juicefs", "clone", old_path, new_path]
+        cmd_clone = [
+            "docker",
+            "exec",
+            JFS_MOUNT_CONTAINER,
+            "juicefs",
+            "clone",
+            old_path,
+            new_path,
+        ]
         # blocking, but juicefs clone command is fast, metadata-only operation.
-        res_clone = subprocess.run(cmd_clone, capture_output=True, text=True, check=True)
+        res_clone = subprocess.run(
+            cmd_clone, capture_output=True, text=True, check=True
+        )
 
     except subprocess.CalledProcessError as e:
         raise HTTPException(status_code=500, detail=f"Clone failed: {e.stderr}")
@@ -205,12 +206,7 @@ def rename_disk(old: str, new: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-    switched = False
-    if os.path.islink(CUR_DISK_LINK) and os.readlink(CUR_DISK_LINK) == old_path:
-        switch_disk(new)
-        switched = True
-
-    return {"status": "ok", "old": old, "new": new, "switched": switched}
+    return {"status": "ok", "old": old, "new": new}
 
 
 @app.delete("/api/v1/disk/{name}")
@@ -222,40 +218,14 @@ def delete_disk(name: str):
     if not os.path.exists(target_path):
         raise HTTPException(status_code=404, detail="Disk does not exist.")
 
-    if os.path.islink(CUR_DISK_LINK) and os.readlink(CUR_DISK_LINK) == target_path:
-        raise HTTPException(status_code=400, detail="Cannot delete active disk.")
-
     try:
         tmp_path = os.path.join(DISKS_DIR, f".deleting_{uuid.uuid4().hex}")
         os.rename(target_path, tmp_path)
-        subprocess.Popen(["rm", "-rf", tmp_path]) # non-blocking
+        subprocess.Popen(["rm", "-rf", tmp_path])  # non-blocking
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
     return {"status": "ok", "deleted": name}
-
-
-@app.post("/api/v1/switch/{name}")
-def switch_disk(name: str):
-    if not is_valid_disk_name(name):
-        raise HTTPException(status_code=400, detail="Invalid disk name.")
-
-    target_path = os.path.join(DISKS_DIR, name)
-    if not os.path.exists(target_path):
-        raise HTTPException(status_code=404, detail="Disk does not exist.")
-
-    symlink_path = CUR_DISK_LINK
-    try:
-        # Atomically update the symlink
-        tmp_symlink = symlink_path + ".tmp"
-        if os.path.lexists(tmp_symlink):
-            os.remove(tmp_symlink)
-        os.symlink(target_path, tmp_symlink)
-        os.rename(tmp_symlink, symlink_path) # rename is atomic on POSIX
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-    return {"status": "ok", "switched_to": name}
 
 
 @app.get("/api/v1/rsync/token")
@@ -297,8 +267,7 @@ def generate_rsync_token():
 if __name__ == "__main__":
     assert _check_jfs_mounted()
     os.makedirs(DISKS_DIR, exist_ok=True)
-    if not os.path.lexists(CUR_DISK_LINK):
+    if not os.path.exists(os.path.join(DISKS_DIR, INIT_DISK_NAME)):
         create_disk(INIT_DISK_NAME)
-        switch_disk(INIT_DISK_NAME)
 
     uvicorn.run("main:app", host="0.0.0.0", port=8000)
