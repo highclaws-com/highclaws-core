@@ -115,14 +115,15 @@
               />
               <Button
                 v-if="slotProps.node.data.type === 'worktree'"
-                type="button"
-                :icon="slotProps.node.data.status === 'active' ? 'pi pi-check-circle' : 'pi pi-circle-off'"
-                v-tooltip.top="slotProps.node.data.status === 'active' ? $t('status_active') : $t('activate')"
-                :severity="slotProps.node.data.status === 'active' ? 'primary' : 'secondary'"
+                as="a"
+                :href="`${slotProps.node.data.url}/file-browser/#/${slotProps.node.data.name}`"
+                target="_blank"
+                icon="pi pi-external-link"
+                v-tooltip.top="$t('enter_worktree')"
+                severity="secondary"
                 text
                 size="small"
-                :class="['mr-2', { 'active-worktree-btn': slotProps.node.data.status === 'active' }]"
-                @click="activateWorktree(slotProps.node)"
+                class="mr-2"
               />
               <Button
                 v-if="slotProps.node.data.status === 'ready' || slotProps.node.data.type === 'worktree' || isSandboxRemoteState(slotProps.node.data.status)"
@@ -288,7 +289,7 @@ const mockNodes = [
     key: '0',
     data: { type: 'sandbox', name: 'A', status: 'ready', url: 'https://example.com', created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectors: ['telegram', 'discord'] },
     children: [
-      { key: '0-0', data: { type: 'worktree', name: 'state0', status: 'active', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString() } },
+      { key: '0-0', data: { type: 'worktree', name: 'state0', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString() } },
       { key: '0-1', data: { type: 'worktree', name: 'state1', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString() } },
       { key: '0-2', data: { type: 'worktree', name: 'state2', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString() } },
       { key: '0-3', data: { type: 'worktree', name: 'state3', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 30).toISOString() } }
@@ -298,7 +299,7 @@ const mockNodes = [
     key: '1',
     data: { type: 'sandbox', name: 'B', status: 'sandbox_installing:3/5', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), connectors: ['slack'] },
     children: [
-      { key: '1-0', data: { type: 'worktree', name: 'state0', status: 'active', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 30).toISOString() } }
+      { key: '1-0', data: { type: 'worktree', name: 'state0', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 30).toISOString() } }
     ]
   },
   {
@@ -320,8 +321,8 @@ const mockNodes = [
     key: '5',
     data: { type: 'sandbox', name: 'E', status: 'ready', url: 'https://example.org', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), connectors: ['whatsapp'] },
     children: [
-      { key: '5-0', data: { type: 'worktree', name: 'main', status: 'active', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 5).toISOString() } },
-      { key: '5-1', data: { type: 'worktree', name: 'test_branch', status: 'active', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 15).toISOString() } },
+      { key: '5-0', data: { type: 'worktree', name: 'main', status: 'ready', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 5).toISOString() } },
+      { key: '5-1', data: { type: 'worktree', name: 'test_branch', status: 'ready', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 15).toISOString() } },
       { key: '5-2', data: { type: 'worktree', name: 'dev_branch', status: 'ready', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 1).toISOString() } }
     ]
   }
@@ -362,13 +363,12 @@ const fetchDisks = async (url, provision_id, ip) => {
 
   return (diskRes.data.disks || []).map((disk) => {
     const diskName = disk.name
-    const activeDiskName = diskRes.data.active
     return {
       key: `${provision_id}-disk-${diskName}`,
       data: {
         type: 'worktree',
         name: diskName,
-        status: diskName === activeDiskName ? 'active' : 'inactive',
+        status: 'ready',
         url: url,
         created_at: disk.created_at,
         last_accessed_at: disk.last_accessed_at,
@@ -785,23 +785,6 @@ const openActionMenu = async (event, node) => {
   actionPopover.value.show(event)
 }
 
-const activateWorktree = (node) => {
-  if (node.data.status === 'active') return
-  confirmDialog.subject = node.data.name
-  confirmDialog.headerKey = 'activate'
-  confirmDialog.promptKey = 'confirm_switch_prompt'
-  confirmDialog.apiParams = {
-    method: 'post',
-    url: `${node.data.url}/mgr/api/v1/switch/${node.data.name}`,
-    headers: { 'Accept': 'application/json' },
-    timeout: 5000,
-    withCredentials: true
-  }
-  confirmDialog.error = null
-  confirmDialog.errorKey = 'err_switch_worktree_failed'
-  confirmDialog.loading = false
-  confirmDialog.visible = true
-}
 
 // --- Dialogs ---
 const createForm = reactive({
@@ -1167,13 +1150,7 @@ const onPageChange = (event) => {
   width: 100%;
 }
 
-.active-worktree-btn {
-  cursor: default !important;
-}
 
-.active-worktree-btn:hover {
-  background: transparent !important;
-}
 
 .cmd-block {
   flex: 1;
