@@ -40,6 +40,7 @@ const processUploadQueue = async () => {
     if (item.status !== 'pending') continue;
 
     item.status = 'uploading';
+    item.abortController = new AbortController();
     const formData = new FormData();
     formData.append('file', item.file);
 
@@ -47,6 +48,7 @@ const processUploadQueue = async () => {
       await axios.post(`${API_BASE}/upload`, formData, {
         params: { dir: currentDir.value },
         headers: { 'Content-Type': 'multipart/form-data' },
+        signal: item.abortController.signal,
         onUploadProgress: (progressEvent) => {
           if (progressEvent.total) {
             item.progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
@@ -56,14 +58,31 @@ const processUploadQueue = async () => {
       item.status = 'success';
       item.progress = 100;
     } catch (error) {
-      console.error('Upload failed for', item.name, error);
-      item.status = 'error';
-      item.errorMsg = error.response?.data?.error || error.message || 'Upload failed';
+      if (axios.isCancel(error)) {
+        item.status = 'cancelled';
+        item.errorMsg = 'Upload cancelled';
+      } else {
+        console.error('Upload failed for', item.name, error);
+        item.status = 'error';
+        item.errorMsg = error.response?.data?.error || error.message || 'Upload failed';
+      }
     }
   }
 
   isUploading.value = false;
   fetchFiles(currentDir.value, pagination.value.page);
+};
+
+const cancelUploadItem = (id) => {
+  const item = uploadQueue.value.find(i => i.id === id);
+  if (item) {
+    if (item.status === 'uploading' && item.abortController) {
+      item.abortController.abort();
+    } else if (item.status === 'pending') {
+      item.status = 'cancelled';
+      item.errorMsg = 'Upload cancelled';
+    }
+  }
 };
 
 const removeUploadItem = (id) => {
@@ -510,18 +529,21 @@ watch(
               <span v-if="item.status === 'pending'" class="text-[10px] text-gray-500 font-medium">Pending</span>
               <span v-if="item.status === 'uploading'" class="text-[10px] text-blue-600 font-medium">{{ item.progress }}%</span>
               <CheckCircle v-if="item.status === 'success'" class="w-4 h-4 text-green-500" />
-              <AlertCircle v-if="item.status === 'error'" class="w-4 h-4 text-red-500" />
-              <button v-if="item.status !== 'uploading'" @click="removeUploadItem(item.id)" class="ml-1 text-gray-400 hover:text-red-500 transition-colors">
+              <AlertCircle v-if="item.status === 'error' || item.status === 'cancelled'" class="w-4 h-4 text-red-500" />
+              <button v-if="item.status === 'uploading' || item.status === 'pending'" @click="cancelUploadItem(item.id)" class="ml-1 text-gray-400 hover:text-red-500 transition-colors" title="Cancel upload">
+                <X class="w-3.5 h-3.5" />
+              </button>
+              <button v-else @click="removeUploadItem(item.id)" class="ml-1 text-gray-400 hover:text-red-500 transition-colors" title="Remove">
                 <X class="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
           <div class="w-full bg-gray-200 rounded-full h-1.5">
             <div class="bg-blue-600 h-1.5 rounded-full transition-all duration-300"
-                 :class="{ 'bg-green-500': item.status === 'success', 'bg-red-500': item.status === 'error' }"
-                 :style="{ width: item.status === 'pending' ? '0%' : (item.status === 'error' ? '100%' : item.progress + '%') }"></div>
+                 :class="{ 'bg-green-500': item.status === 'success', 'bg-red-500': item.status === 'error' || item.status === 'cancelled' }"
+                 :style="{ width: item.status === 'pending' ? '0%' : (item.status === 'error' || item.status === 'cancelled' ? '100%' : item.progress + '%') }"></div>
           </div>
-          <div v-if="item.status === 'error' && item.errorMsg" class="text-[10px] text-red-500 mt-0.5 leading-tight">
+          <div v-if="(item.status === 'error' || item.status === 'cancelled') && item.errorMsg" class="text-[10px] text-red-500 mt-0.5 leading-tight">
             {{ item.errorMsg }}
           </div>
         </div>
