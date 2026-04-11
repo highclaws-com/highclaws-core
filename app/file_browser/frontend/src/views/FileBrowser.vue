@@ -371,7 +371,7 @@ watch(
           <!-- Root button -->
           <button @click="router.push({ path: '/', query: route.query })" class="hover:bg-gray-100 px-2 py-1 rounded transition-colors flex items-center shrink-0"
                   :class="{ 'bg-blue-50 text-blue-700 font-semibold': currentDir === '/' }">
-            Home
+            Worktrees
           </button>
 
           <!-- Clickable breadcrumb for each path segment -->
@@ -399,7 +399,7 @@ watch(
 
         <button @click="triggerUpload" class="flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors shadow-sm ml-4 shrink-0">
           <UploadCloud class="w-5 h-5 mr-2" />
-          Upload File
+          Upload File(s)
         </button>
         <input type="file" ref="fileInput" class="hidden" @change="handleFileUpload" multiple />
       </div>
