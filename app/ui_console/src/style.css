@@ -39,3 +39,6 @@ body {
 .mt-6 { margin-top: 1.5rem; }
 .w-full { width: 100%; }
 .mr-2 { margin-right: 0.5rem; }
+
+.text-primary-500 { color: var(--p-primary-500) !important; }
+.text-surface-400 { color: var(--p-surface-400) !important; }
