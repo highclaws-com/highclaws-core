@@ -96,7 +96,16 @@ const upload = multer({
     limits: { fileSize: MAX_UPLOAD_BYTES }
 });
 
-app.post('/api/upload', upload.single('file'), async (req, res) => {
+app.post('/api/upload', (req, res, next) => {
+    upload.single('file')(req, res, (err) => {
+        if (err instanceof multer.MulterError) {
+            return res.status(400).json({ error: `Upload error: ${err.message}` });
+        } else if (err) {
+            return res.status(500).json({ error: err.message || 'Unknown upload error' });
+        }
+        next();
+    });
+}, async (req, res) => {
     try {
         if (!req.file) {
             return res.status(400).json({ error: 'No file uploaded' });
@@ -115,7 +124,7 @@ app.post('/api/upload', upload.single('file'), async (req, res) => {
         if (req.file) {
             await fs.unlink(req.file.path).catch(() => {});
         }
-        res.status(500).json({ error: 'Upload failed' });
+        res.status(500).json({ error: err.message || 'Upload failed' });
     }
 });
 

@@ -5,7 +5,7 @@ import axios from 'axios';
 import {
   Cloud, Folder, File, Code, Image as ImageIcon, Film, FileText,
   ChevronRight, ChevronLeft, UploadCloud, FileMusic, FileType2,
-  ClipboardCopy, Check, ArrowUp, ArrowDown
+  ClipboardCopy, Check, ArrowUp, ArrowDown, X, CheckCircle, AlertCircle
 } from 'lucide-vue-next';
 import ViewerModal from '../components/Viewers/ViewerModal.vue';
 
@@ -27,6 +27,51 @@ const sortOrder = ref('asc');
 const pagination = ref({
   page: 1, limit: 200, totalItems: 0, totalPages: 1,
 });
+
+const uploadQueue = ref([]);
+const isUploading = ref(false);
+
+const processUploadQueue = async () => {
+  if (isUploading.value) return;
+  isUploading.value = true;
+
+  for (let i = 0; i < uploadQueue.value.length; i++) {
+    const item = uploadQueue.value[i];
+    if (item.status !== 'pending') continue;
+
+    item.status = 'uploading';
+    const formData = new FormData();
+    formData.append('file', item.file);
+
+    try {
+      await axios.post(`${API_BASE}/upload`, formData, {
+        params: { dir: currentDir.value },
+        headers: { 'Content-Type': 'multipart/form-data' },
+        onUploadProgress: (progressEvent) => {
+          if (progressEvent.total) {
+            item.progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+          }
+        }
+      });
+      item.status = 'success';
+      item.progress = 100;
+    } catch (error) {
+      console.error('Upload failed for', item.name, error);
+      item.status = 'error';
+      item.errorMsg = error.response?.data?.error || error.message || 'Upload failed';
+    }
+  }
+
+  isUploading.value = false;
+  fetchFiles(currentDir.value, pagination.value.page);
+};
+
+const removeUploadItem = (id) => {
+  const index = uploadQueue.value.findIndex(item => item.id === id);
+  if (index !== -1) uploadQueue.value.splice(index, 1);
+};
+
+const recentUploads = computed(() => uploadQueue.value.slice(-10));
 
 // Navigation for ViewerModal
 const hasNextFile = computed(() => {
@@ -178,29 +223,30 @@ const goUp = () => {
   router.push({ path: '/' + parts.join('/'), query: route.query });
 };
 
-const handleFileUpload = async (event) => {
+const handleFileUpload = (event) => {
   const target = event.target;
   if (!target.files || target.files.length === 0) return;
 
-  const file = target.files?.[0];
-  if (!file) return;
-  const formData = new FormData();
-  formData.append('file', file);
-
-  try {
-    await axios.post(`${API_BASE}/upload`, formData, {
-      params: { dir: currentDir.value },
-      headers: { 'Content-Type': 'multipart/form-data' }
-    });
-    fetchFiles(currentDir.value, pagination.value.page);
-  } catch (error) {
-    console.error('Upload failed:', error);
-    alert('Failed to upload file');
-  } finally {
-    if (fileInput.value) fileInput.value.value = '';
+  const filesToUpload = Array.from(target.files);
+  if (filesToUpload.length > 5) {
+    alert('You can only upload up to 5 files at a time. The first 5 files will be processed.');
+    filesToUpload.splice(5);
   }
-};
 
+  filesToUpload.forEach(file => {
+    uploadQueue.value.push({
+      id: Math.random().toString(36).substr(2, 9),
+      file,
+      name: file.name,
+      progress: 0,
+      status: 'pending', // pending, uploading, success, error
+      errorMsg: ''
+    });
+  });
+
+  if (fileInput.value) fileInput.value.value = '';
+  processUploadQueue();
+};
 const triggerUpload = () => {
   fileInput.value?.click();
 };
@@ -336,7 +382,7 @@ watch(
           <UploadCloud class="w-5 h-5 mr-2" />
           Upload File
         </button>
-        <input type="file" ref="fileInput" class="hidden" @change="handleFileUpload" />
+        <input type="file" ref="fileInput" class="hidden" @change="handleFileUpload" multiple />
       </div>
 
       <!-- File List -->
@@ -449,5 +495,37 @@ watch(
       @prev="goToPrevFile"
       @close="closeViewer"
     />
+
+    <!-- Upload Progress Widget -->
+    <div v-if="uploadQueue.length > 0" class="fixed bottom-6 right-6 w-80 bg-white rounded-xl shadow-2xl border border-gray-200 overflow-hidden flex flex-col z-50">
+      <div class="px-4 py-3 bg-gray-50 border-b border-gray-200 flex justify-between items-center">
+        <h3 class="text-sm font-semibold text-gray-700">Recent Uploads ({{ recentUploads.filter(i => i.status === 'success').length }}/{{ recentUploads.length }})</h3>
+        <button @click="uploadQueue = uploadQueue.filter(i => i.status === 'uploading' || i.status === 'pending')" class="text-xs text-gray-500 hover:text-gray-700 transition-colors">Clear</button>
+      </div>
+      <div class="max-h-64 overflow-y-auto p-2 space-y-2 bg-white">
+        <div v-for="item in recentUploads" :key="item.id" class="p-2 rounded-lg bg-gray-50 border border-gray-100 flex flex-col gap-1.5">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-medium text-gray-700 truncate mr-2" :title="item.name">{{ item.name }}</span>
+            <div class="shrink-0 flex items-center">
+              <span v-if="item.status === 'pending'" class="text-[10px] text-gray-500 font-medium">Pending</span>
+              <span v-if="item.status === 'uploading'" class="text-[10px] text-blue-600 font-medium">{{ item.progress }}%</span>
+              <CheckCircle v-if="item.status === 'success'" class="w-4 h-4 text-green-500" />
+              <AlertCircle v-if="item.status === 'error'" class="w-4 h-4 text-red-500" />
+              <button v-if="item.status !== 'uploading'" @click="removeUploadItem(item.id)" class="ml-1 text-gray-400 hover:text-red-500 transition-colors">
+                <X class="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+          <div class="w-full bg-gray-200 rounded-full h-1.5">
+            <div class="bg-blue-600 h-1.5 rounded-full transition-all duration-300"
+                 :class="{ 'bg-green-500': item.status === 'success', 'bg-red-500': item.status === 'error' }"
+                 :style="{ width: item.status === 'pending' ? '0%' : (item.status === 'error' ? '100%' : item.progress + '%') }"></div>
+          </div>
+          <div v-if="item.status === 'error' && item.errorMsg" class="text-[10px] text-red-500 mt-0.5 leading-tight">
+            {{ item.errorMsg }}
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
