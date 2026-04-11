@@ -4,7 +4,10 @@ import uuid
 import subprocess
 import uvicorn
 import secrets
+import threading
+import time
 from datetime import datetime, timezone
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
 
 JFS_MNT = os.environ["JFS_MNT"]
@@ -16,7 +19,64 @@ JFS_MOUNT_CONTAINER = os.environ["JFS_MOUNT_CONTAINER"]
 VALID_NAME_REGEX = re.compile(r"^[a-zA-Z0-9_-]+$")
 RSYNC_SECRETS_FILE = os.environ["RSYNC_SECRETS_FILE"]
 
-app = FastAPI()
+disk_accesses = {}
+disk_access_lock = threading.Lock()
+shutdown_event = threading.Event()
+longrun_process = None
+
+
+def monitor_disk_activity():
+    global longrun_process
+    disks_inode = None
+    while not disks_inode and not shutdown_event.is_set():
+        try:
+            cmd = ["docker", "exec", JFS_MOUNT_CONTAINER, "stat", "-c", "%i", DISKS_DIR]
+            res = subprocess.run(cmd, capture_output=True, text=True, check=True)
+            disks_inode = res.stdout.strip()
+            if not disks_inode.isdigit():
+                disks_inode = None
+                time.sleep(2)
+        except Exception:
+            time.sleep(2)
+
+    lookup_pattern = re.compile(rf"lookup \({disks_inode},([^)]+)\)")
+    accesslog_path = os.path.join(JFS_MNT, ".accesslog")
+
+    while not shutdown_event.is_set():
+        try:
+            cmd = ["docker", "exec", JFS_MOUNT_CONTAINER, "cat", accesslog_path]
+            longrun_process = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True, errors="replace")
+            for line in longrun_process.stdout: # forever streaming here
+                if "lookup" in line:
+                    match = lookup_pattern.search(line)
+                    if match:
+                        disk_name = match.group(1)
+                        timestamp = datetime.fromtimestamp(
+                            time.time(), tz=timezone.utc
+                        ).isoformat()
+                        if is_valid_disk_name(disk_name):
+                            with disk_access_lock:
+                                disk_accesses[disk_name] = timestamp
+        except Exception:
+            pass
+        finally:
+            if longrun_process and longrun_process.poll() is None:
+                longrun_process.terminate()
+        time.sleep(2)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    thread = threading.Thread(target=monitor_disk_activity, daemon=True)
+    thread.start()
+    yield
+    shutdown_event.set()
+    if longrun_process and longrun_process.poll() is None:
+        longrun_process.terminate()
+    thread.join(timeout=5)
+
+
+app = FastAPI(lifespan=lifespan)
 
 
 def is_valid_disk_name(name: str) -> bool:
@@ -50,16 +110,23 @@ def is_ready():
 def list_disks():
     if not _check_jfs_mounted():
         raise HTTPException(status_code=503, detail="JFS mount point not found!")
+
+    with disk_access_lock:
+        accesses = dict(disk_accesses)
+
     disks = []
     for item in os.listdir(DISKS_DIR):
         full_path = os.path.join(DISKS_DIR, item)
         if os.path.isdir(full_path) and is_valid_disk_name(item):
-            disks.append({
+            disk_info = {
                 "name": item,
                 "created_at": datetime.fromtimestamp(
                     os.path.getctime(full_path), tz=timezone.utc
                 ).isoformat()
-            })
+            }
+            if item in accesses:
+                disk_info["last_accessed_at"] = accesses[item]
+            disks.append(disk_info)
 
     active_disk = None
     if os.path.islink(CUR_DISK_LINK):
