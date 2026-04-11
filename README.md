@@ -281,6 +281,14 @@ docker stack deploy --prune --compose-file swarm_service.yml swarm-1
 ```
 
 ### Testing
+In general, enable some environment variables can ease the debug process:
+```sh
+export GATEWAY_DISABLE_JWT=true
+export DEBUG_PORTS_BIND_TO_HOST=0.0.0.0
+export UI_LAYOUT_DEBUG=true
+# re-deploy the stack and re-build relevant services
+```
+
 Testing gateway rate limits:
 ```sh
 for i in {1..3}; do curl -sI http://localhost/test_conn_limit & done

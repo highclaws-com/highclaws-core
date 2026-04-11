@@ -24,6 +24,8 @@ const loginRedirectUrl = process.env.LOGIN_REDIRECT_URL;
 const loginRedirectArgKey = process.env.LOGIN_REDIRECT_URL_ARGKEY;
 const PRUNE_ROUTE_ID_PREFIX = 'swarm';
 
+const disable_jwt = process.env.GATEWAY_DISABLE_JWT
+
 /**
  * Main discovery loop
  */
@@ -33,6 +35,10 @@ async function discover() {
     const jwtSecret = await fetchJwtSecret();
     const sslOpen = await syncSsl();
     await updateConsumer(jwtSecret);
+
+    if (disable_jwt === 'true') {
+      console.log('[Barebone] JWT protection disabled!');
+    }
 
     // Discover available containers or services
     let targets = [];
@@ -361,6 +367,8 @@ function applyUriBlockerPlugin(plugins, routePath, internalLabel) {
 }
 
 function applyJwtProtectPlugin(plugins, routePath, protectLabel) {
+  if (disable_jwt === 'true') return
+
   if (!protectLabel) return;
   try {
     const paths = JSON.parse(protectLabel).map(p => {
