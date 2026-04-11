@@ -73,7 +73,7 @@
         <Column field="status" style="width: 15%; min-width: 120px">
           <template #header>
             <div class="flex items-center gap-2" style="font-weight: 700;">
-              <span>{{ $t('status') }}</span>
+              <span>{{ $t('status_update') }}</span>
             </div>
           </template>
           <template #body="slotProps">

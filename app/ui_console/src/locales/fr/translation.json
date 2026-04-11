@@ -7,7 +7,7 @@
   "refresh": "Actualiser",
   "instance": "Instance",
   "created_at": "Créé le",
-  "status": "Statut",
+  "status_update": "Mise à jour du statut",
   "connectors": "Connecteurs",
   "sandbox": "bac à sable",
   "worktree": "Arbre de travail",

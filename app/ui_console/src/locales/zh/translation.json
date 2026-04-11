@@ -7,7 +7,7 @@
   "refresh": "刷新",
   "instance": "实例",
   "created_at": "创建时间",
-  "status": "状态",
+  "status_update": "状态更新",
   "connectors": "连接器",
   "sandbox": "沙箱",
   "worktree": "工作树",

@@ -7,7 +7,7 @@
   "refresh": "更新",
   "instance": "インスタンス",
   "created_at": "作成日時",
-  "status": "ステータス",
+  "status_update": "ステータス更新",
   "connectors": "コネクター",
   "status_active": "アクティブ",
   "status_ready": "準備完了",

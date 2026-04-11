@@ -7,7 +7,7 @@
   "refresh": "Refresh",
   "instance": "Instance",
   "created_at": "Created At",
-  "status": "Status",
+  "status_update": "Status Update",
   "connectors": "Connectors",
   "sandbox": "Sandbox",
   "worktree": "Worktree",
