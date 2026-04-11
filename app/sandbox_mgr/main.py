@@ -126,6 +126,8 @@ def list_disks():
             }
             if item in accesses:
                 disk_info["last_accessed_at"] = accesses[item]
+            else:
+                disk_info["last_accessed_at"] = disk_info["created_at"]
             disks.append(disk_info)
 
     active_disk = None
