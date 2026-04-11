@@ -273,7 +273,7 @@ const apiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
 if (!apiPrefix) throw new Error("VITE_PROVISION_API_PREFIX is not set")
 
 // --- Computed Nodes ---
-const isLayoutDebug = !!import.meta.env.VITE_UI_LAYOUT_DEBUG
+const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 const rawProvisions = ref([])
 const detailedStates = ref({})
 
