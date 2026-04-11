@@ -127,5 +127,6 @@
   "success": "Succès",
   "token_copied_successfully": "Jeton copié dans le presse-papiers avec succès.",
   "rsync_example_command": "Commande d'exemple",
-  "command_copied_successfully": "Commande copiée dans le presse-papiers avec succès."
+  "command_copied_successfully": "Commande copiée dans le presse-papiers avec succès.",
+  "last_accessed": "dernier accès {{time}}"
 }

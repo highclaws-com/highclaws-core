@@ -127,5 +127,6 @@
   "success": "Success",
   "token_copied_successfully": "Token copied to clipboard successfully.",
   "rsync_example_command": "Example Command",
-  "command_copied_successfully": "Command copied to clipboard successfully."
+  "command_copied_successfully": "Command copied to clipboard successfully.",
+  "last_accessed": "last accessed {{time}}"
 }

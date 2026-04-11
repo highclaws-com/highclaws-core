@@ -127,5 +127,6 @@
   "success": "成功",
   "token_copied_successfully": "トークンをクリップボードに正常にコピーしました。",
   "rsync_example_command": "コマンド例",
-  "command_copied_successfully": "コマンドをクリップボードに正常にコピーしました。"
+  "command_copied_successfully": "コマンドをクリップボードに正常にコピーしました。",
+  "last_accessed": "最終アクセス {{time}}"
 }

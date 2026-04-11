@@ -127,5 +127,6 @@
   "success": "成功",
   "token_copied_successfully": "Token 已成功复制到剪贴板。",
   "rsync_example_command": "示例命令",
-  "command_copied_successfully": "命令已成功复制到剪贴板。"
+  "command_copied_successfully": "命令已成功复制到剪贴板。",
+  "last_accessed": "最后访问 {{time}}"
 }

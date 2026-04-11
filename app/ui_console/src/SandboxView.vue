@@ -26,6 +26,7 @@
             </div>
           </template>
           <template #body="slotProps">
+            <i :class="getNodeIcon(slotProps.node)" style="margin-right: 0.5rem;"></i>
             {{ $t(slotProps.node.data.type) }}
             <span
               v-if="editingNodeKey !== slotProps.node.key"
@@ -79,6 +80,10 @@
             <Tag v-if="slotProps.node.data.type === 'sandbox'"
                  :severity="statusSeverity(slotProps.node.data.status)"
                  :value="$t('status_' + slotProps.node.data.status.split(':')[0])" />
+            <div v-else-if="slotProps.node.data.type === 'worktree' && slotProps.node.data.last_accessed_at" class="flex items-center gap-2" style="color: var(--p-text-color-secondary); font-size: 0.875rem;">
+              <i class="pi pi-wave-pulse" :class="isActivePulse(slotProps.node.data.last_accessed_at) ? 'text-primary-500' : 'text-surface-400'"></i>
+              <span>{{ $t('last_accessed', { time: formatTimeAgo(slotProps.node.data.last_accessed_at) }) }}</span>
+            </div>
           </template>
         </Column>
         <Column style="width: 15%; min-width: 150px">
@@ -86,7 +91,7 @@
             <template v-if="slotProps.node.data.status && slotProps.node.data.status.includes(':')">
               <ProgressBar :value="progressPercentage(slotProps.node.data.status)" style="height: 1.5rem" />
             </template>
-            <template v-else-if="slotProps.node.data.type === 'sandbox' && isAlive(slotProps.node.data.status)">
+            <template v-else-if="slotProps.node.data.type === 'sandbox' && isAliveSandbox(slotProps.node.data.status)">
               <div style="display: flex; gap: 0.5rem; align-items: center; color: var(--p-text-color-secondary);">
                 <i v-for="c in slotProps.node.data.connectors" :key="c" :class="connectorIcon(c)" v-tooltip.top="c" style="font-size: 1.25rem;"></i>
               </div>
@@ -95,7 +100,7 @@
         </Column>
         <Column style="width: 15%; min-width: 120px">
           <template #body="slotProps">
-            <div class="action-buttons" v-if="isAlive(slotProps.node.data.status)">
+            <div class="action-buttons" v-if="isAliveSandbox(slotProps.node.data.status)">
               <Button
                 v-if="slotProps.node.data.type === 'sandbox' && slotProps.node.data.status === 'ready'"
                 as="a"
@@ -282,46 +287,40 @@ const mockNodes = [
   {
     key: '0',
     data: { type: 'sandbox', name: 'A', status: 'ready', url: 'https://example.com', created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectors: ['telegram', 'discord'] },
-    icon: 'pi pi-fw pi-server',
     children: [
-      { key: '0-0', data: { type: 'worktree', name: 'state0', status: 'active', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString() }, icon: 'pi pi-fw pi-database' },
-      { key: '0-1', data: { type: 'worktree', name: 'state1', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString() }, icon: 'pi pi-fw pi-copy' },
-      { key: '0-2', data: { type: 'worktree', name: 'state2', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60).toISOString() }, icon: 'pi pi-fw pi-copy' }
+      { key: '0-0', data: { type: 'worktree', name: 'state0', status: 'active', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString() } },
+      { key: '0-1', data: { type: 'worktree', name: 'state1', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString() } },
+      { key: '0-2', data: { type: 'worktree', name: 'state2', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString() } }
     ]
   },
   {
     key: '1',
     data: { type: 'sandbox', name: 'B', status: 'sandbox_installing:3/5', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), connectors: ['slack'] },
-    icon: 'pi pi-fw pi-server',
     children: [
-      { key: '1-0', data: { type: 'worktree', name: 'state0', status: 'active', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString() }, icon: 'pi pi-fw pi-database' }
+      { key: '1-0', data: { type: 'worktree', name: 'state0', status: 'active', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString() } }
     ]
   },
   {
     key: '2',
     data: { type: 'sandbox', name: 'Deleted Sandbox', status: 'deleted', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 3).toISOString(), connectors: [] },
-    icon: 'pi pi-fw pi-server',
     children: []
   },
   {
     key: '3',
     data: { type: 'sandbox', name: 'C', status: 'provisioning', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(), connectors: [] },
-    icon: 'pi pi-fw pi-server',
     children: []
   },
   {
     key: '4',
     data: { type: 'sandbox', name: 'D', status: 'failure', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(), connectors: [] },
-    icon: 'pi pi-fw pi-server',
     children: []
   },
   {
     key: '5',
     data: { type: 'sandbox', name: 'E', status: 'ready', url: 'https://example.org', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), connectors: ['whatsapp'] },
-    icon: 'pi pi-fw pi-server',
     children: [
-      { key: '5-0', data: { type: 'worktree', name: 'main', status: 'active', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString() }, icon: 'pi pi-fw pi-database' },
-      { key: '5-1', data: { type: 'worktree', name: 'test_branch', status: 'ready', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString() }, icon: 'pi pi-fw pi-copy' }
+      { key: '5-0', data: { type: 'worktree', name: 'main', status: 'active', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString() } },
+      { key: '5-1', data: { type: 'worktree', name: 'test_branch', status: 'ready', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString() } }
     ]
   }
 ]
@@ -347,7 +346,6 @@ const nodes = computed(() => {
         connectors: [], // empty for now
         rid: item.id
       },
-      icon: 'pi pi-fw pi-server',
       children: details.disks || []
     }
   })
@@ -371,10 +369,10 @@ const fetchDisks = async (url, provision_id, ip) => {
         status: diskName === activeDiskName ? 'active' : 'inactive',
         url: url,
         created_at: disk.created_at,
+        last_accessed_at: disk.last_accessed_at,
         connectors: [],
         upstream_ip: ip
       },
-      icon: 'pi pi-fw pi-database',
       children: []
     }
   })
@@ -590,7 +588,18 @@ const stopEditing = async (node) => {
 // --- States and Progress ---
 const TERMINATE_STATES = ['ready', 'failure', 'deleted']
 
-const isAlive = (s) => s !== 'deleted' && s !== 'deleting'
+const getNodeIcon = (node) => {
+  if (node.data.type === 'sandbox') return 'pi pi-fw pi-server'
+  if (node.data.type === 'worktree') return 'pi pi-fw pi-copy'
+  return 'pi pi-fw pi-file'
+}
+
+const isActiveDisk = (date) => {
+  if (!date) return false
+  return dayjs().diff(dayjs(date), 'minute') > 1
+}
+
+const isAliveSandbox = (s) => s !== 'deleted' && s !== 'deleting'
 
 const connectorIcon = (c) => {
   const icons = {
@@ -1202,3 +1211,4 @@ const onPageChange = (event) => {
 }
 
 </style>
+>
