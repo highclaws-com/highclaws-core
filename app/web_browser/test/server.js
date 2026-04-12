@@ -9,8 +9,8 @@ const __dirname = dirname(__filename);
 const app = express();
 const port = 8080;
 
-const BROWSER_HOST = 'web_browser';
-const BROWSER_PORT = 9223;
+const BROWSER_HOST = process.env.BROWSER_HOST || 'web_browser';
+const BROWSER_PORT = parseInt(process.env.BROWSER_PORT || '9223', 10);
 
 const getClient = async () => {
   return await CDP({ host: BROWSER_HOST, port: BROWSER_PORT });

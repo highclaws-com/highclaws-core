@@ -6,6 +6,8 @@ import uvicorn
 import secrets
 import threading
 import time
+import json
+import urllib.request
 from datetime import datetime, timezone
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
@@ -260,6 +262,64 @@ def generate_rsync_token():
         os.rename(tmp_file, RSYNC_SECRETS_FILE)
 
         return {"status": "ok", "token": new_token}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+BROWSER_HOST = os.environ.get("BROWSER_HOST", "web_browser")
+BROWSER_PORT = os.environ.get("BROWSER_PORT", "9223")
+BROWSER_CDP_URL = f"http://{BROWSER_HOST}:{BROWSER_PORT}"
+
+
+@app.get("/api/v1/browser/tabs")
+def get_browser_tabs():
+    try:
+        req = urllib.request.Request(
+            f"{BROWSER_CDP_URL}/json/list", headers={"Host": "localhost"}
+        )
+        with urllib.request.urlopen(req) as response:
+            data = json.loads(response.read().decode())
+
+        tabs = [t for t in data if t.get("type") == "page"]
+        return {"status": "ok", "count": len(tabs)}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.delete("/api/v1/browser/tabs")
+def close_browser_tabs():
+    try:
+        req = urllib.request.Request(
+            f"{BROWSER_CDP_URL}/json/list", headers={"Host": "localhost"}
+        )
+        with urllib.request.urlopen(req) as response:
+            data = json.loads(response.read().decode())
+
+        pages = [t for t in data if t.get("type") == "page"]
+
+        # Open a new blank page
+        req_new = urllib.request.Request(
+            f"{BROWSER_CDP_URL}/json/new?about:blank",
+            method="PUT",
+            headers={"Host": "localhost"},
+        )
+        with urllib.request.urlopen(req_new) as res:
+            res.read()
+
+        # Close all old pages
+        for p in pages:
+            req_close = urllib.request.Request(
+                f"{BROWSER_CDP_URL}/json/close/{p['id']}",
+                method="PUT",
+                headers={"Host": "localhost"},
+            )
+            try:
+                with urllib.request.urlopen(req_close) as res:
+                    res.read()
+            except Exception:
+                pass
+
+        return {"status": "ok"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

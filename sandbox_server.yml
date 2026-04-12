@@ -261,6 +261,9 @@ services:
     working_dir: /app
     volumes:
       - ./app/web_browser/test:/app
+    environment:
+      - BROWSER_HOST=web_browser
+      - BROWSER_PORT=9223
     command: >
       sh -c "npm install && node server.js"
     networks:
@@ -284,6 +287,8 @@ services:
       - INIT_DISK_NAME=${SANDBOX_INIT_DISK_NAME}
       - JFS_MOUNT_CONTAINER=${JFS_MOUNT_CONTAINER}
       - RSYNC_SECRETS_FILE=/mnt/rsync/rsyncd.secrets
+      - BROWSER_HOST=web_browser
+      - BROWSER_PORT=9223
     depends_on:
       - jfs_mount
     networks:
