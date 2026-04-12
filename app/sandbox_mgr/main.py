@@ -359,7 +359,9 @@ def get_browser_tabs():
         with urllib.request.urlopen(req) as response:
             data = json.loads(response.read().decode())
 
-        tabs = [t for t in data if t.get("type") == "page"]
+        tabs = [
+            t for t in data if t.get("type") == "page" and t.get("url") != "about:blank"
+        ]
 
         tab_list = []
         favicon_count = 0
