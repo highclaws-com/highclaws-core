@@ -126,4 +126,8 @@
   "rsync_example_command": "コマンド例",
   "command_copied_successfully": "コマンドをクリップボードに正常にコピーしました。",
   "last_accessed": "最終アクセス {{time}}"
+  ,"web_browser": "ウェブブラウザ",
+  "browser": "ウェブブラウザ",
+  "opened_tabs": "{{count}} タブ",
+  "clear_up_tabs": "タブを整理する"
 }

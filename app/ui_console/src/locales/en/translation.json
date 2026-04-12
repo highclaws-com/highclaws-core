@@ -126,4 +126,8 @@
   "rsync_example_command": "Example Command",
   "command_copied_successfully": "Command copied to clipboard successfully.",
   "last_accessed": "last accessed {{time}}"
+  ,"web_browser": "Web Browser",
+  "browser": "Browser",
+  "opened_tabs": "{{count}} Tabs",
+  "clear_up_tabs": "Clear Up Tabs"
 }

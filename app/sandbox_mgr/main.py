@@ -12,13 +12,23 @@ from datetime import datetime, timezone
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
 
+# JuiceFS
 JFS_MNT = os.environ["JFS_MNT"]
 INIT_DISK_NAME = os.environ["INIT_DISK_NAME"]
 DISKS_DIR = os.path.join(JFS_MNT, os.environ["DISKS_FOLDER_NAME"])
 JFS_MOUNT_CONTAINER = os.environ["JFS_MOUNT_CONTAINER"]
+
 # Regex for valid disk names: ASCII alphabets, numbers, dash, underscore
 VALID_NAME_REGEX = re.compile(r"^[a-zA-Z0-9_-]+$")
+
+# Rsync
 RSYNC_SECRETS_FILE = os.environ["RSYNC_SECRETS_FILE"]
+
+# Browser
+BROWSER_HOST = os.environ.get("BROWSER_HOST", "web_browser")
+BROWSER_PORT = os.environ.get("BROWSER_PORT", "9223")
+BROWSER_CDP_URL = f"http://{BROWSER_HOST}:{BROWSER_PORT}"
+MAX_FAVICONS = int(os.environ.get("MAX_FAVICONS", "5"))
 
 disk_accesses = {}
 disk_access_lock = threading.Lock()
@@ -134,6 +144,26 @@ def list_disks():
             disks.append(disk_info)
 
     return {"status": "ready", "disks": disks}
+
+@app.get("/api/v1/overview")
+def get_overview():
+    overview = {}
+
+    try:
+        overview["disks"] = list_disks()
+    except HTTPException as e:
+        overview["disks"] = {"status": "error", "detail": e.detail}
+    except Exception as e:
+        overview["disks"] = {"status": "error", "detail": str(e)}
+
+    try:
+        overview["browser"] = get_browser_tabs()
+    except HTTPException as e:
+        overview["browser"] = {"status": "error", "detail": e.detail}
+    except Exception as e:
+        overview["browser"] = {"status": "error", "detail": str(e)}
+
+    return overview
 
 
 @app.post("/api/v1/disk/{name}")
@@ -264,12 +294,6 @@ def generate_rsync_token():
         return {"status": "ok", "token": new_token}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-
-
-BROWSER_HOST = os.environ.get("BROWSER_HOST", "web_browser")
-BROWSER_PORT = os.environ.get("BROWSER_PORT", "9223")
-BROWSER_CDP_URL = f"http://{BROWSER_HOST}:{BROWSER_PORT}"
-MAX_FAVICONS = int(os.environ.get("MAX_FAVICONS", "5"))
 
 
 @app.get("/api/v1/browser/tabs")
