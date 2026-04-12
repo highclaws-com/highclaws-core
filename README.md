@@ -378,9 +378,27 @@ curl -H "Authorization: Bearer $SANDBOX_WOPI_TOKEN" \
     -o document.docx
 ```
 
-Testing web-browser: Remember to also restart `devtool_proxy`:
+Testing web-browser:
+Remember to also restart `devtool_proxy`, e.g.,
 `... --force-recreate web_browser_test web_browser devtool_proxy`.
+
 And to know if the streaming is P2P, either:
 * on the VPS: `conntrack -L -p udp | grep -E '520[0-9]{2}'` and check if the
   `dst=` is client's public IP rather than our proxy gateway IP.
 * alternatively, on the client, visit `chrome://webrtc-internals/`
+
+Testing web-browser CDP port:
+```sh
+container=$(docker ps -q --filter "name=web_browser_test")
+$ docker exec -it $container getent hosts web_browser
+172.20.0.8      web_browser
+$ docker exec -it $container curl http://172.20.0.8:9223/json/version
+{
+   "Browser": "Chrome/143.0.7499.169",
+   "Protocol-Version": "1.3",
+   "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+   "V8-Version": "14.3.127.17",
+   "WebKit-Version": "537.36 (@164b20aab62509dad21fd46383951aeec084ad1e)",
+   "webSocketDebuggerUrl": "ws://172.20.0.8:9223/devtools/browser/56c6e432-589c-426f-91e1-89a3e981b393"
+}
+```
