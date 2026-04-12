@@ -28,24 +28,26 @@
           <template #body="slotProps">
             <i :class="getNodeIcon(slotProps.node)" style="margin-right: 0.5rem;"></i>
             {{ $t(slotProps.node.data.type) }}
-            <span
-              v-if="editingNodeKey !== slotProps.node.key"
-              class="editable-name"
-              v-tooltip.top="$t('rename')"
-              @click="startEditing(slotProps.node)"
-            >
-              {{ slotProps.node.data.name }}
-            </span>
-            <InputText
-              v-else
-              v-model="editingNodeName"
-              class="editable-input"
-              v-focus
-              @blur="stopEditing(slotProps.node)"
-              @keydown.enter="stopEditing(slotProps.node)"
-              @keydown.stop
-              @click.stop
-            />
+            <template v-if="slotProps.node.data.type !== 'browser'">
+              <span
+                v-if="editingNodeKey !== slotProps.node.key"
+                class="editable-name"
+                v-tooltip.top="$t('rename')"
+                @click="startEditing(slotProps.node)"
+              >
+                {{ slotProps.node.data.name }}
+              </span>
+              <InputText
+                v-else
+                v-model="editingNodeName"
+                class="editable-input"
+                v-focus
+                @blur="stopEditing(slotProps.node)"
+                @keydown.enter="stopEditing(slotProps.node)"
+                @keydown.stop
+                @click.stop
+              />
+            </template>
           </template>
         </Column>
         <Column field="created_at" style="width: 25%; min-width: 200px">
@@ -304,19 +306,19 @@ const mockNodes = [
     key: '0',
     data: { type: 'sandbox', name: 'A', status: 'ready', url: 'https://example.com', created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectors: ['telegram', 'discord'] },
     children: [
-      { key: '0-0', data: { type: 'worktree', name: 'state0', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString() } },
-      { key: '0-1', data: { type: 'worktree', name: 'state1', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString() } },
-      { key: '0-2', data: { type: 'worktree', name: 'state2', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString() } },
-      { key: '0-3', data: { type: 'worktree', name: 'state3', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 30).toISOString() } },
-      { key: '0-4', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.com', tabCount: 14, created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString() } }
+      { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.com', tabCount: 14, created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString() } },
+      { key: '0-1-disk', data: { type: 'worktree', name: 'state0', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString() } },
+      { key: '0-2-disk', data: { type: 'worktree', name: 'state1', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString() } },
+      { key: '0-3-disk', data: { type: 'worktree', name: 'state2', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString() } },
+      { key: '0-4-disk', data: { type: 'worktree', name: 'state3', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 30).toISOString() } }
     ]
   },
   {
     key: '1',
     data: { type: 'sandbox', name: 'B', status: 'sandbox_installing:3/5', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), connectors: ['slack'] },
     children: [
-      { key: '1-0', data: { type: 'worktree', name: 'state0', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 30).toISOString() } },
-      { key: '1-1', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.com', tabCount: 3, created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString() } }
+      { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.com', tabCount: 3, created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString() } },
+      { key: '1-1-disk', data: { type: 'worktree', name: 'state0', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 30).toISOString() } }
     ]
   },
   {
@@ -338,10 +340,10 @@ const mockNodes = [
     key: '5',
     data: { type: 'sandbox', name: 'E', status: 'ready', url: 'https://example.org', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), connectors: ['whatsapp'] },
     children: [
-      { key: '5-0', data: { type: 'worktree', name: 'main', status: 'ready', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 5).toISOString() } },
-      { key: '5-1', data: { type: 'worktree', name: 'test_branch', status: 'ready', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 15).toISOString() } },
-      { key: '5-2', data: { type: 'worktree', name: 'dev_branch', status: 'ready', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 1).toISOString() } },
-      { key: '5-3', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.org', tabCount: 0, created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString() } }
+      { key: '5-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.org', tabCount: 0, created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString() } },
+      { key: '5-1-disk', data: { type: 'worktree', name: 'main', status: 'ready', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 5).toISOString() } },
+      { key: '5-2-disk', data: { type: 'worktree', name: 'test_branch', status: 'ready', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 15).toISOString() } },
+      { key: '5-3-disk', data: { type: 'worktree', name: 'dev_branch', status: 'ready', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 1).toISOString() } }
     ]
   }
 ]
@@ -384,7 +386,7 @@ const fetchRemoteOverview = async (url, provision_id, ip) => {
   // Add browser item
   if (diskRes.data.browser && diskRes.data.browser.status === 'ok') {
     children.push({
-      key: `${provision_id}-browser`,
+      key: `${provision_id}-0-browser`,
       data: {
         type: 'browser',
         name: 'web_browser', // Use translation key
@@ -401,7 +403,7 @@ const fetchRemoteOverview = async (url, provision_id, ip) => {
     const disks = diskRes.data.disks.disks || []
     for (const disk of disks) {
       children.push({
-        key: `${provision_id}-disk-${disk.name}`,
+        key: `${provision_id}-1-disk-${disk.name}`,
         data: {
           type: 'worktree',
           name: disk.name,
@@ -630,8 +632,8 @@ const stopEditing = async (node) => {
 const TERMINATE_STATES = ['ready', 'failure', 'deleted']
 
 const getNodeIcon = (node) => {
-  if (node.data.type === 'sandbox') return 'pi pi-fw pi-server'
-  if (node.data.type === 'worktree') return 'pi pi-fw pi-copy'
+  if (node.data.type === 'sandbox') return 'pi pi-fw pi-box'
+  if (node.data.type === 'worktree') return 'pi pi-fw pi-folder-open'
   if (node.data.type === 'browser') return 'pi pi-fw pi-globe'
   return 'pi pi-fw pi-file'
 }
