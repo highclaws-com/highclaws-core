@@ -87,11 +87,12 @@
               <span v-tooltip.top="$t('last_accessed', { time: formatTimeAgo(slotProps.node.data.last_accessed_at) })">{{ formatTimeAgo(slotProps.node.data.last_accessed_at) }}</span>
             </div>
             <div v-else-if="slotProps.node.data.type === 'browser'" class="flex items-center gap-2" style="color: var(--p-text-color-secondary); font-size: 0.875rem;">
+              <i class="pi pi-clone" style="color: var(--p-surface-400);"></i>
               <span>{{ $t('opened_tabs', { count: slotProps.node.data.tabCount || 0 }) }}</span>
             </div>
           </template>
         </Column>
-        <Column style="width: 15%; min-width: 150px">
+        <Column id="misc" style="width: 15%; min-width: 150px">
           <template #body="slotProps">
             <template v-if="slotProps.node.data.status && slotProps.node.data.status.includes(':')">
               <ProgressBar :value="progressPercentage(slotProps.node.data.status)" style="height: 1.5rem" />
@@ -101,9 +102,18 @@
                 <i v-for="c in slotProps.node.data.connectors" :key="c" :class="connectorIcon(c)" v-tooltip.top="c" style="font-size: 1.25rem;"></i>
               </div>
             </template>
+            <template v-else-if="slotProps.node.data.type === 'browser'">
+              <div v-if="slotProps.node.data.favicons && slotProps.node.data.favicons.length > 0" style="display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap;">
+                <div v-for="(icon, idx) in slotProps.node.data.favicons" :key="idx"
+                     style="display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; background: var(--p-surface-200); border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
+                  <img :src="icon" style="width: 14px; height: 14px; border-radius: 2px;" />
+                </div>
+                <i v-if="slotProps.node.data.favicons.length < slotProps.node.data.tabCount" class="pi pi-ellipsis-h" style="font-size: 0.8rem; color: var(--p-text-color-secondary); margin-left: 0.125rem;"></i>
+              </div>
+            </template>
           </template>
         </Column>
-        <Column style="width: 15%; min-width: 120px">
+        <Column id="action" style="width: 15%; min-width: 120px">
           <template #body="slotProps">
             <div class="action-buttons" v-if="isAliveSandbox(slotProps.node.data.status)">
               <Button
@@ -306,7 +316,7 @@ const mockNodes = [
     key: '0',
     data: { type: 'sandbox', name: 'A', status: 'ready', url: 'https://example.com', created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectors: ['telegram', 'discord'] },
     children: [
-      { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.com', tabCount: 14, created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString() } },
+      { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.com', tabCount: 14, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'], created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString() } },
       { key: '0-1-disk', data: { type: 'worktree', name: 'state0', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString() } },
       { key: '0-2-disk', data: { type: 'worktree', name: 'state1', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString() } },
       { key: '0-3-disk', data: { type: 'worktree', name: 'state2', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString() } },
@@ -317,7 +327,7 @@ const mockNodes = [
     key: '1',
     data: { type: 'sandbox', name: 'B', status: 'sandbox_installing:3/5', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), connectors: ['slack'] },
     children: [
-      { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.com', tabCount: 3, created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString() } },
+      { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.com', tabCount: 1, favicons: ['https://vuejs.org/logo.svg'], created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString() } },
       { key: '1-1-disk', data: { type: 'worktree', name: 'state0', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 30).toISOString() } }
     ]
   },
@@ -385,6 +395,9 @@ const fetchRemoteOverview = async (url, provision_id, ip) => {
 
   // Add browser item
   if (diskRes.data.browser && diskRes.data.browser.status === 'ok') {
+    const tabs = diskRes.data.browser.tabs || []
+    const favicons = tabs.map(t => t.faviconUrl).filter(url => url)
+
     children.push({
       key: `${provision_id}-0-browser`,
       data: {
@@ -392,7 +405,8 @@ const fetchRemoteOverview = async (url, provision_id, ip) => {
         name: 'web_browser', // Use translation key
         status: 'ready',
         url: url,
-        tabCount: diskRes.data.browser.count
+        tabCount: diskRes.data.browser.count,
+        favicons: favicons
       },
       children: []
     })
