@@ -184,9 +184,9 @@ Many above configurations are extracted to `sandbox.debug.env` and can be source
 
 Be sure to establish establish WireGuard connections for accessing remote S3. For example:
 ```sh
-WG_SERVER_ID=51 \
-BOOTSTRAP_NODE_ID=sandbox-${WG_SERVER_ID} \
-WG_S3_IP=10.8.0.2 \
+export WG_SERVER_ID=51
+export WG_S3_IP=10.8.0.2
+source sandbox.debug.env
 docker compose -f sandbox_server.yml -p $BOOTSTRAP_NODE_ID up \
     --build --remove-orphans wireguard_server proxy
 ```
@@ -211,16 +211,17 @@ docker run \
 
 Create a `sandbox-51` using self-hosted S3:
 ```sh
+export WG_SERVER_ID=51
+export WG_S3_IP=10.8.0.2
 source sandbox.debug.env
-WG_SERVER_ID=51 WG_S3_IP=10.8.0.2 \
 docker compose -f sandbox_server.yml -p $BOOTSTRAP_NODE_ID up \
     --build --remove-orphans
 ```
 
 Create a `sandbox-52` using 3rd-party S3:
 ```sh
-source sandbox.local.env
 export WG_SERVER_ID=52
+source sandbox.local.env
 export AWS_ACCESS_KEY_ID=$S3_ACCESS_KEY_ID
 export AWS_SECRET_ACCESS_KEY=$S3_SECRET_ACCESS_KEY
 export JFS_S3_ENDPOINT=https://XXXXXX.r2.cloudflarestorage.com
