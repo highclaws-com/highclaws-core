@@ -1,10 +1,9 @@
-FROM node:25.9-trixie
+FROM node:22-trixie-slim AS builder
 
 # Install system dependencies: git, curl, ping, and build tools
 RUN apt-get update && apt-get install -y \
     git \
     curl \
-    iputils-ping \
     build-essential \
     python3 \
     pkg-config \
@@ -24,8 +23,24 @@ RUN npm install -g pnpm && SHELL=bash pnpm setup
 WORKDIR /agent-browser
 RUN git clone --depth 1 -b feat-tab-isolation https://github.com/w32zhong/agent-browser.git . \
     && pnpm install \
-    && pnpm build:native \
-    && pnpm link --global \
-    && rm -rf .git src
+    && pnpm build:native
+
+FROM node:22-trixie-slim
+
+# Install system dependencies: git, curl, ping, and python3
+RUN apt-get update && apt-get install -y \
+    git \
+    curl \
+    iputils-ping \
+    python3 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install pnpm
+ENV PNPM_HOME="/root/.local/share/pnpm"
+ENV PATH="${PNPM_HOME}:${PATH}"
+RUN npm install -g pnpm && SHELL=bash pnpm setup
+
+# Only keep the rust build binary as requested
+COPY --from=builder /agent-browser/cli/target/release/agent-browser /usr/local/bin/agent-browser
 
 WORKDIR /home/node
