@@ -27,7 +27,7 @@ if [ "$BOOTSTRAP_MODE" == "sandbox" ]; then
 
     docker swarm init > docker-swarm.log 2>&1
     retry --times=5 --delay=10 docker compose --progress=plain -f sandbox_server.yml \
-        -p $BOOTSTRAP_NODE_ID up --build --detach --remove-orphans --quiet-pull \
+        -p $BOOTSTRAP_NODE_ID up --detach --remove-orphans --quiet-pull \
         > docker-compose.log 2>&1
 
 elif [ "$BOOTSTRAP_MODE" == "swarm" ]; then

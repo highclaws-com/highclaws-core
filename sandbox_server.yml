@@ -394,6 +394,7 @@ services:
       - "873:873"
 
   sandbox_env:
+    image: "ghcr.io/highclaws-com/test-agent-browser-node-22:latest"
     build:
       context: ./app/sandbox_env
       dockerfile: Dockerfile
