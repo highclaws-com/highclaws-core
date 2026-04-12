@@ -269,6 +269,7 @@ def generate_rsync_token():
 BROWSER_HOST = os.environ.get("BROWSER_HOST", "web_browser")
 BROWSER_PORT = os.environ.get("BROWSER_PORT", "9223")
 BROWSER_CDP_URL = f"http://{BROWSER_HOST}:{BROWSER_PORT}"
+MAX_FAVICONS = int(os.environ.get("MAX_FAVICONS", "5"))
 
 
 @app.get("/api/v1/browser/tabs")
@@ -281,7 +282,24 @@ def get_browser_tabs():
             data = json.loads(response.read().decode())
 
         tabs = [t for t in data if t.get("type") == "page"]
-        return {"status": "ok", "count": len(tabs)}
+
+        tab_list = []
+        favicon_count = 0
+        for t in tabs:
+            tab_info = {
+                "id": t.get("id"),
+                "title": t.get("title", ""),
+                "url": t.get("url", ""),
+            }
+
+            favicon_url = t.get("faviconUrl")
+            if favicon_url and favicon_count < MAX_FAVICONS:
+                tab_info["faviconUrl"] = favicon_url
+                favicon_count += 1
+
+            tab_list.append(tab_info)
+
+        return {"status": "ok", "count": len(tabs), "tabs": tab_list}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -295,7 +313,7 @@ def close_browser_tabs():
         with urllib.request.urlopen(req) as response:
             data = json.loads(response.read().decode())
 
-        pages = [t for t in data if t.get("type") == "page"]
+        pages = data
 
         # Open a new blank page
         req_new = urllib.request.Request(
