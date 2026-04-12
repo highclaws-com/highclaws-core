@@ -254,6 +254,7 @@ services:
     command: -L tcp://:9223/127.0.0.1:9222
     depends_on:
       - web_browser
+      - untrusted_net
 
   web_browser_test:
     image: node:20-slim
@@ -385,6 +386,15 @@ services:
       - ./mnt/rsync:/mnt/rsync
     ports:
       - "873:873"
+
+  sandbox_env:
+    build:
+      context: ./app/sandbox_env
+      dockerfile: Dockerfile
+    networks:
+      - untrusted_net
+    volumes:
+      - ./mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/worktrees
 
 networks:
   proxy_net:

@@ -137,7 +137,7 @@ services:
       - gateway_net
 
   service_discovery:
-    image: node:18-slim
+    image: node:20-slim
     working_dir: /app
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
