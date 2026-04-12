@@ -369,7 +369,7 @@ const nodes = computed(() => {
         connectors: [], // empty for now
         rid: item.id
       },
-      children: details.disks || []
+      children: details.interfaces || []
     }
   })
 })
@@ -435,16 +435,16 @@ const fetchSandboxProgress = async (ip) => {
 const fetchSandboxStatus = async (item) => {
   let status = 'started'
   let url = null
-  let disks = []
+  let interfaces = []
 
   if (item.status === 'deleted' || item.status === 'deleting') {
-    return { status: item.status, url, disks }
+    return { status: item.status, url, interfaces }
   }
 
   // Step 1: VPS Check
   if (item.ProvisionVPS_status !== 'success') {
-    if (item.ProvisionVPS_status === 'failure') return { status: 'failure', url, disks }
-    if (!item.ProvisionVPS_job_id) return { status: 'provisioning', url, disks }
+    if (item.ProvisionVPS_status === 'failure') return { status: 'failure', url, interfaces }
+    if (!item.ProvisionVPS_job_id) return { status: 'provisioning', url, interfaces }
 
     try {
       const res = await axios.get(`${apiPrefix}job/${item.ProvisionVPS_job_id}`)
@@ -452,13 +452,13 @@ const fetchSandboxStatus = async (item) => {
     } catch (e) {
       status = 'provisioning'
     }
-    return { status, url, disks }
+    return { status, url, interfaces }
   }
 
   // Step 2: Proxy Check (VPS is success)
   if (item.ProvisionProxy_status !== 'success') {
-    if (item.ProvisionProxy_status === 'failure') return { status: 'failure', url, disks }
-    return { status: 'provisioning', url, disks }
+    if (item.ProvisionProxy_status === 'failure') return { status: 'failure', url, interfaces }
+    return { status: 'provisioning', url, interfaces }
   }
 
   // Step 3 & 4: Sandbox Ready Check
@@ -477,10 +477,10 @@ const fetchSandboxStatus = async (item) => {
 
   if (url) {
     try {
-      disks = await fetchRemoteOverview(url, item.provision_id, ip)
+      interfaces = await fetchRemoteOverview(url, item.provision_id, ip)
       status = 'ready'
     } catch (e) {
-      disks = []
+      interfaces = []
       try {
         const progress = await fetchSandboxProgress(ip)
         status = `sandbox_installing:${progress}`
@@ -492,7 +492,7 @@ const fetchSandboxStatus = async (item) => {
     status = 'failure'
   }
 
-  return { status, url, disks }
+  return { status, url, interfaces }
 }
 
 let pollTimer = null

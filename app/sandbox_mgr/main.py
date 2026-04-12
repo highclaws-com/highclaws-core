@@ -119,6 +119,27 @@ def is_ready():
         return {"status": "ready"}
 
 
+@app.get("/api/v1/overview")
+def get_overview():
+    overview = {}
+
+    try:
+        overview["disks"] = list_disks()
+    except HTTPException as e:
+        overview["disks"] = {"status": "error", "detail": e.detail}
+    except Exception as e:
+        overview["disks"] = {"status": "error", "detail": str(e)}
+
+    try:
+        overview["browser"] = get_browser_tabs()
+    except HTTPException as e:
+        overview["browser"] = {"status": "error", "detail": e.detail}
+    except Exception as e:
+        overview["browser"] = {"status": "error", "detail": str(e)}
+
+    return overview
+
+
 @app.get("/api/v1/disks")
 def list_disks():
     if not _check_jfs_mounted():
@@ -144,26 +165,6 @@ def list_disks():
             disks.append(disk_info)
 
     return {"status": "ready", "disks": disks}
-
-@app.get("/api/v1/overview")
-def get_overview():
-    overview = {}
-
-    try:
-        overview["disks"] = list_disks()
-    except HTTPException as e:
-        overview["disks"] = {"status": "error", "detail": e.detail}
-    except Exception as e:
-        overview["disks"] = {"status": "error", "detail": str(e)}
-
-    try:
-        overview["browser"] = get_browser_tabs()
-    except HTTPException as e:
-        overview["browser"] = {"status": "error", "detail": e.detail}
-    except Exception as e:
-        overview["browser"] = {"status": "error", "detail": str(e)}
-
-    return overview
 
 
 @app.post("/api/v1/disk/{name}")
