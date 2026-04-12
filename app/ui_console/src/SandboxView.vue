@@ -18,7 +18,7 @@
 
     <div class="tree-container">
       <TreeTable :value="nodes" class="w-full">
-        <Column field="name" expander style="width: 30%; min-width: 200px">
+        <Column field="name" expander style="width: 25%; min-width: 200px">
           <template #header>
             <div class="cursor-pointer flex items-center gap-2" @click="toggleSort('name')" style="font-weight: 700;">
               <i :class="sortIcon('name')"></i>
@@ -50,7 +50,7 @@
             </template>
           </template>
         </Column>
-        <Column field="created_at" style="width: 25%; min-width: 200px">
+        <Column field="created_at" style="width: 20%; min-width: 200px">
           <template #header>
             <div class="cursor-pointer" style="display: flex; align-items: center; gap: 0.5rem; font-weight: 700;" @click="toggleSort('created_at')">
               <i :class="sortIcon('created_at')"></i>
@@ -92,7 +92,7 @@
             </div>
           </template>
         </Column>
-        <Column id="misc" style="width: 15%; min-width: 150px">
+        <Column id="misc" style="min-width: 300px">
           <template #body="slotProps">
             <template v-if="slotProps.node.data.status && slotProps.node.data.status.includes(':')">
               <ProgressBar :value="progressPercentage(slotProps.node.data.status)" style="height: 1.5rem" />
@@ -111,9 +111,12 @@
                 <i v-if="slotProps.node.data.favicons.length < slotProps.node.data.tabCount" class="pi pi-ellipsis-h" style="font-size: 0.8rem; color: var(--p-text-color-secondary); margin-left: 0.125rem;"></i>
               </div>
             </template>
+            <template v-else-if="slotProps.node.data.type === 'worktree'">
+              <MeterGroup :value="getDiskUsageMeters(slotProps.node.data)" class="disk-meter" />
+            </template>
           </template>
         </Column>
-        <Column id="action" style="width: 15%; min-width: 120px">
+        <Column id="action" style="width: 10%; min-width: 120px">
           <template #body="slotProps">
             <div class="action-buttons" v-if="isAliveSandbox(slotProps.node.data.status)">
               <Button
@@ -271,6 +274,7 @@ import Column from 'primevue/column'
 import Tag from 'primevue/tag'
 import ToggleSwitch from 'primevue/toggleswitch'
 import ProgressBar from 'primevue/progressbar'
+import MeterGroup from 'primevue/metergroup'
 import Popover from 'primevue/popover'
 import Tooltip from 'primevue/tooltip'
 import InputText from 'primevue/inputtext'
@@ -281,6 +285,9 @@ import Toast from 'primevue/toast'
 import Paginator from 'primevue/paginator'
 import { useToast } from 'primevue/usetoast'
 import { z } from 'zod'
+
+const apiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
+const QUOTA_BYTES = 1 * 1024 * 1024 * 1024 // 1 GiB
 
 const { t, i18next } = useTranslation()
 const toast = useToast()
@@ -297,8 +304,17 @@ const formatDetailedTime = (date) => {
   return new Date(date).toLocaleString(i18next.language)
 }
 
-const apiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
-if (!apiPrefix) throw new Error("VITE_PROVISION_API_PREFIX is not set")
+const getDiskUsageMeters = (nodeData) => {
+  const currentUsage = nodeData.usage_bytes || 0
+  const otherUsage = nodeData.usage_others || 0
+  const currentPct = Math.min(currentUsage / QUOTA_BYTES, 1) * 100
+  const otherPct = Math.min(otherUsage / QUOTA_BYTES, 1) * 100
+
+  return [
+    { label: t('disk_used'), color: 'var(--p-primary-color)', value: currentPct.toFixed(2) },
+    { label: t('other_disks'), color: 'var(--p-surface-400)', value: otherPct.toFixed(2) }
+  ]
+}
 
 // --- Computed Nodes ---
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
@@ -317,10 +333,10 @@ const mockNodes = [
     data: { type: 'sandbox', name: 'A', status: 'ready', url: 'https://example.com', created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectors: ['telegram', 'discord'] },
     children: [
       { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.com', tabCount: 14, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'], created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString() } },
-      { key: '0-1-disk', data: { type: 'worktree', name: 'state0', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString() } },
-      { key: '0-2-disk', data: { type: 'worktree', name: 'state1', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString() } },
-      { key: '0-3-disk', data: { type: 'worktree', name: 'state2', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString() } },
-      { key: '0-4-disk', data: { type: 'worktree', name: 'state3', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 30).toISOString() } }
+      { key: '0-1-disk', data: { type: 'worktree', name: 'state0', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString(), usage_bytes: 1024 * 1024 * 150, usage_others: 1024 * 1024 * 250 } },
+      { key: '0-2-disk', data: { type: 'worktree', name: 'state1', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), usage_bytes: 1024 * 1024 * 100, usage_others: 1024 * 1024 * 300 } },
+      { key: '0-3-disk', data: { type: 'worktree', name: 'state2', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(), usage_bytes: 1024 * 1024 * 50, usage_others: 1024 * 1024 * 350 } },
+      { key: '0-4-disk', data: { type: 'worktree', name: 'state3', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 30).toISOString(), usage_bytes: 1024 * 1024 * 100, usage_others: 1024 * 1024 * 300 } }
     ]
   },
   {
@@ -328,7 +344,7 @@ const mockNodes = [
     data: { type: 'sandbox', name: 'B', status: 'sandbox_installing:3/5', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), connectors: ['slack'] },
     children: [
       { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.com', tabCount: 1, favicons: ['https://vuejs.org/logo.svg'], created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString() } },
-      { key: '1-1-disk', data: { type: 'worktree', name: 'state0', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 30).toISOString() } }
+      { key: '1-1-disk', data: { type: 'worktree', name: 'state0', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 30).toISOString(), usage_bytes: 1024 * 1024 * 800, usage_others: 0 } }
     ]
   },
   {
@@ -351,9 +367,9 @@ const mockNodes = [
     data: { type: 'sandbox', name: 'E', status: 'ready', url: 'https://example.org', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), connectors: ['whatsapp'] },
     children: [
       { key: '5-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.org', tabCount: 0, created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString() } },
-      { key: '5-1-disk', data: { type: 'worktree', name: 'main', status: 'ready', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 5).toISOString() } },
-      { key: '5-2-disk', data: { type: 'worktree', name: 'test_branch', status: 'ready', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 15).toISOString() } },
-      { key: '5-3-disk', data: { type: 'worktree', name: 'dev_branch', status: 'ready', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 1).toISOString() } }
+      { key: '5-1-disk', data: { type: 'worktree', name: 'main', status: 'ready', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), usage_bytes: 1024 * 1024 * 200, usage_others: 1024 * 1024 * 150 } },
+      { key: '5-2-disk', data: { type: 'worktree', name: 'test_branch', status: 'ready', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 15).toISOString(), usage_bytes: 1024 * 1024 * 100, usage_others: 1024 * 1024 * 250 } },
+      { key: '5-3-disk', data: { type: 'worktree', name: 'dev_branch', status: 'ready', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 1).toISOString(), usage_bytes: 1024 * 1024 * 50, usage_others: 1024 * 1024 * 300 } }
     ]
   }
 ]
@@ -415,6 +431,13 @@ const fetchRemoteOverview = async (url, provision_id, ip) => {
   // Add worktrees (disks)
   if (diskRes.data.disks && diskRes.data.disks.status === 'ready') {
     const disks = diskRes.data.disks.disks || []
+
+    // Calculate total usage for "other disks"
+    let total_usage = 0;
+    for (const disk of disks) {
+      total_usage += disk.usage_bytes || 0;
+    }
+
     for (const disk of disks) {
       children.push({
         key: `${provision_id}-1-disk-${disk.name}`,
@@ -425,6 +448,8 @@ const fetchRemoteOverview = async (url, provision_id, ip) => {
           url: url,
           created_at: disk.created_at,
           last_accessed_at: disk.last_accessed_at,
+          usage_bytes: disk.usage_bytes || 0,
+          usage_others: total_usage - (disk.usage_bytes || 0),
           upstream_ip: ip
         },
         children: []
@@ -1218,8 +1243,6 @@ const onPageChange = (event) => {
   width: 100%;
 }
 
-
-
 .cmd-block {
   flex: 1;
   min-width: 0;
@@ -1258,4 +1281,3 @@ const onPageChange = (event) => {
 }
 
 </style>
->
