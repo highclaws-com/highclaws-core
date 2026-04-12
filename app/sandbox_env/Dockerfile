@@ -27,3 +27,5 @@ RUN git clone --depth 1 -b feat-tab-isolation https://github.com/w32zhong/agent-
     && pnpm build:native \
     && pnpm link --global \
     && rm -rf .git src
+
+WORKDIR /home/node

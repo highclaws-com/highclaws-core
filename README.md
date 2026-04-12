@@ -403,3 +403,23 @@ $ docker exec -it $container curl http://172.20.0.8:9223/json/version
    "webSocketDebuggerUrl": "ws://172.20.0.8:9223/devtools/browser/56c6e432-589c-426f-91e1-89a3e981b393"
 }
 ```
+
+Testing inside `sandbox_env`:
+```sh
+CDP=http://$(getent hosts web_browser | awk '{print $1}'):9223
+agent-browser --cdp $CDP session list
+
+AGENT_BROWSER_SESSION=agent1 agent-browser --cdp $CDP open x.com
+AGENT_BROWSER_SESSION=agent2 agent-browser --cdp $CDP open news.ycombinator.com
+AGENT_BROWSER_SESSION=agent2 agent-browser --cdp $CDP tab new
+AGENT_BROWSER_SESSION=agent2 agent-browser --cdp $CDP open craigslist.org
+AGENT_BROWSER_SESSION=agent1 agent-browser --cdp $CDP tab new
+AGENT_BROWSER_SESSION=agent1 agent-browser --cdp $CDP open wikipedia.org
+
+AGENT_BROWSER_SESSION=agent1 agent-browser --cdp $CDP tab
+AGENT_BROWSER_SESSION=agent2 agent-browser --cdp $CDP tab
+
+agent-browser --cdp $CDP close --all # close all sessions
+agent-browser --cdp $CDP tab close 0 # close all but the last tab
+agent-browser --cdp $CDP open about:blank # make the last tab a blank page
+```
