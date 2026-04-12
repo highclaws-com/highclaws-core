@@ -30,10 +30,54 @@ BROWSER_PORT = os.environ.get("BROWSER_PORT", "9223")
 BROWSER_CDP_URL = f"http://{BROWSER_HOST}:{BROWSER_PORT}"
 MAX_FAVICONS = int(os.environ.get("MAX_FAVICONS", "5"))
 
+usage_bytes = {}
+usage_lock = threading.Lock()
 disk_accesses = {}
 disk_access_lock = threading.Lock()
 shutdown_event = threading.Event()
 longrun_process = None
+
+
+def monitor_disk_usage():
+    while not shutdown_event.is_set():
+        try:
+            if not os.path.exists(DISKS_DIR):
+                time.sleep(2)
+                continue
+
+            disks = []
+            for item in os.listdir(DISKS_DIR):
+                full_path = os.path.join(DISKS_DIR, item)
+                if os.path.isdir(full_path) and is_valid_disk_name(item):
+                    disks.append(item)
+
+            for disk in disks:
+                if shutdown_event.is_set():
+                    break
+                disk_path = os.path.join(DISKS_DIR, disk)
+                cmd = [
+                    "docker",
+                    "exec",
+                    JFS_MOUNT_CONTAINER,
+                    "juicefs",
+                    "info",
+                    disk_path,
+                ]
+                res = subprocess.run(cmd, capture_output=True, text=True)
+                if res.returncode == 0:
+                    match = re.search(r"size:\s+.*?\(\s*(\d+)\s+Bytes\)", res.stdout)
+                    if match:
+                        usage_bytes_val = int(match.group(1))
+                        with usage_lock:
+                            usage_bytes[disk] = usage_bytes_val
+
+            for _ in range(15):
+                if shutdown_event.is_set():
+                    break
+                time.sleep(1)
+
+        except Exception:
+            time.sleep(2)
 
 
 def monitor_disk_activity():
@@ -80,13 +124,18 @@ def monitor_disk_activity():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    thread = threading.Thread(target=monitor_disk_activity, daemon=True)
-    thread.start()
+    thread_activity = threading.Thread(target=monitor_disk_activity, daemon=True)
+    thread_activity.start()
+
+    thread_usage = threading.Thread(target=monitor_disk_usage, daemon=True)
+    thread_usage.start()
+
     yield
     shutdown_event.set()
     if longrun_process and longrun_process.poll() is None:
         longrun_process.terminate()
-    thread.join(timeout=5)
+    thread_activity.join(timeout=5)
+    thread_usage.join(timeout=5)
 
 
 app = FastAPI(lifespan=lifespan)
@@ -148,6 +197,9 @@ def list_disks():
     with disk_access_lock:
         accesses = dict(disk_accesses)
 
+    with usage_lock:
+        usages = dict(usage_bytes)
+
     disks = []
     for item in os.listdir(DISKS_DIR):
         full_path = os.path.join(DISKS_DIR, item)
@@ -157,6 +209,7 @@ def list_disks():
                 "created_at": datetime.fromtimestamp(
                     os.path.getctime(full_path), tz=timezone.utc
                 ).isoformat(),
+                "usage_bytes": usages.get(item, 0),
             }
             if item in accesses:
                 disk_info["last_accessed_at"] = accesses[item]
