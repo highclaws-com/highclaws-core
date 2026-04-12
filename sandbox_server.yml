@@ -246,6 +246,7 @@ services:
       gateway.websocket: "true"
     networks:
       - sandbox_net
+      - untrusted_net
 
   devtool_proxy:
     image: gogost/gost
@@ -254,7 +255,6 @@ services:
     command: -L tcp://:9223/127.0.0.1:9222
     depends_on:
       - web_browser
-      - untrusted_net
 
   web_browser_test:
     image: node:20-slim
