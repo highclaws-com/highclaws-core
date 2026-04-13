@@ -46,22 +46,27 @@ def monitor_disk_usage():
                 continue
 
             disks = []
-            for item in os.listdir(DISKS_DIR):
-                full_path = os.path.join(DISKS_DIR, item)
-                if os.path.isdir(full_path) and is_valid_disk_name(item):
-                    disks.append(item)
+            try:
+                with os.scandir(DISKS_DIR) as it:
+                    for entry in it:
+                        if entry.is_dir() and is_valid_disk_name(entry.name):
+                            disks.append((entry.name, str(entry.inode())))
+            except OSError:
+                pass
 
-            for disk in disks:
+            for disk, inode in disks:
                 if shutdown_event.is_set():
                     break
-                disk_path = os.path.join(DISKS_DIR, disk)
                 cmd = [
                     "docker",
                     "exec",
+                    "-w",
+                    JFS_MNT,
                     JFS_MOUNT_CONTAINER,
                     "juicefs",
                     "info",
-                    disk_path,
+                    "-i",
+                    inode,
                 ]
                 res = subprocess.run(cmd, capture_output=True, text=True)
                 if res.returncode == 0:
