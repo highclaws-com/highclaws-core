@@ -220,7 +220,7 @@ services:
       retries: 20
       start_period: 10s
     environment:
-      - NEKO_SERVER_PATH_PREFIX=/web-browser/
+      - NEKO_SERVER_PATH_PREFIX=/web-browser-webrtc/
       - NEKO_SERVER_PROXY=true
       - NEKO_WEBRTC_NAT1TO1=${SANDBOX_PUBLIC_IP}
       - NEKO_DESKTOP_SCREEN=1280x720@6
@@ -240,8 +240,8 @@ services:
     ports:
       - "52000-52100:52000-52100/udp"
     labels:
-      gateway.route: web-browser
-      gateway.port: 8080 # "Signaling" handshake
+      gateway.route: web-browser-webrtc
+      gateway.port: 8080
       gateway.preserve_uri: 'true'
       gateway.websocket: "true"
     networks:
@@ -269,7 +269,7 @@ services:
     networks:
       - sandbox_net
     labels:
-      gateway.route: web-browser-test
+      gateway.route: web-browser
       gateway.port: 8080
 
   sandbox_mgr:

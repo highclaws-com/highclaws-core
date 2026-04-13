@@ -134,7 +134,7 @@
               <Button
                 v-if="slotProps.node.data.type === 'browser'"
                 as="a"
-                :href="`${slotProps.node.data.url}/`"
+                :href="`${slotProps.node.data.url}/web-browser/`"
                 target="_blank"
                 icon="pi pi-external-link"
                 v-tooltip.top="$t('browser')"
