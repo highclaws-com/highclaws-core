@@ -411,8 +411,8 @@ const fetchRemoteOverview = async (url, provision_id, ip) => {
 
   // Add browser item
   if (diskRes.data.browser && diskRes.data.browser.status === 'ok') {
-    const tabs = diskRes.data.browser.tabs || []
-    const favicons = tabs.map(t => t.faviconUrl).filter(url => url)
+    const top_tabs = diskRes.data.browser.top_tabs || []
+    const favicons = top_tabs.map(t => t.faviconUrl)
 
     children.push({
       key: `${provision_id}-0-browser`,
@@ -421,7 +421,7 @@ const fetchRemoteOverview = async (url, provision_id, ip) => {
         name: 'web_browser', // Use translation key
         status: 'ready',
         url: url,
-        tabCount: diskRes.data.browser.count,
+        tabCount: diskRes.data.browser.tab_count,
         favicons: favicons
       },
       children: []
