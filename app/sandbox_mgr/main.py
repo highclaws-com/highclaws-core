@@ -29,7 +29,7 @@ RSYNC_SECRETS_FILE = os.environ["RSYNC_SECRETS_FILE"]
 BROWSER_HOST = os.environ.get("BROWSER_HOST", "web_browser")
 BROWSER_PORT = os.environ.get("BROWSER_PORT", "9223")
 BROWSER_CDP_URL = f"http://{BROWSER_HOST}:{BROWSER_PORT}"
-MAX_FAVICONS = int(os.environ.get("MAX_FAVICONS", "5"))
+MAX_FAVICONS = int(os.environ.get("MAX_FAVICONS", "7"))
 
 usage_bytes = {}
 usage_lock = threading.Lock()
@@ -395,7 +395,7 @@ def get_browser_tabs():
             }
 
             favicon_url = t.get("faviconUrl")
-            if favicon_url and favicon_count < MAX_FAVICONS:
+            if favicon_url and favicon_count <= MAX_FAVICONS:
                 tab_info["faviconUrl"] = favicon_url
                 favicon_count += 1
 
