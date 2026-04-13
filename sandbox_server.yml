@@ -395,9 +395,9 @@ services:
 
   sandbox_env:
     image: "ghcr.io/highclaws-com/test-agent-browser-node-22:latest"
-    build:
-      context: ./app/sandbox_env
-      dockerfile: Dockerfile
+    #build:
+    #  context: ./app/sandbox_env
+    #  dockerfile: Dockerfile
     entrypoint: ["tail", "-f", "/dev/null"]
     networks:
       - untrusted_net
