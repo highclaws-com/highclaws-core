@@ -16,6 +16,7 @@ from fastapi import FastAPI, HTTPException
 JFS_MNT = os.environ["JFS_MNT"]
 INIT_DISK_NAME = os.environ["INIT_DISK_NAME"]
 DISKS_DIR = os.path.join(JFS_MNT, os.environ["DISKS_FOLDER_NAME"])
+BIRTH_DIR = DISKS_DIR + ".birth"
 JFS_MOUNT_CONTAINER = os.environ["JFS_MOUNT_CONTAINER"]
 
 # Regex for valid disk names: ASCII alphabets, numbers, dash, underscore
@@ -209,10 +210,16 @@ def list_disks():
     for item in os.listdir(DISKS_DIR):
         full_path = os.path.join(DISKS_DIR, item)
         if os.path.isdir(full_path) and is_valid_disk_name(item):
+            birth_marker = os.path.join(BIRTH_DIR, item)
+            if os.path.exists(birth_marker):
+                birth_timestamp = os.path.getmtime(birth_marker)
+            else:
+                birth_timestamp = os.path.getctime(full_path)
+
             disk_info = {
                 "name": item,
                 "created_at": datetime.fromtimestamp(
-                    os.path.getctime(full_path), tz=timezone.utc
+                    birth_timestamp, tz=timezone.utc
                 ).isoformat(),
                 "usage_bytes": usages.get(item, 0),
             }
@@ -236,6 +243,8 @@ def create_disk(name: str):
 
     try:
         os.makedirs(full_path)
+        birth_marker = os.path.join(BIRTH_DIR, name)
+        open(birth_marker, "a").close()
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -271,6 +280,9 @@ def clone_disk(old: str, new: str):
             cmd_clone, capture_output=True, text=True, check=True
         )
 
+        birth_marker = os.path.join(BIRTH_DIR, new)
+        open(birth_marker, "a").close()
+
     except subprocess.CalledProcessError as e:
         raise HTTPException(status_code=500, detail=f"Clone failed: {e.stderr}")
     except Exception as e:
@@ -294,6 +306,11 @@ def rename_disk(old: str, new: str):
 
     try:
         os.rename(old_path, new_path)
+
+        old_birth_marker = os.path.join(BIRTH_DIR, old)
+        new_birth_marker = os.path.join(BIRTH_DIR, new)
+        if os.path.exists(old_birth_marker):
+            os.rename(old_birth_marker, new_birth_marker)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -430,6 +447,8 @@ def close_browser_tabs():
 if __name__ == "__main__":
     assert _check_jfs_mounted()
     os.makedirs(DISKS_DIR, exist_ok=True)
+    os.makedirs(BIRTH_DIR, exist_ok=True)
+
     if not os.path.exists(os.path.join(DISKS_DIR, INIT_DISK_NAME)):
         create_disk(INIT_DISK_NAME)
 
