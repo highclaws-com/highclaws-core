@@ -22,7 +22,7 @@ module.exports = function(app, resolveSafePath, maxUploadString = '50mb') {
     // 1. CheckFileInfo
     app.get('/wopi/files/:id', async (req, res) => {
         try {
-            const filePath = Buffer.from(req.params.id, 'base64').toString('utf8');
+            const filePath = Buffer.from(req.params.id, 'base64url').toString('utf8');
             const targetPath = await resolveSafePath(filePath);
 
             const stat = await fs.stat(targetPath);
@@ -112,7 +112,7 @@ module.exports = function(app, resolveSafePath, maxUploadString = '50mb') {
     // 3. GetFile
     app.get('/wopi/files/:id/contents', async (req, res) => {
         try {
-            const filePath = Buffer.from(req.params.id, 'base64').toString('utf8');
+            const filePath = Buffer.from(req.params.id, 'base64url').toString('utf8');
             const targetPath = await resolveSafePath(filePath);
             res.sendFile(targetPath);
         } catch (err) {
@@ -125,7 +125,7 @@ module.exports = function(app, resolveSafePath, maxUploadString = '50mb') {
     app.post('/wopi/files/:id/contents', express.raw({ type: '*/*', limit: maxUploadString }), async (req, res) => {
         let tmpPath;
         try {
-            const filePath = Buffer.from(req.params.id, 'base64').toString('utf8');
+            const filePath = Buffer.from(req.params.id, 'base64url').toString('utf8');
             const targetPath = await resolveSafePath(filePath);
 
             // Atomic write: temp file then rename

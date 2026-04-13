@@ -10,7 +10,10 @@ const formRef = ref(null);
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8971';
 const absoluteBackendUrl = BACKEND_URL.startsWith('http') ? BACKEND_URL : window.location.origin + BACKEND_URL;
 const encodeBase64UTF8 = (str) => {
-  return btoa(String.fromCharCode.apply(null, new TextEncoder().encode(str)));
+  return btoa(String.fromCharCode.apply(null, new TextEncoder().encode(str)))
+    .replace(/\+/g, '-')  /* RFC 4648, i.e., Base64URL */
+    .replace(/\//g, '_')  /* RFC 4648, i.e., Base64URL */
+    .replace(/=/g, '');   /* in base64 = sign is purely used for padding */
 };
 
 const backendWopiUrl = `${absoluteBackendUrl}/wopi/files/${encodeBase64UTF8(props.file.path)}`;
