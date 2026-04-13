@@ -26,16 +26,30 @@ if [ "$BOOTSTRAP_MODE" == "sandbox" ]; then
     echo "SANDBOX_PUBLIC_IP=$public_ip" >> .env
 
     docker swarm init > docker-swarm.log 2>&1
-    retry --times=5 --delay=10 docker compose --progress=plain -f sandbox_server.yml \
-        -p $BOOTSTRAP_NODE_ID up --detach --remove-orphans --quiet-pull \
-        > docker-compose.log 2>&1
+
+    # While modern versions of Docker Compose try to automatically pass the
+    # --progress=plain preference down to BuildKit, there are edge cases
+    # (especially in older versions of Docker Compose v2, or when standard
+    # output is piped/redirected).
+    export BUILDKIT_PROGRESS=plain
+
+    for i in {1..5}; do
+        if docker compose --progress=plain -f sandbox_server.yml \
+            -p $BOOTSTRAP_NODE_ID up --detach --remove-orphans --quiet-pull \
+            >> docker-compose.log 2>&1; then
+            break
+        fi
+        echo "Docker compose failed, retrying in 10 seconds (attempt $i of 5)..." >> docker-compose.log
+        sleep 10
+    done
 
 elif [ "$BOOTSTRAP_MODE" == "swarm" ]; then
 
     if [ -z "$BOOTSTRAP_MASTER_AD_PRIVATE_ADDR" ]; then
         # manager
         docker swarm init > docker-swarm.log 2>&1
-        docker compose -f sandbox_server.yml -p g up \
+        export BUILDKIT_PROGRESS=plain
+        docker compose --progress=plain -f sandbox_server.yml -p g up \
             wireguard_server proxy \
             --build --detach --remove-orphans > docker-compose.log 2>&1
     else
