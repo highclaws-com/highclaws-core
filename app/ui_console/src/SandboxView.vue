@@ -312,7 +312,7 @@ const getDiskUsageMeters = (nodeData) => {
 
   return [
     { label: t('disk_used'), color: 'var(--p-primary-color)', value: currentPct.toFixed(2) },
-    { label: t('other_disks'), color: 'var(--p-primary-400)', value: otherPct.toFixed(2) }
+    { label: t('other_disks'), color: 'var(--p-primary-300)', value: otherPct.toFixed(2) }
   ]
 }
 
