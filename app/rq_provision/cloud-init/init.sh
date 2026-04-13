@@ -25,6 +25,7 @@ if [ "$BOOTSTRAP_MODE" == "sandbox" ]; then
     export SANDBOX_PUBLIC_IP=$public_ip
     echo "SANDBOX_PUBLIC_IP=$public_ip" >> .env
 
+    # sandbox may need overlay network to access self-hosted storage
     docker swarm init > docker-swarm.log 2>&1
 
     # While modern versions of Docker Compose try to automatically pass the
@@ -34,12 +35,16 @@ if [ "$BOOTSTRAP_MODE" == "sandbox" ]; then
     export BUILDKIT_PROGRESS=plain
 
     for i in {1..5}; do
+        # docker login
+        echo $SANDBOX_DOCKER_ACCESS_TOKEN | docker login $SANDBOX_DOCKER_REGISTRY \
+            -u $SANDBOX_DOCKER_USER_NAME --password-stdin > docker-login.log 2>&1
+        # docker compose
         if docker compose --progress=plain -f sandbox_server.yml \
             -p $BOOTSTRAP_NODE_ID up --detach --remove-orphans --quiet-pull \
             >> docker-compose.log 2>&1; then
             break
         fi
-        echo "Docker compose failed, retrying in 10 seconds (attempt $i of 5)..." >> docker-compose.log
+        echo "Docker compose failed, retrying in 10 seconds (attempt $i of 5)..." > docker-compose.log
         sleep 10
     done
 
