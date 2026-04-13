@@ -129,7 +129,9 @@
   ,"web_browser": "Web Browser",
   "browser": "Browser",
   "opened_tabs": "{{count}} Tabs",
-  "clear_up_tabs": "Clear Up Tabs"
+  "clear_up_tabs": "Clear Up Tabs",
+  "confirm_clear_tabs_prompt": "Are you sure you want to clear all tabs? Please ensure no Agent is currently operating on the web page.",
+  "err_clear_tabs_failed": "Failed to clear tabs."
   ,  "disk_used": "Occupied",
   "other_disks": "Other Worktrees",
   "disk_usage_label": "{{used}} / {{total}}"

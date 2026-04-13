@@ -129,7 +129,9 @@
   ,"web_browser": "浏览器",
   "browser": "浏览器",
   "opened_tabs": "{{count}} 个标签页",
-  "clear_up_tabs": "清理标签页"
+  "clear_up_tabs": "清空标签",
+  "confirm_clear_tabs_prompt": "确定要清空所有标签页吗？请确定没有 Agent 正在操作网页。",
+  "err_clear_tabs_failed": "清空标签失败。"
   ,  "disk_used": "占用",
   "other_disks": "其余工作树",
   "disk_usage_label": "{{used}} / {{total}}"

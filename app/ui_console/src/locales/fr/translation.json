@@ -129,7 +129,9 @@
   ,"web_browser": "Navigateur Web",
   "browser": "Navigateur Web",
   "opened_tabs": "{{count}} Onglets",
-  "clear_up_tabs": "Nettoyer les onglets"
+  "clear_up_tabs": "Nettoyer les onglets",
+  "confirm_clear_tabs_prompt": "Êtes-vous sûr de vouloir fermer tous les onglets ? Veuillez vous assurer qu'aucun Agent n'opère actuellement sur la page Web.",
+  "err_clear_tabs_failed": "Échec de la fermeture des onglets."
   ,  "disk_used": "Occupé",
   "other_disks": "Autres worktrees",
   "disk_usage_label": "{{used}} / {{total}}"

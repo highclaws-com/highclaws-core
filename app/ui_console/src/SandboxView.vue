@@ -805,7 +805,20 @@ const activeActionItems = computed(() => {
         icon: 'pi pi-trash',
         danger: true,
         command: () => {
-          console.log('TODO: implement clear tabs')
+          confirmDialog.subject = t(node.data.name)
+          confirmDialog.headerKey = 'clear_up_tabs'
+          confirmDialog.promptKey = 'confirm_clear_tabs_prompt'
+          confirmDialog.apiParams = {
+            method: 'delete',
+            url: `${node.data.url}/mgr/api/v1/browser/tabs`,
+            headers: { 'Accept': 'application/json' },
+            timeout: 5000,
+            withCredentials: true
+          }
+          confirmDialog.error = null
+          confirmDialog.errorKey = 'err_clear_tabs_failed'
+          confirmDialog.loading = false
+          confirmDialog.visible = true
         }
       }
     ]
