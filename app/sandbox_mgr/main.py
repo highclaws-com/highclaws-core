@@ -385,23 +385,19 @@ def get_browser_tabs():
             t for t in data if t.get("type") == "page" and t.get("url") != "about:blank"
         ]
 
-        tab_list = []
-        favicon_count = 0
+        top_tabs = []
         for t in tabs:
-            tab_info = {
-                "id": t.get("id"),
-                "title": t.get("title", ""),
-                "url": t.get("url", ""),
-            }
-
             favicon_url = t.get("faviconUrl")
-            if favicon_url and favicon_count <= MAX_FAVICONS:
-                tab_info["faviconUrl"] = favicon_url
-                favicon_count += 1
+            if favicon_url and len(top_tabs) <= MAX_FAVICONS:
+                tab_info = {
+                    "id": t.get("id"),
+                    "title": t.get("title", ""),
+                    "url": t.get("url", ""),
+                    "faviconUrl": favicon_url
+                }
+                top_tabs.append(tab_info)
 
-            tab_list.append(tab_info)
-
-        return {"status": "ok", "count": len(tabs), "tabs": tab_list}
+        return {"status": "ok", "tab_count": len(tabs), "top_tabs": top_tabs}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
