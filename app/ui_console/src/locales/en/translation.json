@@ -130,7 +130,7 @@
   "browser": "Browser",
   "opened_tabs": "{{count}} Tabs",
   "clear_up_tabs": "Clear Up Tabs"
-  ,  "disk_used": "Used",
-  "other_disks": "All Used",
+  ,  "disk_used": "Occupied",
+  "other_disks": "Other Worktrees",
   "disk_usage_label": "{{used}} / {{total}}"
 }

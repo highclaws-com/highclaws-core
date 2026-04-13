@@ -130,7 +130,7 @@
   "browser": "ウェブブラウザ",
   "opened_tabs": "{{count}} タブ",
   "clear_up_tabs": "タブを整理する"
-  ,  "disk_used": "使用済",
-  "other_disks": "すべて使用済",
+  ,  "disk_used": "使用中",
+  "other_disks": "他のワークツリー",
   "disk_usage_label": "{{used}} / {{total}}"
 }

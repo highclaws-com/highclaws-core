@@ -312,7 +312,7 @@ const getDiskUsageMeters = (nodeData) => {
 
   return [
     { label: t('disk_used'), color: 'var(--p-primary-color)', value: currentPct.toFixed(2) },
-    { label: t('other_disks'), color: 'var(--p-surface-400)', value: otherPct.toFixed(2) }
+    { label: t('other_disks'), color: 'var(--p-primary-400)', value: otherPct.toFixed(2) }
   ]
 }
 
@@ -1278,6 +1278,11 @@ const onPageChange = (event) => {
   word-break: break-all;
   user-select: text;
   -webkit-user-select: text;
+}
+
+:deep(.disk-meter) {
+  --p-meter-bar-height: 0.35rem;
+  font-size: 0.7rem;
 }
 
 </style>

@@ -130,7 +130,7 @@
   "browser": "浏览器",
   "opened_tabs": "{{count}} 个标签页",
   "clear_up_tabs": "清理标签页"
-  ,  "disk_used": "已使用",
-  "other_disks": "所有使用",
+  ,  "disk_used": "占用",
+  "other_disks": "其余工作树",
   "disk_usage_label": "{{used}} / {{total}}"
 }

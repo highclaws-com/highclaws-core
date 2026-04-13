@@ -130,7 +130,7 @@
   "browser": "Navigateur Web",
   "opened_tabs": "{{count}} Onglets",
   "clear_up_tabs": "Nettoyer les onglets"
-  ,  "disk_used": "Utilisé",
-  "other_disks": "Tous utilisés",
+  ,  "disk_used": "Occupé",
+  "other_disks": "Autres worktrees",
   "disk_usage_label": "{{used}} / {{total}}"
 }
