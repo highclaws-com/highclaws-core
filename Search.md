@@ -1,78 +1,118 @@
 # Architecture for Local File Vector Search
 
-This document outlines the architecture for efficiently indexing local files (stored on a JuiceFS mount) into LanceDB for vector search, utilizing a dedicated Redis instance for metadata management.
+This document outlines the enterprise-grade hybrid architecture for efficiently indexing local files (stored on a JuiceFS mount) for both Vector Search and Full-Text Search (FTS).
 
 ## System Goals
 1. **Minimize Compute & I/O Costs:** Avoid reading file contents over the network (JuiceFS) or re-computing vector embeddings unless a file has actually changed.
-2. **Prevent Database Bloat:** Avoid LanceDB's append-only fragmentation by offloading highly mutable state (like `last_seen` timestamps) to Redis.
-3. **Ensure Filesystem Safety:** Use a completely separate Redis instance from the one managing JuiceFS metadata to guarantee zero risk of corruption or out-of-memory (OOM) evictions affecting the filesystem.
-4. **Zero-Pollution Scanning:** Prevent the indexer from generating false `.accesslog` entries or updating `atime` on the mount by directly reading the JuiceFS metadata engine.
+2. **Unified State & Vector Storage:** Use PostgreSQL to maintain ACID-compliant state tracking and vector storage in a single daemon, simplifying the database layer while providing extreme robustness.
+3. **Optimized Resource Usage (500MB RAM Target):** Utilize PostgreSQL's `ivfflat` index with quantization (`halfvec` or `bit`) to ensure the vector index easily fits within a tight 500MB memory budget.
+4. **Cutting-Edge FTS Performance:** Leverage Tantivy for Full-Text Search to access advanced early-termination optimizations (WAND/BMW), native Chinese support, and blazing-fast snippet highlighting that traditional database FTS lacks.
+5. **Zero-Pollution Scanning:** Prevent the indexer from generating false `.accesslog` entries or updating `atime` on the mount by directly reading the JuiceFS metadata engine.
+
+---
+
+## Supported File Types & Indexing Scope
+The system will index the filenames of all files, regardless of extension. For file content, the indexer will restrict processing and vector embedding to the following file types:
+
+*   **Documentation & Plain Text:** `.txt`, `.md`, `.pdf`
+*   **Structured Data & Configuration:** `.json`, `.jsonl`, `.yaml`, `.yml`, `.csv`, `.tsv`, `.xml`, `.ini`, `.toml`, `.conf`
+*   **Source Code:** 
+    *   Web: `.html`, `.htm`, `.css`, `.js`, `.ts`, `.jsx`, `.tsx`, `.vue`
+    *   Backend/Scripts: `.py`, `.go`, `.rs`, `.java`, `.c`, `.cpp`, `.h`, `.sh`, `.bash`, `.rb`, `.php`
+*   **Office Documents:** `.docx`, `.pptx`, `.xlsx`
+
+*Note: For binary formats like PDFs, Office Documents, and Images, the file is converted to text/markdown on the fly (e.g., using Microsoft's `markitdown`). The converted text acts as the single source of truth for byte-offsets.*
 
 ---
 
 ## Core Components
 
-### 1. Vector Store: LanceDB
-Acts strictly as an immutable vector database. It is only written to when a file's content changes or a new file is created.
-* **Columns:** `vector` (embeddings), `file_hash` (Scalar Index), `file_path`.
-* **Note:** We avoid frequent `UPDATE` or `DELETE` operations here to prevent the creation of tombstone records and storage bloat.
+### 1. Unified State & Vector Store: PostgreSQL (`pgvector`)
+PostgreSQL acts as the single source of truth for filesystem state and vector chunks. By using the `pgvector` extension, it provides true ANN indexing while strictly enforcing 1:N mappings.
 
-### 2. State Manager: Dedicated Redis
-Acts as a highly mutable, fast, in-memory cache to track the state of the filesystem during routine scans.
-* **Must be a separate Redis instance/process** from the JuiceFS Redis.
+* **Table 1: `file_state` (Metadata & File Tracking)**
+  * `path` (TEXT PRIMARY KEY): Absolute file path.
+  * `hash` (TEXT NOT NULL): SHA-256 hash of the file.
+  * `mtime` (INTEGER): Last modified time.
+  * `last_seen` (INTEGER): Timestamp of the last successful scan.
+* **Table 2: `document_vec_trunks` (Vector Chunks)**
+  * `chunk_id` (SERIAL PRIMARY KEY)
+  * `file_hash` (TEXT): Links back to `file_state`.
+  * `start_byte` (INTEGER): Chunk start offset in the converted text/markdown representation.
+  * `end_byte` (INTEGER): Chunk end offset in the converted text/markdown representation.
+  * `vector` (VECTOR/HALFVEC): The embedding, indexed using `ivfflat` for low RAM usage.
+  * `tags` (TEXT[]): Metadata tags for pre-filtering.
 
-#### Redis Schema (Path-Centric)
-* **Key:** `path:<absolute_file_path>` (e.g., `path:/mount/juicefs/docs/file.txt`)
-* **Value (Hash Map):** 
-  * `hash`: The SHA-256 hash of the file's content.
-  * `mtime`: The Last Modified Unix timestamp from the filesystem `stat`.
-  * `last_seen`: The Unix timestamp of the current indexing run.
+### 2. Full-Text Search Engine: Tantivy (via Python)
+Tantivy acts as a dedicated, highly optimized disk-based index strictly for Full-Text Search.
+* **Why Tantivy?** Unlike Postgres `tsvector` or SQLite FTS5, Tantivy implements Block Max WAND (BMW) optimizations for rapid multi-term queries. It also provides native Chinese tokenization (via `jieba` or n-grams) and high-speed search snippet highlighting.
+* **Schema:**
+  * `file_hash` (String, Indexed)
+  * `text` (Text, Indexed, Stored)
+  * `tags` (String array, Indexed)
 
 ---
 
 ## The Indexing Workflow
 
-The periodic indexing script follows this highly optimized execution path:
-
 ### Phase 1: Meta-Scan (Bypassing the FUSE Mount with Streaming)
-To avoid triggering `.accesslog` entries and polluting user access metrics on the POSIX mount point, the indexer interacts directly with the JuiceFS metadata engine. To handle massive filesystems (millions of files) without causing Out-Of-Memory (OOM) crashes or excessive disk I/O, the indexer streams the metadata dump directly into memory.
-
 1. **Initialize:** Record the `scan_start_time`.
-2. **Streaming Offline Traverse:** Do not use `os.walk` or `os.stat` on the JuiceFS mount point. Instead, spawn a subprocess running `juicefs dump redis://<juicefs-meta-url>` and pipe its `stdout` directly into the Python process. This command connects directly to the JuiceFS backend Redis and streams the entire filesystem tree (inodes, sizes, `mtime`, paths) as a JSON payload, bypassing FUSE entirely.
-3. **Iterative Parse & Compare:** Use an iterative JSON parser (like `ijson` in Python) to read the stream chunk-by-chunk. This ensures the memory footprint remains tiny (~10MB) even if the underlying JSON data is multi-gigabytes. For each valid file record parsed from the stream:
-4. **Redis Lookup:** Query your dedicated *indexer* Redis for the key `path:<absolute_file_path>`.
+2. **Streaming Offline Traverse:** Stream `juicefs dump redis://<juicefs-meta-url>` directly into memory to bypass FUSE `.accesslog` triggers.
+3. **PostgreSQL Lookup:** Query `SELECT hash, mtime FROM file_state WHERE path = ?`.
 
 **Branch A: The Fast Path (File Unchanged)**
-* **Condition:** The path exists in the indexer Redis AND the indexer Redis `mtime` matches the `mtime` from the JuiceFS `dump.json`.
-* **Action:** Update the `last_seen` timestamp in the indexer Redis to the current time. 
-* **Result:** Zero file reads on the mount, zero `.accesslog` entries triggered, zero LanceDB operations.
+* **Condition:** The path exists AND `mtime` matches.
+* **Action:** Batch `UPDATE file_state SET last_seen = ? WHERE path = ?`.
+* **Result:** Zero file reads, zero embedding compute.
 
 **Branch B: The Slow Path (New or Modified File)**
-* **Condition:** The path does not exist in the indexer Redis, OR the `mtime` differs.
+* **Condition:** Path missing OR `mtime` differs.
 * **Action:**
-  1. *Note: Only for these changed files, you MUST access the file via the POSIX mount to read its content. This will trigger a legitimate `.accesslog` read entry.*
-  2. Read the file content from the mount and compute its cryptographic `hash`.
-  3. Query LanceDB's scalar index for this `hash`.
-     * *If Hash Exists (Moved/Renamed file):* `UPDATE` the `file_path` in LanceDB.
-     * *If Hash Missing (New/Modified content):* Compute the vector embeddings and `INSERT` into LanceDB.
-  4. Update/Create the indexer Redis key with the new `hash`, new `mtime`, and current `last_seen`.
+  1. Read file and compute `hash`.
+  2. Query Postgres: `SELECT 1 FROM document_vec_trunks WHERE file_hash = ? LIMIT 1`.
+     * *If Hash Exists (Duplicate):* Upsert path into `file_state`.
+     * *If Hash Missing (New/Modified):* 
+       1. Read and parse file to text.
+       2. **Tantivy Insert:** Add the full parsed text to the Tantivy index.
+       3. **Chunk & Embed:** Split text into chunks, compute vectors.
+       4. **Postgres Insert:** Batch `INSERT` vectors and metadata into `document_vec_trunks`.
+  3. Upsert `file_state` in Postgres.
 
-### Phase 2: Cleanup (Handling Deletions)
-Once the directory scan is 100% complete, files that were deleted from the disk will naturally be left behind in Redis with an old `last_seen` timestamp.
+### Phase 2: Cleanup (Handling Deletions & Moves)
+1. **Identify Orphaned Hashes:** Find hashes in `file_state` where all associated paths have `last_seen < scan_start_time`.
+2. **Prune Postgres Vectors:** `DELETE FROM document_vec_trunks WHERE file_hash IN (<orphaned_hashes>)`.
+3. **Prune Tantivy Docs:** Issue a delete command to Tantivy for the orphaned hashes.
+4. **Prune Postgres State:** `DELETE FROM file_state WHERE last_seen < scan_start_time`.
 
-1. **Identify Ghosts:** Query Redis for all keys where `last_seen < scan_start_time`.
-2. **Extract Hashes:** Retrieve the `hash` values for these obsolete keys.
-3. **Prune LanceDB:** Issue a `DELETE` command to LanceDB: `DELETE WHERE file_hash IN (<obsolete_hashes>)`.
-4. **Prune Redis:** Delete the obsolete keys from Redis.
-5. **Optimize (Optional but recommended):** Run `table.compact_files()` and `table.cleanup_old_versions()` on LanceDB to permanently erase the deleted vectors from disk.
+---
+
+## The Searching Workflow
+The hybrid architecture queries both systems independently and merges results at the application layer.
+
+1. **Vector Search (PostgreSQL):**
+   ```sql
+   SELECT file_hash, start_byte, end_byte, vector <-> '[...]' AS distance
+   FROM document_vec_trunks
+   WHERE tags @> ARRAY['memory']
+   ORDER BY distance ASC LIMIT 10;
+   ```
+
+2. **Full-Text Search (Tantivy):**
+   * Execute keyword query against Tantivy (e.g., `"machine learning"`).
+   * Tantivy utilizes BMW algorithms to instantly return the top `file_hash` matches.
+   * Ask Tantivy to generate a **highlighted search snippet** for the matching text.
+
+3. **Context Window Expansion (Optional):**
+   For top-scoring chunks from the Vector Search, execute a secondary range query in Postgres to pull neighboring text from Tantivy or reconstruct it via chunk offsets.
+
+4. **Path Resolution:** 
+   `SELECT path FROM file_state WHERE hash = ?` to resolve all current locations for the returned results.
 
 ---
 
 ## Advantages of this Architecture
-* **Zero `.accesslog` Pollution:** Bypassing `os.walk`/`os.stat` means the indexer leaves absolutely no trace on the POSIX mount point for the 99% of files that haven't changed.
-* **Diskless Streaming:** By piping `juicefs dump` output directly into memory, we avoid wasting Gigabytes of disk I/O to store intermediate JSON.
-* **Infinite Scalability:** Using iterative JSON parsing guarantees low, predictable memory usage (~10MB) even when scanning mounts with millions of files.
-* **JuiceFS Optimized:** Relying on the metadata engine dump saves massive amounts of FUSE-level metadata network I/O.
-* **Cost Effective:** Expensive LLM/Embedding API calls are strictly limited to new or altered content.
-* **Lean LanceDB:** By keeping `last_seen` timestamps in Redis, LanceDB is spared from thousands of daily update operations, avoiding severe storage bloat.
-* **Isolated Failure Domains:** If the indexer's Redis crashes or fills up, JuiceFS remains completely unaffected.
+* **Best-of-Breed FTS:** Tantivy provides WAND optimizations, Chinese tokenization, and dynamic snippets that standard database FTS cannot match.
+* **Enterprise Concurrency:** Postgres handles concurrent reads and background indexing seamlessly without file-locking issues.
+* **Memory Efficient Vectors:** Using `ivfflat` with `halfvec` quantization in `pgvector` keeps the vector index entirely within a tight 500MB RAM budget, preventing OOM crashes.
+* **True Deduplication:** 1:N mapping in Postgres ensures duplicate files only consume storage once.
+* **JuiceFS Optimized:** Relying on the metadata engine dump saves massive amounts of FUSE-level network I/O.
