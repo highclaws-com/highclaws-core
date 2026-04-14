@@ -1,0 +1,93 @@
+import psycopg
+from typing import List, Optional
+
+
+class StateManager:
+    """
+    Manages the PostgreSQL database for tracking filesystem state.
+    """
+    def __init__(self, db_conn_info: str = "dbname=postgres user=postgres"):
+        self.conn_info = db_conn_info
+        self._init_db()
+
+    def _get_connection(self):
+        return psycopg.connect(self.conn_info, autocommit=True)
+
+    def _init_db(self):
+        """Initializes the database schema."""
+        with self._get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute('''
+                    CREATE TABLE IF NOT EXISTS file_state (
+                        path TEXT PRIMARY KEY,
+                        hash TEXT NOT NULL,
+                        mtime BIGINT NOT NULL,
+                        last_seen BIGINT NOT NULL
+                    )
+                ''')
+                cur.execute('CREATE INDEX IF NOT EXISTS idx_hash ON file_state (hash)')
+                cur.execute('CREATE INDEX IF NOT EXISTS idx_last_seen ON file_state (last_seen)')
+
+    def get_file_state(self, path: str) -> Optional[dict]:
+        """Retrieves the hash and mtime for a given file path."""
+        with self._get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT hash, mtime FROM file_state WHERE path = %s", (path,))
+                row = cur.fetchone()
+                if row:
+                    return {"hash": row[0], "mtime": row[1]}
+                return None
+
+    def get_paths_by_hash(self, file_hash: str) -> List[str]:
+        """Retrieves all valid file paths associated with a given content hash."""
+        with self._get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT path FROM file_state WHERE hash = %s", (file_hash,))
+                return [row[0] for row in cur.fetchall()]
+
+    def update_last_seen(self, paths: List[str], scan_start_time: int):
+        """Batch updates the last_seen timestamp for unchanged files."""
+        if not paths:
+            return
+        with self._get_connection() as conn:
+            with conn.cursor() as cur:
+                data = [(scan_start_time, path) for path in paths]
+                cur.executemany(
+                    "UPDATE file_state SET last_seen = %s WHERE path = %s",
+                    data
+                )
+
+    def upsert_file_state(self, path: str, file_hash: str, mtime: int, last_seen: int):
+        """Inserts or updates the state of a new or modified file."""
+        with self._get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute('''
+                    INSERT INTO file_state (path, hash, mtime, last_seen)
+                    VALUES (%s, %s, %s, %s)
+                    ON CONFLICT(path) DO UPDATE SET
+                        hash = EXCLUDED.hash,
+                        mtime = EXCLUDED.mtime,
+                        last_seen = EXCLUDED.last_seen
+                ''', (path, file_hash, mtime, last_seen))
+
+    def iter_orphaned_hashes(self, scan_start_time: int, batch_size: int = 1000):
+        """
+        Using a generator prevents loading massive lists of hashes into memory at once.
+        """
+        with self._get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute('''
+                    SELECT DISTINCT hash FROM file_state
+                    WHERE hash IN (SELECT hash FROM file_state WHERE last_seen < %s)
+                    AND hash NOT IN (SELECT hash FROM file_state WHERE last_seen >= %s)
+                ''', (scan_start_time, scan_start_time))
+                while True:
+                    rows = cur.fetchmany(batch_size)
+                    if not rows:
+                        break
+                    yield [row[0] for row in rows]
+
+    def remove_ghost_paths(self, scan_start_time: int):
+        with self._get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM file_state WHERE last_seen < %s", (scan_start_time,))
