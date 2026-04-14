@@ -1,0 +1,11 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Tantivy/FTS daemon
+tantivy_daemon/target/
+tantivy_index/
+
+# Logs
+*.log

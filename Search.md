@@ -4,9 +4,9 @@ This document outlines the enterprise-grade hybrid architecture for efficiently 
 
 ## System Goals
 1. **Minimize Compute & I/O Costs:** Avoid reading file contents over the network (JuiceFS) or re-computing vector embeddings unless a file has actually changed.
-2. **Unified State & Vector Storage:** Use PostgreSQL to maintain ACID-compliant state tracking and vector storage in a single daemon, simplifying the database layer while providing extreme robustness.
+2. **Unified State & Vector Storage:** Use PostgreSQL to maintain ACID-compliant state tracking and vector storage.
 3. **Optimized Resource Usage (500MB RAM Target):** Utilize PostgreSQL's `ivfflat` index with quantization (`halfvec` or `bit`) to ensure the vector index easily fits within a tight 500MB memory budget.
-4. **Cutting-Edge FTS Performance:** Leverage Tantivy for Full-Text Search to access advanced early-termination optimizations (WAND/BMW), native Chinese support, and blazing-fast snippet highlighting that traditional database FTS lacks.
+4. **Cutting-Edge FTS Performance:** Leverage Tantivy for Full-Text Search (running as an isolated Rust HTTP daemon) to access advanced early-termination optimizations (WAND/BMW), native Chinese support (Jieba via Cang-Jie), and blazing-fast snippet highlighting that traditional database FTS lacks.
 5. **Zero-Pollution Scanning:** Prevent the indexer from generating false `.accesslog` entries or updating `atime` on the mount by directly reading the JuiceFS metadata engine.
 
 ---
@@ -16,7 +16,7 @@ The system will index the filenames of all files, regardless of extension. For f
 
 *   **Documentation & Plain Text:** `.txt`, `.md`, `.pdf`
 *   **Structured Data & Configuration:** `.json`, `.jsonl`, `.yaml`, `.yml`, `.csv`, `.tsv`, `.xml`, `.ini`, `.toml`, `.conf`
-*   **Source Code:** 
+*   **Source Code:**
     *   Web: `.html`, `.htm`, `.css`, `.js`, `.ts`, `.jsx`, `.tsx`, `.vue`
     *   Backend/Scripts: `.py`, `.go`, `.rs`, `.java`, `.c`, `.cpp`, `.h`, `.sh`, `.bash`, `.rb`, `.php`
 *   **Office Documents:** `.docx`, `.pptx`, `.xlsx`
@@ -43,13 +43,12 @@ PostgreSQL acts as the single source of truth for filesystem state and vector ch
   * `vector` (VECTOR/HALFVEC): The embedding, indexed using `ivfflat` for low RAM usage.
   * `tags` (TEXT[]): Metadata tags for pre-filtering.
 
-### 2. Full-Text Search Engine: Tantivy (via Python)
-Tantivy acts as a dedicated, highly optimized disk-based index strictly for Full-Text Search.
-* **Why Tantivy?** Unlike Postgres `tsvector` or SQLite FTS5, Tantivy implements Block Max WAND (BMW) optimizations for rapid multi-term queries. It also provides native Chinese tokenization (via `jieba` or n-grams) and high-speed search snippet highlighting.
+### 2. Full-Text Search Engine: Tantivy HTTP Daemon (Rust)
+Tantivy acts as a dedicated, highly optimized disk-based index strictly for Full-Text Search, running as a microservice on port `8080`.
+* **Why a Rust Daemon?** Wrapping Tantivy in a Python C-Extension (like `tantivy-py`) limits tokenization extensibility. A pure Rust HTTP daemon completely sidesteps FFI issues, allows native injection of `cang-jie` (Jieba) tokenization, and prevents Python GIL blocking.
 * **Schema:**
-  * `file_hash` (String, Indexed)
-  * `text` (Text, Indexed, Stored)
-  * `tags` (String array, Indexed)
+  * `file_hash` (String, Indexed, Stored)
+  * `text` (Text, Indexed, Stored with Cang-Jie Tokenizer & Positions)
 
 ---
 
@@ -71,9 +70,9 @@ Tantivy acts as a dedicated, highly optimized disk-based index strictly for Full
   1. Read file and compute `hash`.
   2. Query Postgres: `SELECT 1 FROM document_vec_trunks WHERE file_hash = ? LIMIT 1`.
      * *If Hash Exists (Duplicate):* Upsert path into `file_state`.
-     * *If Hash Missing (New/Modified):* 
+     * *If Hash Missing (New/Modified):*
        1. Read and parse file to text.
-       2. **Tantivy Insert:** Add the full parsed text to the Tantivy index.
+       2. **Tantivy Insert:** Send the full parsed text to the Tantivy daemon `POST /index`.
        3. **Chunk & Embed:** Split text into chunks, compute vectors.
        4. **Postgres Insert:** Batch `INSERT` vectors and metadata into `document_vec_trunks`.
   3. Upsert `file_state` in Postgres.
@@ -81,7 +80,7 @@ Tantivy acts as a dedicated, highly optimized disk-based index strictly for Full
 ### Phase 2: Cleanup (Handling Deletions & Moves)
 1. **Identify Orphaned Hashes:** Find hashes in `file_state` where all associated paths have `last_seen < scan_start_time`.
 2. **Prune Postgres Vectors:** `DELETE FROM document_vec_trunks WHERE file_hash IN (<orphaned_hashes>)`.
-3. **Prune Tantivy Docs:** Issue a delete command to Tantivy for the orphaned hashes.
+3. **Prune Tantivy Docs:** Send a `POST /delete` command to the Tantivy daemon with the orphaned hashes.
 4. **Prune Postgres State:** `DELETE FROM file_state WHERE last_seen < scan_start_time`.
 
 ---
@@ -97,22 +96,22 @@ The hybrid architecture queries both systems independently and merges results at
    ORDER BY distance ASC LIMIT 10;
    ```
 
-2. **Full-Text Search (Tantivy):**
-   * Execute keyword query against Tantivy (e.g., `"machine learning"`).
-   * Tantivy utilizes BMW algorithms to instantly return the top `file_hash` matches.
-   * Ask Tantivy to generate a **highlighted search snippet** for the matching text.
+2. **Full-Text Search (Tantivy Daemon):**
+   * Execute keyword query against the daemon (`GET /search?q="machine learning"`).
+   * The daemon utilizes BMW algorithms to instantly return the top `file_hash` matches.
+   * The daemon generates a **highlighted search snippet** for the matching text.
 
 3. **Context Window Expansion (Optional):**
-   For top-scoring chunks from the Vector Search, execute a secondary range query in Postgres to pull neighboring text from Tantivy or reconstruct it via chunk offsets.
+   For top-scoring chunks from the Vector Search, execute a secondary range query in Postgres to pull neighboring text or reconstruct it via chunk offsets.
 
-4. **Path Resolution:** 
+4. **Path Resolution:**
    `SELECT path FROM file_state WHERE hash = ?` to resolve all current locations for the returned results.
 
 ---
 
 ## Advantages of this Architecture
-* **Best-of-Breed FTS:** Tantivy provides WAND optimizations, Chinese tokenization, and dynamic snippets that standard database FTS cannot match.
-* **Enterprise Concurrency:** Postgres handles concurrent reads and background indexing seamlessly without file-locking issues.
+* **Best-of-Breed FTS:** Tantivy provides WAND optimizations, native Jieba Chinese tokenization, and dynamic snippets that standard database FTS cannot match.
+* **True Concurrency:** Using a Rust daemon for Tantivy sidesteps the Python GIL entirely.
 * **Memory Efficient Vectors:** Using `ivfflat` with `halfvec` quantization in `pgvector` keeps the vector index entirely within a tight 500MB RAM budget, preventing OOM crashes.
 * **True Deduplication:** 1:N mapping in Postgres ensures duplicate files only consume storage once.
 * **JuiceFS Optimized:** Relying on the metadata engine dump saves massive amounts of FUSE-level network I/O.
