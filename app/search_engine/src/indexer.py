@@ -72,16 +72,6 @@ def chunk_text(
     return chunks
 
 
-def get_tags_from_path(filepath: str) -> List[str]:
-    """Generates tags based on the file path heuristics."""
-    tags = []
-    path_parts = filepath.split(os.sep)
-    for part in path_parts[:-1]:
-        if part and part not in [".", ".."]:
-            tags.append(part.lower())
-    return list(set(tags))
-
-
 def get_file_hash(filepath: str) -> str:
     """Computes SHA-256 hash of a file directly from disk."""
     hasher = hashlib.sha256()
@@ -151,7 +141,7 @@ def index_directory(target_dir: str, db_conn_info: str):
                         failed_parse_count += 1
                         continue
 
-                    tags = get_tags_from_path(abs_filepath)
+                    tags = []
 
                     chunks = chunk_text(
                         text=parse_result["text"],
