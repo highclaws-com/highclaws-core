@@ -83,8 +83,8 @@ def get_tags_from_path(filepath: str) -> List[str]:
 
 
 def get_file_hash(filepath: str) -> str:
-    """Computes SHA-256 hash of a file directly from disk."""
-    hasher = hashlib.sha256()
+    """Computes SHA-1 hash of a file directly from disk."""
+    hasher = hashlib.sha1()
     with open(filepath, "rb") as f:
         while chunk := f.read(8192):
             hasher.update(chunk)
