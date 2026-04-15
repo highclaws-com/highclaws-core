@@ -105,6 +105,7 @@ def index_directory(target_dir: str, db_conn_info: str):
     slow_path_new_count = 0
     slow_path_duplicate_count = 0
     failed_parse_count = 0
+    total_new_chunks = 0
 
     fast_path_paths = []
 
@@ -179,6 +180,7 @@ def index_directory(target_dir: str, db_conn_info: str):
 
                         # Insert new chunks into PostgreSQL pgvector table
                         engine_manager.insert_vector(chunks)
+                        total_new_chunks += len(chunks)
 
                     # Update Postgres state tracking
                     state_manager.upsert_file_state(
@@ -190,23 +192,23 @@ def index_directory(target_dir: str, db_conn_info: str):
     if fast_path_paths:
         state_manager.update_last_seen(fast_path_paths, scan_start_time)
 
-    print(f"\\nPhase 1 (Meta-Scan) Complete.")
+    print(f"\nPhase 1 (Meta-Scan) Complete.")
     print(f"  Fast Path (Unchanged): {fast_path_count}")
     print(f"  Slow Path (New/Mod): {slow_path_new_count}")
     print(f"  Slow Path (Duplicate): {slow_path_duplicate_count}")
     print(f"  Failed/Ignored Files: {failed_parse_count}")
 
     # Phase 2: Cleanup (Handling Deletions & Moves)
-    print("\\nPhase 2: Cleanup...")
-    orphaned_hashes = []
+    print("\nPhase 2: Cleanup...")
+    deleted_hash_count = 0
     for batch in state_manager.iter_orphaned_hashes(scan_start_time):
-        orphaned_hashes.extend(batch)
+        engine_manager.delete_by_hashes(batch)
+        deleted_hash_count += len(batch)
 
-    if orphaned_hashes:
+    if deleted_hash_count > 0:
         print(
-            f"  Deleting {len(orphaned_hashes)} orphaned document hashes from Tantivy & Postgres..."
+            f"  Deleted {deleted_hash_count} orphaned document hashes from Tantivy & Postgres."
         )
-        engine_manager.delete_by_hashes(orphaned_hashes)
 
     # Prune ghost paths from Postgres state
     state_manager.remove_ghost_paths(scan_start_time)
@@ -215,11 +217,11 @@ def index_directory(target_dir: str, db_conn_info: str):
     # Build or update the ivfflat index if new data was added.
     # pgvector recommends building ivfflat only after some data is present.
     if total_new_chunks > 0:
-        print("\\nPhase 3: Optimizing Vector Index...")
+        print("\nPhase 3: Optimizing Vector Index...")
         engine_manager.build_vector_index()
         print("  Vector index built/updated.")
 
-    print("\\nIndexing run complete.")
+    print("\nIndexing run complete.")
 
 
 if __name__ == "__main__":
