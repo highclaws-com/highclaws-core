@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tantivy::collector::TopDocs;
 use tantivy::query::QueryParser;
-use tantivy::schema::{IndexRecordOption, Schema, TextFieldIndexing, TextOptions, STORED};
+use tantivy::schema::{IndexRecordOption, Schema, TextFieldIndexing, TextOptions, STORED, STRING};
 use tantivy::{Index, IndexWriter};
 use tantivy::directory::MmapDirectory;
 
@@ -58,7 +58,7 @@ async fn main() {
 
     let mut schema_builder = Schema::builder();
 
-    schema_builder.add_text_field("file_hash", STORED);
+    schema_builder.add_text_field("file_hash", STRING | STORED);
 
     let text_indexing = TextFieldIndexing::default()
         .set_tokenizer(CANG_JIE)
