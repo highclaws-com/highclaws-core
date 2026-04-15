@@ -164,7 +164,13 @@ def index_directory(target_dir: str, db_conn_info: str):
                     if chunks:
                         # Insert full text into Tantivy FTS index
                         engine_manager.insert_full_text(
-                            [{"file_hash": file_hash, "text": parse_result["text"]}]
+                            [
+                                {
+                                    "file_hash": file_hash,
+                                    "text": parse_result["text"],
+                                    "tags": tags,
+                                }
+                            ]
                         )
 
                         # Generate embeddings for each chunk

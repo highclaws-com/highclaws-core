@@ -44,12 +44,19 @@ class EngineManager:
                 cur.execute(
                     "CREATE INDEX IF NOT EXISTS idx_vec_hash ON document_vec_trunks (file_hash)"
                 )
+                cur.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_vec_tags ON document_vec_trunks USING GIN (tags)"
+                )
 
     def build_vector_index(self, lists: int = 100):
         with self._get_connection() as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    f"CREATE INDEX IF NOT EXISTS idx_vec_vector ON document_vec_trunks USING ivfflat (vector halfvec_cosine_ops) WITH (lists = {lists})"
+                    f"""
+                    CREATE INDEX IF NOT EXISTS idx_vec_vector
+                    ON document_vec_trunks USING ivfflat (vector halfvec_cosine_ops)
+                    WITH (lists = {lists})
+                    """
                 )
 
     def insert_vector(self, chunks: List[Dict[str, Any]]):
@@ -83,7 +90,11 @@ class EngineManager:
             try:
                 requests.post(
                     f"{self.fts_url}/index",
-                    json={"file_hash": doc["file_hash"], "text": doc["text"]},
+                    json={
+                        "file_hash": doc["file_hash"],
+                        "text": doc["text"],
+                        "tags": doc.get("tags", []),
+                    },
                     timeout=10,
                 )
             except requests.RequestException as e:
@@ -110,7 +121,11 @@ class EngineManager:
             print(f"Warning: Failed to delete from FTS daemon: {e}")
 
     def search_vector(
-        self, query_vector: List[float], tag: Optional[str] = None, limit: int = 10
+        self,
+        query_vector: List[float],
+        tag: Optional[str] = None,
+        limit: int = 10,
+        snippet_margin: int = 20,
     ):
         with self._get_connection() as conn:
             with conn.cursor() as cur:
@@ -146,17 +161,16 @@ class EngineManager:
                 results = []
 
                 for row in rows:
-                    fh = row[0]
-                    sb = row[1]
-                    eb = row[2]
+                    file_hash = row[0]
+                    start_byte = row[1]
+                    end_byte = row[2]
                     dist = row[3]
 
-                    text = doc_texts.get(fh, "")
+                    text = doc_texts.get(file_hash, "")
                     snippet = ""
                     if text:
-                        margin = 20
-                        ctx_start = max(0, sb - margin)
-                        ctx_end = min(len(text), eb + margin)
+                        ctx_start = max(0, start_byte - snippet_margin)
+                        ctx_end = min(len(text), end_byte + snippet_margin)
                         snippet = text[ctx_start:ctx_end]
                         if ctx_start > 0:
                             snippet = "..." + snippet
@@ -165,9 +179,9 @@ class EngineManager:
 
                     results.append(
                         {
-                            "file_hash": fh,
-                            "start_byte": sb,
-                            "end_byte": eb,
+                            "file_hash": file_hash,
+                            "start_byte": start_byte,
+                            "end_byte": end_byte,
                             "score": max(0.0, 1.0 - dist),
                             "snippet": snippet,
                         }
@@ -175,12 +189,15 @@ class EngineManager:
                 return results
 
     def search_fts(
-        self, keyword_query: str, tag: Optional[str] = None, limit: int = 10
+        self, keyword_query: str, tags: Optional[List[str]] = None, limit: int = 10
     ):
         try:
+            params = {"q": keyword_query, "limit": limit}
+            if tags:
+                params["tags"] = tags
             resp = requests.get(
                 f"{self.fts_url}/search",
-                params={"q": keyword_query, "limit": limit},
+                params=params,
                 timeout=10,
             )
             if resp.status_code == 200:
@@ -194,11 +211,17 @@ class EngineManager:
         self,
         query_vector: List[float],
         keyword_query: str,
-        tag: Optional[str] = None,
+        tags: Optional[List[str]] = None,
         limit: int = 10,
+        snippet_margin: int = 20,
     ):
-        vec_results = self.search_vector(query_vector, tag=tag, limit=limit * 2)
-        fts_results = self.search_fts(keyword_query, tag=tag, limit=limit * 2)
+        # Over-fetch candidates (limit * 2) from both engines to ensure that documents
+        # ranked highly in one engine but just outside the top N in the other are still
+        # retrieved, allowing for a more accurate combined hybrid score and final ranking.
+        vec_results = self.search_vector(
+            query_vector, tags=tags, limit=limit * 2, snippet_margin=snippet_margin
+        )
+        fts_results = self.search_fts(keyword_query, tags=tags, limit=limit * 2)
 
         hybrid_scores = {}
         snippets = {}
@@ -209,52 +232,55 @@ class EngineManager:
             fts_max = 1.0
 
         for r in fts_results:
-            fh = r["file_hash"]
+            file_hash = r["file_hash"]
             norm_fts = r["score"] / fts_max
-            hybrid_scores[fh] = {
+            hybrid_scores[file_hash] = {
                 "fts_score": norm_fts,
                 "vec_score": 0.0,
                 "start_byte": r.get("start_byte"),
                 "end_byte": r.get("end_byte"),
             }
-            snippets[fh] = r["snippet"]
+            snippets[file_hash] = r["snippet"]
 
         # Group Vector results by file_hash (take best score)
         vec_best = {}
         for r in vec_results:
-            fh = r["file_hash"]
-            if fh not in vec_best or r["score"] > vec_best[fh]["score"]:
-                vec_best[fh] = r
+            file_hash = r["file_hash"]
+            if file_hash not in vec_best or r["score"] > vec_best[file_hash]["score"]:
+                vec_best[file_hash] = r
 
-        for fh, best_r in vec_best.items():
+        for file_hash, best_r in vec_best.items():
             vec_score = best_r["score"]
 
-            if fh not in hybrid_scores:
-                hybrid_scores[fh] = {
+            if file_hash not in hybrid_scores:
+                hybrid_scores[file_hash] = {
                     "fts_score": 0.0,
                     "vec_score": 0.0,
                     "start_byte": None,
                     "end_byte": None,
                 }
 
-            hybrid_scores[fh]["vec_score"] = vec_score
-            hybrid_scores[fh]["start_byte"] = best_r["start_byte"]
-            hybrid_scores[fh]["end_byte"] = best_r["end_byte"]
+            hybrid_scores[file_hash]["vec_score"] = vec_score
+            hybrid_scores[file_hash]["start_byte"] = best_r["start_byte"]
+            hybrid_scores[file_hash]["end_byte"] = best_r["end_byte"]
 
-            if fh not in snippets or vec_score > hybrid_scores[fh]["fts_score"]:
-                snippets[fh] = best_r.get("snippet", "")
+            if (
+                file_hash not in snippets
+                or vec_score > hybrid_scores[file_hash]["fts_score"]
+            ):
+                snippets[file_hash] = best_r.get("snippet", "")
 
         # Merge and calculate final score
         final_results = []
-        for fh, scores in hybrid_scores.items():
+        for file_hash, scores in hybrid_scores.items():
             final_score = (0.5 * scores["fts_score"]) + (0.5 * scores["vec_score"])
             final_results.append(
                 {
-                    "file_hash": fh,
+                    "file_hash": file_hash,
                     "score": final_score,
                     "fts_score": scores["fts_score"],
                     "vec_score": scores["vec_score"],
-                    "snippet": snippets.get(fh, ""),
+                    "snippet": snippets.get(file_hash, ""),
                     "start_byte": scores["start_byte"],
                     "end_byte": scores["end_byte"],
                 }

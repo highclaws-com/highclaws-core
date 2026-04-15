@@ -22,6 +22,8 @@ struct AppState {
 struct IndexRequest {
     file_hash: String,
     text: String,
+    #[serde(default)]
+    tags: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -32,6 +34,8 @@ struct DeleteRequest {
 #[derive(Deserialize)]
 struct SearchQuery {
     q: String,
+    #[serde(default)]
+    tags: Option<Vec<String>>,
     limit: Option<usize>,
     snippet_length: Option<usize>,
 }
@@ -68,6 +72,9 @@ async fn main() {
         .set_indexing_options(text_indexing)
         .set_stored();
     schema_builder.add_text_field("text", text_options);
+    // Use STRING to index the tags for exact-match filtering (no tokenization).
+    // Do NOT use STORED, as we only need to filter by tags, not retrieve them, saving disk space.
+    schema_builder.add_text_field("tags", STRING);
 
     let schema = schema_builder.build();
 
@@ -105,10 +112,14 @@ async fn index_doc(State(state): State<AppState>, Json(payload): Json<IndexReque
     let schema = state.index.schema();
     let file_hash_field = schema.get_field("file_hash").unwrap();
     let text_field = schema.get_field("text").unwrap();
+    let tags_field = schema.get_field("tags").unwrap();
 
     let mut doc = tantivy::Document::default();
     doc.add_text(file_hash_field, &payload.file_hash);
     doc.add_text(text_field, &payload.text);
+    for tag in payload.tags {
+        doc.add_text(tags_field, &tag);
+    }
 
     let mut writer = state.writer.lock().await;
     writer.add_document(doc).unwrap();
@@ -145,10 +156,31 @@ async fn search(State(state): State<AppState>, Query(query): Query<SearchQuery>)
         Err(_) => return Json(vec![]),
     };
 
-    let limit = query.limit.unwrap_or(10);
-    let top_docs = searcher.search(&parsed_query, &TopDocs::with_limit(limit)).unwrap();
+    let final_query: Box<dyn tantivy::query::Query> = if let Some(tags) = &query.tags {
+        if tags.is_empty() {
+            parsed_query
+        } else {
+            let tags_field = schema.get_field("tags").unwrap();
+            let mut sub_queries: Vec<(tantivy::query::Occur, Box<dyn tantivy::query::Query>)> = vec![
+                (tantivy::query::Occur::Must, parsed_query),
+            ];
 
-    let mut snippet_generator = tantivy::SnippetGenerator::create(&searcher, &*parsed_query, text_field).unwrap();
+            for tag in tags {
+                let tag_term = tantivy::Term::from_field_text(tags_field, tag);
+                let tag_query = tantivy::query::TermQuery::new(tag_term, IndexRecordOption::Basic);
+                sub_queries.push((tantivy::query::Occur::Must, Box::new(tag_query)));
+            }
+
+            Box::new(tantivy::query::BooleanQuery::new(sub_queries))
+        }
+    } else {
+        parsed_query
+    };
+
+    let limit = query.limit.unwrap_or(10);
+    let top_docs = searcher.search(&final_query, &TopDocs::with_limit(limit)).unwrap();
+
+    let mut snippet_generator = tantivy::SnippetGenerator::create(&searcher, &*final_query, text_field).unwrap();
     let snippet_length = query.snippet_length.unwrap_or(150);
     snippet_generator.set_max_num_chars(snippet_length);
 
