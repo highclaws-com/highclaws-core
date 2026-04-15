@@ -5,11 +5,8 @@ set -e
 
 API_URL="http://127.0.0.1:8080"
 
-# Move to the project root to find .md files easily
-cd "$(dirname "$0")/../../.."
-
 echo "=========================================="
-echo "1. Indexing .md files from root directory"
+echo "1. Indexing .md files from project root"
 echo "=========================================="
 
 for file in *.md; do
@@ -24,9 +21,9 @@ done
 
 echo ""
 echo "=========================================="
-echo "2. Searching for keyword 'Docker'"
+echo "2. Searching for keyword 'docker'"
 echo "=========================================="
-curl -s "$API_URL/search?q=Docker&limit=3" | jq .
+curl -s "$API_URL/search?q=docker&limit=3" | jq .
 
 echo ""
 echo "=========================================="
@@ -38,19 +35,18 @@ curl -s -X POST "$API_URL/docs" \
 
 echo ""
 echo "=========================================="
-echo "4. Deleting a document (RootlessDocker.md)"
+echo "4. Deleting README.md"
 echo "=========================================="
-echo "Deleting RootlessDocker.md..."
 curl -s -X POST "$API_URL/delete" \
   -H "Content-Type: application/json" \
-  -d '{"hashes": ["RootlessDocker.md"]}'
+  -d '{"hashes": ["README.md"]}'
 echo ""
 
 echo ""
 echo "=========================================="
-echo "5. Searching again to verify deletion (query 'RootlessDocker')"
+echo "5. Searching again to verify deletion"
 echo "=========================================="
-curl -s "$API_URL/search?q=RootlessDocker&limit=3" | jq .
+curl -s "$API_URL/search?q=README&limit=3" | jq .
 
 echo ""
 echo "Done!"
