@@ -3,3 +3,8 @@ secrets/
 __pycache__/
 *.swp
 *.env
+
+# gemini-cli settings
+.gemini/
+# GitHub App credentials
+gha-creds-*.json
