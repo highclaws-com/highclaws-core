@@ -219,70 +219,84 @@ class EngineManager:
         # ranked highly in one engine but just outside the top N in the other are still
         # retrieved, allowing for a more accurate combined hybrid score and final ranking.
         vec_results = self.search_vector(
-            query_vector, tags=tags, limit=limit * 2, snippet_margin=snippet_margin
+            query_vector, tag=tags[0] if tags else None, limit=limit * 2, snippet_margin=snippet_margin
         )
         fts_results = self.search_fts(keyword_query, tags=tags, limit=limit * 2)
 
-        hybrid_scores = {}
-        snippets = {}
+        K = 60
+        rrf_scores = {}
+        # metadata_map: file_hash -> [contribution, metadata_dict]
+        metadata_map = {}
 
-        # Normalize FTS scores
-        fts_max = max([r["score"] for r in fts_results]) if fts_results else 1.0
-        if fts_max == 0:
-            fts_max = 1.0
-
-        for r in fts_results:
+        # 1. Process FTS ranks
+        for rank, r in enumerate(fts_results, 1):
             file_hash = r["file_hash"]
-            norm_fts = r["score"] / fts_max
-            hybrid_scores[file_hash] = {
-                "fts_score": norm_fts,
-                "vec_score": 0.0,
-                "start_byte": r.get("start_byte"),
-                "end_byte": r.get("end_byte"),
-            }
-            snippets[file_hash] = r["snippet"]
+            contribution = 1.0 / (K + rank)
+            rrf_scores[file_hash] = rrf_scores.get(file_hash, 0.0) + contribution
 
-        # Group Vector results by file_hash (take best score)
-        vec_best = {}
+            metadata_map[file_hash] = [
+                contribution,
+                {
+                    "snippet": r.get("snippet", ""),
+                    "start_byte": r.get("start_byte"),
+                    "end_byte": r.get("end_byte"),
+                    "fts_score": r.get("score", 0.0),
+                    "vec_score": 0.0,
+                },
+            ]
+
+        # 2. Process Vector ranks (best chunk per file_hash)
+        seen_vec_hashes = set()
+        vec_rank = 0
         for r in vec_results:
             file_hash = r["file_hash"]
-            if file_hash not in vec_best or r["score"] > vec_best[file_hash]["score"]:
-                vec_best[file_hash] = r
+            if file_hash in seen_vec_hashes:
+                continue
 
-        for file_hash, best_r in vec_best.items():
-            vec_score = best_r["score"]
+            vec_rank += 1
+            seen_vec_hashes.add(file_hash)
 
-            if file_hash not in hybrid_scores:
-                hybrid_scores[file_hash] = {
-                    "fts_score": 0.0,
-                    "vec_score": 0.0,
-                    "start_byte": None,
-                    "end_byte": None,
-                }
+            contribution = 1.0 / (K + vec_rank)
+            rrf_scores[file_hash] = rrf_scores.get(file_hash, 0.0) + contribution
 
-            hybrid_scores[file_hash]["vec_score"] = vec_score
-            hybrid_scores[file_hash]["start_byte"] = best_r["start_byte"]
-            hybrid_scores[file_hash]["end_byte"] = best_r["end_byte"]
+            if file_hash not in metadata_map:
+                metadata_map[file_hash] = [
+                    contribution,
+                    {
+                        "snippet": r.get("snippet", ""),
+                        "start_byte": r.get("start_byte"),
+                        "end_byte": r.get("end_byte"),
+                        "fts_score": 0.0,
+                        "vec_score": r.get("score", 0.0),
+                    },
+                ]
+            else:
+                curr_best_contrib, meta = metadata_map[file_hash]
+                # Update vec_score regardless of whether we keep the snippet
+                meta["vec_score"] = r.get("score", 0.0)
+                if contribution > curr_best_contrib:
+                    meta.update(
+                        {
+                            "snippet": r.get("snippet", ""),
+                            "start_byte": r.get("start_byte"),
+                            "end_byte": r.get("end_byte"),
+                        }
+                    )
+                    metadata_map[file_hash][0] = contribution
 
-            if (
-                file_hash not in snippets
-                or vec_score > hybrid_scores[file_hash]["fts_score"]
-            ):
-                snippets[file_hash] = best_r.get("snippet", "")
-
-        # Merge and calculate final score
+        # 3. Combine and sort
         final_results = []
-        for file_hash, scores in hybrid_scores.items():
-            final_score = (0.5 * scores["fts_score"]) + (0.5 * scores["vec_score"])
+        for file_hash, total_score in rrf_scores.items():
+            meta = metadata_map[file_hash][1]
             final_results.append(
                 {
                     "file_hash": file_hash,
-                    "score": final_score,
-                    "fts_score": scores["fts_score"],
-                    "vec_score": scores["vec_score"],
-                    "snippet": snippets.get(file_hash, ""),
-                    "start_byte": scores["start_byte"],
-                    "end_byte": scores["end_byte"],
+                    "score": total_score,
+                    "fts_score": meta["fts_score"],
+                    "vec_score": meta["vec_score"],
+                    "snippet": meta["snippet"],
+                    "start_byte": meta["start_byte"],
+                    "end_byte": meta["end_byte"],
                 }
             )
 
