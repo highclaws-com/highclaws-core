@@ -92,8 +92,8 @@ def index_directory(target_dir: str, db_conn_info: str):
     fast_path_count = 0
     slow_path_new_count = 0
     slow_path_duplicate_count = 0
+    total_new_chunks = 0
     ignored_file_count = 0
-
     fast_path_paths = []
 
     # Phase 1: Meta-Scan (using os.walk as stand-in for JuiceFS dump)
@@ -166,6 +166,7 @@ def index_directory(target_dir: str, db_conn_info: str):
 
                         # Insert new chunks into PostgreSQL pgvector table
                         engine_manager.insert_vector(chunks)
+                        total_new_chunks += len(chunks)
 
                     slow_path_new_count += 1
 
@@ -181,15 +182,15 @@ def index_directory(target_dir: str, db_conn_info: str):
 
     # Phase 2: Cleanup (Handling Deletions & Moves)
     print("\nPhase 2: Cleanup...")
-    orphaned_hashes = []
+    deleted_hash_count = 0
     for batch in state_manager.iter_orphaned_hashes(scan_start_time):
-        orphaned_hashes.extend(batch)
+        engine_manager.delete_by_hashes(batch)
+        deleted_hash_count += len(batch)
 
-    if orphaned_hashes:
+    if deleted_hash_count > 0:
         print(
-            f"  Deleting {len(orphaned_hashes)} orphaned document hashes from Tantivy & Postgres..."
+            f"  Deleted {deleted_hash_count} orphaned document hashes from Tantivy & Postgres."
         )
-        engine_manager.delete_by_hashes(orphaned_hashes)
 
     # Prune ghost paths from Postgres state
     state_manager.remove_ghost_paths(scan_start_time)
