@@ -110,8 +110,8 @@ async fn main() {
         .route("/docs", post(get_docs))
         .with_state(state);
 
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:8080").await.unwrap();
-    println!("Tantivy FTS daemon running on http://127.0.0.1:8080");
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:8080").await.unwrap();
+    println!("Tantivy FTS daemon running on http://0.0.0.0:8080");
     axum::serve(listener, app).await.unwrap();
 }
 
