@@ -24,9 +24,9 @@ curl -s "$API_URL/search?q=docker&limit=3" | jq .
 
 echo ""
 echo "=========================================="
-echo "3. Searching 'docker' OR 'WOPI' (space-separated, implicit OR)"
+echo "3. Searching 'docker' OR 'wopi' (space-separated, implicit OR)"
 echo "=========================================="
-curl -s "$API_URL/search?q=docker%20WOPI&limit=5" | jq .
+curl -s "$API_URL/search?q=docker%20wopi&limit=5" | jq .
 
 echo ""
 echo "=========================================="
