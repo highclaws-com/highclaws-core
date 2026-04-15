@@ -102,7 +102,7 @@ async fn main() {
     };
 
     let app = Router::new()
-        .route("/index", post(index_doc))
+        .route("/index_docs", post(index_docs))
         .route("/delete", post(delete_docs))
         .route("/search", get(search))
         .route("/docs", post(get_docs))
@@ -113,7 +113,7 @@ async fn main() {
     axum::serve(listener, app).await.unwrap();
 }
 
-async fn index_doc(
+async fn index_docs(
     State(state): State<AppState>,
     Query(query): Query<IndexQuery>,
     Json(payload): Json<Vec<IndexRequest>>,
