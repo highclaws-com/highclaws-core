@@ -123,7 +123,7 @@ class EngineManager:
     def search_vector(
         self,
         query_vector: List[float],
-        tag: Optional[str] = None,
+        tags: Optional[List[str]] = None,
         limit: int = 10,
         snippet_margin: int = 20,
     ):
@@ -134,9 +134,9 @@ class EngineManager:
                     FROM document_vec_trunks
                 """
                 params = [query_vector]
-                if tag:
-                    query += " WHERE %s = ANY(tags)"
-                    params.append(tag)
+                if tags:
+                    query += " WHERE tags @> %s"
+                    params.append(tags)
                 query += " ORDER BY distance ASC LIMIT %s"
                 params.append(limit)
 
