@@ -37,7 +37,7 @@ class EngineManager:
                         file_hash TEXT NOT NULL,
                         start_byte INTEGER NOT NULL,
                         end_byte INTEGER NOT NULL,
-                        vector halfvec(1536),
+                        vector halfvec(512),
                         tags TEXT[]
                     )
                 """)

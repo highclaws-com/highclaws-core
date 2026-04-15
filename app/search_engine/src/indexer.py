@@ -12,12 +12,18 @@ from state import StateManager
 def generate_placeholder_embedding(text: str) -> List[float]:
     """
     Placeholder for the actual remote embedding API call.
-    Returns a dummy vector of fixed dimension (e.g., 1536 for standard models like OpenAI's text-embedding-3-small).
+    Returns a dummy vector of fixed dimension (e.g., 512 for nomic-embed-text-v1.5).
     """
-    return [0.0] * 1536
+    return [0.0] * 512
 
 
-def chunk_text(text: str, file_hash: str, tags: List[str] = None, max_chars: int = 1000, overlap: int = 100) -> List[Dict[str, Any]]:
+def chunk_text(
+    text: str,
+    file_hash: str,
+    tags: List[str] = None,
+    max_chars: int = 1000,
+    overlap: int = 100,
+) -> List[Dict[str, Any]]:
     """
     Splits text into chunks of at most `max_chars`, with specified `overlap`.
     Returns a list of dictionaries containing chunk metadata (excluding vectors).
@@ -35,12 +41,12 @@ def chunk_text(text: str, file_hash: str, tags: List[str] = None, max_chars: int
         # Try to find a nice breaking point (newline or space) if not at the end
         if end < text_length:
             # Look back up to overlap characters for a newline
-            last_newline = text.rfind('\n', max(start, end - overlap), end)
+            last_newline = text.rfind("\n", max(start, end - overlap), end)
             if last_newline != -1:
                 end = last_newline + 1
             else:
                 # Look back for a space
-                last_space = text.rfind(' ', max(start, end - overlap), end)
+                last_space = text.rfind(" ", max(start, end - overlap), end)
                 if last_space != -1:
                     end = last_space + 1
 
@@ -52,14 +58,14 @@ def chunk_text(text: str, file_hash: str, tags: List[str] = None, max_chars: int
             "end_byte": end,
             # 'text' is kept here if we want to debug, but it won't be stored in Postgres vector table
             "text": chunk_text_content,
-            "tags": tags
+            "tags": tags,
         }
         chunks.append(chunk_dict)
 
         if end == text_length:
             break
 
-        start = end - overlap # Step back for overlap
+        start = end - overlap  # Step back for overlap
         if start < 0:
             start = 0
 
@@ -71,7 +77,7 @@ def get_tags_from_path(filepath: str) -> List[str]:
     tags = []
     path_parts = filepath.split(os.sep)
     for part in path_parts[:-1]:
-        if part and part not in ['.', '..']:
+        if part and part not in [".", ".."]:
             tags.append(part.lower())
     return list(set(tags))
 
@@ -79,7 +85,7 @@ def get_tags_from_path(filepath: str) -> List[str]:
 def get_file_hash(filepath: str) -> str:
     """Computes SHA-256 hash of a file directly from disk."""
     hasher = hashlib.sha256()
-    with open(filepath, 'rb') as f:
+    with open(filepath, "rb") as f:
         while chunk := f.read(8192):
             hasher.update(chunk)
     return hasher.hexdigest()
@@ -89,7 +95,9 @@ def index_directory(target_dir: str, db_conn_info: str):
     scan_start_time = int(time.time())
 
     state_manager = StateManager(db_conn_info=db_conn_info)
-    engine_manager = EngineManager(db_conn_info=db_conn_info, tantivy_index_path="tantivy_index")
+    engine_manager = EngineManager(
+        db_conn_info=db_conn_info, tantivy_index_path="tantivy_index"
+    )
 
     print(f"Starting index of {target_dir} at {scan_start_time}")
 
@@ -110,11 +118,11 @@ def index_directory(target_dir: str, db_conn_info: str):
                 stat = os.stat(abs_filepath)
                 mtime = int(stat.st_mtime)
             except OSError:
-                continue # File might have been deleted since os.walk
+                continue  # File might have been deleted since os.walk
 
             db_state = state_manager.get_file_state(abs_filepath)
 
-            if db_state and db_state['mtime'] == mtime:
+            if db_state and db_state["mtime"] == mtime:
                 # Branch A: The Fast Path (File Unchanged)
                 fast_path_paths.append(abs_filepath)
                 fast_path_count += 1
@@ -132,31 +140,32 @@ def index_directory(target_dir: str, db_conn_info: str):
 
                 if existing_paths:
                     # Duplicate/Copied file -> Do nothing to Vectors
-                    state_manager.upsert_file_state(abs_filepath, file_hash, mtime, scan_start_time)
+                    state_manager.upsert_file_state(
+                        abs_filepath, file_hash, mtime, scan_start_time
+                    )
                     slow_path_duplicate_count += 1
                 else:
                     # New or Modified content -> Need to parse, chunk, and embed
                     parse_result = parse_file(abs_filepath)
-                    if parse_result is None or not parse_result['text'].strip():
+                    if parse_result is None or not parse_result["text"].strip():
                         failed_parse_count += 1
                         continue
 
                     tags = get_tags_from_path(abs_filepath)
 
                     chunks = chunk_text(
-                        text=parse_result['text'],
+                        text=parse_result["text"],
                         file_hash=file_hash,
                         tags=tags,
                         max_chars=1000,
-                        overlap=100
+                        overlap=100,
                     )
 
                     if chunks:
                         # Insert full text into Tantivy FTS index
-                        engine_manager.insert_full_text([{
-                            "file_hash": file_hash,
-                            "text": parse_result['text']
-                        }])
+                        engine_manager.insert_full_text(
+                            [{"file_hash": file_hash, "text": parse_result["text"]}]
+                        )
 
                         # Generate embeddings for each chunk
                         for c in chunks:
@@ -166,7 +175,9 @@ def index_directory(target_dir: str, db_conn_info: str):
                         engine_manager.insert_vector(chunks)
 
                     # Update Postgres state tracking
-                    state_manager.upsert_file_state(abs_filepath, file_hash, mtime, scan_start_time)
+                    state_manager.upsert_file_state(
+                        abs_filepath, file_hash, mtime, scan_start_time
+                    )
                     slow_path_new_count += 1
 
     # Flush remaining fast path updates
@@ -186,7 +197,9 @@ def index_directory(target_dir: str, db_conn_info: str):
         orphaned_hashes.extend(batch)
 
     if orphaned_hashes:
-        print(f"  Deleting {len(orphaned_hashes)} orphaned document hashes from Tantivy & Postgres...")
+        print(
+            f"  Deleting {len(orphaned_hashes)} orphaned document hashes from Tantivy & Postgres..."
+        )
         engine_manager.delete_by_hashes(orphaned_hashes)
 
     # Prune ghost paths from Postgres state
@@ -204,9 +217,16 @@ def index_directory(target_dir: str, db_conn_info: str):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Local File Vector Search Indexer (v2 - Postgres/Tantivy)")
+    parser = argparse.ArgumentParser(
+        description="Local File Vector Search Indexer (v2 - Postgres/Tantivy)"
+    )
     parser.add_argument("directory", type=str, help="Directory to index")
-    parser.add_argument("--db", type=str, default="dbname=postgres user=postgres", help="PostgreSQL connection string")
+    parser.add_argument(
+        "--db",
+        type=str,
+        default="dbname=postgres user=postgres",
+        help="PostgreSQL connection string",
+    )
     args = parser.parse_args()
 
     index_directory(args.directory, args.db)
