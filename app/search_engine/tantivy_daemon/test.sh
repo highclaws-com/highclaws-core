@@ -8,35 +8,35 @@ echo "1. Indexing test documents one by one"
 echo "=========================================="
 
 echo "Indexing README.md..."
-curl -s -X POST "$API_URL/index" -H "Content-Type: application/json" -d '{
+curl -s -X POST "$API_URL/index_docs" -H "Content-Type: application/json" -d '[{
   "file_hash": "README.md",
   "text": "Welcome to the search engine project README. This project uses docker for containerization and wopi for document integrations.",
   "tags": ["readme", "doc", "test"]
-}'
+}]'
 echo ""
 
 echo "Indexing docker_guide.md..."
-curl -s -X POST "$API_URL/index" -H "Content-Type: application/json" -d '{
+curl -s -X POST "$API_URL/index_docs" -H "Content-Type: application/json" -d '[{
   "file_hash": "docker_guide.md",
   "text": "This is the docker guide. We use docker and swarm for orchestration. It is very scalable and easy to deploy.",
   "tags": ["docker", "devops", "markdown", "test"]
-}'
+}]'
 echo ""
 
 echo "Indexing wopi_setup.md..."
-curl -s -X POST "$API_URL/index" -H "Content-Type: application/json" -d '{
+curl -s -X POST "$API_URL/index_docs" -H "Content-Type: application/json" -d '[{
   "file_hash": "wopi_setup.md",
   "text": "WOPI setup instructions. The wopi protocol is heavily used for office document editing in our stack.",
   "tags": ["wopi", "office", "markdown"]
-}'
+}]'
 echo ""
 
 echo "Indexing random_notes.txt..."
-curl -s -X POST "$API_URL/index" -H "Content-Type: application/json" -d '{
+curl -s -X POST "$API_URL/index_docs" -H "Content-Type: application/json" -d '[{
   "file_hash": "random_notes.txt",
   "text": "Just some random notes about server maintenance, security, and general devops practices. Not related to docker.",
   "tags": ["notes", "personal", "devops"]
-}'
+}]'
 echo ""
 
 echo ""
@@ -112,3 +112,25 @@ echo "11. Searching again to verify deletion"
 echo "=========================================="
 # Should yield NO results for README
 curl -s "$API_URL/search?q=README&limit=3" | jq .
+
+echo ""
+echo "=========================================="
+echo "12. Testing Commit Delay (commit=false)"
+echo "=========================================="
+echo "Indexing 'delayed_doc.md' with commit=false..."
+curl -s -X POST "$API_URL/index_docs?commit=false" -H "Content-Type: application/json" -d '[{
+  "file_hash": "delayed_doc.md",
+  "text": "This document is indexed but not committed yet. It should not appear in searches.",
+  "tags": ["delay", "test"]
+}]'
+echo ""
+
+echo "Searching for 'delayed' (should be empty)..."
+curl -s "$API_URL/search?q=delayed" | jq .
+
+echo "Triggering commit..."
+curl -s -X POST "$API_URL/index_docs?commit=true" -H "Content-Type: application/json" -d '[]'
+echo ""
+
+echo "Searching for 'delayed' again (should match)..."
+curl -s "$API_URL/search?q=delayed" | jq .
