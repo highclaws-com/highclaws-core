@@ -423,3 +423,11 @@ agent-browser --cdp $CDP close --all # close all sessions
 agent-browser --cdp $CDP tab close 0 # close all but the last tab
 agent-browser --cdp $CDP open about:blank # make the last tab a blank page
 ```
+
+Testing search:
+```sh
+docker build app/search_engine
+docker run --network host search_engine:latest
+# or `cd ./app/search_engine/tantivy_daemon && cargo run` with a local build
+./app/search_engine/tantivy_daemon/test.sh
+```
