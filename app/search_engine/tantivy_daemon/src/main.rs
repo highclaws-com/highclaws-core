@@ -27,6 +27,11 @@ struct IndexRequest {
 }
 
 #[derive(Deserialize)]
+struct IndexQuery {
+    commit: Option<bool>,
+}
+
+#[derive(Deserialize)]
 struct DeleteRequest {
     hashes: Vec<String>,
 }
@@ -108,27 +113,40 @@ async fn main() {
     axum::serve(listener, app).await.unwrap();
 }
 
-async fn index_doc(State(state): State<AppState>, Json(payload): Json<IndexRequest>) -> Json<&'static str> {
+async fn index_doc(
+    State(state): State<AppState>,
+    Query(query): Query<IndexQuery>,
+    Json(payload): Json<Vec<IndexRequest>>,
+) -> Json<&'static str> {
     let schema = state.index.schema();
     let file_hash_field = schema.get_field("file_hash").unwrap();
     let text_field = schema.get_field("text").unwrap();
     let tags_field = schema.get_field("tags").unwrap();
 
-    let mut doc = tantivy::Document::default();
-    doc.add_text(file_hash_field, &payload.file_hash);
-    doc.add_text(text_field, &payload.text);
-    for tag in payload.tags {
-        doc.add_text(tags_field, &tag);
+    let mut writer = state.writer.lock().await;
+
+    for req in payload {
+        let mut doc = tantivy::Document::default();
+        doc.add_text(file_hash_field, &req.file_hash);
+        doc.add_text(text_field, &req.text);
+        for tag in req.tags {
+            doc.add_text(tags_field, &tag);
+        }
+        writer.add_document(doc).unwrap();
     }
 
-    let mut writer = state.writer.lock().await;
-    writer.add_document(doc).unwrap();
-    writer.commit().unwrap();
+    if query.commit.unwrap_or(true) {
+        writer.commit().unwrap();
+    }
 
     Json("ok")
 }
 
-async fn delete_docs(State(state): State<AppState>, Json(payload): Json<DeleteRequest>) -> Json<&'static str> {
+async fn delete_docs(
+    State(state): State<AppState>,
+    Query(query): Query<IndexQuery>,
+    Json(payload): Json<DeleteRequest>,
+) -> Json<&'static str> {
     let schema = state.index.schema();
     let file_hash_field = schema.get_field("file_hash").unwrap();
 
@@ -137,7 +155,10 @@ async fn delete_docs(State(state): State<AppState>, Json(payload): Json<DeleteRe
         let term = tantivy::Term::from_field_text(file_hash_field, &hash);
         writer.delete_term(term);
     }
-    writer.commit().unwrap();
+
+    if query.commit.unwrap_or(true) {
+        writer.commit().unwrap();
+    }
 
     Json("ok")
 }
