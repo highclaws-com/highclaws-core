@@ -123,13 +123,15 @@ def index_directory(target_dir: str, db_conn_info: str):
                 # Branch B: The Slow Path (New or Modified File)
                 file_hash = get_file_hash(abs_filepath)
 
+                # Check if hash already exists in Postgres (via StateManager's index)
+                is_duplicate = bool(state_manager.get_paths_by_hash(file_hash))
+
                 # Update Postgres state tracking
                 state_manager.upsert_file_state(
                     abs_filepath, file_hash, mtime, scan_start_time
                 )
 
-                # Check if hash already exists in Postgres (via StateManager's index)
-                if state_manager.get_paths_by_hash(file_hash):
+                if is_duplicate:
                     # Duplicate/Copied file -> Do nothing to Vectors
                     slow_path_duplicate_count += 1
                 else:
