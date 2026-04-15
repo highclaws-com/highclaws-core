@@ -1,7 +1,7 @@
 # ---------------------------------------------------
 # Stage 1: Build the Rust Tantivy FTS Daemon
 # ---------------------------------------------------
-FROM rust:1.80-slim as rust-builder
+FROM rust:1.85-slim as rust-builder
 
 WORKDIR /usr/src/tantivy_daemon
 
@@ -31,7 +31,8 @@ COPY --from=rust-builder /usr/local/bin/tantivy_daemon /usr/local/bin/tantivy_da
 
 # Install Python dependencies
 # Including psycopg binary for fast postgres access
-RUN pip install --no-cache-dir "psycopg[binary]" pgvector markitdown pymupdf4llm requests
+COPY requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r /app/requirements.txt
 
 WORKDIR /app
 
