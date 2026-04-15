@@ -33,6 +33,7 @@ struct DeleteRequest {
 struct SearchQuery {
     q: String,
     limit: Option<usize>,
+    snippet_length: Option<usize>,
 }
 
 #[derive(Serialize)]
@@ -81,6 +82,7 @@ async fn main() {
 
     index.tokenizers().register(CANG_JIE, CangJieTokenizer::default());
 
+    // Allocate a 50 MB memory arena for the IndexWriter to buffer documents before flushing to disk.
     let writer = index.writer(50_000_000).unwrap();
     let state = AppState {
         index,
@@ -147,7 +149,8 @@ async fn search(State(state): State<AppState>, Query(query): Query<SearchQuery>)
     let top_docs = searcher.search(&parsed_query, &TopDocs::with_limit(limit)).unwrap();
 
     let mut snippet_generator = tantivy::SnippetGenerator::create(&searcher, &*parsed_query, text_field).unwrap();
-    snippet_generator.set_max_num_chars(150);
+    let snippet_length = query.snippet_length.unwrap_or(150);
+    snippet_generator.set_max_num_chars(snippet_length);
 
     let mut results = Vec::new();
     for (score, doc_address) in top_docs {
