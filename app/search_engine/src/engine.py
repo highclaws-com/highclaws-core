@@ -86,19 +86,22 @@ class EngineManager:
         if not full_text_docs:
             return
 
+        docs_payload = []
         for doc in full_text_docs:
-            try:
-                requests.post(
-                    f"{self.fts_url}/index",
-                    json={
-                        "file_hash": doc["file_hash"],
-                        "text": doc["text"],
-                        "tags": doc.get("tags", []),
-                    },
-                    timeout=10,
-                )
-            except requests.RequestException as e:
-                print(f"Warning: Failed to index FTS document {doc['file_hash']}: {e}")
+            docs_payload.append({
+                "file_hash": doc["file_hash"],
+                "text": doc["text"],
+                "tags": doc.get("tags", []),
+            })
+
+        try:
+            requests.post(
+                f"{self.fts_url}/index_docs",
+                json={"docs": docs_payload, "commit": True},
+                timeout=10,
+            )
+        except requests.RequestException as e:
+            print(f"Warning: Failed to index FTS documents: {e}")
 
     def delete_by_hashes(self, hashes: List[str], batch_size: int = 128):
         if not hashes:
@@ -123,7 +126,7 @@ class EngineManager:
     def search_vector(
         self,
         query_vector: List[float],
-        tag: Optional[str] = None,
+        tags: Optional[List[str]] = None,
         limit: int = 10,
         snippet_margin: int = 20,
     ):
@@ -134,9 +137,9 @@ class EngineManager:
                     FROM document_vec_trunks
                 """
                 params = [query_vector]
-                if tag:
-                    query += " WHERE %s = ANY(tags)"
-                    params.append(tag)
+                if tags:
+                    query += " WHERE tags @> %s"
+                    params.append(tags)
                 query += " ORDER BY distance ASC LIMIT %s"
                 params.append(limit)
 
@@ -192,12 +195,12 @@ class EngineManager:
         self, keyword_query: str, tags: Optional[List[str]] = None, limit: int = 10
     ):
         try:
-            params = {"q": keyword_query, "limit": limit}
+            payload = {"q": keyword_query, "limit": limit}
             if tags:
-                params["tags"] = tags
-            resp = requests.get(
+                payload["tags"] = tags
+            resp = requests.post(
                 f"{self.fts_url}/search",
-                params=params,
+                json=payload,
                 timeout=10,
             )
             if resp.status_code == 200:

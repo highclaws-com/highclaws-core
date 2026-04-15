@@ -427,7 +427,7 @@ agent-browser --cdp $CDP open about:blank # make the last tab a blank page
 Testing search:
 ```sh
 docker build app/search_engine/tantivy_daemon
-docker run --network host tantivy-daemon:latest
+docker run --init --network host tantivy-daemon:latest
 # or `cd ./app/search_engine/tantivy_daemon && cargo run` with a local build
 ./app/search_engine/tantivy_daemon/test.sh
 ```

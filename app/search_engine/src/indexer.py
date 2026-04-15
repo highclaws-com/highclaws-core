@@ -65,26 +65,14 @@ def chunk_text(
         if end == text_length:
             break
 
-        start = end - overlap  # Step back for overlap
-        if start < 0:
-            start = 0
+        start = max(0, end - overlap)
 
     return chunks
 
 
-def get_tags_from_path(filepath: str) -> List[str]:
-    """Generates tags based on the file path heuristics."""
-    tags = []
-    path_parts = filepath.split(os.sep)
-    for part in path_parts[:-1]:
-        if part and part not in [".", ".."]:
-            tags.append(part.lower())
-    return list(set(tags))
-
-
 def get_file_hash(filepath: str) -> str:
-    """Computes SHA-256 hash of a file directly from disk."""
-    hasher = hashlib.sha256()
+    """Computes SHA-1 hash of a file directly from disk."""
+    hasher = hashlib.sha1()
     with open(filepath, "rb") as f:
         while chunk := f.read(8192):
             hasher.update(chunk)
@@ -104,9 +92,8 @@ def index_directory(target_dir: str, db_conn_info: str):
     fast_path_count = 0
     slow_path_new_count = 0
     slow_path_duplicate_count = 0
-    failed_parse_count = 0
     total_new_chunks = 0
-
+    ignored_file_count = 0
     fast_path_paths = []
 
     # Phase 1: Meta-Scan (using os.walk as stand-in for JuiceFS dump)
@@ -136,39 +123,38 @@ def index_directory(target_dir: str, db_conn_info: str):
                 # Branch B: The Slow Path (New or Modified File)
                 file_hash = get_file_hash(abs_filepath)
 
-                # Check if hash already exists in Postgres (via StateManager's index)
-                existing_paths = state_manager.get_paths_by_hash(file_hash)
+                # Update Postgres state tracking
+                state_manager.upsert_file_state(
+                    abs_filepath, file_hash, mtime, scan_start_time
+                )
 
-                if existing_paths:
+                # Check if hash already exists in Postgres (via StateManager's index)
+                if state_manager.get_paths_by_hash(file_hash):
                     # Duplicate/Copied file -> Do nothing to Vectors
-                    state_manager.upsert_file_state(
-                        abs_filepath, file_hash, mtime, scan_start_time
-                    )
                     slow_path_duplicate_count += 1
                 else:
                     # New or Modified content -> Need to parse, chunk, and embed
                     parse_result = parse_file(abs_filepath)
                     if parse_result is None or not parse_result["text"].strip():
-                        failed_parse_count += 1
+                        ignored_file_count += 1
                         continue
 
-                    tags = get_tags_from_path(abs_filepath)
+                    tags = [f"ext_{parse_result['ext']}"]
 
-                    chunks = chunk_text(
+                    if chunks := chunk_text(
                         text=parse_result["text"],
                         file_hash=file_hash,
                         tags=tags,
                         max_chars=1000,
                         overlap=100,
-                    )
-
-                    if chunks:
+                    ):
                         # Insert full text into Tantivy FTS index
+                        full_text = f"file name: {parse_result['filename']}\n\n{parse_result['text']}"
                         engine_manager.insert_full_text(
                             [
                                 {
                                     "file_hash": file_hash,
-                                    "text": parse_result["text"],
+                                    "text": full_text,
                                     "tags": tags,
                                 }
                             ]
@@ -182,10 +168,6 @@ def index_directory(target_dir: str, db_conn_info: str):
                         engine_manager.insert_vector(chunks)
                         total_new_chunks += len(chunks)
 
-                    # Update Postgres state tracking
-                    state_manager.upsert_file_state(
-                        abs_filepath, file_hash, mtime, scan_start_time
-                    )
                     slow_path_new_count += 1
 
     # Flush remaining fast path updates
@@ -196,7 +178,7 @@ def index_directory(target_dir: str, db_conn_info: str):
     print(f"  Fast Path (Unchanged): {fast_path_count}")
     print(f"  Slow Path (New/Mod): {slow_path_new_count}")
     print(f"  Slow Path (Duplicate): {slow_path_duplicate_count}")
-    print(f"  Failed/Ignored Files: {failed_parse_count}")
+    print(f"  Ignored Files: {ignored_file_count}")
 
     # Phase 2: Cleanup (Handling Deletions & Moves)
     print("\nPhase 2: Cleanup...")

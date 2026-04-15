@@ -1,6 +1,6 @@
 use axum::{
-    extract::{Query, State},
-    routing::{get, post},
+    extract::State,
+    routing::post,
     Json, Router,
 };
 use cang_jie::{CangJieTokenizer, CANG_JIE};
@@ -27,13 +27,15 @@ struct IndexRequest {
 }
 
 #[derive(Deserialize)]
-struct IndexQuery {
+struct IndexPayload {
+    docs: Vec<IndexRequest>,
     commit: Option<bool>,
 }
 
 #[derive(Deserialize)]
 struct DeleteRequest {
     hashes: Vec<String>,
+    commit: Option<bool>,
 }
 
 #[derive(Deserialize)]
@@ -102,9 +104,9 @@ async fn main() {
     };
 
     let app = Router::new()
-        .route("/index", post(index_doc))
+        .route("/index_docs", post(index_docs))
         .route("/delete", post(delete_docs))
-        .route("/search", get(search))
+        .route("/search", post(search))
         .route("/docs", post(get_docs))
         .with_state(state);
 
@@ -113,10 +115,9 @@ async fn main() {
     axum::serve(listener, app).await.unwrap();
 }
 
-async fn index_doc(
+async fn index_docs(
     State(state): State<AppState>,
-    Query(query): Query<IndexQuery>,
-    Json(payload): Json<Vec<IndexRequest>>,
+    Json(payload): Json<IndexPayload>,
 ) -> Json<&'static str> {
     let schema = state.index.schema();
     let file_hash_field = schema.get_field("file_hash").unwrap();
@@ -125,7 +126,7 @@ async fn index_doc(
 
     let mut writer = state.writer.lock().await;
 
-    for req in payload {
+    for req in payload.docs {
         let mut doc = tantivy::Document::default();
         doc.add_text(file_hash_field, &req.file_hash);
         doc.add_text(text_field, &req.text);
@@ -135,7 +136,7 @@ async fn index_doc(
         writer.add_document(doc).unwrap();
     }
 
-    if query.commit.unwrap_or(true) {
+    if payload.commit.unwrap_or(true) {
         writer.commit().unwrap();
     }
 
@@ -144,7 +145,6 @@ async fn index_doc(
 
 async fn delete_docs(
     State(state): State<AppState>,
-    Query(query): Query<IndexQuery>,
     Json(payload): Json<DeleteRequest>,
 ) -> Json<&'static str> {
     let schema = state.index.schema();
@@ -156,14 +156,14 @@ async fn delete_docs(
         writer.delete_term(term);
     }
 
-    if query.commit.unwrap_or(true) {
+    if payload.commit.unwrap_or(true) {
         writer.commit().unwrap();
     }
 
     Json("ok")
 }
 
-async fn search(State(state): State<AppState>, Query(query): Query<SearchQuery>) -> Json<Vec<SearchResponse>> {
+async fn search(State(state): State<AppState>, Json(query): Json<SearchQuery>) -> Json<Vec<SearchResponse>> {
     let reader = state.index.reader().unwrap();
     let searcher = reader.searcher();
 
