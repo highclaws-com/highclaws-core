@@ -123,14 +123,14 @@ def index_directory(target_dir: str, db_conn_info: str):
                 # Branch B: The Slow Path (New or Modified File)
                 file_hash = get_file_hash(abs_filepath)
 
-                # Check if hash already exists in Postgres (via StateManager's index)
-                existing_paths = state_manager.get_paths_by_hash(file_hash)
+                # Update Postgres state tracking
+                state_manager.upsert_file_state(
+                    abs_filepath, file_hash, mtime, scan_start_time
+                )
 
-                if existing_paths:
+                # Check if hash already exists in Postgres (via StateManager's index)
+                if state_manager.get_paths_by_hash(file_hash):
                     # Duplicate/Copied file -> Do nothing to Vectors
-                    state_manager.upsert_file_state(
-                        abs_filepath, file_hash, mtime, scan_start_time
-                    )
                     slow_path_duplicate_count += 1
                 else:
                     # New or Modified content -> Need to parse, chunk, and embed
@@ -139,23 +139,22 @@ def index_directory(target_dir: str, db_conn_info: str):
                         ignored_file_count += 1
                         continue
 
-                    tags = []
+                    tags = [f"ext_{parse_result['ext']}"]
 
-                    chunks = chunk_text(
+                    if chunks := chunk_text(
                         text=parse_result["text"],
                         file_hash=file_hash,
                         tags=tags,
                         max_chars=1000,
                         overlap=100,
-                    )
-
-                    if chunks:
+                    ):
                         # Insert full text into Tantivy FTS index
+                        full_text = f"file name: {parse_result['filename']}\n\n{parse_result['text']}"
                         engine_manager.insert_full_text(
                             [
                                 {
                                     "file_hash": file_hash,
-                                    "text": parse_result["text"],
+                                    "text": full_text,
                                     "tags": tags,
                                 }
                             ]
@@ -168,10 +167,6 @@ def index_directory(target_dir: str, db_conn_info: str):
                         # Insert new chunks into PostgreSQL pgvector table
                         engine_manager.insert_vector(chunks)
 
-                    # Update Postgres state tracking
-                    state_manager.upsert_file_state(
-                        abs_filepath, file_hash, mtime, scan_start_time
-                    )
                     slow_path_new_count += 1
 
     # Flush remaining fast path updates
