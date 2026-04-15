@@ -1,7 +1,8 @@
 #!/bin/bash
 set -e
 
-API_URL="http://127.0.0.1:8080"
+PORT=${1:-8080}
+API_URL="http://127.0.0.1:${PORT}"
 
 echo "=========================================="
 echo "1. Indexing test documents one by one"
