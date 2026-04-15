@@ -123,7 +123,7 @@ class EngineManager:
     def search_vector(
         self,
         query_vector: List[float],
-        tag: Optional[str] = None,
+        tags: Optional[List[str]] = None,
         limit: int = 10,
         snippet_margin: int = 20,
     ):
@@ -134,9 +134,9 @@ class EngineManager:
                     FROM document_vec_trunks
                 """
                 params = [query_vector]
-                if tag:
-                    query += " WHERE %s = ANY(tags)"
-                    params.append(tag)
+                if tags:
+                    query += " WHERE tags @> %s"
+                    params.append(tags)
                 query += " ORDER BY distance ASC LIMIT %s"
                 params.append(limit)
 
@@ -219,7 +219,7 @@ class EngineManager:
         # ranked highly in one engine but just outside the top N in the other are still
         # retrieved, allowing for a more accurate combined hybrid score and final ranking.
         vec_results = self.search_vector(
-            query_vector, tag=tags[0] if tags else None, limit=limit * 2, snippet_margin=snippet_margin
+            query_vector, tags=tags, limit=limit * 2, snippet_margin=snippet_margin
         )
         fts_results = self.search_fts(keyword_query, tags=tags, limit=limit * 2)
 
