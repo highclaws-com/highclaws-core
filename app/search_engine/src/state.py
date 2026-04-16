@@ -38,11 +38,11 @@ class StateManager:
                     return {"hash": row[0], "mtime": row[1]}
                 return None
 
-    def get_paths_by_hash(self, file_hash: str) -> List[str]:
+    def get_paths_by_hash(self, hash: str) -> List[str]:
         """Retrieves all valid file paths associated with a given content hash."""
         with self._get_connection() as conn:
             with conn.cursor() as cur:
-                cur.execute("SELECT path FROM file_state WHERE hash = %s", (file_hash,))
+                cur.execute("SELECT path FROM file_state WHERE hash = %s", (hash,))
                 return [row[0] for row in cur.fetchall()]
 
     def update_last_seen(self, paths: List[str], scan_start_time: int):
@@ -57,7 +57,7 @@ class StateManager:
                     data
                 )
 
-    def upsert_file_state(self, path: str, file_hash: str, mtime: int, last_seen: int):
+    def upsert_file_state(self, path: str, hash: str, mtime: int, last_seen: int):
         """Inserts or updates the state of a new or modified file."""
         with self._get_connection() as conn:
             with conn.cursor() as cur:
@@ -68,7 +68,7 @@ class StateManager:
                         hash = EXCLUDED.hash,
                         mtime = EXCLUDED.mtime,
                         last_seen = EXCLUDED.last_seen
-                ''', (path, file_hash, mtime, last_seen))
+                ''', (path, hash, mtime, last_seen))
 
     def iter_orphaned_hashes(self, scan_start_time: int, batch_size: int = 1000):
         """

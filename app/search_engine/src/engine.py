@@ -40,7 +40,7 @@ class EngineManager:
                 cur.execute(f"""
                     CREATE TABLE IF NOT EXISTS document_vec_chunks (
                         chunk_id SERIAL PRIMARY KEY,
-                        file_hash TEXT NOT NULL,
+                        hash TEXT NOT NULL,
                         start_byte INTEGER NOT NULL,
                         end_byte INTEGER NOT NULL,
                         vector halfvec({EMBED_DIM}),
@@ -48,7 +48,7 @@ class EngineManager:
                     )
                 """)
                 cur.execute(
-                    "CREATE INDEX IF NOT EXISTS idx_vec_hash ON document_vec_chunks (file_hash)"
+                    "CREATE INDEX IF NOT EXISTS idx_vec_hash ON document_vec_chunks (hash)"
                 )
                 cur.execute(
                     "CREATE INDEX IF NOT EXISTS idx_vec_tags ON document_vec_chunks USING GIN (tags)"
@@ -111,7 +111,7 @@ class EngineManager:
         )
         return vector[: int(EMBED_DIM)]
 
-    def insert_semantic_text(self, docs: List[Dict[str, Any]]):
+    def insert_semantic_docs(self, docs: List[Dict[str, Any]]):
         max_chars = EMBED_MAX_TOKENS * 4
         overlap = int(0.1 * max_chars)
 
@@ -123,7 +123,7 @@ class EngineManager:
             for chunk in doc_chunks:
                 all_chunks.append(
                     (
-                        doc["file_hash"],
+                        doc["hash"],
                         chunk["start_byte"],
                         chunk["end_byte"],
                         self.embedding(chunk["text"]),
@@ -137,14 +137,14 @@ class EngineManager:
             with conn.cursor() as cur:
                 cur.executemany(
                     """
-                    INSERT INTO document_vec_chunks (file_hash, start_byte, end_byte, vector, tags)
+                    INSERT INTO document_vec_chunks (hash, start_byte, end_byte, vector, tags)
                     VALUES (%s, %s, %s, %s, %s)
                 """,
                     all_chunks,
                 )
         return len(all_chunks)
 
-    def insert_full_text(self, docs: List[Dict[str, Any]], commit: bool = True):
+    def insert_keywords_docs(self, docs: List[Dict[str, Any]], commit: bool = True):
         if not docs:
             return
 
@@ -152,7 +152,7 @@ class EngineManager:
         for doc in docs:
             docs_payload.append(
                 {
-                    "file_hash": doc["file_hash"],
+                    "hash": doc["hash"],
                     "text": doc["text"],
                     "tags": doc.get("tags", []),
                 }
@@ -177,7 +177,7 @@ class EngineManager:
                 for i in range(0, len(hashes), batch_size):
                     batch = hashes[i : i + batch_size]
                     cur.execute(
-                        "DELETE FROM document_vec_chunks WHERE file_hash = ANY(%s)",
+                        "DELETE FROM document_vec_chunks WHERE hash = ANY(%s)",
                         (batch,),
                     )
 
@@ -197,7 +197,7 @@ class EngineManager:
         with self._get_connection() as conn:
             with conn.cursor() as cur:
                 query = """
-                    SELECT file_hash, start_byte, end_byte, vector <-> %s::halfvec AS distance
+                    SELECT hash, start_byte, end_byte, vector <-> %s::halfvec AS distance
                     FROM document_vec_chunks
                 """
                 params: list[Any] = [query_vector]
@@ -227,8 +227,8 @@ class EngineManager:
                 results = []
 
                 for row in rows:
-                    file_hash, start_byte, end_byte, dist = row
-                    text = doc_texts.get(file_hash, "")
+                    hash, start_byte, end_byte, dist = row
+                    text = doc_texts.get(hash, "")
                     snippet = ""
                     if text:
                         ctx_start = max(0, start_byte - snippet_margin)
@@ -241,7 +241,7 @@ class EngineManager:
 
                     results.append(
                         {
-                            "file_hash": file_hash,
+                            "hash": hash,
                             "start_byte": start_byte,
                             "end_byte": end_byte,
                             "score": max(0.0, 1.0 - dist),
@@ -270,7 +270,7 @@ class EngineManager:
                 timeout=10,
             )
             if resp.status_code == 200:
-                # Returning (file_hash, score, snippet)
+                # Returning (hash, score, snippet)
                 return resp.json()
             return []
         except requests.RequestException as e:
@@ -294,25 +294,25 @@ class EngineManager:
         # 1. Process FTS ranks
         fts_dict = dict()
         for rank, res in enumerate(fts_results, 1):
-            file_hash = res["file_hash"]
-            fts_dict[file_hash] = dict(**res, rank=rank)
+            hash = res["hash"]
+            fts_dict[hash] = dict(**res, rank=rank)
 
-        # 2. Process Vector ranks (best chunk per file_hash)
+        # 2. Process Vector ranks (best chunk per hash)
         vec_dict = dict()
         for rank, res in enumerate(vec_results, 1):
-            file_hash = res["file_hash"]
-            if file_hash not in vec_dict:
-                vec_dict[file_hash] = dict(**res, rank=rank)
+            hash = res["hash"]
+            if hash not in vec_dict:
+                vec_dict[hash] = dict(**res, rank=rank)
 
         # 3. Combine and sort
         rrf = lambda rank: 1.0 / (60 + rank) if rank is not None else 0.0
         final_results = []
-        for file_hash in set(list(fts_dict.keys()) + list(vec_dict.keys())):
-            fts_item = fts_dict.get(file_hash, dict())
-            vec_item = vec_dict.get(file_hash, dict())
+        for hash in set(list(fts_dict.keys()) + list(vec_dict.keys())):
+            fts_item = fts_dict.get(hash, dict())
+            vec_item = vec_dict.get(hash, dict())
             final_results.append(
                 dict(
-                    file_hash=file_hash,
+                    hash=hash,
                     fts_score=fts_item.get("score", 0),
                     vec_score=vec_item.get("score", 0),
                     fts_snippet=fts_item.get("snippet", ""),

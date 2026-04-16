@@ -20,7 +20,7 @@ struct AppState {
 
 #[derive(Deserialize)]
 struct IndexRequest {
-    file_hash: String,
+    hash: String,
     text: String,
     #[serde(default)]
     tags: Vec<String>,
@@ -49,7 +49,7 @@ struct SearchQuery {
 
 #[derive(Serialize)]
 struct SearchResponse {
-    file_hash: String,
+    hash: String,
     score: f32,
     snippet: String,
 }
@@ -70,7 +70,7 @@ async fn main() {
 
     let mut schema_builder = Schema::builder();
 
-    schema_builder.add_text_field("file_hash", STRING | STORED);
+    schema_builder.add_text_field("hash", STRING | STORED);
 
     let text_indexing = TextFieldIndexing::default()
         .set_tokenizer(CANG_JIE)
@@ -120,7 +120,7 @@ async fn index_docs(
     Json(payload): Json<IndexPayload>,
 ) -> Json<&'static str> {
     let schema = state.index.schema();
-    let file_hash_field = schema.get_field("file_hash").unwrap();
+    let hash_field = schema.get_field("hash").unwrap();
     let text_field = schema.get_field("text").unwrap();
     let tags_field = schema.get_field("tags").unwrap();
 
@@ -128,7 +128,7 @@ async fn index_docs(
 
     for req in payload.docs {
         let mut doc = tantivy::Document::default();
-        doc.add_text(file_hash_field, &req.file_hash);
+        doc.add_text(hash_field, &req.hash);
         doc.add_text(text_field, &req.text);
         for tag in req.tags {
             doc.add_text(tags_field, &tag);
@@ -148,11 +148,11 @@ async fn delete_docs(
     Json(payload): Json<DeleteRequest>,
 ) -> Json<&'static str> {
     let schema = state.index.schema();
-    let file_hash_field = schema.get_field("file_hash").unwrap();
+    let hash_field = schema.get_field("hash").unwrap();
 
     let mut writer = state.writer.lock().await;
     for hash in payload.hashes {
-        let term = tantivy::Term::from_field_text(file_hash_field, &hash);
+        let term = tantivy::Term::from_field_text(hash_field, &hash);
         writer.delete_term(term);
     }
 
@@ -168,7 +168,7 @@ async fn search(State(state): State<AppState>, Json(query): Json<SearchQuery>) -
     let searcher = reader.searcher();
 
     let schema = state.index.schema();
-    let file_hash_field = schema.get_field("file_hash").unwrap();
+    let hash_field = schema.get_field("hash").unwrap();
     let text_field = schema.get_field("text").unwrap();
 
     let query_parser = QueryParser::for_index(&state.index, vec![text_field]);
@@ -208,12 +208,12 @@ async fn search(State(state): State<AppState>, Json(query): Json<SearchQuery>) -
     let mut results = Vec::new();
     for (score, doc_address) in top_docs {
         let retrieved_doc = searcher.doc(doc_address).unwrap();
-        let file_hash = retrieved_doc.get_first(file_hash_field).unwrap().as_text().unwrap().to_string();
+        let hash = retrieved_doc.get_first(hash_field).unwrap().as_text().unwrap().to_string();
 
         let snippet = snippet_generator.snippet_from_doc(&retrieved_doc);
 
         results.push(SearchResponse {
-            file_hash,
+            hash,
             score,
             snippet: snippet.to_html(),
         });
@@ -227,13 +227,13 @@ async fn get_docs(State(state): State<AppState>, Json(payload): Json<DocsRequest
     let searcher = reader.searcher();
 
     let schema = state.index.schema();
-    let file_hash_field = schema.get_field("file_hash").unwrap();
+    let hash_field = schema.get_field("hash").unwrap();
     let text_field = schema.get_field("text").unwrap();
 
     let mut docs = std::collections::HashMap::new();
 
     for hash in payload.hashes {
-        let term = tantivy::Term::from_field_text(file_hash_field, &hash);
+        let term = tantivy::Term::from_field_text(hash_field, &hash);
         let query = tantivy::query::TermQuery::new(term, tantivy::schema::IndexRecordOption::Basic);
         let top_docs = searcher.search(&query, &TopDocs::with_limit(1)).unwrap();
         if let Some((_, doc_address)) = top_docs.first() {

@@ -11,7 +11,7 @@ echo "=========================================="
 echo "Indexing README.md..."
 curl -s -X POST "$API_URL/index_docs" -H "Content-Type: application/json" -d '{
 	"docs": [{
-		"file_hash": "README.md",
+		"hash": "README.md",
 		"text": "Welcome to the search engine project README. This project uses docker for containerization and wopi for document integrations.",
 		"tags": ["readme", "ext_md"]
 	}]
@@ -21,7 +21,7 @@ echo ""
 echo "Indexing docker_guide.md..."
 curl -s -X POST "$API_URL/index_docs" -H "Content-Type: application/json" -d '{
 	"docs": [{
-		"file_hash": "docker_guide.md",
+		"hash": "docker_guide.md",
 		"text": "This is the docker guide. We use docker and swarm for orchestration. It is very scalable and easy to deploy.",
 		"tags": ["docker", "ext_md"]
 	}]
@@ -31,7 +31,7 @@ echo ""
 echo "Indexing wopi_setup.md..."
 curl -s -X POST "$API_URL/index_docs" -H "Content-Type: application/json" -d '{
 	"docs": [{
-		"file_hash": "wopi_setup.md",
+		"hash": "wopi_setup.md",
 		"text": "WOPI docker setup instructions. The wopi protocol is heavily used for office document editing in our stack.",
 		"tags": ["wopi", "ext_md"]
 	}]
@@ -41,7 +41,7 @@ echo ""
 echo "Indexing random_notes.txt..."
 curl -s -X POST "$API_URL/index_docs" -H "Content-Type: application/json" -d '{
 	"docs": [{
-		"file_hash": "random_notes.txt",
+		"hash": "random_notes.txt",
 		"text": "Just some random notes about server maintenance, security, and wopi.",
 		"tags": ["notes", "ext_txt"]
 	}]
@@ -131,7 +131,7 @@ echo "=========================================="
 curl -s -X POST "$API_URL/index_docs" -H "Content-Type: application/json" -d '{
 	"commit": false,
 	"docs": [{
-		"file_hash": "delayed_doc.md",
+		"hash": "delayed_doc.md",
 		"text": "This document is delayed."
 	}]
 }'

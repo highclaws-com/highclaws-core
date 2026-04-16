@@ -69,10 +69,6 @@ def parse_file(filepath, dry_run=False):
     """
     Parses a file and extracts its text.
     Refuses to handle files larger than 64 MiB.
-    If all parsing passes fail, it ignores the file and returns None.
-
-    Returns:
-        dict: {"filename": filename, "text": text} or None
     """
     if not os.path.exists(filepath) or not os.path.isfile(filepath):
         return None
@@ -84,32 +80,28 @@ def parse_file(filepath, dry_run=False):
 
     filename = os.path.basename(filepath)
     _, ext = os.path.splitext(filename)
-    ext = ext.lower()
+    result = dict(
+        filename=filename,
+        ext=ext.lower(),
+        text=None
+    )
 
-    text = None
-    # Pass 1: Try dictionary-based parser mapping
-    try:
-        parser_fn = PARSERS.get(ext)
-        text = parser_fn(filepath)
-    except Exception:
-        text = None
-
-    # Pass 2: Fallback to text file detector
-    if text is None and is_text_file(filepath):
+    if not dry_run:
+        # Pass 1: Try dictionary-based parser mapping
         try:
-            text = "" if dry_run else _parse_txt(filepath)
+            parser_fn = PARSERS.get(ext)
+            result["text"] = parser_fn(filepath)
         except Exception:
-            text = None
+            pass
 
-    # If all passes fail, return None
-    if text is None:
-        return None
+        # Pass 2: Fallback to text file detector
+        if result["text"] is None and is_text_file(filepath):
+            try:
+                result["text"] = _parse_txt(filepath)
+            except Exception:
+                pass
 
-    return {
-        "filename": filename,
-        "ext": ext,
-        "text": text
-    }
+    return result
 
 
 if __name__ == "__main__":
@@ -127,7 +119,7 @@ if __name__ == "__main__":
         filename = os.path.basename(filepath)
         print(f"Parsing: {filename} ...")
         result = parse_file(filepath)
-        if result:
+        if result and result["text"]:
             base_name, _ = os.path.splitext(filename)
             out_name = f"{base_name}.md"
             out_path = os.path.join(out_dir, out_name)
@@ -136,7 +128,7 @@ if __name__ == "__main__":
                 f.write(result["text"])
             print(f"  -> Saved to {out_path}")
         else:
-            print(f"  -> Failed or ignored: {filename}")
+            print(f"  -> Ignored: {filename}")
 
     if args.directory:
         target_dir = args.directory
