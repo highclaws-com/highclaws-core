@@ -22,7 +22,8 @@ def index_directory(target_dir: str, db_conn_info: str):
 
     state_manager = StateManager(db_conn_info=db_conn_info)
     engine_manager = EngineManager(
-        db_conn_info=db_conn_info, tantivy_index_path="tantivy_index"
+        db_conn_info=db_conn_info,
+        fts_url=os.environ.get("FTS_URL", "http://127.0.0.1:8080"),
     )
 
     print(f"\nPhase 1: Meta-Scan and Indexing ...")
