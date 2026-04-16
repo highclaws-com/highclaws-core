@@ -17,10 +17,7 @@ def get_search_subject_hash(meta_data: str, filepath: str) -> str:
     return hasher.hexdigest()
 
 
-def meta_scan(state_manager, abs_filepath, scan_start_time, tags=None):
-    if tags is None:
-        tags = []
-
+def meta_scan(state_manager, abs_filepath, scan_start_time):
     parse_result = parse_file(abs_filepath, dry_run=True)
     if parse_result is None:
         return False
@@ -40,27 +37,14 @@ def meta_scan(state_manager, abs_filepath, scan_start_time, tags=None):
     if parse_result is None or parse_result["text"] is None:
         return False
 
-    # Lookup up-to-date tags from state DB to preserve custom tags during re-indexing
-    existing_tags = state.get("tags", []) if state else []
-
-    # Base auto-generated tags
+    # Lookup up-to-date tags from state DB and potentially update the indexed tags
+    user_tags = state.get("user_tags", []) if state else []
     auto_tags = [
         f"[filename:{parse_result['filename']}]",
         f"[ext:{parse_result['ext']}]",
     ]
-
-    for t in auto_tags:
-        if t not in tags:
-            tags.append(t)
-
-    for t in existing_tags:
-        if (
-            t not in tags
-            and not t.startswith("[filename:")
-            and not t.startswith("[ext:")
-        ):
-            tags.append(t)
-
+    tags = list(set(user_tags + auto_tags))
+    tags.sort()  # Ensure consistent ordering for hash stability
     tags_line = "".join(tags)
 
     hash = get_search_subject_hash(tags_line, abs_filepath)
@@ -70,7 +54,9 @@ def meta_scan(state_manager, abs_filepath, scan_start_time, tags=None):
     is_duplicate = bool(state_manager.get_paths_by_hash(hash))
 
     # Update Postgres state tracking
-    state_manager.upsert_file_state(abs_filepath, hash, mtime, scan_start_time, tags)
+    state_manager.upsert_file_state(
+        abs_filepath, hash, mtime, scan_start_time, user_tags
+    )
 
     if not is_duplicate:
         return (

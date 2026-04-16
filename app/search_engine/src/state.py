@@ -24,7 +24,7 @@ class StateManager:
                         hash TEXT NOT NULL,
                         mtime BIGINT NOT NULL,
                         last_seen BIGINT NOT NULL,
-                        tags TEXT[]
+                        user_tags TEXT[]
                     )
                 """)
                 cur.execute("CREATE INDEX IF NOT EXISTS idx_hash ON file_state (hash)")
@@ -33,15 +33,16 @@ class StateManager:
                 )
 
     def get_file_state(self, path: str) -> Optional[dict]:
-        """Retrieves the hash, mtime, and tags for a given file path."""
+        """Retrieves the hash, mtime, and user_tags for a given file path."""
         with self._get_connection() as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    "SELECT hash, mtime, tags FROM file_state WHERE path = %s", (path,)
+                    "SELECT hash, mtime, user_tags FROM file_state WHERE path = %s",
+                    (path,),
                 )
                 row = cur.fetchone()
                 if row:
-                    return {"hash": row[0], "mtime": row[1], "tags": row[2] or []}
+                    return {"hash": row[0], "mtime": row[1], "user_tags": row[2] or []}
                 return None
 
     def get_paths_by_hash(self, hash: str) -> List[str]:
@@ -51,23 +52,25 @@ class StateManager:
                 cur.execute("SELECT path FROM file_state WHERE hash = %s", (hash,))
                 return [row[0] for row in cur.fetchall()]
 
-    def get_tags_by_paths(self, paths: List[str]) -> dict:
-        """Retrieves tags for a given list of file paths."""
+    def get_user_tags_by_paths(self, paths: List[str]) -> dict:
+        """Retrieves user_tags for a given list of file paths."""
         if not paths:
             return {}
         with self._get_connection() as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    "SELECT path, tags FROM file_state WHERE path = ANY(%s)", (paths,)
+                    "SELECT path, user_tags FROM file_state WHERE path = ANY(%s)",
+                    (paths,),
                 )
                 return {row[0]: row[1] or [] for row in cur.fetchall()}
 
-    def update_tags(self, path: str, tags: List[str]) -> bool:
-        """Updates tags for a given path. Returns True if updated, False if path not found."""
+    def update_user_tags(self, path: str, user_tags: List[str]) -> bool:
+        """Updates user_tags for a given path. Returns True if updated, False if path not found."""
         with self._get_connection() as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    "UPDATE file_state SET tags = %s WHERE path = %s", (tags, path)
+                    "UPDATE file_state SET user_tags = %s WHERE path = %s",
+                    (user_tags, path),
                 )
                 return cur.rowcount > 0
 
@@ -88,24 +91,24 @@ class StateManager:
         hash: str,
         mtime: int,
         last_seen: int,
-        tags: Optional[List[str]] = None,
+        user_tags: Optional[List[str]] = None,
     ):
         """Inserts or updates the state of a new or modified file."""
-        if tags is None:
-            tags = []
+        if user_tags is None:
+            user_tags = []
         with self._get_connection() as conn:
             with conn.cursor() as cur:
                 cur.execute(
                     """
-                    INSERT INTO file_state (path, hash, mtime, last_seen, tags)
+                    INSERT INTO file_state (path, hash, mtime, last_seen, user_tags)
                     VALUES (%s, %s, %s, %s, %s)
                     ON CONFLICT(path) DO UPDATE SET
                         hash = EXCLUDED.hash,
                         mtime = EXCLUDED.mtime,
                         last_seen = EXCLUDED.last_seen,
-                        tags = EXCLUDED.tags
+                        user_tags = EXCLUDED.user_tags
                 """,
-                    (path, hash, mtime, last_seen, tags),
+                    (path, hash, mtime, last_seen, user_tags),
                 )
 
     def iter_orphaned_hashes(self, scan_start_time: int, batch_size: int = 1000):

@@ -124,14 +124,14 @@ class PathsRequest(BaseModel):
 
 class UpdateTagsRequest(BaseModel):
     path: str
-    tags: List[str] = Field(max_items=50)
+    user_tags: List[str] = Field(max_items=50)
 
 
 @app.post("/api/v1/tags/lookup")
 def lookup_tags(req: PathsRequest):
     if state_mgr is None:
         raise HTTPException(status_code=503, detail="State manager not initialized")
-    return {"tags": state_mgr.get_tags_by_paths(req.paths)}
+    return {"user_tags": state_mgr.get_user_tags_by_paths(req.paths)}
 
 
 @app.post("/api/v1/tags/update")
@@ -139,7 +139,7 @@ def update_tags(req: UpdateTagsRequest):
     if state_mgr is None:
         raise HTTPException(status_code=503, detail="State manager not initialized")
 
-    updated = state_mgr.update_tags(req.path, req.tags)
+    updated = state_mgr.update_user_tags(req.path, req.user_tags)
     if not updated:
         raise HTTPException(status_code=404, detail="File path not found in index")
 
