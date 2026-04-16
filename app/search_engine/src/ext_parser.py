@@ -65,7 +65,7 @@ def is_text_file(filepath):
         return False
 
 
-def parse_file(filepath):
+def parse_file(filepath, dry_run=False):
     """
     Parses a file and extracts its text.
     Refuses to handle files larger than 64 MiB.
@@ -87,19 +87,17 @@ def parse_file(filepath):
     ext = ext.lower()
 
     text = None
-
     # Pass 1: Try dictionary-based parser mapping
-    parser = PARSERS.get(ext)
-    if parser:
-        try:
-            text = parser(filepath)
-        except Exception:
-            text = None
+    try:
+        parser_fn = PARSERS.get(ext)
+        text = parser_fn(filepath)
+    except Exception:
+        text = None
 
     # Pass 2: Fallback to text file detector
     if text is None and is_text_file(filepath):
         try:
-            text = _parse_txt(filepath)
+            text = "" if dry_run else _parse_txt(filepath)
         except Exception:
             text = None
 

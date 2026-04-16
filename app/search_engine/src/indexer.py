@@ -27,6 +27,7 @@ def index_directory(target_dir: str, db_conn_info: str):
     )
 
     print(f"\nPhase 1: Meta-Scan and Indexing ...")
+    stop_dirs = ["/.git/", "/node_modules/", "/__pycache__/"]
     total_new_chunks = 0
     fast_path_paths = []
     for root, _, files in os.walk(target_dir):
@@ -34,11 +35,24 @@ def index_directory(target_dir: str, db_conn_info: str):
             filepath = os.path.join(root, filename)
             abs_filepath = os.path.abspath(filepath)
 
+            if parse_file(abs_filepath, dry_run=True) is None:
+                continue
+
+            skip = False
+            for stop_dir in stop_dirs:
+                if stop_dir in abs_filepath:
+                    skip = True
+                    break
+            if skip:
+                continue
+
             try:
                 stat = os.stat(abs_filepath)
                 mtime = int(stat.st_mtime)
             except OSError:
                 continue  # File might have been deleted since os.walk
+
+            print('[indexing]', abs_filepath, flush=True)
 
             db_state = state_manager.get_file_state(abs_filepath)
 
