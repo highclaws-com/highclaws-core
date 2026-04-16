@@ -38,7 +38,7 @@ class EngineManager:
         with self._get_connection() as conn:
             with conn.cursor() as cur:
                 cur.execute(f"""
-                    CREATE TABLE IF NOT EXISTS document_vec_trunks (
+                    CREATE TABLE IF NOT EXISTS document_vec_chunks (
                         chunk_id SERIAL PRIMARY KEY,
                         file_hash TEXT NOT NULL,
                         start_byte INTEGER NOT NULL,
@@ -48,10 +48,10 @@ class EngineManager:
                     )
                 """)
                 cur.execute(
-                    "CREATE INDEX IF NOT EXISTS idx_vec_hash ON document_vec_trunks (file_hash)"
+                    "CREATE INDEX IF NOT EXISTS idx_vec_hash ON document_vec_chunks (file_hash)"
                 )
                 cur.execute(
-                    "CREATE INDEX IF NOT EXISTS idx_vec_tags ON document_vec_trunks USING GIN (tags)"
+                    "CREATE INDEX IF NOT EXISTS idx_vec_tags ON document_vec_chunks USING GIN (tags)"
                 )
 
     def build_vector_index(self, lists: int = 100):
@@ -60,7 +60,7 @@ class EngineManager:
                 cur.execute(
                     f"""
                     CREATE INDEX IF NOT EXISTS idx_vec_vector
-                    ON document_vec_trunks USING ivfflat (vector halfvec_cosine_ops)
+                    ON document_vec_chunks USING ivfflat (vector halfvec_cosine_ops)
                     WITH (lists = {lists})
                     """
                 )
@@ -137,14 +137,14 @@ class EngineManager:
             with conn.cursor() as cur:
                 cur.executemany(
                     """
-                    INSERT INTO document_vec_trunks (file_hash, start_byte, end_byte, vector, tags)
+                    INSERT INTO document_vec_chunks (file_hash, start_byte, end_byte, vector, tags)
                     VALUES (%s, %s, %s, %s, %s)
                 """,
                     all_chunks,
                 )
         return len(all_chunks)
 
-    def insert_full_text(self, docs: List[Dict[str, Any]]):
+    def insert_full_text(self, docs: List[Dict[str, Any]], commit: bool = True):
         if not docs:
             return
 
@@ -161,7 +161,7 @@ class EngineManager:
         try:
             requests.post(
                 f"{self.fts_url}/index_docs",
-                json={"docs": docs_payload, "commit": True},
+                json={"docs": docs_payload, "commit": commit},
                 timeout=10,
             )
         except requests.RequestException as e:
@@ -177,7 +177,7 @@ class EngineManager:
                 for i in range(0, len(hashes), batch_size):
                     batch = hashes[i : i + batch_size]
                     cur.execute(
-                        "DELETE FROM document_vec_trunks WHERE file_hash = ANY(%s)",
+                        "DELETE FROM document_vec_chunks WHERE file_hash = ANY(%s)",
                         (batch,),
                     )
 
@@ -198,9 +198,9 @@ class EngineManager:
             with conn.cursor() as cur:
                 query = """
                     SELECT file_hash, start_byte, end_byte, vector <-> %s::halfvec AS distance
-                    FROM document_vec_trunks
+                    FROM document_vec_chunks
                 """
-                params = [query_vector]
+                params: list[Any] = [query_vector]
                 if tags:
                     query += " WHERE tags @> %s"
                     params.append(tags)
@@ -211,9 +211,8 @@ class EngineManager:
                 rows = cur.fetchall()
 
                 # Fetch full text for snippets
-                hashes_to_fetch = list(set([row[0] for row in rows]))
                 doc_texts = {}
-                if hashes_to_fetch:
+                if hashes_to_fetch := list(set([row[0] for row in rows])):
                     try:
                         resp = requests.post(
                             f"{self.fts_url}/docs",
@@ -228,11 +227,7 @@ class EngineManager:
                 results = []
 
                 for row in rows:
-                    file_hash = row[0]
-                    start_byte = row[1]
-                    end_byte = row[2]
-                    dist = row[3]
-
+                    file_hash, start_byte, end_byte, dist = row
                     text = doc_texts.get(file_hash, "")
                     snippet = ""
                     if text:
@@ -256,25 +251,33 @@ class EngineManager:
                 return results
 
     def search_fts(
-        self, keyword_query: str, tags: Optional[List[str]] = None, limit: int = 10
+        self,
+        keyword_query: str,
+        tags: Optional[List[str]] = None,
+        limit: int = 10,
+        snippet_length: int = 200,
     ):
         try:
-            payload = {"q": keyword_query, "limit": limit}
-            if tags:
-                payload["tags"] = tags
+            payload = dict(
+                q=keyword_query,
+                limit=limit,
+                tags=(tags or []),
+                snippet_length=snippet_length,
+            )
             resp = requests.post(
                 f"{self.fts_url}/search",
                 json=payload,
                 timeout=10,
             )
             if resp.status_code == 200:
+                # Returning (file_hash, score, snippet)
                 return resp.json()
             return []
         except requests.RequestException as e:
             print(f"Warning: Failed to query FTS daemon: {e}")
             return []
 
-    def search_hybrid(
+    def hybrid_search(
         self,
         query_vector: List[float],
         keyword_query: str,
@@ -282,89 +285,42 @@ class EngineManager:
         limit: int = 10,
         snippet_margin: int = 20,
     ):
-        # Over-fetch candidates (limit * 2) from both engines to ensure that documents
-        # ranked highly in one engine but just outside the top N in the other are still
-        # retrieved, allowing for a more accurate combined hybrid score and final ranking.
+        # Over-fetch candidates (limit * 2) in hybrid search
         vec_results = self.search_vector(
             query_vector, tags=tags, limit=limit * 2, snippet_margin=snippet_margin
         )
         fts_results = self.search_fts(keyword_query, tags=tags, limit=limit * 2)
 
-        K = 60
-        rrf_scores = {}
-        # metadata_map: file_hash -> [contribution, metadata_dict]
-        metadata_map = {}
-
         # 1. Process FTS ranks
-        for rank, r in enumerate(fts_results, 1):
-            file_hash = r["file_hash"]
-            contribution = 1.0 / (K + rank)
-            rrf_scores[file_hash] = rrf_scores.get(file_hash, 0.0) + contribution
-
-            metadata_map[file_hash] = [
-                contribution,
-                {
-                    "snippet": r.get("snippet", ""),
-                    "start_byte": r.get("start_byte"),
-                    "end_byte": r.get("end_byte"),
-                    "fts_score": r.get("score", 0.0),
-                    "vec_score": 0.0,
-                },
-            ]
+        fts_dict = dict()
+        for rank, res in enumerate(fts_results, 1):
+            file_hash = res["file_hash"]
+            fts_dict[file_hash] = dict(**res, rank=rank)
 
         # 2. Process Vector ranks (best chunk per file_hash)
-        seen_vec_hashes = set()
-        vec_rank = 0
-        for r in vec_results:
-            file_hash = r["file_hash"]
-            if file_hash in seen_vec_hashes:
-                continue
-
-            vec_rank += 1
-            seen_vec_hashes.add(file_hash)
-
-            contribution = 1.0 / (K + vec_rank)
-            rrf_scores[file_hash] = rrf_scores.get(file_hash, 0.0) + contribution
-
-            if file_hash not in metadata_map:
-                metadata_map[file_hash] = [
-                    contribution,
-                    {
-                        "snippet": r.get("snippet", ""),
-                        "start_byte": r.get("start_byte"),
-                        "end_byte": r.get("end_byte"),
-                        "fts_score": 0.0,
-                        "vec_score": r.get("score", 0.0),
-                    },
-                ]
-            else:
-                curr_best_contrib, meta = metadata_map[file_hash]
-                # Update vec_score regardless of whether we keep the snippet
-                meta["vec_score"] = r.get("score", 0.0)
-                if contribution > curr_best_contrib:
-                    meta.update(
-                        {
-                            "snippet": r.get("snippet", ""),
-                            "start_byte": r.get("start_byte"),
-                            "end_byte": r.get("end_byte"),
-                        }
-                    )
-                    metadata_map[file_hash][0] = contribution
+        vec_dict = dict()
+        for rank, res in enumerate(vec_results, 1):
+            file_hash = res["file_hash"]
+            if file_hash not in vec_dict:
+                vec_dict[file_hash] = dict(**res, rank=rank)
 
         # 3. Combine and sort
+        rrf = lambda rank: 1.0 / (60 + rank) if rank is not None else 0.0
         final_results = []
-        for file_hash, total_score in rrf_scores.items():
-            meta = metadata_map[file_hash][1]
+        for file_hash in set(list(fts_dict.keys()) + list(vec_dict.keys())):
+            fts_item = fts_dict.get(file_hash, dict())
+            vec_item = vec_dict.get(file_hash, dict())
             final_results.append(
-                {
-                    "file_hash": file_hash,
-                    "score": total_score,
-                    "fts_score": meta["fts_score"],
-                    "vec_score": meta["vec_score"],
-                    "snippet": meta["snippet"],
-                    "start_byte": meta["start_byte"],
-                    "end_byte": meta["end_byte"],
-                }
+                dict(
+                    file_hash=file_hash,
+                    fts_score=fts_item.get("score", 0),
+                    vec_score=vec_item.get("score", 0),
+                    fts_snippet=fts_item.get("snippet", ""),
+                    vec_snippet=vec_item.get("snippet", ""),
+                    vec_start_byte=vec_item.get("start_byte", 0),
+                    vec_end_byte=vec_item.get("end_byte", -1),
+                    score=rrf(fts_item.get("rank")) + rrf(vec_item.get("rank")),
+                )
             )
 
         final_results.sort(key=lambda x: x["score"], reverse=True)
