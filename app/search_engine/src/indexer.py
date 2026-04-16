@@ -2,76 +2,13 @@ import os
 import time
 import argparse
 import hashlib
-from typing import List, Dict, Any
 
 from ext_parser import parse_file
 from engine import EngineManager
 from state import StateManager
 
 
-def generate_placeholder_embedding(text: str) -> List[float]:
-    """
-    Placeholder for the actual remote embedding API call.
-    Returns a dummy vector of fixed dimension (e.g., 512 for nomic-embed-text-v1.5).
-    """
-    return [0.0] * 512
-
-
-def chunk_text(
-    text: str,
-    file_hash: str,
-    tags: List[str] = None,
-    max_chars: int = 1000,
-    overlap: int = 100,
-) -> List[Dict[str, Any]]:
-    """
-    Splits text into chunks of at most `max_chars`, with specified `overlap`.
-    Returns a list of dictionaries containing chunk metadata (excluding vectors).
-    """
-    if tags is None:
-        tags = []
-
-    chunks = []
-    text_length = len(text)
-    start = 0
-
-    while start < text_length:
-        end = min(start + max_chars, text_length)
-
-        # Try to find a nice breaking point (newline or space) if not at the end
-        if end < text_length:
-            # Look back up to overlap characters for a newline
-            last_newline = text.rfind("\n", max(start, end - overlap), end)
-            if last_newline != -1:
-                end = last_newline + 1
-            else:
-                # Look back for a space
-                last_space = text.rfind(" ", max(start, end - overlap), end)
-                if last_space != -1:
-                    end = last_space + 1
-
-        chunk_text_content = text[start:end]
-
-        chunk_dict = {
-            "file_hash": file_hash,
-            "start_byte": start,  # Using character offsets
-            "end_byte": end,
-            # 'text' is kept here if we want to debug, but it won't be stored in Postgres vector table
-            "text": chunk_text_content,
-            "tags": tags,
-        }
-        chunks.append(chunk_dict)
-
-        if end == text_length:
-            break
-
-        start = max(0, end - overlap)
-
-    return chunks
-
-
 def get_file_hash(filepath: str) -> str:
-    """Computes SHA-1 hash of a file directly from disk."""
     hasher = hashlib.sha1()
     with open(filepath, "rb") as f:
         while chunk := f.read(8192):
@@ -81,22 +18,15 @@ def get_file_hash(filepath: str) -> str:
 
 def index_directory(target_dir: str, db_conn_info: str):
     scan_start_time = int(time.time())
+    print(f"Starting index of {target_dir} at {scan_start_time}")
 
     state_manager = StateManager(db_conn_info=db_conn_info)
     engine_manager = EngineManager(
         db_conn_info=db_conn_info, tantivy_index_path="tantivy_index"
     )
 
-    print(f"Starting index of {target_dir} at {scan_start_time}")
-
-    fast_path_count = 0
-    slow_path_new_count = 0
-    slow_path_duplicate_count = 0
-    total_new_chunks = 0
-    ignored_file_count = 0
+    print(f"\nPhase 1 (Meta-Scan) Complete.")
     fast_path_paths = []
-
-    # Phase 1: Meta-Scan (using os.walk as stand-in for JuiceFS dump)
     for root, _, files in os.walk(target_dir):
         for filename in files:
             filepath = os.path.join(root, filename)
@@ -113,7 +43,6 @@ def index_directory(target_dir: str, db_conn_info: str):
             if db_state and db_state["mtime"] == mtime:
                 # Branch A: The Fast Path (File Unchanged)
                 fast_path_paths.append(abs_filepath)
-                fast_path_count += 1
 
                 # Batch update to save Postgres transactions
                 if len(fast_path_paths) >= 1000:
@@ -131,58 +60,41 @@ def index_directory(target_dir: str, db_conn_info: str):
                     abs_filepath, file_hash, mtime, scan_start_time
                 )
 
-                if is_duplicate:
-                    # Duplicate/Copied file -> Do nothing to Vectors
-                    slow_path_duplicate_count += 1
-                else:
+                if not is_duplicate:
                     # New or Modified content -> Need to parse, chunk, and embed
                     parse_result = parse_file(abs_filepath)
                     if parse_result is None or not parse_result["text"].strip():
-                        ignored_file_count += 1
                         continue
 
                     tags = [f"ext_{parse_result['ext']}"]
 
-                    if chunks := chunk_text(
-                        text=parse_result["text"],
-                        file_hash=file_hash,
-                        tags=tags,
-                        max_chars=1000,
-                        overlap=100,
-                    ):
-                        # Insert full text into Tantivy FTS index
-                        full_text = f"file name: {parse_result['filename']}\n\n{parse_result['text']}"
-                        engine_manager.insert_full_text(
-                            [
-                                {
-                                    "file_hash": file_hash,
-                                    "text": full_text,
-                                    "tags": tags,
-                                }
-                            ]
-                        )
+                    # Insert full text into Tantivy FTS index
+                    full_text = f"file name: {parse_result['filename']}\n\n{parse_result['text']}"
+                    engine_manager.insert_full_text(
+                        [
+                            {
+                                "file_hash": file_hash,
+                                "text": full_text,
+                                "tags": tags,
+                            }
+                        ]
+                    )
 
-                        # Generate embeddings for each chunk
-                        for c in chunks:
-                            c["vector"] = generate_placeholder_embedding(c["text"])
-
-                        # Insert new chunks into PostgreSQL pgvector table
-                        engine_manager.insert_vector(chunks)
-                        total_new_chunks += len(chunks)
-
-                    slow_path_new_count += 1
+                    # Insert semantic text into PG vector index
+                    engine_manager.insert_semantic_text(
+                        [
+                            {
+                                "file_hash": file_hash,
+                                "text": parse_result['text'],
+                                "tags": tags,
+                            }
+                        ]
+                    )
 
     # Flush remaining fast path updates
     if fast_path_paths:
         state_manager.update_last_seen(fast_path_paths, scan_start_time)
 
-    print(f"\nPhase 1 (Meta-Scan) Complete.")
-    print(f"  Fast Path (Unchanged): {fast_path_count}")
-    print(f"  Slow Path (New/Mod): {slow_path_new_count}")
-    print(f"  Slow Path (Duplicate): {slow_path_duplicate_count}")
-    print(f"  Ignored Files: {ignored_file_count}")
-
-    # Phase 2: Cleanup (Handling Deletions & Moves)
     print("\nPhase 2: Cleanup...")
     deleted_hash_count = 0
     for batch in state_manager.iter_orphaned_hashes(scan_start_time):
@@ -196,14 +108,9 @@ def index_directory(target_dir: str, db_conn_info: str):
 
     # Prune ghost paths from Postgres state
     state_manager.remove_ghost_paths(scan_start_time)
-    print("  Removed ghost paths from Postgres State.")
 
-    # Build or update the ivfflat index if new data was added.
-    # pgvector recommends building ivfflat only after some data is present.
-    if total_new_chunks > 0:
-        print("\nPhase 3: Optimizing Vector Index...")
-        engine_manager.build_vector_index()
-        print("  Vector index built/updated.")
+    print("\nPhase 3: Optimizing Vector Index...")
+    engine_manager.build_vector_index()
 
     print("\nIndexing run complete.")
 
@@ -212,13 +119,25 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description="Local File Vector Search Indexer (v2 - Postgres/Tantivy)"
     )
-    parser.add_argument("directory", type=str, help="Directory to index")
+    parser.add_argument("directory", type=str, nargs="?", help="Directory to index")
     parser.add_argument(
         "--db",
         type=str,
         default="dbname=postgres user=postgres",
         help="PostgreSQL connection string",
     )
+    parser.add_argument(
+        "--test-embed",
+        type=str,
+        help="Test embedding with a given text",
+    )
     args = parser.parse_args()
 
-    index_directory(args.directory, args.db)
+    if args.directory:
+        index_directory(args.directory, args.db)
+    elif args.test_embed:
+        vector = EngineManager.embedding(args.test_embed)
+        print(f"Vector (first 10): {vector[:10]}...")
+        print(f"Vector length: {len(vector)}")
+    else:
+        parser.print_help()

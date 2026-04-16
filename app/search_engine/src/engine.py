@@ -1,8 +1,13 @@
+import os
 import requests
 import psycopg
 from pgvector.psycopg import register_vector
 from typing import List, Dict, Any, Optional
-import os
+
+from emb_provider import emb_provider_api
+HF_TOKEN = os.environ.get("HF_TOKEN")
+EMBED_DIM = os.environ.get("EMBED_DIM")
+_, EMBED_MAX_TOKENS = emb_provider_api(dict(token=HF_TOKEN), "placeholder.")
 
 
 class EngineManager:
@@ -31,13 +36,13 @@ class EngineManager:
     def _init_db(self):
         with self._get_connection() as conn:
             with conn.cursor() as cur:
-                cur.execute("""
+                cur.execute(f"""
                     CREATE TABLE IF NOT EXISTS document_vec_trunks (
                         chunk_id SERIAL PRIMARY KEY,
                         file_hash TEXT NOT NULL,
                         start_byte INTEGER NOT NULL,
                         end_byte INTEGER NOT NULL,
-                        vector halfvec(512),
+                        vector halfvec({EMBED_DIM}),
                         tags TEXT[]
                     )
                 """)
@@ -59,35 +64,84 @@ class EngineManager:
                     """
                 )
 
-    def insert_vector(self, chunks: List[Dict[str, Any]]):
-        if not chunks:
+    @classmethod
+    def split_chunks(cls, text: str, max_chars=1000, overlap=100):
+        """
+        Splits text into chunks of at most `max_chars`, with specified `overlap`.
+        Returns a list of dictionaries containing chunk metadata (excluding vectors).
+        """
+        chunks = []
+        text_length = len(text)
+        start = 0
+        while start < text_length:
+            end = min(start + max_chars, text_length)
+
+            # Try to find a nice breaking point (newline or space) if not at the end
+            if end < text_length:
+                # Look back up to overlap characters for a newline
+                last_newline = text.rfind("\n", max(start, end - overlap), end)
+                if last_newline != -1:
+                    end = last_newline + 1
+                else:
+                    # Look back for a space
+                    last_space = text.rfind(" ", max(start, end - overlap), end)
+                    if last_space != -1:
+                        end = last_space + 1
+
+            chunk_dict = {
+                "start_byte": start,
+                "end_byte": end,
+                "text": text[start:end],
+            }
+            chunks.append(chunk_dict)
+
+            if end == text_length:
+                break
+
+            start = max(0, end - overlap)
+
+        return chunks
+
+    @classmethod
+    def embedding(cls, chunk_text):
+        vector, _ = emb_provider_api(dict(token=HF_TOKEN), chunk_text)
+        assert EMBED_DIM and len(vector) >= int(EMBED_DIM), "EMBED_DIM not specified!"
+        return vector[:int(EMBED_DIM)]
+
+    def insert_semantic_text(self, docs: List[Dict[str, Any]]):
+        max_chars = EMBED_MAX_TOKENS * 4
+        overlap = int(0.1 * max_chars)
+
+        all_chunks = []
+        for doc in docs:
+            doc_chunks = self.split_chunks(doc['text'], max_chars=max_chars, overlap=overlap)
+            for chunk in doc_chunks:
+                all_chunks.append((
+                    doc["file_hash"],
+                    chunk["start_byte"],
+                    chunk["end_byte"],
+                    self.embedding(chunk["text"]),
+                    doc.get("tags", []),
+                ))
+        if not all_chunks:
             return
+
         with self._get_connection() as conn:
             with conn.cursor() as cur:
-                data = [
-                    (
-                        c["file_hash"],
-                        c["start_byte"],
-                        c["end_byte"],
-                        c["vector"],
-                        c["tags"],
-                    )
-                    for c in chunks
-                ]
                 cur.executemany(
                     """
                     INSERT INTO document_vec_trunks (file_hash, start_byte, end_byte, vector, tags)
                     VALUES (%s, %s, %s, %s, %s)
                 """,
-                    data,
+                    all_chunks,
                 )
 
-    def insert_full_text(self, full_text_docs: List[Dict[str, Any]]):
-        if not full_text_docs:
+    def insert_full_text(self, docs: List[Dict[str, Any]]):
+        if not docs:
             return
 
         docs_payload = []
-        for doc in full_text_docs:
+        for doc in docs:
             docs_payload.append({
                 "file_hash": doc["file_hash"],
                 "text": doc["text"],
