@@ -5,6 +5,7 @@ from pgvector.psycopg import register_vector
 from typing import List, Dict, Any, Optional
 
 from emb_provider import emb_provider_api
+
 HF_TOKEN = os.environ.get("HF_TOKEN")
 EMBED_DIM = os.environ.get("EMBED_DIM")
 _, EMBED_MAX_TOKENS = emb_provider_api(dict(token=HF_TOKEN), "placeholder.")
@@ -105,8 +106,10 @@ class EngineManager:
     @classmethod
     def embedding(cls, chunk_text):
         vector, _ = emb_provider_api(dict(token=HF_TOKEN), chunk_text)
-        assert EMBED_DIM and len(vector) >= int(EMBED_DIM), "EMBED_DIM not specified!"
-        return vector[:int(EMBED_DIM)]
+        assert EMBED_DIM and len(vector) >= int(EMBED_DIM), (
+            f"EMBED_DIM {EMBED_DIM} not satisfied by vector of length {len(vector)}!"
+        )
+        return vector[: int(EMBED_DIM)]
 
     def insert_semantic_text(self, docs: List[Dict[str, Any]]):
         max_chars = EMBED_MAX_TOKENS * 4
@@ -114,17 +117,21 @@ class EngineManager:
 
         all_chunks = []
         for doc in docs:
-            doc_chunks = self.split_chunks(doc['text'], max_chars=max_chars, overlap=overlap)
+            doc_chunks = self.split_chunks(
+                doc["text"], max_chars=max_chars, overlap=overlap
+            )
             for chunk in doc_chunks:
-                all_chunks.append((
-                    doc["file_hash"],
-                    chunk["start_byte"],
-                    chunk["end_byte"],
-                    self.embedding(chunk["text"]),
-                    doc.get("tags", []),
-                ))
+                all_chunks.append(
+                    (
+                        doc["file_hash"],
+                        chunk["start_byte"],
+                        chunk["end_byte"],
+                        self.embedding(chunk["text"]),
+                        doc.get("tags", []),
+                    )
+                )
         if not all_chunks:
-            return
+            return 0
 
         with self._get_connection() as conn:
             with conn.cursor() as cur:
@@ -135,6 +142,7 @@ class EngineManager:
                 """,
                     all_chunks,
                 )
+        return len(all_chunks)
 
     def insert_full_text(self, docs: List[Dict[str, Any]]):
         if not docs:
@@ -142,11 +150,13 @@ class EngineManager:
 
         docs_payload = []
         for doc in docs:
-            docs_payload.append({
-                "file_hash": doc["file_hash"],
-                "text": doc["text"],
-                "tags": doc.get("tags", []),
-            })
+            docs_payload.append(
+                {
+                    "file_hash": doc["file_hash"],
+                    "text": doc["text"],
+                    "tags": doc.get("tags", []),
+                }
+            )
 
         try:
             requests.post(

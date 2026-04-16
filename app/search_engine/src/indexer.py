@@ -25,7 +25,8 @@ def index_directory(target_dir: str, db_conn_info: str):
         db_conn_info=db_conn_info, tantivy_index_path="tantivy_index"
     )
 
-    print(f"\nPhase 1 (Meta-Scan) Complete.")
+    print(f"\nPhase 1: Meta-Scan and Indexing ...")
+    total_new_chunks = 0
     fast_path_paths = []
     for root, _, files in os.walk(target_dir):
         for filename in files:
@@ -81,11 +82,11 @@ def index_directory(target_dir: str, db_conn_info: str):
                     )
 
                     # Insert semantic text into PG vector index
-                    engine_manager.insert_semantic_text(
+                    total_new_chunks += engine_manager.insert_semantic_text(
                         [
                             {
                                 "file_hash": file_hash,
-                                "text": parse_result['text'],
+                                "text": parse_result["text"],
                                 "tags": tags,
                             }
                         ]
@@ -109,8 +110,9 @@ def index_directory(target_dir: str, db_conn_info: str):
     # Prune ghost paths from Postgres state
     state_manager.remove_ghost_paths(scan_start_time)
 
-    print("\nPhase 3: Optimizing Vector Index...")
-    engine_manager.build_vector_index()
+    if total_new_chunks > 0:
+        print("\nPhase 3: Optimizing Vector Index...")
+        engine_manager.build_vector_index()
 
     print("\nIndexing run complete.")
 
