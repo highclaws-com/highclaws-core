@@ -55,7 +55,7 @@ def meta_scan(state_manager, abs_filepath, scan_start_time, tags=None):
     is_duplicate = bool(state_manager.get_paths_by_hash(hash))
 
     # Update Postgres state tracking
-    state_manager.upsert_file_state(abs_filepath, hash, mtime, scan_start_time)
+    state_manager.upsert_file_state(abs_filepath, hash, mtime, scan_start_time, tags)
 
     if not is_duplicate:
         return (
@@ -156,9 +156,7 @@ def index_directory(
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(
-        description="Local File Indexer"
-    )
+    parser = argparse.ArgumentParser(description="Local File Indexer")
     parser.add_argument("directory", type=str, nargs="?", help="Directory to index")
     parser.add_argument(
         "--db",

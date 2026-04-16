@@ -1,0 +1,132 @@
+import os
+import threading
+from typing import List, Optional, Any
+
+from fastapi import FastAPI, BackgroundTasks, HTTPException
+from pydantic import BaseModel
+import uvicorn
+
+from engine import EngineManager
+from indexer import index_directory
+
+app = FastAPI(title="Search Engine API", description="Hybrid Search & Indexing Service")
+
+# Globals for engine and indexing state
+engine: Optional[EngineManager] = None
+is_indexing: bool = False
+indexing_lock = threading.Lock()
+
+# Configuration from environment variables
+DB_CONN_INFO = os.environ.get("DB_CONN_INFO")
+FTS_URL = os.environ.get("FTS_URL")
+DATA_DIR = os.environ.get("DATA_DIR")
+
+
+@app.on_event("startup")
+def startup_event():
+    global engine
+    print(f"Initializing EngineManager with DB: {DB_CONN_INFO}, FTS: {FTS_URL}")
+    engine = EngineManager(
+        db_conn_info=DB_CONN_INFO,
+        fts_url=FTS_URL
+    )
+
+
+class SearchQuery(BaseModel):
+    query: str
+    tags: Optional[List[str]] = None
+    limit: int = 10
+
+
+class HybridSearchQuery(SearchQuery):
+    snippet_margin: int = 20
+
+
+@app.post("/api/v1/search/fts")
+def search_fts(q: SearchQuery):
+    if engine is None:
+        raise HTTPException(status_code=503, detail="Search engine not initialized")
+
+    results = engine.search_fts(
+        keyword_query=q.query,
+        tags=q.tags,
+        limit=q.limit
+    )
+    return {"results": results}
+
+
+@app.post("/api/v1/search/vec")
+def search_vec(q: SearchQuery):
+    if engine is None:
+        raise HTTPException(status_code=503, detail="Search engine not initialized")
+
+    # Generate embedding for the query
+    try:
+        query_vector = EngineManager.embedding(q.query)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate embedding: {e}")
+
+    results = engine.search_vector(
+        query_vector=query_vector,
+        tags=q.tags,
+        limit=q.limit
+    )
+    return {"results": results}
+
+
+@app.post("/api/v1/search/hybrid")
+def search_hybrid(q: HybridSearchQuery):
+    if engine is None:
+        raise HTTPException(status_code=503, detail="Search engine not initialized")
+
+    try:
+        query_vector = EngineManager.embedding(q.query)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate embedding: {e}")
+
+    results = engine.hybrid_search(
+        query_vector=query_vector,
+        keyword_query=q.query,
+        tags=q.tags,
+        limit=q.limit,
+        snippet_margin=q.snippet_margin
+    )
+    return {"results": results}
+
+
+def run_index_task(target_dir: str, db_conn: str):
+    global is_indexing
+    try:
+        index_directory(target_dir, db_conn)
+    except Exception as e:
+        print(f"Indexing failed: {e}")
+    finally:
+        with indexing_lock:
+            is_indexing = False
+        print("Indexing task completed.")
+
+
+@app.post("/api/v1/index_all")
+def trigger_index(background_tasks: BackgroundTasks):
+    global is_indexing
+
+    with indexing_lock:
+        if is_indexing:
+            return {"status": "ignored", "message": "Indexing is already in progress"}
+        is_indexing = True
+
+    print(f"Starting background indexing task for {DATA_DIR}")
+    background_tasks.add_task(run_index_task, DATA_DIR, DB_CONN_INFO)
+    return {"status": "started", "message": "Background indexing started"}
+
+
+@app.get("/api/v1/status")
+def get_status():
+    return {
+        "is_indexing": is_indexing,
+        "engine_ready": engine is not None
+    }
+
+
+if __name__ == "__main__":
+    uvicorn.run(app, host="0.0.0.0", port=8000)

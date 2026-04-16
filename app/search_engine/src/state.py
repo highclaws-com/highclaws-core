@@ -6,6 +6,7 @@ class StateManager:
     """
     Manages the PostgreSQL database for tracking filesystem state.
     """
+
     def __init__(self, db_conn_info: str = "dbname=postgres user=postgres"):
         self.conn_info = db_conn_info
         self._init_db()
@@ -17,25 +18,30 @@ class StateManager:
         """Initializes the database schema."""
         with self._get_connection() as conn:
             with conn.cursor() as cur:
-                cur.execute('''
+                cur.execute("""
                     CREATE TABLE IF NOT EXISTS file_state (
                         path TEXT PRIMARY KEY,
                         hash TEXT NOT NULL,
                         mtime BIGINT NOT NULL,
-                        last_seen BIGINT NOT NULL
+                        last_seen BIGINT NOT NULL,
+                        tags TEXT[]
                     )
-                ''')
-                cur.execute('CREATE INDEX IF NOT EXISTS idx_hash ON file_state (hash)')
-                cur.execute('CREATE INDEX IF NOT EXISTS idx_last_seen ON file_state (last_seen)')
+                """)
+                cur.execute("CREATE INDEX IF NOT EXISTS idx_hash ON file_state (hash)")
+                cur.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_last_seen ON file_state (last_seen)"
+                )
 
     def get_file_state(self, path: str) -> Optional[dict]:
-        """Retrieves the hash and mtime for a given file path."""
+        """Retrieves the hash, mtime, and tags for a given file path."""
         with self._get_connection() as conn:
             with conn.cursor() as cur:
-                cur.execute("SELECT hash, mtime FROM file_state WHERE path = %s", (path,))
+                cur.execute(
+                    "SELECT hash, mtime, tags FROM file_state WHERE path = %s", (path,)
+                )
                 row = cur.fetchone()
                 if row:
-                    return {"hash": row[0], "mtime": row[1]}
+                    return {"hash": row[0], "mtime": row[1], "tags": row[2] or []}
                 return None
 
     def get_paths_by_hash(self, hash: str) -> List[str]:
@@ -53,22 +59,34 @@ class StateManager:
             with conn.cursor() as cur:
                 data = [(scan_start_time, path) for path in paths]
                 cur.executemany(
-                    "UPDATE file_state SET last_seen = %s WHERE path = %s",
-                    data
+                    "UPDATE file_state SET last_seen = %s WHERE path = %s", data
                 )
 
-    def upsert_file_state(self, path: str, hash: str, mtime: int, last_seen: int):
+    def upsert_file_state(
+        self,
+        path: str,
+        hash: str,
+        mtime: int,
+        last_seen: int,
+        tags: Optional[List[str]] = None,
+    ):
         """Inserts or updates the state of a new or modified file."""
+        if tags is None:
+            tags = []
         with self._get_connection() as conn:
             with conn.cursor() as cur:
-                cur.execute('''
-                    INSERT INTO file_state (path, hash, mtime, last_seen)
-                    VALUES (%s, %s, %s, %s)
+                cur.execute(
+                    """
+                    INSERT INTO file_state (path, hash, mtime, last_seen, tags)
+                    VALUES (%s, %s, %s, %s, %s)
                     ON CONFLICT(path) DO UPDATE SET
                         hash = EXCLUDED.hash,
                         mtime = EXCLUDED.mtime,
-                        last_seen = EXCLUDED.last_seen
-                ''', (path, hash, mtime, last_seen))
+                        last_seen = EXCLUDED.last_seen,
+                        tags = EXCLUDED.tags
+                """,
+                    (path, hash, mtime, last_seen, tags),
+                )
 
     def iter_orphaned_hashes(self, scan_start_time: int, batch_size: int = 1000):
         """
@@ -76,11 +94,14 @@ class StateManager:
         """
         with self._get_connection() as conn:
             with conn.cursor() as cur:
-                cur.execute('''
+                cur.execute(
+                    """
                     SELECT DISTINCT hash FROM file_state
                     WHERE hash IN (SELECT hash FROM file_state WHERE last_seen < %s)
                     AND hash NOT IN (SELECT hash FROM file_state WHERE last_seen >= %s)
-                ''', (scan_start_time, scan_start_time))
+                """,
+                    (scan_start_time, scan_start_time),
+                )
                 while True:
                     rows = cur.fetchmany(batch_size)
                     if not rows:
@@ -90,4 +111,6 @@ class StateManager:
     def remove_ghost_paths(self, scan_start_time: int):
         with self._get_connection() as conn:
             with conn.cursor() as cur:
-                cur.execute("DELETE FROM file_state WHERE last_seen < %s", (scan_start_time,))
+                cur.execute(
+                    "DELETE FROM file_state WHERE last_seen < %s", (scan_start_time,)
+                )

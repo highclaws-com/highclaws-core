@@ -231,10 +231,20 @@ class EngineManager:
                     text = doc_texts.get(hash, "")
                     snippet = ""
                     if text:
-                        ctx_start = max(0, start_byte - snippet_margin)
-                        ctx_end = min(len(text), end_byte + snippet_margin)
+                        header_offset = text.find("\n\n")
+                        if header_offset != -1:
+                            header_offset += 2
+                        else:
+                            header_offset = 0
+
+                        ctx_start = max(
+                            header_offset, header_offset + start_byte - snippet_margin
+                        )
+                        ctx_end = min(
+                            len(text), header_offset + end_byte + snippet_margin
+                        )
                         snippet = text[ctx_start:ctx_end]
-                        if ctx_start > 0:
+                        if ctx_start > header_offset:
                             snippet = "..." + snippet
                         if ctx_end < len(text):
                             snippet = snippet + "..."

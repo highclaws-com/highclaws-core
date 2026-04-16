@@ -3,3 +3,6 @@ pymupdf4llm
 psycopg[binary]
 pgvector
 requests
+fastapi
+uvicorn
+pydantic
