@@ -40,12 +40,27 @@ def meta_scan(state_manager, abs_filepath, scan_start_time, tags=None):
     if parse_result is None or parse_result["text"] is None:
         return False
 
-    tags.extend(
-        [
-            f"[filename:{parse_result['filename']}]",
-            f"[ext:{parse_result['ext']}]",
-        ]
-    )
+    # Lookup up-to-date tags from state DB to preserve custom tags during re-indexing
+    existing_tags = state.get("tags", []) if state else []
+
+    # Base auto-generated tags
+    auto_tags = [
+        f"[filename:{parse_result['filename']}]",
+        f"[ext:{parse_result['ext']}]",
+    ]
+
+    for t in auto_tags:
+        if t not in tags:
+            tags.append(t)
+
+    for t in existing_tags:
+        if (
+            t not in tags
+            and not t.startswith("[filename:")
+            and not t.startswith("[ext:")
+        ):
+            tags.append(t)
+
     tags_line = "".join(tags)
 
     hash = get_search_subject_hash(tags_line, abs_filepath)
@@ -117,10 +132,10 @@ def index_directory(
                 slow_buffer.append(to_be_indexed)
                 if len(slow_buffer) >= slow_buffer_update_cycles:
                     engine_manager.insert_keywords_docs(
-                        map(lambda x: x[0], slow_buffer)
+                        list(map(lambda x: x[0], slow_buffer))
                     )
                     engine_manager.insert_semantic_docs(
-                        map(lambda x: x[1], slow_buffer)
+                        list(map(lambda x: x[1], slow_buffer))
                     )
                     new_files += len(slow_buffer)
                     slow_buffer.clear()
@@ -129,8 +144,8 @@ def index_directory(
     if fast_buffer:
         state_manager.update_last_seen(fast_buffer, scan_start_time)
     if slow_buffer:
-        engine_manager.insert_keywords_docs(map(lambda x: x[0], slow_buffer))
-        engine_manager.insert_semantic_docs(map(lambda x: x[1], slow_buffer))
+        engine_manager.insert_keywords_docs(list(map(lambda x: x[0], slow_buffer)))
+        engine_manager.insert_semantic_docs(list(map(lambda x: x[1], slow_buffer)))
         new_files += len(slow_buffer)
         slow_buffer.clear()
 

@@ -51,6 +51,26 @@ class StateManager:
                 cur.execute("SELECT path FROM file_state WHERE hash = %s", (hash,))
                 return [row[0] for row in cur.fetchall()]
 
+    def get_tags_by_paths(self, paths: List[str]) -> dict:
+        """Retrieves tags for a given list of file paths."""
+        if not paths:
+            return {}
+        with self._get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT path, tags FROM file_state WHERE path = ANY(%s)", (paths,)
+                )
+                return {row[0]: row[1] or [] for row in cur.fetchall()}
+
+    def update_tags(self, path: str, tags: List[str]) -> bool:
+        """Updates tags for a given path. Returns True if updated, False if path not found."""
+        with self._get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE file_state SET tags = %s WHERE path = %s", (tags, path)
+                )
+                return cur.rowcount > 0
+
     def update_last_seen(self, paths: List[str], scan_start_time: int):
         """Batch updates the last_seen timestamp for unchanged files."""
         if not paths:
