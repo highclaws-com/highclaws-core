@@ -434,5 +434,6 @@ docker run --init --network host tantivy-daemon:latest
 
 # test hybrid indexing
 cd app/search_engine
+docker compose -f docker-compose-test.yml down
 TEST_ROOT=/home docker compose -f docker-compose-test.yml up --build
 ```

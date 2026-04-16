@@ -10,24 +10,27 @@ from state import StateManager
 
 def get_search_subject_hash(meta_data: str, filepath: str) -> str:
     hasher = hashlib.sha1()
-    hasher.update(meta_data.encode('utf-8'))
+    hasher.update(meta_data.encode("utf-8"))
     with open(filepath, "rb") as f:
         while chunk := f.read(8192):
             hasher.update(chunk)
     return hasher.hexdigest()
 
 
-def meta_scan(state_manager, abs_filepath, scan_start_time, tags=[]):
+def meta_scan(state_manager, abs_filepath, scan_start_time, tags=None):
+    if tags is None:
+        tags = []
+
     parse_result = parse_file(abs_filepath, dry_run=True)
     if parse_result is None:
-        return None
+        return False
 
     try:
         stat = os.stat(abs_filepath)
         mtime = int(stat.st_mtime)
     except OSError:
         # File might have been deleted since os.walk
-        return None
+        return False
 
     state = state_manager.get_file_state(abs_filepath)
     if state and state["mtime"] == mtime:
@@ -35,12 +38,14 @@ def meta_scan(state_manager, abs_filepath, scan_start_time, tags=[]):
 
     parse_result = parse_file(abs_filepath)
     if parse_result is None or parse_result["text"] is None:
-        return None
+        return False
 
-    tags += [
-        f"[filename:{parse_result['filename']}]",
-        f"[ext:{parse_result['ext']}]",
-    ]
+    tags.extend(
+        [
+            f"[filename:{parse_result['filename']}]",
+            f"[ext:{parse_result['ext']}]",
+        ]
+    )
     tags_line = "".join(tags)
 
     hash = get_search_subject_hash(tags_line, abs_filepath)
@@ -50,29 +55,30 @@ def meta_scan(state_manager, abs_filepath, scan_start_time, tags=[]):
     is_duplicate = bool(state_manager.get_paths_by_hash(hash))
 
     # Update Postgres state tracking
-    state_manager.upsert_file_state(
-        abs_filepath, hash, mtime, scan_start_time
-    )
+    state_manager.upsert_file_state(abs_filepath, hash, mtime, scan_start_time)
 
     if not is_duplicate:
         return (
-            { # for fulltext search
+            {  # for fulltext search
                 "hash": hash,
                 "text": tags_line + "\n\n" + fulltext,
                 "tags": tags,
             },
-            { # for vector search
+            {  # for vector search
                 "hash": hash,
                 "text": fulltext,
                 "tags": tags,
-            }
+            },
         )
 
 
-def index_directory(target_dir: str, db_conn_info: str,
-                    fast_buffer_update_cycles: int = 1000,
-                    slow_buffer_update_cycles: int = 1000,
-                    stop_dirs = ["/.git/", "/node_modules/", "/__pycache__/"]):
+def index_directory(
+    target_dir: str,
+    db_conn_info: str,
+    fast_buffer_update_cycles: int = 1000,
+    slow_buffer_update_cycles: int = 1000,
+    stop_dirs=["/.git/", "/node_modules/", "/__pycache__/"],
+):
     scan_start_time = int(time.time())
     print(f"Starting index of {target_dir} at {scan_start_time}")
 
@@ -99,17 +105,23 @@ def index_directory(target_dir: str, db_conn_info: str,
                 continue
 
             to_be_indexed = meta_scan(state_manager, abs_filepath, scan_start_time)
-            if to_be_indexed is None:
+            if to_be_indexed is False:
+                continue
+            elif to_be_indexed is None:
                 fast_buffer.append(abs_filepath)
                 if len(fast_buffer) >= fast_buffer_update_cycles:
                     state_manager.update_last_seen(fast_buffer, scan_start_time)
                     fast_buffer.clear()
             else:
-                print('[added to index queue]', abs_filepath, flush=True)
+                print("[added to index queue]", abs_filepath, flush=True)
                 slow_buffer.append(to_be_indexed)
                 if len(slow_buffer) >= slow_buffer_update_cycles:
-                    engine_manager.insert_keywords_docs(map(lambda x: x[0], slow_buffer))
-                    engine_manager.insert_semantic_docs(map(lambda x: x[1], slow_buffer))
+                    engine_manager.insert_keywords_docs(
+                        map(lambda x: x[0], slow_buffer)
+                    )
+                    engine_manager.insert_semantic_docs(
+                        map(lambda x: x[1], slow_buffer)
+                    )
                     new_files += len(slow_buffer)
                     slow_buffer.clear()
 
@@ -145,7 +157,7 @@ def index_directory(target_dir: str, db_conn_info: str,
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Local File Vector Search Indexer (v2 - Postgres/Tantivy)"
+        description="Local File Indexer"
     )
     parser.add_argument("directory", type=str, nargs="?", help="Directory to index")
     parser.add_argument(
