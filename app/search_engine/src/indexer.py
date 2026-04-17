@@ -67,17 +67,12 @@ def meta_scan(state_manager, abs_filepath, scan_start_time):
     state_manager.upsert_file_state(abs_filepath, hash, mtime, scan_start_time)
 
     if not is_duplicate:
+        info = abs_filepath
         return (
-            {  # for fulltext search
-                "hash": hash,
-                "text": tags_line + "\n\n" + fulltext,
-                "tags": tags,
-            },
-            {  # for vector search
-                "hash": hash,
-                "text": fulltext,
-                "tags": tags,
-            },
+            # for fulltext search
+            dict(hash=hash, text=tags_line + "\n\n" + fulltext, tags=tags, info=info),
+            # for vector search
+            dict(hash=hash, text=fulltext, tags=tags, info=info),
         )
 
 

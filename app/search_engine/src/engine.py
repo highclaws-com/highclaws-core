@@ -122,11 +122,11 @@ class EngineManager:
             )
 
             print(
-                f"  -> Vectorizing document {doc['hash'][:8]} ({len(doc_chunks)} chunks)...",
+                f"  -> Vectorizing {doc['info']} ({len(doc_chunks)} chunks)...",
                 flush=True,
             )
             for i, chunk in enumerate(doc_chunks):
-                if i > 0 and i % 5 == 0:
+                if i > 0 and i % 50 == 0:
                     print(
                         f"     ... processed {i}/{len(doc_chunks)} chunks", flush=True
                     )
@@ -175,6 +175,10 @@ class EngineManager:
             )
 
         try:
+            print(
+                f"/index_docs: {doc['info']}",
+                flush=True,
+            )
             requests.post(
                 f"{self.fts_url}/index_docs",
                 json={"docs": docs_payload, "commit": commit},
