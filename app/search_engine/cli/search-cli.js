@@ -4,6 +4,8 @@ const { Command } = require('commander');
 const axios = require('axios');
 
 const DEFAULT_LIMIT = 3;
+const DEFAULT_MARGIN = 20;
+const DEFAULT_LENGTH = 200;
 
 const program = new Command();
 
@@ -19,13 +21,15 @@ program
   .description('Full-text search')
   .option('-t, --tags <tags...>', 'Filter by tags')
   .option('-l, --limit <limit>', 'Limit results', (val) => parseInt(val, 10), DEFAULT_LIMIT)
+  .option('-s, --snippet-length <length>', 'Snippet length', (val) => parseInt(val, 10), DEFAULT_LENGTH)
   .action(async (query, options) => {
     const { url } = program.opts();
     try {
       const response = await axios.post(`${url}/api/v1/search/fts`, {
         query,
         tags: options.tags || null,
-        limit: options.limit
+        limit: options.limit,
+        snippet_length: options.snippetLength
       });
       console.log(JSON.stringify(response.data, null, 2));
     } catch (error) {
@@ -39,13 +43,15 @@ program
   .description('Vector search')
   .option('-t, --tags <tags...>', 'Filter by tags')
   .option('-l, --limit <limit>', 'Limit results', (val) => parseInt(val, 10), DEFAULT_LIMIT)
+  .option('-s, --snippet-margin <margin>', 'Snippet margin', (val) => parseInt(val, 10), DEFAULT_MARGIN)
   .action(async (query, options) => {
     const { url } = program.opts();
     try {
       const response = await axios.post(`${url}/api/v1/search/vec`, {
         query,
         tags: options.tags || null,
-        limit: options.limit
+        limit: options.limit,
+        snippet_margin: options.snippetMargin
       });
       console.log(JSON.stringify(response.data, null, 2));
     } catch (error) {
@@ -59,7 +65,7 @@ program
   .description('Hybrid search')
   .option('-t, --tags <tags...>', 'Filter by tags')
   .option('-l, --limit <limit>', 'Limit results', (val) => parseInt(val, 10), DEFAULT_LIMIT)
-  .option('-s, --snippet-margin <margin>', 'Snippet margin', (val) => parseInt(val, 10), 20)
+  .option('-s, --snippet-margin <margin>', 'Snippet margin', (val) => parseInt(val, 10), DEFAULT_MARGIN)
   .action(async (query, options) => {
     const { url } = program.opts();
     try {
@@ -67,7 +73,7 @@ program
         query,
         tags: options.tags || null,
         limit: options.limit,
-        snippet_margin: options.snippet_margin
+        snippet_margin: options.snippetMargin
       });
       console.log(JSON.stringify(response.data, null, 2));
     } catch (error) {

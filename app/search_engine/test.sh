@@ -23,32 +23,13 @@ while true; do
     sleep 2
 done
 
-echo ""
-echo "=========================================="
-echo "2. FTS Search for 'cats'"
-echo "=========================================="
-$CLI fts-search "cats" --limit 2
+set -x
 
-echo ""
 echo "=========================================="
-echo "3. Vector Search for 'dogs'"
+echo "Searcing by file name"
 echo "=========================================="
-$CLI vec-search "dogs" --limit 2
-
-echo ""
-echo "=========================================="
-echo "4. Hybrid Search for 'friends'"
-echo "=========================================="
-$CLI hybrid-search "friends" --limit 2
-
-echo ""
-echo "=========================================="
-echo "5. Vector Search for 'loyal' (Semantic test)"
-echo "=========================================="
+$CLI fts-search "doc1"
+$CLI fts-search "南京长江大桥"
+$CLI fts-search "貓狗朋友" --snippet-length 800
 $CLI vec-search "loyal" --limit 2
-
-echo ""
-echo "=========================================="
-echo "6. FTS Search for 'cute'"
-echo "=========================================="
-$CLI fts-search "cute" --limit 2
+$CLI hybrid-search "大桥" --limit 1

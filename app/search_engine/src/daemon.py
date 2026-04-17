@@ -39,27 +39,43 @@ app = FastAPI(
 )
 
 
-class SearchQuery(BaseModel):
+class FtsSearchQuery(BaseModel):
     query: str = Field(max_length=500)
     tags: Optional[List[str]] = Field(default=None, max_length=20)
     limit: int = Field(default=10, le=100)
+    snippet_length: int = Field(default=200, le=1000)
 
 
-class HybridSearchQuery(SearchQuery):
+class VecSearchQuery(BaseModel):
+    query: str = Field(max_length=500)
+    tags: Optional[List[str]] = Field(default=None, max_length=20)
+    limit: int = Field(default=10, le=100)
+    snippet_margin: int = Field(default=20, le=1000)
+
+
+class HybridSearchQuery(BaseModel):
+    query: str = Field(max_length=500)
+    tags: Optional[List[str]] = Field(default=None, max_length=20)
+    limit: int = Field(default=10, le=100)
     snippet_margin: int = Field(default=20, le=1000)
 
 
 @app.post("/api/v1/search/fts")
-def search_fts(q: SearchQuery):
+def search_fts(q: FtsSearchQuery):
     if engine is None:
         raise HTTPException(status_code=503, detail="Search engine not initialized")
 
-    results = engine.search_fts(keyword_query=q.query, tags=q.tags, limit=q.limit)
+    results = engine.search_fts(
+        keyword_query=q.query,
+        tags=q.tags,
+        limit=q.limit,
+        snippet_length=q.snippet_length,
+    )
     return {"results": results}
 
 
 @app.post("/api/v1/search/vec")
-def search_vec(q: SearchQuery):
+def search_vec(q: VecSearchQuery):
     if engine is None:
         raise HTTPException(status_code=503, detail="Search engine not initialized")
 
@@ -72,7 +88,10 @@ def search_vec(q: SearchQuery):
         )
 
     results = engine.search_vector(
-        query_vector=query_vector, tags=q.tags, limit=q.limit
+        query_vector=query_vector,
+        tags=q.tags,
+        limit=q.limit,
+        snippet_margin=q.snippet_margin,
     )
     return {"results": results}
 
