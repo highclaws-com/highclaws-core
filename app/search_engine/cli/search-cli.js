@@ -3,11 +3,13 @@
 const { Command } = require('commander');
 const axios = require('axios');
 
+const DEFAULT_LIMIT = 3;
+
 const program = new Command();
 
 program
   .name('search-cli')
-  .description('CLI to test Search Engine REST APIs')
+  .description('Local search CLI')
   .version('1.0.0')
   .option('-u, --url <url>', 'Base URL of the search engine API', 'http://localhost:8000');
 
@@ -17,7 +19,7 @@ search
   .command('fts <query>')
   .description('Full-text search')
   .option('-t, --tags <tags...>', 'Filter by tags')
-  .option('-l, --limit <limit>', 'Limit results', (val) => parseInt(val, 10), 10)
+  .option('-l, --limit <limit>', 'Limit results', (val) => parseInt(val, 10), DEFAULT_LIMIT)
   .action(async (query, options) => {
     const { url } = program.opts();
     try {
@@ -37,7 +39,7 @@ search
   .command('vec <query>')
   .description('Vector search')
   .option('-t, --tags <tags...>', 'Filter by tags')
-  .option('-l, --limit <limit>', 'Limit results', (val) => parseInt(val, 10), 10)
+  .option('-l, --limit <limit>', 'Limit results', (val) => parseInt(val, 10), DEFAULT_LIMIT)
   .action(async (query, options) => {
     const { url } = program.opts();
     try {
@@ -57,7 +59,7 @@ search
   .command('hybrid <query>')
   .description('Hybrid search')
   .option('-t, --tags <tags...>', 'Filter by tags')
-  .option('-l, --limit <limit>', 'Limit results', (val) => parseInt(val, 10), 10)
+  .option('-l, --limit <limit>', 'Limit results', (val) => parseInt(val, 10), DEFAULT_LIMIT)
   .option('-s, --snippet-margin <margin>', 'Snippet margin', (val) => parseInt(val, 10), 20)
   .action(async (query, options) => {
     const { url } = program.opts();
