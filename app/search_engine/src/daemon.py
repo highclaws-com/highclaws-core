@@ -1,6 +1,7 @@
 import os
 import threading
 from typing import List, Optional, Any
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, BackgroundTasks, HTTPException
 from pydantic import BaseModel, Field
@@ -9,8 +10,6 @@ import uvicorn
 from engine import EngineManager
 from state import StateManager
 from indexer import index_directory, get_indexer_status
-
-app = FastAPI(title="Search Engine API", description="Hybrid Search & Indexing Service")
 
 # Globals for engine and indexing state
 engine: Optional[EngineManager] = None
@@ -24,17 +23,25 @@ FTS_URL = os.environ["FTS_URL"]
 DATA_DIR = os.environ["DATA_DIR"]
 
 
-@app.on_event("startup")
-def startup_event():
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     global engine, state_mgr
     print(f"Initializing EngineManager with DB: {DB_CONN_INFO}, FTS: {FTS_URL}")
     engine = EngineManager(db_conn_info=DB_CONN_INFO, fts_url=FTS_URL)
     state_mgr = StateManager(db_conn_info=DB_CONN_INFO)
+    yield
+
+
+app = FastAPI(
+    title="Search Engine API",
+    description="Hybrid Search & Indexing Service",
+    lifespan=lifespan,
+)
 
 
 class SearchQuery(BaseModel):
     query: str = Field(max_length=500)
-    tags: Optional[List[str]] = Field(default=None, max_items=20)
+    tags: Optional[List[str]] = Field(default=None, max_length=20)
     limit: int = Field(default=10, le=100)
 
 
@@ -129,12 +136,12 @@ def trigger_index(background_tasks: BackgroundTasks):
 
 
 class PathsRequest(BaseModel):
-    paths: List[str] = Field(max_items=100)
+    paths: List[str] = Field(max_length=100)
 
 
 class UpdateTagsRequest(BaseModel):
     path: str
-    path_tags: List[str] = Field(max_items=50)
+    path_tags: List[str] = Field(max_length=50)
 
 
 @app.post("/api/v1/tags/lookup")
