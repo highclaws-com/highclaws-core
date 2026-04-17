@@ -1,5 +1,6 @@
 import os
 import threading
+import asyncio
 from typing import List, Optional, Any
 
 from fastapi import FastAPI, BackgroundTasks, HTTPException
@@ -92,10 +93,11 @@ def search_hybrid(q: HybridSearchQuery):
     return {"results": results}
 
 
-def run_index_task(target_dir: str, db_conn: str):
+async def run_index_task(target_dir: str, db_conn: str):
     global is_indexing
     try:
-        index_directory(target_dir, db_conn)
+        # Run the synchronous indexing process in a thread pool
+        await asyncio.to_thread(index_directory, target_dir, db_conn)
     except Exception as e:
         print(f"Indexing failed: {e}")
     finally:
@@ -106,7 +108,7 @@ def run_index_task(target_dir: str, db_conn: str):
 
 
 @app.post("/api/v1/index_all")
-def trigger_index(background_tasks: BackgroundTasks):
+async def trigger_index(background_tasks: BackgroundTasks):
     global is_indexing
 
     with indexing_lock:
