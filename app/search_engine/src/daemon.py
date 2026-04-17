@@ -9,7 +9,7 @@ import uvicorn
 
 from engine import EngineManager
 from state import StateManager
-from indexer import index_directory, get_indexer_status
+from indexer import index_directory, get_indexer_progress
 
 # Globals for engine and indexing state
 engine: Optional[EngineManager] = None
@@ -136,12 +136,10 @@ def trigger_index(background_tasks: BackgroundTasks):
 
     with indexing_lock:
         if is_indexing:
-            indexer_status = get_indexer_status()
+            indexer_progress = get_indexer_progress()
             return {
-                "status": "ignored",
-                "message": "Indexing is already in progress",
-                "fast_buffer_recent": indexer_status["fast_buffer_recent"],
-                "slow_buffer_recent": indexer_status["slow_buffer_recent"],
+                "status": "indexing",
+                "progress": indexer_progress,
             }
         is_indexing = True
 
@@ -149,7 +147,7 @@ def trigger_index(background_tasks: BackgroundTasks):
     background_tasks.add_task(run_index_task, DATA_DIR, DB_CONN_INFO)
 
     return {
-        "status": "started",
+        "status": "ok",
         "message": "Background indexing started",
     }
 

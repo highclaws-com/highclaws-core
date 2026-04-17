@@ -11,10 +11,18 @@ fast_buffer = []
 slow_buffer = []
 
 
-def get_indexer_status(limit: int = 10):
+def get_indexer_progress(limit: int = 10):
+    index_buffer = []
+    for fts_doc, vec_doc in slow_buffer[-limit:]:
+        item = dict()
+        item["info"] = fts_doc.get("info", "")
+        item["fts_doc_length"] = len(fts_doc.get("text", ""))
+        item["vec_doc_length"] = len(vec_doc.get("text", ""))
+        index_buffer.append(item)
+
     return {
-        "fast_buffer_recent": fast_buffer[-limit:],
-        "slow_buffer_recent": slow_buffer[-limit:],
+        "scan_buffer_size": len(fast_buffer),
+        "index_buffer": index_buffer,
     }
 
 
