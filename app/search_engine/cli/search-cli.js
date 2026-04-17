@@ -29,7 +29,7 @@ program
       });
       console.log(JSON.stringify(response.data, null, 2));
     } catch (error) {
-      console.error('Error:', error.response ? error.response.data : error.message);
+      console.error('Error:', error.response ? error.response.data : (error.message || error.code || 'Unknown error'));
       process.exit(1);
     }
   });
@@ -49,7 +49,7 @@ program
       });
       console.log(JSON.stringify(response.data, null, 2));
     } catch (error) {
-      console.error('Error:', error.response ? error.response.data : error.message);
+      console.error('Error:', error.response ? error.response.data : (error.message || error.code || 'Unknown error'));
       process.exit(1);
     }
   });
@@ -71,7 +71,7 @@ program
       });
       console.log(JSON.stringify(response.data, null, 2));
     } catch (error) {
-      console.error('Error:', error.response ? error.response.data : error.message);
+      console.error('Error:', error.response ? error.response.data : (error.message || error.code || 'Unknown error'));
       process.exit(1);
     }
   });
@@ -85,7 +85,7 @@ program
       const response = await axios.post(`${url}/api/v1/index_all`);
       console.log(JSON.stringify(response.data, null, 2));
     } catch (error) {
-      console.error('Error:', error.response ? error.response.data : error.message);
+      console.error('Error:', error.response ? error.response.data : (error.message || error.code || 'Unknown error'));
       process.exit(1);
     }
   });
@@ -101,7 +101,7 @@ tags
       const response = await axios.post(`${url}/api/v1/tags/lookup`, { paths });
       console.log(JSON.stringify(response.data, null, 2));
     } catch (error) {
-      console.error('Error:', error.response ? error.response.data : error.message);
+      console.error('Error:', error.response ? error.response.data : (error.message || error.code || 'Unknown error'));
       process.exit(1);
     }
   });
@@ -118,7 +118,7 @@ tags
       });
       console.log(JSON.stringify(response.data, null, 2));
     } catch (error) {
-      console.error('Error:', error.response ? error.response.data : error.message);
+      console.error('Error:', error.response ? error.response.data : (error.message || error.code || 'Unknown error'));
       process.exit(1);
     }
   });
@@ -132,7 +132,7 @@ program
       const response = await axios.get(`${url}/api/v1/status`);
       console.log(JSON.stringify(response.data, null, 2));
     } catch (error) {
-      console.error('Error:', error.response ? error.response.data : error.message);
+      console.error('Error:', error.response ? error.response.data : (error.message || error.code || 'Unknown error'));
       process.exit(1);
     }
   });
