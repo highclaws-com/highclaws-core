@@ -18,13 +18,13 @@ impl Tokenizer for CustomJiebaTokenizer {
     type TokenStream<'a> = CustomJiebaTokenStream<'a>;
 
     fn token_stream<'a>(&mut self, text: &'a str) -> Self::TokenStream<'a> {
-        let tokens = self.jieba.tokenize(text, jieba_rs::TokenizeMode::Default, false);
+        // For high recall: 'Search' mode breaks terms into many possible sub-words.
+        let tokens = self.jieba.tokenize(text, jieba_rs::TokenizeMode::Search, true);
         CustomJiebaTokenStream {
             text,
             tokens,
             index: 0,
             token: Token::default(),
-            sequence_position: 0,
         }
     }
 }
@@ -34,7 +34,6 @@ pub struct CustomJiebaTokenStream<'a> {
     tokens: Vec<jieba_rs::Token<'a>>,
     index: usize,
     token: Token,
-    sequence_position: usize,
 }
 
 impl<'a> TokenStream for CustomJiebaTokenStream<'a> {
@@ -44,7 +43,7 @@ impl<'a> TokenStream for CustomJiebaTokenStream<'a> {
             let word = t.word.trim();
             self.index += 1;
 
-            // Skip whitespace tokens
+            // Skip whitespace tokens entirely to keep phrase offsets correct
             if word.is_empty() {
                 continue;
             }
@@ -53,11 +52,11 @@ impl<'a> TokenStream for CustomJiebaTokenStream<'a> {
             self.token.text.push_str(word);
             self.token.offset_from = t.word.as_ptr() as usize - self.text.as_ptr() as usize;
             self.token.offset_to = self.token.offset_from + word.len();
-            // Use sequential positional indices
-            self.token.position = self.sequence_position;
-            self.token.position_length = 1;
 
-            self.sequence_position += 1;
+            // Map position natively to character offsets!
+            self.token.position = t.start;
+            self.token.position_length = t.end - t.start;
+
             return true;
         }
         false
