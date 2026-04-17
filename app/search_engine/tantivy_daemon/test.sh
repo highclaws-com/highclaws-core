@@ -18,16 +18,6 @@ curl -s -X POST "$API_URL/index_docs" -H "Content-Type: application/json" -d '{
 }'
 echo ""
 
-echo "Indexing docker_guide.md..."
-curl -s -X POST "$API_URL/index_docs" -H "Content-Type: application/json" -d '{
-	"docs": [{
-		"hash": "docker_guide.md",
-		"text": "This is the docker guide. We use docker and swarm for orchestration. It is very scalable and easy to deploy.",
-		"tags": ["docker", "ext_md"]
-	}]
-}'
-echo ""
-
 echo "Indexing wopi_setup.md..."
 curl -s -X POST "$API_URL/index_docs" -H "Content-Type: application/json" -d '{
 	"docs": [{
@@ -50,23 +40,23 @@ echo ""
 
 echo ""
 echo "=========================================="
-echo "2. Searching for keyword 'docker'"
+echo "2. Searching for keyword 'dockers' to test stemming"
 echo "=========================================="
 # Should match README.md, docker_guide.md, and random_notes.txt
 curl -s -X POST "$API_URL/search" -H "Content-Type: application/json" -d \
-	'{"q": "docker", "limit": 3}' | jq .
+	'{"q": "dockers", "limit": 3}' | jq .
 
 echo ""
 echo "=========================================="
-echo "3. Searching for keyword 'docker' with one tag filter"
+echo "3. Searching for keyword 'docker' with one tag 'readme'"
 echo "=========================================="
 # Should ONLY match docker_guide.md
 curl -s -X POST "$API_URL/search" -H "Content-Type: application/json" -d \
-	'{"q": "docker", "tags": ["ext_md"], "limit": 3}' | jq .
+	'{"q": "docker", "tags": ["readme"], "limit": 3}' | jq .
 
 echo ""
 echo "=========================================="
-echo "3. Searching for keyword 'docker' with muti-tag filter"
+echo "3. Searching for keyword 'docker' with tags 'ext_md' and 'wopi'"
 echo "=========================================="
 curl -s -X POST "$API_URL/search" -H "Content-Type: application/json" -d \
 	'{"q": "docker", "tags": ["ext_md", "wopi"], "limit": 3}' | jq .
