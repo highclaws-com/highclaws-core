@@ -1,28 +1,24 @@
-import os
-import json
-import requests
+from fastembed import TextEmbedding
+
+# Initialize the FastEmbed model globally so it's loaded once and reused.
+# FastEmbed is built for speed and runs on ONNX (NO PyTorch needed).
+# "sentence-transformers/all-MiniLM-L6-v2" outputs 384-dimensional vectors.
+_model = TextEmbedding("sentence-transformers/all-MiniLM-L6-v2")
 
 
 def emb_provider_api(provider, text):
-    HF_ROUTER = "https://router.huggingface.co/"
-    PROVIDER = "hf-inference"
-    URI = "/models/intfloat/multilingual-e5-large/pipeline/feature-extraction"
-    API_URL = HF_ROUTER + PROVIDER + URI
-    headers = {
-        "Authorization": f"Bearer {provider['token']}",
-    }
-    payload = {
-        "inputs": text,
-    }
-    response = requests.post(API_URL, headers=headers, json=payload, timeout=8)
+    """
+    Generate an embedding vector for a given text chunk using FastEmbed locally.
+    Ignores the 'provider' configuration entirely since we are running locally.
 
-    if response.status_code != 200:
-        raise Exception(f"HF API Error {response.status_code}: {response.text}")
+    Returns:
+    - vector: A list of floats (384 dimensions for all-MiniLM-L6-v2).
+    - token_count: An estimated number of tokens (we default to 256 for this small model).
+    """
+    # model.embed returns a generator of numpy arrays, we convert the first to a python list
+    vector_gen = _model.embed([text])
+    vector = next(vector_gen).tolist()
 
-    res_json = response.json()
-
-    if not isinstance(res_json, list):
-        raise Exception(f"Unexpected response from HF API: {res_json}")
-
-    vector = res_json
-    return vector, 512
+    # 384 is the output dimension size of all-MiniLM-L6-v2
+    # 256 is the max sequence length typically supported by this model
+    return vector, 256

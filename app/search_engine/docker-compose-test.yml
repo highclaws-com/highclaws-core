@@ -23,7 +23,7 @@ services:
     environment:
       - PYTHONUNBUFFERED=1
       - HF_TOKEN=${HF_TOKEN}
-      - EMBED_DIM=${EMBED_DIM:-512}
+      - EMBED_DIM=${EMBED_DIM:-384}
       - FTS_URL=http://tantivy:8080
       - DB_CONN_INFO=host=db port=5432 user=postgres password=password dbname=search_db
       - DATA_DIR=/data
