@@ -96,8 +96,8 @@ async fn main() {
     };
 
     let tokenizer = CangJieTokenizer {
-        worker: Arc::new(jieba_rs::Jieba::empty()),
-        option: cang_jie::TokenizerOption::Unicode,
+        worker: Arc::new(jieba_rs::Jieba::new()),
+        option: cang_jie::TokenizerOption::ForSearch { hmm: true },
     };
     let analyzer = TextAnalyzer::from(tokenizer)
         .filter(LowerCaser)
