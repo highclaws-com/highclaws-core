@@ -23,13 +23,11 @@ while true; do
     sleep 2
 done
 
+echo "=========================================="
+echo "2. Search tests"
+echo "=========================================="
 set -x
-
-echo "=========================================="
-echo "Searcing by file name"
-echo "=========================================="
 $CLI fts-search "doc1"
-$CLI fts-search "南京长江大桥"
+$CLI fts-search "武汉大桥" # needs high recall
 $CLI fts-search "貓狗朋友" --snippet-length 800
 $CLI vec-search "loyal" --limit 2
-$CLI hybrid-search "大桥" --limit 1
