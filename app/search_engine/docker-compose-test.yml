@@ -28,7 +28,7 @@ services:
       - DB_CONN_INFO=host=db port=5432 user=postgres password=password dbname=search_db
       - DATA_DIR=/data
     volumes:
-      - ${TEST_ROOT}:/data
+      - ${TEST_ROOT:-./test_data}:/data
     ports:
       - "8000:8000"
     depends_on:
