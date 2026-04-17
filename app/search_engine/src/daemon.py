@@ -8,7 +8,7 @@ import uvicorn
 
 from engine import EngineManager
 from state import StateManager
-from indexer import index_directory
+from indexer import index_directory, get_indexer_status
 
 app = FastAPI(title="Search Engine API", description="Hybrid Search & Indexing Service")
 
@@ -110,12 +110,22 @@ def trigger_index(background_tasks: BackgroundTasks):
 
     with indexing_lock:
         if is_indexing:
-            return {"status": "ignored", "message": "Indexing is already in progress"}
+            indexer_status = get_indexer_status()
+            return {
+                "status": "ignored",
+                "message": "Indexing is already in progress",
+                "fast_buffer_recent": indexer_status["fast_buffer_recent"],
+                "slow_buffer_recent": indexer_status["slow_buffer_recent"],
+            }
         is_indexing = True
 
     print(f"Starting background indexing task for {DATA_DIR}")
     background_tasks.add_task(run_index_task, DATA_DIR, DB_CONN_INFO)
-    return {"status": "started", "message": "Background indexing started"}
+
+    return {
+        "status": "started",
+        "message": "Background indexing started",
+    }
 
 
 class PathsRequest(BaseModel):

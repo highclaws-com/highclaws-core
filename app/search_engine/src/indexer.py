@@ -7,6 +7,16 @@ from ext_parser import parse_file
 from engine import EngineManager
 from state import StateManager
 
+fast_buffer = []
+slow_buffer = []
+
+
+def get_indexer_status(limit: int = 10):
+    return {
+        "fast_buffer_recent": fast_buffer[-limit:],
+        "slow_buffer_recent": slow_buffer[-limit:],
+    }
+
 
 def get_search_subject_hash(meta_data: str, filepath: str) -> str:
     hasher = hashlib.sha1()
@@ -89,7 +99,6 @@ def index_directory(
 
     print(f"\nPhase 1: Meta-Scan and Indexing ...")
     new_files = 0
-    fast_buffer, slow_buffer = [], []
     for root, _, files in os.walk(target_dir):
         for filename in files:
             filepath = os.path.join(root, filename)
