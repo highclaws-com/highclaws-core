@@ -1,7 +1,7 @@
 # ---------------------------------------------------
 # Build Stage: Compile the Rust Tantivy FTS Daemon
 # ---------------------------------------------------
-FROM rust:1.85-slim as builder
+FROM rust:1.94-slim as builder
 
 WORKDIR /usr/src/tantivy_daemon
 
@@ -25,7 +25,7 @@ RUN apt-get update && apt-get install -y libssl-dev ca-certificates && rm -rf /v
 COPY --from=builder /usr/src/tantivy_daemon/target/release/tantivy_daemon /usr/local/bin/tantivy_daemon
 
 # Create a directory for the index
-# The Rust code looks for "../tantivy_index" relative to its execution directory
+ENV TANTIVY_INDEX_PATH=/tantivy_index
 RUN mkdir -p /tantivy_index
 
 WORKDIR /app

@@ -85,7 +85,8 @@ async fn main() {
 
     let schema = schema_builder.build();
 
-    let index_path = std::path::Path::new("../tantivy_index");
+    let index_dir = std::env::var("TANTIVY_INDEX_PATH").expect("TANTIVY_INDEX_PATH must be set");
+    let index_path = std::path::Path::new(&index_dir);
     std::fs::create_dir_all(&index_path).unwrap();
     let mmap_directory = MmapDirectory::open(&index_path).unwrap();
 
