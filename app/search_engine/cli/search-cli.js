@@ -113,14 +113,14 @@ tags
   });
 
 tags
-  .command('update <path> [user_tags...]')
+  .command('update <path> [path_tags...]')
   .description('Update tags for a specific file path')
-  .action(async (path, user_tags) => {
+  .action(async (path, path_tags) => {
     const { url } = program.opts();
     try {
       const response = await axios.post(`${url}/api/v1/tags/update`, {
         path,
-        user_tags: user_tags || []
+        path_tags: path_tags || []
       });
       console.log(JSON.stringify(response.data, null, 2));
     } catch (error) {

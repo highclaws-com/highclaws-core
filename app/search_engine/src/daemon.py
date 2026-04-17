@@ -167,7 +167,7 @@ class UpdateTagsRequest(BaseModel):
 def lookup_tags(req: PathsRequest):
     if state_mgr is None:
         raise HTTPException(status_code=503, detail="State manager not initialized")
-    return {"path_tags": state_mgr.get_path_tags_by_paths(req.paths)}
+    return {"path_tags": state_mgr.get_path_tags_batched(req.paths)}
 
 
 @app.post("/api/v1/tags/update")

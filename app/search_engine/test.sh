@@ -31,3 +31,14 @@ $CLI fts-search "doc1"
 $CLI fts-search "武汉大桥" # needs high recall
 $CLI fts-search "貓狗朋友" --snippet-length 800
 $CLI vec-search "loyal" --limit 2
+set +x
+
+echo "=========================================="
+echo "3. Tags tests"
+echo "=========================================="
+set -x
+$CLI tags lookup "/foo/doc1" "/foo/doc2"
+$CLI tags update "/foo/doc1" "project-x" "test-tag"
+$CLI tags update "/foo/doc2" "reference-material"
+$CLI tags lookup "/foo/doc1" "/foo/doc2"
+set +x

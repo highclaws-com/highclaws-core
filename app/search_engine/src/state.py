@@ -50,6 +50,13 @@ class StateManager:
                     return {"hash": row[0], "mtime": row[1]}
                 return None
 
+    def get_paths_by_hash(self, hash: str) -> List[str]:
+        """Retrieves all valid file paths associated with a given content hash."""
+        with self._get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT path FROM file_state WHERE hash = %s", (hash,))
+                return [row[0] for row in cur.fetchall()]
+
     def get_path_tags(self, path: str) -> List[str]:
         """Retrieves path_tags for a given file path."""
         with self._get_connection() as conn:
@@ -63,14 +70,7 @@ class StateManager:
                     return row[0] or []
                 return []
 
-    def get_paths_by_hash(self, hash: str) -> List[str]:
-        """Retrieves all valid file paths associated with a given content hash."""
-        with self._get_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute("SELECT path FROM file_state WHERE hash = %s", (hash,))
-                return [row[0] for row in cur.fetchall()]
-
-    def get_path_tags_by_paths(self, paths: List[str]) -> dict:
+    def get_path_tags_batched(self, paths: List[str]) -> dict:
         """Retrieves path_tags for a given list of file paths."""
         if not paths:
             return {}
