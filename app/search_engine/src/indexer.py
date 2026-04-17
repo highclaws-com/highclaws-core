@@ -2,10 +2,38 @@ import os
 import time
 import argparse
 import hashlib
+import threading
 
 from ext_parser import parse_file
 from engine import EngineManager
 from state import StateManager
+
+
+class IndexingStatus:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.fast_buffer = []
+        self.slow_buffer = []
+
+    def update(self, fast_buffer, slow_buffer):
+        with self.lock:
+            # Store at most last 100 items for visibility
+            self.fast_buffer = list(fast_buffer[-100:])
+            self.slow_buffer = list(slow_buffer[-100:])
+
+    def clear(self):
+        with self.lock:
+            self.fast_buffer = []
+            self.slow_buffer = []
+
+    def get_status(self):
+        with self.lock:
+            return {
+                "fast_buffer": self.fast_buffer,
+                "slow_buffer": self.slow_buffer
+            }
+
+indexing_status = IndexingStatus()
 
 
 def get_search_subject_hash(meta_data: str, filepath: str) -> str:
@@ -90,6 +118,10 @@ def index_directory(
     print(f"\nPhase 1: Meta-Scan and Indexing ...")
     new_files = 0
     fast_buffer, slow_buffer = [], []
+    slow_buffer_paths = []
+    
+    indexing_status.clear()
+
     for root, _, files in os.walk(target_dir):
         for filename in files:
             filepath = os.path.join(root, filename)
@@ -108,12 +140,16 @@ def index_directory(
                 continue
             elif to_be_indexed is None:
                 fast_buffer.append(abs_filepath)
+                indexing_status.update(fast_buffer, slow_buffer_paths)
                 if len(fast_buffer) >= fast_buffer_update_cycles:
                     state_manager.update_last_seen(fast_buffer, scan_start_time)
                     fast_buffer.clear()
+                    indexing_status.update(fast_buffer, slow_buffer_paths)
             else:
                 print("[added to index queue]", abs_filepath, flush=True)
                 slow_buffer.append(to_be_indexed)
+                slow_buffer_paths.append(abs_filepath)
+                indexing_status.update(fast_buffer, slow_buffer_paths)
                 if len(slow_buffer) >= slow_buffer_update_cycles:
                     engine_manager.insert_keywords_docs(
                         list(map(lambda x: x[0], slow_buffer))
@@ -123,15 +159,21 @@ def index_directory(
                     )
                     new_files += len(slow_buffer)
                     slow_buffer.clear()
+                    slow_buffer_paths.clear()
+                    indexing_status.update(fast_buffer, slow_buffer_paths)
 
     # Flush remaining updates
     if fast_buffer:
         state_manager.update_last_seen(fast_buffer, scan_start_time)
+        fast_buffer.clear()
     if slow_buffer:
         engine_manager.insert_keywords_docs(list(map(lambda x: x[0], slow_buffer)))
         engine_manager.insert_semantic_docs(list(map(lambda x: x[1], slow_buffer)))
         new_files += len(slow_buffer)
         slow_buffer.clear()
+        slow_buffer_paths.clear()
+    
+    indexing_status.clear()
 
     print("\nPhase 2: Cleanup...")
     deleted_hash_count = 0
