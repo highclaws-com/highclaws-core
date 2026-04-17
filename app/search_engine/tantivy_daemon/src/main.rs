@@ -95,7 +95,11 @@ async fn main() {
         Err(_) => Index::create(mmap_directory, schema.clone(), tantivy::IndexSettings::default()).unwrap(),
     };
 
-    let analyzer = TextAnalyzer::from(CangJieTokenizer::default())
+    let tokenizer = CangJieTokenizer {
+        worker: Arc::new(jieba_rs::Jieba::empty()),
+        option: cang_jie::TokenizerOption::Unicode,
+    };
+    let analyzer = TextAnalyzer::from(tokenizer)
         .filter(LowerCaser)
         .filter(Stemmer::new(Language::English));
     index.tokenizers().register("cang_jie_stemmed", analyzer);
