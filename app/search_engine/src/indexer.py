@@ -15,7 +15,7 @@ def get_indexer_progress(limit: int = 10):
     index_buffer = []
     for fts_doc, vec_doc in slow_buffer[-limit:]:
         item = dict()
-        item["info"] = fts_doc.get("info", "")
+        item["info"] = fts_doc.get("info", dict())
         item["fts_doc_length"] = len(fts_doc.get("text", ""))
         item["vec_doc_length"] = len(vec_doc.get("text", ""))
         index_buffer.append(item)
@@ -35,7 +35,7 @@ def get_search_subject_hash(meta_data: str, filepath: str) -> str:
     return hasher.hexdigest()
 
 
-def meta_scan(state_manager, abs_filepath, scan_start_time):
+def meta_scan(state_manager, abs_filepath, virtual_path, scan_start_time):
     parse_result = parse_file(abs_filepath, dry_run=True)
     if parse_result is None:
         return False
@@ -47,16 +47,18 @@ def meta_scan(state_manager, abs_filepath, scan_start_time):
         # File might have been deleted since os.walk
         return False
 
-    state = state_manager.get_file_state(abs_filepath)
+    # Check state with virtual_path
+    state = state_manager.get_file_state(virtual_path)
     if state and state["mtime"] == mtime:
+        # Returning None indicates the file hasn't changed (goes to fast_buffer)
         return None
 
     parse_result = parse_file(abs_filepath)
     if parse_result is None or parse_result["text"] is None:
         return False
 
-    # Lookup up-to-date tags from state DB and potentially update the indexed tags
-    path_tags = state_manager.get_path_tags(abs_filepath)
+    # Lookup up-to-date tags from state DB using virtual_path
+    path_tags = state_manager.get_path_tags(virtual_path)
     auto_tags = [
         f"[filename:{parse_result['filename']}]",
         f"[ext:{parse_result['ext']}]",
@@ -65,23 +67,26 @@ def meta_scan(state_manager, abs_filepath, scan_start_time):
     tags.sort()  # Ensure consistent ordering for hash stability
     tags_line = "".join(tags)
 
+    # Hash still needs abs_filepath to read file contents
     hash = get_search_subject_hash(tags_line, abs_filepath)
     fulltext = parse_result["text"].strip()
 
     # Check if hash already exists in Postgres (via StateManager's index)
     is_duplicate = bool(state_manager.get_paths_by_hash(hash))
 
-    # Update Postgres state tracking
-    state_manager.upsert_file_state(abs_filepath, hash, mtime, scan_start_time)
+    # Update Postgres state tracking with virtual_path
+    state_manager.upsert_file_state(virtual_path, hash, mtime, scan_start_time)
 
     if not is_duplicate:
-        info = abs_filepath
+        # Save info as a dict with the virtual path
+        info = dict(filepath=virtual_path)
         return (
             # for fulltext search
             dict(hash=hash, text=tags_line + "\n\n" + fulltext, tags=tags, info=info),
             # for vector search
             dict(hash=hash, text=fulltext, tags=tags, info=info),
         )
+    return False
 
 
 def index_directory(
@@ -91,6 +96,7 @@ def index_directory(
     slow_buffer_update_cycles: int = 1000,
     stop_dirs=["/.git/", "/node_modules/", "/__pycache__/"],
 ):
+    target_dir = os.path.abspath(target_dir)
     scan_start_time = int(time.time())
     print(f"Starting index of {target_dir} at {scan_start_time}")
 
@@ -107,6 +113,11 @@ def index_directory(
             filepath = os.path.join(root, filename)
             abs_filepath = os.path.abspath(filepath)
 
+            # Create a consistent virtual path (e.g. /doc1.md)
+            virtual_path = abs_filepath[len(target_dir):]
+            if not virtual_path.startswith("/"):
+                virtual_path = "/" + virtual_path
+
             in_stop_dir = False
             for stop_dir in stop_dirs:
                 if stop_dir in abs_filepath:
@@ -115,16 +126,17 @@ def index_directory(
             if in_stop_dir:
                 continue
 
-            to_be_indexed = meta_scan(state_manager, abs_filepath, scan_start_time)
+            to_be_indexed = meta_scan(state_manager, abs_filepath, virtual_path, scan_start_time)
+
             if to_be_indexed is False:
                 continue
             elif to_be_indexed is None:
-                fast_buffer.append(abs_filepath)
+                fast_buffer.append(virtual_path)
                 if len(fast_buffer) >= fast_buffer_update_cycles:
                     state_manager.update_last_seen(fast_buffer, scan_start_time)
                     fast_buffer.clear()
             else:
-                print("[added to index queue]", abs_filepath, flush=True)
+                print(f"[added to index queue] {virtual_path}", flush=True)
                 slow_buffer.append(to_be_indexed)
                 if len(slow_buffer) >= slow_buffer_update_cycles:
                     engine_manager.insert_keywords_docs(
