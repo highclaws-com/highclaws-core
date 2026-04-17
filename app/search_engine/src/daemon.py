@@ -8,7 +8,7 @@ import uvicorn
 
 from engine import EngineManager
 from state import StateManager
-from indexer import index_directory
+from indexer import index_directory, indexing_status
 
 app = FastAPI(title="Search Engine API", description="Hybrid Search & Indexing Service")
 
@@ -101,6 +101,7 @@ def run_index_task(target_dir: str, db_conn: str):
     finally:
         with indexing_lock:
             is_indexing = False
+        indexing_status.clear()
         print("Indexing task completed.")
 
 
@@ -144,8 +145,14 @@ def update_tags(req: UpdateTagsRequest):
 
 
 @app.get("/api/v1/status")
-def get_status():
-    return {"is_indexing": is_indexing, "engine_ready": engine is not None}
+async def get_status():
+    status = {
+        "is_indexing": is_indexing,
+        "engine_ready": engine is not None,
+    }
+    if is_indexing:
+        status["indexing_details"] = indexing_status.get_status()
+    return status
 
 
 if __name__ == "__main__":
