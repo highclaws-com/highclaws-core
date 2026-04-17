@@ -120,16 +120,32 @@ class EngineManager:
             doc_chunks = self.split_chunks(
                 doc["text"], max_chars=max_chars, overlap=overlap
             )
-            for chunk in doc_chunks:
-                all_chunks.append(
-                    (
-                        doc["hash"],
-                        chunk["start_byte"],
-                        chunk["end_byte"],
-                        self.embedding(chunk["text"]),
-                        doc.get("tags", []),
+
+            print(
+                f"  -> Vectorizing document {doc['hash'][:8]} ({len(doc_chunks)} chunks)...",
+                flush=True,
+            )
+            for i, chunk in enumerate(doc_chunks):
+                if i > 0 and i % 5 == 0:
+                    print(
+                        f"     ... processed {i}/{len(doc_chunks)} chunks", flush=True
                     )
-                )
+
+                try:
+                    all_chunks.append(
+                        (
+                            doc["hash"],
+                            chunk["start_byte"],
+                            chunk["end_byte"],
+                            self.embedding(chunk["text"]),
+                            doc.get("tags", []),
+                        )
+                    )
+                except Exception as e:
+                    print(
+                        f"     Warning: Failed to embed chunk {i + 1}/{len(doc_chunks)}: {e}"
+                    )
+
         if not all_chunks:
             return 0
 
