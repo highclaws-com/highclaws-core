@@ -3,12 +3,13 @@ use axum::{
     routing::post,
     Json, Router,
 };
-use cang_jie::{CangJieTokenizer, CANG_JIE};
+use cang_jie::CangJieTokenizer;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tantivy::collector::TopDocs;
 use tantivy::query::QueryParser;
 use tantivy::schema::{IndexRecordOption, Schema, TextFieldIndexing, TextOptions, STORED, STRING};
+use tantivy::tokenizer::{Language, LowerCaser, Stemmer, TextAnalyzer};
 use tantivy::{Index, IndexWriter};
 use tantivy::directory::MmapDirectory;
 
@@ -73,7 +74,7 @@ async fn main() {
     schema_builder.add_text_field("hash", STRING | STORED);
 
     let text_indexing = TextFieldIndexing::default()
-        .set_tokenizer(CANG_JIE)
+        .set_tokenizer("cang_jie_stemmed")
         .set_index_option(IndexRecordOption::WithFreqsAndPositions);
     let text_options = TextOptions::default()
         .set_indexing_options(text_indexing)
@@ -94,7 +95,10 @@ async fn main() {
         Err(_) => Index::create(mmap_directory, schema.clone(), tantivy::IndexSettings::default()).unwrap(),
     };
 
-    index.tokenizers().register(CANG_JIE, CangJieTokenizer::default());
+    let analyzer = TextAnalyzer::from(CangJieTokenizer::default())
+        .filter(LowerCaser)
+        .filter(Stemmer::new(Language::English));
+    index.tokenizers().register("cang_jie_stemmed", analyzer);
 
     // Allocate a 50 MB memory arena for the IndexWriter to buffer documents before flushing to disk.
     let writer = index.writer(50_000_000).unwrap();
