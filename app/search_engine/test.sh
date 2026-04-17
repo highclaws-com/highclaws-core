@@ -27,28 +27,28 @@ echo ""
 echo "=========================================="
 echo "2. FTS Search for 'cats'"
 echo "=========================================="
-$CLI search fts "cats" --limit 2
+$CLI fts-search "cats" --limit 2
 
 echo ""
 echo "=========================================="
 echo "3. Vector Search for 'dogs'"
 echo "=========================================="
-$CLI search vec "dogs" --limit 2
+$CLI vec-search "dogs" --limit 2
 
 echo ""
 echo "=========================================="
 echo "4. Hybrid Search for 'friends'"
 echo "=========================================="
-$CLI search hybrid "friends" --limit 2
+$CLI hybrid-search "friends" --limit 2
 
 echo ""
 echo "=========================================="
 echo "5. Vector Search for 'loyal' (Semantic test)"
 echo "=========================================="
-$CLI search vec "loyal" --limit 2
+$CLI vec-search "loyal" --limit 2
 
 echo ""
 echo "=========================================="
 echo "6. FTS Search for 'cute'"
 echo "=========================================="
-$CLI search fts "cute" --limit 2
+$CLI fts-search "cute" --limit 2

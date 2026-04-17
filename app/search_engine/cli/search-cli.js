@@ -13,10 +13,9 @@ program
   .version('1.0.0')
   .option('-u, --url <url>', 'Base URL of the search engine API', 'http://localhost:8000');
 
-const search = program.command('search').description('Search commands');
 
-search
-  .command('fts <query>')
+program
+  .command('fts-search <query>')
   .description('Full-text search')
   .option('-t, --tags <tags...>', 'Filter by tags')
   .option('-l, --limit <limit>', 'Limit results', (val) => parseInt(val, 10), DEFAULT_LIMIT)
@@ -35,8 +34,8 @@ search
     }
   });
 
-search
-  .command('vec <query>')
+program
+  .command('vec-search <query>')
   .description('Vector search')
   .option('-t, --tags <tags...>', 'Filter by tags')
   .option('-l, --limit <limit>', 'Limit results', (val) => parseInt(val, 10), DEFAULT_LIMIT)
@@ -55,8 +54,8 @@ search
     }
   });
 
-search
-  .command('hybrid <query>')
+program
+  .command('hybrid-search <query>')
   .description('Hybrid search')
   .option('-t, --tags <tags...>', 'Filter by tags')
   .option('-l, --limit <limit>', 'Limit results', (val) => parseInt(val, 10), DEFAULT_LIMIT)
