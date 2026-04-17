@@ -1,17 +1,18 @@
+mod tokenizer;
 use axum::{
     extract::State,
     routing::post,
     Json, Router,
 };
-use cang_jie::CangJieTokenizer;
+use tokenizer::CustomJiebaTokenizer;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tantivy::collector::TopDocs;
-use tantivy::query::QueryParser;
-use tantivy::schema::{IndexRecordOption, Schema, TextFieldIndexing, TextOptions, STORED, STRING};
+use tantivy::schema::{IndexRecordOption, Schema, TextFieldIndexing, TextOptions, STORED, STRING, Value};
 use tantivy::tokenizer::{Language, LowerCaser, Stemmer, TextAnalyzer};
 use tantivy::{Index, IndexWriter};
 use tantivy::directory::MmapDirectory;
+use tantivy::TantivyDocument;
 
 #[derive(Clone)]
 struct AppState {
@@ -74,14 +75,12 @@ async fn main() {
     schema_builder.add_text_field("hash", STRING | STORED);
 
     let text_indexing = TextFieldIndexing::default()
-        .set_tokenizer("cang_jie_stemmed")
+        .set_tokenizer("custom_jieba")
         .set_index_option(IndexRecordOption::WithFreqsAndPositions);
     let text_options = TextOptions::default()
         .set_indexing_options(text_indexing)
         .set_stored();
     schema_builder.add_text_field("text", text_options);
-    // Use STRING to index the tags for exact-match filtering (no tokenization).
-    // Do NOT use STORED, as we only need to filter by tags, not retrieve them, saving disk space.
     schema_builder.add_text_field("tags", STRING);
 
     let schema = schema_builder.build();
@@ -95,16 +94,14 @@ async fn main() {
         Err(_) => Index::create(mmap_directory, schema.clone(), tantivy::IndexSettings::default()).unwrap(),
     };
 
-    let tokenizer = CangJieTokenizer {
-        worker: Arc::new(jieba_rs::Jieba::new()),
-        option: cang_jie::TokenizerOption::ForSearch { hmm: true },
-    };
-    let analyzer = TextAnalyzer::from(tokenizer)
+    let jieba = jieba_rs::Jieba::new();
+    let custom_tokenizer = CustomJiebaTokenizer::new(jieba);
+    let analyzer = TextAnalyzer::builder(custom_tokenizer)
         .filter(LowerCaser)
-        .filter(Stemmer::new(Language::English));
-    index.tokenizers().register("cang_jie_stemmed", analyzer);
+        .filter(Stemmer::new(Language::English))
+        .build();
+    index.tokenizers().register("custom_jieba", analyzer);
 
-    // Allocate a 50 MB memory arena for the IndexWriter to buffer documents before flushing to disk.
     let writer = index.writer(50_000_000).unwrap();
     let state = AppState {
         index,
@@ -135,7 +132,7 @@ async fn index_docs(
     let mut writer = state.writer.lock().await;
 
     for req in payload.docs {
-        let mut doc = tantivy::Document::default();
+        let mut doc = TantivyDocument::default();
         doc.add_text(hash_field, &req.hash);
         doc.add_text(text_field, &req.text);
         for tag in req.tags {
@@ -179,10 +176,21 @@ async fn search(State(state): State<AppState>, Json(query): Json<SearchQuery>) -
     let hash_field = schema.get_field("hash").unwrap();
     let text_field = schema.get_field("text").unwrap();
 
-    let query_parser = QueryParser::for_index(&state.index, vec![text_field]);
-    let parsed_query = match query_parser.parse_query(&query.q) {
-        Ok(q) => q,
-        Err(_) => return Json(vec![]),
+    let mut analyzer = state.index.tokenizers().get("custom_jieba").unwrap();
+    let mut token_stream = analyzer.token_stream(&query.q);
+
+    let mut terms_with_offset = Vec::new();
+    while let Some(token) = token_stream.next() {
+        let term = tantivy::Term::from_field_text(text_field, &token.text);
+        terms_with_offset.push((token.position, term));
+    }
+
+    let parsed_query: Box<dyn tantivy::query::Query> = if terms_with_offset.is_empty() {
+        Box::new(tantivy::query::EmptyQuery)
+    } else if terms_with_offset.len() == 1 {
+        Box::new(tantivy::query::TermQuery::new(terms_with_offset[0].1.clone(), IndexRecordOption::WithFreqsAndPositions))
+    } else {
+        Box::new(tantivy::query::PhraseQuery::new_with_offset_and_slop(terms_with_offset, 10))
     };
 
     let final_query: Box<dyn tantivy::query::Query> = if let Some(tags) = &query.tags {
@@ -215,8 +223,8 @@ async fn search(State(state): State<AppState>, Json(query): Json<SearchQuery>) -
 
     let mut results = Vec::new();
     for (score, doc_address) in top_docs {
-        let retrieved_doc = searcher.doc(doc_address).unwrap();
-        let hash = retrieved_doc.get_first(hash_field).unwrap().as_text().unwrap().to_string();
+        let retrieved_doc = searcher.doc::<TantivyDocument>(doc_address).unwrap();
+        let hash = retrieved_doc.get_first(hash_field).unwrap().as_str().unwrap().to_string();
 
         let snippet = snippet_generator.snippet_from_doc(&retrieved_doc);
 
@@ -245,9 +253,9 @@ async fn get_docs(State(state): State<AppState>, Json(payload): Json<DocsRequest
         let query = tantivy::query::TermQuery::new(term, tantivy::schema::IndexRecordOption::Basic);
         let top_docs = searcher.search(&query, &TopDocs::with_limit(1)).unwrap();
         if let Some((_, doc_address)) = top_docs.first() {
-            let retrieved_doc = searcher.doc(*doc_address).unwrap();
+            let retrieved_doc = searcher.doc::<TantivyDocument>(*doc_address).unwrap();
             if let Some(text_val) = retrieved_doc.get_first(text_field) {
-                if let Some(text) = text_val.as_text() {
+                if let Some(text) = text_val.as_str() {
                     docs.insert(hash, text.to_string());
                 }
             }

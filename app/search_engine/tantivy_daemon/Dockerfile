@@ -5,13 +5,13 @@ FROM rust:1.85-slim as builder
 
 WORKDIR /usr/src/tantivy_daemon
 
-# Copy Rust project files
+# Install dependencies and build the release binary
+RUN apt-get update && apt-get install -y pkg-config libssl-dev git
+
+# Copy and build Rust files
 COPY Cargo.toml Cargo.lock ./
 COPY src ./src
-
-# Install dependencies and build the release binary
-RUN apt-get update && apt-get install -y pkg-config libssl-dev git && \
-    cargo build --release
+RUN cargo build --release
 
 # ---------------------------------------------------
 # Final Stage: Minimal image for the Tantivy Daemon
