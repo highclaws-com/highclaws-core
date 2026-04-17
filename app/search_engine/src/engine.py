@@ -217,7 +217,7 @@ class EngineManager:
         with self._get_connection() as conn:
             with conn.cursor() as cur:
                 query = """
-                    SELECT hash, start_byte, end_byte, vector <-> %s::halfvec AS distance
+                    SELECT hash, start_byte, end_byte, vector <=> %s::halfvec AS distance
                     FROM document_vec_chunks
                 """
                 params: list[Any] = [query_vector]
