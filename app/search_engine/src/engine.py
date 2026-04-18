@@ -183,7 +183,7 @@ class EngineManager:
             requests.post(
                 f"{self.fts_url}/index_docs",
                 json={"docs": docs_payload, "commit": commit},
-                timeout=10,
+                timeout=20, # larger to ensure large text uploads
             )
         except requests.RequestException as e:
             print(f"Warning: Failed to index FTS documents: {e}")

@@ -1,7 +1,7 @@
 mod tokenizer;
 
 use axum::{
-    extract::State,
+    extract::{State, DefaultBodyLimit},
     routing::post,
     Json, Router,
 };
@@ -104,7 +104,8 @@ async fn main() {
         .build();
     index.tokenizers().register("custom_jieba", analyzer);
 
-    let writer = index.writer(50_000_000).unwrap();
+    // 128MB: To comfortably handle large documents (up to 64MB) plus index overhead
+    let writer = index.writer(128_000_000).unwrap();
     let state = AppState {
         index,
         writer: Arc::new(tokio::sync::Mutex::new(writer)),
@@ -115,6 +116,8 @@ async fn main() {
         .route("/delete", post(delete_docs))
         .route("/search", post(search))
         .route("/docs", post(get_docs))
+        // Set body limit to 128MB to accommodate payload up to 64MB + JSON overhead
+        .layer(DefaultBodyLimit::max(128 * 1024 * 1024))
         .with_state(state);
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:8080").await.unwrap();
