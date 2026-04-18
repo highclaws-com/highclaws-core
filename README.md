@@ -61,6 +61,7 @@ docker rm -f $(docker ps -aq)
 docker container prune -f
 docker volume rm $(docker volume ls -q)
 docker network prune -f
+docker image prune -f
 sudo rm -rf ./mnt
 # more completely:
 docker swarm leave --force
