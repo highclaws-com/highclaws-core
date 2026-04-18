@@ -58,6 +58,7 @@ class HybridSearchQuery(BaseModel):
     tags: Optional[List[str]] = Field(default=None, max_length=20)
     limit: int = Field(default=10, le=100)
     snippet_margin: int = Field(default=20, le=1000)
+    snippet_length: int = Field(default=200, le=1000)
 
 
 @app.post("/api/v1/search/fts")
@@ -114,6 +115,7 @@ def search_hybrid(q: HybridSearchQuery):
         tags=q.tags,
         limit=q.limit,
         snippet_margin=q.snippet_margin,
+        snippet_length=q.snippet_length,
     )
     return {"results": results}
 

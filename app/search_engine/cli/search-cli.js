@@ -66,6 +66,7 @@ program
   .option('-t, --tags <tags...>', 'Filter by tags')
   .option('-l, --limit <limit>', 'Limit results', (val) => parseInt(val, 10), DEFAULT_LIMIT)
   .option('-s, --snippet-margin <margin>', 'Snippet margin', (val) => parseInt(val, 10), DEFAULT_MARGIN)
+  .option('-L, --snippet-length <length>', 'Snippet length', (val) => parseInt(val, 10), DEFAULT_LENGTH)
   .action(async (query, options) => {
     const { url } = program.opts();
     try {
@@ -73,7 +74,8 @@ program
         query,
         tags: options.tags || null,
         limit: options.limit,
-        snippet_margin: options.snippetMargin
+        snippet_margin: options.snippetMargin,
+        snippet_length: options.snippetLength
       });
       console.log(JSON.stringify(response.data, null, 2));
     } catch (error) {
