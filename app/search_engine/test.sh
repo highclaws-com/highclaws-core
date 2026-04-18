@@ -42,7 +42,7 @@ echo "3. Tags tests"
 echo "=========================================="
 set -x
 $CLI tags lookup "/foo/doc1" "/foo/doc2"
-$CLI tags update "/foo/doc1" "project-x" "test-tag"
-$CLI tags update "/foo/doc2" "reference-material"
+$CLI tags update "/foo/doc1" "[todo]" "[unread]"
+$CLI tags update "/foo/doc2" "[reference]"
 $CLI tags lookup "/foo/doc1" "/foo/doc2"
 set +x
