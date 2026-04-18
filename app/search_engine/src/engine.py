@@ -3,6 +3,7 @@ import requests
 import psycopg
 from pgvector.psycopg import register_vector
 from typing import List, Dict, Any, Optional
+from collections import defaultdict
 
 from emb_provider import emb_provider_api
 
@@ -207,12 +208,42 @@ class EngineManager:
         except requests.RequestException as e:
             print(f"Warning: Failed to delete from FTS daemon: {e}")
 
+    def _enrich_with_state(self, results: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        if not results:
+            return results
+
+        hashes = list(set(res["hash"] for res in results))
+        if not hashes:
+            return results
+
+        hash_to_paths = defaultdict(dict)
+
+        with self._get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    SELECT fs.hash, fs.path, pt.tags
+                    FROM file_state fs
+                    LEFT JOIN path_tags pt ON fs.path = pt.path
+                    WHERE fs.hash = ANY(%s)
+                """, (hashes,))
+
+                for row in cur.fetchall():
+                    hash, path, tags = row
+                    if path:
+                        hash_to_paths[hash][path] = tags or []
+
+        for res in results:
+            res["paths"] = hash_to_paths.get(res["hash"], {})
+
+        return results
+
     def search_vector(
         self,
         query_vector: List[float],
         tags: Optional[List[str]] = None,
         limit: int = 10,
         snippet_margin: int = 20,
+        enrich: bool = True,
     ):
         with self._get_connection() as conn:
             with conn.cursor() as cur:
@@ -278,6 +309,8 @@ class EngineManager:
                             "snippet": snippet,
                         }
                     )
+                if enrich:
+                    return self._enrich_with_state(results)
                 return results
 
     def search_fts(
@@ -286,6 +319,7 @@ class EngineManager:
         tags: Optional[List[str]] = None,
         limit: int = 10,
         snippet_length: int = 200,
+        enrich: bool = True,
     ):
         try:
             payload = dict(
@@ -301,7 +335,10 @@ class EngineManager:
             )
             if resp.status_code == 200:
                 # Returning (hash, score, snippet)
-                return resp.json()
+                results = resp.json()
+                if enrich:
+                    return self._enrich_with_state(results)
+                return results
             return []
         except requests.RequestException as e:
             print(f"Warning: Failed to query FTS daemon: {e}")
@@ -317,9 +354,9 @@ class EngineManager:
     ):
         # Over-fetch candidates (limit * 2) in hybrid search
         vec_results = self.search_vector(
-            query_vector, tags=tags, limit=limit * 2, snippet_margin=snippet_margin
+            query_vector, tags=tags, limit=limit * 2, snippet_margin=snippet_margin, enrich=False
         )
-        fts_results = self.search_fts(keyword_query, tags=tags, limit=limit * 2)
+        fts_results = self.search_fts(keyword_query, tags=tags, limit=limit * 2, enrich=False)
 
         # 1. Process FTS ranks
         fts_dict = dict()
@@ -354,4 +391,4 @@ class EngineManager:
             )
 
         final_results.sort(key=lambda x: x["score"], reverse=True)
-        return final_results[:limit]
+        return self._enrich_with_state(final_results[:limit])
