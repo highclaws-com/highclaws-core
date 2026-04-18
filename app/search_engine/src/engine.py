@@ -67,11 +67,13 @@ class EngineManager:
                 )
 
     @classmethod
-    def split_chunks(cls, text: str, max_chars=1000, overlap=100):
+    def split_chunks(cls, text: str, max_chars=1000, overlap=None):
         """
         Splits text into chunks of at most `max_chars`, with specified `overlap`.
         Returns a list of dictionaries containing chunk metadata (excluding vectors).
         """
+        if overlap is None:
+            overlap = int(0.1 * max_chars)
         chunks = []
         text_length = len(text)
         start = 0
@@ -114,14 +116,10 @@ class EngineManager:
 
     def insert_semantic_docs(self, docs: List[Dict[str, Any]]):
         max_chars = EMBED_MAX_TOKENS * 4
-        overlap = int(0.1 * max_chars)
 
         all_chunks = []
         for doc in docs:
-            doc_chunks = self.split_chunks(
-                doc["text"], max_chars=max_chars, overlap=overlap
-            )
-
+            doc_chunks = self.split_chunks(doc["text"], max_chars=max_chars)
             print(
                 f"  -> Vectorizing {doc['info']} ({len(doc_chunks)} chunks)...",
                 flush=True,
@@ -166,24 +164,28 @@ class EngineManager:
             return
 
         docs_payload = []
+        max_chars = 100_000  # 100KB max chars
         for doc in docs:
-            docs_payload.append(
-                {
-                    "hash": doc["hash"],
-                    "text": doc["text"],
-                    "tags": doc.get("tags", []),
-                }
-            )
+            doc_chunks = self.split_chunks(doc["text"], max_chars=max_chars)
+            for i, chunk in enumerate(doc_chunks):
+                # Copy the list so we don't mutate the original tags
+                tags = list(doc.get("tags", []))
+                if i > 0:
+                    tags.append(f"[chunk:{i+1}/{len(doc_chunks)}]")
+
+                docs_payload.append(
+                    {
+                        "hash": doc["hash"],
+                        "text": chunk["text"],
+                        "tags": tags,
+                    }
+                )
 
         try:
-            print(
-                f"/index_docs: {doc['info']}",
-                flush=True,
-            )
             requests.post(
                 f"{self.fts_url}/index_docs",
                 json={"docs": docs_payload, "commit": commit},
-                timeout=20, # larger to ensure large text uploads
+                timeout=300,
             )
         except requests.RequestException as e:
             print(f"Warning: Failed to index FTS documents: {e}")
