@@ -1,5 +1,6 @@
 import psycopg
 from typing import List, Optional
+import datetime
 
 
 class StateManager:
@@ -24,6 +25,12 @@ class StateManager:
                         hash TEXT NOT NULL,
                         mtime BIGINT NOT NULL,
                         last_seen BIGINT NOT NULL
+                    )
+                """)
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS indexed_state (
+                        hash TEXT PRIMARY KEY,
+                        indexed_time TIMESTAMPTZ NOT NULL
                     )
                 """)
                 cur.execute("""
@@ -71,16 +78,29 @@ class StateManager:
                 return []
 
     def get_path_tags_batched(self, paths: List[str]) -> dict:
-        """Retrieves path_tags for a given list of file paths."""
+        """Retrieves path_tags and indexed state for a given list of file paths."""
         if not paths:
             return {}
         with self._get_connection() as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    "SELECT path, tags FROM path_tags WHERE path = ANY(%s)",
+                    """
+                    SELECT p.path, pt.tags, i.indexed_time
+                    FROM UNNEST(%s::text[]) AS p(path)
+                    LEFT JOIN path_tags pt ON p.path = pt.path
+                    LEFT JOIN file_state fs ON p.path = fs.path
+                    LEFT JOIN indexed_state i ON fs.hash = i.hash
+                    WHERE pt.path IS NOT NULL OR fs.path IS NOT NULL
+                    """,
                     (paths,),
                 )
-                return {row[0]: row[1] or [] for row in cur.fetchall()}
+                return {
+                    row[0]: {
+                        "tags": row[1] or [],
+                        "indexed_time": row[2],
+                    }
+                    for row in cur.fetchall()
+                }
 
     def update_path_tags(self, path: str, path_tags: List[str]) -> bool:
         """Updates path_tags for a given path. Returns True."""
@@ -106,6 +126,25 @@ class StateManager:
                 data = [(scan_start_time, path) for path in paths]
                 cur.executemany(
                     "UPDATE file_state SET last_seen = %s WHERE path = %s", data
+                )
+
+    def record_indexed_time(self, hashes: List[str]):
+        """Batch updates the indexed_time timestamp."""
+        if not hashes:
+            return
+
+        indexed_time = datetime.datetime.now(datetime.timezone.utc)
+        with self._get_connection() as conn:
+            with conn.cursor() as cur:
+                data = [(h, indexed_time) for h in hashes]
+                cur.executemany(
+                    """
+                    INSERT INTO indexed_state (hash, indexed_time)
+                    VALUES (%s, %s)
+                    ON CONFLICT (hash) DO UPDATE SET
+                        indexed_time = EXCLUDED.indexed_time
+                    """,
+                    data
                 )
 
     def upsert_file_state(

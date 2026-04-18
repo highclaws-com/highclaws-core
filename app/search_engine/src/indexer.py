@@ -145,6 +145,10 @@ def index_directory(
                     engine_manager.insert_semantic_docs(
                         list(map(lambda x: x[1], slow_buffer))
                     )
+
+                    indexed_hashes = [fts_doc["hash"] for fts_doc, _ in slow_buffer]
+                    state_manager.record_indexed_time(indexed_hashes)
+
                     new_files += len(slow_buffer)
                     slow_buffer.clear()
 
@@ -154,6 +158,10 @@ def index_directory(
     if slow_buffer:
         engine_manager.insert_keywords_docs(list(map(lambda x: x[0], slow_buffer)))
         engine_manager.insert_semantic_docs(list(map(lambda x: x[1], slow_buffer)))
+
+        indexed_hashes = [fts_doc["hash"] for fts_doc, _ in slow_buffer]
+        state_manager.record_indexed_time(indexed_hashes)
+
         new_files += len(slow_buffer)
         slow_buffer.clear()
 
