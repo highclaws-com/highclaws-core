@@ -417,15 +417,19 @@ services:
       interval: 2s
       timeout: 5s
       retries: 5
+    networks:
+      - sandbox_net
 
   tantivy:
     build:
       context: ./app/search_engine/tantivy_daemon
       dockerfile: Dockerfile
+    networks:
+      - sandbox_net
 
   search_engine:
     build:
-      context: .
+      context: ./app/search_engine
       dockerfile: Dockerfile
     environment:
       - PYTHONUNBUFFERED=1
@@ -436,19 +440,42 @@ services:
     volumes:
       - ./mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/data
     labels:
-      gateway.route: search
+      gateway.route: search-api
       gateway.port: 8000
     depends_on:
       db:
         condition: service_healthy
       tantivy:
         condition: service_started
+      sandbox_mgr:
+        condition: service_healthy
     command: >
       bash -c "
       echo 'Waiting for Tantivy daemon to initialize...';
       sleep 3;
       python src/daemon.py
       "
+    networks:
+      - sandbox_net
+
+  db_webui:
+    image: sosedoff/pgweb
+    restart: always
+    labels:
+      gateway.route: database
+      gateway.port: 8081
+      gateway.preserve_uri: 'true'
+    environment:
+      - PGWEB_DATABASE_URL=postgresql://postgres:${SANDBOX_DB_PASSWORD}@db:5432/postgres?sslmode=disable
+      - PGWEB_AUTH_USER=postgres
+      - PGWEB_AUTH_PASS=${SANDBOX_DB_PASSWORD}
+      - DB_CONN_INFO=host=db port=5432 user=postgres password= dbname=postgres
+    command: --prefix=database/
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - sandbox_net
 
 networks:
   proxy_net:
