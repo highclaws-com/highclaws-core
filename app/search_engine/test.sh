@@ -27,10 +27,10 @@ echo "=========================================="
 echo "2. Search tests"
 echo "=========================================="
 set -x
-$CLI fts-search "doc1"
-$CLI fts-search "武汉大桥" # needs high recall
-$CLI fts-search "貓狗朋友" --snippet-length 800
-$CLI vec-search "loyal" --limit 2
+$CLI keyword-search "doc1"
+$CLI keyword-search "武汉大桥" # needs high recall
+$CLI keyword-search "貓狗朋友" --snippet-length 800
+$CLI vector-search "loyal" --limit 2
 set +x
 
 echo "=========================================="

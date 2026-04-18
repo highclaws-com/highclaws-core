@@ -17,7 +17,7 @@ program
 
 
 program
-  .command('fts-search <query>')
+  .command('keyword-search <query>')
   .description('Full-text search')
   .option('-t, --tags <tags...>', 'Filter by tags')
   .option('-l, --limit <limit>', 'Limit results', (val) => parseInt(val, 10), DEFAULT_LIMIT)
@@ -39,7 +39,7 @@ program
   });
 
 program
-  .command('vec-search <query>')
+  .command('vector-search <query>')
   .description('Vector search')
   .option('-t, --tags <tags...>', 'Filter by tags')
   .option('-l, --limit <limit>', 'Limit results', (val) => parseInt(val, 10), DEFAULT_LIMIT)
@@ -61,7 +61,7 @@ program
   });
 
 program
-  .command('hybrid-search <query>')
+  .command('search <query>')
   .description('Hybrid search')
   .option('-t, --tags <tags...>', 'Filter by tags')
   .option('-l, --limit <limit>', 'Limit results', (val) => parseInt(val, 10), DEFAULT_LIMIT)
