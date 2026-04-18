@@ -31,6 +31,10 @@ $CLI keyword-search "doc1"
 $CLI keyword-search "武汉大桥" # needs high recall
 $CLI keyword-search "貓狗朋友" --snippet-length 800
 $CLI vector-search "loyal" --limit 2
+# with tags:
+$CLI keyword-search --tags '[fts_chunk:2]' -- sadness
+$CLI search --tags '[filename:shakespeare.txt]' -- boat
+$CLI search --tags '[ext:.txt]' -- castle
 set +x
 
 echo "=========================================="

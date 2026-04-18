@@ -171,7 +171,7 @@ class EngineManager:
                 # Copy the list so we don't mutate the original tags
                 tags = list(doc.get("tags", []))
                 if i > 0:
-                    tags.append(f"[chunk:{i+1}/{len(doc_chunks)}]")
+                    tags.append(f"[fts_chunk:{i+1}]")
 
                 docs_payload.append(
                     {
@@ -363,11 +363,12 @@ class EngineManager:
             keyword_query, tags=tags, limit=limit * 2, snippet_length=snippet_length, enrich=False
         )
 
-        # 1. Process FTS ranks
+        # 1. Process FTS ranks (best chunk per hash)
         fts_dict = dict()
         for rank, res in enumerate(fts_results, 1):
             hash = res["hash"]
-            fts_dict[hash] = dict(**res, rank=rank)
+            if hash not in fts_dict:
+                fts_dict[hash] = dict(**res, rank=rank)
 
         # 2. Process Vector ranks (best chunk per hash)
         vec_dict = dict()
