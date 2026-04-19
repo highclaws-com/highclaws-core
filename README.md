@@ -262,7 +262,12 @@ docker exec $(docker ps -q --filter "name=rq_api") \
     curl -H "X-User-Uid: 1" -X POST http://localhost:8000/api/v1/job/swarm_mid_tier1/first
 ```
 
-On success, set your domain name DNS A record to point to this IP (in the following, assume it is `$IP`).
+On success, set your domain name DNS A record to point to this IP (assuming it is `$IP`), including:
+* an A type `@` root;
+* an A type `ca` hostname;
+* an A type `*` hostname;
+* optionally, an A type `www` hostname.
+
 And manually scp secrets and ssh to the provisioned node:
 ```sh
 ./scripts/scp_secrets.sh $IP
