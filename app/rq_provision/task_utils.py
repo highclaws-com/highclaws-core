@@ -51,16 +51,18 @@ def new_uuid(prefix_nbytes):
 
 
 def cloud_init_inject(cloud_init, inject_files, inject_vars, EX):
-    env_bootstrap_git_remote = os.getenv('BOOTSTRAP_GIT_REMOTE')
+    env_bootstrap_git_remote          = os.getenv('BOOTSTRAP_GIT_REMOTE')
+    env_bootstrap_docker_user_name    = os.getenv('BOOTSTRAP_DOCKER_USER_NAME')
+    env_bootstrap_docker_access_token = os.getenv('BOOTSTRAP_DOCKER_ACCESS_TOKEN')
+    env_bootstrap_docker_registry     = os.getenv('BOOTSTRAP_DOCKER_REGISTRY')
+    env_bootstrap_github_pat          = os.getenv('BOOTSTRAP_GITHUB_PAT')
+
     # stick with the pub domain so we don't need to worry about X-Forwarded-Host
     # see: https://github.com/apache/apisix/issues/12721
     env_gateway_domain = os.getenv('GATEWAY_DOMAIN')
 
     env_sandbox_ca_callbk_sni = os.getenv('SANDBOX_CA_CALLBK_SNI')
     env_sandbox_provision_api_callbk_prefix = os.getenv('SANDBOX_PROVISION_API_CALLBK_PREFIX')
-    env_sandbox_docker_user_name = os.getenv('SANDBOX_DOCKER_USER_NAME')
-    env_sandbox_docker_access_token = os.getenv('SANDBOX_DOCKER_ACCESS_TOKEN')
-    env_sandbox_docker_registry = os.getenv('SANDBOX_DOCKER_REGISTRY')
 
     temp_content = dict()
     for file_dst, inject_src_file_path in inject_files:
