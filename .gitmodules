@@ -7,3 +7,6 @@
 [submodule "app/sandbox_env_default"]
 	path = app/sandbox_env_default
 	url = git@github.com:highclaws-com/service-sandbox-env-default.git
+[submodule "app/echo"]
+	path = app/echo
+	url = git@github.com:highclaws-com/service-echo.git

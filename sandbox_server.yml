@@ -88,6 +88,9 @@ services:
 
   echo:
     image: ghcr.io/highclaws-com/service-echo:latest
+    build:
+      context: app/echo
+      dockerfile: Dockerfile
     networks:
       - sandbox_net
     command: "node server.js echo0"
