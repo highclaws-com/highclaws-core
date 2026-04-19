@@ -455,4 +455,6 @@ wc -l ~/shakespeare.txt # 124185 lines
 tail -n +$((1 + RANDOM % 124185)) ~/shakespeare.txt | head -n 20
 search-cli keyword-search --tags '[fts_chunk:2]' -- sadness
 search-cli search --tags '[filename:shakespeare.txt]' -- boat
+# in the sandbox environment:
+search-cli --url http://search_engine:8000 status
 ```
