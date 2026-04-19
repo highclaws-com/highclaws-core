@@ -259,8 +259,10 @@ Now, you should be able to visit `http://localhost/rq/` to exam provision jobs.
 With this, post a job to bootstrap the remote swarm manager:
 ```sh
 docker exec $(docker ps -q --filter "name=rq_api") \
-    curl -H "X-User-Uid: 1" -X POST http://localhost:8000/api/v1/job/swarm_mid_tier1/first
+    curl -H "X-User-Uid: 0" -X POST http://localhost:8000/api/v1/job/swarm_mid_tier1/first
 ```
+(Note: set bootstrap `User-Uid` to a *special zero value* for swarm provision.
+For `User-Uid=1`, it will be used as a prebuilt provision node)
 
 On success, set your domain name DNS A record to point to this IP (assuming it is `$IP`), including:
 * an A type `@` root;
