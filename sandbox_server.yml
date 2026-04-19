@@ -271,6 +271,9 @@ services:
 
   sandbox_mgr:
     image: "ghcr.io/highclaws-com/service-sandbox-mgr:latest"
+    build:
+      context: app/sandbox_mgr
+      dockerfile: Dockerfile
     restart: always
     volumes:
       - ${HOST_DOCKER_SOCKET}:/var/run/docker.sock
@@ -389,6 +392,9 @@ services:
 
   sandbox_env:
     image: "ghcr.io/highclaws-com/service-sandbox-env-default:latest"
+    build:
+      context: app/sandbox_env_default
+      dockerfile: Dockerfile
     entrypoint: ["tail", "-f", "/dev/null"]
     networks:
       - untrusted_net
@@ -414,11 +420,17 @@ services:
 
   tantivy:
     image: "ghcr.io/highclaws-com/service-tantivy:latest"
+    build:
+      context: app/search_engine/tantivy_wrapper
+      dockerfile: Dockerfile
     networks:
       - sandbox_net
 
   search_engine:
     image: "ghcr.io/highclaws-com/service-search-engine:latest"
+    build:
+      context: ./app/search_engine
+      dockerfile: Dockerfile
     environment:
       - PYTHONUNBUFFERED=1
       - EMBED_DIM=${EMBED_DIM:-384}
