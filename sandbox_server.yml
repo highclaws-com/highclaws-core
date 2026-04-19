@@ -270,9 +270,7 @@ services:
       gateway.port: 8080
 
   sandbox_mgr:
-    build:
-      context: ./app/sandbox_mgr
-      dockerfile: Dockerfile
+    image: "ghcr.io/highclaws-com/service-sandbox-mgr:latest"
     restart: always
     volumes:
       - ${HOST_DOCKER_SOCKET}:/var/run/docker.sock
