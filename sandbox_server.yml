@@ -87,18 +87,18 @@ services:
         npm install dockerode axios
         node discovery.js
 
-  echo:
-    image: ghcr.io/highclaws-com/service-echo:latest
-    build:
-      context: app/echo
-      dockerfile: Dockerfile
-    pull_policy: build
-    networks:
-      - sandbox_net
-    command: "node server.js echo0"
-    labels:
-      gateway.route: echo
-      gateway.port: 8080
+  #echo:
+  #  image: ghcr.io/highclaws-com/service-echo:latest
+  #  build:
+  #    context: app/echo
+  #    dockerfile: Dockerfile
+  #  pull_policy: build
+  #  networks:
+  #    - sandbox_net
+  #  command: "node server.js echo0"
+  #  labels:
+  #    gateway.route: echo
+  #    gateway.port: 8080
 
   wireguard_server:
     image: lscr.io/linuxserver/wireguard
@@ -403,13 +403,13 @@ services:
       dockerfile: Dockerfile
     pull_policy: build
     entrypoint: ["tail", "-f", "/dev/null"]
-    networks:
-      - untrusted_net
     volumes:
       - ./mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/worktrees
     depends_on:
       sandbox_mgr:
         condition: service_healthy
+    networks:
+      - untrusted_net
 
   db:
     image: pgvector/pgvector:pg18
@@ -466,6 +466,7 @@ services:
       "
     networks:
       - sandbox_net
+      - untrusted_net
 
   #db_webui:
   #  image: sosedoff/pgweb
