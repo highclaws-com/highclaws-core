@@ -418,9 +418,7 @@ services:
       - sandbox_net
 
   search_engine:
-    build:
-      context: ./app/search_engine
-      dockerfile: Dockerfile
+    image: "ghcr.io/highclaws-com/service-search-engine:latest"
     environment:
       - PYTHONUNBUFFERED=1
       - EMBED_DIM=${EMBED_DIM:-384}
