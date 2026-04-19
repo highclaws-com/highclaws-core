@@ -170,8 +170,7 @@ services:
           - node.role == manager
 
   echo1:
-    image: ghcr.io/highclaws-com/service-echo:latest
-    pull_policy: build
+    image: echo:latest
     build:
       context: app/echo
       dockerfile: Dockerfile
@@ -186,8 +185,7 @@ services:
       endpoint_mode: dnsrr
 
   echo2:
-    image: ghcr.io/highclaws-com/service-echo:latest
-    pull_policy: build
+    image: echo:latest
     build:
       context: app/echo
       dockerfile: Dockerfile
@@ -201,8 +199,7 @@ services:
         gateway.limits: '{"rate": 1, "burst": 0, "conn": 10}'
 
   echo3:
-    image: ghcr.io/highclaws-com/service-echo:latest
-    pull_policy: build
+    image: echo:latest
     build:
       context: app/echo
       dockerfile: Dockerfile
