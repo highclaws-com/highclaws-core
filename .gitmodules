@@ -1,0 +1,9 @@
+[submodule "app/sandbox_mgr"]
+	path = app/sandbox_mgr
+	url = git@github.com:highclaws-com/service-sandbox-mgr.git
+[submodule "app/search_engine"]
+	path = app/search_engine
+	url = git@github.com:highclaws-com/service-search-engine.git
+[submodule "app/sandbox_env_default"]
+	path = app/sandbox_env_default
+	url = git@github.com:highclaws-com/service-sandbox-env-default.git
