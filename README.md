@@ -262,7 +262,8 @@ docker exec $(docker ps -q --filter "name=rq_api") \
     curl -H "X-User-Uid: 0" -X POST http://localhost:8000/api/v1/job/swarm_mid_tier1/first
 ```
 (Note: set bootstrap `User-Uid` to a *special zero value* for swarm provision.
-For `User-Uid=1`, it will be used as a prebuilt provision node)
+For `User-Uid=1`, it will be used as a prebuilt provision node, and will be claimed when
+a new on-demand node is requested to be created)
 
 On success, set your domain name DNS A record to point to this IP (assuming it is `$IP`), including:
 * an A type `@` root;
