@@ -39,8 +39,8 @@ if [ "$BOOTSTRAP_MODE" == "sandbox" ]; then
         echo $BOOTSTRAP_DOCKER_ACCESS_TOKEN | docker login $BOOTSTRAP_DOCKER_REGISTRY \
             -u $BOOTSTRAP_DOCKER_USER_NAME --password-stdin > docker-login.log 2>&1
         # docker compose
-        if docker compose --progress=plain -f sandbox_server.yml \
-            -p $BOOTSTRAP_NODE_ID up --detach --remove-orphans --quiet-pull \
+        if docker compose --progress=plain -f sandbox_server.yml -p $BOOTSTRAP_NODE_ID up \
+            --detach --remove-orphans --quiet-pull --pull always \
             >> docker-compose.log 2>&1; then
             break
         fi
