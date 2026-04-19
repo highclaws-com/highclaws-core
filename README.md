@@ -446,9 +446,9 @@ docker compose -f docker-compose-test.yml down
 # optionally specify the index target:
 # export TEST_ROOT=/home
 docker compose -f docker-compose-test.yml up --build
-# testing hybrid search with CLI
-./test.sh
 # testing long-doc recall
 wc -l ~/shakespeare.txt # 124185 lines
 tail -n +$((1 + RANDOM % 124185)) ~/shakespeare.txt | head -n 20
+search-cli keyword-search --tags '[fts_chunk:2]' -- sadness
+search-cli search --tags '[filename:shakespeare.txt]' -- boat
 ```
