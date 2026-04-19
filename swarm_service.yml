@@ -170,10 +170,7 @@ services:
           - node.role == manager
 
   echo1:
-    image: echo:latest
-    build:
-      context: ./app/echo
-      dockerfile: Dockerfile
+    image: ghcr.io/highclaws-com/service-echo:latest
     networks:
       - gateway_net
     command: "node server.js echo1"
@@ -185,10 +182,7 @@ services:
       endpoint_mode: dnsrr
 
   echo2:
-    image: echo:latest
-    build:
-      context: ./app/echo
-      dockerfile: Dockerfile
+    image: ghcr.io/highclaws-com/service-echo:latest
     networks:
       - gateway_net
     command: "node server.js echo2"
@@ -199,10 +193,7 @@ services:
         gateway.limits: '{"rate": 1, "burst": 0, "conn": 10}'
 
   echo3:
-    image: echo:latest
-    build:
-      context: ./app/echo
-      dockerfile: Dockerfile
+    image: ghcr.io/highclaws-com/service-echo:latest
     networks:
       - gateway_net
     command: "node server.js echo3"
