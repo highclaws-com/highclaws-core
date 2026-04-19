@@ -264,7 +264,7 @@ docker exec $(docker ps -q --filter "name=rq_api") \
 
 On success, set your domain name DNS A record to point to this IP (assuming it is `$IP`), including:
 * an A type `@` root;
-* an A type `ca` hostname;
+* an A type `ca` hostname **without a proxy**;
 * an A type `*` hostname;
 * optionally, an A type `www` hostname.
 
