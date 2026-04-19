@@ -28,6 +28,7 @@ services:
     build:
       context: ./app/gateway
       dockerfile: Dockerfile
+    pull_policy: build
     restart: always
     ports:
       - target: 443
@@ -91,6 +92,7 @@ services:
     build:
       context: app/echo
       dockerfile: Dockerfile
+    pull_policy: build
     networks:
       - sandbox_net
     command: "node server.js echo0"
@@ -277,6 +279,7 @@ services:
     build:
       context: app/sandbox_mgr
       dockerfile: Dockerfile
+    pull_policy: build
     restart: always
     volumes:
       - ${HOST_DOCKER_SOCKET}:/var/run/docker.sock
@@ -398,6 +401,7 @@ services:
     build:
       context: app/sandbox_env_default
       dockerfile: Dockerfile
+    pull_policy: build
     entrypoint: ["tail", "-f", "/dev/null"]
     networks:
       - untrusted_net
@@ -426,6 +430,7 @@ services:
     build:
       context: app/search_engine/tantivy_wrapper
       dockerfile: Dockerfile
+    pull_policy: build
     networks:
       - sandbox_net
 
@@ -434,6 +439,7 @@ services:
     build:
       context: ./app/search_engine
       dockerfile: Dockerfile
+    pull_policy: build
     environment:
       - PYTHONUNBUFFERED=1
       - EMBED_DIM=${EMBED_DIM:-384}

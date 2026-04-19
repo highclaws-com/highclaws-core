@@ -171,6 +171,10 @@ services:
 
   echo1:
     image: ghcr.io/highclaws-com/service-echo:latest
+    pull_policy: build
+    build:
+      context: app/echo
+      dockerfile: Dockerfile
     networks:
       - gateway_net
     command: "node server.js echo1"
@@ -183,6 +187,10 @@ services:
 
   echo2:
     image: ghcr.io/highclaws-com/service-echo:latest
+    pull_policy: build
+    build:
+      context: app/echo
+      dockerfile: Dockerfile
     networks:
       - gateway_net
     command: "node server.js echo2"
@@ -194,6 +202,10 @@ services:
 
   echo3:
     image: ghcr.io/highclaws-com/service-echo:latest
+    pull_policy: build
+    build:
+      context: app/echo
+      dockerfile: Dockerfile
     networks:
       - gateway_net
     command: "node server.js echo3"
