@@ -420,6 +420,8 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${SANDBOX_DB_PASSWORD}
       POSTGRES_DB: postgres
+    volumes:
+      - ./mnt/pg_data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 2s
@@ -434,6 +436,8 @@ services:
       context: app/search_engine/tantivy_wrapper
       dockerfile: Dockerfile
     pull_policy: build
+    volumes:
+      - ./mnt/tantivy_index:/tantivy_index
     networks:
       - sandbox_net
 
