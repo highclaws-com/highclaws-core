@@ -468,7 +468,7 @@ const fetchSandboxProgress = async (ip) => {
   const stage1 = parseInt(progressRes.data.stage1)
   const stage2 = parseInt(progressRes.data.stage2)
   const total = Math.max(1, stage1 + stage2)
-  return `${Math.log(total)}/${Math.log(42 + 44)}`
+  return `${Math.log(total)}/${Math.log(48 + 19)}`
 }
 
 const fetchSandboxStatus = async (item) => {
