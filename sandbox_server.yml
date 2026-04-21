@@ -350,6 +350,7 @@ services:
     environment:
       - VITE_UI_BASE=/file-browser
       - VITE_BACKEND_URL=/file-api
+      - VITE_SEARCH_API_URL=/search-api/api/v1
       - VITE_WOPI_TOKEN=${SANDBOX_WOPI_TOKEN}
     command: >
       sh -c "npm install && npm run build && node server.js"

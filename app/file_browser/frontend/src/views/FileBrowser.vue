@@ -14,6 +14,57 @@ const router = useRouter();
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 const API_BASE = `${BACKEND_URL}/api`;
+const SEARCH_API_BASE = import.meta.env.VITE_SEARCH_API_URL;
+
+const tagsData = ref({});
+
+const tagColors = [
+  'bg-blue-100 text-blue-700',
+  'bg-indigo-100 text-indigo-700',
+  'bg-purple-100 text-purple-700',
+  'bg-pink-100 text-pink-700',
+  'bg-rose-100 text-rose-700',
+  'bg-orange-100 text-orange-700',
+  'bg-amber-100 text-amber-800',
+  'bg-yellow-100 text-yellow-800',
+  'bg-lime-100 text-lime-800',
+  'bg-green-100 text-green-700',
+  'bg-emerald-100 text-emerald-700',
+  'bg-teal-100 text-teal-700',
+  'bg-cyan-100 text-cyan-700',
+  'bg-sky-100 text-sky-700',
+];
+
+const formatTagDisplay = (rawTag) => {
+  const text = rawTag.replace(/^\[|\]$/g, '');
+  let hash = 0;
+  for (let i = 0; i < text.length; i++) {
+    hash = text.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  const colorClass = tagColors[Math.abs(hash) % tagColors.length];
+  return { text, colorClass };
+};
+
+const formatIndexStatus = (path) => {
+  const time = tagsData.value[path]?.indexed_time;
+  if (!time) return '';
+  return new Date(time).toLocaleString(undefined, { timeZoneName: 'short' });
+};
+
+const fetchTags = async (fileList) => {
+  const paths = fileList.map(f => f.path);
+  if (paths.length === 0) {
+    tagsData.value = {};
+    return;
+  }
+  try {
+    const res = await axios.post(`${SEARCH_API_BASE}/tags/lookup`, { paths });
+    tagsData.value = res.data.path_tags || {};
+  } catch (error) {
+    console.error('Failed to fetch tags:', error);
+    tagsData.value = {};
+  }
+};
 
 const currentDir = ref('/');
 const files = ref([]);
@@ -24,6 +75,7 @@ const fileInput = ref(null);
 const copied = ref(false);
 const sortBy = ref('name');
 const sortOrder = ref('asc');
+
 const pagination = ref({
   page: 1, limit: 200, totalItems: 0, totalPages: 1,
 });
@@ -164,6 +216,8 @@ const fetchFiles = async (dir, page = 1) => {
     files.value = res.data.items;
     pagination.value = res.data.pagination;
     currentDir.value = dir;
+    fetchTags(files.value);
+
   } catch (error) {
     console.error('Failed to fetch files:', error);
   } finally {
@@ -190,6 +244,7 @@ const locateFile = async (path, mode, sortParams = {}) => {
     files.value = res.data.items;
     pagination.value = res.data.pagination;
     currentDir.value = res.data.dir;
+    fetchTags(files.value);
 
     if (res.data.file) {
       highlightedFile.value = res.data.file;
@@ -442,6 +497,9 @@ watch(
                     </span>
                   </div>
                 </th>
+                <th class="py-3 px-4 font-medium w-64 select-none">
+                  Indexed
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -454,6 +512,7 @@ watch(
                 </td>
                 <td class="py-3 px-4 text-gray-400 text-sm">-</td>
                 <td class="py-3 px-4 text-gray-400 text-sm">-</td>
+                <td class="py-3 px-4 text-gray-400 text-sm">-</td>
               </tr>
 
               <tr v-for="file in files" :key="file.path"
@@ -463,6 +522,14 @@ watch(
                 <td class="py-3 px-4 flex items-center">
                   <component :is="getIcon(file)" class="w-6 h-6 mr-3 transition-colors" :class="[getIconColor(file), 'group-hover:opacity-80']" />
                   <span class="text-gray-700 font-medium group-hover:text-blue-700 transition-colors">{{ file.name }}</span>
+
+                  <div v-if="tagsData[file.path]?.tags?.length" class="flex gap-1.5 ml-3 shrink-0 items-center">
+                    <div v-for="tag in tagsData[file.path].tags" :key="tag"
+                         class="px-2 py-0.5 text-xs rounded font-bold"
+                         :class="formatTagDisplay(tag).colorClass">
+                      {{ formatTagDisplay(tag).text }}
+                    </div>
+                  </div>
                 </td>
                 <td class="py-3 px-4 text-gray-500 text-sm">
                   {{ file.isDir ? '-' : formatSize(file.size) }}
@@ -470,10 +537,16 @@ watch(
                 <td class="py-3 px-4 text-gray-500 text-sm">
                   {{ new Date(file.mtime).toLocaleDateString() }}
                 </td>
+                <td class="py-3 px-4 text-gray-500 text-sm">
+                  <span v-if="tagsData[file.path]?.indexed_time" class="truncate"
+                    :title="formatIndexStatus(file.path)">
+                    {{ formatIndexStatus(file.path) }}
+                  </span>
+                </td>
               </tr>
 
               <tr v-if="files.length === 0">
-                <td colspan="3" class="py-12 text-center text-gray-400">This folder is empty.</td>
+                <td colspan="4" class="py-12 text-center text-gray-400">This folder is empty.</td>
               </tr>
             </tbody>
           </table>
