@@ -86,9 +86,8 @@ const copied = ref(false);
 const sortBy = ref('name');
 const sortOrder = ref('asc');
 
-const pagination = ref({
-  page: 1, limit: 200, totalItems: 0, totalPages: 1,
-});
+const DEFAULT_PAGINATION = { page: 1, limit: 10, totalItems: 0, totalPages: 1 };
+const pagination = ref({ ...DEFAULT_PAGINATION });
 
 const uploadQueue = ref([]);
 const isUploading = ref(false);
@@ -199,7 +198,8 @@ const goToPrevFile = async () => {
 
 // Breadcrumb segments computed from currentDir
 const breadcrumbs = computed(() => {
-  const parts = currentDir.value.split('/').filter(Boolean);
+  const dirPath = currentDir.value || '';
+  const parts = dirPath.split('/').filter(Boolean);
   return parts.map((part, index) => ({
     part: part,
     path: '/' + parts.slice(0, index + 1).join('/'),
@@ -223,8 +223,8 @@ const fetchFiles = async (dir, page = 1) => {
         sortOrder: sOrder
       }
     });
-    files.value = res.data.items;
-    pagination.value = res.data.pagination;
+    files.value = res.data.items || [];
+    pagination.value = res.data.pagination || { ...DEFAULT_PAGINATION };
     currentDir.value = dir;
     fetchTags(files.value);
 
@@ -251,8 +251,8 @@ const locateFile = async (path, mode, sortParams = {}) => {
         sortOrder: sortParams.sortOrder || 'asc'
       }
     });
-    files.value = res.data.items;
-    pagination.value = res.data.pagination;
+    files.value = res.data.items || [];
+    pagination.value = res.data.pagination || { ...DEFAULT_PAGINATION };
     currentDir.value = res.data.dir;
     fetchTags(files.value);
 
