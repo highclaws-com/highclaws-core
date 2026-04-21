@@ -5,7 +5,8 @@ import axios from 'axios';
 import {
   Cloud, Folder, File, Code, Image as ImageIcon, Film, FileText,
   ChevronRight, ChevronLeft, UploadCloud, FileMusic, FileType2,
-  ClipboardCopy, Check, ArrowUp, ArrowDown, X, CheckCircle, AlertCircle
+  ClipboardCopy, Check, ArrowUp, ArrowDown, X, CheckCircle, AlertCircle,
+  Search
 } from 'lucide-vue-next';
 import ViewerModal from '../components/Viewers/ViewerModal.vue';
 
@@ -17,6 +18,15 @@ const API_BASE = `${BACKEND_URL}/api`;
 const SEARCH_API_BASE = import.meta.env.VITE_SEARCH_API_URL;
 
 const tagsData = ref({});
+
+const searchQuery = ref('');
+const isSearchFocused = ref(false);
+const mockSearchHelpMsg = ref('Type to search for files, folders, or tags.');
+const mockSearchResults = ref([
+  { item_key: '1', path: '/work/docs/document_v1.pdf', snippet: '...the updated quarterly projections for the upcoming fiscal year...', tags: ['[report]', '[2023]'] },
+  { item_key: '2', path: '/finance/Q3_Report.xlsx', snippet: '...financial overview for Q3 showing increased revenue margins...', tags: ['[finance]', '[confidential]'] },
+  { item_key: '3', path: '/designs/project_assets', snippet: '', tags: ['[design]'] },
+]);
 
 const tagColors = [
   'bg-blue-100 text-blue-700',
@@ -412,9 +422,70 @@ watch(
 <template>
   <div class="flex flex-col h-screen bg-gray-50">
     <!-- Header -->
-    <header class="bg-white border-b border-gray-200 px-6 py-4 flex items-center shadow-sm">
-      <Cloud class="w-8 h-8 text-blue-600 mr-3" />
-      <h1 class="text-xl font-bold text-gray-800 tracking-tight">File Browser</h1>
+    <header class="bg-white border-b border-gray-200 px-6 py-4 flex items-center shadow-sm relative z-20">
+      <!-- Logo Container -->
+      <div class="flex items-center shrink-0">
+        <Cloud class="w-8 h-8 text-blue-600 mr-3" />
+        <h1 class="text-xl font-bold text-gray-800 tracking-tight">File Browser</h1>
+      </div>
+
+      <!-- Search Bar Container -->
+      <div class="flex-1 flex justify-center px-8">
+        <div class="relative w-full max-w-2xl">
+          <div class="relative flex items-center">
+            <Search class="w-5 h-5 text-gray-400 absolute left-3" />
+            <input
+              type="text"
+              v-model="searchQuery"
+              @focus="isSearchFocused = true"
+              @blur="isSearchFocused = false"
+              placeholder="Search files..."
+              class="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all shadow-sm"
+            />
+          </div>
+
+          <!-- Search Results Dropdown -->
+          <div v-if="isSearchFocused"
+            class="absolute top-full mt-2 left-0 w-full bg-white border border-gray-200 rounded-lg shadow-xl overflow-hidden z-50 max-h-96 overflow-y-auto">
+            <div v-if="searchQuery.length === 0" class="p-4 text-sm text-gray-500">
+              {{ mockSearchHelpMsg }}
+            </div>
+            <template v-else>
+              <ul v-if="mockSearchResults.length > 0">
+                <li
+                  v-for="result in mockSearchResults"
+                  :key="result.item_key"
+                  class="px-4 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0 flex flex-col"
+                >
+                  <div class="flex items-center justify-between mb-1">
+                    <div class="flex items-center min-w-0">
+                      <span class="font-medium text-blue-600 truncate hover:underline">
+                        {{ result.path }}
+                      </span>
+                    </div>
+                    <div v-if="result.tags?.length"
+                         class="flex gap-1.5 ml-3 shrink-0 items-center">
+                      <div v-for="tag in result.tags" :key="tag"
+                           class="px-2 py-0.5 text-xs rounded font-bold"
+                           :class="formatTagDisplay(tag).colorClass">
+                        {{ formatTagDisplay(tag).text }}
+                      </div>
+                    </div>
+                  </div>
+                  <span v-if="result.snippet"
+                        class="text-xs text-gray-600 mt-1 italic line-clamp-2">
+                    {{ result.snippet }}
+                  </span>
+                </li>
+              </ul>
+              <div v-else class="p-4 text-center text-gray-500 text-sm">
+                No results found.
+              </div>
+            </template>
+          </div>
+
+        </div>
+      </div>
     </header>
 
     <!-- Main Workspace -->
