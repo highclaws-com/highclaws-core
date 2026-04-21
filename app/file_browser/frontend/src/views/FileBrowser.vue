@@ -431,7 +431,7 @@ watch(
 
       <!-- Search Bar Container -->
       <div class="flex-1 flex justify-center px-8">
-        <div class="relative w-full max-w-2xl">
+        <div :class="['relative max-w-2xl transition-all duration-300', isSearchFocused ? 'w-full' : 'w-1/2']">
           <div class="relative flex items-center">
             <Search class="w-5 h-5 text-gray-400 absolute left-3" />
             <input
