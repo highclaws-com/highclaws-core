@@ -21,7 +21,7 @@ const tagsData = ref({});
 
 const searchQuery = ref('');
 const isSearchFocused = ref(false);
-const mockSearchHelpMsg = ref('Type to search for files, folders, or tags.');
+const SearchHelpMsg = ref('Type to search for files, folders, or tags.');
 const mockSearchResults = ref([
   {
     item_key: '1',
@@ -61,12 +61,19 @@ const mockSearchResults = ref([
   }
 ]);
 
+const uiLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true';
+const searchResults = ref([]);
+const isSearchLoading = ref(false);
+
 const searchPage = ref(1);
 const searchPageSize = 3;
 const paginatedSearchResults = computed(() => {
+  const sourceList = uiLayoutDebug ? mockSearchResults.value : searchResults.value;
+  if (!sourceList.length) return [];
+
   const start = (searchPage.value - 1) * searchPageSize;
   const end = start + searchPageSize;
-  const results = mockSearchResults.value.slice(start, end);
+  const results = sourceList.slice(start, end);
 
   // Pad with nulls to maintain fixed height
   while (results.length < searchPageSize) {
@@ -74,10 +81,48 @@ const paginatedSearchResults = computed(() => {
   }
   return results;
 });
-const searchTotalPages = computed(() => Math.ceil(mockSearchResults.value.length / searchPageSize));
+const searchTotalPages = computed(() => {
+  const sourceList = uiLayoutDebug ? mockSearchResults.value : searchResults.value;
+  return Math.ceil(sourceList.length / searchPageSize);
+});
+
+const debouncedSearch = (() => {
+  let timeoutId;
+  return () => {
+    clearTimeout(timeoutId);
+    timeoutId = setTimeout(async () => {
+      if (!searchQuery.value.trim()) {
+        searchResults.value = [];
+        isSearchLoading.value = false;
+        return;
+      }
+      isSearchLoading.value = true;
+      try {
+        const res = await axios.post(`${SEARCH_API_BASE}/search/hybrid`, {
+          query: searchQuery.value,
+          limit: 30
+        });
+
+        searchResults.value = (res.data.results || []).map((r, i) => ({
+          item_key: r.hash || String(i),
+          paths: r.paths || [],
+          snippet: r.fts_snippet || r.vec_snippet || ''
+        }));
+      } catch (err) {
+        console.error('Search failed', err);
+        searchResults.value = [];
+      } finally {
+        isSearchLoading.value = false;
+      }
+    }, 300);
+  };
+})();
 
 watch(searchQuery, () => {
   searchPage.value = 1;
+  if (!uiLayoutDebug) {
+    debouncedSearch();
+  }
 });
 
 const tagColors = [
@@ -96,6 +141,13 @@ const tagColors = [
   'bg-cyan-100 text-cyan-700',
   'bg-sky-100 text-sky-700',
 ];
+
+const handleResultClick = (result) => {
+  if (!result || !result.paths || result.paths.length === 0) return;
+  isSearchFocused.value = false;
+  // Automatically jump to the first path in the matched document
+  locateFile(result.paths[0].path, 'preview');
+};
 
 const formatTagDisplay = (rawTag) => {
   const text = rawTag.replace(/^\[|\]$/g, '');
@@ -509,13 +561,18 @@ watch(
           <div v-if="isSearchFocused"
             class="absolute top-full mt-2 left-0 w-full bg-white border border-gray-200 rounded-lg shadow-xl overflow-hidden z-50 max-h-96 overflow-y-auto">
             <div v-if="searchQuery.length === 0" class="p-4 text-sm text-gray-500">
-              {{ mockSearchHelpMsg }}
+              {{ SearchHelpMsg }}
+            </div>
+            <div v-else-if="isSearchLoading" class="p-4 text-center text-gray-500 text-sm animate-pulse">
+              Searching...
             </div>
             <template v-else>
               <ul v-if="paginatedSearchResults.length > 0">
                 <li
                   v-for="(result, index) in paginatedSearchResults"
                   :key="result ? result.item_key : 'placeholder-' + index"
+                  @mousedown.prevent
+                  @click="result && handleResultClick(result)"
                   class="px-4 py-3 border-b border-gray-100 last:border-b-0 flex flex-col"
                   :class="result ? 'hover:bg-gray-50 cursor-pointer' : 'opacity-0 pointer-events-none select-none'"
                 >

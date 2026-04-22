@@ -348,6 +348,7 @@ services:
     volumes:
       - ./app/file_browser/frontend:/app
     environment:
+      - VITE_UI_LAYOUT_DEBUG=${UI_LAYOUT_DEBUG}
       - VITE_UI_BASE=/file-browser
       - VITE_BACKEND_URL=/file-api
       - VITE_SEARCH_API_URL=/search-api/api/v1
