@@ -23,14 +23,14 @@ const searchQuery = ref('');
 const isSearchFocused = ref(false);
 const mockSearchHelpMsg = ref('Type to search for files, folders, or tags.');
 const mockSearchResults = ref([
-  { item_key: '1', path: '/work/docs/document_v1.pdf', snippet: '...the updated quarterly projections for the upcoming fiscal year...', tags: ['[report]', '[2023]'] },
-  { item_key: '2', path: '/finance/Q3_Report.xlsx', snippet: '...financial overview for Q3 showing increased revenue margins...', tags: ['[finance]', '[confidential]'] },
-  { item_key: '3', path: '/designs/project_assets', snippet: '', tags: ['[design]'] },
-  { item_key: '4', path: '/archive/2022/notes.txt', snippet: '...meeting minutes from the annual strategy session...', tags: ['[archive]', '[notes]'] },
-  { item_key: '5', path: '/work/scripts/deploy.sh', snippet: '...deployment script for the production environment...', tags: ['[devops]'] },
-  { item_key: '6', path: '/media/videos/intro.mp4', snippet: '...promotional video for the new product launch...', tags: ['[marketing]'] },
-  { item_key: '7', path: '/personal/photos/vacation.jpg', snippet: '', tags: ['[personal]'] },
-  { item_key: '8', path: '/work/docs/legal_contract.docx', snippet: '...standard service agreement terms and conditions...', tags: ['[legal]', '[contract]'] },
+  { item_key: '1', paths: ['/work/docs/document_v1.pdf', '/backup/docs/document_v1.pdf'], snippet: '...the updated quarterly projections for the upcoming fiscal year...', tags: ['[report]', '[2023]'] },
+  { item_key: '2', paths: ['/finance/Q3_Report.xlsx'], snippet: '...financial overview for Q3 showing increased revenue margins...', tags: ['[finance]', '[confidential]'] },
+  { item_key: '3', paths: ['/designs/project_assets'], snippet: '', tags: ['[design]'] },
+  { item_key: '4', paths: ['/archive/2022/notes.txt'], snippet: '...meeting minutes from the annual strategy session...', tags: ['[archive]', '[notes]'] },
+  { item_key: '5', paths: ['/work/scripts/deploy.sh', '/home/admin/deploy.sh', '/opt/scripts/deploy.sh'], snippet: '...deployment script for the production environment...', tags: ['[devops]'] },
+  { item_key: '6', paths: ['/media/videos/intro.mp4'], snippet: '...promotional video for the new product launch...', tags: ['[marketing]'] },
+  { item_key: '7', paths: ['/personal/photos/vacation.jpg'], snippet: '', tags: ['[personal]'] },
+  { item_key: '8', paths: ['/work/docs/legal_contract.docx'], snippet: '...standard service agreement terms and conditions...', tags: ['[legal]', '[contract]'] },
 ]);
 
 const searchPage = ref(1);
@@ -493,9 +493,12 @@ watch(
                 >
                   <template v-if="result">
                     <div class="flex items-center justify-between mb-1">
-                      <div class="flex items-center min-w-0">
-                        <span class="font-medium text-blue-600 truncate hover:underline">
-                          {{ result.path }}
+                      <div class="flex flex-col min-w-0">
+                        <span v-for="path in result.paths.slice(0, 2)" :key="path" class="block font-medium text-blue-600 truncate hover:underline">
+                          {{ path }}
+                        </span>
+                        <span v-if="result.paths.length > 2" class="block font-medium text-gray-400 truncate">
+                          ...
                         </span>
                       </div>
                       <div v-if="result.tags?.length"
