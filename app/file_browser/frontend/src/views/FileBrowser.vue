@@ -64,9 +64,9 @@ const mockSearchResults = ref([
 const uiLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true';
 const searchResults = ref([]);
 const isSearchLoading = ref(false);
-
 const searchPage = ref(1);
-const searchPageSize = 3;
+const searchPageSize = uiLayoutDebug ? 3 : 5;
+
 const paginatedSearchResults = computed(() => {
   const sourceList = uiLayoutDebug ? mockSearchResults.value : searchResults.value;
   if (!sourceList.length) return [];
@@ -81,6 +81,7 @@ const paginatedSearchResults = computed(() => {
   }
   return results;
 });
+
 const searchTotalPages = computed(() => {
   const sourceList = uiLayoutDebug ? mockSearchResults.value : searchResults.value;
   return Math.ceil(sourceList.length / searchPageSize);
@@ -97,11 +98,19 @@ const debouncedSearch = (() => {
         return;
       }
       isSearchLoading.value = true;
+
+      const payload = {
+        query: searchQuery.value,
+        limit: 30
+      };
+
+      const parts = currentDir.value.split('/').filter(Boolean);
+      if (parts.length > 0) {
+        payload.path_prefix = `/${parts[0]}`;
+      }
+
       try {
-        const res = await axios.post(`${SEARCH_API_BASE}/search/hybrid`, {
-          query: searchQuery.value,
-          limit: 30
-        });
+        const res = await axios.post(`${SEARCH_API_BASE}/search/hybrid`, payload);
 
         searchResults.value = (res.data.results || []).map((r, i) => ({
           item_key: r.hash || String(i),
