@@ -622,8 +622,8 @@ watch(
                       </span>
                     </div>
                     <span v-if="result.snippet"
-                          class="text-xs text-gray-600 mt-1 italic line-clamp-2">
-                      {{ result.snippet }}
+                          class="text-xs text-gray-600 mt-1 italic line-clamp-2"
+                          v-html="result.snippet">
                     </span>
                   </template>
                   <template v-else>
