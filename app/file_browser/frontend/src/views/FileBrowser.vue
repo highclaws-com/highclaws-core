@@ -26,7 +26,31 @@ const mockSearchResults = ref([
   { item_key: '1', path: '/work/docs/document_v1.pdf', snippet: '...the updated quarterly projections for the upcoming fiscal year...', tags: ['[report]', '[2023]'] },
   { item_key: '2', path: '/finance/Q3_Report.xlsx', snippet: '...financial overview for Q3 showing increased revenue margins...', tags: ['[finance]', '[confidential]'] },
   { item_key: '3', path: '/designs/project_assets', snippet: '', tags: ['[design]'] },
+  { item_key: '4', path: '/archive/2022/notes.txt', snippet: '...meeting minutes from the annual strategy session...', tags: ['[archive]', '[notes]'] },
+  { item_key: '5', path: '/work/scripts/deploy.sh', snippet: '...deployment script for the production environment...', tags: ['[devops]'] },
+  { item_key: '6', path: '/media/videos/intro.mp4', snippet: '...promotional video for the new product launch...', tags: ['[marketing]'] },
+  { item_key: '7', path: '/personal/photos/vacation.jpg', snippet: '', tags: ['[personal]'] },
+  { item_key: '8', path: '/work/docs/legal_contract.docx', snippet: '...standard service agreement terms and conditions...', tags: ['[legal]', '[contract]'] },
 ]);
+
+const searchPage = ref(1);
+const searchPageSize = 3;
+const paginatedSearchResults = computed(() => {
+  const start = (searchPage.value - 1) * searchPageSize;
+  const end = start + searchPageSize;
+  const results = mockSearchResults.value.slice(start, end);
+
+  // Pad with nulls to maintain fixed height
+  while (results.length < searchPageSize) {
+    results.push(null);
+  }
+  return results;
+});
+const searchTotalPages = computed(() => Math.ceil(mockSearchResults.value.length / searchPageSize));
+
+watch(searchQuery, () => {
+  searchPage.value = 1;
+});
 
 const tagColors = [
   'bg-blue-100 text-blue-700',
@@ -460,35 +484,70 @@ watch(
               {{ mockSearchHelpMsg }}
             </div>
             <template v-else>
-              <ul v-if="mockSearchResults.length > 0">
+              <ul v-if="paginatedSearchResults.length > 0">
                 <li
-                  v-for="result in mockSearchResults"
-                  :key="result.item_key"
-                  class="px-4 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0 flex flex-col"
+                  v-for="(result, index) in paginatedSearchResults"
+                  :key="result ? result.item_key : 'placeholder-' + index"
+                  class="px-4 py-3 border-b border-gray-100 last:border-b-0 flex flex-col"
+                  :class="result ? 'hover:bg-gray-50 cursor-pointer' : 'opacity-0 pointer-events-none select-none'"
                 >
-                  <div class="flex items-center justify-between mb-1">
-                    <div class="flex items-center min-w-0">
-                      <span class="font-medium text-blue-600 truncate hover:underline">
-                        {{ result.path }}
-                      </span>
-                    </div>
-                    <div v-if="result.tags?.length"
-                         class="flex gap-1.5 ml-3 shrink-0 items-center">
-                      <div v-for="tag in result.tags" :key="tag"
-                           class="px-2 py-0.5 text-xs rounded font-bold"
-                           :class="formatTagDisplay(tag).colorClass">
-                        {{ formatTagDisplay(tag).text }}
+                  <template v-if="result">
+                    <div class="flex items-center justify-between mb-1">
+                      <div class="flex items-center min-w-0">
+                        <span class="font-medium text-blue-600 truncate hover:underline">
+                          {{ result.path }}
+                        </span>
+                      </div>
+                      <div v-if="result.tags?.length"
+                           class="flex gap-1.5 ml-3 shrink-0 items-center">
+                        <div v-for="tag in result.tags" :key="tag"
+                             class="px-2 py-0.5 text-xs rounded font-bold"
+                             :class="formatTagDisplay(tag).colorClass">
+                          {{ formatTagDisplay(tag).text }}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <span v-if="result.snippet"
-                        class="text-xs text-gray-600 mt-1 italic line-clamp-2">
-                    {{ result.snippet }}
-                  </span>
+                    <span v-if="result.snippet"
+                          class="text-xs text-gray-600 mt-1 italic line-clamp-2">
+                      {{ result.snippet }}
+                    </span>
+                  </template>
+                  <template v-else>
+                    <!-- Invisible placeholder to maintain height -->
+                    <div class="flex items-center justify-between mb-1">
+                      <div class="font-medium">&nbsp;</div>
+                    </div>
+                    <span class="text-xs mt-1">&nbsp;</span>
+                  </template>
                 </li>
               </ul>
               <div v-else class="p-4 text-center text-gray-500 text-sm">
                 No results found.
+              </div>
+
+              <!-- Search Pagination Controls -->
+              <div v-if="searchTotalPages > 1" class="border-t border-gray-100 bg-gray-50 flex items-center sticky bottom-0 w-full overflow-hidden">
+                <button
+                  @mousedown.prevent
+                  @click="searchPage > 1 && searchPage--"
+                  :disabled="searchPage <= 1"
+                  class="w-1/3 py-3 flex justify-center items-center hover:bg-gray-200 disabled:opacity-30 disabled:hover:bg-transparent transition-colors border-r border-gray-100"
+                >
+                  <ChevronLeft class="w-5 h-5 text-gray-600" />
+                </button>
+                <div class="w-1/3 flex justify-center items-center select-none">
+                  <span class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">
+                    {{ searchPage }} / {{ searchTotalPages }}
+                  </span>
+                </div>
+                <button
+                  @mousedown.prevent
+                  @click="searchPage < searchTotalPages && searchPage++"
+                  :disabled="searchPage >= searchTotalPages"
+                  class="w-1/3 py-3 flex justify-center items-center hover:bg-gray-200 disabled:opacity-30 disabled:hover:bg-transparent transition-colors border-l border-gray-100"
+                >
+                  <ChevronRight class="w-5 h-5 text-gray-600" />
+                </button>
               </div>
             </template>
           </div>
