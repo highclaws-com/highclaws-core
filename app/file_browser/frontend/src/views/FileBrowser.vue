@@ -440,8 +440,17 @@ watch(
               @focus="isSearchFocused = true"
               @blur="isSearchFocused = false"
               placeholder="Search files..."
-              class="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all shadow-sm"
+              class="w-full pl-10 pr-10 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all shadow-sm"
             />
+            <button
+              v-if="searchQuery"
+              @mousedown.prevent
+              @click="searchQuery = ''"
+              class="absolute right-3 p-1 rounded-full hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors focus:outline-none"
+              title="Clear search"
+            >
+              <X class="w-4 h-4" />
+            </button>
           </div>
 
           <!-- Search Results Dropdown -->
