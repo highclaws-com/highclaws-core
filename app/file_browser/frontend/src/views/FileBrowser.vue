@@ -88,8 +88,9 @@ const searchTotalPages = computed(() => {
 });
 
 const debouncedSearch = (() => {
-  isSearchLoading.value = true;
   let timeoutId;
+  let lastPayloadStr = '';
+
   return () => {
     clearTimeout(timeoutId);
     timeoutId = setTimeout(async () => {
@@ -100,14 +101,13 @@ const debouncedSearch = (() => {
       if (!cleanQuery && tagMatches.length === 0) {
         searchResults.value = [];
         isSearchLoading.value = false;
+        lastPayloadStr = '';
         return;
       }
 
       const payload = {
         query: cleanQuery,
-        snippet_length: 500,
-        snippet_margin: 50,
-        limit: 25
+        limit: 30
       };
 
       if (tagMatches.length > 0) {
@@ -118,6 +118,14 @@ const debouncedSearch = (() => {
       if (parts.length > 0) {
         payload.path_prefix = `/${parts[0]}`;
       }
+
+      const payloadStr = JSON.stringify(payload);
+      if (payloadStr === lastPayloadStr) {
+        isSearchLoading.value = false;
+        return;
+      }
+      lastPayloadStr = payloadStr;
+      isSearchLoading.value = true;
 
       try {
         const res = await axios.post(`${SEARCH_API_BASE}/search/hybrid`, payload);
