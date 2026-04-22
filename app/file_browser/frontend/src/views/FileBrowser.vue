@@ -25,35 +25,39 @@ const mockSearchHelpMsg = ref('Type to search for files, folders, or tags.');
 const mockSearchResults = ref([
   {
     item_key: '1',
-    paths: {
-      '/archive/docs/document_v1.pdf': [],
-      '/tmp/docs/document_v1.pdf': ['[temp]']
-    },
+    paths: [
+      { path: '/archive/docs/document_v1.pdf', tags: [] },
+      { path: '/tmp/docs/document_v1.pdf', tags: ['[temp]'] }
+    ],
     snippet: '...the updated quarterly projections for the upcoming fiscal year...'
   },
   {
     item_key: '2',
-    paths: { '/finance/Q3_Report.xlsx': ['[finance]', '[confidential]'] },
+    paths: [{ path: '/finance/Q3_Report.xlsx', tags: ['[finance]', '[confidential]'] }],
     snippet: '...financial overview for Q3 showing increased revenue margins...'
   },
   {
     item_key: '3',
-    paths: { '/designs/project_assets': ['[design]'] },
+    paths: [{ path: '/designs/project_assets', tags: ['[design]'] }],
     snippet: ''
   },
   {
     item_key: '4',
-    paths: { '/archive/2022/notes.txt': ['[archive]', '[notes]'] },
-    snippet: '...meeting minutes from the annual strategy session...'
+    paths: [{ path: '/marketing/campaign_2024.pdf', tags: ['[marketing]'] }],
+    snippet: '...the strategic marketing plan for the upcoming 2024 campaign highlighting key demographics...'
   },
   {
     item_key: '5',
-    paths: {
-      '/work/scripts/deploy.sh': ['[devops]'],
-      '/home/admin/deploy.sh': ['[admin]', '[devops]'],
-      '/opt/scripts/deploy.sh': []
-    },
-    snippet: '...deployment script for the production environment...'
+    paths: [{ path: '/dev/src/app.js', tags: ['[code]'] }],
+    snippet: '...function initApp() { console.log("Starting application..."); }...'
+  },
+  {
+    item_key: '6',
+    paths: [
+      { path: '/dev/src/utils.js', tags: ['[code]'] },
+      { path: '/backup/utils_v1.js', tags: ['[code]', '[backup]'] }
+    ],
+    snippet: '...export const formatData = (data) => { return data.trim(); }...'
   }
 ]);
 
@@ -517,20 +521,20 @@ watch(
                 >
                   <template v-if="result">
                     <div class="flex flex-col mb-1 gap-1">
-                      <div v-for="path in Object.keys(result.paths).slice(0, 2)" :key="path" class="flex items-center justify-between min-w-0">
+                      <div v-for="item in result.paths.slice(0, 2)" :key="item.path" class="flex items-center justify-between min-w-0">
                         <span class="block font-medium text-blue-600 truncate hover:underline">
-                          {{ path }}
+                          {{ item.path }}
                         </span>
-                        <div v-if="result.paths[path] && result.paths[path].length > 0"
+                        <div v-if="item.tags && item.tags.length > 0"
                              class="flex gap-1.5 ml-3 shrink-0 items-center">
-                          <div v-for="tag in result.paths[path]" :key="tag"
+                          <div v-for="tag in item.tags" :key="tag"
                                class="px-2 py-0.5 text-xs rounded font-bold"
                                :class="formatTagDisplay(tag).colorClass">
                             {{ formatTagDisplay(tag).text }}
                           </div>
                         </div>
                       </div>
-                      <span v-if="Object.keys(result.paths).length > 2" class="block font-medium text-gray-400 truncate">
+                      <span v-if="result.paths.length > 2" class="block font-medium text-gray-400 truncate">
                         ...
                       </span>
                     </div>
