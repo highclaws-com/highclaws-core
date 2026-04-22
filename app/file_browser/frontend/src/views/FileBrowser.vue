@@ -21,7 +21,7 @@ const tagsData = ref({});
 
 const searchQuery = ref('');
 const isSearchFocused = ref(false);
-const SearchHelpMsg = ref('Type to search for files, folders, or tags.');
+const SearchHelpMsg = ref('Type to search for files...');
 const mockSearchResults = ref([
   {
     item_key: '1',
@@ -98,7 +98,25 @@ const debouncedSearch = (() => {
       const tagMatches = rawQuery.match(/\[.*?\]/g) || [];
       const cleanQuery = rawQuery.replace(/\[.*?\]/g, '').trim();
 
-      if (!cleanQuery && tagMatches.length === 0) {
+      let method = 'hybrid';
+      let finalQuery = cleanQuery;
+
+      const hasSemantic = finalQuery.includes('/semantic');
+      const hasKeywords = finalQuery.includes('/keywords');
+
+      if (hasSemantic && !hasKeywords) {
+        method = 'vec';
+      } else if (hasKeywords && !hasSemantic) {
+        method = 'fts';
+      }
+
+      finalQuery = finalQuery
+        .replace(/\/semantic/g, '')
+        .replace(/\/keywords/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      if (!finalQuery && (tagMatches.length === 0 || method === 'vec')) {
         searchResults.value = [];
         isSearchLoading.value = false;
         lastPayloadStr = '';
@@ -106,7 +124,7 @@ const debouncedSearch = (() => {
       }
 
       const payload = {
-        query: cleanQuery,
+        query: finalQuery,
         limit: 30
       };
 
@@ -119,7 +137,8 @@ const debouncedSearch = (() => {
         payload.path_prefix = `/${parts[0]}`;
       }
 
-      const payloadStr = JSON.stringify(payload);
+      // Include method in the payload string for cache invalidation
+      const payloadStr = JSON.stringify({ method, payload });
       if (payloadStr === lastPayloadStr) {
         isSearchLoading.value = false;
         return;
@@ -128,11 +147,11 @@ const debouncedSearch = (() => {
       isSearchLoading.value = true;
 
       try {
-        const res = await axios.post(`${SEARCH_API_BASE}/search/hybrid`, payload);
+        const res = await axios.post(`${SEARCH_API_BASE}/search/${method}`, payload);
         searchResults.value = (res.data.results || []).map((r, i) => ({
           item_key: r.hash || String(i),
           paths: r.paths || [],
-          snippet: r.fts_snippet || r.vec_snippet || ''
+          snippet: r.snippet || r.fts_snippet || r.vec_snippet || ''
         }));
       } catch (err) {
         console.error('Search failed', err);
