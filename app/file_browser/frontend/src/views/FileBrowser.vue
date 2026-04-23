@@ -6,7 +6,7 @@ import {
   Cloud, Folder, File, Code, Image as ImageIcon, Film, FileText,
   ChevronRight, ChevronLeft, UploadCloud, FileMusic, FileType2,
   ClipboardCopy, Check, ArrowUp, ArrowDown, X, CheckCircle, AlertCircle,
-  Search, RefreshCw
+  Search, RefreshCw, MoreVertical
 } from 'lucide-vue-next';
 import ViewerModal from '../components/Viewers/ViewerModal.vue';
 
@@ -244,10 +244,30 @@ const pagination = ref({ ...DEFAULT_PAGINATION });
 const uploadQueue = ref([]);
 const isUploading = ref(false);
 
-const triggerReindex = () => {
-  axios.post(`${SEARCH_API_BASE}/index_all`).catch(err => {
+const INDEX_PROGRESS_LIMIT = 5;
+const indexProgress = ref(null);
+let progressTimeoutId = null;
+
+const triggerReindex = async () => {
+  if (uiLayoutDebug) return;
+  try {
+    const res = await axios.post(`${SEARCH_API_BASE}/index_all`);
+    const prog = res.data.progress;
+    if (prog && (prog.index_buffer?.length > 0 || prog.scan_buffer_size > 0)) {
+      indexProgress.value = prog;
+      if (progressTimeoutId) clearTimeout(progressTimeoutId);
+      progressTimeoutId = setTimeout(() => {
+        indexProgress.value = null;
+      }, 5000);
+    }
+  } catch (err) {
     console.error('Failed to trigger re-index:', err);
-  });
+  }
+};
+
+const handleRefresh = () => {
+  fetchFiles(currentDir.value, pagination.value.page);
+  triggerReindex();
 };
 
 const processUploadQueue = async () => {
@@ -768,7 +788,7 @@ watch(
         </div>
 
         <div class="flex items-center gap-4 shrink-0">
-          <button @click="fetchFiles(currentDir, pagination.page)" class="flex items-center px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors shadow-sm shrink-0">
+          <button @click="handleRefresh" class="flex items-center px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors shadow-sm shrink-0">
             <RefreshCw class="w-5 h-5 mr-2" :class="{ 'animate-spin': loading }" />
             Refresh
           </button>
@@ -940,6 +960,35 @@ watch(
           </div>
           <div v-if="(item.status === 'error' || item.status === 'cancelled') && item.errorMsg" class="text-[10px] text-red-500 mt-0.5 leading-tight">
             {{ item.errorMsg }}
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Indexing Progress Toast -->
+    <div v-if="indexProgress" class="fixed bottom-6 left-6 w-80 bg-white border border-gray-200 shadow-xl rounded-lg z-50 overflow-hidden flex flex-col">
+      <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex justify-between items-center">
+        <span class="text-sm font-semibold text-gray-700">Indexing in Progress</span>
+        <button @click="indexProgress = null" class="text-gray-400 hover:text-gray-600 transition-colors focus:outline-none shrink-0" title="Hide">
+          <X class="w-4 h-4" />
+        </button>
+      </div>
+      <div class="p-4 flex flex-col gap-2">
+        <div class="text-xs text-gray-500 mb-1">
+          Files pending scan: {{ indexProgress.scan_buffer_size }}
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <div v-for="(item, idx) in indexProgress.index_buffer.slice(0, INDEX_PROGRESS_LIMIT)" :key="idx"
+               class="flex items-center justify-between text-sm group">
+            <span class="truncate text-gray-700 font-medium" :title="item.info.filepath">
+              {{ item.info.filepath.split('/').pop() || item.info.filepath }}
+            </span>
+            <span class="text-xs text-gray-400 ml-2 whitespace-nowrap group-hover:text-gray-500">
+              {{ formatSize(item.fts_doc_length + item.vec_doc_length) }}
+            </span>
+          </div>
+          <div v-if="indexProgress.index_buffer.length > INDEX_PROGRESS_LIMIT"
+               class="text-center text-gray-400 text-xs mt-1">
+            <MoreVertical class="w-4 h-4 inline-block" />
           </div>
         </div>
       </div>
