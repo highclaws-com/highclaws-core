@@ -279,8 +279,8 @@
                     rows="7" readonly disabled style="width: 100%; resize: none; font-size: 0.85rem; word-break: break-word;" />
         </div>
         <div class="flex" style="gap: 2rem; justify-content: center;">
-          <Select v-model="dbInfoDialog.promptLang" :options="dbPromptLangs" optionLabel="name" optionValue="code" style="width: 14rem;" />
-          <Button :label="$t('copy')" icon="pi pi-copy" @click="copyDbInfoPrompt" style="width: 14rem; justify-content: center;" autofocus />
+          <Select v-model="dbInfoDialog.promptLang" :options="dbPromptLangs" optionLabel="name" optionValue="code" style="flex: 0 0 20%; max-width: 14rem;" />
+          <Button :label="$t('copy')" icon="pi pi-copy" @click="copyDbInfoPrompt" style="flex: 0 0 20%; max-width: 14rem; justify-content: center;" autofocus />
         </div>
       </Dialog>
 
