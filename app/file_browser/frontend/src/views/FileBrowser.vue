@@ -21,7 +21,6 @@ const tagsData = ref({});
 
 const searchQuery = ref('');
 const isSearchFocused = ref(false);
-const SearchHelpMsg = ref('Type to search for files...');
 const mockSearchResults = ref([
   {
     item_key: '1',
@@ -192,6 +191,10 @@ const handleResultClick = (result) => {
   isSearchFocused.value = false;
   // Automatically jump to the first path in the matched document
   locateFile(result.paths[0].path, 'preview');
+};
+
+const insertToSearch = (text) => {
+  searchQuery.value = text + (searchQuery.value ? ' ' + searchQuery.value : '');
 };
 
 const formatTagDisplay = (rawTag) => {
@@ -605,8 +608,37 @@ watch(
           <!-- Search Results Dropdown -->
           <div v-if="isSearchFocused"
             class="absolute top-full mt-2 left-0 w-full bg-white border border-gray-200 rounded-lg shadow-xl overflow-hidden z-50 max-h-96 overflow-y-auto">
-            <div v-if="searchQuery.length === 0" class="p-4 text-sm text-gray-500">
-              {{ SearchHelpMsg }}
+            <div v-if="searchQuery.length === 0" class="p-4 text-sm text-gray-600">
+              <div class="mb-3">
+                <p class="mb-2 font-medium">Type to search for files.</p>
+                <p class="font-semibold text-gray-700 mt-3 mb-2">Special Modes:</p>
+                <div class="flex flex-col gap-2 mb-4">
+                  <div class="flex items-center gap-2">
+                    <button @mousedown.prevent @click="insertToSearch('/semantic ')" class="px-2 py-1 bg-gray-100 hover:bg-gray-200 rounded text-xs font-mono text-gray-700 transition-colors shrink-0">/semantic</button>
+                    <span class="text-xs text-gray-500">Search file contents based on semantic meaning</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button @mousedown.prevent @click="insertToSearch('/keywords ')" class="px-2 py-1 bg-gray-100 hover:bg-gray-200 rounded text-xs font-mono text-gray-700 transition-colors shrink-0">/keywords</button>
+                    <span class="text-xs text-gray-500">Search file contents by keyword matches</span>
+                  </div>
+                </div>
+                <p class="font-semibold text-gray-700 mb-2">Example Tag Filters:</p>
+                <div class="flex flex-col gap-2">
+                  <div v-for="item in [
+                    { tag: '[ext:.txt]', desc: 'Filter by file extension' },
+                    { tag: '[filename:foo.txt]', desc: 'Filter by specific filename' },
+                    { tag: '[novel]', desc: 'Filter by custom tags you assigned' }
+                  ]" :key="item.tag" class="flex items-center gap-2">
+                    <button @mousedown.prevent
+                            @click="insertToSearch(item.tag + ' ')"
+                            class="px-2 py-0.5 text-xs rounded font-bold hover:opacity-80 transition-opacity shrink-0"
+                            :class="formatTagDisplay(item.tag).colorClass">
+                      {{ formatTagDisplay(item.tag).text }}
+                    </button>
+                    <span class="text-xs text-gray-500">{{ item.desc }}</span>
+                  </div>
+                </div>
+              </div>
             </div>
             <div v-else-if="isSearchLoading" class="p-4 text-center text-gray-500 text-sm animate-pulse">
               Searching...
