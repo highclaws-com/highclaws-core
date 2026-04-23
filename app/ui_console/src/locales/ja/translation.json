@@ -146,5 +146,9 @@
   "err_create_database_failed": "データベースの作成に失敗しました。",
   "enter_database_name": "新しいデータベースの名前を入力してください。",
   "confirm_delete_database_prompt": "データベース <b>{{subject}}</b> を本当に削除しますか？この操作は元に戻せません。",
-  "err_delete_database_failed": "データベースの削除に失敗しました。"
+  "err_delete_database_failed": "データベースの削除に失敗しました。",
+  "database_details": "データベースの詳細",
+  "db_info_description": "データベースのプロンプトをエージェントにコピーして、データベース <b>{{dbName}}</b> への接続を支援してください：",
+  "db_info_prompt": "以下の情報を使用して、ローカルの PostgreSQL データベースに接続できます。\nデータベース名：db_{{dbName}}\nホスト：db:5432\nユーザー名：{{username}}\nパスワード：{{password}}\n\npsql 接続コマンドの例：\npsql postgresql://{{username}}:{{password}}@db:5432/db_{{dbName}}",
+  "prompt_copied_successfully": "プロンプトをクリップボードに正常にコピーしました。"
 }

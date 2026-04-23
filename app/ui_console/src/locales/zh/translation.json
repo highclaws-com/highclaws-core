@@ -146,5 +146,9 @@
   "err_create_database_failed": "创建数据库失败。",
   "enter_database_name": "请输入新数据库的名称。",
   "confirm_delete_database_prompt": "确定要删除数据库 <b>{{subject}}</b> 吗？此操作无法撤销。",
-  "err_delete_database_failed": "删除数据库失败。"
+  "err_delete_database_failed": "删除数据库失败。",
+  "database_details": "数据库详情",
+  "db_info_description": "请将数据库提示词复制给 Agent，可以帮助其连接到数据库 <b>{{dbName}}</b>：",
+  "db_info_prompt": "你可以通过以下信息连接到一个本地的 PostgreSQL 数据库。\n数据库名：db_{{dbName}}\n地址：db:5432\n用户名：{{username}}\n密码：{{password}}\n\n下面是一个 psql 连接的命令示例：\npsql postgresql://{{username}}:{{password}}@db:5432/db_{{dbName}}",
+  "prompt_copied_successfully": "提示词已成功复制到剪贴板。"
 }

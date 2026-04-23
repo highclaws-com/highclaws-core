@@ -271,6 +271,19 @@
         </div>
       </Dialog>
 
+      <!-- DatabaseInfo Dialog -->
+      <Dialog v-model:visible="dbInfoDialog.visible" modal :header="$t('database_details')" :style="{ width: '38rem', maxWidth: '90vw' }">
+        <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
+          <span style="word-break: break-word; line-height: 1.5;" v-html="$t('db_info_description', { dbName: dbInfoDialog.dbName })"></span>
+          <Textarea :value="getDbInfoPromptText()"
+                    rows="7" readonly disabled style="width: 100%; resize: none;" />
+        </div>
+        <div class="flex" style="gap: 2rem; justify-content: center;">
+          <Select v-model="dbInfoDialog.promptLang" :options="dbPromptLangs" optionLabel="name" optionValue="code" style="width: 14rem;" />
+          <Button :label="$t('copy')" icon="pi pi-copy" @click="copyDbInfoPrompt" style="width: 14rem; justify-content: center;" autofocus />
+        </div>
+      </Dialog>
+
     </div>
   </div>
 </template>
@@ -292,6 +305,7 @@ import Popover from 'primevue/popover'
 import Tooltip from 'primevue/tooltip'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
+import Select from 'primevue/select'
 import Dialog from 'primevue/dialog'
 import Message from 'primevue/message'
 import Toast from 'primevue/toast'
@@ -350,7 +364,7 @@ const mockNodes = [
       { key: '0-2-disk', data: { type: 'worktree', name: 'state1', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), usage_bytes: 1024 * 1024 * 100, usage_others: 1024 * 1024 * 300 } },
       { key: '0-3-disk', data: { type: 'worktree', name: 'state2', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(), usage_bytes: 1024 * 1024 * 50, usage_others: 1024 * 1024 * 350 } },
       { key: '0-4-disk', data: { type: 'worktree', name: 'state3', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 30).toISOString(), usage_bytes: 1024 * 1024 * 100, usage_others: 1024 * 1024 * 300 } },
-      { key: '0-5-db', data: { type: 'database', name: 'foo', status: 'ready', url: 'https://example.com', tableCount: 2, tables: ['users', 'sessions'], created_at: new Date(Date.now() - 1000 * 60 * 60).toISOString() } }
+      { key: '0-5-db', data: { type: 'database', name: 'foo', status: 'ready', url: 'https://example.com', tableCount: 2, tables: ['users', 'sessions'], created_at: new Date(Date.now() - 1000 * 60 * 60).toISOString(), username: 'user_e3f2', password: 'mockpassword123', db_host: 'db', db_port: 5432 } }
     ]
   },
   {
@@ -868,7 +882,17 @@ const activeActionItems = computed(() => {
         label: t('details'),
         icon: 'pi pi-info-circle',
         command: () => {
-          console.log('database details')
+          dbInfoDialog.dbName = node.data.name
+          dbInfoDialog.username = node.data.username
+          dbInfoDialog.password = node.data.password
+
+          let defaultLang = 'en'
+          if (i18next.language) {
+            const langCode = i18next.language.split('-')[0]
+            defaultLang = langCode
+          }
+          dbInfoDialog.promptLang = defaultLang
+          dbInfoDialog.visible = true
         }
       },
       { key: 'sep', separator: true },
@@ -1083,6 +1107,30 @@ const rsyncDialog = reactive({
   errorKey: ''
 })
 
+const dbInfoDialog = reactive({
+  visible: false,
+  dbName: '',
+  username: '',
+  password: '',
+  promptLang: 'en'
+})
+
+const dbPromptLangs = ref([
+  { name: 'English', code: 'en' },
+  { name: '中文', code: 'zh' },
+  { name: 'Français', code: 'fr' },
+  { name: '日本語', code: 'ja' }
+])
+
+const getDbInfoPromptText = () => {
+  return i18next.t('db_info_prompt', {
+    lng: dbInfoDialog.promptLang,
+    dbName: dbInfoDialog.dbName,
+    username: dbInfoDialog.username,
+    password: dbInfoDialog.password
+  });
+}
+
 const fetchRsyncToken = async (url) => {
   rsyncDialog.loading = true
   rsyncDialog.error = false
@@ -1156,6 +1204,22 @@ const copyRsyncCommand = async () => {
     });
   } catch (err) {
     console.error('Failed to copy command:', err);
+  }
+}
+
+const copyDbInfoPrompt = async () => {
+  const text = getDbInfoPromptText();
+  if (!text) return;
+  try {
+    await copyToClipboard(text);
+    toast.add({
+      severity: 'success',
+      summary: t('success'),
+      detail: t('prompt_copied_successfully'),
+      life: 3000
+    });
+  } catch (err) {
+    console.error('Failed to copy db info:', err);
   }
 }
 

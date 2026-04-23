@@ -146,5 +146,9 @@
   "err_create_database_failed": "Échec de la création de la base de données.",
   "enter_database_name": "Entrez un nom pour la nouvelle base de données.",
   "confirm_delete_database_prompt": "Êtes-vous sûr de vouloir supprimer la base de données <b>{{subject}}</b> ? Cette action est irréversible.",
-  "err_delete_database_failed": "Échec de la suppression de la base de données."
+  "err_delete_database_failed": "Échec de la suppression de la base de données.",
+  "database_details": "Détails de la base de données",
+  "db_info_description": "Veuillez copier la description de la base de données vers l'Agent pour l'aider à se connecter à la base de données <b>{{dbName}}</b> :",
+  "db_info_prompt": "Vous pouvez vous connecter à une base de données PostgreSQL locale en utilisant les informations suivantes.\nBase de données : db_{{dbName}}\nHôte : db:5432\nNom d'utilisateur : {{username}}\nMot de passe : {{password}}\n\nVoici un exemple de commande de connexion psql :\npsql postgresql://{{username}}:{{password}}@db:5432/db_{{dbName}}",
+  "prompt_copied_successfully": "La description a été copiée dans le presse-papiers avec succès."
 }
