@@ -144,7 +144,7 @@
   "details": "Details",
   "create_database": "Create Database",
   "err_create_database_failed": "Failed to create database.",
-  "enter_database_name": "Enter a name for the new database.",
+  "enter_database_name": "Enter a name for the new database. Note: this name cannot be changed later!",
   "confirm_delete_database_prompt": "Are you sure you want to delete the database <b>{{subject}}</b>? This action cannot be undone.",
   "err_delete_database_failed": "Failed to delete database.",
   "database_details": "Database Details",

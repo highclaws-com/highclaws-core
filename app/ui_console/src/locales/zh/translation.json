@@ -144,7 +144,7 @@
   "details": "详细信息",
   "create_database": "创建数据库",
   "err_create_database_failed": "创建数据库失败。",
-  "enter_database_name": "请输入新数据库的名称。",
+  "enter_database_name": "请输入新数据库的名称。注意：此名称创建后无法更改！",
   "confirm_delete_database_prompt": "确定要删除数据库 <b>{{subject}}</b> 吗？此操作无法撤销。",
   "err_delete_database_failed": "删除数据库失败。",
   "database_details": "数据库详情",

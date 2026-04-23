@@ -276,7 +276,7 @@
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <span style="word-break: break-word; line-height: 1.5;" v-html="$t('db_info_description', { dbName: dbInfoDialog.dbName })"></span>
           <Textarea :value="getDbInfoPromptText()"
-                    rows="7" readonly disabled style="width: 100%; resize: none;" />
+                    rows="7" readonly disabled style="width: 100%; resize: none; font-size: 0.85rem; word-break: break-word;" />
         </div>
         <div class="flex" style="gap: 2rem; justify-content: center;">
           <Select v-model="dbInfoDialog.promptLang" :options="dbPromptLangs" optionLabel="name" optionValue="code" style="width: 14rem;" />

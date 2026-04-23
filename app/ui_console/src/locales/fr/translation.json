@@ -144,7 +144,7 @@
   "details": "Détails",
   "create_database": "Créer une base de données",
   "err_create_database_failed": "Échec de la création de la base de données.",
-  "enter_database_name": "Entrez un nom pour la nouvelle base de données.",
+  "enter_database_name": "Entrez un nom pour la nouvelle base de données. Attention : ce nom ne pourra pas être modifié ultérieurement !",
   "confirm_delete_database_prompt": "Êtes-vous sûr de vouloir supprimer la base de données <b>{{subject}}</b> ? Cette action est irréversible.",
   "err_delete_database_failed": "Échec de la suppression de la base de données.",
   "database_details": "Détails de la base de données",

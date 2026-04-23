@@ -144,7 +144,7 @@
   "details": "詳細",
   "create_database": "データベースを作成",
   "err_create_database_failed": "データベースの作成に失敗しました。",
-  "enter_database_name": "新しいデータベースの名前を入力してください。",
+  "enter_database_name": "新しいデータベースの名前を入力してください。注意：この名前は後で変更できません！",
   "confirm_delete_database_prompt": "データベース <b>{{subject}}</b> を本当に削除しますか？この操作は元に戻せません。",
   "err_delete_database_failed": "データベースの削除に失敗しました。",
   "database_details": "データベースの詳細",
