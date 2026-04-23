@@ -125,14 +125,21 @@
   "token_copied_successfully": "Token copied to clipboard successfully.",
   "rsync_example_command": "Example Command",
   "command_copied_successfully": "Command copied to clipboard successfully.",
-  "last_accessed": "last accessed {{time}}"
-  ,"web_browser": "Web Browser",
+  "last_accessed": "last accessed {{time}}",
+  "web_browser": "Web Browser",
   "browser": "Browser",
   "opened_tabs": "{{count}} Tabs",
   "clear_up_tabs": "Clear Up Tabs",
   "confirm_clear_tabs_prompt": "Are you sure you want to clear all tabs? Please ensure no Agent is currently operating on the web page.",
-  "err_clear_tabs_failed": "Failed to clear tabs."
-  ,  "disk_used": "Occupied",
+  "err_clear_tabs_failed": "Failed to clear tabs.",
+  "disk_used": "Occupied",
   "other_disks": "Other Worktrees",
-  "disk_usage_label": "{{used}} / {{total}}"
+  "disk_usage_label": "{{used}} / {{total}}",
+  "database": "Database",
+  "new_database": "New Database",
+  "database_tables": "{{count}} Tables",
+  "clear_data_rows": "Clear Data Rows",
+  "drop_tables": "Drop Tables",
+  "delete_database": "Delete Database",
+  "details": "Details"
 }

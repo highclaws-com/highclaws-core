@@ -125,14 +125,21 @@
   "token_copied_successfully": "Jeton copié dans le presse-papiers avec succès.",
   "rsync_example_command": "Commande d'exemple",
   "command_copied_successfully": "Commande copiée dans le presse-papiers avec succès.",
-  "last_accessed": "dernier accès {{time}}"
-  ,"web_browser": "Navigateur Web",
+  "last_accessed": "dernier accès {{time}}",
+  "web_browser": "Navigateur Web",
   "browser": "Navigateur Web",
   "opened_tabs": "{{count}} Onglets",
   "clear_up_tabs": "Nettoyer les onglets",
   "confirm_clear_tabs_prompt": "Êtes-vous sûr de vouloir fermer tous les onglets ? Veuillez vous assurer qu'aucun Agent n'opère actuellement sur la page Web.",
-  "err_clear_tabs_failed": "Échec de la fermeture des onglets."
-  ,  "disk_used": "Occupé",
+  "err_clear_tabs_failed": "Échec de la fermeture des onglets.",
+  "disk_used": "Occupé",
   "other_disks": "Autres worktrees",
-  "disk_usage_label": "{{used}} / {{total}}"
+  "disk_usage_label": "{{used}} / {{total}}",
+  "database": "Base de données",
+  "new_database": "Nouvelle base de données",
+  "database_tables": "{{count}} Tables",
+  "clear_data_rows": "Effacer les lignes de données",
+  "drop_tables": "Supprimer les tables",
+  "delete_database": "Supprimer la base de données",
+  "details": "Détails"
 }

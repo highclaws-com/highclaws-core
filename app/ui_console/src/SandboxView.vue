@@ -29,8 +29,11 @@
             <i :class="getNodeIcon(slotProps.node)" style="margin-right: 0.5rem;"></i>
             {{ $t(slotProps.node.data.type) }}
             <template v-if="slotProps.node.data.type !== 'browser'">
+              <span v-if="slotProps.node.data.type === 'database'">
+                {{ slotProps.node.data.name }}
+              </span>
               <span
-                v-if="editingNodeKey !== slotProps.node.key"
+                v-else-if="editingNodeKey !== slotProps.node.key"
                 class="editable-name"
                 v-tooltip.top="$t('rename')"
                 @click="startEditing(slotProps.node)"
@@ -90,6 +93,10 @@
               <i class="pi pi-clone" style="color: var(--p-surface-400);"></i>
               <span>{{ $t('opened_tabs', { count: slotProps.node.data.tabCount || 0 }) }}</span>
             </div>
+            <div v-else-if="slotProps.node.data.type === 'database'" class="flex items-center gap-2" style="color: var(--p-text-color-secondary); font-size: 0.875rem;">
+              <i class="pi pi-database" style="color: var(--p-surface-400);"></i>
+              <span>{{ $t('database_tables', { count: slotProps.node.data.tableCount || 0 }) }}</span>
+            </div>
           </template>
         </Column>
         <Column id="misc" style="min-width: 300px">
@@ -113,6 +120,12 @@
             </template>
             <template v-else-if="slotProps.node.data.type === 'worktree'">
               <MeterGroup :value="getDiskUsageMeters(slotProps.node.data)" class="disk-meter" />
+            </template>
+            <template v-else-if="slotProps.node.data.type === 'database'">
+              <div style="display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap;">
+                <Tag v-for="table in slotProps.node.data.tables" :key="table" :value="table" severity="secondary" rounded></Tag>
+                <i v-if="slotProps.node.data.tables.length < slotProps.node.data.tableCount" class="pi pi-ellipsis-h" style="font-size: 0.8rem; color: var(--p-text-color-secondary); margin-left: 0.125rem;"></i>
+              </div>
             </template>
           </template>
         </Column>
@@ -156,7 +169,7 @@
                 class="mr-2"
               />
               <Button
-                v-if="slotProps.node.data.status === 'ready' || isSandboxRemoteState(slotProps.node.data.status) || slotProps.node.data.type === 'worktree' || slotProps.node.data.type === 'browser'"
+                v-if="slotProps.node.data.status === 'ready' || isSandboxRemoteState(slotProps.node.data.status) || slotProps.node.data.type === 'worktree' || slotProps.node.data.type === 'browser' || slotProps.node.data.type === 'database'"
                 type="button"
                 icon="pi pi-ellipsis-v"
                 severity="secondary"
@@ -336,7 +349,8 @@ const mockNodes = [
       { key: '0-1-disk', data: { type: 'worktree', name: 'state0', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString(), usage_bytes: 1024 * 1024 * 150, usage_others: 1024 * 1024 * 250 } },
       { key: '0-2-disk', data: { type: 'worktree', name: 'state1', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), usage_bytes: 1024 * 1024 * 100, usage_others: 1024 * 1024 * 300 } },
       { key: '0-3-disk', data: { type: 'worktree', name: 'state2', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(), usage_bytes: 1024 * 1024 * 50, usage_others: 1024 * 1024 * 350 } },
-      { key: '0-4-disk', data: { type: 'worktree', name: 'state3', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 30).toISOString(), usage_bytes: 1024 * 1024 * 100, usage_others: 1024 * 1024 * 300 } }
+      { key: '0-4-disk', data: { type: 'worktree', name: 'state3', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 30).toISOString(), usage_bytes: 1024 * 1024 * 100, usage_others: 1024 * 1024 * 300 } },
+      { key: '0-5-db', data: { type: 'database', name: 'foo', status: 'ready', url: 'https://example.com', tableCount: 2, tables: ['users', 'sessions'], created_at: new Date(Date.now() - 1000 * 60 * 60).toISOString() } }
     ]
   },
   {
@@ -674,6 +688,7 @@ const getNodeIcon = (node) => {
   if (node.data.type === 'sandbox') return 'pi pi-fw pi-box'
   if (node.data.type === 'worktree') return 'pi pi-fw pi-folder-open'
   if (node.data.type === 'browser') return 'pi pi-fw pi-globe'
+  if (node.data.type === 'database') return 'pi pi-fw pi-database'
   return 'pi pi-fw pi-file'
 }
 
@@ -793,10 +808,39 @@ const activeActionItems = computed(() => {
             createForm.click_off_toast = null
           }
         },
+        {
+          key: 'new_database',
+          label: t('new_database'),
+          icon: 'pi pi-database',
+          command: () => {
+            console.log('new database')
+          }
+        },
         { key: 'sep', separator: true },
         deleteAction
       ]
     }
+    } else if (node.data.type === 'database') {
+    return [
+      {
+        key: 'database_details',
+        label: t('details'),
+        icon: 'pi pi-info-circle',
+        command: () => {
+          console.log('database details')
+        }
+      },
+      { key: 'sep', separator: true },
+      {
+        key: 'delete_database',
+        label: t('delete_database'),
+        icon: 'pi pi-trash',
+        danger: true,
+        command: () => {
+          console.log('delete database')
+        }
+      }
+    ]
   } else if (node.data.type === 'browser') {
     return [
       {

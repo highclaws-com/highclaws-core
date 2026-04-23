@@ -125,14 +125,21 @@
   "token_copied_successfully": "トークンをクリップボードに正常にコピーしました。",
   "rsync_example_command": "コマンド例",
   "command_copied_successfully": "コマンドをクリップボードに正常にコピーしました。",
-  "last_accessed": "最終アクセス {{time}}"
-  ,"web_browser": "ウェブブラウザ",
+  "last_accessed": "最終アクセス {{time}}",
+  "web_browser": "ウェブブラウザ",
   "browser": "ウェブブラウザ",
   "opened_tabs": "{{count}} タブ",
   "clear_up_tabs": "タブを整理する",
   "confirm_clear_tabs_prompt": "すべてのタブを閉じてもよろしいですか？現在ウェブページを操作しているエージェントがいないことを確認してください。",
-  "err_clear_tabs_failed": "タブのクリアに失敗しました。"
-  ,  "disk_used": "使用中",
+  "err_clear_tabs_failed": "タブのクリアに失敗しました。",
+  "disk_used": "使用中",
   "other_disks": "他のワークツリー",
-  "disk_usage_label": "{{used}} / {{total}}"
+  "disk_usage_label": "{{used}} / {{total}}",
+  "database": "データベース",
+  "new_database": "新規データベース",
+  "database_tables": "{{count}} テーブル",
+  "clear_data_rows": "データ行をクリア",
+  "drop_tables": "テーブルを削除",
+  "delete_database": "データベースを削除",
+  "details": "詳細"
 }
