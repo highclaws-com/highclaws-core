@@ -6,7 +6,7 @@ import {
   Cloud, Folder, File, Code, Image as ImageIcon, Film, FileText,
   ChevronRight, ChevronLeft, UploadCloud, FileMusic, FileType2,
   ClipboardCopy, Check, ArrowUp, ArrowDown, X, CheckCircle, AlertCircle,
-  Search
+  Search, RefreshCw
 } from 'lucide-vue-next';
 import ViewerModal from '../components/Viewers/ViewerModal.vue';
 
@@ -244,6 +244,12 @@ const pagination = ref({ ...DEFAULT_PAGINATION });
 const uploadQueue = ref([]);
 const isUploading = ref(false);
 
+const triggerReindex = () => {
+  axios.post(`${SEARCH_API_BASE}/index_all`).catch(err => {
+    console.error('Failed to trigger re-index:', err);
+  });
+};
+
 const processUploadQueue = async () => {
   if (isUploading.value) return;
   isUploading.value = true;
@@ -270,6 +276,10 @@ const processUploadQueue = async () => {
       });
       item.status = 'success';
       item.progress = 100;
+
+      /* trigger local search reindex */
+      triggerReindex();
+
     } catch (error) {
       if (axios.isCancel(error)) {
         item.status = 'cancelled';
@@ -483,6 +493,7 @@ const handleFileUpload = (event) => {
   if (fileInput.value) fileInput.value.value = '';
   processUploadQueue();
 };
+
 const triggerUpload = () => {
   fileInput.value?.click();
 };
@@ -756,11 +767,18 @@ watch(
           </button>
         </div>
 
-        <button @click="triggerUpload" class="flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors shadow-sm ml-4 shrink-0">
-          <UploadCloud class="w-5 h-5 mr-2" />
-          Upload File(s)
-        </button>
-        <input type="file" ref="fileInput" class="hidden" @change="handleFileUpload" multiple />
+        <div class="flex items-center gap-4 shrink-0">
+          <button @click="fetchFiles(currentDir, pagination.page)" class="flex items-center px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors shadow-sm shrink-0">
+            <RefreshCw class="w-5 h-5 mr-2" :class="{ 'animate-spin': loading }" />
+            Refresh
+          </button>
+
+          <button @click="triggerUpload" class="flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors shadow-sm shrink-0">
+            <UploadCloud class="w-5 h-5 mr-2" />
+            Upload File(s)
+          </button>
+          <input type="file" ref="fileInput" class="hidden" @change="handleFileUpload" multiple />
+        </div>
       </div>
 
       <!-- File List -->
