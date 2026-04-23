@@ -141,5 +141,10 @@
   "clear_data_rows": "清空数据行",
   "drop_tables": "删除数据表",
   "delete_database": "删除数据库",
-  "details": "详细信息"
+  "details": "详细信息",
+  "create_database": "创建数据库",
+  "err_create_database_failed": "创建数据库失败。",
+  "enter_database_name": "请输入新数据库的名称。",
+  "confirm_delete_database_prompt": "确定要删除数据库 <b>{{subject}}</b> 吗？此操作无法撤销。",
+  "err_delete_database_failed": "删除数据库失败。"
 }

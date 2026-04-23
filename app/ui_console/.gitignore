@@ -9,6 +9,9 @@ dist/
 .env.local
 .env.*.local
 
+# Vite cache
+.vite/
+
 # Logs
 npm-debug.log*
 

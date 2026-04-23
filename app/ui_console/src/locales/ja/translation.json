@@ -141,5 +141,10 @@
   "clear_data_rows": "データ行をクリア",
   "drop_tables": "テーブルを削除",
   "delete_database": "データベースを削除",
-  "details": "詳細"
+  "details": "詳細",
+  "create_database": "データベースを作成",
+  "err_create_database_failed": "データベースの作成に失敗しました。",
+  "enter_database_name": "新しいデータベースの名前を入力してください。",
+  "confirm_delete_database_prompt": "データベース <b>{{subject}}</b> を本当に削除しますか？この操作は元に戻せません。",
+  "err_delete_database_failed": "データベースの削除に失敗しました。"
 }

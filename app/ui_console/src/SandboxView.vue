@@ -471,6 +471,33 @@ const fetchRemoteOverview = async (url, provision_id, ip) => {
     }
   }
 
+  // Add databases
+  if (diskRes.data.db && diskRes.data.db.status === 'ok') {
+    if (diskRes.data.db.items) {
+      for (const db of diskRes.data.db.items) {
+        // The backend returns db_name like 'db_test', we extract the 'test' part
+        const dbName = db.db_name.startsWith('db_') ? db.db_name.substring(3) : db.db_name
+        children.push({
+          key: `${provision_id}-2-db-${dbName}`,
+          data: {
+            type: 'database',
+            name: dbName,
+            status: 'ready',
+            url: url,
+            tableCount: db.tables ? db.tables.length : 0,
+            tables: db.tables || [],
+            created_at: db.created_at,
+            db_host: db.db_host,
+            db_port: db.db_port,
+            username: db.username,
+            password: db.password
+          },
+          children: []
+        })
+      }
+    }
+  }
+
   return children
 }
 
@@ -813,7 +840,21 @@ const activeActionItems = computed(() => {
           label: t('new_database'),
           icon: 'pi pi-database',
           command: () => {
-            console.log('new database')
+            createForm.subject = 'database'
+            createForm.headerKey = 'create_database'
+            createForm.name = ''
+            createForm.apiParams = () => ({
+              method: 'post',
+              url: `${node.data.url}/mgr/api/v1/db/${createForm.name}`,
+              headers: { 'Accept': 'application/json' },
+              timeout: 5000,
+              withCredentials: true
+            })
+            createForm.error = null
+            createForm.errorKey = 'err_create_database_failed'
+            createForm.loading = false
+            createForm.visible = true
+            createForm.click_off_toast = null
           }
         },
         { key: 'sep', separator: true },
@@ -837,7 +878,20 @@ const activeActionItems = computed(() => {
         icon: 'pi pi-trash',
         danger: true,
         command: () => {
-          console.log('delete database')
+          confirmDialog.subject = node.data.name
+          confirmDialog.headerKey = 'delete_database'
+          confirmDialog.promptKey = 'confirm_delete_database_prompt'
+          confirmDialog.apiParams = {
+            method: 'delete',
+            url: `${node.data.url}/mgr/api/v1/db/${node.data.name}`,
+            headers: { 'Accept': 'application/json' },
+            timeout: 5000,
+            withCredentials: true
+          }
+          confirmDialog.error = null
+          confirmDialog.errorKey = 'err_delete_database_failed'
+          confirmDialog.loading = false
+          confirmDialog.visible = true
         }
       }
     ]
