@@ -293,6 +293,11 @@ services:
       - RSYNC_SECRETS_FILE=/mnt/rsync/rsyncd.secrets
       - BROWSER_HOST=web_browser
       - BROWSER_PORT=9223
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASSWORD=${SANDBOX_DB_PASSWORD}
+      - DB_NAME=postgres
     depends_on:
       - jfs_mount
     networks:
@@ -431,6 +436,7 @@ services:
       retries: 5
     networks:
       - sandbox_net
+      - untrusted_net
 
   tantivy:
     image: "ghcr.io/highclaws-com/service-tantivy:latest"
