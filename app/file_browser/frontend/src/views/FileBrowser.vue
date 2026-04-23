@@ -124,7 +124,9 @@ const debouncedSearch = (() => {
 
       const payload = {
         query: finalQuery,
-        limit: 30
+        limit: 30,
+        snippet_length: 400,
+        snippet_margin: 40
       };
 
       if (tagMatches.length > 0) {
@@ -704,7 +706,7 @@ watch(
                       </span>
                     </div>
                     <span v-if="result.snippet"
-                          class="text-xs text-gray-600 mt-1 italic line-clamp-2"
+                          class="text-xs text-gray-600 mt-1 italic line-clamp-4"
                           v-html="result.snippet">
                     </span>
                   </template>
