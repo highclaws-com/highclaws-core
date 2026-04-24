@@ -90,7 +90,7 @@ const debouncedSearch = (() => {
   let timeoutId;
   let lastPayloadStr = '';
 
-  return () => {
+  return (force = false) => {
     clearTimeout(timeoutId);
     timeoutId = setTimeout(async () => {
       let rawQuery = searchQuery.value.trim();
@@ -140,7 +140,7 @@ const debouncedSearch = (() => {
 
       // Include method in the payload string for cache invalidation
       const payloadStr = JSON.stringify({ method, payload });
-      if (payloadStr === lastPayloadStr) {
+      if (payloadStr === lastPayloadStr && !force) {
         isSearchLoading.value = false;
         return;
       }
@@ -624,6 +624,7 @@ watch(
               v-model="searchQuery"
               @focus="isSearchFocused = true"
               @blur="isSearchFocused = false"
+              @keydown.enter="debouncedSearch(true)"
               placeholder="Search files..."
               class="w-full pl-10 pr-10 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all shadow-sm"
             />
