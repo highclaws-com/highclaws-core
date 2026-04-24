@@ -439,7 +439,7 @@ services:
       - untrusted_net
 
   tantivy:
-    image: "ghcr.io/highclaws-com/service-tantivy:latest"
+    image: "ghcr.io/highclaws-com/service-tantivy-wrapper:latest"
     build:
       context: app/search_engine/tantivy_wrapper
       dockerfile: Dockerfile
