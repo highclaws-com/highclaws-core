@@ -407,6 +407,8 @@ services:
     image: "ghcr.io/highclaws-com/service-sandbox-env-default:latest"
     build:
       context: app/sandbox_env_default
+      args:
+        HERMES_SOURCE: ${HERMES_SOURCE}
       dockerfile: Dockerfile
     pull_policy: build
     entrypoint: ["tail", "-f", "/dev/null"]
