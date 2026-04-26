@@ -411,7 +411,6 @@ services:
         HERMES_SOURCE: ${HERMES_SOURCE}
       dockerfile: Dockerfile
     pull_policy: build
-    entrypoint: ["tail", "-f", "/dev/null"]
     environment:
       - LOCAL_SEARCH_CLI_ENDPOINT=http://search_engine:8000
       - AGENT_BROWSER_CDP_ENDPOINT=http://web_browser:9223
