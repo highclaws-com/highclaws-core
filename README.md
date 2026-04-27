@@ -459,3 +459,13 @@ search-cli search --tags '[ext:.txt]' # tag-only search
 # in the sandbox environment:
 search-cli --endpoint http://search_engine:8000 status
 ```
+
+Testing model API proxy:
+```sh
+virtual_key="vk-openrouter"
+docker exec -it sandbox-51-sandbox_env-1 \
+    curl -sS http://sandbox_model_proxy:18790/v1/chat/completions \
+    -H "Authorization: Bearer ${virtual_key}" \
+    -H 'Content-Type: application/json' -d \
+    '{"model": "minimax/minimax-m2.5:free", "messages": [{"role": "user", "content": "hi"}]}'
+```
