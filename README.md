@@ -189,9 +189,11 @@ necessary tokens or remote services. But prior to testing, you may need to:
 > When restarting the local sandbox repeatedly, `web_browser` might
 > fail to start if it encounters a stale Chromium lock file, resulting in an
 > `ECONNRESET` when trying to connect to port CDP. To fix this, you can
-> manually remove the lock file using: `docker exec sandbox-51-web_browser-1 rm
-> -f /home/neko/.config/chromium/SingletonLock` Or simply remove the volume
-> beforehand with `docker compose down -v`.
+> manually remove the lock file using:
+> 
+> `docker exec sandbox-51-web_browser-1 rm -f /home/neko/.config/chromium/SingletonLock`
+> 
+> Or simply remove the volume beforehand with `docker compose down -v`.
 
 Many above configurations are extracted to `sandbox.debug.env` and can be sourced conveniently.
 
