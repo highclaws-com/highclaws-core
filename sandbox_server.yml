@@ -413,13 +413,14 @@ services:
     volumes:
       - ./app/sandbox_model_proxy/clawshell.toml:/etc/clawshell/clawshell.toml:ro
       - ./mnt/clawshell:/var/log/clawshell
-      - ./secrets/codex.json:/etc/clawshell/oauth/codex.json:ro
+      - ./secrets/codex.json:/etc/clawshell/oauth/codex.json
     command: |
       sh -c '
         set -e
         mkdir -p /var/log/clawshell
-        chown -R clawshell:clawshell /var/log/clawshell
-        chmod 700 /var/log/clawshell
+        chown -R clawshell:clawshell /var/log/clawshell /etc/clawshell/oauth
+        chmod 700 /var/log/clawshell /etc/clawshell/oauth
+        chmod 600 /etc/clawshell/oauth/codex.json
         exec clawshell start --foreground -c /etc/clawshell/clawshell.toml
       '
     healthcheck:
@@ -443,6 +444,8 @@ services:
       - AGENT_BROWSER_CDP_ENDPOINT=http://web_browser:9223
     volumes:
       - ./mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/worktrees
+      - ./app/sandbox_env_default/hermes/env:/home/agent/.hermes/.env:ro
+      - ./app/sandbox_env_default/hermes/config.yaml:/home/agent/.hermes/config.yaml:ro
     depends_on:
       sandbox_mgr:
         condition: service_healthy

@@ -470,6 +470,13 @@ docker exec -it sandbox-51-sandbox_env-1 \
     '{"model": "minimax/minimax-m2.5:free", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
+To list `model_id` from OpenAI API:
+```sh
+docker exec -it sandbox-51-sandbox_env-1 \
+    curl -sS http://sandbox_model_proxy:18790/v1/models \
+    -H "Authorization: Bearer ${virtual_key}"
+```
+
 For OpenAI codex OAuth:
 ```sh
 jq '.tokens | {
