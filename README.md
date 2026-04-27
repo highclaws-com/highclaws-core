@@ -469,3 +469,15 @@ docker exec -it sandbox-51-sandbox_env-1 \
     -H 'Content-Type: application/json' -d \
     '{"model": "minimax/minimax-m2.5:free", "messages": [{"role": "user", "content": "hi"}]}'
 ```
+
+For OpenAI codex OAuth:
+```sh
+jq '.tokens | {
+    access_token,
+    refresh_token,
+    id_token,
+    account_id,
+    expires_at: "1970-01-01T00:00:00Z"
+}' ~/.codex/auth.json > ./secrets/codex.json
+```
+and bind-mount `./secrets/codex.json:/etc/clawshell/oauth/codex.json`.

@@ -403,6 +403,33 @@ services:
     ports:
       - "873:873"
 
+  sandbox_model_proxy:
+    image: "ghcr.io/highclaws-com/service-sandbox-model-proxy:latest"
+    build:
+      context: ./app/sandbox_model_proxy
+      dockerfile: Dockerfile
+    working_dir: /app
+    user: root
+    volumes:
+      - ./app/sandbox_model_proxy/clawshell.toml:/etc/clawshell/clawshell.toml:ro
+      - ./mnt/clawshell:/var/log/clawshell
+      - ./secrets/codex.json:/etc/clawshell/oauth/codex.json:ro
+    command: |
+      sh -c '
+        set -e
+        mkdir -p /var/log/clawshell
+        chown -R clawshell:clawshell /var/log/clawshell
+        chmod 700 /var/log/clawshell
+        exec clawshell start --foreground -c /etc/clawshell/clawshell.toml
+      '
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sS --max-time 10 http://localhost:18790/ >/dev/null"]
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    networks:
+      - untrusted_net
+
   sandbox_env:
     image: "ghcr.io/highclaws-com/service-sandbox-env-default:latest"
     build:
@@ -419,20 +446,8 @@ services:
     depends_on:
       sandbox_mgr:
         condition: service_healthy
-    networks:
-      - untrusted_net
-
-  sandbox_model_proxy:
-    image: "ghcr.io/highclaws-com/service-sandbox-model-proxy:latest"
-    build:
-      context: ./app/sandbox_model_proxy
-      dockerfile: Dockerfile
-    working_dir: /app
-    volumes:
-      - ./app/sandbox_model_proxy/clawshell.toml:/etc/clawshell/clawshell.toml:ro
-      - ./mnt/clawshell:/var/log/clawshell
-    command: >
-      sh -c "clawshell start --foreground -c /etc/clawshell/clawshell.toml"
+      sandbox_model_proxy:
+        condition: service_healthy
     networks:
       - untrusted_net
 
