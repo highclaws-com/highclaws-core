@@ -10,3 +10,6 @@
 [submodule "app/echo"]
 	path = app/echo
 	url = git@github.com:highclaws-com/service-echo.git
+[submodule "app/sandbox_model_proxy"]
+	path = app/sandbox_model_proxy
+	url = git@github.com:highclaws-com/service-sandbox-model-proxy.git

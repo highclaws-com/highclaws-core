@@ -422,6 +422,20 @@ services:
     networks:
       - untrusted_net
 
+  sandbox_model_proxy:
+    image: "ghcr.io/highclaws-com/service-sandbox-model-proxy:latest"
+    build:
+      context: ./app/sandbox_model_proxy
+      dockerfile: Dockerfile
+    working_dir: /app
+    volumes:
+      - ./app/sandbox_model_proxy/clawshell.toml:/etc/clawshell/clawshell.toml:ro
+      - ./mnt/clawshell:/var/log/clawshell
+    command: >
+      sh -c "clawshell start --foreground -c /etc/clawshell/clawshell.toml"
+    networks:
+      - untrusted_net
+
   db:
     image: pgvector/pgvector:pg18
     environment:
