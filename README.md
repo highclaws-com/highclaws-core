@@ -518,6 +518,7 @@ curl -X GET http://localhost/mgr/api/v1/reload/connectors
 ```
 
 ```sh
+OPENROUTER_API_KEY=sk-xxxxxxxxx
 curl -X POST http://localhost/mgr/api/v1/reload/models \
     -H "Content-Type: application/json" \
     -d @- <<EOF
@@ -525,7 +526,7 @@ curl -X POST http://localhost/mgr/api/v1/reload/models \
   "provider": "openrouter",
   "model_id": "minimax/minimax-m2.5:free",
   "key": {
-    "key": "sk-xxxxxxxxx"
+    "key": "${OPENROUTER_API_KEY}"
   }
 }
 EOF
