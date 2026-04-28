@@ -181,7 +181,7 @@ def sandbox_provision_reload(
     check_job = run_provision(redis_queue, "SandboxExclusiveKey", uid, provision_id,
                               dict(key=exclusive_key))
 
-    dest_url = f"https://{proxy['url']}/mgr/api/v1/reload/{table}"
+    dest_url = f"https://{proxy['url']}/mgr/api/v1/reload/{table.lower()}"
     reload_job = run_provision(redis_queue, "SandboxReload", uid, provision_id,
                                partial(sandbox_reload_relay, table, rid, uid, dest_url),
                                dep_jobs=[check_job])
