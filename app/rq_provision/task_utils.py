@@ -512,3 +512,32 @@ def generate_jwt(uid, minutes=10):
         uid=uid, iss="gateway-auth", role=("admin" if uid == 1 else "member")
     )
     return pyjwt.encode(payload, secret, algorithm="HS256")
+
+
+########################
+# Relay function
+########################
+cookie_name = os.getenv("JWT_COOKIE_NAME", "JWT_Token")
+
+
+def sandbox_reload_relay(table: str, rid: int, user_uid: int, dest_url: str):
+    with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(f'SELECT * FROM "{table}" WHERE id=%s', (rid,))
+        row = cur.fetchone()
+
+    if not row:
+        raise ValueError(f"Row {rid} not found in {table}")
+
+    token = generate_jwt(user_uid, minutes=2)
+
+    req = urllib.request.Request(
+        dest_url,
+        data=json.dumps(row, default=str).encode('utf-8'),
+        headers={
+            "Cookie": f"{cookie_name}={token}",
+            "Content-Type": "application/json"
+        },
+        method='POST'
+    )
+    with urllib.request.urlopen(req, timeout=5) as response:
+        return json.loads(response.read().decode('utf-8'))

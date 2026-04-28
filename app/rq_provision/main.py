@@ -21,7 +21,8 @@ from task_utils import (
     provision_summary,
     claim_prebuilt_node,
     assign_available,
-    delete_provision
+    delete_provision,
+    sandbox_reload_relay
 )
 from task_provision_s3      import task_provision_s3_bucket, task_teardown_s3_bucket
 from task_provision_gce     import task_provision_gce_node, task_teardown_gce_node
@@ -155,6 +156,34 @@ def sandbox_provision_delete(provision_id: str, uid: int = Header(alias="X-User-
     return {
         "provision_id": provision_id, **job_ids, "message": "Deletion enqueued"
     }
+
+
+@app.post("/api/v1/sandbox/reload/{provision_id}")
+def sandbox_provision_reload(
+    provision_id: str,
+    table: str = Query(...),
+    rid: int = Query(...),
+    uid: int = Header(alias="X-User-Uid")
+):
+    res = provision_summary(uid, "Sandbox", ["ProvisionProxy"],
+                            result_src=["ProvisionProxy"], provision_id=provision_id)
+    if res is None or len(res) == 0:
+        raise HTTPException(status_code=403, detail="Not authorized or instance not found.")
+
+    proxy = res[0].get('ProvisionProxy_result')
+    if not proxy or 'url' not in proxy:
+        raise HTTPException(status_code=400, detail="Proxy URL not established yet.")
+
+    dest_url = f"https://{proxy['url']}/mgr/api/v1/reload/{table}"
+
+    try:
+        result = sandbox_reload_relay(table, rid, uid, dest_url)
+        return {
+            "message": "Relay successful",
+            "result": result
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @app.post("/api/v1/sandbox/rename/{new_name}")
