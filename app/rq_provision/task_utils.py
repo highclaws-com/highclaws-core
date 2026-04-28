@@ -171,7 +171,12 @@ def db_add_provision_record(table, user_uid, provision_id):
         cur.execute(
             f"""INSERT INTO "{table}"
                 (user_uid, provision_id, init_timestamp, last_timestamp, status)
-                VALUES (%s, %s, %s, %s, %s) RETURNING id""",
+                VALUES (%s, %s, %s, %s, %s)
+                ON CONFLICT (provision_id) DO UPDATE
+                SET init_timestamp=EXCLUDED.init_timestamp,
+                    last_timestamp=EXCLUDED.last_timestamp,
+                    status=EXCLUDED.status
+                RETURNING id""",
             (user_uid, provision_id, init_timestamp, None, "started")
         )
         row = cur.fetchone()

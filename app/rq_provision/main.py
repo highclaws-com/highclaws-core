@@ -158,11 +158,12 @@ def sandbox_provision_delete(provision_id: str, uid: int = Header(alias="X-User-
     }
 
 
-@app.post("/api/v1/sandbox/reload/{provision_id}")
+@app.post("/api/v1/sandbox/reload/{provision_id}/{exclusive_key}")
 def sandbox_provision_reload(
     provision_id: str,
     table: str = Query(...),
     rid: int = Query(...),
+    exclusive_key: str,
     uid: int = Header(alias="X-User-Uid")
 ):
     redis_conn, redis_queue = get_redis_connection()
@@ -177,12 +178,17 @@ def sandbox_provision_reload(
     if not proxy or 'url' not in proxy:
         raise HTTPException(status_code=400, detail="Proxy URL not established yet.")
 
+    check_job = run_provision(redis_queue, "SandboxExclusiveKey", uid, provision_id,
+                              dict(key=exclusive_key))
+
     dest_url = f"https://{proxy['url']}/mgr/api/v1/reload/{table}"
-    reload_job = run_provision(redis_queue, "ProvisionReload", uid, None,
-                               partial(sandbox_reload_relay, table, rid, uid, dest_url))
+    reload_job = run_provision(redis_queue, "SandboxReload", uid, provision_id,
+                               partial(sandbox_reload_relay, table, rid, uid, dest_url),
+                               dep_jobs=[check_job])
     return {
         "message": "Reload enqueued",
-        "job_id": reload_job.id
+        "check_job_id": check_job.id,
+        "reload_job_id": reload_job.id,
     }
 
 
@@ -224,7 +230,10 @@ def get_certs_token(subject: str, alt_subject: str | None = None):
 if __name__ == "__main__":
     db_create_tables_if_not_exists(['Sandbox'], 'name TEXT', index_deletion=True)
     db_create_tables_if_not_exists(provision_tables)
-    db_create_tables_if_not_exists(['ProvisionReload'])
+
+    db_create_tables_if_not_exists(['SandboxExclusiveKey'], 'key TEXT UNIQUE')
+    db_create_tables_if_not_exists(['SandboxReload'])
+
     certs_cli_bootstrap()
 
     import uvicorn
