@@ -499,11 +499,11 @@ jq '.tokens | {
 ```
 and bind-mount `./secrets/codex.json:/etc/clawshell/oauth/codex.json`.
 
-Testing AI model and IM connectors (in a local sandbox debug mode):
+Testing IM connectors and AI models (in a local sandbox debug mode):
 ```sh
 DISCORD_BOT_TOKEN=_discord_token_
 DISCORD_HOME_CHANNEL=_discord_channel_
-curl -X POST http://localhost/mgr/api/v1/reload/connectors
+curl -X POST http://localhost/mgr/api/v1/reload/connectors \
     -H "Content-Type: application/json" \
     -d @- <<EOF
 {
@@ -514,6 +514,22 @@ curl -X POST http://localhost/mgr/api/v1/reload/connectors
 EOF
 
 curl -X GET http://localhost/mgr/api/v1/reload/connectors
-curl -X DELETE http://localhost/mgr/api/v1/reload/connectors?provider=discord
-curl -X GET http://localhost/mgr/api/v1/reload/connectors
+#curl -X DELETE "http://localhost/mgr/api/v1/reload/connectors?provider=discord"
+```
+
+```sh
+curl -X POST http://localhost/mgr/api/v1/reload/models \
+    -H "Content-Type: application/json" \
+    -d @- <<EOF
+{
+  "provider": "openrouter",
+  "model_id": "minimax/minimax-m2.5:free",
+  "key": {
+    "key": "sk-xxxxxxxxx"
+  }
+}
+EOF
+
+curl -X GET http://localhost/mgr/api/v1/reload/models
+#curl -X DELETE http://localhost/mgr/api/v1/reload/models
 ```
