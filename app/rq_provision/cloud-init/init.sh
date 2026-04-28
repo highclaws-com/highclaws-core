@@ -14,6 +14,7 @@ git config --system url."https://${BOOTSTRAP_GITHUB_PAT}@github.com/".insteadOf 
 git_deploy_branch=master # change to "deploy" later!
 git fetch --depth=1 origin $git_deploy_branch
 git checkout $git_deploy_branch
+git submodule update --init --recursive --recommend-shallow
 
 # docker services
 until docker info >/dev/null 2>&1; do sleep 1; done
