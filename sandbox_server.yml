@@ -285,6 +285,7 @@ services:
       - ${HOST_DOCKER_SOCKET}:/var/run/docker.sock
       - ./mnt/jfs:/mnt/jfs:rslave
       - ./mnt/rsync:/mnt/rsync
+      - ./secrets/models:/host_secrets
       - ./app/sandbox_model_proxy:/host_app/sandbox_model_proxy
       - ./app/sandbox_env_default:/host_app/sandbox_env_default
     environment:
@@ -414,12 +415,15 @@ services:
     user: root
     volumes:
       - ./app/sandbox_model_proxy/clawshell.toml:/etc/clawshell/clawshell.toml:ro
-      - ./app/sandbox_model_proxy/codex.json:/etc/clawshell/oauth/codex.json
+      - ./secrets/models:/etc/clawshell/oauth
       - ./mnt/clawshell:/var/log/clawshell
     command: |
       sh -c '
         set -e
         mkdir -p /var/log/clawshell
+        if [ ! -f /etc/clawshell/oauth/codex.json ]; then
+          echo "{}" > /etc/clawshell/oauth/codex.json
+        fi
         chown -R clawshell:clawshell /var/log/clawshell /etc/clawshell/oauth
         chmod 700 /var/log/clawshell /etc/clawshell/oauth
         chmod 600 /etc/clawshell/oauth/codex.json
