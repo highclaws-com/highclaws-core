@@ -165,6 +165,9 @@ def sandbox_provision_reload(
     rid: int = Query(...),
     uid: int = Header(alias="X-User-Uid")
 ):
+    redis_conn, redis_queue = get_redis_connection()
+    check_and_guard_workload(redis_conn, redis_queue)
+
     res = provision_summary(uid, "Sandbox", ["ProvisionProxy"],
                             result_src=["ProvisionProxy"], provision_id=provision_id)
     if res is None or len(res) == 0:
@@ -175,15 +178,12 @@ def sandbox_provision_reload(
         raise HTTPException(status_code=400, detail="Proxy URL not established yet.")
 
     dest_url = f"https://{proxy['url']}/mgr/api/v1/reload/{table}"
-
-    try:
-        result = sandbox_reload_relay(table, rid, uid, dest_url)
-        return {
-            "message": "Relay successful",
-            "result": result
-        }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    reload_job = run_provision(redis_queue, "ProvisionReload", uid, None,
+                               partial(sandbox_reload_relay, table, rid, uid, dest_url))
+    return {
+        "message": "Reload enqueued",
+        "job_id": reload_job.id
+    }
 
 
 @app.post("/api/v1/sandbox/rename/{new_name}")
@@ -224,6 +224,7 @@ def get_certs_token(subject: str, alt_subject: str | None = None):
 if __name__ == "__main__":
     db_create_tables_if_not_exists(['Sandbox'], 'name TEXT', index_deletion=True)
     db_create_tables_if_not_exists(provision_tables)
+    db_create_tables_if_not_exists(['ProvisionReload'])
     certs_cli_bootstrap()
 
     import uvicorn

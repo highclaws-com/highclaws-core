@@ -520,7 +520,7 @@ def generate_jwt(uid, minutes=10):
 cookie_name = os.getenv("JWT_COOKIE_NAME", "JWT_Token")
 
 
-def sandbox_reload_relay(table: str, rid: int, user_uid: int, dest_url: str):
+def sandbox_reload_relay(table: str, rid: int, user_uid: int, dest_url: str, **_vars):
     with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
         cur.execute(f'SELECT * FROM "{table}" WHERE id=%s', (rid,))
         row = cur.fetchone()
@@ -539,5 +539,5 @@ def sandbox_reload_relay(table: str, rid: int, user_uid: int, dest_url: str):
         },
         method='POST'
     )
-    with urllib.request.urlopen(req, timeout=5) as response:
+    with urllib.request.urlopen(req, timeout=60) as response:
         return json.loads(response.read().decode('utf-8'))
