@@ -285,6 +285,8 @@ services:
       - ${HOST_DOCKER_SOCKET}:/var/run/docker.sock
       - ./mnt/jfs:/mnt/jfs:rslave
       - ./mnt/rsync:/mnt/rsync
+      - ./app/sandbox_model_proxy:/host_app/sandbox_model_proxy
+      - ./app/sandbox_env_default:/host_app/sandbox_env_default
     environment:
       - JFS_MNT=/mnt/jfs
       - DISKS_FOLDER_NAME=${SANDBOX_DISKS_FOLDER_NAME}
@@ -412,8 +414,8 @@ services:
     user: root
     volumes:
       - ./app/sandbox_model_proxy/clawshell.toml:/etc/clawshell/clawshell.toml:ro
+      - ./app/sandbox_model_proxy/codex.json:/etc/clawshell/oauth/codex.json
       - ./mnt/clawshell:/var/log/clawshell
-      - ./secrets/codex.json:/etc/clawshell/oauth/codex.json
     command: |
       sh -c '
         set -e
