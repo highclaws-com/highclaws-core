@@ -498,3 +498,22 @@ jq '.tokens | {
 }' ~/.codex/auth.json > ./secrets/codex.json
 ```
 and bind-mount `./secrets/codex.json:/etc/clawshell/oauth/codex.json`.
+
+Testing AI model and IM connectors (in a local sandbox debug mode):
+```sh
+DISCORD_BOT_TOKEN=_discord_token_
+DISCORD_HOME_CHANNEL=_discord_channel_
+curl -X POST http://localhost/mgr/api/v1/reload/connectors
+    -H "Content-Type: application/json" \
+    -d @- <<EOF
+{
+  "provider": "discord",
+  "token": "${DISCORD_BOT_TOKEN}",
+  "channel": "${DISCORD_HOME_CHANNEL}"
+}
+EOF
+
+curl -X GET http://localhost/mgr/api/v1/reload/connectors
+curl -X DELETE http://localhost/mgr/api/v1/reload/connectors?provider=discord
+curl -X GET http://localhost/mgr/api/v1/reload/connectors
+```
