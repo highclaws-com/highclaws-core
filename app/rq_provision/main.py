@@ -161,9 +161,9 @@ def sandbox_provision_delete(provision_id: str, uid: int = Header(alias="X-User-
 @app.post("/api/v1/sandbox/reload/{provision_id}/{exclusive_key}")
 def sandbox_provision_reload(
     provision_id: str,
+    exclusive_key: str,
     table: str = Query(...),
     rid: int = Query(...),
-    exclusive_key: str,
     uid: int = Header(alias="X-User-Uid")
 ):
     redis_conn, redis_queue = get_redis_connection()
@@ -232,7 +232,10 @@ if __name__ == "__main__":
     db_create_tables_if_not_exists(provision_tables)
 
     db_create_tables_if_not_exists(['SandboxExclusiveKey'], 'key TEXT UNIQUE')
-    db_create_tables_if_not_exists(['SandboxReload'])
+    db_create_tables_if_not_exists(
+        ['SandboxReload'],
+        'ref_table TEXT, ref_rid INTEGER, result JSONB'
+    )
 
     certs_cli_bootstrap()
 

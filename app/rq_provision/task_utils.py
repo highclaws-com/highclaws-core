@@ -545,4 +545,15 @@ def sandbox_reload_relay(table: str, rid: int, user_uid: int, dest_url: str, **_
         method='POST'
     )
     with urllib.request.urlopen(req, timeout=60) as response:
-        return json.loads(response.read().decode('utf-8'))
+        result = json.loads(response.read().decode('utf-8'))
+
+    meta = _vars['meta']
+    rowcount = db_update_field(
+        meta['table'],
+        meta['rid'],
+        dict(ref_table=table, ref_rid=rid)
+    )
+    if rowcount == 0:
+        raise RuntimeError("Failed to update reload reference fields")
+
+    return result
