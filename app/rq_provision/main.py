@@ -21,7 +21,8 @@ from task_utils import (
     provision_summary,
     claim_prebuilt_node,
     assign_available,
-    delete_provision,
+    soft_delete_provision_records,
+    hard_delete_provision_records,
     sandbox_reload_relay
 )
 from task_provision_s3      import task_provision_s3_bucket, task_teardown_s3_bucket
@@ -31,6 +32,12 @@ from task_provision_proxy   import task_provision_mtls_proxy, task_teardown_mtls
 app = FastAPI()
 spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
 provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
+provision_tables_teardown_fn_table = dict(
+    ProvisionBkt=task_teardown_s3_bucket,
+    ProvisionVPS=task_teardown_gce_node,
+    ProvisionProxy=task_teardown_mtls_proxy,
+)
+reload_tables = ['SandboxExclusiveKey', 'SandboxReload']
 
 
 @app.post("/api/v1/job/{tier}/{name}")
@@ -126,31 +133,37 @@ def list_provisions(uid: int = Header(alias="X-User-Uid"),
 
 
 @app.delete("/api/v1/provision/{provision_id}")
-def sandbox_provision_delete(provision_id: str, uid: int = Header(alias="X-User-Uid")):
+def sandbox_provision_delete(
+    provision_id: str, uid: int = Header(alias="X-User-Uid")):
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)
 
     res = provision_summary(uid, "Sandbox", provision_tables,
-                            result_src=provision_tables, provision_id=provision_id)
+                            result_src=provision_tables,
+                            provision_id=provision_id)
     if res is None or len(res) == 0:
         raise HTTPException(status_code=500, detail=f"No such provision for user {uid}.")
 
+    # Delete provision tables
+    provision = res[0]
     job_ids = dict()
     dep_jobs = list()
-    provision = res[0]
-    teardown_fn_table = dict(
-        ProvisionBkt=task_teardown_s3_bucket,
-        ProvisionVPS=task_teardown_gce_node,
-        ProvisionProxy=task_teardown_mtls_proxy,
-    )
     for tab in provision_tables:
         kwargs = provision.get(f'{tab}_result')
         rid = provision.get(f'{tab}_rid')
-        job = delete_provision(redis_queue, tab, rid, partial(teardown_fn_table[tab], **kwargs))
+        teardown_fn = partial(provision_tables_teardown_fn_table[tab], **kwargs)
+        job = soft_delete_provision_records(redis_queue, tab, rid, teardown_fn)
         job_ids[tab] = job.id
         dep_jobs.append(job)
 
-    job = delete_provision(redis_queue, "Sandbox", provision.get('id'), None, dep_jobs)
+    # Delete associated other tables
+    for tab in reload_tables:
+        hard_delete_provision_records(tab, uid, provision_id)
+
+    # Delete the Sandbox table
+    job = soft_delete_provision_records(
+        redis_queue, "Sandbox", provision.get('id'), None, dep_jobs
+    )
     job_ids["Sandbox"] = job.id
 
     return {
@@ -228,13 +241,27 @@ def get_certs_token(subject: str, alt_subject: str | None = None):
 
 
 if __name__ == "__main__":
-    db_create_tables_if_not_exists(['Sandbox'], 'name TEXT', index_deletion=True)
+    db_create_tables_if_not_exists(
+        tables=['Sandbox'],
+        extra_fields=['name TEXT'],
+        no_result=True,
+        unique_provision_id=True
+    )
+
     db_create_tables_if_not_exists(provision_tables)
 
-    db_create_tables_if_not_exists(['SandboxExclusiveKey'], 'key TEXT UNIQUE')
     db_create_tables_if_not_exists(
-        ['SandboxReload'],
-        'ref_table TEXT, ref_rid INTEGER, result JSONB'
+        tables=['SandboxExclusiveKey'],
+        extra_fields=['key TEXT UNIQUE'],
+        no_result=True,
+        persistent=False,
+        unique_provision_id=False
+    )
+    db_create_tables_if_not_exists(
+        tables=['SandboxReload'],
+        extra_fields=['ref_table TEXT', 'ref_rid INTEGER'],
+        persistent=False,
+        unique_provision_id=False
     )
 
     certs_cli_bootstrap()

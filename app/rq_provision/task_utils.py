@@ -142,23 +142,35 @@ from psycopg.rows import dict_row
 db_url = os.getenv('DB_URL', 'postgresql://postgres:postgres@localhost:5432/backend_db')
 
 
-def db_create_tables_if_not_exists(tables, extra_fields='result JSONB', index_deletion=False):
+def db_create_tables_if_not_exists(
+    tables,
+    extra_fields=None,
+    no_result=False, # whether to store job result
+    persistent=True, # whether table rows are soft-deleted rather than transient
+    unique_provision_id=True
+):
+    if extra_fields is None:
+        extra_fields = []
+    custom_fields = [] if no_result else ['result JSONB']
+    custom_fields += extra_fields
+    fields_str = ',' + ','.join(custom_fields) if len(custom_fields) > 0 else ''
+    provision_id_constraint = "UNIQUE" if unique_provision_id else ""
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         for table in tables:
             cur.execute(f"""
                 CREATE TABLE IF NOT EXISTS "{table}" (
                     id SERIAL PRIMARY KEY,
                     user_uid INTEGER NOT NULL,
-                    provision_id TEXT NOT NULL UNIQUE,
+                    provision_id TEXT NOT NULL {provision_id_constraint},
                     init_timestamp TIMESTAMP WITH TIME ZONE NOT NULL,
                     last_timestamp TIMESTAMP WITH TIME ZONE,
                     status TEXT NOT NULL,
-                    job_id TEXT,
-                    {extra_fields}
+                    job_id TEXT
+                    {fields_str}
                 )
             """)
             cur.execute(f'CREATE INDEX IF NOT EXISTS "idx_{table}_user_uid" ON "{table}" (user_uid)')
-            if index_deletion:
+            if persistent:
                 cur.execute(f'CREATE INDEX IF NOT EXISTS "idx_{table}_active" ON "{table}" (user_uid)'
                     + " WHERE status != 'deleted'")
         conn.commit()
@@ -172,10 +184,6 @@ def db_add_provision_record(table, user_uid, provision_id):
             f"""INSERT INTO "{table}"
                 (user_uid, provision_id, init_timestamp, last_timestamp, status)
                 VALUES (%s, %s, %s, %s, %s)
-                ON CONFLICT (provision_id) DO UPDATE
-                SET init_timestamp=EXCLUDED.init_timestamp,
-                    last_timestamp=EXCLUDED.last_timestamp,
-                    status=EXCLUDED.status
                 RETURNING id""",
             (user_uid, provision_id, init_timestamp, None, "started")
         )
@@ -300,7 +308,7 @@ def noob_teardown(**kwargs):
     return None
 
 
-def delete_provision(redis_queue, table, rid, teardown_fn, dep_jobs=None):
+def soft_delete_provision_records(redis_queue, table, rid, teardown_fn, dep_jobs=None):
     if dep_jobs is None:
         dep_jobs = []
 
@@ -334,6 +342,19 @@ def delete_provision(redis_queue, table, rid, teardown_fn, dep_jobs=None):
 
     fn = noob_teardown if teardown_fn is None else teardown_fn
     return redis_queue.enqueue(fn, **enqueue_kwargs)
+
+
+def hard_delete_provision_records(table, user_uid, provision_id):
+    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        cur.execute(
+            f'''DELETE FROM "{table}"
+                WHERE user_uid=%s AND provision_id=%s
+                RETURNING id''',
+            (user_uid, provision_id)
+        )
+        ids = [row[0] for row in cur.fetchall()]
+        conn.commit()
+        return ids
 
 
 #######################
