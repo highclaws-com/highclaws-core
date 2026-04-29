@@ -91,6 +91,21 @@ def clamp_limit(limit):
     return min(limit, 50)
 
 
+def sort_clause(table_alias, sort_field, sort_order, provider_columns):
+    field = sort_field or "created_at"
+    direction = "ASC" if sort_order == 1 else "DESC"
+    id_direction = "ASC" if sort_order == 1 and field == "created_at" else "DESC"
+
+    if field == "name":
+        return f"{table_alias}.name {direction}, {table_alias}.created_at DESC, {table_alias}.id DESC"
+    if field == "provider":
+        columns = ", ".join(f"{table_alias}.{col} {direction}" for col in provider_columns)
+        return f"{columns}, {table_alias}.created_at DESC, {table_alias}.id DESC"
+    if field == "created_at":
+        return f"{table_alias}.created_at {direction}, {table_alias}.id {id_direction}"
+    raise HTTPException(status_code=400, detail="Unsupported sort field")
+
+
 def rename_record(db_table, row_id, name, uid):
     validate_name(name)
     query = f'UPDATE "{db_table}" SET name = %s WHERE id = %s AND user_uid = %s'
@@ -168,13 +183,16 @@ def insert_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
 def get_models(
     uid: int = Header(alias="X-User-Uid"),
     limit: int = Query(50, ge=1),
-    offset: int = Query(0, ge=0)
+    offset: int = Query(0, ge=0),
+    sort_field: str = Query("created_at"),
+    sort_order: int = Query(-1, ge=-1, le=1)
 ):
     limit = clamp_limit(limit)
+    order_by = sort_clause("m", sort_field, sort_order, ["provider", "model_id"])
     try:
         with psycopg.connect(DB_URL) as conn:
             with conn.cursor(row_factory=dict_row) as cur:
-                query = """
+                query = f"""
                     SELECT m.id, m.name, m.provider, m.model_id, m.auth_method,
                         m.key, m.exclusive_key, m.exclusive_key AS token, m.created_at,
                         ARRAY(
@@ -187,10 +205,10 @@ def get_models(
                                 AND sr.ref_table = 'Models'
                                 AND sr.ref_rid = m.id
                                 AND s.name IS NOT NULL
-                        ) AS used_by
+                    ) AS used_by
                     FROM "Models" m
                     WHERE m.user_uid = %s
-                    ORDER BY m.created_at DESC, m.id DESC
+                    ORDER BY {order_by}
                     LIMIT %s OFFSET %s
                 """
                 cur.execute(query, (uid, limit, offset))
@@ -257,13 +275,16 @@ def insert_connector(payload: ConnectorPayload, uid: int = Header(alias="X-User-
 def get_connectors(
     uid: int = Header(alias="X-User-Uid"),
     limit: int = Query(50, ge=1),
-    offset: int = Query(0, ge=0)
+    offset: int = Query(0, ge=0),
+    sort_field: str = Query("created_at"),
+    sort_order: int = Query(-1, ge=-1, le=1)
 ):
     limit = clamp_limit(limit)
+    order_by = sort_clause("c", sort_field, sort_order, ["provider", "channel"])
     try:
         with psycopg.connect(DB_URL) as conn:
             with conn.cursor(row_factory=dict_row) as cur:
-                query = """
+                query = f"""
                     SELECT c.id, c.name, c.provider, c.token, c.channel,
                         c.exclusive_key, c.created_at,
                         ARRAY(
@@ -276,10 +297,10 @@ def get_connectors(
                                 AND sr.ref_table = 'Connectors'
                                 AND sr.ref_rid = c.id
                                 AND s.name IS NOT NULL
-                        ) AS used_by
+                    ) AS used_by
                     FROM "Connectors" c
                     WHERE c.user_uid = %s
-                    ORDER BY c.created_at DESC, c.id DESC
+                    ORDER BY {order_by}
                     LIMIT %s OFFSET %s
                 """
                 cur.execute(query, (uid, limit, offset))
