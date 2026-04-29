@@ -91,8 +91,8 @@ const drawerVisible = ref(false)
 
 const navItems = computed(() => [
   { label: t('sandbox'), icon: 'pi pi-server', command: () => router.push('/sandbox'), class: route.path === '/sandbox' ? 'p-menuitem-active' : '' },
+  { label: t('third_party_connectors'), icon: 'pi pi-link', command: () => router.push('/connectors'), class: route.path === '/connectors' ? 'p-menuitem-active' : '' },
   { label: t('account'), icon: 'pi pi-user', command: () => router.push('/account'), class: route.path === '/account' ? 'p-menuitem-active' : '' },
-  { label: t('billing'), icon: 'pi pi-credit-card', command: () => router.push('/billing'), class: route.path === '/billing' ? 'p-menuitem-active' : '' },
 ])
 
 // State

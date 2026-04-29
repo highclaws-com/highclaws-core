@@ -3,7 +3,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import App from './App.vue'
 import SandboxView from './SandboxView.vue'
 import AccountView from './AccountView.vue'
-import BillingView from './BillingView.vue'
+import ConnectorsView from './ConnectorsView.vue'
 
 import i18next from 'i18next'
 import I18NextVue from 'i18next-vue'
@@ -32,7 +32,7 @@ const routes = [
   { path: '/', redirect: '/sandbox' },
   { path: '/sandbox', name: 'Sandbox', component: SandboxView },
   { path: '/account', name: 'Account', component: AccountView },
-  { path: '/billing', name: 'Billing', component: BillingView },
+  { path: '/connectors', name: 'Connectors', component: ConnectorsView },
 ]
 
 const router = createRouter({
