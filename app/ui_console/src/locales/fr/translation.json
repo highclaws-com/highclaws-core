@@ -19,6 +19,7 @@
   "confirm_delete_prompt": "Êtes-vous sûr de vouloir supprimer <b>{{subject}}</b> ?",
   "modified_at": "Modifié le",
   "token": "Jeton",
+  "provider": "Fournisseur",
   "used_by": "Utilisé par",
   "delete_connector": "Supprimer le connecteur",
   "create_connector": "Créer un connecteur",

@@ -19,6 +19,7 @@
   "confirm_delete_prompt": "Are you sure you want to delete <b>{{subject}}</b>?",
   "modified_at": "Modified At",
   "token": "Token",
+  "provider": "Provider",
   "used_by": "Used By",
   "delete_connector": "Delete Connector",
   "create_connector": "Create Connector",

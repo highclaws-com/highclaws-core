@@ -19,6 +19,7 @@
   "confirm_delete_prompt": "<b>{{subject}}</b> を削除してもよろしいですか？",
   "modified_at": "更新日時",
   "token": "トークン",
+  "provider": "プロバイダー",
   "used_by": "使用者",
   "delete_connector": "コネクターを削除",
   "create_connector": "コネクターを作成",

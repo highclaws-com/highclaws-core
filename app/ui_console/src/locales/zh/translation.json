@@ -19,6 +19,7 @@
   "confirm_delete_prompt": "确定要删除 <b>{{subject}}</b> 吗？",
   "modified_at": "修改时间",
   "token": "令牌",
+  "provider": "提供商",
   "used_by": "使用者",
   "delete_connector": "删除连接器",
   "create_connector": "创建连接器",

@@ -23,7 +23,7 @@
           <template #header>
             <div class="cursor-pointer flex items-center gap-2" @click="toggleSort('name')" style="font-weight: 700;">
               <i :class="sortIcon('name')"></i>
-              <span>{{ $t('instance') }}</span>
+              <span>{{ $t('name') }}</span>
             </div>
           </template>
           <template #body="slotProps">
@@ -47,6 +47,27 @@
           </template>
         </Column>
 
+        <Column field="provider" style="min-width: 180px">
+          <template #header>
+            <div class="cursor-pointer flex items-center gap-2" @click="toggleSort('provider')" style="font-weight: 700;">
+              <i :class="sortIcon('provider')"></i>
+              <span>{{ $t('provider') }}</span>
+            </div>
+          </template>
+          <template #body="slotProps">
+            <span>{{ modelProviderLabel(slotProps.data) }}</span>
+          </template>
+        </Column>
+
+        <Column field="token" style="min-width: 160px">
+          <template #header>
+            <span style="font-weight: 700;">{{ $t('token') }}</span>
+          </template>
+          <template #body="slotProps">
+            <code class="masked-token">{{ maskToken(slotProps.data.token) }}</code>
+          </template>
+        </Column>
+
         <Column field="created_at" style="min-width: 150px">
           <template #header>
             <div class="cursor-pointer" style="display: flex; align-items: center; gap: 0.5rem; font-weight: 700;" @click="toggleSort('created_at')">
@@ -67,29 +88,6 @@
           <template #body="slotProps">
             <span v-if="!showDetailedCreatedAt">{{ formatTimeAgo(slotProps.data.created_at) }}</span>
             <span v-else>{{ formatDetailedTime(slotProps.data.created_at) }}</span>
-          </template>
-        </Column>
-
-        <Column field="modified_at" style="min-width: 150px">
-          <template #header>
-            <div class="cursor-pointer" style="display: flex; align-items: center; gap: 0.5rem; font-weight: 700;" @click="toggleSort('modified_at')">
-              <i :class="sortIcon('modified_at')"></i>
-              <span>{{ $t('modified_at') }}</span>
-              <Button
-                type="button"
-                :icon="showDetailedModifiedAt ? 'pi pi-calendar' : 'pi pi-clock'"
-                @click.stop="showDetailedModifiedAt = !showDetailedModifiedAt"
-                v-tooltip.top="$t('toggle_time_format')"
-                severity="secondary"
-                text
-                rounded
-                style="width: 2rem; height: 2rem; padding: 0;"
-              />
-            </div>
-          </template>
-          <template #body="slotProps">
-            <span v-if="!showDetailedModifiedAt">{{ formatTimeAgo(slotProps.data.modified_at) }}</span>
-            <span v-else>{{ formatDetailedTime(slotProps.data.modified_at) }}</span>
           </template>
         </Column>
 
@@ -124,7 +122,7 @@
           <template #header>
             <div class="cursor-pointer flex items-center gap-2" @click="toggleSort('name')" style="font-weight: 700;">
               <i :class="sortIcon('name')"></i>
-              <span>{{ $t('instance') }}</span>
+              <span>{{ $t('name') }}</span>
             </div>
           </template>
           <template #body="slotProps">
@@ -148,6 +146,27 @@
           </template>
         </Column>
 
+        <Column field="provider" style="min-width: 180px">
+          <template #header>
+            <div class="cursor-pointer flex items-center gap-2" @click="toggleSort('provider')" style="font-weight: 700;">
+              <i :class="sortIcon('provider')"></i>
+              <span>{{ $t('provider') }}</span>
+            </div>
+          </template>
+          <template #body="slotProps">
+            <span>{{ connectorProviderLabel(slotProps.data) }}</span>
+          </template>
+        </Column>
+
+        <Column field="token" style="min-width: 160px">
+          <template #header>
+            <span style="font-weight: 700;">{{ $t('token') }}</span>
+          </template>
+          <template #body="slotProps">
+            <code class="masked-token">{{ maskToken(slotProps.data.token) }}</code>
+          </template>
+        </Column>
+
         <Column field="created_at" style="min-width: 150px">
           <template #header>
             <div class="cursor-pointer" style="display: flex; align-items: center; gap: 0.5rem; font-weight: 700;" @click="toggleSort('created_at')">
@@ -168,38 +187,6 @@
           <template #body="slotProps">
             <span v-if="!showDetailedCreatedAt">{{ formatTimeAgo(slotProps.data.created_at) }}</span>
             <span v-else>{{ formatDetailedTime(slotProps.data.created_at) }}</span>
-          </template>
-        </Column>
-
-        <Column field="modified_at" style="min-width: 150px">
-          <template #header>
-            <div class="cursor-pointer" style="display: flex; align-items: center; gap: 0.5rem; font-weight: 700;" @click="toggleSort('modified_at')">
-              <i :class="sortIcon('modified_at')"></i>
-              <span>{{ $t('modified_at') }}</span>
-              <Button
-                type="button"
-                :icon="showDetailedModifiedAt ? 'pi pi-calendar' : 'pi pi-clock'"
-                @click.stop="showDetailedModifiedAt = !showDetailedModifiedAt"
-                v-tooltip.top="$t('toggle_time_format')"
-                severity="secondary"
-                text
-                rounded
-                style="width: 2rem; height: 2rem; padding: 0;"
-              />
-            </div>
-          </template>
-          <template #body="slotProps">
-            <span v-if="!showDetailedModifiedAt">{{ formatTimeAgo(slotProps.data.modified_at) }}</span>
-            <span v-else>{{ formatDetailedTime(slotProps.data.modified_at) }}</span>
-          </template>
-        </Column>
-
-        <Column field="token" style="min-width: 160px">
-          <template #header>
-            <span style="font-weight: 700;">{{ $t('token') }}</span>
-          </template>
-          <template #body="slotProps">
-            <code class="masked-token">{{ maskToken(slotProps.data.token) }}</code>
           </template>
         </Column>
 
@@ -337,34 +324,45 @@ const maskToken = (token) => {
   return token.slice(0, 4) + '****' + token.slice(-4)
 }
 
+const modelProviderLabel = (item) => `${item.provider}/${item.model_id}`
+const connectorProviderLabel = (item) => `${item.provider}/${item.channel || '-'}`
+
 // --- Mock Data: Models ---
 const mockModels = [
   {
     id: 'm1',
     name: 'gpt-4o',
+    provider: 'openai',
+    model_id: 'gpt-4o',
+    token: 'sk-model-abc1234567890xyz',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(),
-    modified_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(),
     used_by: ['Sandbox A', 'Sandbox C']
   },
   {
     id: 'm2',
     name: 'claude-sonnet',
+    provider: 'anthropic',
+    model_id: 'claude-3-5-sonnet',
+    token: 'sk-ant-9876543210abcdef',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(),
-    modified_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(),
     used_by: ['Sandbox B']
   },
   {
     id: 'm3',
     name: 'gemini-pro',
+    provider: 'google',
+    model_id: 'gemini-pro',
+    token: 'AIzaSyGeminiToken1234',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 30).toISOString(),
-    modified_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(),
     used_by: []
   },
   {
     id: 'm4',
     name: 'deepseek-v3',
+    provider: 'deepseek',
+    model_id: 'deepseek-chat',
+    token: 'sk-deepseek-aabbccdd1122',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(),
-    modified_at: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
     used_by: ['Sandbox E']
   }
 ]
@@ -374,48 +372,54 @@ const mockConnectors = [
   {
     id: 'c1',
     name: 'telegram-prod',
+    provider: 'telegram',
+    channel: 'prod',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(),
-    modified_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(),
     token: 'sk-abc1234567890xyz',
     used_by: ['Sandbox A']
   },
   {
     id: 'c2',
     name: 'discord-staging',
+    provider: 'discord',
+    channel: 'staging',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 30).toISOString(),
-    modified_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(),
     token: 'tok_9876543210abcdef',
     used_by: ['Sandbox B']
   },
   {
     id: 'c3',
     name: 'slack-dev',
+    provider: 'slack',
+    channel: 'dev',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(),
-    modified_at: new Date(Date.now() - 1000 * 60 * 15).toISOString(),
     token: 'xoxb-slack-token-1234',
     used_by: ['Sandbox A', 'Sandbox C']
   },
   {
     id: 'c4',
     name: 'whatsapp-main',
+    provider: 'whatsapp',
+    channel: 'main',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60).toISOString(),
-    modified_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(),
     token: 'wa_secret_key_abcd1234',
     used_by: []
   },
   {
     id: 'c5',
     name: 'telegram-alerts',
+    provider: 'telegram',
+    channel: 'alerts',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(),
-    modified_at: new Date(Date.now() - 1000 * 60 * 60).toISOString(),
     token: 'sk-alert-998877665544',
     used_by: ['Sandbox E']
   },
   {
     id: 'c6',
     name: 'discord-notif',
+    provider: 'discord',
+    channel: 'notif',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(),
-    modified_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(),
     token: 'tok_notif_aabbccdd1122',
     used_by: ['Sandbox B', 'Sandbox D']
   }
@@ -433,7 +437,11 @@ const buildSorted = (source) => {
   items.sort((a, b) => {
     let valA = a[sortField.value]
     let valB = b[sortField.value]
-    if (sortField.value === 'name') {
+    if (sortField.value === 'name' || sortField.value === 'provider') {
+      if (sortField.value === 'provider') {
+        valA = activeTabKey.value === 'Models' ? modelProviderLabel(a) : connectorProviderLabel(a)
+        valB = activeTabKey.value === 'Models' ? modelProviderLabel(b) : connectorProviderLabel(b)
+      }
       valA = (valA || '').toLowerCase()
       valB = (valB || '').toLowerCase()
       return sortOrder.value * valA.localeCompare(valB)
@@ -487,7 +495,7 @@ const onPageChange = (event) => {
   currentPage.value = event.page
 }
 
-// --- Tooltip & Focus ---
+// --- Tooltip ---
 const vTooltip = Tooltip
 const vFocus = {
   mounted: (el) => {
@@ -501,9 +509,8 @@ const vFocus = {
   }
 }
 
-// --- Inline Editing ---
+// --- Form State ---
 const showDetailedCreatedAt = ref(false)
-const showDetailedModifiedAt = ref(false)
 const editingId = ref(null)
 const editingName = ref('')
 
@@ -537,12 +544,6 @@ const stopEditing = (item) => {
   }
 
   item.name = newName
-  toast.add({
-    severity: 'success',
-    summary: t('success'),
-    detail: t('rename') + ' OK',
-    life: 3000
-  })
 }
 
 // --- Action Popover ---
@@ -593,12 +594,14 @@ const onCreateConfirm = () => {
   if (!validateName() || !createForm.name) return
   createForm.loading = true
 
-    if (activeTabKey.value === 'Models') {
-      const newItem = {
-        id: 'm' + Date.now(),
+  if (activeTabKey.value === 'Models') {
+    const newItem = {
+      id: 'm' + Date.now(),
       name: createForm.name,
+      provider: 'openai',
+      model_id: 'gpt-4o',
+      token: 'sk-' + Math.random().toString(36).slice(2, 18),
       created_at: new Date().toISOString(),
-      modified_at: new Date().toISOString(),
       used_by: []
     }
     setTimeout(() => {
@@ -611,8 +614,9 @@ const onCreateConfirm = () => {
     const newItem = {
       id: 'c' + Date.now(),
       name: createForm.name,
+      provider: 'discord',
+      channel: 'default',
       created_at: new Date().toISOString(),
-      modified_at: new Date().toISOString(),
       token: 'sk-' + Math.random().toString(36).slice(2, 18),
       used_by: []
     }
