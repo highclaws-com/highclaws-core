@@ -21,11 +21,13 @@ def init_db():
                     CREATE TABLE IF NOT EXISTS "Models" (
                         id SERIAL PRIMARY KEY,
                         user_uid INTEGER NOT NULL,
+                        name TEXT NOT NULL,
                         provider TEXT NOT NULL,
                         model_id TEXT NOT NULL,
                         auth_method TEXT DEFAULT 'token',
                         key JSONB,
                         exclusive_key TEXT NOT NULL,
+                        created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
                         UNIQUE (user_uid, exclusive_key)
                     )
                 ''')
@@ -33,10 +35,12 @@ def init_db():
                     CREATE TABLE IF NOT EXISTS "Connectors" (
                         id SERIAL PRIMARY KEY,
                         user_uid INTEGER NOT NULL,
+                        name TEXT NOT NULL,
                         provider TEXT NOT NULL,
                         token TEXT NOT NULL,
                         channel TEXT,
                         exclusive_key TEXT NOT NULL,
+                        created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
                         UNIQUE (user_uid, exclusive_key)
                     )
                 ''')
@@ -55,6 +59,7 @@ app = FastAPI(lifespan=lifespan)
 
 
 class ModelPayload(BaseModel):
+    name: str
     provider: str
     model_id: str
     auth_method: str = "token"
@@ -62,6 +67,7 @@ class ModelPayload(BaseModel):
 
 
 class ConnectorPayload(BaseModel):
+    name: str
     provider: str
     token: str
     channel: Optional[str] = ""
@@ -80,8 +86,8 @@ def insert_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
         raise HTTPException(status_code=400, detail="Could not derive exclusive_key from payload.key")
 
     query = """
-        INSERT INTO "Models" (user_uid, provider, model_id, auth_method, key, exclusive_key)
-        VALUES (%s, %s, %s, %s, %s, %s)
+        INSERT INTO "Models" (user_uid, name, provider, model_id, auth_method, key, exclusive_key)
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
         RETURNING id
     """
     try:
@@ -89,6 +95,7 @@ def insert_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
             with conn.cursor() as cur:
                 cur.execute(query, (
                     uid,
+                    payload.name,
                     payload.provider,
                     payload.model_id,
                     payload.auth_method,
@@ -107,7 +114,7 @@ def insert_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
 @app.get("/api/v1/models")
 def get_models(uid: int = Header(alias="X-User-Uid")):
     query = """
-        SELECT id, provider, model_id, auth_method, key, exclusive_key
+        SELECT id, name, provider, model_id, auth_method, key, exclusive_key, created_at
         FROM "Models"
         WHERE user_uid = %s
     """
@@ -148,8 +155,8 @@ def insert_connector(payload: ConnectorPayload, uid: int = Header(alias="X-User-
         raise HTTPException(status_code=400, detail="Missing bot_id for exclusive_key")
 
     query = """
-        INSERT INTO "Connectors" (user_uid, provider, token, channel, exclusive_key)
-        VALUES (%s, %s, %s, %s, %s)
+        INSERT INTO "Connectors" (user_uid, name, provider, token, channel, exclusive_key)
+        VALUES (%s, %s, %s, %s, %s, %s)
         RETURNING id
     """
     try:
@@ -157,6 +164,7 @@ def insert_connector(payload: ConnectorPayload, uid: int = Header(alias="X-User-
             with conn.cursor() as cur:
                 cur.execute(query, (
                     uid,
+                    payload.name,
                     payload.provider,
                     payload.token,
                     payload.channel,
@@ -174,7 +182,7 @@ def insert_connector(payload: ConnectorPayload, uid: int = Header(alias="X-User-
 @app.get("/api/v1/connectors")
 def get_connectors(uid: int = Header(alias="X-User-Uid")):
     query = """
-        SELECT id, provider, token, channel, exclusive_key
+        SELECT id, name, provider, token, channel, exclusive_key, created_at
         FROM "Connectors"
         WHERE user_uid = %s
     """
