@@ -1,10 +1,10 @@
 import os
 import json
 from contextlib import asynccontextmanager
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any
 
 import uvicorn
-from fastapi import FastAPI, HTTPException, Header
+from fastapi import FastAPI, HTTPException, Header, Query
 from pydantic import BaseModel
 
 import psycopg
@@ -74,8 +74,61 @@ class ConnectorPayload(BaseModel):
     bot_id: str
 
 
+class NamePayload(BaseModel):
+    name: str
+
+
+def validate_name(name):
+    if not name:
+        raise HTTPException(status_code=400, detail="Name is required")
+    if len(name) > 32:
+        raise HTTPException(status_code=400, detail="Name must be 32 characters or fewer")
+    if not all(c.isalnum() or c in "-_" for c in name):
+        raise HTTPException(status_code=400, detail="Name can only contain letters, numbers, hyphens, and underscores")
+
+
+def clamp_limit(limit):
+    return min(limit, 50)
+
+
+def rename_record(db_table, row_id, name, uid):
+    validate_name(name)
+    query = f'UPDATE "{db_table}" SET name = %s WHERE id = %s AND user_uid = %s'
+    try:
+        with psycopg.connect(DB_URL) as conn:
+            with conn.cursor() as cur:
+                cur.execute(query, (name, row_id, uid))
+                if cur.rowcount == 0:
+                    raise HTTPException(status_code=404, detail="Record not found or not authorized")
+                conn.commit()
+                return {"status": "ok", "id": row_id, "name": name}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.patch("/api/v1/rename/{table}/{row_id}/name")
+def rename_table_record(
+    table: str,
+    row_id: int,
+    payload: NamePayload,
+    uid: int = Header(alias="X-User-Uid")
+):
+    table_map = {
+        "models": "Models",
+        "connectors": "Connectors"
+    }
+    db_table = table_map.get(table.lower())
+    if db_table is None:
+        raise HTTPException(status_code=404, detail="Unsupported table")
+    return rename_record(db_table, row_id, payload.name, uid)
+
+
 @app.post("/api/v1/models")
 def insert_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
+    validate_name(payload.name)
+
     exclusive_key = None
     if payload.auth_method == "token":
         exclusive_key = payload.key.get("key")
@@ -112,16 +165,35 @@ def insert_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
 
 
 @app.get("/api/v1/models")
-def get_models(uid: int = Header(alias="X-User-Uid")):
-    query = """
-        SELECT id, name, provider, model_id, auth_method, key, exclusive_key, created_at
-        FROM "Models"
-        WHERE user_uid = %s
-    """
+def get_models(
+    uid: int = Header(alias="X-User-Uid"),
+    limit: int = Query(50, ge=1),
+    offset: int = Query(0, ge=0)
+):
+    limit = clamp_limit(limit)
     try:
         with psycopg.connect(DB_URL) as conn:
             with conn.cursor(row_factory=dict_row) as cur:
-                cur.execute(query, (uid,))
+                query = """
+                    SELECT m.id, m.name, m.provider, m.model_id, m.auth_method,
+                        m.key, m.exclusive_key, m.exclusive_key AS token, m.created_at,
+                        ARRAY(
+                            SELECT DISTINCT s.name
+                            FROM "SandboxReload" sr
+                            JOIN "Sandbox" s
+                                ON s.user_uid = sr.user_uid
+                                AND s.provision_id = sr.provision_id
+                            WHERE sr.user_uid = m.user_uid
+                                AND sr.ref_table = 'Models'
+                                AND sr.ref_rid = m.id
+                                AND s.name IS NOT NULL
+                        ) AS used_by
+                    FROM "Models" m
+                    WHERE m.user_uid = %s
+                    ORDER BY m.created_at DESC, m.id DESC
+                    LIMIT %s OFFSET %s
+                """
+                cur.execute(query, (uid, limit, offset))
                 rows = cur.fetchall()
                 return {"items": rows}
     except Exception as e:
@@ -147,6 +219,8 @@ def delete_model(row_id: int, uid: int = Header(alias="X-User-Uid")):
 
 @app.post("/api/v1/connectors")
 def insert_connector(payload: ConnectorPayload, uid: int = Header(alias="X-User-Uid")):
+    validate_name(payload.name)
+
     if payload.provider != "discord":
         raise HTTPException(status_code=501, detail=f"Provider {payload.provider} not implemented")
 
@@ -180,16 +254,35 @@ def insert_connector(payload: ConnectorPayload, uid: int = Header(alias="X-User-
 
 
 @app.get("/api/v1/connectors")
-def get_connectors(uid: int = Header(alias="X-User-Uid")):
-    query = """
-        SELECT id, name, provider, token, channel, exclusive_key, created_at
-        FROM "Connectors"
-        WHERE user_uid = %s
-    """
+def get_connectors(
+    uid: int = Header(alias="X-User-Uid"),
+    limit: int = Query(50, ge=1),
+    offset: int = Query(0, ge=0)
+):
+    limit = clamp_limit(limit)
     try:
         with psycopg.connect(DB_URL) as conn:
             with conn.cursor(row_factory=dict_row) as cur:
-                cur.execute(query, (uid,))
+                query = """
+                    SELECT c.id, c.name, c.provider, c.token, c.channel,
+                        c.exclusive_key, c.created_at,
+                        ARRAY(
+                            SELECT DISTINCT s.name
+                            FROM "SandboxReload" sr
+                            JOIN "Sandbox" s
+                                ON s.user_uid = sr.user_uid
+                                AND s.provision_id = sr.provision_id
+                            WHERE sr.user_uid = c.user_uid
+                                AND sr.ref_table = 'Connectors'
+                                AND sr.ref_rid = c.id
+                                AND s.name IS NOT NULL
+                        ) AS used_by
+                    FROM "Connectors" c
+                    WHERE c.user_uid = %s
+                    ORDER BY c.created_at DESC, c.id DESC
+                    LIMIT %s OFFSET %s
+                """
+                cur.execute(query, (uid, limit, offset))
                 rows = cur.fetchall()
                 return {"items": rows}
     except Exception as e:
