@@ -306,6 +306,7 @@ services:
         - UI_BASE=/console
         - UI_LAYOUT_DEBUG=${UI_LAYOUT_DEBUG}
         - PROVISION_API_PREFIX=/provision/api/v1/
+        - CONNECTORS_API_PREFIX=/connectors/api/v1/
     deploy:
       labels:
         gateway.route: console

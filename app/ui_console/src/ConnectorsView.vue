@@ -1,35 +1,36 @@
 <template>
   <Toast />
   <div class="connectors-view">
-    <Toolbar class="connectors-toolbar">
+    <Toolbar class="connectors-toolbar" :key="`toolbar-${currentLanguage}`">
       <template #start>
         <div class="flex items-center gap-4">
           <i :class="activeTabKey === 'Models' ? 'pi pi-microchip-ai' : 'pi pi-link'" class="toolbar-icon"></i>
-          <SelectButton v-model="activeTab" :options="tabOptions" :allowEmpty="false" @change="onTabChange" />
+          <SelectButton v-model="activeTabKey" :options="tabOptions" optionLabel="label" optionValue="value" :allowEmpty="false" @change="onTabChange" />
         </div>
       </template>
       <template #end>
         <div class="flex gap-2">
-          <Button :label="$t('refresh')" icon="pi pi-refresh" severity="secondary" @click="refreshList" />
-          <Button :label="$t('create')" icon="pi pi-plus" severity="primary" @click="onCreateClick" />
+          <Button :label="tr('refresh')" icon="pi pi-refresh" severity="secondary" @click="refreshList" />
+          <Button :label="tr('create')" icon="pi pi-plus" severity="primary" @click="onCreateClick" />
         </div>
       </template>
     </Toolbar>
 
     <div class="table-container">
       <!-- Models Table -->
-      <DataTable v-if="activeTabKey === 'Models'" :value="paginatedModels" class="w-full" stripedRows>
+      <DataTable v-if="activeTabKey === 'Models'" :key="`models-${currentLanguage}`" :value="paginatedModels" class="w-full" stripedRows>
         <Column field="name" style="min-width: 180px">
           <template #header>
             <div class="cursor-pointer flex items-center gap-2" @click="toggleSort('name')" style="font-weight: 700;">
               <i :class="sortIcon('name')"></i>
-              <span>{{ $t('name') }}</span>
+              <span>{{ tr('name') }}</span>
             </div>
           </template>
           <template #body="slotProps">
+            <img :src="modelProviderIcon(slotProps.data.provider)" :alt="slotProps.data.provider" class="row-leading-icon-img" />
             <span v-if="editingId !== slotProps.data.id"
               class="editable-name"
-              v-tooltip.top="$t('rename')"
+              v-tooltip.top="tr('rename')"
               @click="startEditing(slotProps.data)"
             >
               {{ slotProps.data.name }}
@@ -51,7 +52,7 @@
           <template #header>
             <div class="cursor-pointer flex items-center gap-2" @click="toggleSort('provider')" style="font-weight: 700;">
               <i :class="sortIcon('provider')"></i>
-              <span>{{ $t('provider') }}</span>
+              <span>{{ tr('provider') }}</span>
             </div>
           </template>
           <template #body="slotProps">
@@ -61,10 +62,10 @@
 
         <Column field="token" style="min-width: 160px">
           <template #header>
-            <span style="font-weight: 700;">{{ $t('token') }}</span>
+            <span style="font-weight: 700;">{{ tr('token') }}</span>
           </template>
           <template #body="slotProps">
-            <code class="masked-token">{{ maskToken(slotProps.data.token) }}</code>
+            <code class="masked-token">{{ maskToken(slotProps.data.exclusive_key) }}</code>
           </template>
         </Column>
 
@@ -72,12 +73,12 @@
           <template #header>
             <div class="cursor-pointer" style="display: flex; align-items: center; gap: 0.5rem; font-weight: 700;" @click="toggleSort('created_at')">
               <i :class="sortIcon('created_at')"></i>
-              <span>{{ $t('created_at') }}</span>
+              <span>{{ tr('created_at') }}</span>
               <Button
                 type="button"
                 :icon="showDetailedCreatedAt ? 'pi pi-calendar' : 'pi pi-clock'"
                 @click.stop="showDetailedCreatedAt = !showDetailedCreatedAt"
-                v-tooltip.top="$t('toggle_time_format')"
+                v-tooltip.top="tr('toggle_time_format')"
                 severity="secondary"
                 text
                 rounded
@@ -93,7 +94,7 @@
 
         <Column field="used_by" style="min-width: 140px">
           <template #header>
-            <span style="font-weight: 700;">{{ $t('used_by') }}</span>
+            <span style="font-weight: 700;">{{ tr('used_by') }}</span>
           </template>
           <template #body="slotProps">
             <Tag v-for="s in slotProps.data.used_by" :key="s" :value="s" severity="secondary" rounded class="mr-1" />
@@ -117,18 +118,19 @@
       </DataTable>
 
       <!-- Connectors Table -->
-      <DataTable v-else :value="paginatedConnectors" class="w-full" stripedRows>
+      <DataTable v-else :key="`connectors-${currentLanguage}`" :value="paginatedConnectors" class="w-full" stripedRows>
         <Column field="name" style="min-width: 180px">
           <template #header>
             <div class="cursor-pointer flex items-center gap-2" @click="toggleSort('name')" style="font-weight: 700;">
               <i :class="sortIcon('name')"></i>
-              <span>{{ $t('name') }}</span>
+              <span>{{ tr('name') }}</span>
             </div>
           </template>
           <template #body="slotProps">
+            <i :class="connectorProviderIcon(slotProps.data.provider)" class="row-leading-icon"></i>
             <span v-if="editingId !== slotProps.data.id"
               class="editable-name"
-              v-tooltip.top="$t('rename')"
+              v-tooltip.top="tr('rename')"
               @click="startEditing(slotProps.data)"
             >
               {{ slotProps.data.name }}
@@ -150,7 +152,7 @@
           <template #header>
             <div class="cursor-pointer flex items-center gap-2" @click="toggleSort('provider')" style="font-weight: 700;">
               <i :class="sortIcon('provider')"></i>
-              <span>{{ $t('provider') }}</span>
+              <span>{{ tr('provider') }}</span>
             </div>
           </template>
           <template #body="slotProps">
@@ -160,7 +162,7 @@
 
         <Column field="token" style="min-width: 160px">
           <template #header>
-            <span style="font-weight: 700;">{{ $t('token') }}</span>
+            <span style="font-weight: 700;">{{ tr('token') }}</span>
           </template>
           <template #body="slotProps">
             <code class="masked-token">{{ maskToken(slotProps.data.token) }}</code>
@@ -171,12 +173,12 @@
           <template #header>
             <div class="cursor-pointer" style="display: flex; align-items: center; gap: 0.5rem; font-weight: 700;" @click="toggleSort('created_at')">
               <i :class="sortIcon('created_at')"></i>
-              <span>{{ $t('created_at') }}</span>
+              <span>{{ tr('created_at') }}</span>
               <Button
                 type="button"
                 :icon="showDetailedCreatedAt ? 'pi pi-calendar' : 'pi pi-clock'"
                 @click.stop="showDetailedCreatedAt = !showDetailedCreatedAt"
-                v-tooltip.top="$t('toggle_time_format')"
+                v-tooltip.top="tr('toggle_time_format')"
                 severity="secondary"
                 text
                 rounded
@@ -192,7 +194,7 @@
 
         <Column field="used_by" style="min-width: 140px">
           <template #header>
-            <span style="font-weight: 700;">{{ $t('used_by') }}</span>
+            <span style="font-weight: 700;">{{ tr('used_by') }}</span>
           </template>
           <template #body="slotProps">
             <Tag v-for="s in slotProps.data.used_by" :key="s" :value="s" severity="secondary" rounded class="mr-1" />
@@ -229,42 +231,69 @@
         <div class="popover-menu">
           <div class="popover-menu-item danger" @click="onDeleteClick">
             <i class="pi pi-trash" />
-            <span>{{ $t('delete') }}</span>
+            <span>{{ tr('delete') }}</span>
           </div>
         </div>
       </Popover>
 
       <!-- Create Dialog -->
-      <Dialog v-model:visible="createForm.visible" modal :header="$t('create')" :style="{ width: '28rem', maxWidth: '90vw' }">
+      <Dialog v-model:visible="createForm.visible" modal :header="tr(createForm.headerKey)" :style="{ width: '30rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
-          <label for="item_name" class="font-semibold">{{ $t('name') }}</label>
-          <InputText id="item_name" v-model="createForm.name" autocomplete="off"
-                    :invalid="!!createForm.error" @update:modelValue="validateName"
-                    autofocus @keydown.enter="onCreateConfirm" />
+          <template v-if="activeTabKey === 'Models'">
+            <label for="model_provider" class="font-semibold">{{ tr('provider') }}</label>
+            <Select id="model_provider" v-model="createForm.provider" :options="modelProviderOptions" optionLabel="label" optionValue="value" />
+
+            <label for="model_auth" class="font-semibold">{{ modelAuthLabel }}</label>
+            <Textarea
+              v-if="activeModelProvider.authMethod === 'oauth_codex'"
+              id="model_auth"
+              v-model="createForm.authValue"
+              rows="7"
+              autocomplete="off"
+              :invalid="!!createForm.error"
+              style="width: 100%; resize: vertical; font-family: monospace; font-size: 0.85rem;"
+            />
+            <InputText v-else id="model_auth" v-model="createForm.authValue" autocomplete="off" :invalid="!!createForm.error" />
+
+            <label for="model_id" class="font-semibold">{{ tr('model_id') }}</label>
+            <InputText id="model_id" v-model="createForm.modelId" autocomplete="off" :invalid="!!createForm.error" autofocus @keydown.enter="onDialogConfirmClick(createForm)" />
+          </template>
+
+          <template v-else>
+            <label for="connector_provider" class="font-semibold">{{ tr('provider') }}</label>
+            <Select id="connector_provider" v-model="createForm.connectorProvider" :options="connectorProviderOptions" optionLabel="label" optionValue="value" />
+
+            <label for="connector_bot_token" class="font-semibold">{{ tr('bot_token') }}</label>
+            <InputText id="connector_bot_token" v-model="createForm.botToken" autocomplete="off" :invalid="!!createForm.error" autofocus />
+
+            <label for="connector_channel" class="font-semibold">{{ tr('channel') }}</label>
+            <InputText id="connector_channel" v-model="createForm.channel" autocomplete="off" :invalid="!!createForm.error" @keydown.enter="onDialogConfirmClick(createForm)" />
+          </template>
+
           <Message v-if="createForm.error" size="small" severity="error" variant="simple">
             {{ createForm.error }}
           </Message>
-          <small v-else class="text-surface-500 dark:text-surface-400">{{ $t('enter_name') }}</small>
+          <small v-else class="text-surface-500 dark:text-surface-400">{{ tr(createForm.helpKey) }}</small>
         </div>
         <div class="flex" style="gap: 2rem; justify-content: center;">
-          <Button type="button" :label="$t('cancel')" severity="secondary" @click="createForm.visible = false" :disabled="createForm.loading"></Button>
-          <Button type="button" :label="$t('create')" @click="onCreateConfirm"
-            :disabled="!!createForm.error || !createForm.name" :loading="createForm.loading"></Button>
+          <Button type="button" :label="tr('cancel')" severity="secondary" @click="createForm.visible = false" :disabled="createForm.loading"></Button>
+          <Button type="button" :label="tr('create')" @click="onDialogConfirmClick(createForm)"
+            :disabled="!!createForm.error || !isCreateFormReady" :loading="createForm.loading"></Button>
         </div>
       </Dialog>
 
-      <!-- Confirm Delete Dialog -->
-      <Dialog v-model:visible="confirmDialog.visible" modal :header="$t('delete')" :style="{ width: '32rem', maxWidth: '90vw' }">
+      <!-- Confirm Dialog -->
+      <Dialog v-model:visible="confirmDialog.visible" modal :header="tr(confirmDialog.headerKey)" :style="{ width: '32rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
-          <span style="word-break: break-word; line-height: 1.6;" v-html="$t('confirm_delete_prompt', { subject: confirmDialog.subject })"></span>
+          <span style="word-break: break-word; line-height: 1.6;" v-html="tr(confirmDialog.promptKey, { subject: confirmDialog.subject })"></span>
           <Message v-if="confirmDialog.error" size="small" severity="error" variant="simple" class="mt-2">
             {{ confirmDialog.error }}
           </Message>
         </div>
         <div class="flex" style="gap: 2rem; justify-content: center;">
-          <Button type="button" :label="$t('cancel')" severity="secondary" @click="confirmDialog.visible = false" :disabled="confirmDialog.loading"></Button>
-          <Button type="button" :label="$t('confirm')" severity="danger" :loading="confirmDialog.loading"
-                  @click="onConfirmDelete" autofocus></Button>
+          <Button type="button" :label="tr('cancel')" severity="secondary" @click="confirmDialog.visible = false" :disabled="confirmDialog.loading"></Button>
+          <Button type="button" :label="tr('confirm')" severity="danger" :loading="confirmDialog.loading"
+                  @click="onDialogConfirmClick(confirmDialog)" autofocus></Button>
         </div>
       </Dialog>
     </div>
@@ -272,7 +301,8 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, nextTick } from 'vue'
+import { ref, reactive, computed, nextTick, onMounted, onUnmounted } from 'vue'
+import axios from 'axios'
 import dayjs from 'dayjs'
 import { useTranslation } from 'i18next-vue'
 import Toolbar from 'primevue/toolbar'
@@ -281,30 +311,50 @@ import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Tag from 'primevue/tag'
 import SelectButton from 'primevue/selectbutton'
+import Select from 'primevue/select'
 import Popover from 'primevue/popover'
 import Tooltip from 'primevue/tooltip'
 import InputText from 'primevue/inputtext'
+import Textarea from 'primevue/textarea'
 import Dialog from 'primevue/dialog'
 import Message from 'primevue/message'
 import Toast from 'primevue/toast'
 import Paginator from 'primevue/paginator'
 import { useToast } from 'primevue/usetoast'
 import { z } from 'zod'
+import openaiIcon from './assets/openai.svg'
+import openrouterIcon from './assets/openrouter.svg'
+import opencodeZenIcon from './assets/opencode.ico'
 
 const { t, i18next } = useTranslation()
 const toast = useToast()
+const currentLanguage = ref(i18next.language)
+const onLanguageChanged = (lng) => {
+  currentLanguage.value = lng
+}
+const tr = (key, options) => {
+  currentLanguage.value
+  return t(key, options)
+}
+const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
+const apiPrefix = import.meta.env.VITE_CONNECTORS_API_PREFIX
+if (!apiPrefix) {
+  throw new Error('VITE_CONNECTORS_API_PREFIX is required')
+}
 
 // --- Tab Switching ---
 const activeTabKey = ref('Models')
-const tabOptions = computed(() => [t('models'), t('im_connectors')])
-const activeTab = computed(() => activeTabKey.value === 'Models' ? t('models') : t('im_connectors'))
+const tabOptions = computed(() => [
+  { label: tr('models'), value: 'Models' },
+  { label: tr('im_connectors'), value: 'Connectors' }
+])
 
-const onTabChange = (e) => {
-  activeTabKey.value = e.value === t('models') ? 'Models' : 'Connectors'
+const onTabChange = () => {
   currentPage.value = 0
   sortField.value = 'created_at'
   sortOrder.value = -1
   editingId.value = null
+  refreshList()
 }
 
 // --- Formatters ---
@@ -327,106 +377,95 @@ const maskToken = (token) => {
 const modelProviderLabel = (item) => `${item.provider}/${item.model_id}`
 const connectorProviderLabel = (item) => `${item.provider}/${item.channel || '-'}`
 
-// --- Mock Data: Models ---
+const modelProviderIcon = (provider) => {
+  const icons = {
+    openrouter: openrouterIcon,
+    'opencode-zen': opencodeZenIcon,
+    'openai-codex': openaiIcon,
+  }
+  return icons[provider] || openaiIcon
+}
+
+const connectorProviderIcon = (provider) => {
+  const icons = {
+    discord: 'pi pi-discord',
+    telegram: 'pi pi-telegram',
+    whatsapp: 'pi pi-whatsapp',
+  }
+  return icons[provider] || 'pi pi-link'
+}
+
 const mockModels = [
   {
     id: 'm1',
     name: 'gpt-4o',
-    provider: 'openai',
-    model_id: 'gpt-4o',
-    token: 'sk-model-abc1234567890xyz',
+    provider: 'openrouter',
+    model_id: 'openai/gpt-4o',
+    exclusive_key: 'sk-model-abc1234567890xyz',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(),
     used_by: ['Sandbox A', 'Sandbox C']
   },
   {
     id: 'm2',
-    name: 'claude-sonnet',
-    provider: 'anthropic',
-    model_id: 'claude-3-5-sonnet',
-    token: 'sk-ant-9876543210abcdef',
+    name: 'zen-sonnet',
+    provider: 'opencode-zen',
+    model_id: 'anthropic/claude-3-5-sonnet',
+    exclusive_key: 'sk-zen-9876543210abcdef',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(),
     used_by: ['Sandbox B']
   },
   {
     id: 'm3',
-    name: 'gemini-pro',
-    provider: 'google',
-    model_id: 'gemini-pro',
-    token: 'AIzaSyGeminiToken1234',
+    name: 'codex-oauth',
+    provider: 'openai-codex',
+    model_id: 'gpt-5-codex',
+    exclusive_key: 'oauth-id-token-112233445566',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 30).toISOString(),
     used_by: []
-  },
-  {
-    id: 'm4',
-    name: 'deepseek-v3',
-    provider: 'deepseek',
-    model_id: 'deepseek-chat',
-    token: 'sk-deepseek-aabbccdd1122',
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(),
-    used_by: ['Sandbox E']
   }
 ]
 
-// --- Mock Data: Connectors ---
 const mockConnectors = [
   {
     id: 'c1',
-    name: 'telegram-prod',
-    provider: 'telegram',
+    name: 'discord-prod',
+    provider: 'discord',
     channel: 'prod',
+    token: 'tok_abc1234567890xyz',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(),
-    token: 'sk-abc1234567890xyz',
     used_by: ['Sandbox A']
   },
   {
     id: 'c2',
-    name: 'discord-staging',
+    name: 'discord-alerts',
     provider: 'discord',
-    channel: 'staging',
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 30).toISOString(),
+    channel: 'alerts',
     token: 'tok_9876543210abcdef',
-    used_by: ['Sandbox B']
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 30).toISOString(),
+    used_by: ['Sandbox B', 'Sandbox D']
   },
   {
     id: 'c3',
-    name: 'slack-dev',
-    provider: 'slack',
+    name: 'telegram-dev',
+    provider: 'telegram',
     channel: 'dev',
+    token: 'tg_1122334455667788',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(),
-    token: 'xoxb-slack-token-1234',
-    used_by: ['Sandbox A', 'Sandbox C']
+    used_by: ['Sandbox C']
   },
   {
     id: 'c4',
     name: 'whatsapp-main',
     provider: 'whatsapp',
     channel: 'main',
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60).toISOString(),
-    token: 'wa_secret_key_abcd1234',
+    token: 'wa_9988776655443322',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 11).toISOString(),
     used_by: []
-  },
-  {
-    id: 'c5',
-    name: 'telegram-alerts',
-    provider: 'telegram',
-    channel: 'alerts',
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(),
-    token: 'sk-alert-998877665544',
-    used_by: ['Sandbox E']
-  },
-  {
-    id: 'c6',
-    name: 'discord-notif',
-    provider: 'discord',
-    channel: 'notif',
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(),
-    token: 'tok_notif_aabbccdd1122',
-    used_by: ['Sandbox B', 'Sandbox D']
   }
 ]
 
-const allModels = ref([...mockModels])
-const allConnectors = ref([...mockConnectors])
+const allModels = ref([])
+const allConnectors = ref([])
 
 // --- Sorting ---
 const sortField = ref('created_at')
@@ -453,8 +492,10 @@ const buildSorted = (source) => {
   return items
 }
 
-const sortedModels = computed(() => buildSorted(allModels.value))
-const sortedConnectors = computed(() => buildSorted(allConnectors.value))
+const sortedModels = computed(() => isLayoutDebug ? buildSorted(allModels.value) : allModels.value)
+const sortedConnectors = computed(() => isLayoutDebug ? buildSorted(allConnectors.value) : allConnectors.value)
+const totalModels = ref(0)
+const totalConnectors = ref(0)
 
 const toggleSort = (field) => {
   if (sortField.value === field) {
@@ -464,6 +505,7 @@ const toggleSort = (field) => {
     sortOrder.value = field === 'created_at' ? -1 : 1
   }
   currentPage.value = 0
+  refreshList()
 }
 
 const sortIcon = (field) => {
@@ -478,21 +520,26 @@ const itemsPerPage = ref(10)
 const currentPage = ref(0)
 
 const activeTotalRecords = computed(() =>
-  activeTabKey.value === 'Models' ? sortedModels.value.length : sortedConnectors.value.length
+  activeTabKey.value === 'Models'
+    ? (isLayoutDebug ? sortedModels.value.length : totalModels.value)
+    : (isLayoutDebug ? sortedConnectors.value.length : totalConnectors.value)
 )
 
 const paginatedModels = computed(() => {
+  if (!isLayoutDebug) return sortedModels.value
   const start = currentPage.value * itemsPerPage.value
   return sortedModels.value.slice(start, start + itemsPerPage.value)
 })
 
 const paginatedConnectors = computed(() => {
+  if (!isLayoutDebug) return sortedConnectors.value
   const start = currentPage.value * itemsPerPage.value
   return sortedConnectors.value.slice(start, start + itemsPerPage.value)
 })
 
 const onPageChange = (event) => {
   currentPage.value = event.page
+  refreshList()
 }
 
 // --- Tooltip ---
@@ -514,6 +561,31 @@ const showDetailedCreatedAt = ref(false)
 const editingId = ref(null)
 const editingName = ref('')
 
+const modelProviderOptions = [
+  { label: 'OpenRouter', value: 'openrouter', authMethod: 'token' },
+  { label: 'opencode-zen', value: 'opencode-zen', authMethod: 'token' },
+  { label: 'OpenAI Codex', value: 'openai-codex', authMethod: 'oauth_codex' }
+]
+
+const connectorProviderOptions = [
+  { label: 'Discord', value: 'discord' },
+  { label: 'Telegram', value: 'telegram' },
+  { label: 'WhatsApp', value: 'whatsapp' }
+]
+
+const activeModelProvider = computed(() =>
+  modelProviderOptions.find(option => option.value === createForm.provider) || modelProviderOptions[0]
+)
+const modelAuthLabel = computed(() =>
+  activeModelProvider.value.authMethod === 'oauth_codex' ? tr('oauth_token') : tr('api_token')
+)
+const isCreateFormReady = computed(() => {
+  if (activeTabKey.value === 'Models') {
+    return !!createForm.provider && !!createForm.authValue && !!createForm.modelId
+  }
+  return !!createForm.botToken && !!createForm.channel
+})
+
 const nameSchema = z.string()
   .min(1, { message: 'err_name_required' })
   .max(32, { message: 'err_name_too_long' })
@@ -524,7 +596,7 @@ const startEditing = (item) => {
   editingName.value = item.name
 }
 
-const stopEditing = (item) => {
+const stopEditing = async (item) => {
   if (editingId.value !== item.id) return
   editingId.value = null
 
@@ -536,14 +608,23 @@ const stopEditing = (item) => {
   if (!result.success) {
     toast.add({
       severity: 'error',
-      summary: t('error'),
-      detail: t(result.error.issues[0].message),
+      summary: tr('error'),
+      detail: tr(result.error.issues[0].message),
       life: 5000
     })
     return
   }
 
-  item.name = newName
+  try {
+    item.name = newName
+    if (isLayoutDebug) return
+    const table = activeTabKey.value === 'Models' ? 'models' : 'connectors'
+    await axios.patch(`${apiPrefix}rename/${table}/${item.id}/name`, { name: newName })
+  } catch (error) {
+    item.name = oldName
+    console.error('Rename failed:', error)
+    toast.add({ severity: 'error', summary: tr('error'), detail: tr('err_rename_failed'), life: 5000 })
+  }
 }
 
 // --- Action Popover ---
@@ -560,6 +641,13 @@ const openActionMenu = async (event, item) => {
 const onDeleteClick = () => {
   actionPopover.value.hide()
   confirmDialog.subject = selectedItem.value.name
+  confirmDialog.headerKey = activeTabKey.value === 'Models' ? 'delete_model' : 'delete_connector'
+  confirmDialog.promptKey = activeTabKey.value === 'Models' ? 'confirm_delete_model_prompt' : 'confirm_delete_connector_prompt'
+  confirmDialog.errorKey = activeTabKey.value === 'Models' ? 'err_delete_model_failed' : 'err_delete_connector_failed'
+  confirmDialog.apiParams = {
+    method: 'delete',
+    url: `${apiPrefix}${activeTabKey.value === 'Models' ? 'models' : 'connectors'}/${selectedItem.value.id}`
+  }
   confirmDialog.error = null
   confirmDialog.loading = false
   confirmDialog.visible = true
@@ -568,65 +656,63 @@ const onDeleteClick = () => {
 // --- Create Dialog ---
 const createForm = reactive({
   visible: false,
-  name: '',
+  headerKey: 'create',
+  helpKey: 'create_model_help',
+  provider: 'openrouter',
+  authValue: '',
+  modelId: '',
+  connectorProvider: 'discord',
+  botToken: '',
+  channel: '',
   error: null,
-  loading: false
+  loading: false,
+  errorKey: 'err_create_connector_failed',
+  apiParams: {}
 })
 
-const validateName = () => {
-  const result = nameSchema.safeParse(createForm.name)
-  if (!result.success) {
-    createForm.error = t(result.error.issues[0].message)
-    return false
-  }
-  createForm.error = null
-  return true
-}
-
 const onCreateClick = () => {
-  createForm.name = ''
+  createForm.headerKey = activeTabKey.value === 'Models' ? 'create_model' : 'create_connector'
+  createForm.helpKey = activeTabKey.value === 'Models' ? 'create_model_help' : 'create_connector_help'
+  createForm.provider = 'openrouter'
+  createForm.authValue = ''
+  createForm.modelId = ''
+  createForm.connectorProvider = 'discord'
+  createForm.botToken = ''
+  createForm.channel = ''
   createForm.error = null
+  createForm.errorKey = activeTabKey.value === 'Models' ? 'err_create_model_failed' : 'err_create_connector_failed'
   createForm.loading = false
-  createForm.visible = true
-}
-
-const onCreateConfirm = () => {
-  if (!validateName() || !createForm.name) return
-  createForm.loading = true
-
-  if (activeTabKey.value === 'Models') {
-    const newItem = {
-      id: 'm' + Date.now(),
-      name: createForm.name,
-      provider: 'openai',
-      model_id: 'gpt-4o',
-      token: 'sk-' + Math.random().toString(36).slice(2, 18),
-      created_at: new Date().toISOString(),
-      used_by: []
+  createForm.apiParams = () => {
+    if (activeTabKey.value === 'Models') {
+      const authMethod = activeModelProvider.value.authMethod
+      return {
+        method: 'post',
+        url: `${apiPrefix}models`,
+        data: {
+          name: createForm.modelId,
+          provider: createForm.provider,
+          model_id: createForm.modelId,
+          auth_method: authMethod,
+          key: authMethod === 'oauth_codex'
+            ? { id_token: createForm.authValue }
+            : { key: createForm.authValue }
+        }
+      }
     }
-    setTimeout(() => {
-      allModels.value.unshift(newItem)
-      createForm.visible = false
-      createForm.loading = false
-      toast.add({ severity: 'success', summary: t('success'), detail: t('create') + ' OK', life: 3000 })
-    }, 500)
-  } else {
-    const newItem = {
-      id: 'c' + Date.now(),
-      name: createForm.name,
-      provider: 'discord',
-      channel: 'default',
-      created_at: new Date().toISOString(),
-      token: 'sk-' + Math.random().toString(36).slice(2, 18),
-      used_by: []
+
+    return {
+      method: 'post',
+      url: `${apiPrefix}connectors`,
+      data: {
+        name: createForm.channel,
+        provider: createForm.connectorProvider,
+        token: createForm.botToken,
+        channel: createForm.channel,
+        bot_id: createForm.botToken
+      }
     }
-    setTimeout(() => {
-      allConnectors.value.unshift(newItem)
-      createForm.visible = false
-      createForm.loading = false
-      toast.add({ severity: 'success', summary: t('success'), detail: t('create') + ' OK', life: 3000 })
-    }, 500)
   }
+  createForm.visible = true
 }
 
 // --- Confirm Delete Dialog ---
@@ -634,28 +720,107 @@ const confirmDialog = reactive({
   visible: false,
   subject: '',
   loading: false,
-  error: null
+  error: null,
+  headerKey: 'delete',
+  promptKey: 'confirm_delete_connector_prompt',
+  errorKey: 'err_delete_connector_failed',
+  apiParams: {}
 })
 
-const onConfirmDelete = () => {
-  confirmDialog.loading = true
-  setTimeout(() => {
-    if (activeTabKey.value === 'Models') {
-      const idx = allModels.value.findIndex(m => m.id === selectedItem.value?.id)
-      if (idx !== -1) allModels.value.splice(idx, 1)
+const onDialogConfirmClick = async (dialogState) => {
+  dialogState.loading = true
+  dialogState.error = null
+
+  if (isLayoutDebug) {
+    if (dialogState === createForm) {
+      if (activeTabKey.value === 'Models') {
+        allModels.value.unshift({
+          id: `m${Date.now()}`,
+          name: createForm.modelId,
+          provider: createForm.provider,
+          model_id: createForm.modelId,
+          exclusive_key: createForm.authValue,
+          created_at: new Date().toISOString(),
+          used_by: []
+        })
+      } else {
+        allConnectors.value.unshift({
+          id: `c${Date.now()}`,
+          name: createForm.channel,
+          provider: 'discord',
+          channel: createForm.channel,
+          token: createForm.botToken,
+          created_at: new Date().toISOString(),
+          used_by: []
+        })
+      }
     } else {
-      const idx = allConnectors.value.findIndex(c => c.id === selectedItem.value?.id)
-      if (idx !== -1) allConnectors.value.splice(idx, 1)
+      const source = activeTabKey.value === 'Models' ? allModels : allConnectors
+      const idx = source.value.findIndex(item => item.id === selectedItem.value?.id)
+      if (idx !== -1) source.value.splice(idx, 1)
     }
-    confirmDialog.visible = false
-    confirmDialog.loading = false
-    toast.add({ severity: 'success', summary: t('success'), detail: t('delete') + ' OK', life: 3000 })
-  }, 500)
+    dialogState.visible = false
+    dialogState.loading = false
+    toast.add({ severity: 'success', summary: tr('success'), detail: tr('success'), life: 3000 })
+    return
+  }
+
+  const apiParams = typeof dialogState.apiParams === 'function'
+    ? dialogState.apiParams()
+    : dialogState.apiParams
+
+  try {
+    await axios(apiParams)
+    dialogState.visible = false
+    dialogState.loading = false
+    await refreshList()
+    toast.add({ severity: 'success', summary: tr('success'), detail: tr('success'), life: 3000 })
+  } catch (error) {
+    dialogState.loading = false
+    console.error(`Request failed [${apiParams.method?.toUpperCase()} ${apiParams.url}]:`, error)
+    dialogState.error = tr(dialogState.errorKey)
+  }
 }
 
-const refreshList = () => {
-  toast.add({ severity: 'info', summary: t('info'), detail: t('refresh') + ' OK', life: 2000 })
+const refreshList = async () => {
+  if (isLayoutDebug) {
+    if (allModels.value.length === 0) allModels.value = [...mockModels]
+    if (allConnectors.value.length === 0) allConnectors.value = [...mockConnectors]
+    totalModels.value = allModels.value.length
+    totalConnectors.value = allConnectors.value.length
+    return
+  }
+
+  try {
+    const table = activeTabKey.value === 'Models' ? 'models' : 'connectors'
+    const response = await axios.get(`${apiPrefix}${table}`, {
+      params: {
+        limit: itemsPerPage.value,
+        offset: currentPage.value * itemsPerPage.value,
+        sort_field: sortField.value,
+        sort_order: sortOrder.value
+      }
+    })
+    if (activeTabKey.value === 'Models') {
+      allModels.value = response.data.items || []
+      totalModels.value = response.data.total_records || allModels.value.length
+    } else {
+      allConnectors.value = response.data.items || []
+      totalConnectors.value = response.data.total_records || allConnectors.value.length
+    }
+  } catch (error) {
+    console.error('Refresh failed:', error)
+    toast.add({ severity: 'error', summary: tr('error'), detail: tr('err_refresh_failed'), life: 5000 })
+  }
 }
+
+onMounted(() => {
+  i18next.on('languageChanged', onLanguageChanged)
+  refreshList()
+})
+onUnmounted(() => {
+  i18next.off('languageChanged', onLanguageChanged)
+})
 </script>
 
 <style scoped>
@@ -729,6 +894,29 @@ const refreshList = () => {
 
 .p-dark .masked-token {
   background: var(--p-surface-800);
+}
+
+.row-leading-icon,
+.row-leading-icon-img {
+  width: 1rem;
+  height: 1rem;
+  margin-right: 0.5rem;
+  flex: 0 0 auto;
+}
+
+.row-leading-icon-img {
+  display: inline-block;
+  vertical-align: -0.125rem;
+}
+
+.row-leading-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.p-dark .row-leading-icon-img {
+  filter: invert(1);
 }
 
 .action-buttons {
