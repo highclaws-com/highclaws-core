@@ -327,6 +327,23 @@ services:
     networks:
       - gateway_net
 
+  connectors:
+    image: connectors:latest
+    build:
+      context: ./app/connectors
+      dockerfile: Dockerfile
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard_server:5432/backend_db
+    deploy:
+      labels:
+        gateway.route: connectors
+        gateway.protect: '["/"]'
+        gateway.port: 8000
+    networks:
+      - gateway_net
+      - proxy_net
+
   rq_api:
     image: rq_provision:latest
     build:
