@@ -54,8 +54,8 @@
               <span>{{ $t('created_at') }}</span>
               <Button
                 type="button"
-                :icon="showDetailedTime ? 'pi pi-calendar' : 'pi pi-clock'"
-                @click.stop="showDetailedTime = !showDetailedTime"
+                :icon="showDetailedCreatedAt ? 'pi pi-calendar' : 'pi pi-clock'"
+                @click.stop="showDetailedCreatedAt = !showDetailedCreatedAt"
                 v-tooltip.top="$t('toggle_time_format')"
                 severity="secondary"
                 text
@@ -65,7 +65,7 @@
             </div>
           </template>
           <template #body="slotProps">
-            <span v-if="!showDetailedTime">{{ formatTimeAgo(slotProps.data.created_at) }}</span>
+            <span v-if="!showDetailedCreatedAt">{{ formatTimeAgo(slotProps.data.created_at) }}</span>
             <span v-else>{{ formatDetailedTime(slotProps.data.created_at) }}</span>
           </template>
         </Column>
@@ -77,8 +77,8 @@
               <span>{{ $t('modified_at') }}</span>
               <Button
                 type="button"
-                :icon="showDetailedTime ? 'pi pi-calendar' : 'pi pi-clock'"
-                @click.stop="showDetailedTime = !showDetailedTime"
+                :icon="showDetailedModifiedAt ? 'pi pi-calendar' : 'pi pi-clock'"
+                @click.stop="showDetailedModifiedAt = !showDetailedModifiedAt"
                 v-tooltip.top="$t('toggle_time_format')"
                 severity="secondary"
                 text
@@ -88,8 +88,8 @@
             </div>
           </template>
           <template #body="slotProps">
-            <span v-if="!showDetailedTime">{{ formatTimeAgo(slotProps.data.modified_at) }}</span>
-            <span v-else">{{ formatDetailedTime(slotProps.data.modified_at) }}</span>
+            <span v-if="!showDetailedModifiedAt">{{ formatTimeAgo(slotProps.data.modified_at) }}</span>
+            <span v-else>{{ formatDetailedTime(slotProps.data.modified_at) }}</span>
           </template>
         </Column>
 
@@ -155,8 +155,8 @@
               <span>{{ $t('created_at') }}</span>
               <Button
                 type="button"
-                :icon="showDetailedTime ? 'pi pi-calendar' : 'pi pi-clock'"
-                @click.stop="showDetailedTime = !showDetailedTime"
+                :icon="showDetailedCreatedAt ? 'pi pi-calendar' : 'pi pi-clock'"
+                @click.stop="showDetailedCreatedAt = !showDetailedCreatedAt"
                 v-tooltip.top="$t('toggle_time_format')"
                 severity="secondary"
                 text
@@ -166,7 +166,7 @@
             </div>
           </template>
           <template #body="slotProps">
-            <span v-if="!showDetailedTime">{{ formatTimeAgo(slotProps.data.created_at) }}</span>
+            <span v-if="!showDetailedCreatedAt">{{ formatTimeAgo(slotProps.data.created_at) }}</span>
             <span v-else>{{ formatDetailedTime(slotProps.data.created_at) }}</span>
           </template>
         </Column>
@@ -178,8 +178,8 @@
               <span>{{ $t('modified_at') }}</span>
               <Button
                 type="button"
-                :icon="showDetailedTime ? 'pi pi-calendar' : 'pi pi-clock'"
-                @click.stop="showDetailedTime = !showDetailedTime"
+                :icon="showDetailedModifiedAt ? 'pi pi-calendar' : 'pi pi-clock'"
+                @click.stop="showDetailedModifiedAt = !showDetailedModifiedAt"
                 v-tooltip.top="$t('toggle_time_format')"
                 severity="secondary"
                 text
@@ -189,7 +189,7 @@
             </div>
           </template>
           <template #body="slotProps">
-            <span v-if="!showDetailedTime">{{ formatTimeAgo(slotProps.data.modified_at) }}</span>
+            <span v-if="!showDetailedModifiedAt">{{ formatTimeAgo(slotProps.data.modified_at) }}</span>
             <span v-else>{{ formatDetailedTime(slotProps.data.modified_at) }}</span>
           </template>
         </Column>
@@ -502,7 +502,8 @@ const vFocus = {
 }
 
 // --- Inline Editing ---
-const showDetailedTime = ref(false)
+const showDetailedCreatedAt = ref(false)
+const showDetailedModifiedAt = ref(false)
 const editingId = ref(null)
 const editingName = ref('')
 
