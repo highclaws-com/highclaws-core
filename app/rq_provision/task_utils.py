@@ -147,10 +147,13 @@ def db_create_tables_if_not_exists(
     extra_fields=None,
     no_result=False, # whether to store job result
     persistent=True, # whether table rows are soft-deleted rather than transient
-    unique_provision_id=True
+    unique_provision_id=True,
+    indexes=None
 ):
     if extra_fields is None:
         extra_fields = []
+    if indexes is None:
+        indexes = []
     custom_fields = [] if no_result else ['result JSONB']
     custom_fields += extra_fields
     fields_str = ',' + ','.join(custom_fields) if len(custom_fields) > 0 else ''
@@ -173,6 +176,8 @@ def db_create_tables_if_not_exists(
             if persistent:
                 cur.execute(f'CREATE INDEX IF NOT EXISTS "idx_{table}_active" ON "{table}" (user_uid)'
                     + " WHERE status != 'deleted'")
+            for name, columns in indexes:
+                cur.execute(f'CREATE INDEX IF NOT EXISTS "idx_{table}_{name}" ON "{table}" ({columns})')
         conn.commit()
     print(f"Tables ensured: {', '.join(tables)}")
 

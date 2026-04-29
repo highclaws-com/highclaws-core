@@ -261,7 +261,11 @@ if __name__ == "__main__":
         tables=['SandboxReload'],
         extra_fields=['ref_table TEXT', 'ref_rid INTEGER'],
         persistent=False,
-        unique_provision_id=False
+        unique_provision_id=False,
+        indexes=[
+            ('user_provision', 'user_uid, provision_id'), # help deletion
+            ('ref', 'ref_table, ref_rid') # help show UsedBy from frontend
+        ]
     )
 
     certs_cli_bootstrap()
