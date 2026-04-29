@@ -195,6 +195,7 @@ def get_models(
                 query = f"""
                     SELECT m.id, m.name, m.provider, m.model_id, m.auth_method,
                         m.key, m.exclusive_key, m.exclusive_key AS token, m.created_at,
+                        COUNT(*) OVER() AS total_count,
                         ARRAY(
                             SELECT DISTINCT s.name
                             FROM "SandboxReload" sr
@@ -213,7 +214,8 @@ def get_models(
                 """
                 cur.execute(query, (uid, limit, offset))
                 rows = cur.fetchall()
-                return {"items": rows}
+                total_records = rows[0]['total_count'] if rows else 0
+                return {"items": rows, "total_records": total_records}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -287,6 +289,7 @@ def get_connectors(
                 query = f"""
                     SELECT c.id, c.name, c.provider, c.token, c.channel,
                         c.exclusive_key, c.created_at,
+                        COUNT(*) OVER() AS total_count,
                         ARRAY(
                             SELECT DISTINCT s.name
                             FROM "SandboxReload" sr
@@ -305,7 +308,8 @@ def get_connectors(
                 """
                 cur.execute(query, (uid, limit, offset))
                 rows = cur.fetchall()
-                return {"items": rows}
+                total_records = rows[0]['total_count'] if rows else 0
+                return {"items": rows, "total_records": total_records}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
