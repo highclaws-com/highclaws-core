@@ -264,7 +264,7 @@ if __name__ == "__main__":
         unique_provision_id=False,
         indexes=[
             ('user_provision', 'user_uid, provision_id'), # help deletion
-            ('ref', 'ref_table, ref_rid') # help show UsedBy from frontend
+            ('user_ref', 'user_uid, ref_table, ref_rid') # help show UsedBy from frontend
         ]
     )
 
