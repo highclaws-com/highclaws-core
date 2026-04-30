@@ -422,6 +422,24 @@ const mockModels = [
     exclusive_key: 'oauth-id-token-112233445566',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 30).toISOString(),
     used_by: []
+  },
+  {
+    id: 'm4',
+    name: 'qwen-router',
+    provider: 'openrouter',
+    model_id: 'qwen/qwen3-coder',
+    exclusive_key: 'sk-router-extra-4455667788',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(),
+    used_by: ['Sandbox E']
+  },
+  {
+    id: 'm5',
+    name: 'zen-haiku',
+    provider: 'opencode-zen',
+    model_id: 'anthropic/claude-3-5-haiku',
+    exclusive_key: 'sk-zen-extra-aabbccdd',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 4).toISOString(),
+    used_by: []
   }
 ]
 
@@ -516,7 +534,7 @@ const sortIcon = (field) => {
 }
 
 // --- Pagination ---
-const itemsPerPage = ref(10)
+const itemsPerPage = ref(isLayoutDebug ? 3 : 10)
 const currentPage = ref(0)
 
 const activeTotalRecords = computed(() =>
