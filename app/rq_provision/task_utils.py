@@ -523,6 +523,8 @@ def certs_cli_gen_token(subject, alt_subject=None):
 # short-lived JWT token
 ########################
 import urllib.request
+import urllib.error
+import urllib.parse
 import jwt as pyjwt
 from jwt.exceptions import InvalidTokenError
 
@@ -561,17 +563,32 @@ def sandbox_reload_relay(table: str, rid: int, user_uid: int, dest_url: str, **_
 
     token = generate_jwt(user_uid, minutes=2)
 
+    parsed_url = urllib.parse.urlparse(dest_url)
+    host = parsed_url.netloc
+
+    # Route internally to bypass Cloudflare WAF/Bot Protection
+    internal_url = f"http://gateway:9080{parsed_url.path}"
+    if parsed_url.query:
+        internal_url += f"?{parsed_url.query}"
+
     req = urllib.request.Request(
-        dest_url,
+        internal_url,
         data=json.dumps(row, default=str).encode('utf-8'),
         headers={
             "Cookie": f"{cookie_name}={token}",
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            "Host": host
         },
         method='POST'
     )
-    with urllib.request.urlopen(req, timeout=60) as response:
-        result = json.loads(response.read().decode('utf-8'))
+    try:
+        with urllib.request.urlopen(req, timeout=60) as response:
+            result = json.loads(response.read().decode('utf-8'))
+    except urllib.error.HTTPError as e:
+        error_body = e.read().decode('utf-8', errors='replace')
+        raise RuntimeError(f"HTTPError {e.code} {e.reason} for {internal_url} (Host: {host}). Body: {error_body}")
+    except Exception as e:
+        raise RuntimeError(f"Request to {internal_url} failed: {e}")
 
     meta = _vars['meta']
     rowcount = db_update_field(
