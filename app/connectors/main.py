@@ -160,7 +160,10 @@ def insert_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
     if payload.auth_method == "token":
         model_key = payload.key.get("key")
     elif payload.auth_method == "oauth_codex":
-        model_key = payload.key.get("id_token")
+        for key_field in ("refresh_token", "id_token", "access_token"):
+            model_key = payload.key.get(key_field)
+            if model_key:
+                break
 
     if not model_key:
         raise HTTPException(status_code=400, detail="Could not derive model key from payload.key")

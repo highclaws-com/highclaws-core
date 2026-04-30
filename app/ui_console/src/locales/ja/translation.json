@@ -143,6 +143,7 @@
   "err_refresh_failed": "更新に失敗しました。",
   "err_create_model_failed": "モデルの作成に失敗しました。",
   "err_create_connector_failed": "コネクターの作成に失敗しました。",
+  "err_oauth_json_invalid": "OAuth 認証情報は有効な JSON である必要があります。",
   "err_delete_model_failed": "モデルの削除に失敗しました。",
   "err_delete_connector_failed": "コネクターの削除に失敗しました。",
   "success_create_model": "新しいモデルを作成しました。",

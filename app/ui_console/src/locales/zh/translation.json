@@ -143,6 +143,7 @@
   "err_refresh_failed": "刷新失败。",
   "err_create_model_failed": "创建模型失败。",
   "err_create_connector_failed": "创建连接器失败。",
+  "err_oauth_json_invalid": "OAuth 凭据必须是有效的 JSON。",
   "err_delete_model_failed": "删除模型失败。",
   "err_delete_connector_failed": "删除连接器失败。",
   "success_create_model": "新模型已创建。",

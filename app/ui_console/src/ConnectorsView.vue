@@ -708,6 +708,16 @@ const onCreateClick = () => {
       const authMethod = activeModelProvider.value.authMethod
       const modelId = createForm.modelId.trim()
       const authValue = createForm.authValue.trim()
+      let key
+      if (authMethod === 'oauth_codex') {
+        try {
+          key = JSON.parse(authValue)
+        } catch {
+          throw new Error('err_oauth_json_invalid')
+        }
+      } else {
+        key = { key: authValue }
+      }
       return {
         method: 'post',
         url: `${apiPrefix}models`,
@@ -716,9 +726,7 @@ const onCreateClick = () => {
           provider: createForm.provider,
           model_id: modelId,
           auth_method: authMethod,
-          key: authMethod === 'oauth_codex'
-            ? { id_token: authValue }
-            : { key: authValue }
+          key
         }
       }
     }
@@ -792,11 +800,10 @@ const onDialogConfirmClick = async (dialogState) => {
     return
   }
 
-  const apiParams = typeof dialogState.apiParams === 'function'
-    ? dialogState.apiParams()
-    : dialogState.apiParams
-
   try {
+    const apiParams = typeof dialogState.apiParams === 'function'
+      ? dialogState.apiParams()
+      : dialogState.apiParams
     await axios(apiParams)
     dialogState.visible = false
     dialogState.loading = false
@@ -804,8 +811,10 @@ const onDialogConfirmClick = async (dialogState) => {
     toast.add({ severity: 'success', summary: tr('success'), detail: tr(dialogState.successKey), life: 3000 })
   } catch (error) {
     dialogState.loading = false
-    console.error(`Request failed [${apiParams.method?.toUpperCase()} ${apiParams.url}]:`, error)
-    dialogState.error = tr(dialogState.errorKey)
+    console.error('Request failed:', error)
+    dialogState.error = error.message === 'err_oauth_json_invalid'
+      ? tr('err_oauth_json_invalid')
+      : tr(dialogState.errorKey)
   }
 }
 
