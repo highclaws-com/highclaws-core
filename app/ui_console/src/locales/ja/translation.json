@@ -56,6 +56,8 @@
   "err_name_required": "名前は必須です。",
   "err_name_too_long": "名前は16文字以内で入力してください。",
   "err_name_invalid_format": "名前には文字、数字、ハイフン、アンダースコアのみを使用できます。",
+  "err_connector_name_too_long": "名前は128文字以内で入力してください。",
+  "err_connector_name_invalid_format": "名前には文字、数字、ハイフン、アンダースコア、スラッシュ、ドット、コロンのみを使用できます。",
   "enter_sandbox_name": "新しいサンドボックスインスタンスの名前を入力してください。",
   "err_create_sandbox_failed": "サンドボックスの作成に失敗しました。",
   "patient_wait_sandbox_ready": "サンドボックスの作成には最大5分かかる場合があります。少々お待ちください！",

@@ -81,10 +81,10 @@ class NamePayload(BaseModel):
 def validate_name(name):
     if not name:
         raise HTTPException(status_code=400, detail="Name is required")
-    if len(name) > 32:
-        raise HTTPException(status_code=400, detail="Name must be 32 characters or fewer")
-    if not all(c.isalnum() or c in "-_" for c in name):
-        raise HTTPException(status_code=400, detail="Name can only contain letters, numbers, hyphens, and underscores")
+    if len(name) > 128:
+        raise HTTPException(status_code=400, detail="Name must be 128 characters or fewer")
+    if not all(c.isalnum() or c in "-_/.:" for c in name):
+        raise HTTPException(status_code=400, detail="Name can only contain letters, numbers, hyphens, underscores, slashes, dots, and colons")
 
 
 def clamp_limit(limit):

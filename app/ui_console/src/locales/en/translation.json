@@ -60,6 +60,8 @@
   "err_name_required": "Name is required.",
   "err_name_too_long": "Name must be 16 characters or fewer.",
   "err_name_invalid_format": "Name can only contain letters, numbers, hyphens, and underscores.",
+  "err_connector_name_too_long": "Name must be 128 characters or fewer.",
+  "err_connector_name_invalid_format": "Name can only contain letters, numbers, hyphens, underscores, slashes, dots, and colons.",
   "enter_sandbox_name": "Enter a name for the new sandbox instance.",
   "err_create_sandbox_failed": "Failed to create sandbox.",
   "patient_wait_sandbox_ready": "Sandbox creation can take up to 5 minutes. Please be patient!",

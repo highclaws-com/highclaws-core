@@ -60,6 +60,8 @@
   "err_name_required": "Le nom est requis.",
   "err_name_too_long": "Le nom doit comporter au maximum 16 caractères.",
   "err_name_invalid_format": "Le nom ne peut contenir que des lettres, des chiffres, des tirets et des traits de soulignement.",
+  "err_connector_name_too_long": "Le nom doit comporter au maximum 128 caractères.",
+  "err_connector_name_invalid_format": "Le nom ne peut contenir que des lettres, des chiffres, des tirets, des traits de soulignement, des barres obliques, des points et des deux-points.",
   "enter_sandbox_name": "Entrez un nom pour la nouvelle instance du bac à sable.",
   "err_create_sandbox_failed": "Échec de la création du bac à sable.",
   "patient_wait_sandbox_ready": "La création du bac à sable peut prendre jusqu'à 5 minutes. Veuillez patienter !",
