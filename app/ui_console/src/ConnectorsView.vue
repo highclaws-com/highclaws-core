@@ -278,7 +278,7 @@
         <div class="flex" style="gap: 2rem; justify-content: center;">
           <Button type="button" :label="tr('cancel')" severity="secondary" @click="createForm.visible = false" :disabled="createForm.loading"></Button>
           <Button type="button" :label="tr('create')" @click="onDialogConfirmClick(createForm)"
-            :disabled="!!createForm.error || !isCreateFormReady" :loading="createForm.loading"></Button>
+            :disabled="createForm.loading || !isCreateFormReady" :loading="createForm.loading"></Button>
         </div>
       </Dialog>
 
@@ -293,7 +293,7 @@
         <div class="flex" style="gap: 2rem; justify-content: center;">
           <Button type="button" :label="tr('cancel')" severity="secondary" @click="confirmDialog.visible = false" :disabled="confirmDialog.loading"></Button>
           <Button type="button" :label="tr('confirm')" severity="danger" :loading="confirmDialog.loading"
-                  @click="onDialogConfirmClick(confirmDialog)" autofocus></Button>
+                  :disabled="confirmDialog.loading" @click="onDialogConfirmClick(confirmDialog)" autofocus></Button>
         </div>
       </Dialog>
     </div>
@@ -728,6 +728,8 @@ const confirmDialog = reactive({
 })
 
 const onDialogConfirmClick = async (dialogState) => {
+  if (dialogState.loading) return
+
   dialogState.loading = true
   dialogState.error = null
 
