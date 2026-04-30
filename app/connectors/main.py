@@ -243,7 +243,7 @@ def get_models(
             with conn.cursor(row_factory=dict_row) as cur:
                 query = f"""
                     SELECT m.id, m.name, m.provider, m.model_id, m.auth_method,
-                        m.redacted_token, m.created_at,
+                        m.redacted_token, m.exclusive_key, m.created_at,
                         COUNT(*) OVER() AS total_count,
                         {used_by_sql}
                     FROM "Models" m
@@ -331,7 +331,7 @@ def get_connectors(
             with conn.cursor(row_factory=dict_row) as cur:
                 query = f"""
                     SELECT c.id, c.name, c.provider, c.channel,
-                        c.redacted_token, c.created_at,
+                        c.redacted_token, c.exclusive_key, c.created_at,
                         COUNT(*) OVER() AS total_count,
                         {used_by_sql}
                     FROM "Connectors" c
