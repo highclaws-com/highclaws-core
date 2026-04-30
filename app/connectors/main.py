@@ -1,5 +1,6 @@
 import os
 import json
+import hashlib
 from contextlib import asynccontextmanager
 from typing import Optional, Dict, Any
 
@@ -87,6 +88,10 @@ def validate_name(name):
         raise HTTPException(status_code=400, detail="Name can only contain letters, numbers, hyphens, underscores, slashes, dots, and colons")
 
 
+def fingerprint_exclusive_key(value):
+    return f"sha256:{hashlib.sha256(str(value).encode('utf-8')).hexdigest()}"
+
+
 def clamp_limit(limit):
     return min(limit, 50)
 
@@ -144,14 +149,15 @@ def rename_table_record(
 def insert_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
     validate_name(payload.name)
 
-    exclusive_key = None
+    raw_exclusive_key = None
     if payload.auth_method == "token":
-        exclusive_key = payload.key.get("key")
+        raw_exclusive_key = payload.key.get("key")
     elif payload.auth_method == "oauth_codex":
-        exclusive_key = payload.key.get("id_token")
+        raw_exclusive_key = payload.key.get("id_token")
 
-    if not exclusive_key:
+    if not raw_exclusive_key:
         raise HTTPException(status_code=400, detail="Could not derive exclusive_key from payload.key")
+    exclusive_key = fingerprint_exclusive_key(raw_exclusive_key)
 
     query = """
         INSERT INTO "Models" (user_uid, name, provider, model_id, auth_method, key, exclusive_key)
@@ -244,9 +250,10 @@ def insert_connector(payload: ConnectorPayload, uid: int = Header(alias="X-User-
     if payload.provider != "discord":
         raise HTTPException(status_code=501, detail=f"Provider {payload.provider} not implemented")
 
-    exclusive_key = payload.bot_id
-    if not exclusive_key:
+    raw_exclusive_key = payload.bot_id
+    if not raw_exclusive_key:
         raise HTTPException(status_code=400, detail="Missing bot_id for exclusive_key")
+    exclusive_key = fingerprint_exclusive_key(raw_exclusive_key)
 
     query = """
         INSERT INTO "Connectors" (user_uid, name, provider, token, channel, exclusive_key)
