@@ -31,7 +31,7 @@
   "delete_connector": "Supprimer le connecteur",
   "create_connector": "Créer un connecteur",
   "create_model_help": "Sélectionnez un fournisseur, entrez l'identifiant, puis l'ID du modèle. Le nom reprend l'ID du modèle.",
-  "create_connector_help": "Entrez le jeton du bot et le canal. Le nom reprend le canal.",
+  "create_connector_help": "Sélectionnez un fournisseur, puis entrez le jeton du bot et le canal. Le nom reprend le fournisseur.",
   "confirm_delete_model_prompt": "Êtes-vous sûr de vouloir supprimer le modèle <b>{{subject}}</b> ?",
   "enter_connector_name": "Entrez un nom pour le nouveau connecteur.",
   "confirm_delete_connector_prompt": "Êtes-vous sûr de vouloir supprimer le connecteur <b>{{subject}}</b> ?",

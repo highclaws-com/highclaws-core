@@ -135,7 +135,7 @@ def used_by_clause(table_alias, ref_table):
             FROM (
                 SELECT s.name
                 {refs_sql}
-                ORDER BY s.created_at DESC, s.id DESC
+                ORDER BY sr.init_timestamp DESC, sr.id DESC
                 LIMIT 3
             ) ref
         ) AS used_by,

@@ -159,7 +159,7 @@
             </div>
           </template>
           <template #body="slotProps">
-            <span>{{ connectorProviderLabel(slotProps.data) }}</span>
+            <span>{{ slotProps.data.provider }}</span>
           </template>
         </Column>
 
@@ -381,7 +381,6 @@ const formatDetailedTime = (date) => {
 }
 
 const modelProviderLabel = (item) => `${item.provider}/${String(item.model_id).split('/').pop()}`
-const connectorProviderLabel = (item) => `${item.provider}/${item.channel || '-'}`
 const hasMoreUsedBy = (item) => (item.used_by?.length || 0) < (item.used_by_total || 0)
 
 const modelProviderIcon = (provider) => {
@@ -496,15 +495,15 @@ const allConnectors = ref([])
 const sortField = ref('created_at')
 const sortOrder = ref(-1)
 
-const buildSorted = (source) => {
+const debugSorted = (source) => {
   const items = [...source]
   items.sort((a, b) => {
     let valA = a[sortField.value]
     let valB = b[sortField.value]
     if (sortField.value === 'name' || sortField.value === 'provider') {
       if (sortField.value === 'provider') {
-        valA = activeTabKey.value === 'Models' ? modelProviderLabel(a) : connectorProviderLabel(a)
-        valB = activeTabKey.value === 'Models' ? modelProviderLabel(b) : connectorProviderLabel(b)
+        valA = activeTabKey.value === 'Models' ? modelProviderLabel(a) : a.provider
+        valB = activeTabKey.value === 'Models' ? modelProviderLabel(b) : b.provider
       }
       valA = (valA || '').toLowerCase()
       valB = (valB || '').toLowerCase()
@@ -517,8 +516,8 @@ const buildSorted = (source) => {
   return items
 }
 
-const sortedModels = computed(() => isLayoutDebug ? buildSorted(allModels.value) : allModels.value)
-const sortedConnectors = computed(() => isLayoutDebug ? buildSorted(allConnectors.value) : allConnectors.value)
+const sortedModels = computed(() => isLayoutDebug ? debugSorted(allModels.value) : allModels.value)
+const sortedConnectors = computed(() => isLayoutDebug ? debugSorted(allConnectors.value) : allConnectors.value)
 const totalModels = ref(0)
 const totalConnectors = ref(0)
 
@@ -745,7 +744,7 @@ const onCreateClick = () => {
       method: 'post',
       url: `${apiPrefix}connectors`,
       data: {
-        name: channel,
+        name: createForm.connectorProvider,
         provider: createForm.connectorProvider,
         token: botToken,
         channel,
@@ -789,8 +788,8 @@ const onDialogConfirmClick = async (dialogState) => {
       } else {
         allConnectors.value.unshift({
           id: `c${Date.now()}`,
-          name: createForm.channel,
-          provider: 'discord',
+          name: createForm.connectorProvider,
+          provider: createForm.connectorProvider,
           channel: createForm.channel,
           created_at: new Date().toISOString(),
           used_by: []

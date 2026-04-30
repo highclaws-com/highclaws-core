@@ -31,7 +31,7 @@
   "delete_connector": "コネクターを削除",
   "create_connector": "コネクターを作成",
   "create_model_help": "プロバイダーを選択し、認証情報とモデル ID を入力してください。名前はモデル ID になります。",
-  "create_connector_help": "Bot トークンとチャンネルを入力してください。名前はチャンネルになります。",
+  "create_connector_help": "プロバイダーを選択し、Bot トークンとチャンネルを入力してください。名前はプロバイダーになります。",
   "confirm_delete_model_prompt": "モデル <b>{{subject}}</b> を削除してもよろしいですか？",
   "enter_connector_name": "新しいコネクターの名前を入力してください。",
   "confirm_delete_connector_prompt": "コネクター <b>{{subject}}</b> を削除してもよろしいですか？",

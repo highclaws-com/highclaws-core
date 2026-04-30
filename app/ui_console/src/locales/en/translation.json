@@ -31,7 +31,7 @@
   "delete_connector": "Delete Connector",
   "create_connector": "Create Connector",
   "create_model_help": "Select a provider, enter the credential, then enter the model ID. The name defaults to the model ID.",
-  "create_connector_help": "Enter the bot token and channel. The name defaults to the channel.",
+  "create_connector_help": "Select a provider, then enter the bot token and channel. The name defaults to the provider.",
   "confirm_delete_model_prompt": "Are you sure you want to delete the model <b>{{subject}}</b>?",
   "enter_connector_name": "Enter a name for the new connector.",
   "confirm_delete_connector_prompt": "Are you sure you want to delete the connector <b>{{subject}}</b>?",
