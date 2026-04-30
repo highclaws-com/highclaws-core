@@ -25,7 +25,7 @@
   "oauth_token": "Jeton OAuth",
   "bot_token": "Jeton du bot",
   "channel": "Canal",
-  "used_by": "Utilisé par",
+  "used_by": "Bacs à sable liés",
   "delete_model": "Supprimer le modèle",
   "create_model": "Créer un modèle",
   "delete_connector": "Supprimer le connecteur",

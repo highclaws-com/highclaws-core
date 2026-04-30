@@ -25,7 +25,7 @@
   "oauth_token": "OAuth 令牌",
   "bot_token": "Bot 令牌",
   "channel": "频道",
-  "used_by": "使用者",
+  "used_by": "关联沙箱",
   "delete_model": "删除模型",
   "create_model": "创建模型",
   "delete_connector": "删除连接器",

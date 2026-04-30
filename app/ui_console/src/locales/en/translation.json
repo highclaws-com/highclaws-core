@@ -25,7 +25,7 @@
   "oauth_token": "OAuth Token",
   "bot_token": "Bot Token",
   "channel": "Channel",
-  "used_by": "Used By",
+  "used_by": "Linked Sandboxes",
   "delete_model": "Delete Model",
   "create_model": "Create Model",
   "delete_connector": "Delete Connector",

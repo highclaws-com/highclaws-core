@@ -25,7 +25,7 @@
   "oauth_token": "OAuth トークン",
   "bot_token": "Bot トークン",
   "channel": "チャンネル",
-  "used_by": "使用者",
+  "used_by": "関連サンドボックス",
   "delete_model": "モデルを削除",
   "create_model": "モデルを作成",
   "delete_connector": "コネクターを削除",
