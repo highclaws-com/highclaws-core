@@ -567,7 +567,7 @@ def sandbox_reload_relay(table: str, rid: int, user_uid: int, dest_url: str, **_
     host = parsed_url.netloc
 
     # Route internally to bypass Cloudflare WAF/Bot Protection
-    internal_url = f"http://gateway:9080{parsed_url.path}"
+    internal_url = f"http://gateway{parsed_url.path}"
     if parsed_url.query:
         internal_url += f"?{parsed_url.query}"
 
