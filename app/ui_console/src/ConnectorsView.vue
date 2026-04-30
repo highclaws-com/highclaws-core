@@ -253,7 +253,12 @@
               :invalid="!!createForm.error"
               style="width: 100%; resize: vertical; font-family: monospace; font-size: 0.85rem;"
             />
-            <InputText v-else id="model_auth" v-model="createForm.authValue" autocomplete="off" :invalid="!!createForm.error" />
+            <InputText v-else
+              id="model_auth"
+              v-model="createForm.authValue"
+              autocomplete="off"
+              :invalid="!!createForm.error"
+            />
 
             <label for="model_id" class="font-semibold">{{ tr('model_id') }}</label>
             <InputText id="model_id" v-model="createForm.modelId" autocomplete="off" :invalid="!!createForm.error" autofocus @keydown.enter="onDialogConfirmClick(createForm)" />
@@ -599,9 +604,9 @@ const modelAuthLabel = computed(() =>
 )
 const isCreateFormReady = computed(() => {
   if (activeTabKey.value === 'Models') {
-    return !!createForm.provider && !!createForm.authValue && !!createForm.modelId
+    return !!createForm.provider && !!createForm.authValue.trim() && !!createForm.modelId.trim()
   }
-  return !!createForm.botToken && !!createForm.channel
+  return !!createForm.botToken.trim() && !!createForm.channel.trim()
 })
 
 const nameSchema = z.string()
@@ -706,30 +711,35 @@ const onCreateClick = () => {
   createForm.apiParams = () => {
     if (activeTabKey.value === 'Models') {
       const authMethod = activeModelProvider.value.authMethod
+      const modelId = createForm.modelId.trim()
+      const authValue = createForm.authValue.trim()
       return {
         method: 'post',
         url: `${apiPrefix}models`,
         data: {
-          name: createForm.modelId.split('/').pop(),
+          name: modelId.split('/').pop(),
           provider: createForm.provider,
-          model_id: createForm.modelId,
+          model_id: modelId,
           auth_method: authMethod,
           key: authMethod === 'oauth_codex'
-            ? { id_token: createForm.authValue }
-            : { key: createForm.authValue }
+            ? { id_token: authValue }
+            : { key: authValue }
         }
       }
     }
+
+    const botToken = createForm.botToken.trim()
+    const channel = createForm.channel.trim()
 
     return {
       method: 'post',
       url: `${apiPrefix}connectors`,
       data: {
-        name: createForm.channel,
+        name: channel,
         provider: createForm.connectorProvider,
-        token: createForm.botToken,
-        channel: createForm.channel,
-        bot_id: createForm.botToken
+        token: botToken,
+        channel,
+        bot_id: botToken
       }
     }
   }
