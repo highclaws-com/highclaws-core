@@ -357,7 +357,7 @@ const isSandboxRemoteState = (status) => {
 const mockNodes = [
   {
     key: '0',
-    data: { type: 'sandbox', name: 'A', status: 'ready', url: 'https://example.com', created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectors: ['telegram', 'discord'] },
+    data: { type: 'sandbox', name: 'A', status: 'ready', url: 'https://example.com', created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectors: ['Telegram', 'Discord'] },
     children: [
       { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.com', tabCount: 14, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'], created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString() } },
       { key: '0-1-disk', data: { type: 'worktree', name: 'state0', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString(), usage_bytes: 1024 * 1024 * 150, usage_others: 1024 * 1024 * 250 } },
@@ -369,7 +369,7 @@ const mockNodes = [
   },
   {
     key: '1',
-    data: { type: 'sandbox', name: 'B', status: 'sandbox_installing:3/5', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), connectors: ['slack'] },
+    data: { type: 'sandbox', name: 'B', status: 'sandbox_installing:3/5', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), connectors: ['Slack'] },
     children: [
       { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.com', tabCount: 1, favicons: ['https://vuejs.org/logo.svg'], created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString() } },
       { key: '1-1-disk', data: { type: 'worktree', name: 'state0', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 30).toISOString(), usage_bytes: 1024 * 1024 * 800, usage_others: 0 } }
@@ -392,7 +392,7 @@ const mockNodes = [
   },
   {
     key: '5',
-    data: { type: 'sandbox', name: 'E', status: 'ready', url: 'https://example.org', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), connectors: ['whatsapp'] },
+    data: { type: 'sandbox', name: 'E', status: 'ready', url: 'https://example.org', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), connectors: ['WhatsApp'] },
     children: [
       { key: '5-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.org', tabCount: 0, created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString() } },
       { key: '5-1-disk', data: { type: 'worktree', name: 'main', status: 'ready', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), usage_bytes: 1024 * 1024 * 200, usage_others: 1024 * 1024 * 150 } },
@@ -742,10 +742,10 @@ const isAliveSandbox = (s) => s !== 'deleted' && s !== 'deleting'
 
 const connectorIcon = (c) => {
   const icons = {
-    telegram: 'pi pi-telegram',
-    discord: 'pi pi-discord',
-    slack: 'pi pi-slack',
-    whatsapp: 'pi pi-whatsapp',
+    Telegram: 'pi pi-telegram',
+    Discord: 'pi pi-discord',
+    Slack: 'pi pi-slack',
+    WhatsApp: 'pi pi-whatsapp',
   }
   return icons[c] || 'pi pi-link'
 }

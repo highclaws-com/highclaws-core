@@ -394,9 +394,9 @@ const modelProviderIcon = (provider) => {
 
 const connectorProviderIcon = (provider) => {
   const icons = {
-    discord: 'pi pi-discord',
-    telegram: 'pi pi-telegram',
-    whatsapp: 'pi pi-whatsapp',
+    Discord: 'pi pi-discord',
+    Telegram: 'pi pi-telegram',
+    WhatsApp: 'pi pi-whatsapp',
   }
   return icons[provider] || 'pi pi-link'
 }
@@ -452,8 +452,8 @@ const mockModels = [
 const mockConnectors = [
   {
     id: 'c1',
-    name: 'discord-prod',
-    provider: 'discord',
+    name: 'Discord',
+    provider: 'Discord',
     channel: 'prod',
     redacted_token: 'tok_ab...890xyz',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(),
@@ -461,8 +461,8 @@ const mockConnectors = [
   },
   {
     id: 'c2',
-    name: 'discord-alerts',
-    provider: 'discord',
+    name: 'Discord',
+    provider: 'Discord',
     channel: 'alerts',
     redacted_token: 'tok_98...abcdef',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 30).toISOString(),
@@ -592,9 +592,9 @@ const modelProviderOptions = [
 ]
 
 const connectorProviderOptions = [
-  { label: 'Discord', value: 'discord' },
-  { label: 'Telegram', value: 'telegram' },
-  { label: 'WhatsApp', value: 'whatsapp' }
+  { label: 'Discord', value: 'Discord' },
+  { label: 'Telegram', value: 'Telegram' },
+  { label: 'WhatsApp', value: 'WhatsApp' }
 ]
 
 const activeModelProvider = computed(() =>
@@ -686,7 +686,7 @@ const createForm = reactive({
   provider: 'openrouter',
   authValue: '',
   modelId: '',
-  connectorProvider: 'discord',
+  connectorProvider: 'Discord',
   botToken: '',
   channel: '',
   error: null,
@@ -702,7 +702,7 @@ const onCreateClick = () => {
   createForm.provider = 'openrouter'
   createForm.authValue = ''
   createForm.modelId = ''
-  createForm.connectorProvider = 'discord'
+  createForm.connectorProvider = 'Discord'
   createForm.botToken = ''
   createForm.channel = ''
   createForm.error = null

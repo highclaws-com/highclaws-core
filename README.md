@@ -507,14 +507,14 @@ curl -X POST http://localhost/mgr/api/v1/reload/connectors \
     -H "Content-Type: application/json" \
     -d @- <<EOF
 {
-  "provider": "discord",
+  "provider": "Discord",
   "token": "${DISCORD_BOT_TOKEN}",
   "channel": "${DISCORD_HOME_CHANNEL}"
 }
 EOF
 
 curl -X GET http://localhost/mgr/api/v1/reload/connectors
-#curl -X DELETE "http://localhost/mgr/api/v1/reload/connectors?provider=discord"
+#curl -X DELETE "http://localhost/mgr/api/v1/reload/connectors?provider=Discord"
 ```
 
 ```sh

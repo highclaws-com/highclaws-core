@@ -278,7 +278,7 @@ def delete_model(row_id: int, uid: int = Header(alias="X-User-Uid")):
 def insert_connector(payload: ConnectorPayload, uid: int = Header(alias="X-User-Uid")):
     validate_name(payload.name)
 
-    if payload.provider != "discord":
+    if payload.provider != "Discord":
         raise HTTPException(status_code=501, detail=f"Provider {payload.provider} not implemented")
 
     connector_key = payload.bot_id
