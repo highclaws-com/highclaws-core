@@ -1094,7 +1094,7 @@ const createSandbox = () => {
   createForm.name = ''
   createForm.apiParams = () => ({
     method: 'post',
-    url: `${apiPrefix}job/sandbox_low_tier1/${createForm.name}`
+    url: `${provisionApiPrefix}job/sandbox_low_tier1/${createForm.name}`
   })
   createForm.error = null
   createForm.errorKey = 'err_create_sandbox_failed'
