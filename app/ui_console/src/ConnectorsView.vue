@@ -374,7 +374,7 @@ const maskToken = (token) => {
   return token.slice(0, 4) + '****' + token.slice(-4)
 }
 
-const modelProviderLabel = (item) => `${item.provider}/${item.model_id}`
+const modelProviderLabel = (item) => `${item.provider}/${String(item.model_id).split('/').pop()}`
 const connectorProviderLabel = (item) => `${item.provider}/${item.channel || '-'}`
 
 const modelProviderIcon = (provider) => {
@@ -563,8 +563,8 @@ const editingName = ref('')
 
 const modelProviderOptions = [
   { label: 'OpenRouter', value: 'openrouter', authMethod: 'token' },
-  { label: 'opencode-zen', value: 'opencode-zen', authMethod: 'token' },
-  { label: 'OpenAI Codex', value: 'openai-codex', authMethod: 'oauth_codex' }
+  { label: 'OpenCode Zen', value: 'opencode-zen', authMethod: 'token' },
+  { label: 'OpenAI Codex (OAuth)', value: 'openai-codex', authMethod: 'oauth_codex' }
 ]
 
 const connectorProviderOptions = [
@@ -644,6 +644,7 @@ const onDeleteClick = () => {
   confirmDialog.headerKey = activeTabKey.value === 'Models' ? 'delete_model' : 'delete_connector'
   confirmDialog.promptKey = activeTabKey.value === 'Models' ? 'confirm_delete_model_prompt' : 'confirm_delete_connector_prompt'
   confirmDialog.errorKey = activeTabKey.value === 'Models' ? 'err_delete_model_failed' : 'err_delete_connector_failed'
+  confirmDialog.successKey = activeTabKey.value === 'Models' ? 'success_delete_model' : 'success_delete_connector'
   confirmDialog.apiParams = {
     method: 'delete',
     url: `${apiPrefix}${activeTabKey.value === 'Models' ? 'models' : 'connectors'}/${selectedItem.value.id}`
@@ -667,6 +668,7 @@ const createForm = reactive({
   error: null,
   loading: false,
   errorKey: 'err_create_connector_failed',
+  successKey: 'success_create_connector',
   apiParams: {}
 })
 
@@ -681,6 +683,7 @@ const onCreateClick = () => {
   createForm.channel = ''
   createForm.error = null
   createForm.errorKey = activeTabKey.value === 'Models' ? 'err_create_model_failed' : 'err_create_connector_failed'
+  createForm.successKey = activeTabKey.value === 'Models' ? 'success_create_model' : 'success_create_connector'
   createForm.loading = false
   createForm.apiParams = () => {
     if (activeTabKey.value === 'Models') {
@@ -689,7 +692,7 @@ const onCreateClick = () => {
         method: 'post',
         url: `${apiPrefix}models`,
         data: {
-          name: createForm.modelId,
+          name: createForm.modelId.split('/').pop(),
           provider: createForm.provider,
           model_id: createForm.modelId,
           auth_method: authMethod,
@@ -724,6 +727,7 @@ const confirmDialog = reactive({
   headerKey: 'delete',
   promptKey: 'confirm_delete_connector_prompt',
   errorKey: 'err_delete_connector_failed',
+  successKey: 'success_delete_connector',
   apiParams: {}
 })
 
@@ -738,7 +742,7 @@ const onDialogConfirmClick = async (dialogState) => {
       if (activeTabKey.value === 'Models') {
         allModels.value.unshift({
           id: `m${Date.now()}`,
-          name: createForm.modelId,
+          name: createForm.modelId.split('/').pop(),
           provider: createForm.provider,
           model_id: createForm.modelId,
           exclusive_key: createForm.authValue,
@@ -763,7 +767,7 @@ const onDialogConfirmClick = async (dialogState) => {
     }
     dialogState.visible = false
     dialogState.loading = false
-    toast.add({ severity: 'success', summary: tr('success'), detail: tr('success'), life: 3000 })
+    toast.add({ severity: 'success', summary: tr('success'), detail: tr(dialogState.successKey), life: 3000 })
     return
   }
 
@@ -776,7 +780,7 @@ const onDialogConfirmClick = async (dialogState) => {
     dialogState.visible = false
     dialogState.loading = false
     await refreshList()
-    toast.add({ severity: 'success', summary: tr('success'), detail: tr('success'), life: 3000 })
+    toast.add({ severity: 'success', summary: tr('success'), detail: tr(dialogState.successKey), life: 3000 })
   } catch (error) {
     dialogState.loading = false
     console.error(`Request failed [${apiParams.method?.toUpperCase()} ${apiParams.url}]:`, error)
