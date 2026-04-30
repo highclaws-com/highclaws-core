@@ -868,7 +868,7 @@ const activeActionItems = computed(() => {
             createForm.name = 'connect_im'
             createForm.apiParams = () => ({
               method: 'post',
-              url: `${provisionApiPrefix}sandbox/reload/${node.key}/${createForm.connector.exclusive_key}?table=Connectors&rid=${createForm.connector.id}`
+              url: `${provisionApiPrefix}sandbox/reload/${node.key}/${encodeURIComponent(createForm.connector.exclusive_key)}?table=Connectors&rid=${createForm.connector.id}`
             })
             createForm.error = null
             createForm.errorKey = 'err_connect_im_failed'
