@@ -65,7 +65,7 @@
             <span style="font-weight: 700;">{{ tr('token') }}</span>
           </template>
           <template #body="slotProps">
-            <code class="masked-token">{{ maskToken(slotProps.data.exclusive_key) }}</code>
+            <code class="masked-token">{{ slotProps.data.redacted_token || '-' }}</code>
           </template>
         </Column>
 
@@ -165,7 +165,7 @@
             <span style="font-weight: 700;">{{ tr('token') }}</span>
           </template>
           <template #body="slotProps">
-            <code class="masked-token">{{ maskToken(slotProps.data.token) }}</code>
+            <code class="masked-token">{{ slotProps.data.redacted_token || '-' }}</code>
           </template>
         </Column>
 
@@ -374,11 +374,6 @@ const formatDetailedTime = (date) => {
   return new Date(date).toLocaleString(i18next.language)
 }
 
-const maskToken = (token) => {
-  if (!token || token.length < 8) return '****'
-  return token.slice(0, 4) + '****' + token.slice(-4)
-}
-
 const modelProviderLabel = (item) => `${item.provider}/${String(item.model_id).split('/').pop()}`
 const connectorProviderLabel = (item) => `${item.provider}/${item.channel || '-'}`
 
@@ -406,7 +401,7 @@ const mockModels = [
     name: 'gpt-4o',
     provider: 'openrouter',
     model_id: 'openai/gpt-4o',
-    exclusive_key: 'sk-model-abc1234567890xyz',
+    redacted_token: 'sk-mod...890xyz',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(),
     used_by: ['Sandbox A', 'Sandbox C']
   },
@@ -415,7 +410,7 @@ const mockModels = [
     name: 'zen-sonnet',
     provider: 'opencode-zen',
     model_id: 'anthropic/claude-3-5-sonnet',
-    exclusive_key: 'sk-zen-9876543210abcdef',
+    redacted_token: 'sk-zen...abcdef',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(),
     used_by: ['Sandbox B']
   },
@@ -424,7 +419,7 @@ const mockModels = [
     name: 'codex-oauth',
     provider: 'openai-codex',
     model_id: 'gpt-5-codex',
-    exclusive_key: 'oauth-id-token-112233445566',
+    redacted_token: 'oauth-...445566',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 30).toISOString(),
     used_by: []
   },
@@ -433,7 +428,7 @@ const mockModels = [
     name: 'qwen-router',
     provider: 'openrouter',
     model_id: 'qwen/qwen3-coder',
-    exclusive_key: 'sk-router-extra-4455667788',
+    redacted_token: 'sk-rou...667788',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(),
     used_by: ['Sandbox E']
   },
@@ -442,7 +437,7 @@ const mockModels = [
     name: 'zen-haiku',
     provider: 'opencode-zen',
     model_id: 'anthropic/claude-3-5-haiku',
-    exclusive_key: 'sk-zen-extra-aabbccdd',
+    redacted_token: 'sk-zen...bbccdd',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 4).toISOString(),
     used_by: []
   }
@@ -454,7 +449,7 @@ const mockConnectors = [
     name: 'discord-prod',
     provider: 'discord',
     channel: 'prod',
-    token: 'tok_abc1234567890xyz',
+    redacted_token: 'tok_ab...890xyz',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(),
     used_by: ['Sandbox A']
   },
@@ -463,7 +458,7 @@ const mockConnectors = [
     name: 'discord-alerts',
     provider: 'discord',
     channel: 'alerts',
-    token: 'tok_9876543210abcdef',
+    redacted_token: 'tok_98...abcdef',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 30).toISOString(),
     used_by: ['Sandbox B', 'Sandbox D']
   },
@@ -472,7 +467,7 @@ const mockConnectors = [
     name: 'telegram-dev',
     provider: 'telegram',
     channel: 'dev',
-    token: 'tg_1122334455667788',
+    redacted_token: 'tg_112...667788',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(),
     used_by: ['Sandbox C']
   },
@@ -481,7 +476,7 @@ const mockConnectors = [
     name: 'whatsapp-main',
     provider: 'whatsapp',
     channel: 'main',
-    token: 'wa_9988776655443322',
+    redacted_token: 'wa_998...443322',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 11).toISOString(),
     used_by: []
   }
@@ -773,7 +768,6 @@ const onDialogConfirmClick = async (dialogState) => {
           name: createForm.modelId.split('/').pop(),
           provider: createForm.provider,
           model_id: createForm.modelId,
-          exclusive_key: createForm.authValue,
           created_at: new Date().toISOString(),
           used_by: []
         })
@@ -783,7 +777,6 @@ const onDialogConfirmClick = async (dialogState) => {
           name: createForm.channel,
           provider: 'discord',
           channel: createForm.channel,
-          token: createForm.botToken,
           created_at: new Date().toISOString(),
           used_by: []
         })

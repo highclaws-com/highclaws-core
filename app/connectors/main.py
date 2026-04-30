@@ -28,6 +28,7 @@ def init_db():
                         auth_method TEXT DEFAULT 'token',
                         key JSONB,
                         exclusive_key TEXT NOT NULL,
+                        redacted_token TEXT,
                         created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
                         UNIQUE (user_uid, exclusive_key)
                     )
@@ -41,6 +42,7 @@ def init_db():
                         token TEXT NOT NULL,
                         channel TEXT,
                         exclusive_key TEXT NOT NULL,
+                        redacted_token TEXT,
                         created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
                         UNIQUE (user_uid, exclusive_key)
                     )
@@ -90,6 +92,11 @@ def validate_name(name):
 
 def fingerprint_exclusive_key(value):
     return f"sha256:{hashlib.sha256(str(value).encode('utf-8')).hexdigest()}"
+
+
+def redact_token(value):
+    token = str(value)
+    return f"{token[:6]}...{token[-6:]}"
 
 
 def clamp_limit(limit):
@@ -158,10 +165,11 @@ def insert_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
     if not raw_exclusive_key:
         raise HTTPException(status_code=400, detail="Could not derive exclusive_key from payload.key")
     exclusive_key = fingerprint_exclusive_key(raw_exclusive_key)
+    redacted_token = redact_token(raw_exclusive_key)
 
     query = """
-        INSERT INTO "Models" (user_uid, name, provider, model_id, auth_method, key, exclusive_key)
-        VALUES (%s, %s, %s, %s, %s, %s, %s)
+        INSERT INTO "Models" (user_uid, name, provider, model_id, auth_method, key, exclusive_key, redacted_token)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING id
     """
     try:
@@ -174,7 +182,8 @@ def insert_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
                     payload.model_id,
                     payload.auth_method,
                     json.dumps(payload.key),
-                    exclusive_key
+                    exclusive_key,
+                    redacted_token
                 ))
                 row_id = cur.fetchone()[0]
                 conn.commit()
@@ -200,7 +209,7 @@ def get_models(
             with conn.cursor(row_factory=dict_row) as cur:
                 query = f"""
                     SELECT m.id, m.name, m.provider, m.model_id, m.auth_method,
-                        m.key, m.exclusive_key, m.exclusive_key AS token, m.created_at,
+                        m.redacted_token, m.created_at,
                         COUNT(*) OVER() AS total_count,
                         ARRAY(
                             SELECT DISTINCT s.name
@@ -254,10 +263,11 @@ def insert_connector(payload: ConnectorPayload, uid: int = Header(alias="X-User-
     if not raw_exclusive_key:
         raise HTTPException(status_code=400, detail="Missing bot_id for exclusive_key")
     exclusive_key = fingerprint_exclusive_key(raw_exclusive_key)
+    redacted_token = redact_token(raw_exclusive_key)
 
     query = """
-        INSERT INTO "Connectors" (user_uid, name, provider, token, channel, exclusive_key)
-        VALUES (%s, %s, %s, %s, %s, %s)
+        INSERT INTO "Connectors" (user_uid, name, provider, token, channel, exclusive_key, redacted_token)
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
         RETURNING id
     """
     try:
@@ -269,7 +279,8 @@ def insert_connector(payload: ConnectorPayload, uid: int = Header(alias="X-User-
                     payload.provider,
                     payload.token,
                     payload.channel,
-                    exclusive_key
+                    exclusive_key,
+                    redacted_token
                 ))
                 row_id = cur.fetchone()[0]
                 conn.commit()
@@ -294,8 +305,8 @@ def get_connectors(
         with psycopg.connect(DB_URL) as conn:
             with conn.cursor(row_factory=dict_row) as cur:
                 query = f"""
-                    SELECT c.id, c.name, c.provider, c.token, c.channel,
-                        c.exclusive_key, c.created_at,
+                    SELECT c.id, c.name, c.provider, c.channel,
+                        c.redacted_token, c.created_at,
                         COUNT(*) OVER() AS total_count,
                         ARRAY(
                             SELECT DISTINCT s.name
