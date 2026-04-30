@@ -212,10 +212,32 @@
       <!-- Create Dialog -->
       <Dialog v-model:visible="createForm.visible" modal :header="$t(createForm.headerKey)" :style="{ width: '28rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
-          <label for="sandbox_name" class="font-semibold">{{ $t('name') }}</label>
-          <InputText id="sandbox_name" v-model="createForm.name" autocomplete="off"
-                    :invalid="!!createForm.error" @update:modelValue="validateName"
-                    autofocus @keydown.enter="onDialogConfirmClick(createForm)"/>
+          <template v-if="createForm.subject === 'connect_im'">
+            <label for="connect_im_select" class="font-semibold">{{ $t('select_connector') }}</label>
+            <Select id="connect_im_select" v-model="createForm.connector" :options="connectors" filter optionLabel="name" :placeholder="$t('select_connector')" class="w-full">
+              <template #value="slotProps">
+                <div v-if="slotProps.value" class="flex items-center">
+                  <i :class="connectorIcon(slotProps.value.provider)" class="mr-2" style="width: 18px"></i>
+                  <div>{{ slotProps.value.name }}</div>
+                </div>
+                <span v-else>
+                  {{ slotProps.placeholder }}
+                </span>
+              </template>
+              <template #option="slotProps">
+                <div class="flex items-center">
+                  <i :class="connectorIcon(slotProps.option.provider)" class="mr-2" style="width: 18px"></i>
+                  <div>{{ slotProps.option.name }}</div>
+                </div>
+              </template>
+            </Select>
+          </template>
+          <template v-else>
+            <label for="sandbox_name" class="font-semibold">{{ $t('name') }}</label>
+            <InputText id="sandbox_name" v-model="createForm.name" autocomplete="off"
+                      :invalid="!!createForm.error" @update:modelValue="validateName"
+                      autofocus @keydown.enter="onDialogConfirmClick(createForm)"/>
+          </template>
           <Message v-if="createForm.error" size="small" severity="error" variant="simple">
             {{ createForm.error }}
           </Message>
@@ -224,7 +246,7 @@
         <div class="flex" style="gap: 2rem; justify-content: center;">
           <Button type="button" :label="$t('cancel')" severity="secondary" @click="createForm.visible = false" :disabled="createForm.loading"></Button>
           <Button type="button" :label="$t('create')" @click="onDialogConfirmClick(createForm)"
-            :disabled="!!createForm.error || !createForm.name" :loading="createForm.loading"></Button>
+            :disabled="!!createForm.error || (createForm.subject === 'connect_im' ? !createForm.connector : !createForm.name)" :loading="createForm.loading"></Button>
         </div>
       </Dialog>
 
@@ -313,7 +335,8 @@ import Paginator from 'primevue/paginator'
 import { useToast } from 'primevue/usetoast'
 import { z } from 'zod'
 
-const apiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
+const provisionApiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
+const connectorsApiPrefix = import.meta.env.VITE_CONNECTORS_API_PREFIX
 const QUOTA_BYTES = 1 * 1024 * 1024 * 1024 // 1 GiB
 
 const { t, i18next } = useTranslation()
@@ -347,6 +370,7 @@ const getDiskUsageMeters = (nodeData) => {
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 const rawProvisions = ref([])
 const detailedStates = ref({})
+const connectors = ref([])
 
 const SANDBOX_REMOTE_STATES = ['sandbox_installing', 'failure']
 const isSandboxRemoteState = (status) => {
@@ -516,7 +540,7 @@ const fetchRemoteOverview = async (url, provision_id, ip) => {
 }
 
 const fetchSandboxProgress = async (ip) => {
-  const progressRes = await axios.get(`${apiPrefix}progress/${ip}`, {
+      const progressRes = await axios.get(`${provisionApiPrefix}progress/${ip}`, {
     headers: { 'Accept': 'application/json' },
     timeout: 5000,
   })
@@ -541,7 +565,7 @@ const fetchSandboxStatus = async (item) => {
     if (!item.ProvisionVPS_job_id) return { status: 'provisioning', url, interfaces }
 
     try {
-      const res = await axios.get(`${apiPrefix}job/${item.ProvisionVPS_job_id}`)
+      const res = await axios.get(`${provisionApiPrefix}job/${item.ProvisionVPS_job_id}`)
       status = res.data.status === 'failed' ? 'failure' : `provisioning:${res.data.progress}`
     } catch (e) {
       status = 'provisioning'
@@ -594,7 +618,7 @@ const refreshViewList = async () => {
   if (pollTimer) clearTimeout(pollTimer)
 
   try {
-    const response = await axios.get(`${apiPrefix}provisions`, {
+    const response = await axios.get(`${provisionApiPrefix}provisions`, {
       params: {
         show_deleted: showDeleted.value,
         limit: itemsPerPage.value,
@@ -704,7 +728,7 @@ const stopEditing = async (node) => {
         withCredentials: true
       })
     } else {
-      await axios.post(`${apiPrefix}sandbox/rename/${newName}?rid=${node.data.rid}`)
+      await axios.post(`${provisionApiPrefix}sandbox/rename/${newName}?rid=${node.data.rid}`)
     }
     setTimeout(() => {
       refreshViewList()
@@ -806,7 +830,7 @@ const activeActionItems = computed(() => {
         confirmDialog.promptKey = 'confirm_delete_prompt'
         confirmDialog.apiParams = {
           method: 'delete',
-          url: `${apiPrefix}provision/${node.key}`
+          url: `${provisionApiPrefix}provision/${node.key}`
         }
         confirmDialog.error = null
         confirmDialog.errorKey = 'err_delete_sandbox_failed'
@@ -823,8 +847,34 @@ const activeActionItems = computed(() => {
           key: 'connect_im',
           label: t('connect_to_im'),
           icon: 'pi pi-comments',
-          command: () => {
-            console.log(`Connect to IM: ${node.data.name}`)
+          command: async () => {
+            try {
+              const res = await axios.get(`${connectorsApiPrefix}connectors`, {
+                params: {
+                  limit: 5,
+                  sort_field: 'used_by_total',
+                  sort_order: 1
+                }
+              })
+              connectors.value = res.data.items || []
+            } catch (e) {
+              console.error(e)
+              toast.add({ severity: 'error', summary: t('error'), detail: t('err_fetch_connectors'), life: 5000 })
+              return
+            }
+            createForm.subject = 'connect_im'
+            createForm.headerKey = 'connect_im'
+            createForm.connector = null
+            createForm.name = 'connect_im'
+            createForm.apiParams = () => ({
+              method: 'post',
+              url: `${provisionApiPrefix}sandbox/reload/${node.key}/${createForm.connector.exclusive_key}?table=Connectors&rid=${createForm.connector.id}`
+            })
+            createForm.error = null
+            createForm.errorKey = 'err_connect_im_failed'
+            createForm.loading = false
+            createForm.visible = true
+            createForm.click_off_toast = null
           }
         },
         {
@@ -1021,6 +1071,7 @@ const createForm = reactive({
   headerKey: 'create',
   apiParams: {},
   name: '',
+  connector: null,
   error: null,
   loading: false,
   click_off_toast: null

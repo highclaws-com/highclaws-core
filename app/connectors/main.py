@@ -115,6 +115,8 @@ def sort_clause(table_alias, sort_field, sort_order, provider_columns):
         return f"{columns}, {table_alias}.created_at DESC, {table_alias}.id DESC"
     if field == "created_at":
         return f"{table_alias}.created_at {direction}, {table_alias}.id {id_direction}"
+    if field == "used_by_total":
+        return f"used_by_total {direction}, {table_alias}.created_at DESC, {table_alias}.id DESC"
     raise HTTPException(status_code=400, detail="Unsupported sort field")
 
 

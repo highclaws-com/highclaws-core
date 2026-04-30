@@ -349,9 +349,6 @@ const tr = (key, options) => {
 }
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 const apiPrefix = import.meta.env.VITE_CONNECTORS_API_PREFIX
-if (!apiPrefix) {
-  throw new Error('VITE_CONNECTORS_API_PREFIX is required')
-}
 
 // --- Tab Switching ---
 const activeTabKey = ref('Models')
