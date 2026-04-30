@@ -4,7 +4,7 @@
     <Toolbar class="connectors-toolbar" :key="`toolbar-${currentLanguage}`">
       <template #start>
         <div class="flex items-center gap-4">
-          <i :class="activeTabKey === 'Models' ? 'pi pi-microchip-ai' : 'pi pi-link'" class="toolbar-icon"></i>
+          <i :class="activeTabKey === 'Models' ? 'pi pi-microchip-ai' : 'pi pi-comment'" class="toolbar-icon"></i>
           <SelectButton v-model="activeTabKey" :options="tabOptions" optionLabel="label" optionValue="value" :allowEmpty="false" @change="onTabChange" />
         </div>
       </template>
