@@ -239,7 +239,9 @@ def task_with_db_sync(prov_func_or_fields, artificial_fail):
     if artificial_fail: raise RuntimeError("Artificial Failure")
 
     if isinstance(prov_func_or_fields, dict):
-        db_update_field(table, rid, prov_func_or_fields)
+        rowcount = db_update_field(table, rid, prov_func_or_fields)
+        if rowcount == 0:
+            raise RuntimeError(f"Failed to update {table}:{rid}")
 
     elif callable(prov_func_or_fields):
         result = prov_func_or_fields(meta=job.meta, dep_result=job_vars)
@@ -553,7 +555,46 @@ def generate_jwt(uid, minutes=10):
 cookie_name = os.getenv("JWT_COOKIE_NAME", "JWT_Token")
 
 
-def sandbox_reload_relay(table: str, rid: int, user_uid: int, dest_url: str, **_vars):
+def db_claim_sandbox_exclusive_key(user_uid, provision_id, key):
+    init_timestamp = datetime.now(timezone.utc)
+    try:
+        with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+            cur.execute(
+                '''INSERT INTO "SandboxExclusiveKey"
+                    (user_uid, provision_id, init_timestamp, last_timestamp, status, key)
+                    VALUES (%s, %s, %s, %s, %s, %s)
+                    RETURNING id''',
+                (user_uid, provision_id, init_timestamp, None, "success", key)
+            )
+            return cur.fetchone()[0], True
+    except psycopg.errors.UniqueViolation:
+        with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                '''SELECT id, user_uid, provision_id FROM "SandboxExclusiveKey"
+                    WHERE key=%s''',
+                (key,)
+            )
+            row = cur.fetchone()
+            if row and row['user_uid'] == user_uid and row['provision_id'] == provision_id:
+                return row['id'], False
+        raise HTTPException(status_code=409, detail="Exclusive key is already used by another sandbox.")
+
+
+def db_release_sandbox_exclusive_key(record_id):
+    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        cur.execute('DELETE FROM "SandboxExclusiveKey" WHERE id=%s', (record_id,))
+        return cur.rowcount
+
+
+def sandbox_reload_relay(
+    table: str,
+    rid: int,
+    user_uid: int,
+    dest_url: str,
+    lock_rid: int,
+    lock_created: bool,
+    **_vars
+):
     with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
         cur.execute(f'SELECT * FROM "{table}" WHERE id=%s', (rid,))
         row = cur.fetchone()
@@ -585,9 +626,13 @@ def sandbox_reload_relay(table: str, rid: int, user_uid: int, dest_url: str, **_
         with urllib.request.urlopen(req, timeout=60) as response:
             result = json.loads(response.read().decode('utf-8'))
     except urllib.error.HTTPError as e:
+        if lock_created:
+            db_release_sandbox_exclusive_key(lock_rid)
         error_body = e.read().decode('utf-8', errors='replace')
         raise RuntimeError(f"HTTPError {e.code} {e.reason} for {internal_url} (Host: {host}). Body: {error_body}")
     except Exception as e:
+        if lock_created:
+            db_release_sandbox_exclusive_key(lock_rid)
         raise RuntimeError(f"Request to {internal_url} failed: {e}")
 
     meta = _vars['meta']

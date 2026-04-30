@@ -23,7 +23,9 @@ from task_utils import (
     assign_available,
     soft_delete_provision_records,
     hard_delete_provision_records,
-    sandbox_reload_relay
+    sandbox_reload_relay,
+    db_claim_sandbox_exclusive_key,
+    db_release_sandbox_exclusive_key,
 )
 from task_provision_s3      import task_provision_s3_bucket, task_teardown_s3_bucket
 from task_provision_gce     import task_provision_gce_node, task_teardown_gce_node
@@ -191,16 +193,26 @@ def sandbox_provision_reload(
     if not proxy or 'url' not in proxy:
         raise HTTPException(status_code=400, detail="Proxy URL not established yet.")
 
-    check_job = run_provision(redis_queue, "SandboxExclusiveKey", uid, provision_id,
-                              dict(key=exclusive_key))
+    lock_rid, lock_created = db_claim_sandbox_exclusive_key(uid, provision_id, exclusive_key)
 
     dest_url = f"https://{proxy['url']}/mgr/api/v1/reload/{table.lower()}"
-    reload_job = run_provision(redis_queue, "SandboxReload", uid, provision_id,
-                               partial(sandbox_reload_relay, table, rid, uid, dest_url),
-                               dep_jobs=[check_job])
+    try:
+        reload_job = run_provision(redis_queue, "SandboxReload", uid, provision_id,
+                                   partial(
+                                       sandbox_reload_relay,
+                                       table,
+                                       rid,
+                                       uid,
+                                       dest_url,
+                                       lock_rid,
+                                       lock_created
+                                   ))
+    except Exception:
+        if lock_created:
+            db_release_sandbox_exclusive_key(lock_rid)
+        raise
     return {
         "message": "Reload enqueued",
-        "check_job_id": check_job.id,
         "reload_job_id": reload_job.id,
     }
 
