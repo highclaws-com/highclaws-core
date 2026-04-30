@@ -118,6 +118,34 @@ def sort_clause(table_alias, sort_field, sort_order, provider_columns):
     raise HTTPException(status_code=400, detail="Unsupported sort field")
 
 
+def used_by_clause(table_alias, ref_table):
+    refs_sql = f'''
+        FROM "SandboxReload" sr
+        JOIN "Sandbox" s
+            ON s.user_uid = sr.user_uid
+            AND s.provision_id = sr.provision_id
+        WHERE sr.user_uid = {table_alias}.user_uid
+            AND sr.ref_table = '{ref_table}'
+            AND sr.ref_rid = {table_alias}.id
+            AND s.name IS NOT NULL
+    '''
+    return f'''
+        ARRAY(
+            SELECT ref.name
+            FROM (
+                SELECT s.name
+                {refs_sql}
+                ORDER BY s.created_at DESC, s.id DESC
+                LIMIT 3
+            ) ref
+        ) AS used_by,
+        (
+            SELECT COUNT(*)
+            {refs_sql}
+        ) AS used_by_total
+    '''
+
+
 def rename_record(db_table, row_id, name, uid):
     validate_name(name)
     query = f'UPDATE "{db_table}" SET name = %s WHERE id = %s AND user_uid = %s'
@@ -207,6 +235,7 @@ def get_models(
 ):
     limit = clamp_limit(limit)
     order_by = sort_clause("m", sort_field, sort_order, ["provider", "model_id"])
+    used_by_sql = used_by_clause("m", "Models")
     try:
         with psycopg.connect(DB_URL) as conn:
             with conn.cursor(row_factory=dict_row) as cur:
@@ -214,17 +243,7 @@ def get_models(
                     SELECT m.id, m.name, m.provider, m.model_id, m.auth_method,
                         m.redacted_token, m.created_at,
                         COUNT(*) OVER() AS total_count,
-                        ARRAY(
-                            SELECT DISTINCT s.name
-                            FROM "SandboxReload" sr
-                            JOIN "Sandbox" s
-                                ON s.user_uid = sr.user_uid
-                                AND s.provision_id = sr.provision_id
-                            WHERE sr.user_uid = m.user_uid
-                                AND sr.ref_table = 'Models'
-                                AND sr.ref_rid = m.id
-                                AND s.name IS NOT NULL
-                    ) AS used_by
+                        {used_by_sql}
                     FROM "Models" m
                     WHERE m.user_uid = %s
                     ORDER BY {order_by}
@@ -304,6 +323,7 @@ def get_connectors(
 ):
     limit = clamp_limit(limit)
     order_by = sort_clause("c", sort_field, sort_order, ["provider", "channel"])
+    used_by_sql = used_by_clause("c", "Connectors")
     try:
         with psycopg.connect(DB_URL) as conn:
             with conn.cursor(row_factory=dict_row) as cur:
@@ -311,17 +331,7 @@ def get_connectors(
                     SELECT c.id, c.name, c.provider, c.channel,
                         c.redacted_token, c.created_at,
                         COUNT(*) OVER() AS total_count,
-                        ARRAY(
-                            SELECT DISTINCT s.name
-                            FROM "SandboxReload" sr
-                            JOIN "Sandbox" s
-                                ON s.user_uid = sr.user_uid
-                                AND s.provision_id = sr.provision_id
-                            WHERE sr.user_uid = c.user_uid
-                                AND sr.ref_table = 'Connectors'
-                                AND sr.ref_rid = c.id
-                                AND s.name IS NOT NULL
-                    ) AS used_by
+                        {used_by_sql}
                     FROM "Connectors" c
                     WHERE c.user_uid = %s
                     ORDER BY {order_by}

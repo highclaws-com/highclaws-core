@@ -97,7 +97,10 @@
             <span style="font-weight: 700;">{{ tr('used_by') }}</span>
           </template>
           <template #body="slotProps">
-            <Tag v-for="s in slotProps.data.used_by" :key="s" :value="s" severity="secondary" rounded class="mr-1" />
+            <div class="used-by-tags">
+              <Tag v-for="s in slotProps.data.used_by" :key="s" :value="s" severity="secondary" rounded />
+              <i v-if="hasMoreUsedBy(slotProps.data)" class="pi pi-ellipsis-h used-by-more"></i>
+            </div>
           </template>
         </Column>
 
@@ -197,7 +200,10 @@
             <span style="font-weight: 700;">{{ tr('used_by') }}</span>
           </template>
           <template #body="slotProps">
-            <Tag v-for="s in slotProps.data.used_by" :key="s" :value="s" severity="secondary" rounded class="mr-1" />
+            <div class="used-by-tags">
+              <Tag v-for="s in slotProps.data.used_by" :key="s" :value="s" severity="secondary" rounded />
+              <i v-if="hasMoreUsedBy(slotProps.data)" class="pi pi-ellipsis-h used-by-more"></i>
+            </div>
           </template>
         </Column>
 
@@ -376,6 +382,7 @@ const formatDetailedTime = (date) => {
 
 const modelProviderLabel = (item) => `${item.provider}/${String(item.model_id).split('/').pop()}`
 const connectorProviderLabel = (item) => `${item.provider}/${item.channel || '-'}`
+const hasMoreUsedBy = (item) => (item.used_by?.length || 0) < (item.used_by_total || 0)
 
 const modelProviderIcon = (provider) => {
   const icons = {
@@ -926,6 +933,19 @@ onUnmounted(() => {
   background: var(--p-surface-100);
   padding: 0.15rem 0.4rem;
   border-radius: 0.25rem;
+}
+
+.used-by-tags {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.used-by-more {
+  font-size: 0.8rem;
+  color: var(--p-text-color-secondary);
+  margin-left: 0.125rem;
 }
 
 .p-dark .masked-token {
