@@ -184,6 +184,7 @@
   "err_create_database_failed": "Failed to create database.",
   "err_fetch_connectors": "Failed to fetch connectors.",
   "connectors_api_not_configured": "Connectors API prefix is not configured.",
+  "no_available_options": "No available options",
   "connect_to_im": "Connect IM",
   "connect_im": "Connect IM",
   "select_connector": "Select Connector",

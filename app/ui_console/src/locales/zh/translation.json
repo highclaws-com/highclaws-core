@@ -184,6 +184,7 @@
   "err_create_database_failed": "创建数据库失败。",
   "err_fetch_connectors": "获取连接器失败。",
   "connectors_api_not_configured": "Connectors API 未配置。",
+  "no_available_options": "无可用选项",
   "connect_to_im": "连接通讯软件",
   "connect_im": "连接通讯软件",
   "select_connector": "选择连接器",

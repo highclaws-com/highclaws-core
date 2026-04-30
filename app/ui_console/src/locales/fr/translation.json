@@ -184,6 +184,7 @@
   "err_create_database_failed": "Échec de la création de la base de données.",
   "err_fetch_connectors": "Échec de la récupération des connecteurs.",
   "connectors_api_not_configured": "Le préfixe de l'API Connectors n'est pas configuré.",
+  "no_available_options": "Aucune option disponible",
   "connect_to_im": "Connecter IM",
   "connect_im": "Connecter IM",
   "select_connector": "Sélectionner un connecteur",

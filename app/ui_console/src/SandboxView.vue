@@ -214,7 +214,7 @@
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <template v-if="createForm.subject === 'connect_im'">
             <label for="connect_im_select" class="font-semibold">{{ $t('select_connector') }}</label>
-            <Select id="connect_im_select" v-model="createForm.connector" :options="connectors" filter optionLabel="name" :placeholder="$t('select_connector')" class="w-full">
+            <Select id="connect_im_select" v-model="createForm.connector" :options="connectors" filter optionLabel="name" :placeholder="$t('select_connector')" :emptyMessage="$t('no_available_options')" :emptyFilterMessage="$t('no_available_options')" class="w-full">
               <template #value="slotProps">
                 <div v-if="slotProps.value" class="flex items-center">
                   <i :class="connectorIcon(slotProps.value.provider)" class="mr-2" style="width: 18px"></i>
@@ -301,7 +301,7 @@
                     rows="7" readonly disabled style="width: 100%; resize: none; font-size: 0.85rem; word-break: break-word;" />
         </div>
         <div class="flex" style="gap: 2rem; justify-content: center;">
-          <Select v-model="dbInfoDialog.promptLang" :options="dbPromptLangs" optionLabel="name" optionValue="code" style="flex: 0 0 20%; max-width: 14rem;" />
+          <Select v-model="dbInfoDialog.promptLang" :options="dbPromptLangs" optionLabel="name" optionValue="code" :emptyMessage="$t('no_available_options')" style="flex: 0 0 20%; max-width: 14rem;" />
           <Button :label="$t('copy')" icon="pi pi-copy" @click="copyDbInfoPrompt" style="flex: 0 0 20%; max-width: 14rem; justify-content: center;" autofocus />
         </div>
       </Dialog>

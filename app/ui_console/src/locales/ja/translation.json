@@ -184,6 +184,7 @@
   "err_create_database_failed": "データベースの作成に失敗しました。",
   "err_fetch_connectors": "コネクタの取得に失敗しました。",
   "connectors_api_not_configured": "コネクタ API プレフィックスが設定されていません。",
+  "no_available_options": "利用可能なオプションはありません",
   "connect_to_im": "IMに接続",
   "connect_im": "IMに接続",
   "select_connector": "コネクタを選択",
