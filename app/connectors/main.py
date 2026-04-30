@@ -156,16 +156,16 @@ def rename_table_record(
 def insert_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
     validate_name(payload.name)
 
-    raw_exclusive_key = None
+    model_key = None
     if payload.auth_method == "token":
-        raw_exclusive_key = payload.key.get("key")
+        model_key = payload.key.get("key")
     elif payload.auth_method == "oauth_codex":
-        raw_exclusive_key = payload.key.get("id_token")
+        model_key = payload.key.get("id_token")
 
-    if not raw_exclusive_key:
-        raise HTTPException(status_code=400, detail="Could not derive exclusive_key from payload.key")
-    exclusive_key = fingerprint_exclusive_key(raw_exclusive_key)
-    redacted_token = redact_token(raw_exclusive_key)
+    if not model_key:
+        raise HTTPException(status_code=400, detail="Could not derive model key from payload.key")
+    exclusive_key = fingerprint_exclusive_key(f"{payload.provider}/{payload.model_id}:{model_key}")
+    redacted_token = redact_token(model_key)
 
     query = """
         INSERT INTO "Models" (user_uid, name, provider, model_id, auth_method, key, exclusive_key, redacted_token)
@@ -259,11 +259,11 @@ def insert_connector(payload: ConnectorPayload, uid: int = Header(alias="X-User-
     if payload.provider != "discord":
         raise HTTPException(status_code=501, detail=f"Provider {payload.provider} not implemented")
 
-    raw_exclusive_key = payload.bot_id
-    if not raw_exclusive_key:
+    connector_key = payload.bot_id
+    if not connector_key:
         raise HTTPException(status_code=400, detail="Missing bot_id for exclusive_key")
-    exclusive_key = fingerprint_exclusive_key(raw_exclusive_key)
-    redacted_token = redact_token(raw_exclusive_key)
+    exclusive_key = fingerprint_exclusive_key(f"{payload.provider}:{connector_key}")
+    redacted_token = redact_token(connector_key)
 
     query = """
         INSERT INTO "Connectors" (user_uid, name, provider, token, channel, exclusive_key, redacted_token)
