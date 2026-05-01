@@ -51,9 +51,6 @@
                 @click.stop
               />
             </template>
-            <span v-if="slotProps.node.data.type === 'ai_model'" style="font-family: monospace; font-size: 0.875rem; color: var(--p-text-color-secondary); margin-left: 0.5rem;">
-              {{ slotProps.node.data.model_name }}
-            </span>
           </template>
         </Column>
         <Column field="created_at" style="width: 20%; min-width: 200px">
@@ -128,7 +125,7 @@
             </template>
             <template v-else-if="slotProps.node.data.type === 'ai_model'">
               <div style="display: flex; gap: 0.5rem; align-items: center; color: var(--p-text-color-secondary);">
-                <img :src="modelProviderIcon(slotProps.node.data.provider)" :alt="slotProps.node.data.provider" class="model-provider-icon" v-tooltip.top="slotProps.node.data.provider" />
+                <img :src="modelProviderIcon(slotProps.node.data.provider)" :alt="slotProps.node.data.provider" class="model-provider-icon" v-tooltip.top="`${slotProps.node.data.provider}/${slotProps.node.data.model_name}`" />
               </div>
             </template>
             <template v-else-if="slotProps.node.data.type === 'worktree'">
