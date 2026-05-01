@@ -392,6 +392,7 @@ const formatDetailedTime = (date) => {
 
 const formatTokenCount = (value) => {
   const tokens = Number(value || 0)
+  if (tokens <= 0) return '0'
   const units = ['', 'K', 'M', 'B', 'T']
   const i = Math.min(Math.floor(Math.log(tokens) / Math.log(1000)), units.length - 1)
   const compact = parseFloat((tokens / Math.pow(1000, i)).toFixed(1))
