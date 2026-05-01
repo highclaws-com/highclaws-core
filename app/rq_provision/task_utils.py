@@ -555,6 +555,15 @@ def generate_jwt(uid, minutes=10):
 cookie_name = os.getenv("JWT_COOKIE_NAME", "JWT_Token")
 
 
+def db_get_reloadable_user_row(table: str, rid: int, user_uid: int):
+    with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(
+            f'SELECT * FROM "{table}" WHERE id=%s AND user_uid=%s',
+            (rid, user_uid)
+        )
+        return cur.fetchone()
+
+
 def db_claim_sandbox_exclusive_key(user_uid, provision_id, key):
     init_timestamp = datetime.now(timezone.utc)
     try:
@@ -595,12 +604,10 @@ def sandbox_reload_relay(
     lock_created: bool,
     **_vars
 ):
-    with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(f'SELECT * FROM "{table}" WHERE id=%s', (rid,))
-        row = cur.fetchone()
+    row = db_get_reloadable_user_row(table, rid, user_uid)
 
     if not row:
-        raise ValueError(f"Row {rid} not found in {table}")
+        raise ValueError(f"Row {rid} not found in {table} for user {user_uid}")
 
     token = generate_jwt(user_uid, minutes=2)
 

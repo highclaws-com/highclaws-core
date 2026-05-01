@@ -956,7 +956,7 @@ const activeActionItems = computed(() => {
             createForm.name = 'connect_im'
             createForm.apiParams = () => ({
               method: 'post',
-              url: `${provisionApiPrefix}sandbox/reload/${node.key}/${encodeURIComponent(createForm.connector.exclusive_key)}?table=Connectors&rid=${createForm.connector.id}`
+              url: `${provisionApiPrefix}sandbox/reload/${node.key}?table=Connectors&rid=${createForm.connector.id}`
             })
             createForm.error = null
             createForm.errorKey = 'err_connect_im_failed'
@@ -990,7 +990,7 @@ const activeActionItems = computed(() => {
             createForm.name = 'connect_model'
             createForm.apiParams = () => ({
               method: 'post',
-              url: `${provisionApiPrefix}sandbox/reload/${node.key}/${encodeURIComponent(createForm.model.exclusive_key)}?table=Models&rid=${createForm.model.id}`
+              url: `${provisionApiPrefix}sandbox/reload/${node.key}?table=Models&rid=${createForm.model.id}`
             })
             createForm.error = null
             createForm.errorKey = 'err_connect_model_failed'

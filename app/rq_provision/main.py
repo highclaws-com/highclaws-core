@@ -24,6 +24,7 @@ from task_utils import (
     soft_delete_provision_records,
     hard_delete_provision_records,
     sandbox_reload_relay,
+    db_get_reloadable_user_row,
     db_claim_sandbox_exclusive_key,
     db_release_sandbox_exclusive_key,
 )
@@ -173,10 +174,9 @@ def sandbox_provision_delete(
     }
 
 
-@app.post("/api/v1/sandbox/reload/{provision_id}/{exclusive_key}")
+@app.post("/api/v1/sandbox/reload/{provision_id}")
 def sandbox_provision_reload(
     provision_id: str,
-    exclusive_key: str,
     table: str = Query(...),
     rid: int = Query(...),
     uid: int = Header(alias="X-User-Uid")
@@ -192,6 +192,11 @@ def sandbox_provision_reload(
     proxy = res[0].get('ProvisionProxy_result')
     if not proxy or 'url' not in proxy:
         raise HTTPException(status_code=400, detail="Proxy URL not established yet.")
+
+    row = db_get_reloadable_user_row(table, rid, uid)
+    if not row:
+        raise HTTPException(status_code=403, detail="Reload target not authorized or not found.")
+    exclusive_key = row['exclusive_key']
 
     lock_rid, lock_created = db_claim_sandbox_exclusive_key(uid, provision_id, exclusive_key)
 
