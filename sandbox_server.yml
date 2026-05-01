@@ -216,7 +216,7 @@ services:
     image: "ghcr.io/m1k1o/neko/chromium:3.0.10"
     restart: always
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8080/web-browser/health || exit 1"]
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/web-browser-webrtc/health || exit 1"]
       interval: 5s
       timeout: 3s
       retries: 20
