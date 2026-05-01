@@ -18,7 +18,7 @@
 
     <div class="tree-container">
       <TreeTable :value="nodes" class="w-full">
-        <Column field="name" expander style="width: 25%; min-width: 200px">
+        <Column field="name" expander style="width: 32%; min-width: 250px">
           <template #header>
             <div class="cursor-pointer flex items-center gap-2" @click="toggleSort('name')" style="font-weight: 700;">
               <i :class="sortIcon('name')"></i>
@@ -28,7 +28,7 @@
           <template #body="slotProps">
             <i :class="getNodeIcon(slotProps.node)" style="margin-right: 0.5rem;"></i>
             {{ $t(slotProps.node.data.type) }}
-            <template v-if="slotProps.node.data.type !== 'browser'">
+            <template v-if="slotProps.node.data.type !== 'browser' && slotProps.node.data.type !== 'ai_model'">
               <span v-if="slotProps.node.data.type === 'database'">
                 {{ slotProps.node.data.name }}
               </span>
@@ -51,6 +51,9 @@
                 @click.stop
               />
             </template>
+            <span v-if="slotProps.node.data.type === 'ai_model'" style="font-family: monospace; font-size: 0.875rem; color: var(--p-text-color-secondary); margin-left: 0.5rem;">
+              {{ slotProps.node.data.model_name }}
+            </span>
           </template>
         </Column>
         <Column field="created_at" style="width: 20%; min-width: 200px">
@@ -71,7 +74,8 @@
             </div>
           </template>
           <template #body="slotProps">
-            <span v-if="!showDetailedTime">{{ formatTimeAgo(slotProps.node.data.created_at) }}</span>
+            <span v-if="!slotProps.node.data.created_at">-</span>
+            <span v-else-if="!showDetailedTime">{{ formatTimeAgo(slotProps.node.data.created_at) }}</span>
             <span v-else>{{ formatDetailedTime(slotProps.node.data.created_at) }}</span>
           </template>
         </Column>
@@ -97,9 +101,13 @@
               <i class="pi pi-database" style="color: var(--p-surface-400);"></i>
               <span>{{ $t('database_tables', { count: slotProps.node.data.tableCount || 0 }) }}</span>
             </div>
+            <div v-else-if="slotProps.node.data.type === 'ai_model'" class="flex items-center gap-2" style="color: var(--p-text-color-secondary); font-size: 0.875rem;">
+              <i class="pi pi-chart-line" style="color: var(--p-surface-400);"></i>
+              <span v-tooltip.top="$t('prompt_tokens', { count: formatTokenCount(slotProps.node.data.prompt_tokens_total || 0) }) + '\n' + $t('completion_tokens', { count: formatTokenCount(slotProps.node.data.completion_tokens_total || 0) })" style="white-space: pre-line;">{{ formatTokenCount(slotProps.node.data.total_tokens_used || 0) }}</span>
+            </div>
           </template>
         </Column>
-        <Column id="misc" style="min-width: 300px">
+        <Column id="misc" style="min-width: 250px">
           <template #body="slotProps">
             <template v-if="slotProps.node.data.status && slotProps.node.data.status.includes(':')">
               <ProgressBar :value="progressPercentage(slotProps.node.data.status)" style="height: 1.5rem" />
@@ -116,6 +124,11 @@
                   <img :src="icon" style="width: 14px; height: 14px; border-radius: 2px;" />
                 </div>
                 <i v-if="slotProps.node.data.favicons.length < slotProps.node.data.tabCount" class="pi pi-ellipsis-h" style="font-size: 0.8rem; color: var(--p-text-color-secondary); margin-left: 0.125rem;"></i>
+              </div>
+            </template>
+            <template v-else-if="slotProps.node.data.type === 'ai_model'">
+              <div style="display: flex; gap: 0.5rem; align-items: center; color: var(--p-text-color-secondary);">
+                <img :src="modelProviderIcon(slotProps.node.data.provider)" :alt="slotProps.node.data.provider" class="model-provider-icon" v-tooltip.top="slotProps.node.data.provider" />
               </div>
             </template>
             <template v-else-if="slotProps.node.data.type === 'worktree'">
@@ -377,6 +390,14 @@ const formatDetailedTime = (date) => {
   return new Date(date).toLocaleString(i18next.language)
 }
 
+const formatTokenCount = (value) => {
+  const tokens = Number(value || 0)
+  const units = ['', 'K', 'M', 'B', 'T']
+  const i = Math.min(Math.floor(Math.log(tokens) / Math.log(1000)), units.length - 1)
+  const compact = parseFloat((tokens / Math.pow(1000, i)).toFixed(1))
+  return `${compact}${units[i]}`
+}
+
 const getDiskUsageMeters = (nodeData) => {
   const currentUsage = nodeData.usage_bytes || 0
   const otherUsage = nodeData.usage_others || 0
@@ -407,7 +428,8 @@ const mockNodes = [
     key: '0',
     data: { type: 'sandbox', name: 'A', status: 'ready', url: 'https://example.com', created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectors: ['Telegram', 'Discord'] },
     children: [
-      { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.com', tabCount: 14, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'], created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString() } },
+      { key: '0-ai-model', data: { type: 'ai_model', name: 'AI 模型', status: 'ready', url: 'https://example.com', provider: 'openrouter', model_name: 'minimax-m2.5-free', total_tokens_used: 11111, prompt_tokens_total: 10000, completion_tokens_total: 1111 } },
+      { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.com', tabCount: 14, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'] } },
       { key: '0-1-disk', data: { type: 'worktree', name: 'state0', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString(), usage_bytes: 1024 * 1024 * 150, usage_others: 1024 * 1024 * 250 } },
       { key: '0-2-disk', data: { type: 'worktree', name: 'state1', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), usage_bytes: 1024 * 1024 * 100, usage_others: 1024 * 1024 * 300 } },
       { key: '0-3-disk', data: { type: 'worktree', name: 'state2', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(), usage_bytes: 1024 * 1024 * 50, usage_others: 1024 * 1024 * 350 } },
@@ -419,7 +441,7 @@ const mockNodes = [
     key: '1',
     data: { type: 'sandbox', name: 'B', status: 'sandbox_installing:3/5', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), connectors: ['Slack'] },
     children: [
-      { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.com', tabCount: 1, favicons: ['https://vuejs.org/logo.svg'], created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString() } },
+      { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.com', tabCount: 1, favicons: ['https://vuejs.org/logo.svg'] } },
       { key: '1-1-disk', data: { type: 'worktree', name: 'state0', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 30).toISOString(), usage_bytes: 1024 * 1024 * 800, usage_others: 0 } }
     ]
   },
@@ -442,7 +464,8 @@ const mockNodes = [
     key: '5',
     data: { type: 'sandbox', name: 'E', status: 'ready', url: 'https://example.org', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), connectors: ['WhatsApp'] },
     children: [
-      { key: '5-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.org', tabCount: 0, created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString() } },
+      { key: '5-ai-model', data: { type: 'ai_model', name: 'AI 模型', status: 'ready', url: 'https://example.org', provider: 'openai-codex', model_name: 'gpt-5-codex', total_tokens_used: 4821, prompt_tokens_total: 4000, completion_tokens_total: 821 } },
+      { key: '5-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.org', tabCount: 0 } },
       { key: '5-1-disk', data: { type: 'worktree', name: 'main', status: 'ready', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), usage_bytes: 1024 * 1024 * 200, usage_others: 1024 * 1024 * 150 } },
       { key: '5-2-disk', data: { type: 'worktree', name: 'test_branch', status: 'ready', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 15).toISOString(), usage_bytes: 1024 * 1024 * 100, usage_others: 1024 * 1024 * 250 } },
       { key: '5-3-disk', data: { type: 'worktree', name: 'dev_branch', status: 'ready', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 1).toISOString(), usage_bytes: 1024 * 1024 * 50, usage_others: 1024 * 1024 * 300 } }
@@ -468,7 +491,7 @@ const nodes = computed(() => {
         status: details.status,
         url: details.url,
         created_at: item.init_timestamp,
-        connectors: [], // empty for now
+        connectors: details.connectors || [],
         rid: item.id
       },
       children: details.interfaces || []
@@ -484,6 +507,30 @@ const fetchRemoteOverview = async (url, provision_id, ip) => {
   })
 
   const children = []
+
+  const connectors = diskRes.data.connectors?.providers || []
+
+  // Add AI model item
+  const modelItems = diskRes.data.models?.items || []
+  if (modelItems.length > 0 || diskRes.data.modelproxy?.status === 'ok') {
+    const model = modelItems[0] || { provider: 'openrouter', model_name: '' }
+    children.push({
+      key: `${provision_id}-ai-model`,
+      data: {
+        type: 'ai_model',
+        name: 'ai_model',
+        status: 'ready',
+        url: url,
+        provider: model.provider,
+        model_name: model.model_name,
+        total_tokens_used: diskRes.data.modelproxy?.total_tokens_used || 0,
+        requests_total: diskRes.data.modelproxy?.requests_total || 0,
+        prompt_tokens_total: diskRes.data.modelproxy?.prompt_tokens_total || 0,
+        completion_tokens_total: diskRes.data.modelproxy?.completion_tokens_total || 0
+      },
+      children: []
+    })
+  }
 
   // Add browser item
   if (diskRes.data.browser && diskRes.data.browser.status === 'ok') {
@@ -560,7 +607,7 @@ const fetchRemoteOverview = async (url, provision_id, ip) => {
     }
   }
 
-  return children
+  return { children, connectors }
 }
 
 const fetchSandboxProgress = async (ip) => {
@@ -578,15 +625,16 @@ const fetchSandboxStatus = async (item) => {
   let status = 'started'
   let url = null
   let interfaces = []
+  let connectors = []
 
   if (item.status === 'deleted' || item.status === 'deleting') {
-    return { status: item.status, url, interfaces }
+    return { status: item.status, url, interfaces, connectors }
   }
 
   // Step 1: VPS Check
   if (item.ProvisionVPS_status !== 'success') {
-    if (item.ProvisionVPS_status === 'failure') return { status: 'failure', url, interfaces }
-    if (!item.ProvisionVPS_job_id) return { status: 'provisioning', url, interfaces }
+    if (item.ProvisionVPS_status === 'failure') return { status: 'failure', url, interfaces, connectors }
+    if (!item.ProvisionVPS_job_id) return { status: 'provisioning', url, interfaces, connectors }
 
     try {
       const res = await axios.get(`${provisionApiPrefix}job/${item.ProvisionVPS_job_id}`)
@@ -594,13 +642,13 @@ const fetchSandboxStatus = async (item) => {
     } catch (e) {
       status = 'provisioning'
     }
-    return { status, url, interfaces }
+    return { status, url, interfaces, connectors }
   }
 
   // Step 2: Proxy Check (VPS is success)
   if (item.ProvisionProxy_status !== 'success') {
-    if (item.ProvisionProxy_status === 'failure') return { status: 'failure', url, interfaces }
-    return { status: 'provisioning', url, interfaces }
+    if (item.ProvisionProxy_status === 'failure') return { status: 'failure', url, interfaces, connectors }
+    return { status: 'provisioning', url, interfaces, connectors }
   }
 
   // Step 3 & 4: Sandbox Ready Check
@@ -619,7 +667,9 @@ const fetchSandboxStatus = async (item) => {
 
   if (url) {
     try {
-      interfaces = await fetchRemoteOverview(url, item.provision_id, ip)
+      const overview = await fetchRemoteOverview(url, item.provision_id, ip)
+      interfaces = overview.children
+      connectors = overview.connectors
       status = 'ready'
     } catch (e) {
       interfaces = []
@@ -634,12 +684,17 @@ const fetchSandboxStatus = async (item) => {
     status = 'failure'
   }
 
-  return { status, url, interfaces }
+  return { status, url, interfaces, connectors }
 }
 
 let pollTimer = null
 const refreshViewList = async () => {
   if (pollTimer) clearTimeout(pollTimer)
+
+  if (isLayoutDebug) {
+    totalRecords.value = mockNodes.length
+    return
+  }
 
   try {
     const response = await axios.get(`${provisionApiPrefix}provisions`, {
@@ -777,6 +832,7 @@ const getNodeIcon = (node) => {
   if (node.data.type === 'sandbox') return 'pi pi-fw pi-box'
   if (node.data.type === 'worktree') return 'pi pi-fw pi-folder-open'
   if (node.data.type === 'browser') return 'pi pi-fw pi-globe'
+  if (node.data.type === 'ai_model') return 'pi pi-fw pi-microchip-ai'
   if (node.data.type === 'database') return 'pi pi-fw pi-database'
   return 'pi pi-fw pi-file'
 }
@@ -993,7 +1049,32 @@ const activeActionItems = computed(() => {
         deleteAction
       ]
     }
-    } else if (node.data.type === 'database') {
+  } else if (node.data.type === 'ai_model') {
+    return [
+      {
+        key: 'disconnect_ai_model',
+        label: t('disconnect_ai_model'),
+        icon: 'pi pi-times-circle',
+        danger: true,
+        command: () => {
+          confirmDialog.subject = node.data.model_name || t('ai_model')
+          confirmDialog.headerKey = 'disconnect_ai_model'
+          confirmDialog.promptKey = 'confirm_disconnect_ai_model_prompt'
+          confirmDialog.apiParams = {
+            method: 'delete',
+            url: `${node.data.url}/mgr/api/v1/reload/models`,
+            headers: { 'Accept': 'application/json' },
+            timeout: 5000,
+            withCredentials: true
+          }
+          confirmDialog.error = null
+          confirmDialog.errorKey = 'err_disconnect_ai_model_failed'
+          confirmDialog.loading = false
+          confirmDialog.visible = true
+        }
+      }
+    ]
+  } else if (node.data.type === 'database') {
     return [
       {
         key: 'database_details',
