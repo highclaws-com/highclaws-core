@@ -285,6 +285,7 @@ services:
       - ${HOST_DOCKER_SOCKET}:/var/run/docker.sock
       - ./mnt/jfs:/mnt/jfs:rslave
       - ./mnt/rsync:/mnt/rsync
+      - ./mnt/clawshell:/mnt/clawshell:ro
       - ./secrets/models:/host_secrets
       - ./app/sandbox_model_proxy:/host_app/sandbox_model_proxy
       - ./app/sandbox_env_default:/host_app/sandbox_env_default
@@ -294,6 +295,10 @@ services:
       - INIT_DISK_NAME=${SANDBOX_INIT_DISK_NAME}
       - JFS_MOUNT_CONTAINER=${JFS_MOUNT_CONTAINER}
       - RSYNC_SECRETS_FILE=/mnt/rsync/rsyncd.secrets
+      - HOST_SECRETS_DIR=/host_secrets
+      - HOST_MODEL_PROXY_DIR=/host_app/sandbox_model_proxy
+      - HOST_ENV_DEFAULT_DIR=/host_app/sandbox_env_default
+      - MODEL_PROXY_STATS_FILE=/mnt/clawshell/stats.json
       - BROWSER_HOST=web_browser
       - BROWSER_PORT=9223
       - DB_HOST=db
