@@ -11,7 +11,7 @@
       <template #end>
         <div class="flex gap-2">
           <Button :label="tr('refresh')" icon="pi pi-refresh" severity="secondary" @click="refreshList" />
-          <Button :label="tr('create')" icon="pi pi-plus" severity="primary" @click="onCreateClick" />
+          <Button :label="tr('connect')" icon="pi pi-link" severity="primary" @click="onCreateClick" />
         </div>
       </template>
     </Toolbar>
@@ -288,7 +288,7 @@
         </div>
         <div class="flex" style="gap: 2rem; justify-content: center;">
           <Button type="button" :label="tr('cancel')" severity="secondary" @click="createForm.visible = false" :disabled="createForm.loading"></Button>
-          <Button type="button" :label="tr('create')" @click="onDialogConfirmClick(createForm)"
+          <Button type="button" :label="tr('connect')" @click="onDialogConfirmClick(createForm)"
             :disabled="createForm.loading || !isCreateFormReady" :loading="createForm.loading"></Button>
         </div>
       </Dialog>
