@@ -18,7 +18,7 @@
 
     <div class="tree-container">
       <TreeTable :value="nodes" class="w-full">
-        <Column field="name" expander style="width: 32%; min-width: 250px">
+        <Column field="name" expander style="width: 28%; min-width: 250px">
           <template #header>
             <div class="cursor-pointer flex items-center gap-2" @click="toggleSort('name')" style="font-weight: 700;">
               <i :class="sortIcon('name')"></i>
