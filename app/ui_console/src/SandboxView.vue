@@ -512,8 +512,8 @@ const fetchRemoteOverview = async (url, provision_id, ip) => {
 
   // Add AI model item
   const modelItems = diskRes.data.models?.items || []
-  if (modelItems.length > 0 || diskRes.data.modelproxy?.status === 'ok') {
-    const model = modelItems[0] || { provider: 'openrouter', model_name: '' }
+  if (modelItems.length > 0) {
+    const model = modelItems[0]
     children.push({
       key: `${provision_id}-ai-model`,
       data: {
