@@ -232,6 +232,26 @@
               </template>
             </Select>
           </template>
+          <template v-else-if="createForm.subject === 'connect_model'">
+            <label for="connect_model_select" class="font-semibold">{{ $t('select_model') }}</label>
+            <Select id="connect_model_select" v-model="createForm.model" :options="models" filter optionLabel="name" :placeholder="$t('select_model')" :emptyMessage="$t('no_available_options')" :emptyFilterMessage="$t('no_available_options')" class="w-full">
+              <template #value="slotProps">
+                <div v-if="slotProps.value" class="flex items-center">
+                  <img :src="modelProviderIcon(slotProps.value.provider)" :alt="slotProps.value.provider" class="mr-2 model-provider-icon" />
+                  <div>{{ slotProps.value.name }}</div>
+                </div>
+                <span v-else>
+                  {{ slotProps.placeholder }}
+                </span>
+              </template>
+              <template #option="slotProps">
+                <div class="flex items-center">
+                  <img :src="modelProviderIcon(slotProps.option.provider)" :alt="slotProps.option.provider" class="mr-2 model-provider-icon" />
+                  <div>{{ slotProps.option.name }}</div>
+                </div>
+              </template>
+            </Select>
+          </template>
           <template v-else>
             <label for="sandbox_name" class="font-semibold">{{ $t('name') }}</label>
             <InputText id="sandbox_name" v-model="createForm.name" autocomplete="off"
@@ -246,7 +266,7 @@
         <div class="flex" style="gap: 2rem; justify-content: center;">
           <Button type="button" :label="$t('cancel')" severity="secondary" @click="createForm.visible = false" :disabled="createForm.loading"></Button>
           <Button type="button" :label="$t('create')" @click="onDialogConfirmClick(createForm)"
-            :disabled="!!createForm.error || (createForm.subject === 'connect_im' ? !createForm.connector : !createForm.name)" :loading="createForm.loading"></Button>
+            :disabled="isCreateFormInvalid()" :loading="createForm.loading"></Button>
         </div>
       </Dialog>
 
@@ -334,6 +354,9 @@ import Toast from 'primevue/toast'
 import Paginator from 'primevue/paginator'
 import { useToast } from 'primevue/usetoast'
 import { z } from 'zod'
+import openaiIcon from './assets/openai.svg'
+import openrouterIcon from './assets/openrouter.svg'
+import opencodeZenIcon from './assets/opencode.ico'
 
 const provisionApiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
 const connectorsApiPrefix = import.meta.env.VITE_CONNECTORS_API_PREFIX
@@ -371,6 +394,7 @@ const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 const rawProvisions = ref([])
 const detailedStates = ref({})
 const connectors = ref([])
+const models = ref([])
 
 const SANDBOX_REMOTE_STATES = ['sandbox_installing', 'failure']
 const isSandboxRemoteState = (status) => {
@@ -765,13 +789,23 @@ const isActiveDisk = (date) => {
 const isAliveSandbox = (s) => s !== 'deleted' && s !== 'deleting'
 
 const connectorIcon = (c) => {
+  c = (c || '').toLowerCase()
   const icons = {
-    Telegram: 'pi pi-telegram',
-    Discord: 'pi pi-discord',
-    Slack: 'pi pi-slack',
-    WhatsApp: 'pi pi-whatsapp',
+    telegram: 'pi pi-telegram',
+    discord: 'pi pi-discord',
+    slack: 'pi pi-slack',
+    whatsapp: 'pi pi-whatsapp',
   }
   return icons[c] || 'pi pi-link'
+}
+
+const modelProviderIcon = (provider) => {
+  const icons = {
+    openrouter: openrouterIcon,
+    'opencode-zen': opencodeZenIcon,
+    'openai-codex': openaiIcon,
+  }
+  return icons[provider] || openaiIcon
 }
 
 const statusSeverity = (s) => {
@@ -872,6 +906,40 @@ const activeActionItems = computed(() => {
             })
             createForm.error = null
             createForm.errorKey = 'err_connect_im_failed'
+            createForm.loading = false
+            createForm.visible = true
+            createForm.click_off_toast = null
+          }
+        },
+        {
+          key: 'connect_model',
+          label: t('change_ai_model'),
+          icon: 'pi pi-microchip-ai',
+          command: async () => {
+            try {
+              const res = await axios.get(`${connectorsApiPrefix}models`, {
+                params: {
+                  limit: 5,
+                  sort_field: 'used_by_total',
+                  sort_order: 1
+                }
+              })
+              models.value = res.data.items || []
+            } catch (e) {
+              console.error(e)
+              toast.add({ severity: 'error', summary: t('error'), detail: t('err_fetch_models'), life: 5000 })
+              return
+            }
+            createForm.subject = 'connect_model'
+            createForm.headerKey = 'change_ai_model'
+            createForm.model = null
+            createForm.name = 'connect_model'
+            createForm.apiParams = () => ({
+              method: 'post',
+              url: `${provisionApiPrefix}sandbox/reload/${node.key}/${encodeURIComponent(createForm.model.exclusive_key)}?table=Models&rid=${createForm.model.id}`
+            })
+            createForm.error = null
+            createForm.errorKey = 'err_connect_model_failed'
             createForm.loading = false
             createForm.visible = true
             createForm.click_off_toast = null
@@ -1072,6 +1140,7 @@ const createForm = reactive({
   apiParams: {},
   name: '',
   connector: null,
+  model: null,
   error: null,
   loading: false,
   click_off_toast: null
@@ -1086,6 +1155,13 @@ const validateName = () => {
     createForm.error = null
     return true
   }
+}
+
+const isCreateFormInvalid = () => {
+  if (createForm.error) return true
+  if (createForm.subject === 'connect_im') return !createForm.connector
+  if (createForm.subject === 'connect_model') return !createForm.model
+  return !createForm.name
 }
 
 const createSandbox = () => {
@@ -1382,6 +1458,16 @@ const onPageChange = (event) => {
 
 .mr-2 {
   margin-right: 0.5rem;
+}
+
+.model-provider-icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.p-dark .model-provider-icon {
+  filter: invert(1);
 }
 
 .editable-name {
