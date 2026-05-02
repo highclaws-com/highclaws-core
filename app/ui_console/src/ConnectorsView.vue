@@ -612,6 +612,20 @@ const nameSchema = z.string()
   .max(128, { message: 'err_connector_name_too_long' })
   .regex(/^[\w\-/.:]+$/, { message: 'err_connector_name_invalid_format' })
 
+const dialogErrorMessage = (error, dialogState) => {
+  if (error.message === 'err_oauth_json_invalid') {
+    return tr('err_oauth_json_invalid')
+  }
+
+  if (dialogState === createForm && activeTabKey.value === 'Connectors') {
+    if (error?.response?.status === 409) {
+      return tr('err_create_connector_conflict')
+    }
+  }
+
+  return tr(dialogState.errorKey)
+}
+
 const startEditing = (item) => {
   editingId.value = item.id
   editingName.value = item.name
@@ -817,9 +831,7 @@ const onDialogConfirmClick = async (dialogState) => {
   } catch (error) {
     dialogState.loading = false
     console.error('Request failed:', error)
-    dialogState.error = error.message === 'err_oauth_json_invalid'
-      ? tr('err_oauth_json_invalid')
-      : tr(dialogState.errorKey)
+    dialogState.error = dialogErrorMessage(error, dialogState)
   }
 }
 

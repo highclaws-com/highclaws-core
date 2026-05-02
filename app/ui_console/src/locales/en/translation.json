@@ -151,6 +151,7 @@
   "err_refresh_failed": "Failed to refresh.",
   "err_create_model_failed": "Failed to create model.",
   "err_create_connector_failed": "Failed to create connector.",
+  "err_create_connector_conflict": "This connector credential is already in use.",
   "err_oauth_json_invalid": "OAuth credential must be valid JSON.",
   "err_delete_model_failed": "Failed to delete model.",
   "err_delete_connector_failed": "Failed to delete connector.",

@@ -151,6 +151,7 @@
   "err_refresh_failed": "Échec de l'actualisation.",
   "err_create_model_failed": "Échec de la création du modèle.",
   "err_create_connector_failed": "Échec de la création du connecteur.",
+  "err_create_connector_conflict": "Ces identifiants de connecteur sont déjà utilisés.",
   "err_oauth_json_invalid": "Les identifiants OAuth doivent être un JSON valide.",
   "err_delete_model_failed": "Échec de la suppression du modèle.",
   "err_delete_connector_failed": "Échec de la suppression du connecteur.",
