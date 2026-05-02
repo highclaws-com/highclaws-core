@@ -214,3 +214,12 @@ onMounted(() => {
   }
 }
 </style>
+
+<style>
+.p-toast.p-toast-top-right,
+.p-toast.p-toast-top-left,
+.p-toast.p-toast-top-center {
+  top: 4.5rem;
+  z-index: 1100;
+}
+</style>
