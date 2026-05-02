@@ -130,7 +130,7 @@
             </div>
           </template>
           <template #body="slotProps">
-            <template v-if="connectorProviderIcon(slotProps.data.provider).endsWith('.svg')">
+            <template v-if="connectorProviderIcon(slotProps.data.provider).endsWith('.svg') || connectorProviderIcon(slotProps.data.provider).startsWith('data:image/')">
                <img :src="connectorProviderIcon(slotProps.data.provider)" :alt="slotProps.data.provider" class="row-leading-icon-img" />
             </template>
             <i v-else :class="connectorProviderIcon(slotProps.data.provider)" class="row-leading-icon"></i>
@@ -162,7 +162,7 @@
             </div>
           </template>
           <template #body="slotProps">
-            <template v-if="connectorProviderIcon(slotProps.data.provider).endsWith('.svg')">
+            <template v-if="connectorProviderIcon(slotProps.data.provider).endsWith('.svg') || connectorProviderIcon(slotProps.data.provider).startsWith('data:image/')">
                <img :src="connectorProviderIcon(slotProps.data.provider)" :alt="slotProps.data.provider" class="row-leading-icon-img" />
             </template>
             <i v-else :class="connectorProviderIcon(slotProps.data.provider)" class="row-leading-icon"></i>
@@ -506,11 +506,20 @@ const mockConnectors = [
   {
     id: 'c4',
     name: 'whatsapp-main',
-    provider: 'whatsapp',
+    provider: 'WhatsApp',
     channel: 'main',
     redacted_token: 'wa_998...443322',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 11).toISOString(),
     used_by: []
+  },
+  {
+    id: 'c5',
+    name: 'Weixin',
+    provider: 'Weixin',
+    channel: 'wx_updates',
+    redacted_token: 'wx_abc...123456',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 12).toISOString(),
+    used_by: ['Sandbox E']
   }
 ]
 
