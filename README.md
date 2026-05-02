@@ -224,6 +224,11 @@ docker run \
     s3 ls
 ```
 
+Clean up existing mount point (if any):
+```sh
+umount ./mnt/jfs
+```
+
 Create a `sandbox-51` using self-hosted S3:
 ```sh
 export WG_SERVER_ID=51
