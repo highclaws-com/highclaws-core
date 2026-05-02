@@ -130,7 +130,10 @@
             </div>
           </template>
           <template #body="slotProps">
-            <i :class="connectorProviderIcon(slotProps.data.provider)" class="row-leading-icon"></i>
+            <template v-if="connectorProviderIcon(slotProps.data.provider).endsWith('.svg')">
+               <img :src="connectorProviderIcon(slotProps.data.provider)" :alt="slotProps.data.provider" class="row-leading-icon-img" />
+            </template>
+            <i v-else :class="connectorProviderIcon(slotProps.data.provider)" class="row-leading-icon"></i>
             <span v-if="editingId !== slotProps.data.id"
               class="editable-name"
               v-tooltip.top="tr('rename')"
@@ -159,6 +162,10 @@
             </div>
           </template>
           <template #body="slotProps">
+            <template v-if="connectorProviderIcon(slotProps.data.provider).endsWith('.svg')">
+               <img :src="connectorProviderIcon(slotProps.data.provider)" :alt="slotProps.data.provider" class="row-leading-icon-img" />
+            </template>
+            <i v-else :class="connectorProviderIcon(slotProps.data.provider)" class="row-leading-icon"></i>
             <span>{{ slotProps.data.provider }}</span>
           </template>
         </Column>
@@ -356,6 +363,7 @@ import { z } from 'zod'
 import openaiIcon from './assets/openai.svg'
 import openrouterIcon from './assets/openrouter.svg'
 import opencodeZenIcon from './assets/opencode.ico'
+import weixinIcon from './assets/weixin.svg'
 
 const { t, i18next } = useTranslation()
 const toast = useToast()
@@ -412,7 +420,7 @@ const modelProviderIcon = (provider) => {
 const connectorProviderIcon = (provider) => {
   const icons = {
     Discord: 'pi pi-discord',
-    Weixin: 'pi pi-comments',
+    Weixin: weixinIcon,
     Telegram: 'pi pi-telegram',
     WhatsApp: 'pi pi-whatsapp',
   }
