@@ -285,7 +285,13 @@ if __name__ == "__main__":
         extra_fields=['ref_table TEXT', 'ref_rid INTEGER', 'key TEXT UNIQUE'],
         no_result=True,
         persistent=False,
-        unique_provision_id=False
+        unique_provision_id=False,
+        indexes=[
+            # help sandbox-scoped reload cleanup
+            ('user_provision', 'user_uid, provision_id'),
+            # help trigger cleanup when source config is deleted
+            ('user_ref', 'user_uid, ref_table, ref_rid')
+        ]
     )
     db_create_tables_if_not_exists(
         tables=['SandboxReload'],
@@ -293,8 +299,10 @@ if __name__ == "__main__":
         persistent=False,
         unique_provision_id=False,
         indexes=[
-            ('user_provision', 'user_uid, provision_id'), # help deletion
-            ('user_ref', 'user_uid, ref_table, ref_rid') # help show UsedBy from frontend
+            # help sandbox-scoped reload cleanup
+            ('user_provision', 'user_uid, provision_id'),
+            # help UsedBy lookup and trigger cleanup
+            ('user_ref', 'user_uid, ref_table, ref_rid')
         ]
     )
 
