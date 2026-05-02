@@ -15,7 +15,7 @@ def _fingerprint(value: str) -> str:
 
 def fingerprint_exclusive_key(provider: str, auth_method: str, key: dict[str, Any]) -> str:
     if provider == "Discord":
-        return _fingerprint(f"{provider}:{_required(key, 'bot_id')}")
+        return _fingerprint(f"{provider}:{_required(key, 'bot_token')}")
 
     if provider == "Weixin":
         return _fingerprint(f"{provider}:{_required(key, 'account_id')}")
@@ -25,7 +25,7 @@ def fingerprint_exclusive_key(provider: str, auth_method: str, key: dict[str, An
 
 def connector_redacted_value(provider: str, auth_method: str, key: dict[str, Any]) -> str:
     if provider == "Discord":
-        return _required(key, "bot_id")
+        return _required(key, "bot_token")
 
     if provider == "Weixin":
         return _required(key, "token")

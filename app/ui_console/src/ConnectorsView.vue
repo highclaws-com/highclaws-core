@@ -743,9 +743,11 @@ const onCreateClick = () => {
       data: {
         name: createForm.connectorProvider,
         provider: createForm.connectorProvider,
-        token: botToken,
-        channel,
-        bot_id: botToken
+        auth_method: 'token',
+        key: {
+          bot_token: botToken,
+          channel
+        }
       }
     }
   }
