@@ -650,9 +650,10 @@ def relay_sandbox_mgr_request(user_uid, dest_url, method, body=None):
 
 
 def sandbox_reload_relay(
+    user_uid: int,
+    provision_id: str,
     table: str,
     row: dict,
-    user_uid: int,
     dest_url: str,
     **_vars
 ):
@@ -660,7 +661,7 @@ def sandbox_reload_relay(
 
     lock_rid, lock_created = db_claim_sandbox_exclusive_key(
         user_uid,
-        _vars['meta']['provision_id'],
+        provision_id,
         table,
         rid,
         row['exclusive_key']
@@ -687,9 +688,9 @@ def sandbox_reload_relay(
 
 def sandbox_reload_delete_relay(
     user_uid: int,
-    dest_url: str,
     provision_id: str,
     table: str,
+    dest_url: str,
     **_vars
 ):
     result = relay_sandbox_mgr_request(user_uid, dest_url, 'DELETE')

@@ -208,23 +208,24 @@ def sandbox_provision_reload(
                               partial(
                                   sandbox_reload_delete_relay,
                                   uid,
-                                  dest_url,
                                   provision_id,
-                                  table
+                                  table,
+                                  dest_url
                               ))
 
     if rid is None:
         return {
             "message": "Reload cleared",
-            "reload_job_id": clear_job.id,
+            "clear_job_id": clear_job.id,
         }
 
     reload_job = run_provision(redis_queue, "SandboxReload", uid, provision_id,
                                partial(
                                    sandbox_reload_relay,
+                                   uid,
+                                   provision_id,
                                    table,
                                    row,
-                                   uid,
                                    dest_url,
                                ), dep_jobs=[clear_job])
     return {
