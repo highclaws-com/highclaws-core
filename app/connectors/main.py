@@ -2,7 +2,7 @@ import os
 import json
 import hashlib
 from contextlib import asynccontextmanager
-from typing import Optional, Dict, Any
+from typing import Dict, Any
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Header, Query
@@ -10,6 +10,8 @@ from pydantic import BaseModel
 
 import psycopg
 from psycopg.rows import dict_row
+
+import adaptors
 
 DB_URL = os.environ.get("DB_URL")
 
@@ -39,8 +41,8 @@ def init_db():
                         user_uid INTEGER NOT NULL,
                         name TEXT NOT NULL,
                         provider TEXT NOT NULL,
-                        token TEXT NOT NULL,
-                        channel TEXT,
+                        auth_method TEXT DEFAULT 'token',
+                        key JSONB,
                         exclusive_key TEXT NOT NULL,
                         redacted_token TEXT,
                         created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -107,9 +109,8 @@ class ModelPayload(BaseModel):
 class ConnectorPayload(BaseModel):
     name: str
     provider: str
-    token: str
-    channel: Optional[str] = ""
-    bot_id: str
+    auth_method: str = "token"
+    key: Dict[str, Any]
 
 
 class NamePayload(BaseModel):
@@ -125,12 +126,12 @@ def validate_name(name):
         raise HTTPException(status_code=400, detail="Name can only contain letters, numbers, hyphens, underscores, slashes, dots, and colons")
 
 
-def fingerprint_exclusive_key(value):
+def fingerprint_value(value):
     return f"sha256:{hashlib.sha256(str(value).encode('utf-8')).hexdigest()}"
 
 
-def redact_token(value):
-    token = str(value)
+def redact_token(token):
+    token = str(token)
     return f"{token[:6]}...{token[-6:]}"
 
 
@@ -232,7 +233,7 @@ def insert_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
 
     if not model_key:
         raise HTTPException(status_code=400, detail="Could not derive model key from payload.key")
-    exclusive_key = fingerprint_exclusive_key(f"{payload.provider}/{payload.model_id}:{model_key}")
+    exclusive_key = fingerprint_value(f"{payload.provider}/{payload.model_id}:{model_key}")
     redacted_token = redact_token(model_key)
 
     query = """
@@ -315,17 +316,24 @@ def delete_model(row_id: int, uid: int = Header(alias="X-User-Uid")):
 def insert_connector(payload: ConnectorPayload, uid: int = Header(alias="X-User-Uid")):
     validate_name(payload.name)
 
-    if payload.provider != "Discord":
-        raise HTTPException(status_code=501, detail=f"Provider {payload.provider} not implemented")
-
-    connector_key = payload.bot_id
-    if not connector_key:
-        raise HTTPException(status_code=400, detail="Missing bot_id for exclusive_key")
-    exclusive_key = fingerprint_exclusive_key(f"{payload.provider}:{connector_key}")
-    redacted_token = redact_token(connector_key)
+    try:
+        exclusive_key = adaptors.fingerprint_exclusive_key(
+            payload.provider,
+            payload.auth_method,
+            payload.key,
+        )
+        redacted_token = redact_token(adaptors.connector_redacted_value(
+            payload.provider,
+            payload.auth_method,
+            payload.key,
+        ))
+    except NotImplementedError as e:
+        raise HTTPException(status_code=501, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
     query = """
-        INSERT INTO "Connectors" (user_uid, name, provider, token, channel, exclusive_key, redacted_token)
+        INSERT INTO "Connectors" (user_uid, name, provider, auth_method, key, exclusive_key, redacted_token)
         VALUES (%s, %s, %s, %s, %s, %s, %s)
         RETURNING id
     """
@@ -336,8 +344,8 @@ def insert_connector(payload: ConnectorPayload, uid: int = Header(alias="X-User-
                     uid,
                     payload.name,
                     payload.provider,
-                    payload.token,
-                    payload.channel,
+                    payload.auth_method,
+                    json.dumps(payload.key),
                     exclusive_key,
                     redacted_token
                 ))
@@ -345,7 +353,7 @@ def insert_connector(payload: ConnectorPayload, uid: int = Header(alias="X-User-
                 conn.commit()
                 return {"status": "ok", "id": row_id}
     except psycopg.errors.UniqueViolation:
-        raise HTTPException(status_code=409, detail="A connector configuration with this bot ID already exists.")
+        raise HTTPException(status_code=409, detail="A connector with this key already exists.")
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -359,13 +367,13 @@ def get_connectors(
     sort_order: int = Query(-1, ge=-1, le=1)
 ):
     limit = clamp_limit(limit)
-    order_by = sort_clause("c", sort_field, sort_order, ["provider", "channel"])
+    order_by = sort_clause("c", sort_field, sort_order, ["provider"])
     used_by_sql = used_by_clause("c", "Connectors")
     try:
         with psycopg.connect(DB_URL) as conn:
             with conn.cursor(row_factory=dict_row) as cur:
                 query = f"""
-                    SELECT c.id, c.name, c.provider, c.channel,
+                    SELECT c.id, c.name, c.provider, c.auth_method,
                         c.redacted_token, c.exclusive_key, c.created_at,
                         COUNT(*) OVER() AS total_count,
                         {used_by_sql}
