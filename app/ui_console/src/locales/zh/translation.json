@@ -209,5 +209,11 @@
   "database_details": "数据库详情",
   "db_info_description": "请将数据库提示词复制给 Agent，可以帮助其连接到数据库 <b>{{dbName}}</b>：",
   "db_info_prompt": "你可以通过以下信息连接到一个本地的 PostgreSQL 数据库。\n数据库名：db_{{dbName}}\n地址：db:5432\n用户名：{{username}}\n密码：{{password}}\n\n下面是一个 psql 连接的命令示例：\npsql postgresql://{{username}}:{{password}}@db:5432/db_{{dbName}}",
-  "prompt_copied_successfully": "提示词已成功复制到剪贴板。"
+  "prompt_copied_successfully": "提示词已成功复制到剪贴板。",
+  "reload_job_pending": "沙箱重载正在执行，完成后会通知你。",
+  "reload_job_success": "沙箱重载已完成。",
+  "reload_job_failed": "沙箱重载失败。",
+  "success_reload_connector": "通讯软件连接器已连接。",
+  "success_reload_model": "AI 模型已更新。",
+  "success_disconnect_ai_model": "AI 模型已断开连接。"
 }

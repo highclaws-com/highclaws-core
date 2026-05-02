@@ -923,6 +923,7 @@ const activeActionItems = computed(() => {
         }
         confirmDialog.error = null
         confirmDialog.errorKey = 'err_delete_sandbox_failed'
+        confirmDialog.click_off_toast = null
         confirmDialog.loading = false
         confirmDialog.visible = true
       }
@@ -963,7 +964,10 @@ const activeActionItems = computed(() => {
             createForm.errorKey = 'err_connect_im_failed'
             createForm.loading = false
             createForm.visible = true
-            createForm.click_off_toast = null
+            createForm.click_off_toast = reloadJobToast({
+              successKey: 'success_reload_connector',
+              errorKey: 'err_connect_im_failed'
+            })
           }
         },
         {
@@ -997,7 +1001,10 @@ const activeActionItems = computed(() => {
             createForm.errorKey = 'err_connect_model_failed'
             createForm.loading = false
             createForm.visible = true
-            createForm.click_off_toast = null
+            createForm.click_off_toast = reloadJobToast({
+              successKey: 'success_reload_model',
+              errorKey: 'err_connect_model_failed'
+            })
           }
         },
         {
@@ -1067,6 +1074,10 @@ const activeActionItems = computed(() => {
           confirmDialog.errorKey = 'err_disconnect_ai_model_failed'
           confirmDialog.loading = false
           confirmDialog.visible = true
+          confirmDialog.click_off_toast = reloadJobToast({
+            successKey: 'success_disconnect_ai_model',
+            errorKey: 'err_disconnect_ai_model_failed'
+          })
         }
       }
     ]
@@ -1109,6 +1120,7 @@ const activeActionItems = computed(() => {
           }
           confirmDialog.error = null
           confirmDialog.errorKey = 'err_delete_database_failed'
+          confirmDialog.click_off_toast = null
           confirmDialog.loading = false
           confirmDialog.visible = true
         }
@@ -1134,6 +1146,7 @@ const activeActionItems = computed(() => {
           }
           confirmDialog.error = null
           confirmDialog.errorKey = 'err_clear_tabs_failed'
+          confirmDialog.click_off_toast = null
           confirmDialog.loading = false
           confirmDialog.visible = true
         }
@@ -1170,6 +1183,7 @@ const activeActionItems = computed(() => {
           });
           createForm.error = null;
           createForm.errorKey = 'err_create_worktree_failed';
+          createForm.click_off_toast = null;
           createForm.loading = false;
           createForm.visible = true;
         }
@@ -1193,6 +1207,7 @@ const activeActionItems = computed(() => {
           };
           confirmDialog.error = null;
           confirmDialog.errorKey = 'err_remove_worktree_failed';
+          confirmDialog.click_off_toast = null;
           confirmDialog.loading = false;
           confirmDialog.visible = true;
         }
@@ -1253,7 +1268,7 @@ const createSandbox = () => {
   createForm.errorKey = 'err_create_sandbox_failed'
   createForm.loading = false
   createForm.visible = true
-  createForm.click_off_toast = t('patient_wait_sandbox_ready')
+  createForm.click_off_toast = immediateToast(t('patient_wait_sandbox_ready'))
 }
 
 const confirmDialog = reactive({
@@ -1266,6 +1281,77 @@ const confirmDialog = reactive({
   click_off_toast: null
 })
 
+const reloadJobToast = (toastConfig) => (res) => {
+  // Track the final job for both reload-after-clear and clear-only responses.
+  const jobId = res.data?.reload_job_id || res.data?.clear_job_id
+  if (!jobId) {
+    toast.add({
+      severity: 'error',
+      summary: t('error'),
+      detail: t(toastConfig.errorKey || 'reload_job_failed'),
+      life: 7000
+    })
+    refreshViewList()
+    return
+  }
+
+  toast.add({
+    severity: 'info',
+    summary: t('info'),
+    detail: t(toastConfig.pendingKey || 'reload_job_pending'),
+    life: 3000
+  })
+
+  const poll = async () => {
+    try {
+      const jobRes = await axios.get(`${provisionApiPrefix}job/${jobId}`)
+      const status = jobRes.data.status
+
+      if (status === 'finished') {
+        toast.add({
+          severity: 'success',
+          summary: t('success'),
+          detail: t(toastConfig.successKey || 'reload_job_success'),
+          life: 5000
+        })
+        refreshViewList()
+        return
+      } else if (['queued', 'started', 'deferred'].includes(status)) {
+        setTimeout(poll, 1000)
+        return
+      } else {
+        toast.add({
+          severity: 'error',
+          summary: t('error'),
+          detail: t(toastConfig.errorKey || 'reload_job_failed'),
+          life: 7000
+        })
+        refreshViewList()
+      }
+
+    } catch (error) {
+      console.error(`Failed to poll job ${jobId}:`, error)
+      toast.add({
+        severity: 'error',
+        summary: t('error'),
+        detail: t(toastConfig.errorKey || 'reload_job_failed'),
+        life: 7000
+      })
+    }
+  }
+
+  setTimeout(poll, 1000)
+}
+
+const immediateToast = (detail) => () => {
+  toast.add({
+    severity: 'info',
+    summary: t('info'),
+    detail,
+    life: 5000
+  })
+}
+
 const onDialogConfirmClick = async (dialogState) => {
   dialogState.loading = true
   dialogState.error = null
@@ -1277,18 +1363,15 @@ const onDialogConfirmClick = async (dialogState) => {
   )
 
   try {
-    await axios(apiParams)
+    const res = await axios(apiParams)
     setTimeout(() => {
       dialogState.visible = false
       dialogState.loading = false
-      refreshViewList()
+
       if (dialogState.click_off_toast) {
-        toast.add({
-          severity: 'info',
-          summary: t('info'),
-          detail: dialogState.click_off_toast,
-          life: 5000
-        })
+        dialogState.click_off_toast(res)
+      } else {
+        refreshViewList()
       }
       dialogState.click_off_toast = null
     }, 1000)

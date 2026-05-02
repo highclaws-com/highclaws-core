@@ -209,5 +209,11 @@
   "database_details": "Database Details",
   "db_info_description": "Please copy the database prompt to the Agent, which will help it connect to the database <b>{{dbName}}</b>:",
   "db_info_prompt": "You can connect to a local PostgreSQL database using the following information.\nDatabase: db_{{dbName}}\nHost: db:5432\nUsername: {{username}}\nPassword: {{password}}\n\nHere is an example psql connection command:\npsql postgresql://{{username}}:{{password}}@db:5432/db_{{dbName}}",
-  "prompt_copied_successfully": "Prompt copied to clipboard successfully."
+  "prompt_copied_successfully": "Prompt copied to clipboard successfully.",
+  "reload_job_pending": "Sandbox reload is running. You will be notified when it finishes.",
+  "reload_job_success": "Sandbox reload completed.",
+  "reload_job_failed": "Sandbox reload failed.",
+  "success_reload_connector": "IM connector connected.",
+  "success_reload_model": "AI model updated.",
+  "success_disconnect_ai_model": "AI model disconnected."
 }
