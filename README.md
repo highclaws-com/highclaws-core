@@ -487,23 +487,7 @@ docker exec -it sandbox-51-sandbox_env-1 \
     -H "Authorization: Bearer ${virtual_key}"
 ```
 
-For OpenAI codex OAuth:
-```sh
-jq '.tokens | {
-    access_token,
-    refresh_token,
-    id_token,
-    account_id,
-}' ~/.codex/auth.json > ./secrets/codex.json
-```
-and bind-mount `./secrets/codex.json:/etc/clawshell/oauth/codex.json`.
-
-(Note: the host and Hermes are still sharing the same token family. Whichever
-application hits the natural expiration time first -- usually a couple of
-weeks -- will consume the refresh token, instantly breaking the session for the
-other application)
-
-Testing IM connectors and AI models (in a local sandbox debug mode):
+Testing IM connectors and AI models end to end (in a local sandbox debug mode):
 ```sh
 DISCORD_BOT_TOKEN=_discord_token_
 DISCORD_HOME_CHANNEL=_discord_channel_
@@ -518,7 +502,6 @@ curl -X POST http://localhost/mgr/api/v1/reload/connectors \
 EOF
 
 curl -X GET http://localhost/mgr/api/v1/reload/connectors
-#curl -X DELETE "http://localhost/mgr/api/v1/reload/connectors?provider=Discord"
 ```
 
 ```sh
@@ -536,5 +519,31 @@ curl -X POST http://localhost/mgr/api/v1/reload/models \
 EOF
 
 curl -X GET http://localhost/mgr/api/v1/reload/models
-#curl -X DELETE http://localhost/mgr/api/v1/reload/models
 ```
+(Note: some provider like `opencode-zen` may has a `model_id` without a slash,
+e.g., `minimax-m2.5-free`)
+
+For OpenAI codex OAuth:
+```sh
+jq '.tokens | {
+    access_token,
+    refresh_token,
+    id_token,
+    account_id,
+}' ~/.codex/auth.json > ./secrets/codex.json
+
+curl -X POST http://localhost/mgr/api/v1/reload/models \
+    -H "Content-Type: application/json" \
+    -d @- <<EOF
+{
+  "provider": "openai-codex",
+  "model_id": "openai/gpt-5.4-mini",
+  "auth_method": "oauth_codex",
+  "key": $(cat ./secrets/codex.json)
+}
+EOF
+```
+(Note: the host and Hermes are still sharing the same token family. Whichever
+application hits the natural expiration time first -- usually a couple of
+weeks -- will consume the refresh token, instantly breaking the session for the
+other application)
