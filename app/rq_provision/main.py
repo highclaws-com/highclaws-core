@@ -24,9 +24,8 @@ from task_utils import (
     soft_delete_provision_records,
     hard_delete_provision_records,
     sandbox_reload_relay,
+    sandbox_reload_delete_relay,
     db_get_reloadable_user_row,
-    db_claim_sandbox_exclusive_key,
-    db_release_sandbox_exclusive_key,
 )
 from task_provision_s3      import task_provision_s3_bucket, task_teardown_s3_bucket
 from task_provision_gce     import task_provision_gce_node, task_teardown_gce_node
@@ -41,6 +40,18 @@ provision_tables_teardown_fn_table = dict(
     ProvisionProxy=task_teardown_mtls_proxy,
 )
 reload_tables = ['SandboxExclusiveKey', 'SandboxReload']
+
+
+def require_sandbox_proxy(uid, provision_id):
+    res = provision_summary(uid, "Sandbox", ["ProvisionProxy"],
+                            result_src=["ProvisionProxy"], provision_id=provision_id)
+    if res is None or len(res) == 0:
+        raise HTTPException(status_code=403, detail="Not authorized or instance not found.")
+
+    proxy = res[0].get('ProvisionProxy_result')
+    if not proxy or 'url' not in proxy:
+        raise HTTPException(status_code=400, detail="Proxy URL not established yet.")
+    return proxy
 
 
 @app.post("/api/v1/job/{tier}/{name}")
@@ -178,46 +189,44 @@ def sandbox_provision_delete(
 def sandbox_provision_reload(
     provision_id: str,
     table: str = Query(...),
-    rid: int = Query(...),
+    rid: int | None = Query(None),
     uid: int = Header(alias="X-User-Uid")
 ):
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)
 
-    res = provision_summary(uid, "Sandbox", ["ProvisionProxy"],
-                            result_src=["ProvisionProxy"], provision_id=provision_id)
-    if res is None or len(res) == 0:
-        raise HTTPException(status_code=403, detail="Not authorized or instance not found.")
-
-    proxy = res[0].get('ProvisionProxy_result')
-    if not proxy or 'url' not in proxy:
-        raise HTTPException(status_code=400, detail="Proxy URL not established yet.")
-
-    row = db_get_reloadable_user_row(table, rid, uid)
-    if not row:
-        raise HTTPException(status_code=403, detail="Reload target not authorized or not found.")
-    exclusive_key = row['exclusive_key']
-
-    lock_rid, lock_created = db_claim_sandbox_exclusive_key(uid, provision_id, exclusive_key)
-
+    proxy = require_sandbox_proxy(uid, provision_id)
     dest_url = f"https://{proxy['url']}/mgr/api/v1/reload/{table.lower()}"
-    try:
-        reload_job = run_provision(redis_queue, "SandboxReload", uid, provision_id,
-                                   partial(
-                                       sandbox_reload_relay,
-                                       table,
-                                       rid,
-                                       uid,
-                                       dest_url,
-                                       lock_rid,
-                                       lock_created
-                                   ))
-    except Exception:
-        if lock_created:
-            db_release_sandbox_exclusive_key(lock_rid)
-        raise
+
+    if rid is not None and not db_get_reloadable_user_row(table, rid, uid):
+        raise HTTPException(status_code=403, detail="Reload target not authorized or not found.")
+
+    clear_job = run_provision(redis_queue, "SandboxReload", uid, None,
+                              partial(
+                                  sandbox_reload_delete_relay,
+                                  uid,
+                                  dest_url,
+                                  provision_id,
+                                  table
+                              ))
+
+    if rid is None:
+        return {
+            "message": "Reload cleared",
+            "reload_job_id": clear_job.id,
+        }
+
+    reload_job = run_provision(redis_queue, "SandboxReload", uid, provision_id,
+                               partial(
+                                   sandbox_reload_relay,
+                                   table,
+                                   rid,
+                                   uid,
+                                   dest_url,
+                               ), dep_jobs=[clear_job])
     return {
         "message": "Reload enqueued",
+        "clear_job_id": clear_job.id,
         "reload_job_id": reload_job.id,
     }
 
@@ -269,7 +278,7 @@ if __name__ == "__main__":
 
     db_create_tables_if_not_exists(
         tables=['SandboxExclusiveKey'],
-        extra_fields=['key TEXT UNIQUE'],
+        extra_fields=['ref_table TEXT', 'ref_rid INTEGER', 'key TEXT UNIQUE'],
         no_result=True,
         persistent=False,
         unique_provision_id=False

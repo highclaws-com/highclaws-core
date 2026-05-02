@@ -564,16 +564,16 @@ def db_get_reloadable_user_row(table: str, rid: int, user_uid: int):
         return cur.fetchone()
 
 
-def db_claim_sandbox_exclusive_key(user_uid, provision_id, key):
+def db_claim_sandbox_exclusive_key(user_uid, provision_id, ref_table, ref_rid, key):
     init_timestamp = datetime.now(timezone.utc)
     try:
         with psycopg.connect(db_url) as conn, conn.cursor() as cur:
             cur.execute(
                 '''INSERT INTO "SandboxExclusiveKey"
-                    (user_uid, provision_id, init_timestamp, last_timestamp, status, key)
-                    VALUES (%s, %s, %s, %s, %s, %s)
+                    (user_uid, provision_id, init_timestamp, last_timestamp, status, ref_table, ref_rid, key)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                     RETURNING id''',
-                (user_uid, provision_id, init_timestamp, None, "success", key)
+                (user_uid, provision_id, init_timestamp, None, "success", ref_table, ref_rid, key)
             )
             return cur.fetchone()[0], True
     except psycopg.errors.UniqueViolation:
@@ -595,13 +595,65 @@ def db_release_sandbox_exclusive_key(record_id):
         return cur.rowcount
 
 
+def db_clear_sandbox_reload_refs(user_uid, provision_id, table):
+    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        cur.execute(
+            '''DELETE FROM "SandboxReload"
+                WHERE user_uid=%s AND provision_id=%s AND ref_table=%s''',
+            (user_uid, provision_id, table)
+        )
+        reload_rowcount = cur.rowcount
+
+        cur.execute(
+            '''DELETE FROM "SandboxExclusiveKey"
+                WHERE user_uid=%s AND provision_id=%s AND ref_table=%s''',
+            (user_uid, provision_id, table)
+        )
+
+        return reload_rowcount
+
+
+def relay_sandbox_mgr_request(user_uid, dest_url, method, body=None):
+    token = generate_jwt(user_uid, minutes=2)
+
+    parsed_url = urllib.parse.urlparse(dest_url)
+    host = parsed_url.netloc
+
+    # Route internally to bypass Cloudflare WAF/Bot Protection.
+    internal_url = f"http://gateway{parsed_url.path}"
+    if parsed_url.query:
+        internal_url += f"?{parsed_url.query}"
+
+    data = None if body is None else json.dumps(body, default=str).encode('utf-8')
+    headers = {
+        "Cookie": f"{cookie_name}={token}",
+        "Host": host
+    }
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+
+    req = urllib.request.Request(
+        internal_url,
+        data=data,
+        headers=headers,
+        method=method
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=60) as response:
+            result_body = response.read().decode('utf-8')
+            return json.loads(result_body) if result_body else {}
+    except urllib.error.HTTPError as e:
+        error_body = e.read().decode('utf-8', errors='replace')
+        raise RuntimeError(f"HTTPError {e.code} {e.reason} for {internal_url} (Host: {host}). Body: {error_body}")
+    except Exception as e:
+        raise RuntimeError(f"Request to {internal_url} failed: {e}")
+
+
 def sandbox_reload_relay(
     table: str,
     rid: int,
     user_uid: int,
     dest_url: str,
-    lock_rid: int,
-    lock_created: bool,
     **_vars
 ):
     row = db_get_reloadable_user_row(table, rid, user_uid)
@@ -609,38 +661,20 @@ def sandbox_reload_relay(
     if not row:
         raise ValueError(f"Row {rid} not found in {table} for user {user_uid}")
 
-    token = generate_jwt(user_uid, minutes=2)
-
-    parsed_url = urllib.parse.urlparse(dest_url)
-    host = parsed_url.netloc
-
-    # Route internally to bypass Cloudflare WAF/Bot Protection
-    internal_url = f"http://gateway{parsed_url.path}"
-    if parsed_url.query:
-        internal_url += f"?{parsed_url.query}"
-
-    req = urllib.request.Request(
-        internal_url,
-        data=json.dumps(row, default=str).encode('utf-8'),
-        headers={
-            "Cookie": f"{cookie_name}={token}",
-            "Content-Type": "application/json",
-            "Host": host
-        },
-        method='POST'
+    lock_rid, lock_created = db_claim_sandbox_exclusive_key(
+        user_uid,
+        _vars['meta']['provision_id'],
+        table,
+        rid,
+        row['exclusive_key']
     )
+
     try:
-        with urllib.request.urlopen(req, timeout=60) as response:
-            result = json.loads(response.read().decode('utf-8'))
-    except urllib.error.HTTPError as e:
+        result = relay_sandbox_mgr_request(user_uid, dest_url, 'POST', row)
+    except Exception:
         if lock_created:
             db_release_sandbox_exclusive_key(lock_rid)
-        error_body = e.read().decode('utf-8', errors='replace')
-        raise RuntimeError(f"HTTPError {e.code} {e.reason} for {internal_url} (Host: {host}). Body: {error_body}")
-    except Exception as e:
-        if lock_created:
-            db_release_sandbox_exclusive_key(lock_rid)
-        raise RuntimeError(f"Request to {internal_url} failed: {e}")
+        raise
 
     meta = _vars['meta']
     rowcount = db_update_field(
@@ -650,5 +684,18 @@ def sandbox_reload_relay(
     )
     if rowcount == 0:
         raise RuntimeError("Failed to update reload reference fields")
+
+    return result
+
+
+def sandbox_reload_delete_relay(
+    user_uid: int,
+    dest_url: str,
+    provision_id: str,
+    table: str,
+    **_vars
+):
+    result = relay_sandbox_mgr_request(user_uid, dest_url, 'DELETE')
+    db_clear_sandbox_reload_refs(user_uid, provision_id, table)
 
     return result

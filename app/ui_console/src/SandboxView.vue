@@ -1060,10 +1060,7 @@ const activeActionItems = computed(() => {
           confirmDialog.promptKey = 'confirm_disconnect_ai_model_prompt'
           confirmDialog.apiParams = {
             method: 'delete',
-            url: `${node.data.url}/mgr/api/v1/reload/models`,
-            headers: { 'Accept': 'application/json' },
-            timeout: 5000,
-            withCredentials: true
+            url: `${provisionApiPrefix}sandbox/reload/${node.key}?table=Models`
           }
           confirmDialog.error = null
           confirmDialog.errorKey = 'err_disconnect_ai_model_failed'
