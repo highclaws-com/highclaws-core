@@ -12,6 +12,7 @@ import psycopg
 from psycopg.rows import dict_row
 
 import adaptors
+from weixin_plugin import router as weixin_router
 
 DB_URL = os.environ.get("DB_URL")
 
@@ -96,6 +97,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+app.include_router(weixin_router)
 
 
 class ModelPayload(BaseModel):

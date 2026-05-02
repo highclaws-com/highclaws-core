@@ -274,11 +274,19 @@
             <label for="connector_provider" class="font-semibold">{{ tr('provider') }}</label>
             <Select id="connector_provider" v-model="createForm.connectorProvider" :options="connectorProviderOptions" optionLabel="label" optionValue="value" />
 
-            <label for="connector_bot_token" class="font-semibold">{{ tr('bot_token') }}</label>
-            <InputText id="connector_bot_token" v-model="createForm.botToken" autocomplete="off" :invalid="!!createForm.error" autofocus />
+            <template v-if="createForm.connectorProvider === 'Weixin'">
+              <Message size="small" severity="info" variant="simple">
+                {{ tr('weixin_qr_help') }}
+              </Message>
+            </template>
 
-            <label for="connector_channel" class="font-semibold">{{ tr('channel') }}</label>
-            <InputText id="connector_channel" v-model="createForm.channel" autocomplete="off" :invalid="!!createForm.error" @keydown.enter="onDialogConfirmClick(createForm)" />
+            <template v-else>
+              <label for="connector_bot_token" class="font-semibold">{{ tr('bot_token') }}</label>
+              <InputText id="connector_bot_token" v-model="createForm.botToken" autocomplete="off" :invalid="!!createForm.error" autofocus />
+
+              <label for="connector_channel" class="font-semibold">{{ tr('channel') }}</label>
+              <InputText id="connector_channel" v-model="createForm.channel" autocomplete="off" :invalid="!!createForm.error" @keydown.enter="onDialogConfirmClick(createForm)" />
+            </template>
           </template>
 
           <Message v-if="createForm.error" size="small" severity="error" variant="simple">
@@ -290,6 +298,21 @@
           <Button type="button" :label="tr('cancel')" severity="secondary" @click="createForm.visible = false" :disabled="createForm.loading"></Button>
           <Button type="button" :label="tr('connect')" @click="onDialogConfirmClick(createForm)"
             :disabled="createForm.loading || !isCreateFormReady" :loading="createForm.loading"></Button>
+        </div>
+      </Dialog>
+
+      <!-- Weixin QR Dialog -->
+      <Dialog v-model:visible="weixinDialog.visible" modal :header="tr('weixin_qr_bind')" :style="{ width: '28rem', maxWidth: '90vw' }" @hide="closeWeixinDialog">
+        <div class="weixin-qr-dialog">
+          <img v-if="weixinDialog.imageUrl" :src="weixinDialog.imageUrl" :alt="tr('weixin_qr_bind')" class="weixin-qr-image" />
+          <i v-else class="pi pi-spin pi-spinner weixin-qr-spinner"></i>
+          <Message v-if="weixinDialog.error" size="small" severity="error" variant="simple">
+            {{ weixinDialog.error }}
+          </Message>
+          <small v-else class="text-surface-500 dark:text-surface-400">{{ tr(weixinDialog.statusKey) }}</small>
+        </div>
+        <div class="flex" style="gap: 2rem; justify-content: center; margin-top: 1.5rem;">
+          <Button type="button" :label="tr('cancel')" severity="secondary" @click="closeWeixinDialog" :disabled="weixinDialog.loading"></Button>
         </div>
       </Dialog>
 
@@ -392,6 +415,7 @@ const modelProviderIcon = (provider) => {
 const connectorProviderIcon = (provider) => {
   const icons = {
     Discord: 'pi pi-discord',
+    Weixin: 'pi pi-comments',
     Telegram: 'pi pi-telegram',
     WhatsApp: 'pi pi-whatsapp',
   }
@@ -590,6 +614,7 @@ const modelProviderOptions = [
 
 const connectorProviderOptions = [
   { label: 'Discord', value: 'Discord' },
+  { label: 'Weixin', value: 'Weixin' },
   { label: 'Telegram', value: 'Telegram' },
   { label: 'WhatsApp', value: 'WhatsApp' }
 ]
@@ -604,6 +629,7 @@ const isCreateFormReady = computed(() => {
   if (activeTabKey.value === 'Models') {
     return !!createForm.provider && !!createForm.authValue.trim() && !!createForm.modelId.trim()
   }
+  if (createForm.connectorProvider === 'Weixin') return true
   return !!createForm.botToken.trim() && !!createForm.channel.trim()
 })
 
@@ -707,6 +733,78 @@ const createForm = reactive({
   apiParams: {}
 })
 
+const weixinDialog = reactive({
+  visible: false,
+  loading: false,
+  sessionId: '',
+  imageUrl: '',
+  statusKey: 'weixin_qr_starting',
+  error: null,
+  timer: null
+})
+
+const closeWeixinDialog = () => {
+  if (weixinDialog.timer) clearTimeout(weixinDialog.timer)
+  weixinDialog.visible = false
+  weixinDialog.loading = false
+}
+
+const saveWeixinConnector = async () => {
+  const keyResponse = await axios.get(`${apiPrefix}connectors/weixin/qr/${weixinDialog.sessionId}/key`)
+  await axios.post(`${apiPrefix}connectors`, {
+    name: 'Weixin',
+    provider: 'Weixin',
+    auth_method: 'token',
+    key: keyResponse.data.key
+  })
+  closeWeixinDialog()
+  await refreshList()
+  toast.add({ severity: 'success', summary: tr('success'), detail: tr('success_create_connector'), life: 3000 })
+}
+
+const pollWeixinStatus = async () => {
+  try {
+    const response = await axios.get(`${apiPrefix}connectors/weixin/qr/${weixinDialog.sessionId}/status`)
+    if (response.data.status === 'confirmed') {
+      weixinDialog.statusKey = 'weixin_qr_confirmed'
+      await saveWeixinConnector()
+      return
+    }
+    weixinDialog.statusKey = response.data.status === 'scaned_but_redirect'
+      ? 'weixin_qr_scanned'
+      : 'weixin_qr_waiting'
+    weixinDialog.timer = setTimeout(pollWeixinStatus, 1500)
+  } catch (error) {
+    weixinDialog.loading = false
+    weixinDialog.error = error?.response?.status === 409
+      ? tr('err_create_connector_conflict')
+      : tr('err_create_connector_failed')
+  }
+}
+
+const startWeixinBind = async () => {
+  createForm.visible = false
+  weixinDialog.visible = true
+  weixinDialog.loading = true
+  weixinDialog.sessionId = ''
+  weixinDialog.imageUrl = ''
+  weixinDialog.statusKey = 'weixin_qr_starting'
+  weixinDialog.error = null
+  if (weixinDialog.timer) clearTimeout(weixinDialog.timer)
+
+  try {
+    const response = await axios.post(`${apiPrefix}connectors/weixin/qr/start`)
+    weixinDialog.sessionId = response.data.session_id
+    weixinDialog.imageUrl = `${apiPrefix}connectors/weixin/qr/${weixinDialog.sessionId}.svg`
+    weixinDialog.loading = false
+    weixinDialog.statusKey = 'weixin_qr_waiting'
+    weixinDialog.timer = setTimeout(pollWeixinStatus, 1000)
+  } catch (error) {
+    weixinDialog.loading = false
+    weixinDialog.error = tr('err_create_connector_failed')
+  }
+}
+
 const onCreateClick = () => {
   createForm.headerKey = activeTabKey.value === 'Models' ? 'create_model' : 'create_connector'
   createForm.helpKey = activeTabKey.value === 'Models' ? 'create_model_help' : 'create_connector_help'
@@ -783,6 +881,11 @@ const confirmDialog = reactive({
 
 const onDialogConfirmClick = async (dialogState) => {
   if (dialogState.loading) return
+
+  if (dialogState === createForm && activeTabKey.value === 'Connectors' && createForm.connectorProvider === 'Weixin') {
+    await startWeixinBind()
+    return
+  }
 
   dialogState.loading = true
   dialogState.error = null
@@ -873,6 +976,7 @@ onMounted(() => {
 })
 onUnmounted(() => {
   i18next.off('languageChanged', onLanguageChanged)
+  if (weixinDialog.timer) clearTimeout(weixinDialog.timer)
 })
 </script>
 
@@ -893,6 +997,25 @@ onUnmounted(() => {
 
 .connectors-toolbar {
   border-radius: 0.5rem;
+}
+
+.weixin-qr-dialog {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.weixin-qr-image {
+  height: 240px;
+  image-rendering: pixelated;
+  width: 240px;
+}
+
+.weixin-qr-spinner {
+  font-size: 2rem;
+  margin: 5rem 0;
 }
 
 .table-container {
