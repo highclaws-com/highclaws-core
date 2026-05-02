@@ -18,7 +18,7 @@ def fingerprint_exclusive_key(provider: str, auth_method: str, key: dict[str, An
         return _fingerprint(f"{provider}:{_required(key, 'bot_token')}")
 
     if provider == "Weixin":
-        return _fingerprint(f"{provider}:{_required(key, 'account_id')}")
+        return _fingerprint(f"{provider}:{_required(key, 'home_channel')}")
 
     raise NotImplementedError(f"Provider {provider} not implemented")
 
