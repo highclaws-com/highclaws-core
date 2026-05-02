@@ -518,6 +518,7 @@ const fetchRemoteOverview = async (url, provision_id, ip) => {
         type: 'ai_model',
         name: 'ai_model',
         status: 'ready',
+        provision_id,
         url: url,
         provider: model.provider,
         model_name: model.model_name,
@@ -1059,8 +1060,8 @@ const activeActionItems = computed(() => {
           confirmDialog.headerKey = 'disconnect_ai_model'
           confirmDialog.promptKey = 'confirm_disconnect_ai_model_prompt'
           confirmDialog.apiParams = {
-            method: 'delete',
-            url: `${provisionApiPrefix}sandbox/reload/${node.key}?table=Models`
+            method: 'post',
+            url: `${provisionApiPrefix}sandbox/reload/${node.data.provision_id}?table=Models`
           }
           confirmDialog.error = null
           confirmDialog.errorKey = 'err_disconnect_ai_model_failed'
