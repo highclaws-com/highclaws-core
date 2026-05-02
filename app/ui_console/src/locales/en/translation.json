@@ -158,7 +158,7 @@
   "success_create_model": "New model created.",
   "success_create_connector": "New connector created.",
   "weixin_qr_bind": "Bind Weixin",
-  "weixin_qr_help": "Weixin uses QR login. Click Connect, scan with WeChat, then confirm in the app.",
+  "weixin_qr_help": "Weixin uses QR login. Please scan the QR code with the WeChat app in the next step.",
   "weixin_qr_starting": "Preparing Weixin QR code...",
   "weixin_qr_waiting": "Scan this QR code with WeChat and confirm in the app.",
   "weixin_qr_scanned": "QR scanned. Waiting for confirmation...",

@@ -158,7 +158,7 @@
   "success_create_model": "Nouveau modèle créé.",
   "success_create_connector": "Nouveau connecteur créé.",
   "weixin_qr_bind": "Associer Weixin",
-  "weixin_qr_help": "Weixin utilise une connexion par QR code. Cliquez sur Connecter, scannez avec WeChat, puis confirmez dans l'application.",
+  "weixin_qr_help": "Weixin utilise une connexion par QR code. Veuillez scanner le QR code avec l'application WeChat à l'étape suivante.",
   "weixin_qr_starting": "Préparation du QR code Weixin...",
   "weixin_qr_waiting": "Scannez ce QR code avec WeChat et confirmez dans l'application.",
   "weixin_qr_scanned": "QR code scanné. En attente de confirmation...",

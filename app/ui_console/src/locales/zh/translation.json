@@ -158,7 +158,7 @@
   "success_create_model": "新模型已创建。",
   "success_create_connector": "新连接器已创建。",
   "weixin_qr_bind": "绑定微信",
-  "weixin_qr_help": "微信使用二维码登录。点击连接后，用微信扫码并在应用内确认。",
+  "weixin_qr_help": "微信使用二维码登录，请在接下来的流程里通过微信客户端扫码登录。",
   "weixin_qr_starting": "正在准备微信二维码...",
   "weixin_qr_waiting": "请使用微信扫描二维码，并在应用内确认。",
   "weixin_qr_scanned": "已扫码，等待确认...",
