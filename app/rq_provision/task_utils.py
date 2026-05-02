@@ -651,15 +651,12 @@ def relay_sandbox_mgr_request(user_uid, dest_url, method, body=None):
 
 def sandbox_reload_relay(
     table: str,
-    rid: int,
+    row: dict,
     user_uid: int,
     dest_url: str,
     **_vars
 ):
-    row = db_get_reloadable_user_row(table, rid, user_uid)
-
-    if not row:
-        raise ValueError(f"Row {rid} not found in {table} for user {user_uid}")
+    rid = row['id']
 
     lock_rid, lock_created = db_claim_sandbox_exclusive_key(
         user_uid,

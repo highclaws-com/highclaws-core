@@ -42,18 +42,6 @@ provision_tables_teardown_fn_table = dict(
 reload_tables = ['SandboxExclusiveKey', 'SandboxReload']
 
 
-def require_sandbox_proxy(uid, provision_id):
-    res = provision_summary(uid, "Sandbox", ["ProvisionProxy"],
-                            result_src=["ProvisionProxy"], provision_id=provision_id)
-    if res is None or len(res) == 0:
-        raise HTTPException(status_code=403, detail="Not authorized or instance not found.")
-
-    proxy = res[0].get('ProvisionProxy_result')
-    if not proxy or 'url' not in proxy:
-        raise HTTPException(status_code=400, detail="Proxy URL not established yet.")
-    return proxy
-
-
 @app.post("/api/v1/job/{tier}/{name}")
 def sandbox_provision_start(
     tier: str,
@@ -185,6 +173,18 @@ def sandbox_provision_delete(
     }
 
 
+def require_sandbox_proxy(uid, provision_id):
+    res = provision_summary(uid, "Sandbox", ["ProvisionProxy"],
+                            result_src=["ProvisionProxy"], provision_id=provision_id)
+    if res is None or len(res) == 0:
+        raise HTTPException(status_code=403, detail="Not authorized or instance not found.")
+
+    proxy = res[0].get('ProvisionProxy_result')
+    if not proxy or 'url' not in proxy:
+        raise HTTPException(status_code=400, detail="Proxy URL not established yet.")
+    return proxy
+
+
 @app.post("/api/v1/sandbox/reload/{provision_id}")
 def sandbox_provision_reload(
     provision_id: str,
@@ -198,7 +198,10 @@ def sandbox_provision_reload(
     proxy = require_sandbox_proxy(uid, provision_id)
     dest_url = f"https://{proxy['url']}/mgr/api/v1/reload/{table.lower()}"
 
-    if rid is not None and not db_get_reloadable_user_row(table, rid, uid):
+    row = None
+    if rid is not None:
+        row = db_get_reloadable_user_row(table, rid, uid)
+    if rid is not None and not row:
         raise HTTPException(status_code=403, detail="Reload target not authorized or not found.")
 
     clear_job = run_provision(redis_queue, "SandboxReload", uid, None,
@@ -220,7 +223,7 @@ def sandbox_provision_reload(
                                partial(
                                    sandbox_reload_relay,
                                    table,
-                                   rid,
+                                   row,
                                    uid,
                                    dest_url,
                                ), dep_jobs=[clear_job])
