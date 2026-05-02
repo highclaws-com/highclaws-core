@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Models, Connectors &amp; Reload Tables</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f1117; color: #e1e4e8; padding: 40px 20px; }
+  h1 { text-align: center; margin-bottom: 12px; font-size: 1.6rem; color: #c9d1d9; }
+  .subtitle { text-align: center; color: #8b949e; margin-bottom: 40px; font-size: 0.9rem; }
+  .section-label { text-align: center; color: #8b949e; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 2px; margin: 36px 0 16px; }
+  .container { display: flex; gap: 32px; justify-content: center; flex-wrap: wrap; max-width: 1200px; margin: 0 auto; }
+  .table-card { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 24px; flex: 1; min-width: 340px; max-width: 540px; }
+  .table-card h2 { font-size: 1.15rem; margin-bottom: 16px; color: #58a6ff; border-bottom: 1px solid #30363d; padding-bottom: 10px; }
+  .table-card.reload h2 { color: #d2a8ff; }
+  .field { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0; border-bottom: 1px solid #21262d; font-size: 0.85rem; }
+  .field:last-child { border-bottom: none; }
+  .fname { font-family: 'Fira Code', monospace; color: #c9d1d9; }
+  .ftype { color: #8b949e; font-size: 0.8rem; }
+  .pk { color: #f0883e; }
+  .ref { color: #7ee787; }
+  .key-section { margin-top: 20px; background: #1c2128; border: 1px solid #30363d; border-radius: 8px; padding: 16px; }
+  .key-section h3 { font-size: 0.95rem; color: #d2a8ff; margin-bottom: 12px; }
+  .formula { background: #0d1117; border: 1px solid #30363d; border-radius: 6px; padding: 12px; font-family: 'Fira Code', monospace; font-size: 0.78rem; color: #e6edf3; line-height: 1.6; margin-bottom: 10px; word-break: break-all; }
+  .arrow { color: #7ee787; }
+  .hash { color: #f0883e; }
+  .input { color: #79c0ff; }
+  .note { color: #8b949e; font-size: 0.78rem; line-height: 1.5; }
+  .flow { display: flex; flex-direction: column; gap: 6px; }
+  .flow-step { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; }
+  .step-num { background: #30363d; color: #58a6ff; border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; flex-shrink: 0; }
+  .unique-badge { display: inline-block; background: #d2a8ff22; color: #d2a8ff; border: 1px solid #d2a8ff44; border-radius: 4px; padding: 1px 6px; font-size: 0.7rem; margin-left: 4px; }
+  .index-badge { display: inline-block; background: #7ee78722; color: #7ee787; border: 1px solid #7ee78744; border-radius: 4px; padding: 1px 6px; font-size: 0.7rem; margin-left: 4px; }
+
+  /* relationship diagram */
+  .rel-diagram { max-width: 95vw; margin: 32px auto 0; background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 28px; }
+  .rel-diagram h2 { font-size: 1.1rem; color: #c9d1d9; margin-bottom: 8px; text-align: center; }
+  .rel-diagram .hint { text-align: center; color: #8b949e; font-size: 0.75rem; margin-bottom: 16px; }
+  #mermaid-container { width: 100%; height: 600px; border: 1px solid #30363d; border-radius: 8px; background: #0d1117; overflow: hidden; position: relative; }
+  #mermaid-container .mermaid { width: 100%; height: 100%; }
+  #mermaid-container svg { width: 100%; height: 100%; display: block; }
+  .zoom-controls { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 4px; z-index: 10; }
+  .zoom-controls button { width: 32px; height: 32px; border: 1px solid #30363d; border-radius: 6px; background: #161b22; color: #c9d1d9; font-size: 1.1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .zoom-controls button:hover { background: #30363d; }
+
+  .orphan-note { max-width: 1200px; margin: 20px auto 0; background: #1c1208; border: 1px solid #f0883e44; border-radius: 8px; padding: 16px 20px; font-size: 0.82rem; color: #f0883e; line-height: 1.6; }
+  .orphan-note strong { color: #f0883e; }
+</style>
+</head>
+<body>
+
+<h1>Models, Connectors &amp; Reload Tables</h1>
+<p class="subtitle">Table schemas, exclusive_key derivation &amp; relationships &mdash; <code>app/connectors/main.py</code> &amp; <code>app/rq_provision/task_utils.py</code></p>
+
+<!-- ─── SOURCE TABLES ─── -->
+<p class="section-label">Source Tables</p>
+<div class="container">
+
+  <!-- MODELS -->
+  <div class="table-card">
+    <h2>"Models"</h2>
+    <div class="field"><span class="fname pk">id</span><span class="ftype">SERIAL PRIMARY KEY</span></div>
+    <div class="field"><span class="fname">user_uid</span><span class="ftype">INTEGER NOT NULL</span></div>
+    <div class="field"><span class="fname">name</span><span class="ftype">TEXT NOT NULL</span></div>
+    <div class="field"><span class="fname">provider</span><span class="ftype">TEXT NOT NULL</span></div>
+    <div class="field"><span class="fname">model_id</span><span class="ftype">TEXT NOT NULL</span></div>
+    <div class="field"><span class="fname">auth_method</span><span class="ftype">TEXT DEFAULT 'token'</span></div>
+    <div class="field"><span class="fname">key</span><span class="ftype">JSONB</span></div>
+    <div class="field"><span class="fname">exclusive_key</span><span class="ftype">TEXT NOT NULL <span class="unique-badge">UNIQUE (user_uid, exclusive_key)</span></span></div>
+    <div class="field"><span class="fname">redacted_token</span><span class="ftype">TEXT</span></div>
+    <div class="field"><span class="fname">created_at</span><span class="ftype">TIMESTAMPTZ DEFAULT NOW()</span></div>
+
+    <div class="key-section">
+      <h3>exclusive_key derivation</h3>
+      <div class="flow">
+        <div class="flow-step">
+          <span class="step-num">1</span>
+          <span>Extract <span class="input">model_key</span> from <code>key</code> JSONB:</span>
+        </div>
+      </div>
+      <div class="formula" style="margin-top:8px;">
+        <span class="input">token</span>&rarr; <code>key.key</code><br>
+        <span class="input">oauth_codex</span>&rarr; first of <code>key.refresh_token</code> | <code>key.id_token</code> | <code>key.access_token</code>
+      </div>
+      <div class="flow">
+        <div class="flow-step">
+          <span class="step-num">2</span>
+          <span>Compose the raw input string:</span>
+        </div>
+      </div>
+      <div class="formula" style="margin-top:8px;">
+        <span class="input">"{provider}/{model_id}:{model_key}"</span>
+      </div>
+      <div class="flow">
+        <div class="flow-step">
+          <span class="step-num">3</span>
+          <span>SHA-256 hash:</span>
+        </div>
+      </div>
+      <div class="formula" style="margin-top:8px;">
+        <span class="hash">sha256:</span><span class="arrow">{hex_digest}</span>
+      </div>
+      <p class="note">Example: provider=<em>openai</em>, model_id=<em>gpt-4</em>, key=<em>sk-abc...xyz</em><br>
+        &rarr; sha256 of <code>"openai/gpt-4:sk-abc...xyz"</code></p>
+    </div>
+  </div>
+
+  <!-- CONNECTORS -->
+  <div class="table-card">
+    <h2>"Connectors"</h2>
+    <div class="field"><span class="fname pk">id</span><span class="ftype">SERIAL PRIMARY KEY</span></div>
+    <div class="field"><span class="fname">user_uid</span><span class="ftype">INTEGER NOT NULL</span></div>
+    <div class="field"><span class="fname">name</span><span class="ftype">TEXT NOT NULL</span></div>
+    <div class="field"><span class="fname">provider</span><span class="ftype">TEXT NOT NULL</span></div>
+    <div class="field"><span class="fname">token</span><span class="ftype">TEXT NOT NULL</span></div>
+    <div class="field"><span class="fname">channel</span><span class="ftype">TEXT</span></div>
+    <div class="field"><span class="fname">exclusive_key</span><span class="ftype">TEXT NOT NULL <span class="unique-badge">UNIQUE (user_uid, exclusive_key)</span></span></div>
+    <div class="field"><span class="fname">redacted_token</span><span class="ftype">TEXT</span></div>
+    <div class="field"><span class="fname">created_at</span><span class="ftype">TIMESTAMPTZ DEFAULT NOW()</span></div>
+
+    <div class="key-section">
+      <h3>exclusive_key derivation</h3>
+      <div class="flow">
+        <div class="flow-step">
+          <span class="step-num">1</span>
+          <span><span class="input">connector_key</span> = <code>bot_id</code> (from payload)</span>
+        </div>
+      </div>
+      <div class="flow">
+        <div class="flow-step">
+          <span class="step-num">2</span>
+          <span>Compose the raw input string:</span>
+        </div>
+      </div>
+      <div class="formula" style="margin-top:8px;">
+        <span class="input">"{provider}:{bot_id}"</span>
+      </div>
+      <div class="flow">
+        <div class="flow-step">
+          <span class="step-num">3</span>
+          <span>SHA-256 hash:</span>
+        </div>
+      </div>
+      <div class="formula" style="margin-top:8px;">
+        <span class="hash">sha256:</span><span class="arrow">{hex_digest}</span>
+      </div>
+      <p class="note">Example: provider=<em>Discord</em>, bot_id=<em>123456789</em><br>
+        &rarr; sha256 of <code>"Discord:123456789"</code></p>
+    </div>
+  </div>
+
+</div>
+
+<!-- ─── RELOAD TABLES ─── -->
+<p class="section-label">Reload Tables</p>
+<div class="container">
+
+  <!-- SANDBOX EXCLUSIVE KEY -->
+  <div class="table-card reload">
+    <h2>"SandboxExclusiveKey"</h2>
+    <div class="field"><span class="fname pk">id</span><span class="ftype">SERIAL PRIMARY KEY</span></div>
+    <div class="field"><span class="fname">user_uid</span><span class="ftype">INTEGER NOT NULL</span></div>
+    <div class="field"><span class="fname">provision_id</span><span class="ftype">TEXT NOT NULL</span></div>
+    <div class="field"><span class="fname">init_timestamp</span><span class="ftype">TIMESTAMPTZ NOT NULL</span></div>
+    <div class="field"><span class="fname">last_timestamp</span><span class="ftype">TIMESTAMPTZ</span></div>
+    <div class="field"><span class="fname">status</span><span class="ftype">TEXT NOT NULL</span></div>
+    <div class="field"><span class="fname">job_id</span><span class="ftype">TEXT</span></div>
+    <div class="field"><span class="fname ref">ref_table</span><span class="ftype">TEXT <span class="index-badge">&rarr; Models | Connectors</span></span></div>
+    <div class="field"><span class="fname ref">ref_rid</span><span class="ftype">INTEGER <span class="index-badge">&rarr; target .id</span></span></div>
+    <div class="field"><span class="fname">key</span><span class="ftype">TEXT <span class="unique-badge">UNIQUE (key)</span></span></div>
+
+    <div class="key-section">
+      <h3>Purpose</h3>
+      <p class="note" style="line-height:1.7">
+        Ensures a given <code>exclusive_key</code> can only be assigned to <strong>one sandbox at a time</strong> across all users.
+        <br><br>
+        When a reload is requested, <code>db_claim_sandbox_exclusive_key()</code> attempts an INSERT.
+        If the <code>key</code> already exists and belongs to a different user, the request is rejected (409).
+        <br><br>
+        <span style="color:#f0883e">Note:</span> The UNIQUE constraint is on <code>key</code> alone (global),
+        unlike the source tables which scope uniqueness to <code>(user_uid, exclusive_key)</code>.
+      </p>
+    </div>
+  </div>
+
+  <!-- SANDBOX RELOAD -->
+  <div class="table-card reload">
+    <h2>"SandboxReload"</h2>
+    <div class="field"><span class="fname pk">id</span><span class="ftype">SERIAL PRIMARY KEY</span></div>
+    <div class="field"><span class="fname">user_uid</span><span class="ftype">INTEGER NOT NULL</span></div>
+    <div class="field"><span class="fname">provision_id</span><span class="ftype">TEXT NOT NULL</span></div>
+    <div class="field"><span class="fname">init_timestamp</span><span class="ftype">TIMESTAMPTZ NOT NULL</span></div>
+    <div class="field"><span class="fname">last_timestamp</span><span class="ftype">TIMESTAMPTZ</span></div>
+    <div class="field"><span class="fname">status</span><span class="ftype">TEXT NOT NULL</span></div>
+    <div class="field"><span class="fname">job_id</span><span class="ftype">TEXT</span></div>
+    <div class="field"><span class="fname ref">ref_table</span><span class="ftype">TEXT <span class="index-badge">&rarr; Models | Connectors</span></span></div>
+    <div class="field"><span class="fname ref">ref_rid</span><span class="ftype">INTEGER <span class="index-badge">&rarr; target .id</span></span></div>
+
+    <div class="key-section">
+      <h3>Indexes</h3>
+      <div class="formula" style="font-size:0.75rem;">
+        <span class="arrow">user_provision</span> &rarr; <code>(user_uid, provision_id)</code> &mdash; help deletion<br>
+        <span class="arrow">user_ref</span> &rarr; <code>(user_uid, ref_table, ref_rid)</code> &mdash; help "used_by" lookup
+      </div>
+      <h3 style="margin-top:12px;">Purpose</h3>
+      <p class="note" style="line-height:1.7">
+        Tracks which config row (from Models or Connectors) is currently loaded into which sandbox.
+        <br><br>
+        The frontend queries this table via the <code>used_by</code> subquery to show which sandboxes are using a given config.
+        <br><br>
+        When deleting a sandbox, <code>hard_delete_provision_records()</code> cleans up rows by <code>(user_uid, provision_id)</code>.
+      </p>
+    </div>
+  </div>
+
+</div>
+
+<!-- ─── RELATIONSHIP DIAGRAM ─── -->
+<div class="rel-diagram">
+  <h2>Relationships</h2>
+  <p class="hint">Scroll to zoom &middot; Drag to pan &middot; Use buttons at top-right</p>
+  <div id="mermaid-container">
+    <div class="zoom-controls">
+      <button id="zoom-in" title="Zoom in">+</button>
+      <button id="zoom-out" title="Zoom out">&minus;</button>
+      <button id="zoom-reset" title="Reset">&#8634;</button>
+    </div>
+    <div class="mermaid">
+graph LR
+  subgraph SOURCE ["User Configs"]
+    M["Models\nLLM provider + credential"]
+    C["Connectors\nDiscord bot + channel"]
+  end
+
+  subgraph RELAY ["Reload State"]
+    SR["SandboxReload\ntracks which config is loaded\ninto which sandbox"]
+    SEK["SandboxExclusiveKey\nglobal lock on one credential\nper active sandbox"]
+  end
+
+  SR -- "ref_table = Models\nref_rid = Models.id" --> M
+  SR -- "ref_table = Connectors\nref_rid = Connectors.id" --> C
+
+  M -- "exclusive_key = sha256\n(provider, model_id, model_key)" --> SEK
+  C -- "exclusive_key = sha256\n(provider, bot_id)" --> SEK
+
+  SR -- "drives sandbox_mgr\nreload request" --> SM["sandbox_mgr\nwrites files + restarts services"]
+  SEK -- "prevents duplicate use\nof same credential" --> SM
+
+  style SOURCE fill:#0d1117,stroke:#58a6ff,color:#58a6ff
+  style RELAY fill:#0d1117,stroke:#d2a8ff,color:#d2a8ff
+  style M fill:#161b22,stroke:#58a6ff,color:#58a6ff
+  style C fill:#161b22,stroke:#58a6ff,color:#58a6ff
+  style SEK fill:#161b22,stroke:#d2a8ff,color:#d2a8ff
+  style SR fill:#161b22,stroke:#f0883e,color:#f0883e
+  style SM fill:#161b22,stroke:#7ee787,color:#7ee787
+    </div>
+  </div>
+</div>
+
+<div class="orphan-note">
+  <strong>Orphan risk:</strong> When a row in Models or Connectors is deleted, the referencing
+  <code>SandboxExclusiveKey</code> and <code>SandboxReload</code> rows are <strong>not</strong> cleaned up.
+  This can leave dangling <code>ref_rid</code> references and stuck exclusive key locks.
+  Cleanup only happens when the <em>sandbox itself</em> is deleted.
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/svg-pan-zoom@3.6.1/dist/svg-pan-zoom.min.js"></script>
+<script>
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: 'dark',
+    themeVariables: {
+      darkMode: true,
+      background: '#0d1117',
+      primaryColor: '#161b22',
+      primaryTextColor: '#c9d1d9',
+      lineColor: '#7ee787',
+      primaryBorderColor: '#30363d'
+    },
+    flowchart: { curve: 'basis', padding: 20 }
+  });
+
+  async function initDiagram() {
+    const el = document.querySelector('.mermaid');
+    const { svg } = await mermaid.render('mermaid-graph', el.textContent.trim());
+    el.innerHTML = svg;
+
+    const container = document.getElementById('mermaid-container');
+    const svgEl = container.querySelector('svg');
+    if (!svgEl) return;
+
+    // strip mermaid's inline dimensions
+    svgEl.removeAttribute('width');
+    svgEl.removeAttribute('height');
+    svgEl.style.width = '100%';
+    svgEl.style.height = '100%';
+    svgEl.style.display = 'block';
+
+    // trim viewBox to actual content bounding box
+    const contentEls = svgEl.querySelectorAll('.nodes, .edgePaths, .edgeLabels, .clusters, .cluster, .label');
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    contentEls.forEach(el => {
+      try {
+        const r = el.getBBox();
+        if (r.width === 0 && r.height === 0) return;
+        minX = Math.min(minX, r.x);
+        minY = Math.min(minY, r.y);
+        maxX = Math.max(maxX, r.x + r.width);
+        maxY = Math.max(maxY, r.y + r.height);
+      } catch(e) {}
+    });
+
+    if (isFinite(minX)) {
+      const margin = 20;
+      const vbX = minX - margin;
+      const vbY = minY - margin;
+      const vbW = (maxX - minX) + margin * 2;
+      const vbH = (maxY - minY) + margin * 2;
+      svgEl.setAttribute('viewBox', `${vbX} ${vbY} ${vbW} ${vbH}`);
+    }
+
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+    const panZoom = svgPanZoom(svgEl, {
+      zoomEnabled: true,
+      controlIconsEnabled: false,
+      fit: true,
+      center: true,
+      minZoom: 0.3,
+      maxZoom: 8,
+      zoomScaleSensitivity: 0.3,
+      panEnabled: true,
+      mouseWheelZoomEnabled: true
+    });
+
+    panZoom.resize();
+    panZoom.fit();
+    panZoom.center();
+
+    document.getElementById('zoom-in').addEventListener('click', () => panZoom.zoomIn());
+    document.getElementById('zoom-out').addEventListener('click', () => panZoom.zoomOut());
+    document.getElementById('zoom-reset').addEventListener('click', () => {
+      panZoom.resetZoom();
+      panZoom.resize();
+      panZoom.fit();
+      panZoom.center();
+    });
+  }
+
+  initDiagram();
+</script>
+
+</body>
+</html>
