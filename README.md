@@ -520,8 +520,8 @@ EOF
 
 curl -X GET http://localhost/mgr/api/v1/reload/models
 ```
-(Note: some provider like `opencode-zen` may has a `model_id` without a slash,
-e.g., `minimax-m2.5-free`)
+(Note: some providers may have a `model_id` without a slash,
+e.g., `minimax-m2.5-free` by `opencode-zen`)
 
 For OpenAI codex OAuth:
 ```sh
