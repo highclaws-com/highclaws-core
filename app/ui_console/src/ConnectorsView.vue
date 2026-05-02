@@ -130,7 +130,7 @@
             </div>
           </template>
           <template #body="slotProps">
-            <template v-if="connectorProviderIcon(slotProps.data.provider).endsWith('.svg') || connectorProviderIcon(slotProps.data.provider).startsWith('data:image/')">
+            <template v-if="!connectorProviderIcon(slotProps.data.provider).startsWith('pi ')">
                <img :src="connectorProviderIcon(slotProps.data.provider)" :alt="slotProps.data.provider" class="row-leading-icon-img" />
             </template>
             <i v-else :class="connectorProviderIcon(slotProps.data.provider)" class="row-leading-icon"></i>
@@ -162,7 +162,7 @@
             </div>
           </template>
           <template #body="slotProps">
-            <template v-if="connectorProviderIcon(slotProps.data.provider).endsWith('.svg') || connectorProviderIcon(slotProps.data.provider).startsWith('data:image/')">
+            <template v-if="!connectorProviderIcon(slotProps.data.provider).startsWith('pi ')">
                <img :src="connectorProviderIcon(slotProps.data.provider)" :alt="slotProps.data.provider" class="row-leading-icon-img" />
             </template>
             <i v-else :class="connectorProviderIcon(slotProps.data.provider)" class="row-leading-icon"></i>
@@ -254,7 +254,26 @@
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <template v-if="activeTabKey === 'Models'">
             <label for="model_provider" class="font-semibold">{{ tr('provider') }}</label>
-            <Select id="model_provider" v-model="createForm.provider" :options="modelProviderOptions" optionLabel="label" optionValue="value" />
+            <Select id="model_provider" v-model="createForm.provider" :options="modelProviderOptions" optionLabel="label" optionValue="value">
+              <template #value="slotProps">
+                <div v-if="slotProps.value" class="flex items-center gap-2">
+                  <template v-if="!modelProviderIcon(slotProps.value).startsWith('pi ')">
+                    <img :src="modelProviderIcon(slotProps.value)" class="dropdown-icon" />
+                  </template>
+                  <i v-else :class="modelProviderIcon(slotProps.value)" class="dropdown-icon-i"></i>
+                  <span>{{ modelProviderOptions.find(o => o.value === slotProps.value)?.label }}</span>
+                </div>
+              </template>
+              <template #option="slotProps">
+                <div class="flex items-center gap-2">
+                  <template v-if="!modelProviderIcon(slotProps.option.value).startsWith('pi ')">
+                    <img :src="modelProviderIcon(slotProps.option.value)" class="dropdown-icon" />
+                  </template>
+                  <i v-else :class="modelProviderIcon(slotProps.option.value)" class="dropdown-icon-i"></i>
+                  <span>{{ slotProps.option.label }}</span>
+                </div>
+              </template>
+            </Select>
 
             <label for="model_auth" class="font-semibold">{{ modelAuthLabel }}</label>
             <Textarea
@@ -279,7 +298,26 @@
 
           <template v-else>
             <label for="connector_provider" class="font-semibold">{{ tr('provider') }}</label>
-            <Select id="connector_provider" v-model="createForm.connectorProvider" :options="connectorProviderOptions" optionLabel="label" optionValue="value" @change="onConnectorProviderChange" />
+            <Select id="connector_provider" v-model="createForm.connectorProvider" :options="connectorProviderOptions" optionLabel="label" optionValue="value" @change="onConnectorProviderChange">
+              <template #value="slotProps">
+                <div v-if="slotProps.value" class="flex items-center gap-2">
+                  <template v-if="!connectorProviderIcon(slotProps.value).startsWith('pi ')">
+                    <img :src="connectorProviderIcon(slotProps.value)" class="dropdown-icon" />
+                  </template>
+                  <i v-else :class="connectorProviderIcon(slotProps.value)" class="dropdown-icon-i"></i>
+                  <span>{{ connectorProviderOptions.find(o => o.value === slotProps.value)?.label }}</span>
+                </div>
+              </template>
+              <template #option="slotProps">
+                <div class="flex items-center gap-2">
+                  <template v-if="!connectorProviderIcon(slotProps.option.value).startsWith('pi ')">
+                    <img :src="connectorProviderIcon(slotProps.option.value)" class="dropdown-icon" />
+                  </template>
+                  <i v-else :class="connectorProviderIcon(slotProps.option.value)" class="dropdown-icon-i"></i>
+                  <span>{{ slotProps.option.label }}</span>
+                </div>
+              </template>
+            </Select>
 
             <template v-if="createForm.connectorProvider === 'Weixin'">
             </template>
@@ -1042,8 +1080,26 @@ onUnmounted(() => {
   margin: 5rem 0;
 }
 
+.dropdown-icon {
+  height: 1.2rem;
+  object-fit: contain;
+  width: 1.2rem;
+}
+
+.dropdown-icon-i {
+  font-size: 1.2rem;
+}
+
 .table-container {
   width: 100%;
+}
+
+:root[class~="p-dark"] .dropdown-icon,
+:root[class~="p-dark"] .row-leading-icon-img {
+  filter: invert(0.9) brightness(1.2);
+}
+:root[class~="p-dark"] img[src*="opencode.ico"] {
+  filter: none;
 }
 
 .w-full {
