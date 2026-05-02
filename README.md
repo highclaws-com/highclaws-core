@@ -494,10 +494,14 @@ jq '.tokens | {
     refresh_token,
     id_token,
     account_id,
-    expires_at: "1970-01-01T00:00:00Z"
 }' ~/.codex/auth.json > ./secrets/codex.json
 ```
 and bind-mount `./secrets/codex.json:/etc/clawshell/oauth/codex.json`.
+
+(Note: the host and Hermes are still sharing the same token family. Whichever
+application hits the natural expiration time first -- usually a couple of
+weeks -- will consume the refresh token, instantly breaking the session for the
+other application)
 
 Testing IM connectors and AI models (in a local sandbox debug mode):
 ```sh
