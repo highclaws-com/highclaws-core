@@ -272,12 +272,9 @@
 
           <template v-else>
             <label for="connector_provider" class="font-semibold">{{ tr('provider') }}</label>
-            <Select id="connector_provider" v-model="createForm.connectorProvider" :options="connectorProviderOptions" optionLabel="label" optionValue="value" />
+            <Select id="connector_provider" v-model="createForm.connectorProvider" :options="connectorProviderOptions" optionLabel="label" optionValue="value" @change="onConnectorProviderChange" />
 
             <template v-if="createForm.connectorProvider === 'Weixin'">
-              <Message size="small" severity="info" variant="simple">
-                {{ tr('weixin_qr_help') }}
-              </Message>
             </template>
 
             <template v-else>
@@ -805,6 +802,12 @@ const startWeixinBind = async () => {
   }
 }
 
+const onConnectorProviderChange = () => {
+  createForm.helpKey = createForm.connectorProvider === 'Weixin'
+    ? 'weixin_qr_help'
+    : 'create_connector_help'
+}
+
 const onCreateClick = () => {
   createForm.headerKey = activeTabKey.value === 'Models' ? 'create_model' : 'create_connector'
   createForm.helpKey = activeTabKey.value === 'Models' ? 'create_model_help' : 'create_connector_help'
@@ -812,6 +815,7 @@ const onCreateClick = () => {
   createForm.authValue = ''
   createForm.modelId = ''
   createForm.connectorProvider = 'Discord'
+  onConnectorProviderChange()
   createForm.botToken = ''
   createForm.channel = ''
   createForm.error = null
@@ -1008,8 +1012,11 @@ onUnmounted(() => {
 }
 
 .weixin-qr-image {
+  background-color: white;
+  border-radius: 4px;
   height: 240px;
   image-rendering: pixelated;
+  padding: 8px;
   width: 240px;
 }
 
