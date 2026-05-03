@@ -283,7 +283,7 @@
         </div>
         <div class="flex" style="gap: 2rem; justify-content: center;">
           <Button type="button" :label="$t('cancel')" severity="secondary" @click="createForm.visible = false" :disabled="createForm.loading"></Button>
-          <Button type="button" :label="$t('create')" @click="onDialogConfirmClick(createForm)"
+          <Button type="button" :label="connectImButtonLabel" @click="onDialogConfirmClick(createForm)"
             :disabled="isCreateFormInvalid()" :loading="createForm.loading"></Button>
         </div>
       </Dialog>
@@ -1012,6 +1012,7 @@ const activeActionItems = computed(() => {
             createForm.errorKey = 'err_connect_im_failed'
             createForm.loading = false
             createForm.visible = true
+            createForm.initialConnectorIds = new Set(createForm.selectedConnectors.map(c => c.id))
             createForm.click_off_toast = reloadJobToast({
               successKey: 'success_reload_connector',
               errorKey: 'err_connect_im_failed'
@@ -1286,6 +1287,7 @@ const createForm = reactive({
   model: null,
   availableModels: [],
   selectedConnectors: [],
+  initialConnectorIds: new Set(),
   availableConnectors: [],
   error: null,
   loading: false,
@@ -1309,6 +1311,15 @@ const isCreateFormInvalid = () => {
   if (createForm.subject === 'connect_model') return !createForm.model
   return !createForm.name
 }
+
+const connectImButtonLabel = computed(() => {
+  if (createForm.subject === 'connect_im') {
+    if (createForm.selectedConnectors.length === 0 && createForm.initialConnectorIds.size > 0) return t('unbind')
+    return t('connect')
+  }
+  if (createForm.subject === 'connect_model') return t('replace')
+  return t('create')
+})
 
 const createSandbox = () => {
   createForm.subject = 'sandbox'

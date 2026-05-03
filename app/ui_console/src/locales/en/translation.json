@@ -5,6 +5,8 @@
   "billing_route_title": "Billing Info",
   "create": "Create",
   "connect": "Connect",
+  "unbind": "Unbind",
+  "replace": "Replace",
   "refresh": "Refresh",
   "instance": "Instance",
   "created_at": "Created At",

@@ -5,6 +5,8 @@
   "billing_route_title": "請求情報",
   "create": "作成",
   "connect": "接続",
+  "unbind": "バインド解除",
+  "replace": "交換",
   "refresh": "更新",
   "instance": "インスタンス",
   "created_at": "作成日時",

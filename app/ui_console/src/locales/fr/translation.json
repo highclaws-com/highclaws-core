@@ -5,6 +5,8 @@
   "billing_route_title": "Informations de facturation",
   "create": "Créer",
   "connect": "Connecter",
+  "unbind": "Délier",
+  "replace": "Remplacer",
   "refresh": "Actualiser",
   "instance": "Instance",
   "created_at": "Créé le",
