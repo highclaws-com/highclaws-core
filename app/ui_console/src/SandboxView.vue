@@ -224,11 +224,14 @@
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <template v-if="createForm.subject === 'connect_im'">
             <label for="connect_im_select" class="font-semibold">{{ $t('select_connector') }}</label>
-            <Select id="connect_im_select" v-model="createForm.connector" :options="connectors" filter optionLabel="name" :placeholder="$t('select_connector')" :emptyMessage="$t('no_available_options')" :emptyFilterMessage="$t('no_available_options')" class="w-full">
+            <MultiSelect id="connect_im_select" v-model="createForm.connectors" :options="connectors" filter optionLabel="name" :placeholder="$t('select_connector')" :emptyMessage="$t('no_available_options')" :emptyFilterMessage="$t('no_available_options')" :maxSelectedLabels="3" class="w-full">
               <template #value="slotProps">
-                <div v-if="slotProps.value" class="flex items-center">
-                  <i :class="connectorIcon(slotProps.value.provider)" class="mr-2" style="width: 18px"></i>
-                  <div>{{ slotProps.value.name }}</div>
+                <div v-if="slotProps.value && slotProps.value.length > 0" class="flex items-center gap-2 flex-wrap">
+                  <div v-for="c in slotProps.value.slice(0, 3)" :key="c.id" class="flex items-center">
+                    <i :class="connectorIcon(c.provider)" class="mr-1" style="width: 14px; font-size: 0.85rem"></i>
+                    <span style="font-size: 0.85rem">{{ c.name }}</span>
+                  </div>
+                  <span v-if="slotProps.value.length > 3" style="font-size: 0.85rem">...(+{{ slotProps.value.length - 3 }})</span>
                 </div>
                 <span v-else>
                   {{ slotProps.placeholder }}
@@ -240,7 +243,7 @@
                   <div>{{ slotProps.option.name }}</div>
                 </div>
               </template>
-            </Select>
+            </MultiSelect>
           </template>
           <template v-else-if="createForm.subject === 'connect_model'">
             <label for="connect_model_select" class="font-semibold">{{ $t('select_model') }}</label>
@@ -358,6 +361,7 @@ import Tooltip from 'primevue/tooltip'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import Select from 'primevue/select'
+import MultiSelect from 'primevue/multiselect'
 import Dialog from 'primevue/dialog'
 import Message from 'primevue/message'
 import Toast from 'primevue/toast'
@@ -954,12 +958,30 @@ const activeActionItems = computed(() => {
             }
             createForm.subject = 'connect_im'
             createForm.headerKey = 'connect_im'
-            createForm.connector = null
+            createForm.connectors = []
+
+            try {
+              const refs = await axios.get(`${provisionApiPrefix}sandbox/reload/${node.key}`, {
+                params: { table: 'Connectors' }
+              })
+              const attachedIds = new Set(refs.data.rids || [])
+              createForm.connectors = connectors.value.filter(c => attachedIds.has(c.id))
+            } catch (e) {
+              console.error(e)
+              toast.add({ severity: 'error', summary: t('error'), detail: t('err_fetch_connectors'), life: 5000 })
+              return
+            }
+
             createForm.name = 'connect_im'
-            createForm.apiParams = () => ({
-              method: 'post',
-              url: `${provisionApiPrefix}sandbox/reload/${node.key}?table=Connectors&rid=${createForm.connector.id}`
-            })
+            createForm.apiParams = () => {
+              const queryParams = new URLSearchParams()
+              queryParams.append('table', 'Connectors')
+              createForm.connectors.forEach(c => queryParams.append('rids', c.id))
+              return {
+                method: 'post',
+                url: `${provisionApiPrefix}sandbox/reload/${node.key}?${queryParams.toString()}`
+              }
+            }
             createForm.error = null
             createForm.errorKey = 'err_connect_im_failed'
             createForm.loading = false
@@ -995,7 +1017,7 @@ const activeActionItems = computed(() => {
             createForm.name = 'connect_model'
             createForm.apiParams = () => ({
               method: 'post',
-              url: `${provisionApiPrefix}sandbox/reload/${node.key}?table=Models&rid=${createForm.model.id}`
+              url: `${provisionApiPrefix}sandbox/reload/${node.key}?table=Models&rids=${createForm.model.id}`
             })
             createForm.error = null
             createForm.errorKey = 'err_connect_model_failed'
@@ -1231,8 +1253,8 @@ const createForm = reactive({
   headerKey: 'create',
   apiParams: {},
   name: '',
-  connector: null,
   model: null,
+  connectors: [],
   error: null,
   loading: false,
   click_off_toast: null
@@ -1251,7 +1273,7 @@ const validateName = () => {
 
 const isCreateFormInvalid = () => {
   if (createForm.error) return true
-  if (createForm.subject === 'connect_im') return !createForm.connector
+  if (createForm.subject === 'connect_im') return createForm.connectors.length === 0
   if (createForm.subject === 'connect_model') return !createForm.model
   return !createForm.name
 }
@@ -1283,7 +1305,7 @@ const confirmDialog = reactive({
 
 const reloadJobToast = (toastConfig) => (res) => {
   // Track the final job for both reload-after-clear and clear-only responses.
-  const jobId = res.data?.reload_job_id || res.data?.clear_job_id
+  const jobId = res.data?.ref_job_id || res.data?.reload_job_id || res.data?.clear_job_id
   if (!jobId) {
     toast.add({
       severity: 'error',

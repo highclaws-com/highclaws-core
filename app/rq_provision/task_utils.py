@@ -306,6 +306,28 @@ def run_provision(redis_queue, table, user_uid, provision_id, prov_func_or_field
     )
 
 
+def run_bare_task(redis_queue, task_func, dep_jobs=None):
+    if dep_jobs is None:
+        dep_jobs = []
+
+    enqueue_kwargs = dict(
+        job_timeout=max_provision_timeout,
+        result_ttl=max_broker_job_ttl,
+        failure_ttl=max_broker_job_ttl
+    )
+
+    if dep_jobs:
+        enqueue_kwargs['depends_on'] = Dependency(
+            jobs=dep_jobs,
+            allow_failure=False
+        )
+
+    return redis_queue.enqueue(
+        task_func,
+        **enqueue_kwargs
+    )
+
+
 def task_with_db_mark_deleted(job, connection, result, *args, **kwargs):
     table, rid = job.meta.get('table'), job.meta.get('rid')
     db_update_field(table, rid, dict(status='deleted'))
@@ -613,6 +635,16 @@ def db_clear_sandbox_reload_refs(user_uid, provision_id, table):
         return reload_rowcount
 
 
+def db_get_sandbox_reload_ref_rids(user_uid, provision_id, table):
+    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        cur.execute(
+            '''SELECT ref_rid FROM "SandboxReload"
+                WHERE user_uid=%s AND provision_id=%s AND ref_table=%s''',
+            (user_uid, provision_id, table)
+        )
+        return [row[0] for row in cur.fetchall()]
+
+
 def relay_sandbox_mgr_request(user_uid, dest_url, method, body=None):
     token = generate_jwt(user_uid, minutes=2)
 
@@ -653,37 +685,70 @@ def sandbox_reload_relay(
     user_uid: int,
     provision_id: str,
     table: str,
-    row: dict,
+    rows: list[dict],
     dest_url: str,
     **_vars
 ):
-    rid = row['id']
-
-    lock_rid, lock_created = db_claim_sandbox_exclusive_key(
-        user_uid,
-        provision_id,
-        table,
-        rid,
-        row['exclusive_key']
-    )
-
+    locked_rids = []
     try:
-        result = relay_sandbox_mgr_request(user_uid, dest_url, 'POST', row)
+        for row in rows:
+            rid = row['id']
+            lock_rid, lock_created = db_claim_sandbox_exclusive_key(
+                user_uid,
+                provision_id,
+                table,
+                rid,
+                row['exclusive_key']
+            )
+            if lock_created:
+                locked_rids.append(lock_rid)
+
+        result = relay_sandbox_mgr_request(user_uid, dest_url, 'POST', rows)
     except Exception:
-        if lock_created:
+        for lock_rid in locked_rids:
             db_release_sandbox_exclusive_key(lock_rid)
         raise
 
     meta = _vars['meta']
-    rowcount = db_update_field(
-        meta['table'],
-        meta['rid'],
-        dict(ref_table=table, ref_rid=rid)
-    )
-    if rowcount == 0:
-        raise RuntimeError("Failed to update reload reference fields")
+    # Hack to reuse the single tracking row auto-created by run_provision:
+    # We populate its reference with the first connector in the batch,
+    # then let the subsequent bare task insert separate tracking rows for the remaining connectors.
+    if rows:
+        rowcount = db_update_field(
+            meta['table'],
+            meta['rid'],
+            dict(ref_table=table, ref_rid=rows[0]['id'])
+        )
+        if rowcount == 0:
+            raise RuntimeError("Failed to update reload reference fields")
 
     return result
+
+
+def sandbox_reload_ref_update(user_uid: int, provision_id: str, table: str, rows: list[dict]):
+    if not rows:
+        return True
+
+    init_timestamp = datetime.now(timezone.utc)
+    try:
+        with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+            for row in rows:
+                cur.execute(
+                    '''INSERT INTO "SandboxReload"
+                        (user_uid, provision_id, init_timestamp, last_timestamp, status, ref_table, ref_rid)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s)''',
+                    (user_uid, provision_id, init_timestamp, None, "success", table, row['id'])
+                )
+    except Exception:
+        with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+            for row in rows:
+                cur.execute(
+                    '''DELETE FROM "SandboxExclusiveKey"
+                        WHERE user_uid=%s AND provision_id=%s AND ref_table=%s AND ref_rid=%s''',
+                    (user_uid, provision_id, table, row['id'])
+                )
+        raise
+    return True
 
 
 def sandbox_reload_delete_relay(

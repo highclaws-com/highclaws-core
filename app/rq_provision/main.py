@@ -25,7 +25,10 @@ from task_utils import (
     hard_delete_provision_records,
     sandbox_reload_relay,
     sandbox_reload_delete_relay,
+    sandbox_reload_ref_update,
     db_get_reloadable_user_row,
+    db_get_sandbox_reload_ref_rids,
+    run_bare_task
 )
 from task_provision_s3      import task_provision_s3_bucket, task_teardown_s3_bucket
 from task_provision_gce     import task_provision_gce_node, task_teardown_gce_node
@@ -33,6 +36,7 @@ from task_provision_proxy   import task_provision_mtls_proxy, task_teardown_mtls
 
 app = FastAPI()
 spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
+max_rids_per_reload = int(os.getenv('MAX_RIDS_PER_RELOAD', '5'))
 provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
 provision_tables_teardown_fn_table = dict(
     ProvisionBkt=task_teardown_s3_bucket,
@@ -189,20 +193,30 @@ def require_sandbox_proxy(uid, provision_id):
 def sandbox_provision_reload(
     provision_id: str,
     table: str = Query(...),
-    rid: int | None = Query(None),
+    rids: list[int] = Query(default=[]),
     uid: int = Header(alias="X-User-Uid")
 ):
+    if len(rids) > max_rids_per_reload:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Too many rids, maximum allowed is {max_rids_per_reload}"
+        )
+
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)
 
     proxy = require_sandbox_proxy(uid, provision_id)
     dest_url = f"https://{proxy['url']}/mgr/api/v1/reload/{table.lower()}"
 
-    row = None
-    if rid is not None:
+    rows = []
+    for rid in rids or []:
         row = db_get_reloadable_user_row(table, rid, uid)
-    if rid is not None and not row:
-        raise HTTPException(status_code=403, detail="Reload target not authorized or not found.")
+        if not row:
+            raise HTTPException(
+                status_code=403,
+                detail=f"Reload target {table}:{rid} not authorized or not found."
+            )
+        rows.append(row)
 
     clear_job = run_provision(redis_queue, "SandboxReload", uid, None,
                               partial(
@@ -213,7 +227,7 @@ def sandbox_provision_reload(
                                   dest_url
                               ))
 
-    if rid is None:
+    if not rows:
         return {
             "message": "Reload cleared",
             "clear_job_id": clear_job.id,
@@ -225,14 +239,38 @@ def sandbox_provision_reload(
                                    uid,
                                    provision_id,
                                    table,
-                                   row,
+                                   rows,
                                    dest_url,
                                ), dep_jobs=[clear_job])
+
+    ref_job = run_bare_task(
+        redis_queue,
+        partial(
+            sandbox_reload_ref_update,
+            uid,
+            provision_id,
+            table,
+            rows[1:],
+        ),
+        dep_jobs=[reload_job]
+    )
+
     return {
         "message": "Reload enqueued",
         "clear_job_id": clear_job.id,
         "reload_job_id": reload_job.id,
+        "ref_job_id": ref_job.id,
     }
+
+
+@app.get("/api/v1/sandbox/reload/{provision_id}")
+def get_sandbox_reload_refs(
+    provision_id: str,
+    table: str = Query(...),
+    uid: int = Header(alias="X-User-Uid")
+):
+    require_sandbox_proxy(uid, provision_id)
+    return {"rids": db_get_sandbox_reload_ref_rids(uid, provision_id, table)}
 
 
 @app.post("/api/v1/sandbox/rename/{new_name}")
