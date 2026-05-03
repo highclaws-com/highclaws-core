@@ -499,11 +499,15 @@ DISCORD_HOME_CHANNEL=_discord_channel_
 curl -X POST http://localhost/mgr/api/v1/reload/connectors \
     -H "Content-Type: application/json" \
     -d @- <<EOF
-{
-  "provider": "Discord",
-  "token": "${DISCORD_BOT_TOKEN}",
-  "channel": "${DISCORD_HOME_CHANNEL}"
-}
+[
+  {
+    "provider": "Discord",
+    "key": {
+      "bot_token": "${DISCORD_BOT_TOKEN}",
+      "channel": "${DISCORD_HOME_CHANNEL}"
+    }
+  }
+]
 EOF
 
 curl -X GET http://localhost/mgr/api/v1/reload/connectors
@@ -514,13 +518,15 @@ OPENROUTER_API_KEY=sk-xxxxxxxxx
 curl -X POST http://localhost/mgr/api/v1/reload/models \
     -H "Content-Type: application/json" \
     -d @- <<EOF
-{
-  "provider": "openrouter",
-  "model_id": "minimax/minimax-m2.5:free",
-  "key": {
-    "key": "${OPENROUTER_API_KEY}"
+[
+  {
+    "provider": "openrouter",
+    "model_id": "minimax/minimax-m2.5:free",
+    "key": {
+      "key": "${OPENROUTER_API_KEY}"
+    }
   }
-}
+]
 EOF
 
 curl -X GET http://localhost/mgr/api/v1/reload/models
@@ -540,12 +546,14 @@ jq '.tokens | {
 curl -X POST http://localhost/mgr/api/v1/reload/models \
     -H "Content-Type: application/json" \
     -d @- <<EOF
-{
-  "provider": "openai-codex",
-  "model_id": "openai/gpt-5.4-mini",
-  "auth_method": "oauth_codex",
-  "key": $(cat ./secrets/codex.json)
-}
+[
+  {
+    "provider": "openai-codex",
+    "model_id": "openai/gpt-5.4-mini",
+    "auth_method": "oauth_codex",
+    "key": $(cat ./secrets/codex.json)
+  }
+]
 EOF
 ```
 (Note: the host and Hermes are still sharing the same token family. Whichever
