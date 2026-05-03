@@ -306,28 +306,6 @@ def run_provision(redis_queue, table, user_uid, provision_id, prov_func_or_field
     )
 
 
-def run_bare_task(redis_queue, task_func, dep_jobs=None):
-    if dep_jobs is None:
-        dep_jobs = []
-
-    enqueue_kwargs = dict(
-        job_timeout=max_provision_timeout,
-        result_ttl=max_broker_job_ttl,
-        failure_ttl=max_broker_job_ttl
-    )
-
-    if dep_jobs:
-        enqueue_kwargs['depends_on'] = Dependency(
-            jobs=dep_jobs,
-            allow_failure=False
-        )
-
-    return redis_queue.enqueue(
-        task_func,
-        **enqueue_kwargs
-    )
-
-
 def task_with_db_mark_deleted(job, connection, result, *args, **kwargs):
     table, rid = job.meta.get('table'), job.meta.get('rid')
     db_update_field(table, rid, dict(status='deleted'))

@@ -5,7 +5,7 @@ from functools import partial
 
 from fastapi import FastAPI, HTTPException, Header, Query, Path
 
-from rq.job import Job
+from rq.job import Job, Dependency
 from rq.exceptions import NoSuchJobError
 
 from task_utils import (
@@ -27,8 +27,7 @@ from task_utils import (
     sandbox_reload_delete_relay,
     sandbox_reload_ref_update,
     db_get_reloadable_user_row,
-    db_get_sandbox_reload_ref_rids,
-    run_bare_task
+    db_get_sandbox_reload_ref_rids
 )
 from task_provision_s3      import task_provision_s3_bucket, task_teardown_s3_bucket
 from task_provision_gce     import task_provision_gce_node, task_teardown_gce_node
@@ -243,8 +242,12 @@ def sandbox_provision_reload(
                                    dest_url,
                                ), dep_jobs=[clear_job])
 
-    ref_job = run_bare_task(
-        redis_queue,
+    from task_utils import (
+        max_provision_timeout,
+        max_broker_job_ttl
+    )
+
+    ref_job = redis_queue.enqueue(
         partial(
             sandbox_reload_ref_update,
             uid,
@@ -252,7 +255,10 @@ def sandbox_provision_reload(
             table,
             rows[1:],
         ),
-        dep_jobs=[reload_job]
+        job_timeout=max_provision_timeout,
+        result_ttl=max_broker_job_ttl,
+        failure_ttl=max_broker_job_ttl,
+        depends_on=Dependency(jobs=[reload_job], allow_failure=False)
     )
 
     return {
