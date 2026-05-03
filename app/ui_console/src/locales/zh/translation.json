@@ -222,7 +222,7 @@
   "reload_job_pending": "沙箱重载正在执行，完成后会通知你。",
   "reload_job_success": "沙箱重载已完成。",
   "reload_job_failed": "沙箱重载失败。",
-  "success_reload_connector": "通讯软件连接器已连接。",
+  "success_reload_connector": "通讯软件连接器已更新。",
   "success_reload_model": "AI 模型已更新。",
   "success_disconnect_ai_model": "AI 模型已断开连接。"
 }

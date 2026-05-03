@@ -222,7 +222,7 @@
   "reload_job_pending": "Sandbox reload is running. You will be notified when it finishes.",
   "reload_job_success": "Sandbox reload completed.",
   "reload_job_failed": "Sandbox reload failed.",
-  "success_reload_connector": "IM connector connected.",
+  "success_reload_connector": "IM connectors updated.",
   "success_reload_model": "AI model updated.",
   "success_disconnect_ai_model": "AI model disconnected."
 }

@@ -222,7 +222,7 @@
   "reload_job_pending": "サンドボックスのリロードを実行中です。完了時に通知します。",
   "reload_job_success": "サンドボックスのリロードが完了しました。",
   "reload_job_failed": "サンドボックスのリロードに失敗しました。",
-  "success_reload_connector": "IMコネクタを接続しました。",
+  "success_reload_connector": "IMコネクタを更新しました。",
   "success_reload_model": "AIモデルを更新しました。",
   "success_disconnect_ai_model": "AIモデルを切断しました。"
 }
