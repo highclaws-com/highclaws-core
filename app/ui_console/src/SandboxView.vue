@@ -111,7 +111,7 @@
             </template>
             <template v-else-if="slotProps.node.data.type === 'sandbox' && isAliveSandbox(slotProps.node.data.status)">
               <div style="display: flex; gap: 0.5rem; align-items: center; color: var(--p-text-color-secondary);">
-                <i v-for="c in slotProps.node.data.connectors" :key="c" :class="connectorIcon(c)" v-tooltip.top="c" style="font-size: 1.25rem;"></i>
+                <i v-for="c in slotProps.node.data.connectorProviderNames" :key="c" :class="connectorIcon(c)" v-tooltip.top="c" style="font-size: 1.25rem;"></i>
               </div>
             </template>
             <template v-else-if="slotProps.node.data.type === 'browser'">
@@ -224,7 +224,7 @@
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <template v-if="createForm.subject === 'connect_im'">
             <label for="connect_im_select" class="font-semibold">{{ $t('select_connector') }}</label>
-            <MultiSelect id="connect_im_select" v-model="createForm.connectors" :options="connectors" filter optionLabel="name" :placeholder="$t('select_connector')" :emptyMessage="$t('no_available_options')" :emptyFilterMessage="$t('no_available_options')" :maxSelectedLabels="3" class="w-full">
+            <MultiSelect id="connect_im_select" v-model="createForm.selectedConnectors" :options="createForm.availableConnectors" filter optionLabel="name" :placeholder="$t('select_connector')" :emptyMessage="$t('no_available_options')" :emptyFilterMessage="$t('no_available_options')" :maxSelectedLabels="3" class="w-full">
               <template #value="slotProps">
                 <div v-if="slotProps.value && slotProps.value.length > 0" class="flex items-center gap-2 flex-wrap">
                   <div v-for="c in slotProps.value.slice(0, 3)" :key="c.id" class="flex items-center">
@@ -247,7 +247,7 @@
           </template>
           <template v-else-if="createForm.subject === 'connect_model'">
             <label for="connect_model_select" class="font-semibold">{{ $t('select_model') }}</label>
-            <Select id="connect_model_select" v-model="createForm.model" :options="models" filter optionLabel="name" :placeholder="$t('select_model')" :emptyMessage="$t('no_available_options')" :emptyFilterMessage="$t('no_available_options')" class="w-full">
+            <Select id="connect_model_select" v-model="createForm.model" :options="createForm.availableModels" filter optionLabel="name" :placeholder="$t('select_model')" :emptyMessage="$t('no_available_options')" :emptyFilterMessage="$t('no_available_options')" class="w-full">
               <template #value="slotProps">
                 <div v-if="slotProps.value" class="flex items-center">
                   <img :src="modelProviderIcon(slotProps.value.provider)" :alt="slotProps.value.provider" class="mr-2 model-provider-icon" />
@@ -416,8 +416,6 @@ const getDiskUsageMeters = (nodeData) => {
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 const rawProvisions = ref([])
 const detailedStates = ref({})
-const connectors = ref([])
-const models = ref([])
 
 const SANDBOX_REMOTE_STATES = ['sandbox_installing', 'failure']
 const isSandboxRemoteState = (status) => {
@@ -428,7 +426,7 @@ const isSandboxRemoteState = (status) => {
 const mockNodes = [
   {
     key: '0',
-    data: { type: 'sandbox', name: 'A', status: 'ready', url: 'https://example.com', created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectors: ['Telegram', 'Discord'] },
+    data: { type: 'sandbox', name: 'A', status: 'ready', url: 'https://example.com', created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectorProviderNames: ['Telegram', 'Discord'] },
     children: [
       { key: '0-ai-model', data: { type: 'ai_model', name: 'AI 模型', status: 'ready', url: 'https://example.com', provider: 'openrouter', model_name: 'minimax-m2.5-free', total_tokens_used: 11111, prompt_tokens_total: 10000, completion_tokens_total: 1111 } },
       { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.com', tabCount: 14, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'] } },
@@ -441,7 +439,7 @@ const mockNodes = [
   },
   {
     key: '1',
-    data: { type: 'sandbox', name: 'B', status: 'sandbox_installing:3/5', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), connectors: ['Slack'] },
+    data: { type: 'sandbox', name: 'B', status: 'sandbox_installing:3/5', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), connectorProviderNames: ['Slack'] },
     children: [
       { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.com', tabCount: 1, favicons: ['https://vuejs.org/logo.svg'] } },
       { key: '1-1-disk', data: { type: 'worktree', name: 'state0', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 30).toISOString(), usage_bytes: 1024 * 1024 * 800, usage_others: 0 } }
@@ -449,22 +447,22 @@ const mockNodes = [
   },
   {
     key: '2',
-    data: { type: 'sandbox', name: 'Deleted Sandbox', status: 'deleted', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 3).toISOString(), connectors: [] },
+    data: { type: 'sandbox', name: 'Deleted Sandbox', status: 'deleted', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 3).toISOString(), connectorProviderNames: [] },
     children: []
   },
   {
     key: '3',
-    data: { type: 'sandbox', name: 'C', status: 'provisioning', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(), connectors: [] },
+    data: { type: 'sandbox', name: 'C', status: 'provisioning', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(), connectorProviderNames: [] },
     children: []
   },
   {
     key: '4',
-    data: { type: 'sandbox', name: 'D', status: 'failure', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(), connectors: [] },
+    data: { type: 'sandbox', name: 'D', status: 'failure', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(), connectorProviderNames: [] },
     children: []
   },
   {
     key: '5',
-    data: { type: 'sandbox', name: 'E', status: 'ready', url: 'https://example.org', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), connectors: ['WhatsApp'] },
+    data: { type: 'sandbox', name: 'E', status: 'ready', url: 'https://example.org', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), connectorProviderNames: ['WhatsApp'] },
     children: [
       { key: '5-ai-model', data: { type: 'ai_model', name: 'AI 模型', status: 'ready', url: 'https://example.org', provider: 'openai-codex', model_name: 'gpt-5-codex', total_tokens_used: 4821, prompt_tokens_total: 4000, completion_tokens_total: 821 } },
       { key: '5-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.org', tabCount: 0 } },
@@ -493,7 +491,7 @@ const nodes = computed(() => {
         status: details.status,
         url: details.url,
         created_at: item.init_timestamp,
-        connectors: details.connectors || [],
+        connectorProviderNames: details.connectorProviderNames || [],
         rid: item.id
       },
       children: details.interfaces || []
@@ -502,7 +500,7 @@ const nodes = computed(() => {
 })
 
 const fetchRemoteOverview = async (url, provision_id, ip) => {
-  const diskRes = await axios.get(`${url}/mgr/api/v1/overview`, {
+  const ov = await axios.get(`${url}/mgr/api/v1/overview`, {
     headers: { 'Accept': 'application/json' },
     timeout: 5000,
     withCredentials: true
@@ -510,10 +508,10 @@ const fetchRemoteOverview = async (url, provision_id, ip) => {
 
   const children = []
 
-  const connectors = diskRes.data.connectors?.providers || []
+  const connectorProviderNames = ov.data.connectors?.providers || []
 
   // Add AI model item
-  const modelItems = diskRes.data.models?.items || []
+  const modelItems = ov.data.models?.items || []
   if (modelItems.length > 0) {
     const model = modelItems[0]
     children.push({
@@ -526,18 +524,18 @@ const fetchRemoteOverview = async (url, provision_id, ip) => {
         url: url,
         provider: model.provider,
         model_name: model.model_name,
-        total_tokens_used: diskRes.data.modelproxy?.total_tokens_used || 0,
-        requests_total: diskRes.data.modelproxy?.requests_total || 0,
-        prompt_tokens_total: diskRes.data.modelproxy?.prompt_tokens_total || 0,
-        completion_tokens_total: diskRes.data.modelproxy?.completion_tokens_total || 0
+        total_tokens_used: ov.data.modelproxy?.total_tokens_used || 0,
+        requests_total: ov.data.modelproxy?.requests_total || 0,
+        prompt_tokens_total: ov.data.modelproxy?.prompt_tokens_total || 0,
+        completion_tokens_total: ov.data.modelproxy?.completion_tokens_total || 0
       },
       children: []
     })
   }
 
   // Add browser item
-  if (diskRes.data.browser && diskRes.data.browser.status === 'ok') {
-    const top_tabs = diskRes.data.browser.top_tabs || []
+  if (ov.data.browser && ov.data.browser.status === 'ok') {
+    const top_tabs = ov.data.browser.top_tabs || []
     const favicons = top_tabs.map(t => t.faviconUrl)
 
     children.push({
@@ -547,7 +545,7 @@ const fetchRemoteOverview = async (url, provision_id, ip) => {
         name: 'web_browser', // Use translation key
         status: 'ready',
         url: url,
-        tabCount: diskRes.data.browser.tab_count,
+        tabCount: ov.data.browser.tab_count,
         favicons: favicons
       },
       children: []
@@ -555,8 +553,8 @@ const fetchRemoteOverview = async (url, provision_id, ip) => {
   }
 
   // Add worktrees (disks)
-  if (diskRes.data.disks && diskRes.data.disks.status === 'ready') {
-    const disks = diskRes.data.disks.disks || []
+  if (ov.data.disks && ov.data.disks.status === 'ready') {
+    const disks = ov.data.disks.disks || []
 
     // Calculate total usage for "other disks"
     let total_usage = 0;
@@ -584,9 +582,9 @@ const fetchRemoteOverview = async (url, provision_id, ip) => {
   }
 
   // Add databases
-  if (diskRes.data.db && diskRes.data.db.status === 'ok') {
-    if (diskRes.data.db.items) {
-      for (const db of diskRes.data.db.items) {
+  if (ov.data.db && ov.data.db.status === 'ok') {
+    if (ov.data.db.items) {
+      for (const db of ov.data.db.items) {
         // The backend returns db_name like 'db_test', we extract the 'test' part
         const dbName = db.db_name.startsWith('db_') ? db.db_name.substring(3) : db.db_name
         children.push({
@@ -610,7 +608,7 @@ const fetchRemoteOverview = async (url, provision_id, ip) => {
     }
   }
 
-  return { children, connectors }
+  return { children, connectorProviderNames }
 }
 
 const fetchSandboxProgress = async (ip) => {
@@ -628,16 +626,16 @@ const fetchSandboxStatus = async (item) => {
   let status = 'started'
   let url = null
   let interfaces = []
-  let connectors = []
+  let connectorProviderNames = []
 
   if (item.status === 'deleted' || item.status === 'deleting') {
-    return { status: item.status, url, interfaces, connectors }
+    return { status: item.status, url, interfaces, connectorProviderNames: [] }
   }
 
   // Step 1: VPS Check
   if (item.ProvisionVPS_status !== 'success') {
-    if (item.ProvisionVPS_status === 'failure') return { status: 'failure', url, interfaces, connectors }
-    if (!item.ProvisionVPS_job_id) return { status: 'provisioning', url, interfaces, connectors }
+    if (item.ProvisionVPS_status === 'failure') return { status: 'failure', url, interfaces, connectorProviderNames: [] }
+    if (!item.ProvisionVPS_job_id) return { status: 'provisioning', url, interfaces, connectorProviderNames: [] }
 
     try {
       const res = await axios.get(`${provisionApiPrefix}job/${item.ProvisionVPS_job_id}`)
@@ -645,13 +643,13 @@ const fetchSandboxStatus = async (item) => {
     } catch (e) {
       status = 'provisioning'
     }
-    return { status, url, interfaces, connectors }
+    return { status, url, interfaces, connectorProviderNames }
   }
 
   // Step 2: Proxy Check (VPS is success)
   if (item.ProvisionProxy_status !== 'success') {
-    if (item.ProvisionProxy_status === 'failure') return { status: 'failure', url, interfaces, connectors }
-    return { status: 'provisioning', url, interfaces, connectors }
+      if (item.ProvisionProxy_status === 'failure') return { status: 'failure', url, interfaces, connectorProviderNames: [] }
+      return { status: 'provisioning', url, interfaces, connectorProviderNames: [] }
   }
 
   // Step 3 & 4: Sandbox Ready Check
@@ -672,7 +670,7 @@ const fetchSandboxStatus = async (item) => {
     try {
       const overview = await fetchRemoteOverview(url, item.provision_id, ip)
       interfaces = overview.children
-      connectors = overview.connectors
+      connectorProviderNames = overview.connectorProviderNames
       status = 'ready'
     } catch (e) {
       interfaces = []
@@ -687,7 +685,7 @@ const fetchSandboxStatus = async (item) => {
     status = 'failure'
   }
 
-  return { status, url, interfaces, connectors }
+  return { status, url, interfaces, connectorProviderNames }
 }
 
 let pollTimer = null
@@ -950,7 +948,7 @@ const activeActionItems = computed(() => {
                   sort_order: 1
                 }
               })
-              connectors.value = res.data.items || []
+              createForm.availableConnectors = res.data.items || []
             } catch (e) {
               console.error(e)
               toast.add({ severity: 'error', summary: t('error'), detail: t('err_fetch_connectors'), life: 5000 })
@@ -958,14 +956,14 @@ const activeActionItems = computed(() => {
             }
             createForm.subject = 'connect_im'
             createForm.headerKey = 'connect_im'
-            createForm.connectors = []
+            createForm.selectedConnectors = []
 
             try {
               const refs = await axios.get(`${provisionApiPrefix}sandbox/reload/${node.key}`, {
                 params: { table: 'Connectors' }
               })
               const attachedIds = new Set(refs.data.rids || [])
-              createForm.connectors = connectors.value.filter(c => attachedIds.has(c.id))
+              createForm.selectedConnectors = createForm.availableConnectors.filter(c => attachedIds.has(c.id))
             } catch (e) {
               console.error(e)
               toast.add({ severity: 'error', summary: t('error'), detail: t('err_fetch_connectors'), life: 5000 })
@@ -976,7 +974,7 @@ const activeActionItems = computed(() => {
             createForm.apiParams = () => {
               const queryParams = new URLSearchParams()
               queryParams.append('table', 'Connectors')
-              createForm.connectors.forEach(c => queryParams.append('rids', c.id))
+              createForm.selectedConnectors.forEach(c => queryParams.append('rids', c.id))
               return {
                 method: 'post',
                 url: `${provisionApiPrefix}sandbox/reload/${node.key}?${queryParams.toString()}`
@@ -1005,7 +1003,7 @@ const activeActionItems = computed(() => {
                   sort_order: 1
                 }
               })
-              models.value = res.data.items || []
+              createForm.availableModels = res.data.items || []
             } catch (e) {
               console.error(e)
               toast.add({ severity: 'error', summary: t('error'), detail: t('err_fetch_models'), life: 5000 })
@@ -1254,7 +1252,9 @@ const createForm = reactive({
   apiParams: {},
   name: '',
   model: null,
-  connectors: [],
+  availableModels: [],
+  selectedConnectors: [],
+  availableConnectors: [],
   error: null,
   loading: false,
   click_off_toast: null
@@ -1273,7 +1273,7 @@ const validateName = () => {
 
 const isCreateFormInvalid = () => {
   if (createForm.error) return true
-  if (createForm.subject === 'connect_im') return createForm.connectors.length === 0
+  if (createForm.subject === 'connect_im') return createForm.selectedConnectors.length === 0
   if (createForm.subject === 'connect_model') return !createForm.model
   return !createForm.name
 }
