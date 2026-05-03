@@ -128,7 +128,10 @@
             </template>
             <template v-else-if="slotProps.node.data.type === 'ai_model'">
               <div style="display: flex; gap: 0.5rem; align-items: center; color: var(--p-text-color-secondary);">
-                <img :src="modelProviderIcon(slotProps.node.data.provider)" :alt="slotProps.node.data.provider" class="model-provider-icon" v-tooltip.top="`${slotProps.node.data.provider}/${slotProps.node.data.model_name}`" />
+                <template v-if="!modelProviderIcon(slotProps.node.data.provider).startsWith('pi ')">
+                  <img :src="modelProviderIcon(slotProps.node.data.provider)" :alt="slotProps.node.data.provider" class="model-provider-icon" v-tooltip.top="`${slotProps.node.data.provider}/${slotProps.node.data.model_name}`" />
+                </template>
+                <i v-else :class="modelProviderIcon(slotProps.node.data.provider)" class="model-provider-icon" style="display: inline-flex; align-items: center; justify-content: center; font-size: 1.125rem;" v-tooltip.top="`${slotProps.node.data.provider}/${slotProps.node.data.model_name}`"></i>
               </div>
             </template>
             <template v-else-if="slotProps.node.data.type === 'worktree'">
@@ -255,7 +258,10 @@
             <Select id="connect_model_select" v-model="createForm.model" :options="createForm.availableModels" filter optionLabel="name" :placeholder="$t('select_model')" :emptyMessage="$t('no_available_options')" :emptyFilterMessage="$t('no_available_options')" class="w-full">
               <template #value="slotProps">
                 <div v-if="slotProps.value" class="flex items-center">
-                  <img :src="modelProviderIcon(slotProps.value.provider)" :alt="slotProps.value.provider" class="mr-2 model-provider-icon" />
+                  <template v-if="!modelProviderIcon(slotProps.value.provider).startsWith('pi ')">
+                    <img :src="modelProviderIcon(slotProps.value.provider)" :alt="slotProps.value.provider" class="mr-2 model-provider-icon" />
+                  </template>
+                  <i v-else :class="[modelProviderIcon(slotProps.value.provider), 'mr-2']" style="display: inline-flex; align-items: center; justify-content: center; font-size: 1.125rem; width: 18px; height: 18px;"></i>
                   <div>{{ slotProps.value.name }}</div>
                 </div>
                 <span v-else>
@@ -264,7 +270,10 @@
               </template>
               <template #option="slotProps">
                 <div class="flex items-center">
-                  <img :src="modelProviderIcon(slotProps.option.provider)" :alt="slotProps.option.provider" class="mr-2 model-provider-icon" />
+                  <template v-if="!modelProviderIcon(slotProps.option.provider).startsWith('pi ')">
+                    <img :src="modelProviderIcon(slotProps.option.provider)" :alt="slotProps.option.provider" class="mr-2 model-provider-icon" />
+                  </template>
+                  <i v-else :class="[modelProviderIcon(slotProps.option.provider), 'mr-2']" style="display: inline-flex; align-items: center; justify-content: center; font-size: 1.125rem; width: 18px; height: 18px;"></i>
                   <div>{{ slotProps.option.name }}</div>
                 </div>
               </template>
@@ -377,6 +386,7 @@ import openaiIcon from './assets/openai.svg'
 import openrouterIcon from './assets/openrouter.svg'
 import opencodeZenIcon from './assets/opencode.ico'
 import weixinIcon from './assets/weixin.svg'
+import mimoIcon from './assets/mimo.ico'
 
 const provisionApiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
 const connectorsApiPrefix = import.meta.env.VITE_CONNECTORS_API_PREFIX
@@ -491,6 +501,7 @@ const mockModels = [
   { id: 'm1', name: 'gpt-4o', provider: 'openrouter' },
   { id: 'm2', name: 'claude-3-5-sonnet', provider: 'opencode-zen' },
   { id: 'm3', name: 'gpt-5-codex', provider: 'openai-codex' },
+  { id: 'm4', name: 'mimo-tokenplan', provider: 'mimo-tokenplan' },
 ]
 
 const nodes = computed(() => {
@@ -882,6 +893,7 @@ const modelProviderIcon = (provider) => {
     openrouter: openrouterIcon,
     'opencode-zen': opencodeZenIcon,
     'openai-codex': openaiIcon,
+    'mimo-tokenplan': mimoIcon,
   }
   return icons[provider] || openaiIcon
 }

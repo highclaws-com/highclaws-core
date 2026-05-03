@@ -27,7 +27,10 @@
             </div>
           </template>
           <template #body="slotProps">
-            <img :src="modelProviderIcon(slotProps.data.provider)" :alt="slotProps.data.provider" class="row-leading-icon-img" />
+            <template v-if="!modelProviderIcon(slotProps.data.provider).startsWith('pi ')">
+               <img :src="modelProviderIcon(slotProps.data.provider)" :alt="slotProps.data.provider" class="row-leading-icon-img" />
+            </template>
+            <i v-else :class="modelProviderIcon(slotProps.data.provider)" class="row-leading-icon"></i>
             <span v-if="editingId !== slotProps.data.id"
               class="editable-name"
               v-tooltip.top="tr('rename')"
@@ -402,6 +405,7 @@ import openaiIcon from './assets/openai.svg'
 import openrouterIcon from './assets/openrouter.svg'
 import opencodeZenIcon from './assets/opencode.ico'
 import weixinIcon from './assets/weixin.svg'
+import mimoIcon from './assets/mimo.ico'
 
 const { t, i18next } = useTranslation()
 const toast = useToast()
@@ -451,6 +455,7 @@ const modelProviderIcon = (provider) => {
     openrouter: openrouterIcon,
     'opencode-zen': opencodeZenIcon,
     'openai-codex': openaiIcon,
+    'mimo-tokenplan': mimoIcon,
   }
   return icons[provider] || openaiIcon
 }
@@ -510,6 +515,15 @@ const mockModels = [
     redacted_token: 'sk-zen...bbccdd',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 4).toISOString(),
     used_by: []
+  },
+  {
+    id: 'm6',
+    name: 'mimo-tokenplan',
+    provider: 'mimo-tokenplan',
+    model_id: 'mimo-tokenplan/tokenplan',
+    redacted_token: 'sk-mim...123456',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 1).toISOString(),
+    used_by: ['Sandbox F']
   }
 ]
 
@@ -661,7 +675,8 @@ const editingName = ref('')
 const modelProviderOptions = [
   { label: 'OpenRouter', value: 'openrouter', authMethod: 'token' },
   { label: 'OpenCode Zen', value: 'opencode-zen', authMethod: 'token' },
-  { label: 'OpenAI Codex (OAuth)', value: 'openai-codex', authMethod: 'oauth_codex' }
+  { label: 'OpenAI Codex (OAuth)', value: 'openai-codex', authMethod: 'oauth_codex' },
+  { label: 'Mimo (Tokenplan)', value: 'mimo-tokenplan', authMethod: 'token' }
 ]
 
 const connectorProviderOptions = [
@@ -1098,7 +1113,8 @@ onUnmounted(() => {
 :root[class~="p-dark"] .row-leading-icon-img {
   filter: invert(0.9) brightness(1.2);
 }
-:root[class~="p-dark"] img[src*="opencode.ico"] {
+:root[class~="p-dark"] img[src*="opencode.ico"],
+:root[class~="p-dark"] img[src*="mimo.ico"] {
   filter: none;
 }
 
