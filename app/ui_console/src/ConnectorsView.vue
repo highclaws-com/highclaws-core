@@ -405,7 +405,7 @@ import openaiIcon from './assets/openai.svg'
 import openrouterIcon from './assets/openrouter.svg'
 import opencodeZenIcon from './assets/opencode.ico'
 import weixinIcon from './assets/weixin.svg'
-import mimoIcon from './assets/mimo.ico'
+import mimoIcon from './assets/mimo.svg'
 
 const { t, i18next } = useTranslation()
 const toast = useToast()
