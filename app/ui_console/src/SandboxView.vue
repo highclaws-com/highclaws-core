@@ -111,7 +111,10 @@
             </template>
             <template v-else-if="slotProps.node.data.type === 'sandbox' && isAliveSandbox(slotProps.node.data.status)">
               <div style="display: flex; gap: 0.5rem; align-items: center; color: var(--p-text-color-secondary);">
-                <i v-for="c in slotProps.node.data.connectorProviderNames" :key="c" :class="connectorIcon(c)" v-tooltip.top="c" style="font-size: 1.25rem;"></i>
+                <template v-for="c in slotProps.node.data.connectorProviderNames" :key="c">
+                  <img v-if="!connectorIcon(c).startsWith('pi ')" :src="connectorIcon(c)" :alt="c" v-tooltip.top="c" class="connector-provider-icon" />
+                  <i v-else :class="connectorIcon(c)" v-tooltip.top="c" style="font-size: 1.25rem;"></i>
+                </template>
               </div>
             </template>
             <template v-else-if="slotProps.node.data.type === 'browser'">
@@ -228,7 +231,8 @@
               <template #value="slotProps">
                 <div v-if="slotProps.value && slotProps.value.length > 0" class="flex items-center gap-2 flex-wrap">
                   <div v-for="c in slotProps.value.slice(0, 3)" :key="c.id" class="flex items-center">
-                    <i :class="connectorIcon(c.provider)" class="mr-1" style="width: 14px; font-size: 0.85rem"></i>
+                    <img v-if="!connectorIcon(c.provider).startsWith('pi ')" :src="connectorIcon(c.provider)" :alt="c.provider" class="mr-1" style="width: 14px; height: 14px; object-fit: contain;" />
+                    <i v-else :class="connectorIcon(c.provider)" class="mr-1" style="width: 14px; font-size: 0.85rem"></i>
                     <span style="font-size: 0.85rem">{{ c.name }}</span>
                   </div>
                   <span v-if="slotProps.value.length > 3" style="font-size: 0.85rem">...(+{{ slotProps.value.length - 3 }})</span>
@@ -239,7 +243,8 @@
               </template>
               <template #option="slotProps">
                 <div class="flex items-center">
-                  <i :class="connectorIcon(slotProps.option.provider)" class="mr-2" style="width: 18px"></i>
+                  <img v-if="!connectorIcon(slotProps.option.provider).startsWith('pi ')" :src="connectorIcon(slotProps.option.provider)" :alt="slotProps.option.provider" class="mr-2" style="width: 18px; height: 18px; object-fit: contain;" />
+                  <i v-else :class="connectorIcon(slotProps.option.provider)" class="mr-2" style="width: 18px"></i>
                   <div>{{ slotProps.option.name }}</div>
                 </div>
               </template>
@@ -371,6 +376,7 @@ import { z } from 'zod'
 import openaiIcon from './assets/openai.svg'
 import openrouterIcon from './assets/openrouter.svg'
 import opencodeZenIcon from './assets/opencode.ico'
+import weixinIcon from './assets/weixin.svg'
 
 const provisionApiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
 const connectorsApiPrefix = import.meta.env.VITE_CONNECTORS_API_PREFIX
@@ -426,7 +432,7 @@ const isSandboxRemoteState = (status) => {
 const mockNodes = [
   {
     key: '0',
-    data: { type: 'sandbox', name: 'A', status: 'ready', url: 'https://example.com', created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectorProviderNames: ['Telegram', 'Discord'] },
+    data: { type: 'sandbox', name: 'A', status: 'ready', url: 'https://example.com', created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectorProviderNames: ['Telegram', 'Discord', 'Weixin'] },
     children: [
       { key: '0-ai-model', data: { type: 'ai_model', name: 'AI 模型', status: 'ready', url: 'https://example.com', provider: 'openrouter', model_name: 'minimax-m2.5-free', total_tokens_used: 11111, prompt_tokens_total: 10000, completion_tokens_total: 1111 } },
       { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.com', tabCount: 14, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'] } },
@@ -852,6 +858,7 @@ const connectorIcon = (c) => {
     discord: 'pi pi-discord',
     slack: 'pi pi-slack',
     whatsapp: 'pi pi-whatsapp',
+    weixin: weixinIcon,
   }
   return icons[c] || 'pi pi-link'
 }
@@ -1649,6 +1656,16 @@ const onPageChange = (event) => {
 }
 
 .p-dark .model-provider-icon {
+  filter: invert(1);
+}
+
+.connector-provider-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  object-fit: contain;
+}
+
+.p-dark .connector-provider-icon {
   filter: invert(1);
 }
 
