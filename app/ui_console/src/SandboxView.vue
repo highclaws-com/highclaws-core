@@ -469,7 +469,7 @@ const mockNodes = [
   },
   {
     key: '5',
-    data: { type: 'sandbox', name: 'E', status: 'ready', url: 'https://example.org', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), connectorProviderNames: ['WhatsApp'] },
+    data: { type: 'sandbox', name: 'E', status: 'ready', url: 'https://example.org', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), connectorProviderNames: [] },
     children: [
       { key: '5-ai-model', data: { type: 'ai_model', name: 'AI 模型', status: 'ready', url: 'https://example.org', provider: 'openai-codex', model_name: 'gpt-5-codex', total_tokens_used: 4821, prompt_tokens_total: 4000, completion_tokens_total: 821 } },
       { key: '5-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.org', tabCount: 0 } },
@@ -1307,7 +1307,16 @@ const validateName = () => {
 
 const isCreateFormInvalid = () => {
   if (createForm.error) return true
-  if (createForm.subject === 'connect_im') return false
+  if (createForm.subject === 'connect_im') {
+    // Allow submit if selection differs from initial state (connect new or unbind existing).
+    // Disable if nothing changed to avoid a no-op reload.
+    const currentIds = new Set(createForm.selectedConnectors.map(c => c.id))
+    if (currentIds.size !== createForm.initialConnectorIds.size) return false
+    for (const id of currentIds) {
+      if (!createForm.initialConnectorIds.has(id)) return false
+    }
+    return true
+  }
   if (createForm.subject === 'connect_model') return !createForm.model
   return !createForm.name
 }
