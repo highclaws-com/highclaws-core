@@ -230,9 +230,9 @@
             <MultiSelect id="connect_im_select" v-model="createForm.selectedConnectors" :options="createForm.availableConnectors" filter optionLabel="name" :placeholder="$t('select_connector')" :emptyMessage="$t('no_available_options')" :emptyFilterMessage="$t('no_available_options')" :maxSelectedLabels="3" class="w-full">
               <template #value="slotProps">
                 <div v-if="slotProps.value && slotProps.value.length > 0" class="flex items-center gap-2 flex-wrap">
-                  <div v-for="c in slotProps.value.slice(0, 3)" :key="c.id" class="flex items-center">
-                    <img v-if="!connectorIcon(c.provider).startsWith('pi ')" :src="connectorIcon(c.provider)" :alt="c.provider" class="mr-1" style="width: 14px; height: 14px; object-fit: contain;" />
-                    <i v-else :class="connectorIcon(c.provider)" class="mr-1" style="width: 14px; font-size: 0.85rem"></i>
+                  <div v-for="c in slotProps.value.slice(0, 3)" :key="c.id" class="flex items-center" style="gap: 0.25rem;">
+                    <img v-if="!connectorIcon(c.provider).startsWith('pi ')" :src="connectorIcon(c.provider)" :alt="c.provider" class="connector-provider-icon" style="width: 14px; height: 14px;" />
+                    <i v-else :class="connectorIcon(c.provider)" style="width: 14px; font-size: 0.85rem"></i>
                     <span style="font-size: 0.85rem">{{ c.name }}</span>
                   </div>
                   <span v-if="slotProps.value.length > 3" style="font-size: 0.85rem">...(+{{ slotProps.value.length - 3 }})</span>
@@ -243,7 +243,7 @@
               </template>
               <template #option="slotProps">
                 <div class="flex items-center">
-                  <img v-if="!connectorIcon(slotProps.option.provider).startsWith('pi ')" :src="connectorIcon(slotProps.option.provider)" :alt="slotProps.option.provider" class="mr-2" style="width: 18px; height: 18px; object-fit: contain;" />
+                  <img v-if="!connectorIcon(slotProps.option.provider).startsWith('pi ')" :src="connectorIcon(slotProps.option.provider)" :alt="slotProps.option.provider" class="mr-2 connector-provider-icon" style="width: 18px; height: 18px;" />
                   <i v-else :class="connectorIcon(slotProps.option.provider)" class="mr-2" style="width: 18px"></i>
                   <div>{{ slotProps.option.name }}</div>
                 </div>
@@ -477,6 +477,19 @@ const mockNodes = [
       { key: '5-3-disk', data: { type: 'worktree', name: 'dev_branch', status: 'ready', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 1).toISOString(), usage_bytes: 1024 * 1024 * 50, usage_others: 1024 * 1024 * 300 } }
     ]
   }
+]
+
+const mockConnectors = [
+  { id: 'c1', name: 'Discord', provider: 'Discord' },
+  { id: 'c2', name: 'Telegram', provider: 'Telegram' },
+  { id: 'c3', name: 'WhatsApp', provider: 'WhatsApp' },
+  { id: 'c4', name: 'Weixin', provider: 'Weixin' },
+]
+
+const mockModels = [
+  { id: 'm1', name: 'gpt-4o', provider: 'openrouter' },
+  { id: 'm2', name: 'claude-3-5-sonnet', provider: 'opencode-zen' },
+  { id: 'm3', name: 'gpt-5-codex', provider: 'openai-codex' },
 ]
 
 const nodes = computed(() => {
@@ -947,36 +960,43 @@ const activeActionItems = computed(() => {
           label: t('connect_to_im'),
           icon: 'pi pi-comments',
           command: async () => {
-            try {
-              const res = await axios.get(`${connectorsApiPrefix}connectors`, {
-                params: {
-                  limit: 5,
-                  sort_field: 'used_by_total',
-                  sort_order: 1
-                }
-              })
-              createForm.availableConnectors = res.data.items || []
-            } catch (e) {
-              console.error(e)
-              toast.add({ severity: 'error', summary: t('error'), detail: t('err_fetch_connectors'), life: 5000 })
-              return
+            if (isLayoutDebug) {
+              createForm.availableConnectors = [...mockConnectors]
+              createForm.selectedConnectors = createForm.availableConnectors.filter(c =>
+                (node.data.connectorProviderNames || []).includes(c.provider)
+              )
+            } else {
+              try {
+                const res = await axios.get(`${connectorsApiPrefix}connectors`, {
+                  params: {
+                    limit: 5,
+                    sort_field: 'used_by_total',
+                    sort_order: 1
+                  }
+                })
+                createForm.availableConnectors = res.data.items || []
+              } catch (e) {
+                console.error(e)
+                toast.add({ severity: 'error', summary: t('error'), detail: t('err_fetch_connectors'), life: 5000 })
+                return
+              }
+              createForm.selectedConnectors = []
+
+              try {
+                const refs = await axios.get(`${provisionApiPrefix}sandbox/reload/${node.key}`, {
+                  params: { table: 'Connectors' }
+                })
+                const attachedIds = new Set(refs.data.rids || [])
+                createForm.selectedConnectors = createForm.availableConnectors.filter(c => attachedIds.has(c.id))
+              } catch (e) {
+                console.error(e)
+                toast.add({ severity: 'error', summary: t('error'), detail: t('err_fetch_connectors'), life: 5000 })
+                return
+              }
             }
+
             createForm.subject = 'connect_im'
             createForm.headerKey = 'connect_im'
-            createForm.selectedConnectors = []
-
-            try {
-              const refs = await axios.get(`${provisionApiPrefix}sandbox/reload/${node.key}`, {
-                params: { table: 'Connectors' }
-              })
-              const attachedIds = new Set(refs.data.rids || [])
-              createForm.selectedConnectors = createForm.availableConnectors.filter(c => attachedIds.has(c.id))
-            } catch (e) {
-              console.error(e)
-              toast.add({ severity: 'error', summary: t('error'), detail: t('err_fetch_connectors'), life: 5000 })
-              return
-            }
-
             createForm.name = 'connect_im'
             createForm.apiParams = () => {
               const queryParams = new URLSearchParams()
@@ -1002,19 +1022,23 @@ const activeActionItems = computed(() => {
           label: t('change_ai_model'),
           icon: 'pi pi-microchip-ai',
           command: async () => {
-            try {
-              const res = await axios.get(`${connectorsApiPrefix}models`, {
-                params: {
-                  limit: 5,
-                  sort_field: 'used_by_total',
-                  sort_order: 1
-                }
-              })
-              createForm.availableModels = res.data.items || []
-            } catch (e) {
-              console.error(e)
-              toast.add({ severity: 'error', summary: t('error'), detail: t('err_fetch_models'), life: 5000 })
-              return
+            if (isLayoutDebug) {
+              createForm.availableModels = [...mockModels]
+            } else {
+              try {
+                const res = await axios.get(`${connectorsApiPrefix}models`, {
+                  params: {
+                    limit: 5,
+                    sort_field: 'used_by_total',
+                    sort_order: 1
+                  }
+                })
+                createForm.availableModels = res.data.items || []
+              } catch (e) {
+                console.error(e)
+                toast.add({ severity: 'error', summary: t('error'), detail: t('err_fetch_models'), life: 5000 })
+                return
+              }
             }
             createForm.subject = 'connect_model'
             createForm.headerKey = 'change_ai_model'
