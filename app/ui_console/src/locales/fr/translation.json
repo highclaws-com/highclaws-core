@@ -205,7 +205,7 @@
   "connect_to_im": "Connecter IM",
   "connect_im": "Connecter IM",
   "select_connector": "Sélectionner un connecteur",
-  "enter_connect_im_name": "Sélectionnez un connecteur IM à connecter à ce bac à sable.",
+  "enter_connect_im_name": "Sélectionnez les connecteurs IM à connecter à ce bac à sable.",
   "err_connect_im_failed": "Échec de la connexion IM.",
   "change_ai_model": "Changer le modèle IA",
   "select_model": "Sélectionner un modèle",

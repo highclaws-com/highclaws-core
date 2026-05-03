@@ -205,7 +205,7 @@
   "connect_to_im": "连接通讯软件",
   "connect_im": "连接通讯软件",
   "select_connector": "选择连接器",
-  "enter_connect_im_name": "选择一个通讯软件连接器到此沙箱。",
+  "enter_connect_im_name": "选择通讯软件连接器到此沙箱。",
   "err_connect_im_failed": "连接通讯软件失败。",
   "change_ai_model": "更换 AI 模型",
   "select_model": "选择模型",

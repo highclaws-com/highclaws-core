@@ -205,7 +205,7 @@
   "connect_to_im": "IMに接続",
   "connect_im": "IMに接続",
   "select_connector": "コネクタを選択",
-  "enter_connect_im_name": "このサンドボックスに接続するIMコネクタを選択してください。",
+  "enter_connect_im_name": "このサンドボックスに接続するIMコネクタを選択してください。（複数可）",
   "err_connect_im_failed": "IMの接続に失敗しました。",
   "change_ai_model": "AIモデルを変更",
   "select_model": "モデルを選択",
