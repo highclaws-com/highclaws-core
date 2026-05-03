@@ -35,7 +35,7 @@ from task_provision_proxy   import task_provision_mtls_proxy, task_teardown_mtls
 
 app = FastAPI()
 spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
-max_rids_per_reload = int(os.getenv('MAX_RIDS_PER_RELOAD', '5'))
+max_rids_per_reload = int(os.getenv('MAX_RIDS_PER_RELOAD', '6'))
 provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
 provision_tables_teardown_fn_table = dict(
     ProvisionBkt=task_teardown_s3_bucket,

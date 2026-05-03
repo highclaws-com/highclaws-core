@@ -380,6 +380,8 @@ import weixinIcon from './assets/weixin.svg'
 
 const provisionApiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
 const connectorsApiPrefix = import.meta.env.VITE_CONNECTORS_API_PREFIX
+const maxRidsPerReload = parseInt(import.meta.env.VITE_MAX_RIDS_PER_RELOAD, 10)
+if (!maxRidsPerReload) throw new Error('VITE_MAX_RIDS_PER_RELOAD env var is required')
 const QUOTA_BYTES = 1 * 1024 * 1024 * 1024 // 1 GiB
 
 const { t, i18next } = useTranslation()
@@ -969,7 +971,7 @@ const activeActionItems = computed(() => {
               try {
                 const res = await axios.get(`${connectorsApiPrefix}connectors`, {
                   params: {
-                    limit: 5,
+                    limit: maxRidsPerReload,
                     sort_field: 'used_by_total',
                     sort_order: 1
                   }
@@ -1028,7 +1030,7 @@ const activeActionItems = computed(() => {
               try {
                 const res = await axios.get(`${connectorsApiPrefix}models`, {
                   params: {
-                    limit: 5,
+                    limit: maxRidsPerReload,
                     sort_field: 'used_by_total',
                     sort_order: 1
                   }

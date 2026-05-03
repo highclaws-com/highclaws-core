@@ -307,6 +307,7 @@ services:
         - UI_LAYOUT_DEBUG=${UI_LAYOUT_DEBUG}
         - PROVISION_API_PREFIX=/provision/api/v1/
         - CONNECTORS_API_PREFIX=/connectors/api/v1/
+        - MAX_RIDS_PER_RELOAD=${MAX_RIDS_PER_RELOAD}
     deploy:
       labels:
         gateway.route: console
@@ -365,7 +366,7 @@ services:
       - BOOTSTRAP_GITHUB_PAT=${GITHUB_PAT}
       - SANDBOX_PROVISION_API_CALLBK_PREFIX=https://${GATEWAY_DOMAIN}/provision
       - SANDBOX_CA_CALLBK_SNI=${STEPCA_CA_SNI}
-      - MAX_RIDS_PER_RELOAD=5
+      - MAX_RIDS_PER_RELOAD=${MAX_RIDS_PER_RELOAD}
       - JWT_COOKIE_NAME=JWT_Token
       - JWT_SECRET_URL=http://auth:19721/secret
       - GATEWAY_DOMAIN=${GATEWAY_DOMAIN}
