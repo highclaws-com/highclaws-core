@@ -380,8 +380,7 @@ import weixinIcon from './assets/weixin.svg'
 
 const provisionApiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
 const connectorsApiPrefix = import.meta.env.VITE_CONNECTORS_API_PREFIX
-const maxRidsPerReload = parseInt(import.meta.env.VITE_MAX_RIDS_PER_RELOAD, 10)
-if (!maxRidsPerReload) throw new Error('VITE_MAX_RIDS_PER_RELOAD env var is required')
+const maxRidsPerReload = parseInt(import.meta.env.VITE_MAX_RIDS_PER_RELOAD, 10) || 7
 const QUOTA_BYTES = 1 * 1024 * 1024 * 1024 // 1 GiB
 
 const { t, i18next } = useTranslation()
@@ -1306,7 +1305,7 @@ const validateName = () => {
 
 const isCreateFormInvalid = () => {
   if (createForm.error) return true
-  if (createForm.subject === 'connect_im') return createForm.selectedConnectors.length === 0
+  if (createForm.subject === 'connect_im') return false
   if (createForm.subject === 'connect_model') return !createForm.model
   return !createForm.name
 }
