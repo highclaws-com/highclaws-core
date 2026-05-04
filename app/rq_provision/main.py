@@ -26,7 +26,7 @@ from task_utils import (
     sandbox_reload_relay,
     sandbox_reload_delete_relay,
     sandbox_reload_ref_update,
-    db_get_reloadable_user_row,
+    db_get_free_or_user_connector_row,
     db_get_sandbox_reload_ref_rids
 )
 from task_provision_s3      import task_provision_s3_bucket, task_teardown_s3_bucket
@@ -201,15 +201,16 @@ def sandbox_provision_reload(
             detail=f"Too many rids, maximum allowed is {max_rids_per_reload}"
         )
 
-    redis_conn, redis_queue = get_redis_connection()
-    check_and_guard_workload(redis_conn, redis_queue)
-
+    # validate user ownership first
     proxy = require_sandbox_proxy(uid, provision_id)
     dest_url = f"https://{proxy['url']}/mgr/api/v1/reload/{table.lower()}"
 
+    redis_conn, redis_queue = get_redis_connection()
+    check_and_guard_workload(redis_conn, redis_queue)
+
     rows = []
     for rid in rids or []:
-        row = db_get_reloadable_user_row(table, rid, uid)
+        row = db_get_free_or_user_connector_row(table, rid, uid)
         if not row:
             raise HTTPException(
                 status_code=403,

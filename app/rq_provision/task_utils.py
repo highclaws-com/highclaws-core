@@ -555,10 +555,10 @@ def generate_jwt(uid, minutes=10):
 cookie_name = os.getenv("JWT_COOKIE_NAME", "JWT_Token")
 
 
-def db_get_reloadable_user_row(table: str, rid: int, user_uid: int):
+def db_get_free_or_user_connector_row(table: str, rid: int, user_uid: int):
     with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
         cur.execute(
-            f'SELECT * FROM "{table}" WHERE id=%s AND user_uid=%s',
+            f'SELECT * FROM "{table}" WHERE id=%s AND (user_uid=%s OR user_uid=1)',
             (rid, user_uid)
         )
         return cur.fetchone()
