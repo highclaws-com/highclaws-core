@@ -564,6 +564,89 @@ def db_get_free_or_user_connector_row(table: str, rid: int, user_uid: int):
         return cur.fetchone()
 
 
+def db_get_sandbox_reload_ref_rids(user_uid, provision_id, table):
+    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        cur.execute(
+            '''SELECT ref_rid FROM "SandboxReload"
+                WHERE user_uid=%s AND provision_id=%s AND ref_table=%s''',
+            (user_uid, provision_id, table)
+        )
+        return [row[0] for row in cur.fetchall()]
+
+
+def db_clear_sandbox_reload_refs(user_uid, provision_id, table):
+    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        cur.execute(
+            '''DELETE FROM "SandboxReload"
+                WHERE user_uid=%s AND provision_id=%s AND ref_table=%s''',
+            (user_uid, provision_id, table)
+        )
+        reload_rowcount = cur.rowcount
+
+        cur.execute(
+            '''DELETE FROM "SandboxExclusiveKey"
+                WHERE user_uid=%s AND provision_id=%s AND ref_table=%s''',
+            (user_uid, provision_id, table)
+        )
+
+        return reload_rowcount
+
+
+def relay_sandbox_mgr_request(user_uid, dest_url, method, body=None, restart=True):
+    token = generate_jwt(user_uid, minutes=2)
+
+    parsed_url = urllib.parse.urlparse(dest_url)
+    host = parsed_url.netloc
+
+    # Route internally to bypass Cloudflare WAF/Bot Protection.
+    internal_url = f"http://gateway{parsed_url.path}"
+    query_parts = [parsed_url.query] if parsed_url.query else []
+    if method == 'DELETE':
+        query_parts.append(f"restart={'true' if restart else 'false'}")
+    if query_parts:
+        internal_url += "?" + "&".join(query_parts)
+
+    data = None if body is None else json.dumps(body, default=str).encode('utf-8')
+    headers = {
+        "Cookie": f"{cookie_name}={token}",
+        "Host": host
+    }
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+
+    req = urllib.request.Request(
+        internal_url,
+        data=data,
+        headers=headers,
+        method=method
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=60) as response:
+            result_body = response.read().decode('utf-8')
+            return json.loads(result_body) if result_body else {}
+    except urllib.error.HTTPError as e:
+        error_body = e.read().decode('utf-8', errors='replace')
+        raise RuntimeError(f"""
+            HTTPError {e.code} {e.reason} for {internal_url}
+            (Host: {host}). Body: {error_body}
+        """)
+    except Exception as e:
+        raise RuntimeError(f"Request to {internal_url} failed: {e}")
+
+
+def sandbox_reset_relay(
+    user_uid: int,
+    provision_id: str,
+    table: str,
+    restart: bool,
+    dest_url: str,
+    **_vars
+):
+    result = relay_sandbox_mgr_request(user_uid, dest_url, 'DELETE', restart=restart)
+    db_clear_sandbox_reload_refs(user_uid, provision_id, table)
+    return result
+
+
 def db_claim_sandbox_exclusive_key(user_uid, provision_id, ref_table, ref_rid, key):
     init_timestamp = datetime.now(timezone.utc)
     try:
@@ -593,70 +676,6 @@ def db_release_sandbox_exclusive_key(record_id):
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         cur.execute('DELETE FROM "SandboxExclusiveKey" WHERE id=%s', (record_id,))
         return cur.rowcount
-
-
-def db_clear_sandbox_reload_refs(user_uid, provision_id, table):
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
-        cur.execute(
-            '''DELETE FROM "SandboxReload"
-                WHERE user_uid=%s AND provision_id=%s AND ref_table=%s''',
-            (user_uid, provision_id, table)
-        )
-        reload_rowcount = cur.rowcount
-
-        cur.execute(
-            '''DELETE FROM "SandboxExclusiveKey"
-                WHERE user_uid=%s AND provision_id=%s AND ref_table=%s''',
-            (user_uid, provision_id, table)
-        )
-
-        return reload_rowcount
-
-
-def db_get_sandbox_reload_ref_rids(user_uid, provision_id, table):
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
-        cur.execute(
-            '''SELECT ref_rid FROM "SandboxReload"
-                WHERE user_uid=%s AND provision_id=%s AND ref_table=%s''',
-            (user_uid, provision_id, table)
-        )
-        return [row[0] for row in cur.fetchall()]
-
-
-def relay_sandbox_mgr_request(user_uid, dest_url, method, body=None):
-    token = generate_jwt(user_uid, minutes=2)
-
-    parsed_url = urllib.parse.urlparse(dest_url)
-    host = parsed_url.netloc
-
-    # Route internally to bypass Cloudflare WAF/Bot Protection.
-    internal_url = f"http://gateway{parsed_url.path}"
-    if parsed_url.query:
-        internal_url += f"?{parsed_url.query}"
-
-    data = None if body is None else json.dumps(body, default=str).encode('utf-8')
-    headers = {
-        "Cookie": f"{cookie_name}={token}",
-        "Host": host
-    }
-    if data is not None:
-        headers["Content-Type"] = "application/json"
-
-    req = urllib.request.Request(
-        internal_url,
-        data=data,
-        headers=headers,
-        method=method
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=60) as response:
-            result_body = response.read().decode('utf-8')
-            return json.loads(result_body) if result_body else {}
-    except urllib.error.HTTPError as e:
-        error_body = e.read().decode('utf-8', errors='replace')
-        raise RuntimeError(f"HTTPError {e.code} {e.reason} for {internal_url} (Host: {host}). Body: {error_body}")
-    except Exception as e:
-        raise RuntimeError(f"Request to {internal_url} failed: {e}")
 
 
 def sandbox_reload_relay(
@@ -727,16 +746,3 @@ def sandbox_reload_ref_update(user_uid: int, provision_id: str, table: str, rows
                 )
         raise
     return True
-
-
-def sandbox_reload_delete_relay(
-    user_uid: int,
-    provision_id: str,
-    table: str,
-    dest_url: str,
-    **_vars
-):
-    result = relay_sandbox_mgr_request(user_uid, dest_url, 'DELETE')
-    db_clear_sandbox_reload_refs(user_uid, provision_id, table)
-
-    return result

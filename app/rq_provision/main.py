@@ -23,11 +23,11 @@ from task_utils import (
     assign_available,
     soft_delete_provision_records,
     hard_delete_provision_records,
-    sandbox_reload_relay,
-    sandbox_reload_delete_relay,
-    sandbox_reload_ref_update,
+    db_get_sandbox_reload_ref_rids,
     db_get_free_or_user_connector_row,
-    db_get_sandbox_reload_ref_rids
+    sandbox_reset_relay,
+    sandbox_reload_relay,
+    sandbox_reload_ref_update,
 )
 from task_provision_s3      import task_provision_s3_bucket, task_teardown_s3_bucket
 from task_provision_gce     import task_provision_gce_node, task_teardown_gce_node
@@ -176,6 +176,20 @@ def sandbox_provision_delete(
     }
 
 
+@app.post("/api/v1/sandbox/rename/{new_name}")
+def sandbox_provision_rename(
+    new_name: str = Path(..., min_length=1, max_length=16, pattern=r"^[\w-]+$"),
+    rid: int = Query(...), uid: int = Header(alias="X-User-Uid")):
+
+    rowcount = db_update_field("Sandbox", rid, {"name": new_name}, allows_user=uid)
+    if rowcount == 0:
+        raise HTTPException(status_code=403, detail="Not authorized or instance not found.")
+
+    return {
+        "message": "Sandbox renamed"
+    }
+
+
 def require_sandbox_proxy(uid, provision_id):
     res = provision_summary(uid, "Sandbox", ["ProvisionProxy"],
                             result_src=["ProvisionProxy"], provision_id=provision_id)
@@ -186,6 +200,17 @@ def require_sandbox_proxy(uid, provision_id):
     if not proxy or 'url' not in proxy:
         raise HTTPException(status_code=400, detail="Proxy URL not established yet.")
     return proxy
+
+
+@app.get("/api/v1/sandbox/reload/{provision_id}")
+def get_sandbox_reload_refs(
+    provision_id: str,
+    table: str = Query(...),
+    uid: int = Header(alias="X-User-Uid")
+):
+    # used by frontend to retrieve attached connectors
+    require_sandbox_proxy(uid, provision_id)
+    return {"rids": db_get_sandbox_reload_ref_rids(uid, provision_id, table)}
 
 
 @app.post("/api/v1/sandbox/reload/{provision_id}")
@@ -218,16 +243,18 @@ def sandbox_provision_reload(
             )
         rows.append(row)
 
+    reset_only = False if rows else True
     clear_job = run_provision(redis_queue, "SandboxReload", uid, None,
                               partial(
-                                  sandbox_reload_delete_relay,
+                                  sandbox_reset_relay,
                                   uid,
                                   provision_id,
                                   table,
+                                  reset_only,
                                   dest_url
                               ))
 
-    if not rows:
+    if reset_only:
         return {
             "message": "Reload cleared",
             "clear_job_id": clear_job.id,
@@ -254,7 +281,7 @@ def sandbox_provision_reload(
             uid,
             provision_id,
             table,
-            rows[1:],
+            rows[1:], # update the rest rows
         ),
         job_timeout=max_provision_timeout,
         result_ttl=max_broker_job_ttl,
@@ -267,30 +294,6 @@ def sandbox_provision_reload(
         "clear_job_id": clear_job.id,
         "reload_job_id": reload_job.id,
         "ref_job_id": ref_job.id,
-    }
-
-
-@app.get("/api/v1/sandbox/reload/{provision_id}")
-def get_sandbox_reload_refs(
-    provision_id: str,
-    table: str = Query(...),
-    uid: int = Header(alias="X-User-Uid")
-):
-    require_sandbox_proxy(uid, provision_id)
-    return {"rids": db_get_sandbox_reload_ref_rids(uid, provision_id, table)}
-
-
-@app.post("/api/v1/sandbox/rename/{new_name}")
-def sandbox_provision_rename(
-    new_name: str = Path(..., min_length=1, max_length=16, pattern=r"^[\w-]+$"),
-    rid: int = Query(...), uid: int = Header(alias="X-User-Uid")):
-
-    rowcount = db_update_field("Sandbox", rid, {"name": new_name}, allows_user=uid)
-    if rowcount == 0:
-        raise HTTPException(status_code=403, detail="Not authorized or instance not found.")
-
-    return {
-        "message": "Sandbox renamed"
     }
 
 
