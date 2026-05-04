@@ -235,7 +235,8 @@ def add_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
     redacted_token = redact_token(model_key)
 
     query = """
-        INSERT INTO "Models" (user_uid, name, provider, model_id, auth_method, key, exclusive_key, redacted_token)
+        INSERT INTO "Models"
+        (user_uid, name, provider, model_id, auth_method, key, exclusive_key, redacted_token)
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING id
     """
@@ -359,7 +360,8 @@ def add_connector(payload: ConnectorPayload, uid: int = Header(alias="X-User-Uid
         raise HTTPException(status_code=400, detail=str(e))
 
     query = """
-        INSERT INTO "Connectors" (user_uid, name, provider, auth_method, key, exclusive_key, redacted_token)
+        INSERT INTO "Connectors"
+        (user_uid, name, provider, auth_method, key, exclusive_key, redacted_token)
         VALUES (%s, %s, %s, %s, %s, %s, %s)
         RETURNING id
     """
