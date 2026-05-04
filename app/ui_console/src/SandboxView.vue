@@ -1386,10 +1386,13 @@ const createSandbox = async () => {
   createForm.headerKey = 'create'
   createForm.name = ''
   createForm.selectedInitialModel = null
-  createForm.apiParams = () => ({
-    method: 'post',
-    url: `${provisionApiPrefix}job/sandbox_low_tier1/${createForm.name}`
-  })
+  createForm.apiParams = () => {
+    const url = `${provisionApiPrefix}job/sandbox_low_tier1/${createForm.name}`
+    const initialModelQuery = createForm.selectedInitialModel
+      ? `?table=Models&rids=${createForm.selectedInitialModel.id}`
+      : ''
+    return { method: 'post', url: `${url}${initialModelQuery}` }
+  }
   createForm.error = null
   createForm.errorKey = 'err_create_sandbox_failed'
   createForm.loading = false
