@@ -261,7 +261,7 @@
                 </div>
               </template>
             </Select>
-            <small class="text-surface-500 dark:text-surface-400">{{ $t('free_model_notice') }}</small>
+            <small v-if="createForm.selectedInitialModel?.isFree" class="text-surface-500 dark:text-surface-400">{{ $t('free_model_notice') }}</small>
           </template>
           <template v-else-if="createForm.subject === 'connect_im'">
             <label for="connect_im_select" class="font-semibold">{{ $t('select_connector') }}</label>
