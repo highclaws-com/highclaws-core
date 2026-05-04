@@ -228,7 +228,39 @@
       <!-- Create Dialog -->
       <Dialog v-model:visible="createForm.visible" modal :header="$t(createForm.headerKey)" :style="{ width: '28rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
-          <template v-if="createForm.subject === 'connect_im'">
+          <template v-if="createForm.subject === 'sandbox'">
+            <label for="sandbox_name" class="font-semibold">{{ $t('name') }}</label>
+            <InputText id="sandbox_name" v-model="createForm.name" autocomplete="off"
+                      :invalid="!!createForm.error" @update:modelValue="validateName"
+                      autofocus @keydown.enter="onDialogConfirmClick(createForm)"/>
+            <small class="text-surface-500 dark:text-surface-400">{{ $t(`enter_sandbox_name`) }}</small>
+            <label for="free_model_select" class="font-semibold">{{ $t('select_initial_model') }}</label>
+            <Select id="free_model_select" v-model="createForm.selectedInitialModel" :options="createForm.freeModels" optionLabel="name" :placeholder="$t('select_initial_model_placeholder')" :emptyMessage="$t('no_available_options')" class="w-full">
+              <template #value="slotProps">
+                <div v-if="slotProps.value" class="flex items-center">
+                  <template v-if="!modelProviderIcon(slotProps.value.provider).startsWith('pi ')">
+                    <img :src="modelProviderIcon(slotProps.value.provider)" :alt="slotProps.value.provider" class="mr-2 model-provider-icon" />
+                  </template>
+                  <i v-else :class="[modelProviderIcon(slotProps.value.provider), 'mr-2']" style="display: inline-flex; align-items: center; justify-content: center; font-size: 1.125rem; width: 18px; height: 18px;"></i>
+                  <div>{{ slotProps.value.name }}</div>
+                </div>
+                <span v-else>
+                  {{ slotProps.placeholder }}
+                </span>
+              </template>
+              <template #option="slotProps">
+                <div class="flex items-center">
+                  <template v-if="!modelProviderIcon(slotProps.option.provider).startsWith('pi ')">
+                    <img :src="modelProviderIcon(slotProps.option.provider)" :alt="slotProps.option.provider" class="mr-2 model-provider-icon" />
+                  </template>
+                  <i v-else :class="[modelProviderIcon(slotProps.option.provider), 'mr-2']" style="display: inline-flex; align-items: center; justify-content: center; font-size: 1.125rem; width: 18px; height: 18px;"></i>
+                  <div>{{ slotProps.option.name }}</div>
+                </div>
+              </template>
+            </Select>
+            <small class="text-surface-500 dark:text-surface-400">{{ $t('free_model_notice') }}</small>
+          </template>
+          <template v-else-if="createForm.subject === 'connect_im'">
             <label for="connect_im_select" class="font-semibold">{{ $t('select_connector') }}</label>
             <MultiSelect id="connect_im_select" v-model="createForm.selectedConnectors" :options="createForm.availableConnectors" filter optionLabel="name" :placeholder="$t('select_connector')" :emptyMessage="$t('no_available_options')" :emptyFilterMessage="$t('no_available_options')" :maxSelectedLabels="3" class="w-full">
               <template #value="slotProps">
@@ -284,11 +316,11 @@
             <InputText id="sandbox_name" v-model="createForm.name" autocomplete="off"
                       :invalid="!!createForm.error" @update:modelValue="validateName"
                       autofocus @keydown.enter="onDialogConfirmClick(createForm)"/>
+            <small class="text-surface-500 dark:text-surface-400">{{ $t(`enter_${createForm.subject}_name`) }}</small>
           </template>
           <Message v-if="createForm.error" size="small" severity="error" variant="simple">
             {{ createForm.error }}
           </Message>
-          <small v-else class="text-surface-500 dark:text-surface-400">{{ $t(`enter_${createForm.subject}_name`) }}</small>
         </div>
         <div class="flex" style="gap: 2rem; justify-content: center;">
           <Button type="button" :label="$t('cancel')" severity="secondary" @click="createForm.visible = false" :disabled="createForm.loading"></Button>
@@ -1299,7 +1331,9 @@ const createForm = reactive({
   apiParams: {},
   name: '',
   model: null,
+  selectedInitialModel: null,
   availableModels: [],
+  freeModels: [],
   selectedConnectors: [],
   initialConnectorIds: new Set(),
   availableConnectors: [],
@@ -1344,10 +1378,11 @@ const connectImButtonLabel = computed(() => {
   return t('create')
 })
 
-const createSandbox = () => {
+const createSandbox = async () => {
   createForm.subject = 'sandbox'
   createForm.headerKey = 'create'
   createForm.name = ''
+  createForm.selectedInitialModel = null
   createForm.apiParams = () => ({
     method: 'post',
     url: `${provisionApiPrefix}job/sandbox_low_tier1/${createForm.name}`
@@ -1357,6 +1392,14 @@ const createSandbox = () => {
   createForm.loading = false
   createForm.visible = true
   createForm.click_off_toast = immediateToast(t('patient_wait_sandbox_ready'))
+
+  try {
+    const res = await axios.get(`${connectorsApiPrefix}free_models`, { params: { limit: 5 } })
+    createForm.freeModels = res.data.items || []
+  } catch (e) {
+    console.error('Failed to fetch free models:', e)
+    createForm.freeModels = []
+  }
 }
 
 const confirmDialog = reactive({
