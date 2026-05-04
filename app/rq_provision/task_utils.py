@@ -749,9 +749,6 @@ def sandbox_reload_relay(
 
 
 def sandbox_reload_ref_update(user_uid: int, provision_id: str, table: str, rows: list[dict]):
-    if not rows:
-        return True
-
     init_timestamp = datetime.now(timezone.utc)
     try:
         with psycopg.connect(db_url) as conn, conn.cursor() as cur:
@@ -771,4 +768,3 @@ def sandbox_reload_ref_update(user_uid: int, provision_id: str, table: str, rows
                     (user_uid, provision_id, table, row['id'])
                 )
         raise
-    return True

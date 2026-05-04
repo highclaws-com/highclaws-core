@@ -253,7 +253,6 @@ def sandbox_provision_reload(
                                   reset_only,
                                   dest_url
                               ))
-
     if reset_only:
         return {
             "message": "Reload cleared",
@@ -269,26 +268,31 @@ def sandbox_provision_reload(
                                    rows,
                                    dest_url,
                                ), dep_jobs=[clear_job])
+    rest_rows = rows[1:]
+    if not rest_rows:
+        return {
+            "message": "Reload enqueued",
+            "clear_job_id": clear_job.id,
+            "reload_job_id": reload_job.id,
+        }
 
     from task_utils import (
         max_provision_timeout,
         max_broker_job_ttl
     )
-
     ref_job = redis_queue.enqueue(
         partial(
             sandbox_reload_ref_update,
             uid,
             provision_id,
             table,
-            rows[1:], # update the rest rows
+            rest_rows, # update the rest rows
         ),
         job_timeout=max_provision_timeout,
         result_ttl=max_broker_job_ttl,
         failure_ttl=max_broker_job_ttl,
         depends_on=Dependency(jobs=[reload_job], allow_failure=False)
     )
-
     return {
         "message": "Reload enqueued",
         "clear_job_id": clear_job.id,
