@@ -235,7 +235,7 @@
                       :placeholder="$t('enter_sandbox_name')"
                       autofocus @keydown.enter="onDialogConfirmClick(createForm)"/>
             <label for="free_model_select" class="font-semibold">{{ $t('select_initial_model') }}</label>
-            <Select id="free_model_select" v-model="createForm.selectedInitialModel" :options="createForm.freeModels" optionLabel="name" :placeholder="$t('select_initial_model_placeholder')" :emptyMessage="$t('no_available_options')" class="w-full">
+            <Select id="free_model_select" v-model="createForm.selectedInitialModel" :options="createForm.initialAvailableModels" optionLabel="name" :placeholder="$t('select_initial_model_placeholder')" :emptyMessage="$t('no_available_options')" class="w-full">
               <template #value="slotProps">
                 <div v-if="slotProps.value" class="flex items-center">
                   <template v-if="!modelProviderIcon(slotProps.value.provider).startsWith('pi ')">
@@ -1333,7 +1333,7 @@ const createForm = reactive({
   model: null,
   selectedInitialModel: null,
   availableModels: [],
-  freeModels: [],
+  initialAvailableModels: [],
   selectedConnectors: [],
   initialConnectorIds: new Set(),
   availableConnectors: [],
@@ -1394,11 +1394,16 @@ const createSandbox = async () => {
   createForm.click_off_toast = immediateToast(t('patient_wait_sandbox_ready'))
 
   try {
-    const res = await axios.get(`${connectorsApiPrefix}free_models`, { params: { limit: 5 } })
-    createForm.freeModels = res.data.items || []
+    const [userRes, freeRes] = await Promise.all([
+      axios.get(`${connectorsApiPrefix}models`, { params: { limit: 5, sort_field: 'used_by_total', sort_order: 1 } }),
+      axios.get(`${connectorsApiPrefix}free_models`, { params: { limit: 2 } })
+    ])
+    const userModels = userRes.data.items || []
+    const freeModels = freeRes.data.items || []
+    createForm.initialAvailableModels = [...userModels, ...freeModels]
   } catch (e) {
-    console.error('Failed to fetch free models:', e)
-    createForm.freeModels = []
+    console.error('Failed to fetch models:', e)
+    createForm.initialAvailableModels = []
   }
 }
 
