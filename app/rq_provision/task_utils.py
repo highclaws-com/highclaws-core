@@ -647,6 +647,19 @@ def sandbox_reset_relay(
     return result
 
 
+def sandbox_scoped_exclusive_key(table: str, user_uid: int, provision_id: str, exclusive_key: str):
+    """
+    Connectors: User-scoped lock to prevent a single user's sandboxes from bot conflicts.
+    Models: Provision-scoped lock to neutralize the constraint, allowing concurrent sharing.
+    """
+    if table == 'Connectors':
+        return f"{user_uid}:{exclusive_key}"
+    elif table == "Models":
+        return f"{provision_id}:{exclusive_key}"
+    else:
+        raise NotImplementedError()
+
+
 def db_claim_sandbox_exclusive_key(user_uid, provision_id, ref_table, ref_rid, key):
     """Attempt an INSERT as an atomic claim; UniqueViolation means the key is already held.
 
@@ -700,16 +713,9 @@ def sandbox_reload_relay(
     try:
         for row in rows:
             rid = row['id']
-
-            # Connectors:
-            # User-scoped lock to prevent a single user's sandboxes from bot conflicts.
-            # Models:
-            # Provision-scoped lock to loose the global constraint, allowing sharing.
-            if table == 'Connectors':
-                lock_key = f"{user_uid}:{row['exclusive_key']}"
-            else:
-                lock_key = f"{provision_id}:{row['exclusive_key']}"
-
+            lock_key = sandbox_scoped_exclusive_key(
+                table, user_uid, provision_id, row['exclusive_key']
+            )
             lock_rid, lock_created = db_claim_sandbox_exclusive_key(
                 user_uid,
                 provision_id,
