@@ -164,16 +164,15 @@ def used_by_clause(table_alias, ref_table):
         JOIN "Sandbox" s
             ON s.user_uid = sr.user_uid
             AND s.provision_id = sr.provision_id
-        WHERE sr.user_uid = {table_alias}.user_uid
-            AND sr.ref_table = '{ref_table}'
+        WHERE sr.ref_table = '{ref_table}'
             AND sr.ref_rid = {table_alias}.id
             AND s.name IS NOT NULL
     '''
     return f'''
         ARRAY(
-            SELECT ref.name
+            SELECT json_build_object('name', ref.name, 'user_uid', ref.user_uid)
             FROM (
-                SELECT s.name
+                SELECT s.name, sr.user_uid
                 {refs_sql}
                 ORDER BY sr.init_timestamp DESC, sr.id DESC
                 LIMIT 3
