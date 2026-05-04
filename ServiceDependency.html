@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Service Dependency Diagram</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #1a1a2e;
+            color: #eee;
+        }
+        .mermaid {
+            display: flex;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="mermaid">
+graph TD
+    ROOT((ROOT))
+    ROOT --> collabora_wopi
+    ROOT --> db
+    web_browser --> devtool_proxy
+    ROOT --> etcd
+    jfs_mount --> file_browser_backend
+    collabora_wopi --> file_browser_frontend
+    file_browser_backend --> file_browser_frontend
+    etcd --> gateway
+    jfs_redis --> jfs_format
+    proxy --> jfs_format
+    jfs_format --> jfs_mount
+    proxy --> jfs_mount
+    ROOT --> jfs_redis
+    ROOT --> prometheus
+    wireguard_server --> proxy
+    ROOT --> rsync
+    file_browser_frontend --> sandbox_env
+    rsync --> sandbox_env
+    sandbox_model_proxy --> sandbox_env
+    search_engine --> sandbox_env
+    web_browser_frontend --> sandbox_env
+    jfs_mount --> sandbox_mgr
+    sandbox_env --> sandbox_mgr
+    ROOT --> sandbox_model_proxy
+    db --> search_engine
+    tantivy --> search_engine
+    ROOT --> service_discovery
+    jfs_mount --> tantivy
+    ROOT --> web_browser
+    devtool_proxy --> web_browser_frontend
+    ROOT --> wireguard_server
+    </div>
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'dark',
+            themeVariables: {
+                primaryColor: '#e94560',
+                primaryTextColor: '#fff',
+                lineColor: '#0f3460',
+                secondaryColor: '#16213e',
+                tertiaryColor: '#533483'
+            }
+        });
+    </script>
+</body>
+</html>

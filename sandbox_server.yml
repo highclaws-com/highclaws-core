@@ -47,8 +47,8 @@ services:
       - ACME_EMAIL=${ACME_EMAIL}
       - BOOTSTRAP_NODE_ID=${BOOTSTRAP_NODE_ID}
       - SANDBOX_JWT=${SANDBOX_JWT}
-      - SANDBOX_CA_DOMAIN=${SANDBOX_CA_DOMAIN}
       - SANDBOX_PROVISION_API_CALLBK_PREFIX=${SANDBOX_PROVISION_API_CALLBK_PREFIX}
+      - SANDBOX_CA_DOMAIN=${SANDBOX_CA_DOMAIN}
       - SANDBOX_CA_CALLBK_SNI=${SANDBOX_CA_CALLBK_SNI}
     entrypoint:
       - /entrypoint.sh
@@ -258,7 +258,7 @@ services:
     depends_on:
       - web_browser
 
-  web_browser_test:
+  web_browser_frontend:
     image: node:20-slim
     working_dir: /app
     volumes:
@@ -273,51 +273,8 @@ services:
     labels:
       gateway.route: web-browser
       gateway.port: 8080
-
-  sandbox_mgr:
-    image: "ghcr.io/highclaws-com/service-sandbox-mgr:latest"
-    build:
-      context: app/sandbox_mgr
-      dockerfile: Dockerfile
-    pull_policy: build
-    restart: always
-    volumes:
-      - ${HOST_DOCKER_SOCKET}:/var/run/docker.sock
-      - ./mnt/jfs:/mnt/jfs:rslave
-      - ./mnt/rsync:/mnt/rsync
-      - ./mnt/clawshell:/mnt/clawshell:ro
-      - ./secrets/models:/host_secrets
-      - ./app/sandbox_model_proxy:/host_app/sandbox_model_proxy
-      - ./app/sandbox_env_default:/host_app/sandbox_env_default
-    environment:
-      - JFS_MNT=/mnt/jfs
-      - DISKS_FOLDER_NAME=${SANDBOX_DISKS_FOLDER_NAME}
-      - INIT_DISK_NAME=${SANDBOX_INIT_DISK_NAME}
-      - JFS_MOUNT_CONTAINER=${JFS_MOUNT_CONTAINER}
-      - RSYNC_SECRETS_FILE=/mnt/rsync/rsyncd.secrets
-      - HOST_SECRETS_DIR=/host_secrets
-      - HOST_MODEL_PROXY_DIR=/host_app/sandbox_model_proxy
-      - HOST_ENV_DEFAULT_DIR=/host_app/sandbox_env_default
-      - MODEL_PROXY_STATS_FILE=/mnt/clawshell/stats.json
-      - BROWSER_HOST=web_browser
-      - BROWSER_PORT=9223
-      - DB_HOST=db
-      - DB_PORT=5432
-      - DB_USER=postgres
-      - DB_PASSWORD=${SANDBOX_DB_PASSWORD}
-      - DB_NAME=postgres
     depends_on:
-      - jfs_mount
-    networks:
-      - sandbox_net
-    labels:
-      gateway.route: mgr
-      gateway.port: 8000
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/ready"]
-      interval: 20s
-      timeout: 5s
-      retries: 5
+      - devtool_proxy
 
   file_browser_backend:
     image: node:20-slim
@@ -331,8 +288,7 @@ services:
     command: >
       sh -c "npm install && node server.js"
     depends_on:
-      sandbox_mgr:
-        condition: service_healthy
+      - jfs_mount
     networks:
       - sandbox_net
     labels:
@@ -411,6 +367,87 @@ services:
     ports:
       - "873:873"
 
+  db:
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${SANDBOX_DB_PASSWORD}
+      POSTGRES_DB: postgres
+    volumes:
+      - ./mnt/pg_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 5
+    networks:
+      - sandbox_net
+      - untrusted_net
+
+  tantivy:
+    image: "ghcr.io/highclaws-com/service-tantivy-wrapper:latest"
+    build:
+      context: app/search_engine/tantivy_wrapper
+      dockerfile: Dockerfile
+    pull_policy: build
+    volumes:
+      - ./mnt/tantivy_index:/tantivy_index
+    networks:
+      - sandbox_net
+    depends_on:
+      - jfs_mount
+
+  search_engine:
+    image: "ghcr.io/highclaws-com/service-search-engine:latest"
+    build:
+      context: ./app/search_engine
+      dockerfile: Dockerfile
+    pull_policy: build
+    environment:
+      - PYTHONUNBUFFERED=1
+      - EMBED_DIM=${EMBED_DIM:-384}
+      - FTS_URL=http://tantivy:8080
+      - DB_CONN_INFO=host=db port=5432 user=postgres password=${SANDBOX_DB_PASSWORD} dbname=postgres
+      - DATA_DIR=/data
+    volumes:
+      - ./mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/data
+    labels:
+      gateway.route: search-api
+      gateway.port: 8000
+    depends_on:
+      db:
+        condition: service_healthy
+      tantivy:
+        condition: service_started
+    command: >
+      bash -c "
+      echo 'Waiting for Tantivy daemon to initialize...';
+      sleep 3;
+      python src/daemon.py
+      "
+    networks:
+      - sandbox_net
+      - untrusted_net
+
+  #db_webui:
+  #  image: sosedoff/pgweb
+  #  restart: always
+  #  labels:
+  #    gateway.route: database
+  #    gateway.port: 8081
+  #    gateway.preserve_uri: 'true'
+  #  environment:
+  #    - PGWEB_DATABASE_URL=postgresql://postgres:${SANDBOX_DB_PASSWORD}@db:5432/postgres?sslmode=disable
+  #    - PGWEB_AUTH_USER=postgres
+  #    - PGWEB_AUTH_PASS=${SANDBOX_DB_PASSWORD}
+  #    - DB_CONN_INFO=host=db port=5432 user=postgres password= dbname=postgres
+  #  command: --prefix=database/
+  #  depends_on:
+  #    db:
+  #      condition: service_healthy
+  #  networks:
+  #    - sandbox_net
+
   sandbox_model_proxy:
     image: "ghcr.io/highclaws-com/service-sandbox-model-proxy:latest"
     build:
@@ -459,93 +496,66 @@ services:
       - "8080:8080"
       - "8000:8000"
     depends_on:
-      sandbox_mgr:
-        condition: service_healthy
+      rsync:
+        condition: service_started
+      search_engine:
+        condition: service_started
+      web_browser_frontend:
+        condition: service_started
+      file_browser_frontend:
+        condition: service_started
       sandbox_model_proxy:
         condition: service_healthy
     networks:
       - untrusted_net
 
-  db:
-    image: pgvector/pgvector:pg18
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${SANDBOX_DB_PASSWORD}
-      POSTGRES_DB: postgres
+  sandbox_mgr:
+    image: "ghcr.io/highclaws-com/service-sandbox-mgr:latest"
+    build:
+      context: app/sandbox_mgr
+      dockerfile: Dockerfile
+    pull_policy: build
+    restart: always
     volumes:
-      - ./mnt/pg_data:/var/lib/postgresql
+      - ${HOST_DOCKER_SOCKET}:/var/run/docker.sock
+      - ./mnt/jfs:/mnt/jfs:rslave
+      - ./mnt/rsync:/mnt/rsync
+      - ./mnt/clawshell:/mnt/clawshell:ro
+      - ./secrets/models:/host_secrets
+      - ./app/sandbox_model_proxy:/host_app/sandbox_model_proxy
+      - ./app/sandbox_env_default:/host_app/sandbox_env_default
+    environment:
+      - SANDBOX_JWT=${SANDBOX_JWT}
+      - SANDBOX_PROVISION_API_CALLBK_PREFIX=${SANDBOX_PROVISION_API_CALLBK_PREFIX}
+      - JFS_MNT=/mnt/jfs
+      - DISKS_FOLDER_NAME=${SANDBOX_DISKS_FOLDER_NAME}
+      - INIT_DISK_NAME=${SANDBOX_INIT_DISK_NAME}
+      - JFS_MOUNT_CONTAINER=${JFS_MOUNT_CONTAINER}
+      - RSYNC_SECRETS_FILE=/mnt/rsync/rsyncd.secrets
+      - HOST_SECRETS_DIR=/host_secrets
+      - HOST_MODEL_PROXY_DIR=/host_app/sandbox_model_proxy
+      - HOST_ENV_DEFAULT_DIR=/host_app/sandbox_env_default
+      - MODEL_PROXY_STATS_FILE=/mnt/clawshell/stats.json
+      - BROWSER_HOST=web_browser
+      - BROWSER_PORT=9223
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASSWORD=${SANDBOX_DB_PASSWORD}
+      - DB_NAME=postgres
+    depends_on:
+      - jfs_mount
+      - sandbox_env
+    networks:
+      - sandbox_net
+    labels:
+      gateway.route: mgr
+      gateway.port: 8000
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 2s
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/ready"]
+      interval: 20s
       timeout: 5s
       retries: 5
-    networks:
-      - sandbox_net
-      - untrusted_net
-
-  tantivy:
-    image: "ghcr.io/highclaws-com/service-tantivy-wrapper:latest"
-    build:
-      context: app/search_engine/tantivy_wrapper
-      dockerfile: Dockerfile
-    pull_policy: build
-    volumes:
-      - ./mnt/tantivy_index:/tantivy_index
-    networks:
-      - sandbox_net
-
-  search_engine:
-    image: "ghcr.io/highclaws-com/service-search-engine:latest"
-    build:
-      context: ./app/search_engine
-      dockerfile: Dockerfile
-    pull_policy: build
-    environment:
-      - PYTHONUNBUFFERED=1
-      - EMBED_DIM=${EMBED_DIM:-384}
-      - FTS_URL=http://tantivy:8080
-      - DB_CONN_INFO=host=db port=5432 user=postgres password=${SANDBOX_DB_PASSWORD} dbname=postgres
-      - DATA_DIR=/data
-    volumes:
-      - ./mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/data
-    labels:
-      gateway.route: search-api
-      gateway.port: 8000
-    depends_on:
-      db:
-        condition: service_healthy
-      tantivy:
-        condition: service_started
-      sandbox_mgr:
-        condition: service_healthy
-    command: >
-      bash -c "
-      echo 'Waiting for Tantivy daemon to initialize...';
-      sleep 3;
-      python src/daemon.py
-      "
-    networks:
-      - sandbox_net
-      - untrusted_net
-
-  #db_webui:
-  #  image: sosedoff/pgweb
-  #  restart: always
-  #  labels:
-  #    gateway.route: database
-  #    gateway.port: 8081
-  #    gateway.preserve_uri: 'true'
-  #  environment:
-  #    - PGWEB_DATABASE_URL=postgresql://postgres:${SANDBOX_DB_PASSWORD}@db:5432/postgres?sslmode=disable
-  #    - PGWEB_AUTH_USER=postgres
-  #    - PGWEB_AUTH_PASS=${SANDBOX_DB_PASSWORD}
-  #    - DB_CONN_INFO=host=db port=5432 user=postgres password= dbname=postgres
-  #  command: --prefix=database/
-  #  depends_on:
-  #    db:
-  #      condition: service_healthy
-  #  networks:
-  #    - sandbox_net
 
 networks:
   proxy_net:
