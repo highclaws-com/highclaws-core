@@ -249,12 +249,15 @@
                 </span>
               </template>
               <template #option="slotProps">
-                <div class="flex items-center">
-                  <template v-if="!modelProviderIcon(slotProps.option.provider).startsWith('pi ')">
-                    <img :src="modelProviderIcon(slotProps.option.provider)" :alt="slotProps.option.provider" class="mr-2 model-provider-icon" />
-                  </template>
-                  <i v-else :class="[modelProviderIcon(slotProps.option.provider), 'mr-2']" style="display: inline-flex; align-items: center; justify-content: center; font-size: 1.125rem; width: 18px; height: 18px;"></i>
-                  <div>{{ slotProps.option.name }}</div>
+                <div class="flex items-center justify-between w-full">
+                  <div class="flex items-center">
+                    <template v-if="!modelProviderIcon(slotProps.option.provider).startsWith('pi ')">
+                      <img :src="modelProviderIcon(slotProps.option.provider)" :alt="slotProps.option.provider" class="mr-2 model-provider-icon" />
+                    </template>
+                    <i v-else :class="[modelProviderIcon(slotProps.option.provider), 'mr-2']" style="display: inline-flex; align-items: center; justify-content: center; font-size: 1.125rem; width: 18px; height: 18px;"></i>
+                    <div>{{ slotProps.option.name }}</div>
+                  </div>
+                  <i v-if="slotProps.option.isFree" class="pi pi-gift" style="color: var(--p-red-500); margin-left: 0.5rem;"></i>
                 </div>
               </template>
             </Select>
@@ -1393,17 +1396,29 @@ const createSandbox = async () => {
   createForm.visible = true
   createForm.click_off_toast = immediateToast(t('patient_wait_sandbox_ready'))
 
-  try {
-    const [userRes, freeRes] = await Promise.all([
-      axios.get(`${connectorsApiPrefix}models`, { params: { limit: 5, sort_field: 'used_by_total', sort_order: 1 } }),
-      axios.get(`${connectorsApiPrefix}free_models`, { params: { limit: 2 } })
-    ])
-    const userModels = userRes.data.items || []
-    const freeModels = freeRes.data.items || []
-    createForm.initialAvailableModels = [...userModels, ...freeModels]
-  } catch (e) {
-    console.error('Failed to fetch models:', e)
-    createForm.initialAvailableModels = []
+  if (isLayoutDebug) {
+    createForm.initialAvailableModels = [
+      { id: 'm1', name: 'gpt-4o', provider: 'openrouter', isFree: false },
+      { id: 'm2', name: 'claude-3-5-sonnet', provider: 'opencode-zen', isFree: false },
+      { id: 'm3', name: 'gpt-5-codex', provider: 'openai-codex', isFree: false },
+      { id: 'm4', name: 'mimo-tokenplan', provider: 'mimo-tokenplan', isFree: false },
+      { id: 'm5', name: 'gemini-2.0-flash', provider: 'openrouter', isFree: false },
+      { id: 'm6', name: 'deepseek-r1', provider: 'openrouter', isFree: true },
+      { id: 'm7', name: 'llama-3-8b', provider: 'openrouter', isFree: true },
+    ]
+  } else {
+    try {
+      const [userRes, freeRes] = await Promise.all([
+        axios.get(`${connectorsApiPrefix}models`, { params: { limit: 5, sort_field: 'used_by_total', sort_order: 1 } }),
+        axios.get(`${connectorsApiPrefix}free_models`, { params: { limit: 2 } })
+      ])
+      const userModels = (userRes.data.items || []).map(m => ({ ...m, isFree: false }))
+      const freeModels = (freeRes.data.items || []).map(m => ({ ...m, isFree: true }))
+      createForm.initialAvailableModels = [...userModels, ...freeModels]
+    } catch (e) {
+      console.error('Failed to fetch models:', e)
+      createForm.initialAvailableModels = []
+    }
   }
 }
 
