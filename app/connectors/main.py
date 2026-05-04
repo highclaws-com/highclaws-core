@@ -186,23 +186,6 @@ def used_by_clause(table_alias, ref_table):
     '''
 
 
-def rename_record(db_table, row_id, name, uid):
-    validate_name(name)
-    query = f'UPDATE "{db_table}" SET name = %s WHERE id = %s AND user_uid = %s'
-    try:
-        with psycopg.connect(DB_URL) as conn:
-            with conn.cursor() as cur:
-                cur.execute(query, (name, row_id, uid))
-                if cur.rowcount == 0:
-                    raise HTTPException(status_code=404, detail="Record not found or not authorized")
-                conn.commit()
-                return {"status": "ok", "id": row_id, "name": name}
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
 @app.patch("/api/v1/rename/{table}/{row_id}/name")
 def rename_table_record(
     table: str,
@@ -217,11 +200,25 @@ def rename_table_record(
     db_table = table_map.get(table.lower())
     if db_table is None:
         raise HTTPException(status_code=404, detail="Unsupported table")
-    return rename_record(db_table, row_id, payload.name, uid)
+
+    validate_name(payload.name)
+    query = f'UPDATE "{db_table}" SET name = %s WHERE id = %s AND user_uid = %s'
+    try:
+        with psycopg.connect(DB_URL) as conn:
+            with conn.cursor() as cur:
+                cur.execute(query, (payload.name, row_id, uid))
+                if cur.rowcount == 0:
+                    raise HTTPException(status_code=404, detail="Record not found or not authorized")
+                conn.commit()
+                return {"status": "ok", "id": row_id, "name": payload.name}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @app.post("/api/v1/models")
-def insert_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
+def add_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
     validate_name(payload.name)
 
     model_key = None
@@ -315,7 +312,7 @@ def delete_model(row_id: int, uid: int = Header(alias="X-User-Uid")):
 
 
 @app.post("/api/v1/connectors")
-def insert_connector(payload: ConnectorPayload, uid: int = Header(alias="X-User-Uid")):
+def add_connector(payload: ConnectorPayload, uid: int = Header(alias="X-User-Uid")):
     validate_name(payload.name)
 
     try:
