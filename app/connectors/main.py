@@ -293,6 +293,34 @@ def get_models(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@app.get("/api/v1/free_models")
+def get_free_models(
+    limit: int = Query(5, ge=1),
+    offset: int = Query(0, ge=0),
+):
+    limit = clamp_limit(limit)
+    used_by_sql = used_by_clause("m", "Models")
+    try:
+        with psycopg.connect(DB_URL) as conn:
+            with conn.cursor(row_factory=dict_row) as cur:
+                query = f"""
+                    SELECT m.id, m.name, m.provider, m.model_id, m.auth_method,
+                        m.redacted_token, m.exclusive_key, m.created_at,
+                        COUNT(*) OVER() AS total_count,
+                        {used_by_sql}
+                    FROM "Models" m
+                    WHERE m.user_uid = 1
+                    ORDER BY used_by_total ASC, m.created_at DESC
+                    LIMIT %s OFFSET %s
+                """
+                cur.execute(query, (limit, offset))
+                rows = cur.fetchall()
+                total_records = rows[0]['total_count'] if rows else 0
+                return {"items": rows, "total_records": total_records}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @app.delete("/api/v1/models/{row_id}")
 def delete_model(row_id: int, uid: int = Header(alias="X-User-Uid")):
     query = 'DELETE FROM "Models" WHERE id = %s AND user_uid = %s'
