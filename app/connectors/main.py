@@ -128,15 +128,6 @@ def validate_name(name):
         raise HTTPException(status_code=400, detail="Name can only contain letters, numbers, hyphens, underscores, slashes, dots, and colons")
 
 
-def fingerprint_value(value):
-    return f"sha256:{hashlib.sha256(str(value).encode('utf-8')).hexdigest()}"
-
-
-def redact_token(token):
-    token = str(token)
-    return f"{token[:6]}...{token[-6:]}"
-
-
 def clamp_limit(limit):
     return min(limit, 50)
 
@@ -220,19 +211,15 @@ def rename_table_record(
 def add_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
     validate_name(payload.name)
 
-    model_key = None
-    if payload.auth_method == "token":
-        model_key = payload.key.get("key")
-    elif payload.auth_method == "oauth_codex":
-        for key_field in ("refresh_token", "id_token", "access_token"):
-            model_key = payload.key.get(key_field)
-            if model_key:
-                break
-
-    if not model_key:
-        raise HTTPException(status_code=400, detail="Could not derive model key from payload.key")
-    exclusive_key = fingerprint_value(f"{payload.provider}/{payload.model_id}:{model_key}")
-    redacted_token = redact_token(model_key)
+    try:
+        exclusive_key, redacted_token = adaptors.model_keys(
+            payload.provider,
+            payload.model_id,
+            payload.auth_method,
+            payload.key,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
     query = """
         INSERT INTO "Models"
@@ -344,16 +331,11 @@ def add_connector(payload: ConnectorPayload, uid: int = Header(alias="X-User-Uid
     validate_name(payload.name)
 
     try:
-        exclusive_key = adaptors.fingerprint_exclusive_key(
+        exclusive_key, redacted_token = adaptors.connector_keys(
             payload.provider,
             payload.auth_method,
             payload.key,
         )
-        redacted_token = redact_token(adaptors.connector_redacted_value(
-            payload.provider,
-            payload.auth_method,
-            payload.key,
-        ))
     except NotImplementedError as e:
         raise HTTPException(status_code=501, detail=str(e))
     except ValueError as e:

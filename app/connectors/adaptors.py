@@ -13,21 +13,37 @@ def _fingerprint(value: str) -> str:
     return f"sha256:{hashlib.sha256(str(value).encode('utf-8')).hexdigest()}"
 
 
-def fingerprint_exclusive_key(provider: str, auth_method: str, key: dict[str, Any]) -> str:
+def _redact_token(token: str) -> str:
+    token = str(token)
+    return f"{token[:6]}...{token[-6:]}"
+
+
+def model_keys(provider: str, model_id: str, auth_method: str, key: dict[str, Any]) -> tuple[str, str]:
+    model_key = None
+    if auth_method == "token":
+        model_key = key.get("key")
+    elif auth_method == "oauth_codex":
+        for key_field in ("refresh_token", "id_token", "access_token"):
+            model_key = key.get(key_field)
+            if model_key:
+                break
+
+    if not model_key:
+        raise ValueError("Could not derive model key from payload.key")
+
+    exclusive_key = _fingerprint(f"{provider}/{model_id}:{model_key}")
+    redacted_token = _redact_token(model_key)
+    return exclusive_key, redacted_token
+
+
+def connector_keys(provider: str, auth_method: str, key: dict[str, Any]) -> tuple[str, str]:
     if provider == "Discord":
-        return _fingerprint(f"{provider}:{_required(key, 'bot_token')}")
+        raw_token = _required(key, "bot_token")
+        return _fingerprint(f"{provider}:{raw_token}"), _redact_token(raw_token)
 
     if provider == "Weixin":
-        return _fingerprint(f"{provider}:{_required(key, 'home_channel')}")
-
-    raise NotImplementedError(f"Provider {provider} not implemented")
-
-
-def connector_redacted_value(provider: str, auth_method: str, key: dict[str, Any]) -> str:
-    if provider == "Discord":
-        return _required(key, "bot_token")
-
-    if provider == "Weixin":
-        return _required(key, "token")
+        raw_token = _required(key, "home_channel")
+        redacted = _required(key, "token")
+        return _fingerprint(f"{provider}:{raw_token}"), _redact_token(redacted)
 
     raise NotImplementedError(f"Provider {provider} not implemented")
