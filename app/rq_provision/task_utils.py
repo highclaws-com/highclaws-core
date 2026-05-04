@@ -648,6 +648,13 @@ def sandbox_reset_relay(
 
 
 def db_claim_sandbox_exclusive_key(user_uid, provision_id, ref_table, ref_rid, key):
+    """Attempt an INSERT as an atomic claim; UniqueViolation means the key is already held.
+
+    Unlike app/connectors/main.py where Models/Connectors use UNIQUE(user_uid, exclusive_key)
+    because different users can independently own the same connector fingerprint, here the unique
+    constraint is on key alone. This is safe because provision_id is owned by exactly one user,
+    so key is globally unique across all sandboxes.
+    """
     init_timestamp = datetime.now(timezone.utc)
     try:
         with psycopg.connect(db_url) as conn, conn.cursor() as cur:
