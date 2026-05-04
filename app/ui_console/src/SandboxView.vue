@@ -232,8 +232,8 @@
             <label for="sandbox_name" class="font-semibold">{{ $t('name') }}</label>
             <InputText id="sandbox_name" v-model="createForm.name" autocomplete="off"
                       :invalid="!!createForm.error" @update:modelValue="validateName"
+                      :placeholder="$t('enter_sandbox_name')"
                       autofocus @keydown.enter="onDialogConfirmClick(createForm)"/>
-            <small class="text-surface-500 dark:text-surface-400">{{ $t(`enter_sandbox_name`) }}</small>
             <label for="free_model_select" class="font-semibold">{{ $t('select_initial_model') }}</label>
             <Select id="free_model_select" v-model="createForm.selectedInitialModel" :options="createForm.freeModels" optionLabel="name" :placeholder="$t('select_initial_model_placeholder')" :emptyMessage="$t('no_available_options')" class="w-full">
               <template #value="slotProps">
