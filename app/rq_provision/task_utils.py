@@ -650,10 +650,13 @@ def sandbox_reset_relay(
 def db_claim_sandbox_exclusive_key(user_uid, provision_id, ref_table, ref_rid, key):
     """Attempt an INSERT as an atomic claim; UniqueViolation means the key is already held.
 
-    Unlike app/connectors/main.py where Models/Connectors use UNIQUE(user_uid, exclusive_key)
-    because different users can independently own the same connector fingerprint, here the unique
-    constraint is on key alone. This is safe because provision_id is owned by exactly one user,
-    so key is globally unique across all sandboxes.
+    This ensures that a given exclusive_key (like a bot token) can only be assigned
+    to one active sandbox at a time per user. This prevents a single user's Connectors/Bots
+    from having conflicts (e.g. rate limits or connection drops) when the exact same token
+    is used concurrently in multiple of their sandboxes. (Cross-user conflicts are out of scope).
+
+    For Models, the caller neutralizes this user-level lock by passing a key formatted as
+    `provision_id:exclusive_key`, allowing model APIs to be shared concurrently across their sandboxes.
     """
     init_timestamp = datetime.now(timezone.utc)
     try:
@@ -697,12 +700,22 @@ def sandbox_reload_relay(
     try:
         for row in rows:
             rid = row['id']
+
+            # Connectors:
+            # User-scoped lock to prevent a single user's sandboxes from bot conflicts.
+            # Models:
+            # Provision-scoped lock to loose the global constraint, allowing sharing.
+            if table == 'Connectors':
+                lock_key = f"{user_uid}:{row['exclusive_key']}"
+            else:
+                lock_key = f"{provision_id}:{row['exclusive_key']}"
+
             lock_rid, lock_created = db_claim_sandbox_exclusive_key(
                 user_uid,
                 provision_id,
                 table,
                 rid,
-                row['exclusive_key']
+                lock_key
             )
             if lock_created:
                 locked_rids.append(lock_rid)

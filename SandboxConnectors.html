@@ -173,13 +173,16 @@
     <div class="key-section">
       <h3>Purpose</h3>
       <p class="note" style="line-height:1.7">
-        Ensures a given <code>exclusive_key</code> can only be assigned to <strong>one sandbox at a time</strong> across all users.
+        Ensures a given <code>key</code> can only be assigned to <strong>one sandbox at a time</strong> per user.
         <br><br>
         When a reload is requested, <code>db_claim_sandbox_exclusive_key()</code> attempts an INSERT.
-        If the <code>key</code> already exists and belongs to a different user, the request is rejected (409).
+        If the <code>key</code> already exists and belongs to another sandbox owned by the same user, the request is rejected (409).
         <br><br>
-        <span style="color:#f0883e">Note:</span> The UNIQUE constraint is on <code>key</code> alone (global),
-        unlike the source tables which scope uniqueness to <code>(user_uid, exclusive_key)</code>.
+        <span style="color:#f0883e">Note:</span> The <code>key</code> format determines the lock's scope:
+        <ul style="margin-top:4px; padding-left:20px;">
+          <li><strong>Connectors:</strong> <code>user_uid:exclusive_key</code> <br>Ensures uniqueness per user, preventing bot conflicts across their own sandboxes.</li>
+          <li style="margin-top:4px;"><strong>Models:</strong> <code>provision_id:exclusive_key</code> <br>Neutralizes the lock entirely, intentionally allowing the same model API key to be shared concurrently across multiple sandboxes.</li>
+        </ul>
       </p>
       <h3 style="margin-top:12px;">Indexes</h3>
       <div class="formula" style="font-size:0.75rem;">
