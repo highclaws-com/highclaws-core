@@ -545,6 +545,8 @@ const fetchRemoteOverview = async (url, provision_id, ip) => {
   const modelItems = ov.data.models?.items || []
   if (modelItems.length > 0) {
     const model = modelItems[0]
+    const promptTokens = ov.data.modelproxy?.prompt_tokens_total || 0
+    const completionTokens = ov.data.modelproxy?.completion_tokens_total || 0
     children.push({
       key: `${provision_id}-ai-model`,
       data: {
@@ -555,10 +557,10 @@ const fetchRemoteOverview = async (url, provision_id, ip) => {
         url: url,
         provider: model.provider,
         model_name: model.model_name,
-        total_tokens_used: ov.data.modelproxy?.total_tokens_used || 0,
         requests_total: ov.data.modelproxy?.requests_total || 0,
-        prompt_tokens_total: ov.data.modelproxy?.prompt_tokens_total || 0,
-        completion_tokens_total: ov.data.modelproxy?.completion_tokens_total || 0
+        prompt_tokens_total: promptTokens,
+        completion_tokens_total: completionTokens,
+        total_tokens_used: promptTokens + completionTokens
       },
       children: []
     })
