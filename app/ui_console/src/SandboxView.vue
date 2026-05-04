@@ -1456,9 +1456,8 @@ const onDialogConfirmClick = async (dialogState) => {
 
       if (dialogState.click_off_toast) {
         dialogState.click_off_toast(res)
-      } else {
-        refreshViewList()
       }
+      refreshViewList()
       dialogState.click_off_toast = null
     }, 1000)
 
