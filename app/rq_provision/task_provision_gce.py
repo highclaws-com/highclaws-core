@@ -85,6 +85,8 @@ def task_provision_gce_node(tier, init_model_rids, **_vars):
             sizes = driver.list_sizes()
             size = next(s for s in sizes if s.name == node_type)
 
+            print(f"trying image={image}, zone={zone}, " +
+                  f"node={size}, disk_size={disk_size}.")
             update_job_meta("progress", "4/4")
             node_name = 'gce-' + node_id # adding prefix here per GCE naming requirements
             node = driver.create_node(
@@ -105,6 +107,7 @@ def task_provision_gce_node(tier, init_model_rids, **_vars):
             break
         except Exception as e:
             errmsg = f"{type(e).__name__}: {str(e)}"
+            print(errmsg)
 
     else:
         raise Exception("No available nodes.")
