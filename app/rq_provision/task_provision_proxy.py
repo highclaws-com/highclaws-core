@@ -14,7 +14,9 @@ def task_provision_mtls_proxy(**_vars):
     user_uid = _vars['meta']['user_uid']
     node_id = _vars['dep_result']['ProvisionVPS']['node_id']
     public_ip = _vars['dep_result']['ProvisionVPS']['public_ips'][0]
-    wopi_token = _vars['dep_result']['ProvisionVPS']['wopi_token']
+
+    # wopi_token is generated on-the-flow in specs.ini for sandbox-only nodes
+    wopi_token = _vars['dep_result']['ProvisionVPS'].get('wopi_token', "NA")
 
     wopi_bypass_meta = {
         "filter": [
