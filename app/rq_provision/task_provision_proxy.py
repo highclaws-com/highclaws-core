@@ -96,17 +96,15 @@ def task_provision_mtls_proxy(**_vars):
         "X-API-KEY": gateway_admin_key,
         "Content-Type": "application/json"
     }
-
-    url = f"{gateway_admin_url}/routes/{route_id}"
-
-    response = requests.put(url, headers=headers, json=data, timeout=10)
+    admin_url = f"{gateway_admin_url}/routes/{route_id}"
+    response = requests.put(admin_url, headers=headers, json=data, timeout=10)
 
     if not response.ok: print(f"🚨 {response.text}")
     response.raise_for_status()
 
     update_job_meta("progress", "route successfully created")
     return {
-        "url": host,
+        "host": host,
         "route_id": route_id,
         "upstream_ip": public_ip,
         "message": "mTLS proxy established"
@@ -115,13 +113,13 @@ def task_provision_mtls_proxy(**_vars):
 
 def task_teardown_mtls_proxy(route_id, **kwargs):
     update_job_meta("progress", "Tearing down mTLS proxy")
-    url = f"{gateway_admin_url}/routes/{route_id}"
 
     headers = {
         "X-API-KEY": gateway_admin_key
     }
+    admin_url = f"{gateway_admin_url}/routes/{route_id}"
+    response = requests.delete(admin_url, headers=headers, timeout=10)
 
-    response = requests.delete(url, headers=headers, timeout=10)
     # Ignore 404s if it's already deleted
     if response.status_code != 404:
         response.raise_for_status()

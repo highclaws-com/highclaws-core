@@ -46,6 +46,7 @@ services:
       - APISIX_VIEWER_KEY=${GATEWAY_VIEWER_KEY}
       - ACME_EMAIL=${ACME_EMAIL}
       - BOOTSTRAP_NODE_ID=${BOOTSTRAP_NODE_ID}
+      - JWT_COOKIE_NAME=JWT_Token
       - SANDBOX_JWT=${SANDBOX_JWT}
       - SANDBOX_PROVISION_API_CALLBK_PREFIX=${SANDBOX_PROVISION_API_CALLBK_PREFIX}
       - SANDBOX_CA_DOMAIN=${SANDBOX_CA_DOMAIN}
@@ -70,8 +71,8 @@ services:
     environment:
       - APISIX_ADMIN_URL=http://gateway:9180/apisix/admin
       - APISIX_ADMIN_KEY=${GATEWAY_ADMIN_KEY}
-      - JWT_SECRET_URL=auth:19721/secret
       - JWT_COOKIE_NAME=JWT_Token
+      - JWT_SECRET_URL=auth:19721/secret
       - DEFAULT_REQ_RATE=${GATEWAY_DEFAULT_REQ_RATE}
       - DEFAULT_BURST=${GATEWAY_DEFAULT_BURST}
       - DEFAULT_CONN_MAX=${GATEWAY_DEFAULT_CONN_MAX}
@@ -525,8 +526,11 @@ services:
       - ./app/sandbox_model_proxy:/host_app/sandbox_model_proxy
       - ./app/sandbox_env_default:/host_app/sandbox_env_default
     environment:
+      - JWT_COOKIE_NAME=JWT_Token
       - SANDBOX_JWT=${SANDBOX_JWT}
+      - SANDBOX_PROVISION_ID=${SANDBOX_PROVISION_ID}
       - SANDBOX_PROVISION_API_CALLBK_PREFIX=${SANDBOX_PROVISION_API_CALLBK_PREFIX}
+      - SANDBOX_INIT_MODEL_RIDS=${SANDBOX_INIT_MODEL_RIDS}
       - JFS_MNT=/mnt/jfs
       - DISKS_FOLDER_NAME=${SANDBOX_DISKS_FOLDER_NAME}
       - INIT_DISK_NAME=${SANDBOX_INIT_DISK_NAME}

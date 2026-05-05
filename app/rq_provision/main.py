@@ -24,7 +24,8 @@ from task_utils import (
     soft_delete_provision_records,
     hard_delete_provision_records,
     db_get_sandbox_reload_ref_rids,
-    db_get_free_or_user_connector_row,
+    db_guard_free_or_user_connectors,
+    valid_reload_tables,
     sandbox_reset_relay,
     sandbox_reload_relay,
     sandbox_reload_ref_update,
@@ -35,7 +36,6 @@ from task_provision_proxy   import task_provision_mtls_proxy, task_teardown_mtls
 
 app = FastAPI()
 spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
-max_rids_per_reload = int(os.getenv('MAX_RIDS_PER_RELOAD', '6'))
 provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
 provision_tables_teardown_fn_table = dict(
     ProvisionBkt=task_teardown_s3_bucket,
@@ -49,29 +49,44 @@ reload_tables = ['SandboxExclusiveKey', 'SandboxReload']
 def sandbox_provision_start(
     tier: str,
     name: str = Path(..., min_length=1, max_length=16, pattern=r"^[\w-]+$"),
+    init_model_rids: list[int] = Query(default=[], max_length=10),
     uid: int = Header(alias="X-User-Uid")):
 
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)
 
+    try:
+        init_model_rows = db_guard_free_or_user_connectors(
+            "Models", init_model_rids, uid
+        )
+    except ValueError:
+        raise HTTPException(
+            status_code=403, detail="Models not authorized or instance not found."
+        )
+    except Exception:
+        raise HTTPException(
+            status_code=500, detail="Failed to validate models."
+        )
+
     provider_specs = parse_spec_configs(spec_cfg_path, "provider")
     vps_provider = provider_specs["vps"]
     s3_provider = provider_specs["s3"]
-
-    provision_id = new_uuid(16)
 
     if vps_provider == "gce":
         task_provision_vps_node = task_provision_gce_node
     else:
         task_provision_vps_node = None # fall fast
 
+    provision_id = new_uuid(16)
+    proxy_job = None
+    init_job = None
     if uid == 1:
         def_job = run_provision(redis_queue, "Sandbox", uid, provision_id, dict(name=name))
         bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
                                 partial(task_provision_s3_bucket, tier, s3_provider))
         vps_job = run_provision(redis_queue, "ProvisionVPS", uid, provision_id,
-                                partial(task_provision_vps_node, tier), dep_jobs=[bkt_job])
-        proxy_job = None
+                                partial(task_provision_vps_node, tier, []),
+                                dep_jobs=[bkt_job])
     else:
         free_node = claim_prebuilt_node(uid, name, "Sandbox", provision_tables[:-1])
         if free_node is None:
@@ -79,7 +94,8 @@ def sandbox_provision_start(
             bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
                                     partial(task_provision_s3_bucket, tier, s3_provider))
             vps_job = run_provision(redis_queue, "ProvisionVPS", uid, provision_id,
-                                    partial(task_provision_vps_node, tier), dep_jobs=[bkt_job])
+                                    partial(task_provision_vps_node, tier, init_model_rids),
+                                    dep_jobs=[bkt_job])
             proxy_job = run_provision(redis_queue, "ProvisionProxy", uid, provision_id,
                                       task_provision_mtls_proxy, dep_jobs=[vps_job])
         else:
@@ -89,6 +105,15 @@ def sandbox_provision_start(
                                     partial(assign_available, provision_id))
             proxy_job = run_provision(redis_queue, "ProvisionProxy", uid, provision_id,
                                       task_provision_mtls_proxy, dep_jobs=[mock_job])
+            if init_model_rows:
+                init_job = run_provision(
+                    redis_queue, "SandboxReload", uid, provision_id,
+                    partial(
+                        sandbox_reload_relay, provision_id,
+                        "Models", init_model_rows, None
+                    ),
+                    dep_jobs=[proxy_job]
+                )
 
     return {
         "provision_id": provision_id,
@@ -96,6 +121,7 @@ def sandbox_provision_start(
         "bkt_job_id": bkt_job.id if bkt_job else None,
         "vps_job_id": vps_job.id if vps_job else None,
         "proxy_job_id": proxy_job.id if proxy_job else None,
+        "init_job_id": init_job.id if init_job else None,
         "message": "Provisioning enqueued"
     }
 
@@ -197,7 +223,7 @@ def require_sandbox_proxy(uid, provision_id):
         raise HTTPException(status_code=403, detail="Not authorized or instance not found.")
 
     proxy = res[0].get('ProvisionProxy_result')
-    if not proxy or 'url' not in proxy:
+    if not proxy or 'host' not in proxy:
         raise HTTPException(status_code=400, detail="Proxy URL not established yet.")
     return proxy
 
@@ -208,6 +234,8 @@ def get_sandbox_reload_refs(
     table: str = Query(...),
     uid: int = Header(alias="X-User-Uid")
 ):
+    if table not in valid_reload_tables:
+        raise HTTPException(status_code=400, detail=f"Invalid table: {table}")
     # used by frontend to retrieve attached connectors
     require_sandbox_proxy(uid, provision_id)
     return {"rids": db_get_sandbox_reload_ref_rids(uid, provision_id, table)}
@@ -220,55 +248,47 @@ def sandbox_provision_reload(
     rids: list[int] = Query(default=[]),
     uid: int = Header(alias="X-User-Uid")
 ):
-    if len(rids) > max_rids_per_reload:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Too many rids, maximum allowed is {max_rids_per_reload}"
-        )
-
+    if table not in valid_reload_tables:
+        raise HTTPException(status_code=400, detail=f"Invalid table: {table}")
     # validate user ownership first
     proxy = require_sandbox_proxy(uid, provision_id)
-    dest_url = f"https://{proxy['url']}/mgr/api/v1/reload/{table.lower()}"
+    try:
+        rows = db_guard_free_or_user_connectors(table, rids, uid)
+        rest_rows = rows[1:]
+    except ValueError:
+        raise HTTPException(
+            status_code=403, detail="Connectors not authorized or instance not found."
+        )
+    except Exception:
+        raise HTTPException(
+            status_code=500, detail="Failed to validate connectors."
+        )
 
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)
 
-    rows = []
-    for rid in rids or []:
-        row = db_get_free_or_user_connector_row(table, rid, uid)
-        if not row:
-            raise HTTPException(
-                status_code=403,
-                detail=f"Reload target {table}:{rid} not authorized or not found."
-            )
-        rows.append(row)
-
     reset_only = False if rows else True
-    clear_job = run_provision(redis_queue, "SandboxReload", uid, None,
-                              partial(
-                                  sandbox_reset_relay,
-                                  uid,
-                                  provision_id,
-                                  table,
-                                  reset_only,
-                                  dest_url
-                              ))
+    clear_job = run_provision(
+        redis_queue, "SandboxReload", uid, None,
+        partial(
+            sandbox_reset_relay, provision_id,
+            table, reset_only, proxy['host']
+        )
+    )
     if reset_only:
         return {
             "message": "Reload cleared",
             "clear_job_id": clear_job.id,
         }
 
-    reload_job = run_provision(redis_queue, "SandboxReload", uid, provision_id,
-                               partial(
-                                   sandbox_reload_relay,
-                                   uid,
-                                   provision_id,
-                                   table,
-                                   rows,
-                                   dest_url,
-                               ), dep_jobs=[clear_job])
-    rest_rows = rows[1:]
+    reload_job = run_provision(
+        redis_queue, "SandboxReload", uid, provision_id,
+        partial(
+            sandbox_reload_relay, provision_id,
+            table, rows, proxy['host']
+        ),
+        dep_jobs=[clear_job]
+    )
     if not rest_rows:
         return {
             "message": "Reload enqueued",

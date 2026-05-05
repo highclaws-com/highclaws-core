@@ -26,9 +26,10 @@ def parse_service_account_json(path):
     )
 
 
-def task_provision_gce_node(tier, **_vars):
+def task_provision_gce_node(tier, init_model_rids, **_vars):
     job = update_job_meta("progress", "0/4")
     user_uid = get_job_meta(job, "user_uid")
+    provision_id = get_job_meta(job, "provision_id")
 
     # parsing secrets
     with open(pubkey_path) as pub_key_file:
@@ -51,7 +52,13 @@ def task_provision_gce_node(tier, **_vars):
     inject_vars = json.loads(spec_configs['cloud_init_inject_vars'])
 
     node_id = new_uuid(4)
-    exchange_kwargs = dict(node_id=node_id, user_uid=user_uid, **_vars)
+    exchange_kwargs = dict(
+        init_model_rids=init_model_rids,
+        provision_id=provision_id,
+        user_uid=user_uid,
+        node_id=node_id,
+        **_vars
+    )
     cloud_init = cloud_init_inject(cloud_init, inject_files, inject_vars, exchange_kwargs)
 
     # provisioning...

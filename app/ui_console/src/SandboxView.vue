@@ -1389,7 +1389,7 @@ const createSandbox = async () => {
   createForm.apiParams = () => {
     const url = `${provisionApiPrefix}job/sandbox_low_tier1/${createForm.name}`
     const initialModelQuery = createForm.selectedInitialModel
-      ? `?table=Models&rids=${createForm.selectedInitialModel.id}`
+      ? `?init_model_rids=${createForm.selectedInitialModel.id}`
       : ''
     return { method: 'post', url: `${url}${initialModelQuery}` }
   }

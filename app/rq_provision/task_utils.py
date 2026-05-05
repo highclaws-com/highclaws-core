@@ -16,6 +16,7 @@ from rq.job import Job, Dependency
 from rq.exceptions import NoSuchJobError
 
 import psycopg
+from psycopg import sql
 import traceback
 
 
@@ -553,18 +554,39 @@ def generate_jwt(uid, minutes=10):
 # Relay function
 ########################
 cookie_name = os.getenv("JWT_COOKIE_NAME", "JWT_Token")
+max_rids_per_reload = int(os.getenv('MAX_RIDS_PER_RELOAD', '6'))
+valid_reload_tables = {'Models', 'Connectors'}
 
 
-def db_get_free_or_user_connector_row(table: str, rid: int, user_uid: int):
+def db_guard_free_or_user_connectors(table: str, rids: list, user_uid: int):
+    if table not in valid_reload_tables:
+        raise ValueError(f"Invalid reload table: {table}")
+    if len(rids) > max_rids_per_reload:
+        raise ValueError(f"Reload target exceeds limit: {table}:{rids}")
+    if not rids:
+        return []
+
     with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
         cur.execute(
-            f'SELECT * FROM "{table}" WHERE id=%s AND (user_uid=%s OR user_uid=1)',
-            (rid, user_uid)
+            sql.SQL('SELECT * FROM {} WHERE id = ANY(%s) AND (user_uid=%s OR user_uid=1)')
+               .format(sql.Identifier(table)),
+            (rids, user_uid)
         )
-        return cur.fetchone()
+        rows = cur.fetchall()
+
+    row_map = {row['id']: row for row in rows}
+    result = []
+    for rid in rids:
+        row = row_map.get(rid)
+        if not row:
+            raise ValueError(f"Reload target not authorized or not found: {table}:{rid}")
+        result.append(row)
+    return result
 
 
 def db_get_sandbox_reload_ref_rids(user_uid, provision_id, table):
+    if table not in valid_reload_tables:
+        raise ValueError(f"Invalid reload table: {table}")
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         cur.execute(
             '''SELECT ref_rid FROM "SandboxReload"
@@ -575,6 +597,8 @@ def db_get_sandbox_reload_ref_rids(user_uid, provision_id, table):
 
 
 def db_clear_sandbox_reload_refs(user_uid, provision_id, table):
+    if table not in valid_reload_tables:
+        raise ValueError(f"Invalid reload table: {table}")
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         cur.execute(
             '''DELETE FROM "SandboxReload"
@@ -634,19 +658,6 @@ def relay_sandbox_mgr_request(user_uid, dest_url, method, body=None, restart=Tru
         raise RuntimeError(f"Request to {internal_url} failed: {e}")
 
 
-def sandbox_reset_relay(
-    user_uid: int,
-    provision_id: str,
-    table: str,
-    restart: bool,
-    dest_url: str,
-    **_vars
-):
-    result = relay_sandbox_mgr_request(user_uid, dest_url, 'DELETE', restart=restart)
-    db_clear_sandbox_reload_refs(user_uid, provision_id, table)
-    return result
-
-
 def sandbox_scoped_exclusive_key(table: str, user_uid: int, provision_id: str, exclusive_key: str):
     """
     Connectors: User-scoped lock to prevent a single user's sandboxes from bot conflicts.
@@ -701,23 +712,34 @@ def db_release_sandbox_exclusive_key(record_id):
         return cur.rowcount
 
 
-def sandbox_reload_relay(
-    user_uid: int,
-    provision_id: str,
-    table: str,
-    rows: list[dict],
-    dest_url: str,
-    **_vars
+def sandbox_reset_relay(
+    provision_id: str, table: str, restart: bool, host: str, **_vars
 ):
+    uid = _vars['meta']['user_uid']
+    host = host or _vars['dep_result']['ProvisionProxy']['host']
+    url = f"https://{host}/mgr/api/v1/reload/{table.lower()}"
+
+    result = relay_sandbox_mgr_request(uid, url, 'DELETE', restart=restart)
+    db_clear_sandbox_reload_refs(uid, provision_id, table)
+    return result
+
+
+def sandbox_reload_relay(
+    provision_id, table: str, rows: list[dict], host: str, **_vars
+):
+    uid = _vars['meta']['user_uid']
+    host = host or _vars['dep_result']['ProvisionProxy']['host']
+    url = f"https://{host}/mgr/api/v1/reload/{table.lower()}"
+
     locked_rids = []
     try:
         for row in rows:
             rid = row['id']
             lock_key = sandbox_scoped_exclusive_key(
-                table, user_uid, provision_id, row['exclusive_key']
+                table, uid, provision_id, row['exclusive_key']
             )
             lock_rid, lock_created = db_claim_sandbox_exclusive_key(
-                user_uid,
+                uid,
                 provision_id,
                 table,
                 rid,
@@ -726,20 +748,19 @@ def sandbox_reload_relay(
             if lock_created:
                 locked_rids.append(lock_rid)
 
-        result = relay_sandbox_mgr_request(user_uid, dest_url, 'POST', rows)
+        result = relay_sandbox_mgr_request(uid, url, 'POST', rows)
     except Exception:
         for lock_rid in locked_rids:
             db_release_sandbox_exclusive_key(lock_rid)
         raise
 
-    meta = _vars['meta']
     # Hack to reuse the single tracking row auto-created by run_provision:
     # We populate its reference with the first connector in the batch,
     # then let the subsequent bare task insert separate tracking rows for the remaining connectors.
     if rows:
         rowcount = db_update_field(
-            meta['table'],
-            meta['rid'],
+            _vars['meta']['table'],
+            _vars['meta']['rid'],
             dict(ref_table=table, ref_rid=rows[0]['id'])
         )
         if rowcount == 0:
@@ -749,6 +770,8 @@ def sandbox_reload_relay(
 
 
 def sandbox_reload_ref_update(user_uid: int, provision_id: str, table: str, rows: list[dict]):
+    if table not in valid_reload_tables:
+        raise ValueError(f"Invalid reload table: {table}")
     init_timestamp = datetime.now(timezone.utc)
     try:
         with psycopg.connect(db_url) as conn, conn.cursor() as cur:
