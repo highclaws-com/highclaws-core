@@ -525,7 +525,7 @@ services:
       - ${HOST_DOCKER_SOCKET}:/var/run/docker.sock
       - ./mnt/jfs:/mnt/jfs:rslave
       - ./mnt/rsync:/mnt/rsync
-      - ./mnt/clawshell:/mnt/clawshell:ro
+      - ./mnt/clawshell:/mnt/clawshell
       - ./secrets/models:/host_secrets
       - ./app/sandbox_model_proxy:/host_app/sandbox_model_proxy
       - ./app/sandbox_env_default:/host_app/sandbox_env_default
