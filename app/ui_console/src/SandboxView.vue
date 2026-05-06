@@ -1088,14 +1088,10 @@ const activeActionItems = computed(() => {
               createForm.availableModels = [...mockModels]
             } else {
               try {
-                const res = await axios.get(`${connectorsApiPrefix}models`, {
-                  params: {
-                    limit: maxRidsPerReload,
-                    sort_field: 'used_by_total',
-                    sort_order: 1
-                  }
+                createForm.availableModels = await fetchAttachableModels({
+                  userLimit: maxRidsPerReload,
+                  freeLimit: 2
                 })
-                createForm.availableModels = res.data.items || []
               } catch (e) {
                 console.error(e)
                 toast.add({ severity: 'error', summary: t('error'), detail: t('err_fetch_models'), life: 5000 })
@@ -1392,6 +1388,21 @@ const connectImButtonLabel = computed(() => {
   return t('create')
 })
 
+const fetchAttachableModels = async ({ userLimit, freeLimit }) => {
+  const [userRes, freeRes] = await Promise.all([
+    axios.get(`${connectorsApiPrefix}models`, {
+      params: { limit: userLimit, sort_field: 'used_by_total', sort_order: 1 }
+    }),
+    axios.get(`${connectorsApiPrefix}free_models`, {
+      params: { limit: freeLimit }
+    })
+  ])
+
+  const userModels = (userRes.data.items || []).map(m => ({ ...m, isFree: false }))
+  const freeModels = (freeRes.data.items || []).map(m => ({ ...m, isFree: true }))
+  return [...userModels, ...freeModels]
+}
+
 const createSandbox = async () => {
   createForm.subject = 'sandbox'
   createForm.headerKey = 'create'
@@ -1422,13 +1433,10 @@ const createSandbox = async () => {
     ]
   } else {
     try {
-      const [userRes, freeRes] = await Promise.all([
-        axios.get(`${connectorsApiPrefix}models`, { params: { limit: 5, sort_field: 'used_by_total', sort_order: 1 } }),
-        axios.get(`${connectorsApiPrefix}free_models`, { params: { limit: 2 } })
-      ])
-      const userModels = (userRes.data.items || []).map(m => ({ ...m, isFree: false }))
-      const freeModels = (freeRes.data.items || []).map(m => ({ ...m, isFree: true }))
-      createForm.initialAvailableModels = [...userModels, ...freeModels]
+      createForm.initialAvailableModels = await fetchAttachableModels({
+        userLimit: 5,
+        freeLimit: 2
+      })
     } catch (e) {
       console.error('Failed to fetch models:', e)
       createForm.initialAvailableModels = []
