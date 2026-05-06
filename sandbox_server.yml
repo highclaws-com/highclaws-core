@@ -214,6 +214,12 @@ services:
         condition: service_completed_successfully
       proxy:
         condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "grep -Eq '^[^ ]+ /mnt/jfs .*juicefs' /proc/mounts"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
     networks:
       - proxy_net
 
@@ -293,7 +299,8 @@ services:
     command: >
       sh -c "npm install && node server.js"
     depends_on:
-      - jfs_mount
+      jfs_mount:
+        condition: service_healthy
     networks:
       - sandbox_net
     labels:
@@ -369,6 +376,9 @@ services:
     volumes:
       - ./mnt/jfs:/mnt/jfs:rslave
       - ./mnt/rsync:/mnt/rsync
+    depends_on:
+      jfs_mount:
+        condition: service_healthy
     ports:
       - "873:873"
 
@@ -399,8 +409,6 @@ services:
       - ./mnt/tantivy_index:/tantivy_index
     networks:
       - sandbox_net
-    depends_on:
-      - jfs_mount
 
   search_engine:
     image: "ghcr.io/highclaws-com/service-search-engine:latest"
@@ -420,6 +428,8 @@ services:
       gateway.route: search-api
       gateway.port: 8000
     depends_on:
+      jfs_mount:
+        condition: service_healthy
       db:
         condition: service_healthy
       tantivy:
@@ -501,6 +511,8 @@ services:
       - "8080:8080"
       - "8000:8000"
     depends_on:
+      jfs_mount:
+        condition: service_healthy
       rsync:
         condition: service_started
       search_engine:
@@ -552,8 +564,10 @@ services:
       - DB_PASSWORD=${SANDBOX_DB_PASSWORD}
       - DB_NAME=postgres
     depends_on:
-      - jfs_mount
-      - sandbox_env
+      jfs_mount:
+        condition: service_healthy
+      sandbox_env:
+        condition: service_started
     networks:
       - sandbox_net
     labels:
