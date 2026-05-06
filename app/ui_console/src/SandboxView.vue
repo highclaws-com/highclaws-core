@@ -184,15 +184,27 @@
                 size="small"
                 class="mr-2"
               />
-              <Button
-                v-if="slotProps.node.data.status === 'ready' || isSandboxRemoteState(slotProps.node.data.status) || slotProps.node.data.type === 'worktree' || slotProps.node.data.type === 'browser' || slotProps.node.data.type === 'database'"
-                type="button"
-                icon="pi pi-ellipsis-v"
-                severity="secondary"
-                text
-                rounded
-                @click="openActionMenu($event, slotProps.node)"
-              />
+              <template v-if="slotProps.node.data.status === 'ready' || isSandboxRemoteState(slotProps.node.data.status) || slotProps.node.data.type === 'worktree' || slotProps.node.data.type === 'browser' || slotProps.node.data.type === 'database'">
+                <OverlayBadge v-if="sandboxTodoCount(slotProps.node) > 0" :value="sandboxTodoCount(slotProps.node)" severity="danger" class="sandbox-action-badge">
+                  <Button
+                    type="button"
+                    icon="pi pi-ellipsis-v"
+                    severity="secondary"
+                    text
+                    rounded
+                    @click="openActionMenu($event, slotProps.node)"
+                  />
+                </OverlayBadge>
+                <Button
+                  v-else
+                  type="button"
+                  icon="pi pi-ellipsis-v"
+                  severity="secondary"
+                  text
+                  rounded
+                  @click="openActionMenu($event, slotProps.node)"
+                />
+              </template>
             </div>
           </template>
         </Column>
@@ -218,7 +230,10 @@
               :class="{ disabled: item.disabled, danger: item.danger }"
               @click="!item.disabled && (item.command(), actionPopover.hide())"
             >
-              <i :class="item.icon" />
+              <OverlayBadge v-if="item.todo" severity="danger" class="action-todo-badge">
+                <i :class="item.icon" />
+              </OverlayBadge>
+              <i v-else :class="item.icon" />
               <span>{{ item.label }}</span>
             </div>
           </template>
@@ -430,6 +445,7 @@ import Dialog from 'primevue/dialog'
 import Message from 'primevue/message'
 import Toast from 'primevue/toast'
 import Paginator from 'primevue/paginator'
+import OverlayBadge from 'primevue/overlaybadge'
 import { useToast } from 'primevue/usetoast'
 import { z } from 'zod'
 import openaiIcon from './assets/openai.svg'
@@ -506,10 +522,10 @@ const mockNodes = [
   },
   {
     key: '1',
-    data: { type: 'sandbox', name: 'B', status: 'sandbox_installing:3/5', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), connectorProviderNames: ['Slack'] },
+    data: { type: 'sandbox', name: 'B', status: 'ready', hostUrl: 'https://example.net', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), connectorProviderNames: ['Slack'] },
     children: [
-      { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', tabCount: 1, favicons: ['https://vuejs.org/logo.svg'] } },
-      { key: '1-1-disk', data: { type: 'worktree', name: 'state0', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 30).toISOString(), usage_bytes: 1024 * 1024 * 800, usage_others: 0 } }
+      { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.net', tabCount: 1, favicons: ['https://vuejs.org/logo.svg'] } },
+      { key: '1-1-disk', data: { type: 'worktree', name: 'state0', status: 'ready', hostUrl: 'https://example.net', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 30).toISOString(), usage_bytes: 1024 * 1024 * 800, usage_others: 0 } }
     ]
   },
   {
@@ -536,6 +552,14 @@ const mockNodes = [
       { key: '5-1-disk', data: { type: 'worktree', name: 'main', status: 'ready', hostUrl: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), usage_bytes: 1024 * 1024 * 200, usage_others: 1024 * 1024 * 150 } },
       { key: '5-2-disk', data: { type: 'worktree', name: 'test_branch', status: 'ready', hostUrl: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 15).toISOString(), usage_bytes: 1024 * 1024 * 100, usage_others: 1024 * 1024 * 250 } },
       { key: '5-3-disk', data: { type: 'worktree', name: 'dev_branch', status: 'ready', hostUrl: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 1).toISOString(), usage_bytes: 1024 * 1024 * 50, usage_others: 1024 * 1024 * 300 } }
+    ]
+  },
+  {
+    key: '6',
+    data: { type: 'sandbox', name: 'F', status: 'ready', hostUrl: 'https://example.dev', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 21).toISOString(), connectorProviderNames: [] },
+    children: [
+      { key: '6-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.dev', tabCount: 2, favicons: ['https://vite.dev/logo.svg'] } },
+      { key: '6-1-disk', data: { type: 'worktree', name: 'main', status: 'ready', hostUrl: 'https://example.dev', upstream_ip: '34.95.32.133', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 21).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 12).toISOString(), usage_bytes: 1024 * 1024 * 120, usage_others: 0 } }
     ]
   }
 ]
@@ -966,6 +990,25 @@ const modelOptionTooltip = (model) => t('model_option_tooltip', {
   count: model.used_by_total || 0
 })
 
+const sandboxNeedsAiModel = (node) => (
+  node.data?.type === 'sandbox' &&
+  node.data.status === 'ready' &&
+  !(node.children || []).some(child => child.data?.type === 'ai_model')
+)
+
+const sandboxNeedsImConnector = (node) => (
+  node.data?.type === 'sandbox' &&
+  node.data.status === 'ready' &&
+  (node.data.connectorProviderNames || []).length === 0
+)
+
+const sandboxTodoCount = (node) => {
+  let count = 0
+  if (sandboxNeedsAiModel(node)) count += 1
+  if (sandboxNeedsImConnector(node)) count += 1
+  return count
+}
+
 const statusSeverity = (s) => {
   s = s.split(':')[0]
   const severities = {
@@ -1043,6 +1086,7 @@ const activeActionItems = computed(() => {
           key: 'connect_im',
           label: t('connect_to_im'),
           icon: 'pi pi-comments',
+          todo: sandboxNeedsImConnector(node),
           command: async () => {
             if (isLayoutDebug) {
               createForm.availableConnectors = [...mockConnectors]
@@ -1104,8 +1148,9 @@ const activeActionItems = computed(() => {
         },
         {
           key: 'connect_model',
-          label: t('change_ai_model'),
+          label: t(sandboxNeedsAiModel(node) ? 'set_ai_model' : 'change_ai_model'),
           icon: 'pi pi-microchip-ai',
+          todo: sandboxNeedsAiModel(node),
           command: async () => {
             if (isLayoutDebug) {
               createForm.availableModels = [...mockModels]
@@ -1952,6 +1997,14 @@ const onPageChange = (event) => {
   align-items: center;
   justify-content: flex-end;
   width: 100%;
+}
+
+:deep(.sandbox-action-badge > .p-badge) {
+  font-size: 0.6rem !important;
+  height: 0.9rem !important;
+  line-height: 0.9rem !important;
+  min-width: 0.9rem !important;
+  padding: 0 0.1875rem !important;
 }
 
 .cmd-block {

@@ -208,6 +208,7 @@
   "select_connector": "Select Connector",
   "enter_connect_im_name": "Select IM connectors to connect to this sandbox.",
   "err_connect_im_failed": "Failed to connect IM.",
+  "set_ai_model": "Set AI Model",
   "change_ai_model": "Change AI Model",
   "select_model": "Select Model",
   "select_initial_model": "Initial AI Model (optional, can be changed anytime)",
