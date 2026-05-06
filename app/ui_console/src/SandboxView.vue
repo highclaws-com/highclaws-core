@@ -151,7 +151,7 @@
               <Button
                 v-if="slotProps.node.data.type === 'sandbox' && slotProps.node.data.status === 'ready'"
                 as="a"
-                :href="slotProps.node.data.url"
+                :href="slotProps.node.data.hostUrl"
                 target="_blank"
                 icon="pi pi-external-link"
                 v-tooltip.top="$t('enter_sandbox')"
@@ -163,7 +163,7 @@
               <Button
                 v-if="slotProps.node.data.type === 'browser'"
                 as="a"
-                :href="`${slotProps.node.data.url}/web-browser/`"
+                :href="`${slotProps.node.data.hostUrl}/web-browser/`"
                 target="_blank"
                 icon="pi pi-external-link"
                 v-tooltip.top="$t('browser')"
@@ -175,7 +175,7 @@
               <Button
                 v-if="slotProps.node.data.type === 'worktree'"
                 as="a"
-                :href="`${slotProps.node.data.url}/file-browser/#/${slotProps.node.data.name}`"
+                :href="`${slotProps.node.data.hostUrl}/file-browser/#/${slotProps.node.data.name}`"
                 target="_blank"
                 icon="pi pi-external-link"
                 v-tooltip.top="$t('enter_worktree')"
@@ -478,23 +478,23 @@ const isSandboxRemoteState = (status) => {
 const mockNodes = [
   {
     key: '0',
-    data: { type: 'sandbox', name: 'A', status: 'ready', url: 'https://example.com', created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectorProviderNames: ['Telegram', 'Discord', 'Weixin'] },
+    data: { type: 'sandbox', name: 'A', status: 'ready', hostUrl: 'https://example.com', created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectorProviderNames: ['Telegram', 'Discord', 'Weixin'] },
     children: [
-      { key: '0-ai-model', data: { type: 'ai_model', name: 'AI 模型', status: 'ready', url: 'https://example.com', provider: 'openrouter', model_name: 'minimax-m2.5-free', total_tokens_used: 11111, prompt_tokens_total: 10000, completion_tokens_total: 1111 } },
-      { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.com', tabCount: 14, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'] } },
-      { key: '0-1-disk', data: { type: 'worktree', name: 'state0', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString(), usage_bytes: 1024 * 1024 * 150, usage_others: 1024 * 1024 * 250 } },
-      { key: '0-2-disk', data: { type: 'worktree', name: 'state1', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), usage_bytes: 1024 * 1024 * 100, usage_others: 1024 * 1024 * 300 } },
-      { key: '0-3-disk', data: { type: 'worktree', name: 'state2', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(), usage_bytes: 1024 * 1024 * 50, usage_others: 1024 * 1024 * 350 } },
-      { key: '0-4-disk', data: { type: 'worktree', name: 'state3', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 30).toISOString(), usage_bytes: 1024 * 1024 * 100, usage_others: 1024 * 1024 * 300 } },
-      { key: '0-5-db', data: { type: 'database', name: 'foo', status: 'ready', url: 'https://example.com', tableCount: 2, tables: ['users', 'sessions'], created_at: new Date(Date.now() - 1000 * 60 * 60).toISOString(), username: 'user_e3f2', password: 'mockpassword123', db_host: 'db', db_port: 5432 } }
+      { key: '0-ai-model', data: { type: 'ai_model', name: 'AI 模型', status: 'ready', hostUrl: 'https://example.com', provider: 'openrouter', model_name: 'minimax-m2.5-free', total_tokens_used: 11111, prompt_tokens_total: 10000, completion_tokens_total: 1111 } },
+      { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', tabCount: 14, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'] } },
+      { key: '0-1-disk', data: { type: 'worktree', name: 'state0', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString(), usage_bytes: 1024 * 1024 * 150, usage_others: 1024 * 1024 * 250 } },
+      { key: '0-2-disk', data: { type: 'worktree', name: 'state1', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), usage_bytes: 1024 * 1024 * 100, usage_others: 1024 * 1024 * 300 } },
+      { key: '0-3-disk', data: { type: 'worktree', name: 'state2', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(), usage_bytes: 1024 * 1024 * 50, usage_others: 1024 * 1024 * 350 } },
+      { key: '0-4-disk', data: { type: 'worktree', name: 'state3', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 30).toISOString(), usage_bytes: 1024 * 1024 * 100, usage_others: 1024 * 1024 * 300 } },
+      { key: '0-5-db', data: { type: 'database', name: 'foo', status: 'ready', hostUrl: 'https://example.com', tableCount: 2, tables: ['users', 'sessions'], created_at: new Date(Date.now() - 1000 * 60 * 60).toISOString(), username: 'user_e3f2', password: 'mockpassword123', db_host: 'db', db_port: 5432 } }
     ]
   },
   {
     key: '1',
     data: { type: 'sandbox', name: 'B', status: 'sandbox_installing:3/5', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), connectorProviderNames: ['Slack'] },
     children: [
-      { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.com', tabCount: 1, favicons: ['https://vuejs.org/logo.svg'] } },
-      { key: '1-1-disk', data: { type: 'worktree', name: 'state0', status: 'ready', url: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 30).toISOString(), usage_bytes: 1024 * 1024 * 800, usage_others: 0 } }
+      { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', tabCount: 1, favicons: ['https://vuejs.org/logo.svg'] } },
+      { key: '1-1-disk', data: { type: 'worktree', name: 'state0', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 30).toISOString(), usage_bytes: 1024 * 1024 * 800, usage_others: 0 } }
     ]
   },
   {
@@ -514,13 +514,13 @@ const mockNodes = [
   },
   {
     key: '5',
-    data: { type: 'sandbox', name: 'E', status: 'ready', url: 'https://example.org', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), connectorProviderNames: [] },
+    data: { type: 'sandbox', name: 'E', status: 'ready', hostUrl: 'https://example.org', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), connectorProviderNames: [] },
     children: [
-      { key: '5-ai-model', data: { type: 'ai_model', name: 'AI 模型', status: 'ready', url: 'https://example.org', provider: 'openai-codex', model_name: 'gpt-5-codex', total_tokens_used: 4821, prompt_tokens_total: 4000, completion_tokens_total: 821 } },
-      { key: '5-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', url: 'https://example.org', tabCount: 0 } },
-      { key: '5-1-disk', data: { type: 'worktree', name: 'main', status: 'ready', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), usage_bytes: 1024 * 1024 * 200, usage_others: 1024 * 1024 * 150 } },
-      { key: '5-2-disk', data: { type: 'worktree', name: 'test_branch', status: 'ready', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 15).toISOString(), usage_bytes: 1024 * 1024 * 100, usage_others: 1024 * 1024 * 250 } },
-      { key: '5-3-disk', data: { type: 'worktree', name: 'dev_branch', status: 'ready', url: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 1).toISOString(), usage_bytes: 1024 * 1024 * 50, usage_others: 1024 * 1024 * 300 } }
+      { key: '5-ai-model', data: { type: 'ai_model', name: 'AI 模型', status: 'ready', hostUrl: 'https://example.org', provider: 'openai-codex', model_name: 'gpt-5-codex', total_tokens_used: 4821, prompt_tokens_total: 4000, completion_tokens_total: 821 } },
+      { key: '5-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.org', tabCount: 0 } },
+      { key: '5-1-disk', data: { type: 'worktree', name: 'main', status: 'ready', hostUrl: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), usage_bytes: 1024 * 1024 * 200, usage_others: 1024 * 1024 * 150 } },
+      { key: '5-2-disk', data: { type: 'worktree', name: 'test_branch', status: 'ready', hostUrl: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 15).toISOString(), usage_bytes: 1024 * 1024 * 100, usage_others: 1024 * 1024 * 250 } },
+      { key: '5-3-disk', data: { type: 'worktree', name: 'dev_branch', status: 'ready', hostUrl: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 1).toISOString(), usage_bytes: 1024 * 1024 * 50, usage_others: 1024 * 1024 * 300 } }
     ]
   }
 ]
@@ -548,14 +548,14 @@ const nodes = computed(() => {
     }
   }
   return rawProvisions.value.map(item => {
-    const details = detailedStates.value[item.provision_id] || { status: 'started', url: null }
+    const details = detailedStates.value[item.provision_id] || { status: 'started', hostUrl: null }
     return {
       key: item.provision_id,
       data: {
         type: 'sandbox',
         name: item.name,
         status: details.status,
-        url: details.url,
+        hostUrl: details.hostUrl,
         created_at: item.init_timestamp,
         connectorProviderNames: details.connectorProviderNames || [],
         rid: item.id
@@ -565,8 +565,8 @@ const nodes = computed(() => {
   })
 })
 
-const fetchRemoteOverview = async (url, provision_id, ip) => {
-  const ov = await axios.get(`${url}/mgr/api/v1/overview`, {
+const fetchRemoteOverview = async (hostUrl, provision_id, ip) => {
+  const ov = await axios.get(`${hostUrl}/mgr/api/v1/overview`, {
     headers: { 'Accept': 'application/json' },
     timeout: 5000,
     withCredentials: true
@@ -589,7 +589,7 @@ const fetchRemoteOverview = async (url, provision_id, ip) => {
         name: 'ai_model',
         status: 'ready',
         provision_id,
-        url: url,
+        hostUrl: hostUrl,
         provider: model.provider,
         model_name: model.model_name,
         requests_total: ov.data.modelproxy?.requests_total || 0,
@@ -612,7 +612,7 @@ const fetchRemoteOverview = async (url, provision_id, ip) => {
         type: 'browser',
         name: 'web_browser', // Use translation key
         status: 'ready',
-        url: url,
+        hostUrl: hostUrl,
         tabCount: ov.data.browser.tab_count,
         favicons: favicons
       },
@@ -637,7 +637,7 @@ const fetchRemoteOverview = async (url, provision_id, ip) => {
           type: 'worktree',
           name: disk.name,
           status: 'ready',
-          url: url,
+          hostUrl: hostUrl,
           created_at: disk.created_at,
           last_accessed_at: disk.last_accessed_at,
           usage_bytes: disk.usage_bytes || 0,
@@ -661,7 +661,7 @@ const fetchRemoteOverview = async (url, provision_id, ip) => {
             type: 'database',
             name: dbName,
             status: 'ready',
-            url: url,
+            hostUrl: hostUrl,
             tableCount: db.tables ? db.tables.length : 0,
             tables: db.tables || [],
             created_at: db.created_at,
@@ -692,18 +692,18 @@ const fetchSandboxProgress = async (ip) => {
 
 const fetchSandboxStatus = async (item) => {
   let status = 'started'
-  let url = null
+  let hostUrl = null
   let interfaces = []
   let connectorProviderNames = []
 
   if (item.status === 'deleted' || item.status === 'deleting') {
-    return { status: item.status, url, interfaces, connectorProviderNames: [] }
+    return { status: item.status, hostUrl, interfaces, connectorProviderNames: [] }
   }
 
   // Step 1: VPS Check
   if (item.ProvisionVPS_status !== 'success') {
-    if (item.ProvisionVPS_status === 'failure') return { status: 'failure', url, interfaces, connectorProviderNames: [] }
-    if (!item.ProvisionVPS_job_id) return { status: 'provisioning', url, interfaces, connectorProviderNames: [] }
+    if (item.ProvisionVPS_status === 'failure') return { status: 'failure', hostUrl, interfaces, connectorProviderNames: [] }
+    if (!item.ProvisionVPS_job_id) return { status: 'provisioning', hostUrl, interfaces, connectorProviderNames: [] }
 
     try {
       const res = await axios.get(`${provisionApiPrefix}job/${item.ProvisionVPS_job_id}`)
@@ -711,13 +711,13 @@ const fetchSandboxStatus = async (item) => {
     } catch (e) {
       status = 'provisioning'
     }
-    return { status, url, interfaces, connectorProviderNames }
+    return { status, hostUrl, interfaces, connectorProviderNames }
   }
 
   // Step 2: Proxy Check (VPS is success)
   if (item.ProvisionProxy_status !== 'success') {
-      if (item.ProvisionProxy_status === 'failure') return { status: 'failure', url, interfaces, connectorProviderNames: [] }
-      return { status: 'provisioning', url, interfaces, connectorProviderNames: [] }
+      if (item.ProvisionProxy_status === 'failure') return { status: 'failure', hostUrl, interfaces, connectorProviderNames: [] }
+      return { status: 'provisioning', hostUrl, interfaces, connectorProviderNames: [] }
   }
 
   // Step 3 & 4: Sandbox Ready Check
@@ -727,16 +727,17 @@ const fetchSandboxStatus = async (item) => {
       const resObj = typeof item.ProvisionProxy_result === 'string'
         ? JSON.parse(item.ProvisionProxy_result)
         : item.ProvisionProxy_result
-      if (resObj && resObj.url) url = `https://${resObj.url}`
+      if (resObj && resObj.hostUrl) hostUrl = `https://${resObj.hostUrl}`
+      else if (resObj && resObj.host) hostUrl = `https://${resObj.host}`
       if (resObj && resObj.upstream_ip) ip = resObj.upstream_ip
     } catch (e) {
       // ignore
     }
   }
 
-  if (url) {
+  if (hostUrl) {
     try {
-      const overview = await fetchRemoteOverview(url, item.provision_id, ip)
+      const overview = await fetchRemoteOverview(hostUrl, item.provision_id, ip)
       interfaces = overview.children
       connectorProviderNames = overview.connectorProviderNames
       status = 'ready'
@@ -753,7 +754,7 @@ const fetchSandboxStatus = async (item) => {
     status = 'failure'
   }
 
-  return { status, url, interfaces, connectorProviderNames }
+  return { status, hostUrl, interfaces, connectorProviderNames }
 }
 
 let pollTimer = null
@@ -870,7 +871,7 @@ const stopEditing = async (node) => {
   try {
     node.data.name = newName
     if (node.data.type === 'worktree') {
-      await axios.post(`${node.data.url}/mgr/api/v1/rename/${oldName}/${newName}`, null, {
+      await axios.post(`${node.data.hostUrl}/mgr/api/v1/rename/${oldName}/${newName}`, null, {
         headers: { 'Accept': 'application/json' },
         timeout: 5000,
         withCredentials: true
@@ -1119,7 +1120,7 @@ const activeActionItems = computed(() => {
             createForm.name = ''
             createForm.apiParams = () => ({
               method: 'post',
-              url: `${node.data.url}/mgr/api/v1/disk/${createForm.name}`,
+              url: `${node.data.hostUrl}/mgr/api/v1/disk/${createForm.name}`,
               headers: { 'Accept': 'application/json' },
               timeout: 5000,
               withCredentials: true
@@ -1141,7 +1142,7 @@ const activeActionItems = computed(() => {
             createForm.name = ''
             createForm.apiParams = () => ({
               method: 'post',
-              url: `${node.data.url}/mgr/api/v1/db/${createForm.name}`,
+              url: `${node.data.hostUrl}/mgr/api/v1/db/${createForm.name}`,
               headers: { 'Accept': 'application/json' },
               timeout: 5000,
               withCredentials: true
@@ -1215,7 +1216,7 @@ const activeActionItems = computed(() => {
           confirmDialog.promptKey = 'confirm_delete_database_prompt'
           confirmDialog.apiParams = {
             method: 'delete',
-            url: `${node.data.url}/mgr/api/v1/db/${node.data.name}`,
+            url: `${node.data.hostUrl}/mgr/api/v1/db/${node.data.name}`,
             headers: { 'Accept': 'application/json' },
             timeout: 5000,
             withCredentials: true
@@ -1241,7 +1242,7 @@ const activeActionItems = computed(() => {
           confirmDialog.promptKey = 'confirm_clear_tabs_prompt'
           confirmDialog.apiParams = {
             method: 'delete',
-            url: `${node.data.url}/mgr/api/v1/browser/tabs`,
+            url: `${node.data.hostUrl}/mgr/api/v1/browser/tabs`,
             headers: { 'Accept': 'application/json' },
             timeout: 5000,
             withCredentials: true
@@ -1261,11 +1262,11 @@ const activeActionItems = computed(() => {
         label: t('rsync'),
         icon: 'pi pi-sync',
         command: () => {
-          rsyncDialog.url = node.data.url
+          rsyncDialog.hostUrl = node.data.hostUrl
           rsyncDialog.upstream_ip = node.data.upstream_ip
           rsyncDialog.disk_name = node.data.name
           rsyncDialog.visible = true
-          fetchRsyncToken(node.data.url)
+          fetchRsyncToken(node.data.hostUrl)
         }
       },
       {
@@ -1278,7 +1279,7 @@ const activeActionItems = computed(() => {
           createForm.name = '';
           createForm.apiParams = () => ({
             method: 'post',
-            url: `${node.data.url}/mgr/api/v1/clone/${node.data.name}/${createForm.name}`,
+            url: `${node.data.hostUrl}/mgr/api/v1/clone/${node.data.name}/${createForm.name}`,
             headers: { 'Accept': 'application/json' },
             timeout: 5000,
             withCredentials: true
@@ -1302,7 +1303,7 @@ const activeActionItems = computed(() => {
           confirmDialog.promptKey = 'confirm_remove_prompt';
           confirmDialog.apiParams = {
             method: 'delete',
-            url: `${node.data.url}/mgr/api/v1/disk/${node.data.name}`,
+            url: `${node.data.hostUrl}/mgr/api/v1/disk/${node.data.name}`,
             headers: { 'Accept': 'application/json' },
             timeout: 5000,
             withCredentials: true
@@ -1537,7 +1538,7 @@ const onDialogConfirmClick = async (dialogState) => {
 }
 
 const rsyncDialog = reactive({
-  url: '',
+  hostUrl: '',
   upstream_ip: '',
   disk_name: '',
   visible: false,
@@ -1571,12 +1572,12 @@ const getDbInfoPromptText = () => {
   });
 }
 
-const fetchRsyncToken = async (url) => {
+const fetchRsyncToken = async (hostUrl) => {
   rsyncDialog.loading = true
   rsyncDialog.error = false
   rsyncDialog.token = ''
   try {
-    const res = await axios.get(`${url}/mgr/api/v1/rsync/token`, {
+    const res = await axios.get(`${hostUrl}/mgr/api/v1/rsync/token`, {
       headers: { 'Accept': 'application/json' },
       timeout: 5000,
       withCredentials: true
@@ -1667,7 +1668,7 @@ const rotateRsyncToken = async () => {
   rsyncDialog.loading = true
   rsyncDialog.error = false
   try {
-    const res = await axios.post(`${rsyncDialog.url}/mgr/api/v1/rsync/token`, null, {
+    const res = await axios.post(`${rsyncDialog.hostUrl}/mgr/api/v1/rsync/token`, null, {
       headers: { 'Accept': 'application/json' },
       timeout: 5000,
       withCredentials: true
