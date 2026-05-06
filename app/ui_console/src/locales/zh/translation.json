@@ -213,6 +213,7 @@
   "select_initial_model": "初始 AI 模型（可选，可随时替换）",
   "select_initial_model_placeholder": "初始模型",
   "free_model_notice": "注意：免费模型可能不稳定，仅供方便上手体验。",
+  "model_option_tooltip": "模型：{{name}}\n免费：{{free}}\n正在被 {{count}} 个沙箱共享使用",
   "enter_connect_model_name": "选择一个此沙箱要使用的 AI 模型。",
   "err_fetch_models": "获取模型失败。",
   "err_connect_model_failed": "更换 AI 模型失败。",

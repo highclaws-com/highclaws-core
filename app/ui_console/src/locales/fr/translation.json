@@ -213,6 +213,7 @@
   "select_initial_model": "Modèle IA initial (facultatif, modifiable à tout moment)",
   "select_initial_model_placeholder": "Modèle initial",
   "free_model_notice": "Remarque : Les modèles gratuits peuvent être instables et sont destinés à la découverte.",
+  "model_option_tooltip": "Modèle : {{name}}\nGratuit : {{free}}\nPartagé par {{count}} bacs à sable",
   "enter_connect_model_name": "Sélectionnez un modèle IA à utiliser dans ce bac à sable.",
   "err_fetch_models": "Échec de la récupération des modèles.",
   "err_connect_model_failed": "Échec du changement de modèle IA.",

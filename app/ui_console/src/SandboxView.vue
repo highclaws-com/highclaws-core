@@ -249,15 +249,21 @@
                 </span>
               </template>
               <template #option="slotProps">
-                <div class="flex items-center justify-between w-full">
-                  <div class="flex items-center">
+                <div class="model-option-row" v-tooltip.top="modelOptionTooltip(slotProps.option)">
+                  <div class="model-option-main">
                     <template v-if="!modelProviderIcon(slotProps.option.provider).startsWith('pi ')">
                       <img :src="modelProviderIcon(slotProps.option.provider)" :alt="slotProps.option.provider" class="mr-2 model-provider-icon" />
                     </template>
                     <i v-else :class="[modelProviderIcon(slotProps.option.provider), 'mr-2']" style="display: inline-flex; align-items: center; justify-content: center; font-size: 1.125rem; width: 18px; height: 18px;"></i>
                     <div>{{ slotProps.option.name }}</div>
+                    <i v-if="slotProps.option.isFree" class="pi pi-gift model-gift-icon"></i>
                   </div>
-                  <i v-if="slotProps.option.isFree" class="pi pi-gift" style="color: var(--p-red-500); margin-left: 0.5rem;"></i>
+                  <div class="model-option-meta">
+                    <span class="model-usage-indicator">
+                      <i class="pi pi-box"></i>
+                      <span>&times; {{ slotProps.option.used_by_total || 0 }}</span>
+                    </span>
+                  </div>
                 </div>
               </template>
             </Select>
@@ -304,12 +310,21 @@
                 </span>
               </template>
               <template #option="slotProps">
-                <div class="flex items-center">
-                  <template v-if="!modelProviderIcon(slotProps.option.provider).startsWith('pi ')">
-                    <img :src="modelProviderIcon(slotProps.option.provider)" :alt="slotProps.option.provider" class="mr-2 model-provider-icon" />
-                  </template>
-                  <i v-else :class="[modelProviderIcon(slotProps.option.provider), 'mr-2']" style="display: inline-flex; align-items: center; justify-content: center; font-size: 1.125rem; width: 18px; height: 18px;"></i>
-                  <div>{{ slotProps.option.name }}</div>
+                <div class="model-option-row" v-tooltip.top="modelOptionTooltip(slotProps.option)">
+                  <div class="model-option-main">
+                    <template v-if="!modelProviderIcon(slotProps.option.provider).startsWith('pi ')">
+                      <img :src="modelProviderIcon(slotProps.option.provider)" :alt="slotProps.option.provider" class="mr-2 model-provider-icon" />
+                    </template>
+                    <i v-else :class="[modelProviderIcon(slotProps.option.provider), 'mr-2']" style="display: inline-flex; align-items: center; justify-content: center; font-size: 1.125rem; width: 18px; height: 18px;"></i>
+                    <div>{{ slotProps.option.name }}</div>
+                    <i v-if="slotProps.option.isFree" class="pi pi-gift model-gift-icon"></i>
+                  </div>
+                  <div class="model-option-meta">
+                    <span class="model-usage-indicator">
+                      <i class="pi pi-box"></i>
+                      <span>&times; {{ slotProps.option.used_by_total || 0 }}</span>
+                    </span>
+                  </div>
                 </div>
               </template>
             </Select>
@@ -533,10 +548,12 @@ const mockConnectors = [
 ]
 
 const mockModels = [
-  { id: 'm1', name: 'gpt-4o', provider: 'openrouter' },
-  { id: 'm2', name: 'claude-3-5-sonnet', provider: 'opencode-zen' },
-  { id: 'm3', name: 'gpt-5-codex', provider: 'openai-codex' },
-  { id: 'm4', name: 'mimo-tokenplan', provider: 'mimo-tokenplan' },
+  { id: 'm1', name: 'gpt-4o', provider: 'openrouter', isFree: false, used_by_total: 4 },
+  { id: 'm2', name: 'claude-3-5-sonnet', provider: 'opencode-zen', isFree: false, used_by_total: 2 },
+  { id: 'm3', name: 'gpt-5-codex', provider: 'openai-codex', isFree: false, used_by_total: 0 },
+  { id: 'm4', name: 'mimo-tokenplan', provider: 'mimo-tokenplan', isFree: false, used_by_total: 1 },
+  { id: 'm5', name: 'deepseek-r1', provider: 'openrouter', isFree: true, used_by_total: 3 },
+  { id: 'm6', name: 'llama-3-8b', provider: 'openrouter', isFree: true, used_by_total: 1 },
 ]
 
 const nodes = computed(() => {
@@ -942,6 +959,12 @@ const modelProviderIcon = (provider) => {
   }
   return icons[provider] || openaiIcon
 }
+
+const modelOptionTooltip = (model) => t('model_option_tooltip', {
+  name: model.name,
+  free: model.isFree ? t('yes') : t('no'),
+  count: model.used_by_total || 0
+})
 
 const statusSeverity = (s) => {
   s = s.split(':')[0]
@@ -1423,13 +1446,13 @@ const createSandbox = async () => {
 
   if (isLayoutDebug) {
     createForm.initialAvailableModels = [
-      { id: 'm1', name: 'gpt-4o', provider: 'openrouter', isFree: false },
-      { id: 'm2', name: 'claude-3-5-sonnet', provider: 'opencode-zen', isFree: false },
-      { id: 'm3', name: 'gpt-5-codex', provider: 'openai-codex', isFree: false },
-      { id: 'm4', name: 'mimo-tokenplan', provider: 'mimo-tokenplan', isFree: false },
-      { id: 'm5', name: 'gemini-2.0-flash', provider: 'openrouter', isFree: false },
-      { id: 'm6', name: 'deepseek-r1', provider: 'openrouter', isFree: true },
-      { id: 'm7', name: 'llama-3-8b', provider: 'openrouter', isFree: true },
+      { id: 'm1', name: 'gpt-4o', provider: 'openrouter', isFree: false, used_by_total: 4 },
+      { id: 'm2', name: 'claude-3-5-sonnet', provider: 'opencode-zen', isFree: false, used_by_total: 2 },
+      { id: 'm3', name: 'gpt-5-codex', provider: 'openai-codex', isFree: false, used_by_total: 0 },
+      { id: 'm4', name: 'mimo-tokenplan', provider: 'mimo-tokenplan', isFree: false, used_by_total: 1 },
+      { id: 'm5', name: 'gemini-2.0-flash', provider: 'openrouter', isFree: false, used_by_total: 5 },
+      { id: 'm6', name: 'deepseek-r1', provider: 'openrouter', isFree: true, used_by_total: 3 },
+      { id: 'm7', name: 'llama-3-8b', provider: 'openrouter', isFree: true, used_by_total: 1 },
     ]
   } else {
     try {
@@ -1800,6 +1823,40 @@ const onPageChange = (event) => {
 
 .p-dark .model-provider-icon {
   filter: invert(1);
+}
+
+.model-usage-indicator {
+  align-items: center;
+  color: var(--p-text-color-secondary);
+  display: inline-flex;
+  font-size: 0.8rem;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+
+.model-option-row {
+  align-items: center;
+  display: flex;
+  width: 100%;
+}
+
+.model-option-main {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.model-gift-icon {
+  color: var(--p-red-500);
+}
+
+.model-option-meta {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.625rem;
+  margin-left: auto;
+  padding-left: 0.75rem;
 }
 
 .connector-provider-icon {
