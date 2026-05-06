@@ -310,6 +310,11 @@ Back on the original bootstrap node, establish the WireGuard connection:
 docker exec db_1-wireguard_client-1 ping 10.8.0.50
 docker exec db_1-wireguard_client-1 ping 10.8.0.51
 ```
+if `10.8.0.51` or remote IP is not reachable, you may need to configure remote VPS firewall
+to allow all UDP ingress.
+
+Btw, to allow gateway to function, also make sure `tcp:443` and `tcp:80` is open.
+And for agent to build website, we also allow `tcp:8000` or `tcp:8080`.
 
 And change `config.env`:
 * `BOOTSTRAP_MASTER_AD_PRIVATE_ADDR` and `BOOTSTRAP_SWARM_TOKEN` should be set according to the provisioned node cluster IP, and provision additional swarm worker(s) as you wish.
