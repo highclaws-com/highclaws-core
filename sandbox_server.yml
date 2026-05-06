@@ -30,6 +30,10 @@ services:
       dockerfile: Dockerfile
     pull_policy: build
     restart: always
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
     ports:
       - target: 443
         published: 443 # HTTPS

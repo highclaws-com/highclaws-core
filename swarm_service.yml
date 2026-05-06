@@ -52,6 +52,10 @@ services:
       context: ./app/gateway
       dockerfile: Dockerfile
     restart: always
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
     ports:
       - target: 80
         published: 80 # HTTP
