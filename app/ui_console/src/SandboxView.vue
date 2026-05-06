@@ -676,7 +676,8 @@ const fetchRemoteOverview = async (hostUrl, provision_id, ip) => {
     }
   }
 
-  return { children, connectorProviderNames }
+  const modelsStatus = ov.data.models?.status
+  return { children, connectorProviderNames, modelsStatus }
 }
 
 const fetchSandboxProgress = async (ip) => {
@@ -740,7 +741,13 @@ const fetchSandboxStatus = async (item) => {
       const overview = await fetchRemoteOverview(hostUrl, item.provision_id, ip)
       interfaces = overview.children
       connectorProviderNames = overview.connectorProviderNames
-      status = 'ready'
+
+      // If the backend indicates it is still reloading the initial models, keep polling
+      if (overview.modelsStatus === 'reloading') {
+        status = 'reloading'
+      } else {
+        status = 'ready'
+      }
     } catch (e) {
       interfaces = []
       try {
@@ -950,6 +957,9 @@ const statusSeverity = (s) => {
 
     // 3. Sandbox Installing
     sandbox_installing: 'info',
+
+    // 3.5. Reloading initial resources
+    reloading: 'info',
 
     // 4. Ready
     ready: 'success'
