@@ -101,7 +101,13 @@
           </template>
           <template #body="slotProps">
             <div class="used-by-tags">
-              <Tag v-for="s in slotProps.data.used_by" :key="s" :value="s" severity="secondary" rounded />
+              <Tag
+                v-for="s in slotProps.data.used_by"
+                :key="usedByTagLabel(s)"
+                :value="usedByTagLabel(s)"
+                severity="secondary"
+                rounded
+              />
               <i v-if="hasMoreUsedBy(slotProps.data)" class="pi pi-ellipsis-h used-by-more"></i>
             </div>
           </template>
@@ -211,7 +217,13 @@
           </template>
           <template #body="slotProps">
             <div class="used-by-tags">
-              <Tag v-for="s in slotProps.data.used_by" :key="s" :value="s" severity="secondary" rounded />
+              <Tag
+                v-for="s in slotProps.data.used_by"
+                :key="usedByTagLabel(s)"
+                :value="usedByTagLabel(s)"
+                severity="secondary"
+                rounded
+              />
               <i v-if="hasMoreUsedBy(slotProps.data)" class="pi pi-ellipsis-h used-by-more"></i>
             </div>
           </template>
@@ -449,6 +461,12 @@ const formatDetailedTime = (date) => {
 
 const modelProviderLabel = (item) => `${item.provider}/${String(item.model_id).split('/').pop()}`
 const hasMoreUsedBy = (item) => (item.used_by?.length || 0) < (item.used_by_total || 0)
+const currentUserUid = ref(null)
+const usedByTagLabel = (value) => (
+  value.user_uid === currentUserUid.value
+  ? value.name
+  : `${value.user_uid}/${value.name}`
+)
 
 const modelProviderIcon = (provider) => {
   const icons = {
@@ -1031,6 +1049,7 @@ const refreshList = async () => {
         sort_order: sortOrder.value
       }
     })
+    currentUserUid.value = response.data.your_uid
     if (activeTabKey.value === 'Models') {
       allModels.value = response.data.items || []
       totalModels.value = response.data.total_records || allModels.value.length
