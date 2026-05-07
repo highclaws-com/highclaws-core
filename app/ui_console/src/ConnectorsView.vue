@@ -18,7 +18,7 @@
 
     <div class="table-container">
       <!-- Models Table -->
-      <DataTable v-if="activeTabKey === 'Models'" :key="`models-${currentLanguage}`" :value="paginatedModels" class="w-full" stripedRows>
+      <DataTable v-if="activeTabKey === 'Models' && paginatedModels.length > 0" :key="`models-${currentLanguage}`" :value="paginatedModels" class="w-full" stripedRows>
         <Column field="name" style="min-width: 180px">
           <template #header>
             <div class="cursor-pointer flex items-center gap-2" @click="toggleSort('name')" style="font-weight: 700;">
@@ -129,8 +129,13 @@
         </Column>
       </DataTable>
 
+      <div v-else-if="activeTabKey === 'Models'" class="placeholder-container">
+        <img :src="modelsPlaceholder" :alt="tr('models')" class="placeholder-image" />
+        <Button :label="$t('create_first_model')" severity="primary" @click="onCreateClick" />
+      </div>
+
       <!-- Connectors Table -->
-      <DataTable v-else :key="`connectors-${currentLanguage}`" :value="paginatedConnectors" class="w-full" stripedRows>
+      <DataTable v-else-if="paginatedConnectors.length > 0" :key="`connectors-${currentLanguage}`" :value="paginatedConnectors" class="w-full" stripedRows>
         <Column field="name" style="min-width: 180px">
           <template #header>
             <div class="cursor-pointer flex items-center gap-2" @click="toggleSort('name')" style="font-weight: 700;">
@@ -244,6 +249,11 @@
           </template>
         </Column>
       </DataTable>
+
+      <div v-else class="placeholder-container">
+        <img :src="connectorsPlaceholder" :alt="tr('im_connectors')" class="placeholder-image" />
+        <Button :label="$t('create_first_connector')" severity="primary" @click="onCreateClick" />
+      </div>
 
       <Paginator
         v-if="activeTotalRecords > itemsPerPage"
@@ -418,6 +428,8 @@ import openrouterIcon from './assets/openrouter.svg'
 import opencodeZenIcon from './assets/opencode.ico'
 import weixinIcon from './assets/weixin.svg'
 import mimoIcon from './assets/mimo.svg'
+import modelsPlaceholder from './assets/models-placeholder.png'
+import connectorsPlaceholder from './assets/connectors-placeholder.png'
 
 const { t, i18next } = useTranslation()
 const toast = useToast()
@@ -1273,5 +1285,38 @@ onUnmounted(() => {
     width: 100%;
     justify-content: flex-end;
   }
+
+  .placeholder-image {
+    max-width: 200px;
+  }
+
+  .placeholder-container {
+    padding: 6rem 1rem;
+  }
+}
+
+.placeholder-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4rem;
+  padding: 8rem 2rem;
+  background: var(--p-surface-50);
+  border: 2px dashed var(--p-surface-300);
+  border-radius: var(--p-border-radius);
+}
+
+.p-dark .placeholder-container {
+  background: var(--p-surface-900);
+  border-color: var(--p-surface-600);
+}
+
+.placeholder-image {
+  max-width: 520px;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  opacity: 0.3;
 }
 </style>
