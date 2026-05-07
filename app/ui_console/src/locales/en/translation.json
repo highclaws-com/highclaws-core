@@ -233,5 +233,6 @@
   "error_code_reload_too_many_targets": "Too many items selected",
   "success_reload_connector": "IM connectors updated.",
   "success_reload_model": "AI model updated.",
-  "success_disconnect_ai_model": "AI model disconnected."
+  "success_disconnect_ai_model": "AI model disconnected.",
+  "create_first_sandbox": "Create your first sandbox"
 }

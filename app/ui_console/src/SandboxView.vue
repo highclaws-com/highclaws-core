@@ -17,7 +17,7 @@
     </Toolbar>
 
     <div class="tree-container">
-      <TreeTable :value="nodes" class="w-full">
+      <TreeTable v-if="nodes.length > 0" :value="nodes" class="w-full">
         <Column field="name" expander style="width: 28%; min-width: 250px">
           <template #header>
             <div class="cursor-pointer flex items-center gap-2" @click="toggleSort('name')" style="font-weight: 700;">
@@ -209,6 +209,11 @@
           </template>
         </Column>
       </TreeTable>
+
+      <div v-else class="placeholder-container">
+        <img :src="sandboxPlaceholder" :alt="$t('sandbox')" class="placeholder-image" />
+        <Button :label="$t('create_first_sandbox')" severity="primary" @click="createSandbox" />
+      </div>
 
       <Paginator
         v-if="totalRecords > itemsPerPage"
@@ -453,6 +458,7 @@ import openrouterIcon from './assets/openrouter.svg'
 import opencodeZenIcon from './assets/opencode.ico'
 import weixinIcon from './assets/weixin.svg'
 import mimoIcon from './assets/mimo.svg'
+import sandboxPlaceholder from './assets/sandbox-placeholder.png'
 
 const provisionApiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
 const connectorsApiPrefix = import.meta.env.VITE_CONNECTORS_API_PREFIX
@@ -1880,6 +1886,40 @@ const onPageChange = (event) => {
 
 .tree-container {
   width: 100%;
+}
+
+.placeholder-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4rem;
+  padding: 8rem 2rem;
+  background: var(--p-surface-0);
+  border: 1px solid var(--p-surface-200);
+  border-radius: var(--p-border-radius);
+}
+
+.p-dark .placeholder-container {
+  background: var(--p-surface-900);
+  border-color: var(--p-surface-700);
+}
+
+.placeholder-image {
+  max-width: 520px;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+@media (max-width: 480px) {
+  .placeholder-image {
+    max-width: 200px;
+  }
+
+  .placeholder-container {
+    padding: 6rem 1rem;
+  }
 }
 
 .w-full {
