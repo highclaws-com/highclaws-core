@@ -210,7 +210,7 @@
         </Column>
       </TreeTable>
 
-      <div v-else class="placeholder-container">
+      <div v-else-if="!isInitialDebouncing" class="placeholder-container">
         <img :src="sandboxPlaceholder" :alt="$t('sandbox')" class="placeholder-image" />
         <Button :label="$t('create_first_sandbox')" severity="primary" @click="createSandbox" />
       </div>
@@ -467,6 +467,7 @@ const QUOTA_BYTES = 1 * 1024 * 1024 * 1024 // 1 GiB
 
 const { t, i18next } = useTranslation()
 const toast = useToast()
+const isInitialDebouncing = ref(true)
 
 const formatTimeAgo = (date) => {
   if (!date) return ''
@@ -817,6 +818,7 @@ const refreshViewList = async () => {
 
   if (isLayoutDebug) {
     totalRecords.value = mockNodes.length
+    isInitialDebouncing.value = false
     return
   }
 
@@ -859,6 +861,8 @@ const refreshViewList = async () => {
       detail: t('err_load_provisions_failed'),
       life: 5000
     })
+  } finally {
+    isInitialDebouncing.value = false
   }
 }
 

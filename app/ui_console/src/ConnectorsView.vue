@@ -129,7 +129,7 @@
         </Column>
       </DataTable>
 
-      <div v-else-if="activeTabKey === 'Models'" class="placeholder-container">
+      <div v-else-if="activeTabKey === 'Models' && !isInitialDebouncing" class="placeholder-container">
         <img :src="modelsPlaceholder" :alt="tr('models')" class="placeholder-image" />
         <Button :label="$t('create_first_model')" severity="primary" @click="onCreateClick" />
       </div>
@@ -250,7 +250,7 @@
         </Column>
       </DataTable>
 
-      <div v-else class="placeholder-container">
+      <div v-else-if="!isInitialDebouncing" class="placeholder-container">
         <img :src="connectorsPlaceholder" :alt="tr('im_connectors')" class="placeholder-image" />
         <Button :label="$t('create_first_connector')" severity="primary" @click="onCreateClick" />
       </div>
@@ -433,6 +433,7 @@ import connectorsPlaceholder from './assets/connectors-placeholder.png'
 
 const { t, i18next } = useTranslation()
 const toast = useToast()
+const isInitialDebouncing = ref(true)
 const currentLanguage = ref(i18next.language)
 const onLanguageChanged = (lng) => {
   currentLanguage.value = lng
@@ -1048,6 +1049,7 @@ const refreshList = async () => {
     if (allConnectors.value.length === 0) allConnectors.value = [...mockConnectors]
     totalModels.value = allModels.value.length
     totalConnectors.value = allConnectors.value.length
+    isInitialDebouncing.value = false
     return
   }
 
@@ -1072,6 +1074,8 @@ const refreshList = async () => {
   } catch (error) {
     console.error('Refresh failed:', error)
     toast.add({ severity: 'error', summary: tr('error'), detail: tr('err_refresh_failed'), life: 5000 })
+  } finally {
+    isInitialDebouncing.value = false
   }
 }
 
