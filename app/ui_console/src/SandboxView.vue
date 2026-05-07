@@ -1895,14 +1895,14 @@ const onPageChange = (event) => {
   justify-content: center;
   gap: 4rem;
   padding: 8rem 2rem;
-  background: var(--p-surface-0);
-  border: 1px solid var(--p-surface-200);
+  background: var(--p-surface-50);
+  border: 2px dashed var(--p-surface-300);
   border-radius: var(--p-border-radius);
 }
 
 .p-dark .placeholder-container {
   background: var(--p-surface-900);
-  border-color: var(--p-surface-700);
+  border-color: var(--p-surface-600);
 }
 
 .placeholder-image {
@@ -1910,6 +1910,7 @@ const onPageChange = (event) => {
   width: 100%;
   height: auto;
   object-fit: contain;
+  opacity: 0.3;
 }
 
 @media (max-width: 480px) {
