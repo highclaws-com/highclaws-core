@@ -235,6 +235,6 @@
   "success_reload_model": "AI model updated.",
   "success_disconnect_ai_model": "AI model disconnected.",
   "create_first_sandbox": "Create your first sandbox",
-  "create_first_model": "Create your first AI model",
-  "create_first_connector": "Create your first connector"
+  "create_first_model": "Connect your own model",
+  "create_first_connector": "Connect your messaging app"
 }

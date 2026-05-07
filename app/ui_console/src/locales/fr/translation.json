@@ -235,6 +235,6 @@
   "success_reload_model": "Modèle IA mis à jour.",
   "success_disconnect_ai_model": "Modèle IA déconnecté.",
   "create_first_sandbox": "Créez votre premier bac à sable",
-  "create_first_model": "Créez votre premier modèle IA",
-  "create_first_connector": "Créez votre premier connecteur"
+  "create_first_model": "Connectez votre propre modèle",
+  "create_first_connector": "Connectez votre application de messagerie"
 }
