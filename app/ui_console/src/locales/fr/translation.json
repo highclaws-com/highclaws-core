@@ -236,5 +236,7 @@
   "success_disconnect_ai_model": "Modèle IA déconnecté.",
   "create_first_sandbox": "Créez votre premier bac à sable",
   "create_first_model": "Connectez votre propre modèle",
-  "create_first_connector": "Connectez votre application de messagerie"
+  "create_first_connector": "Connectez votre application de messagerie",
+  "no_connectors_available": "Aucune application de messagerie n'a encore été connectée. ",
+  "go_to_connectors": "Accéder aux paramètres des connecteurs"
 }

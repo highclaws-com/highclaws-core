@@ -313,6 +313,13 @@
                 </div>
               </template>
             </MultiSelect>
+            <small v-if="createForm.availableConnectors.length === 0" class="text-surface-500 dark:text-surface-400">
+              {{ $t('no_connectors_available') }}<a
+                href="#"
+                class="text-primary-500 hover:underline"
+                @click.prevent="router.push({ path: '/connectors', query: { tab: 'connectors' } })"
+              >{{ $t('go_to_connectors') }}</a>
+            </small>
           </template>
           <template v-else-if="createForm.subject === 'connect_model'">
             <label for="connect_model_select" class="font-semibold">{{ $t('select_model') }}</label>
@@ -429,6 +436,7 @@
 
 <script setup>
 import { ref, reactive, computed, nextTick, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
 import axios from 'axios'
 import dayjs from 'dayjs'
 import { useTranslation } from 'i18next-vue'
@@ -467,6 +475,7 @@ const QUOTA_BYTES = 1 * 1024 * 1024 * 1024 // 1 GiB
 
 const { t, i18next } = useTranslation()
 const toast = useToast()
+const router = useRouter()
 const isInitialDebouncing = ref(true)
 
 const formatTimeAgo = (date) => {
@@ -571,12 +580,13 @@ const mockNodes = [
   }
 ]
 
-const mockConnectors = [
-  { id: 'c1', name: 'Discord', provider: 'Discord' },
-  { id: 'c2', name: 'Telegram', provider: 'Telegram' },
-  { id: 'c3', name: 'WhatsApp', provider: 'WhatsApp' },
-  { id: 'c4', name: 'Weixin', provider: 'Weixin' },
-]
+const mockConnectors = []
+//const mockConnectors = [
+//  { id: 'c1', name: 'Discord', provider: 'Discord' },
+//  { id: 'c2', name: 'Telegram', provider: 'Telegram' },
+//  { id: 'c3', name: 'WhatsApp', provider: 'WhatsApp' },
+//  { id: 'c4', name: 'Weixin', provider: 'Weixin' },
+//]
 
 const mockModels = [
   { id: 'm1', name: 'gpt-4o', provider: 'openrouter', isFree: false, used_by_total: 4 },
@@ -1444,6 +1454,7 @@ const validateName = () => {
 const isCreateFormInvalid = () => {
   if (createForm.error) return true
   if (createForm.subject === 'connect_im') {
+    if (createForm.availableConnectors.length === 0) return true
     // Allow submit if selection differs from initial state (connect new or unbind existing).
     // Disable if nothing changed to avoid a no-op reload.
     const currentIds = new Set(createForm.selectedConnectors.map(c => c.id))

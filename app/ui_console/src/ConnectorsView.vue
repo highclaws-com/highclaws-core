@@ -403,6 +403,7 @@
 
 <script setup>
 import { ref, reactive, computed, nextTick, onMounted, onUnmounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
 import dayjs from 'dayjs'
 import { useTranslation } from 'i18next-vue'
@@ -433,6 +434,8 @@ import connectorsPlaceholder from './assets/connectors-placeholder.png'
 
 const { t, i18next } = useTranslation()
 const toast = useToast()
+const route = useRoute()
+const router = useRouter()
 const isInitialDebouncing = ref(true)
 const currentLanguage = ref(i18next.language)
 const onLanguageChanged = (lng) => {
@@ -446,13 +449,20 @@ const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 const apiPrefix = import.meta.env.VITE_CONNECTORS_API_PREFIX
 
 // --- Tab Switching ---
-const activeTabKey = ref('Models')
+const activeTabKeyFromRouteQuery = () => route.query.tab === 'connectors' ? 'Connectors' : 'Models'
+const activeTabKey = ref(activeTabKeyFromRouteQuery())
 const tabOptions = computed(() => [
   { label: tr('models'), value: 'Models' },
   { label: tr('im_connectors'), value: 'Connectors' }
 ])
 
 const onTabChange = () => {
+  router.replace({
+    query: {
+      ...route.query,
+      tab: activeTabKey.value === 'Connectors' ? 'connectors' : 'models',
+    },
+  })
   currentPage.value = 0
   sortField.value = 'created_at'
   sortOrder.value = -1

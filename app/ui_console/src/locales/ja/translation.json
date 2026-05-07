@@ -236,5 +236,7 @@
   "success_disconnect_ai_model": "AIモデルを切断しました。",
   "create_first_sandbox": "最初のサンドボックスを作成",
   "create_first_model": "自分のモデルを接続する",
-  "create_first_connector": "メッセージングアプリを接続する"
+  "create_first_connector": "メッセージングアプリを接続する",
+  "no_connectors_available": "まだメッセージングアプリが1つも接続されていません。",
+  "go_to_connectors": "コネクター設定へ移動"
 }
