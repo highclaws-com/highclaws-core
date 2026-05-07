@@ -1,8 +1,8 @@
 <template>
   <div class="login-combined-container">
     <EmailPassword
-      @panda-focus="(f) => $emit('panda-focus', f)"
-      @panda-blur="() => $emit('panda-blur')"
+      @claw-focus="(f) => $emit('claw-focus', f)"
+      @claw-blur="() => $emit('claw-blur')"
       @login-failed="loginFailed = true"
     />
 
@@ -24,8 +24,8 @@
     </div>
 
     <OAuth2
-      @panda-focus="(f) => $emit('panda-focus', f)"
-      @panda-blur="() => $emit('panda-blur')"
+      @claw-focus="(f) => $emit('claw-focus', f)"
+      @claw-blur="() => $emit('claw-blur')"
     />
   </div>
 </template>
@@ -35,7 +35,7 @@ import { ref } from 'vue'
 import EmailPassword from './EmailPassword.vue'
 import OAuth2 from './OAuth2.vue'
 
-defineEmits(['panda-focus', 'panda-blur'])
+defineEmits(['claw-focus', 'claw-blur'])
 
 const loginFailed = ref(false)
 </script>

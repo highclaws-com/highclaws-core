@@ -35,7 +35,7 @@ import Message from 'primevue/message'
 
 const { t } = useTranslation()
 
-defineEmits(['panda-focus', 'panda-blur'])
+defineEmits(['claw-focus', 'claw-blur'])
 
 const loading = ref(false)
 const errorKey = ref('')

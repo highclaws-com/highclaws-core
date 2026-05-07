@@ -10,8 +10,8 @@
           :placeholder="$t('username')"
           :readonly="isBindOrChange"
           fluid
-          @focus="$emit('panda-focus', 'username')"
-          @blur="$emit('panda-blur')"
+          @focus="$emit('claw-focus', 'username')"
+          @blur="$emit('claw-blur')"
         />
         <Message v-if="$form?.username?.invalid" severity="error" size="small" variant="simple">
           {{ $t($form?.username?.error?.message) }}
@@ -25,8 +25,8 @@
           :feedback="false"
           toggleMask
           fluid
-          @focus="$emit('panda-focus', 'password')"
-          @blur="$emit('panda-blur')"
+          @focus="$emit('claw-focus', 'password')"
+          @blur="$emit('claw-blur')"
         />
         <Message v-if="$form?.password?.invalid" severity="error" size="small" variant="simple">
           {{ $t($form?.password?.error?.message) }}
@@ -40,8 +40,8 @@
           :feedback="false"
           toggleMask
           fluid
-          @focus="$emit('panda-focus', 'password')"
-          @blur="$emit('panda-blur')"
+          @focus="$emit('claw-focus', 'password')"
+          @blur="$emit('claw-blur')"
         />
         <Message v-if="$form?.repeat_password?.invalid" severity="error" size="small" variant="simple">
           {{ $t($form?.repeat_password?.error?.message) }}
@@ -83,7 +83,7 @@ import { Form } from '@primevue/forms'
 const { t } = useTranslation()
 const route = useRoute()
 
-const emit = defineEmits(['panda-focus', 'panda-blur', 'login-failed'])
+const emit = defineEmits(['claw-focus', 'claw-blur', 'login-failed'])
 
 /* EmailPassword is also imported as a child component inside EmailPasswordAndOAuth2 */
 const isBindOrChange = computed(() => ['signup', 'change'].includes(route.params.action))

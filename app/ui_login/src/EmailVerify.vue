@@ -9,8 +9,8 @@
           :placeholder="$t('username')"
           fluid
           :disabled="codeSent"
-          @focus="$emit('panda-focus', 'username')"
-          @blur="$emit('panda-blur')"
+          @focus="$emit('claw-focus', 'username')"
+          @blur="$emit('claw-blur')"
         />
         <Message v-if="$form?.email?.invalid" severity="error" size="small" variant="simple">{{ $t($form?.email?.error?.message) }}</Message>
       </div>
@@ -20,8 +20,8 @@
         <InputOtp
           name="code"
           :length="6"
-          @focus="$emit('panda-focus', 'password')"
-          @blur="$emit('panda-blur')"
+          @focus="$emit('claw-focus', 'password')"
+          @blur="$emit('claw-blur')"
           @update:modelValue="(val) => onCodeChange(val, $form)"
           integerOnly
         />
@@ -80,7 +80,7 @@ const { t } = useTranslation()
 const route = useRoute()
 const router = useRouter()
 
-defineEmits(['panda-focus', 'panda-blur'])
+defineEmits(['claw-focus', 'claw-blur'])
 
 const actionTitle = computed(() => {
   const action = route.params.action || 'signup'

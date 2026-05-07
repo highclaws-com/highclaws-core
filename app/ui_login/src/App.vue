@@ -28,9 +28,9 @@
     <main class="login-container">
       <div class="login-box">
 
-        <!-- Cute Panda -->
-        <div class="panda-wrapper" :style="{ top: pandaTop }">
-          <img :src="pandaImage" class="panda-img" :alt="$t('panda_alt')" />
+        <!-- Cute Claw -->
+        <div class="claw-wrapper" :style="{ top: clawTop }">
+          <img :src="clawImage" class="claw-img" :alt="$t('claw_alt')" />
         </div>
 
         <!-- Login Card -->
@@ -40,8 +40,8 @@
           </template>
           <template #content>
             <router-view
-              @panda-focus="handlePandaFocus"
-              @panda-blur="handlePandaBlur"
+              @claw-focus="handleClawFocus"
+              @claw-blur="handleClawBlur"
             />
           </template>
         </Card>
@@ -67,15 +67,15 @@ const route = useRoute()
 const primevue = usePrimeVue()
 
 // Assets
-import pandaNormalImage from '@/assets/panda-normal.png'
-import pandaUsernameImage from '@/assets/panda-username.png'
-import pandaPasswordImage from '@/assets/panda-password.png'
+import clawNormalImage from '@/assets/cute-claw-normal.png'
+import clawUsernameImage from '@/assets/cute-claw-username.png'
+import clawPasswordImage from '@/assets/cute-claw-password.png'
 
-const pandaImage = ref(pandaNormalImage)
-const pandaNormalTop = '-80px'
-const pandaUsernameTop = '-85px'
-const pandaPasswordTop = '-70px'
-const pandaTop = ref(pandaNormalTop)
+const clawImage = ref(clawNormalImage)
+const clawNormalTop = '-82px'
+const clawUsernameTop = '-82px'
+const clawPasswordTop = '-89px'
+const clawTop = ref(clawNormalTop)
 
 const actionTitle = computed(() => {
   const action = route.params.action || 'login'
@@ -99,19 +99,19 @@ watch(() => i18next.language, () => {
 }, { immediate: true })
 
 
-const handlePandaFocus = (field) => {
+const handleClawFocus = (field) => {
   if (field === 'username') {
-    pandaImage.value = pandaUsernameImage
-    pandaTop.value = pandaUsernameTop
+    clawImage.value = clawUsernameImage
+    clawTop.value = clawUsernameTop
   } else if (field === 'password') {
-    pandaImage.value = pandaPasswordImage
-    pandaTop.value = pandaPasswordTop
+    clawImage.value = clawPasswordImage
+    clawTop.value = clawPasswordTop
   }
 }
 
-const handlePandaBlur = () => {
-  pandaImage.value = pandaNormalImage
-  pandaTop.value = pandaNormalTop
+const handleClawBlur = () => {
+  clawImage.value = clawNormalImage
+  clawTop.value = clawNormalTop
 }
 
 // State
@@ -205,8 +205,8 @@ onMounted(() => {
   gap: 0;
 }
 
-/* Panda Positioning */
-.panda-wrapper {
+/* Claw Positioning */
+.claw-wrapper {
   position: absolute;
   left: 70%;
   transform: translateX(-50%);
@@ -215,13 +215,13 @@ onMounted(() => {
   justify-content: center;
 }
 
-.panda-img {
+.claw-img {
   width: 120px;
   height: auto;
   transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
-.panda-img:hover {
+.claw-img:hover {
   transform: scale(1.05);
 }
 
@@ -249,7 +249,7 @@ onMounted(() => {
     padding: 0.5rem;
   }
 
-  .panda-img {
+  .claw-img {
     width: 110px;
   }
 
