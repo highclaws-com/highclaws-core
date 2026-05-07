@@ -143,6 +143,12 @@ from psycopg.rows import dict_row
 db_url = os.getenv('DB_URL', 'postgresql://postgres:postgres@localhost:5432/backend_db')
 
 
+class UserFacingError(Exception):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+
+
 def db_create_tables_if_not_exists(
     tables,
     extra_fields=None,
@@ -262,9 +268,15 @@ def task_with_db_mark_failure(job, connection, type, value, tb):
     table, rid = job.meta.get('table'), job.meta.get('rid')
     db_update_field(table, rid, dict(status='failure'))
 
+    if isinstance(value, UserFacingError):
+        job.meta['error_code'] = value.code
+        job.meta['error_message'] = str(value)
+        job.save_meta()
+
     error_trace = {
         "type": type.__name__,
         "message": str(value),
+        "code": getattr(value, 'code', None),
         "traceback": "".join(traceback.format_exception(type, value, tb))
     }
     db_update_field(table, rid, dict(result=json.dumps(error_trace)))
@@ -562,7 +574,10 @@ def db_guard_free_or_user_connectors(table: str, rids: list, user_uid: int):
     if table not in valid_reload_tables:
         raise ValueError(f"Invalid reload table: {table}")
     if len(rids) > max_rids_per_reload:
-        raise ValueError(f"Reload target exceeds limit: {table}:{rids}")
+        raise UserFacingError(
+            "reload_too_many_targets",
+            f"Reload target exceeds limit: {table}:{rids}"
+        )
     if not rids:
         return []
 
@@ -579,7 +594,10 @@ def db_guard_free_or_user_connectors(table: str, rids: list, user_uid: int):
     for rid in rids:
         row = row_map.get(rid)
         if not row:
-            raise ValueError(f"Reload target not authorized or not found: {table}:{rid}")
+            raise UserFacingError(
+                "reload_target_not_authorized",
+                f"Reload target not authorized or not found: {table}:{rid}"
+            )
         result.append(row)
     return result
 
@@ -703,7 +721,10 @@ def db_claim_sandbox_exclusive_key(user_uid, provision_id, ref_table, ref_rid, k
             row = cur.fetchone()
             if row and row['user_uid'] == user_uid and row['provision_id'] == provision_id:
                 return row['id'], False
-        raise HTTPException(status_code=409, detail="Exclusive key is already used by another sandbox.")
+        raise UserFacingError(
+            "reload_conflicting_binding",
+            "Exclusive key is already used by another sandbox."
+        )
 
 
 def db_release_sandbox_exclusive_key(record_id):

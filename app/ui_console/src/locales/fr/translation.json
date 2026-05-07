@@ -228,6 +228,9 @@
   "reload_job_pending": "Le rechargement du bac à sable est en cours. Vous serez notifié à la fin.",
   "reload_job_success": "Le rechargement du bac à sable est terminé.",
   "reload_job_failed": "Le rechargement du bac à sable a échoué.",
+  "error_code_reload_conflicting_binding": "Conflit de liaison",
+  "error_code_reload_target_not_authorized": "Erreur d'autorisation",
+  "error_code_reload_too_many_targets": "Trop d'éléments sélectionnés",
   "success_reload_connector": "Connecteurs IM mis à jour.",
   "success_reload_model": "Modèle IA mis à jour.",
   "success_disconnect_ai_model": "Modèle IA déconnecté."

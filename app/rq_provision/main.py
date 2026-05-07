@@ -25,6 +25,7 @@ from task_utils import (
     hard_delete_provision_records,
     db_get_sandbox_reload_ref_rids,
     db_guard_free_or_user_connectors,
+    UserFacingError,
     valid_reload_tables,
     sandbox_reset_relay,
     sandbox_reload_relay,
@@ -59,9 +60,10 @@ def sandbox_provision_start(
         init_model_rows = db_guard_free_or_user_connectors(
             "Models", init_model_rids, uid
         )
-    except ValueError:
+    except UserFacingError as e:
         raise HTTPException(
-            status_code=403, detail="Models not authorized or instance not found."
+            status_code=400,
+            detail={"code": e.code, "message": str(e)}
         )
     except Exception:
         raise HTTPException(
@@ -135,12 +137,15 @@ def sandbox_provision_check(job_id: str):
         raise HTTPException(status_code=404, detail="Task not found")
 
     # we don't reveal job.result b/c they may be sensitive!
-    return {
+    response = {
         "job_id": job.id,
         "progress": job.meta.get("progress", ""),
         "status": job.get_status(), # queued, started, finished, failed, etc.
-        "error": job.exc_info       # Exception traceback if failed
+        "error": job.exc_info,      # Exception traceback if failed
+        "error_code": job.meta.get("error_code", None),
+        "error_message": job.meta.get("error_message", None),
     }
+    return response
 
 
 @app.get("/api/v1/provisions")
@@ -255,9 +260,10 @@ def sandbox_provision_reload(
     try:
         rows = db_guard_free_or_user_connectors(table, rids, uid)
         rest_rows = rows[1:]
-    except ValueError:
+    except UserFacingError as e:
         raise HTTPException(
-            status_code=403, detail="Connectors not authorized or instance not found."
+            status_code=400,
+            detail={"code": e.code, "message": str(e)}
         )
     except Exception:
         raise HTTPException(

@@ -1522,10 +1522,29 @@ const confirmDialog = reactive({
   click_off_toast: null
 })
 
+const parseErrorDetail = (err, fallbackKey) => {
+  const code =
+    err?.response?.data?.detail?.code || // FastAPI HTTP error
+    err?.response?.data?.error_code ||   // Alternative HTTP error shape
+    err?.data?.error_code ||             // Axios Response wrapper around job
+    err?.error_code ||                   // Raw job dict
+    err?.detail?.code                    // Raw FastAPI dict
+
+  if (code && i18next.exists(`error_code_${code}`)) {
+    return t(`error_code_${code}`)
+  }
+
+  return t(fallbackKey || 'error')
+}
+
 const reloadJobToast = (toastConfig) => (res) => {
-  // Track the final job for both reload-after-clear and clear-only responses.
-  const jobId = res.data?.ref_job_id || res.data?.reload_job_id || res.data?.clear_job_id
-  if (!jobId) {
+  const jobIds = [
+    res.data?.clear_job_id,
+    res.data?.reload_job_id,
+    res.data?.ref_job_id
+  ].filter(Boolean)
+
+  if (jobIds.length === 0) {
     toast.add({
       severity: 'error',
       summary: t('error'),
@@ -1543,12 +1562,17 @@ const reloadJobToast = (toastConfig) => (res) => {
     life: 3000
   })
 
-  const poll = async () => {
+  const poll = async (index = 0) => {
+    const jobId = jobIds[index]
     try {
       const jobRes = await axios.get(`${provisionApiPrefix}job/${jobId}`)
       const status = jobRes.data.status
 
       if (status === 'finished') {
+        if (index < jobIds.length - 1) {
+          setTimeout(() => poll(index + 1), 1000)
+          return
+        }
         toast.add({
           severity: 'success',
           summary: t('success'),
@@ -1558,13 +1582,16 @@ const reloadJobToast = (toastConfig) => (res) => {
         refreshViewList()
         return
       } else if (['queued', 'started', 'deferred'].includes(status)) {
-        setTimeout(poll, 1000)
+        setTimeout(() => poll(index), 1000)
         return
       } else {
         toast.add({
           severity: 'error',
           summary: t('error'),
-          detail: t(toastConfig.errorKey || 'reload_job_failed'),
+          detail: parseErrorDetail(
+            jobRes.data,
+            toastConfig.errorKey
+          ),
           life: 7000
         })
         refreshViewList()
@@ -1575,13 +1602,16 @@ const reloadJobToast = (toastConfig) => (res) => {
       toast.add({
         severity: 'error',
         summary: t('error'),
-        detail: t(toastConfig.errorKey || 'reload_job_failed'),
+        detail: parseErrorDetail(
+          error,
+          toastConfig.errorKey
+        ),
         life: 7000
       })
     }
   }
 
-  setTimeout(poll, 1000)
+  setTimeout(() => poll(), 1000)
 }
 
 const immediateToast = (detail) => () => {
@@ -1619,7 +1649,7 @@ const onDialogConfirmClick = async (dialogState) => {
   } catch (error) {
     dialogState.loading = false
     console.error(`Request failed [${apiParams.method?.toUpperCase()} ${apiParams.url}]:`, error)
-    dialogState.error = t(dialogState.errorKey)
+    dialogState.error = parseErrorDetail(error, dialogState.errorKey)
   }
 }
 
