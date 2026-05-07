@@ -2,7 +2,7 @@
   <div class="container">
     <div class="error-content">
       <div class="image-wrapper">
-        <img :src="beeImage" :alt="$t('translation:title')" class="error-image" />
+        <img :src="clawImage" :alt="$t('translation:title')" class="error-image" />
       </div>
 
       <div class="countdown-box">
@@ -20,7 +20,7 @@
 <script setup>
 import { ref, onMounted, computed, watch } from 'vue'
 import { useTranslation } from 'i18next-vue'
-import beeImage from './assets/404-bee.png'
+import clawImage from './assets/404-claw.png'
 
 const { i18next, t } = useTranslation()
 
@@ -97,8 +97,7 @@ const redirectNow = () => {
   padding: 1rem;
 }
 .error-content {
-  background: var(--p-surface-100);
-  border: 1px solid color-mix(in srgb, var(--p-surface-200) 20%, transparent);
+  background: var(--p-surface-200);
   backdrop-filter: blur(12px);
   padding: 2rem;
   border-radius: 1rem;
