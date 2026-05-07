@@ -11,8 +11,46 @@ import I18NextVue from 'i18next-vue'
 import LanguageDetector from 'i18next-browser-languagedetector'
 
 import PrimeVue from 'primevue/config'
-import UsingTheme from '@primeuix/themes/nora'
+import { definePreset } from '@primeuix/themes'
+import Nora from '@primeuix/themes/nora'
 import 'primeicons/primeicons.css'
+
+const HighClawsThemePreset = definePreset(Nora, {
+    semantic: {
+        primary: {
+            300: '{cyan.300}',
+            400: '{cyan.400}',
+            500: '{cyan.500}',
+            600: '{cyan.600}',
+            700: '{cyan.700}',
+            800: '{cyan.800}',
+        },
+        colorScheme: {
+            light: {
+                primary: {
+                    color: '{cyan.600}',
+                    hoverColor: '{cyan.700}',
+                    activeColor: '{cyan.800}'
+                },
+                highlight: {
+                    background: '{cyan.600}',
+                    focusBackground: '{cyan.700}'
+                }
+            },
+            dark: {
+                primary: {
+                    color: '{cyan.500}',
+                    hoverColor: '{cyan.400}',
+                    activeColor: '{cyan.300}'
+                },
+                highlight: {
+                    background: '{cyan.500}',
+                    focusBackground: '{cyan.400}'
+                }
+            }
+        }
+    }
+})
 import './style.css'
 
 import enTranslation from './locales/en/translation.json'
@@ -92,7 +130,7 @@ app.use(router)
 app.use(I18NextVue, { i18next })
 app.use(PrimeVue, {
     theme: {
-        preset: UsingTheme,
+        preset: HighClawsThemePreset,
         options: {
             darkModeSelector: '.p-dark',
         }
