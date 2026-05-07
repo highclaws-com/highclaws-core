@@ -4,6 +4,8 @@
       <Button
         class="w-full oauth-btn google-btn"
         @click="handleOAuthLogin('google')"
+        @mouseenter="$emit('claw-focus', 'username')"
+        @mouseleave="$emit('claw-blur')"
         :loading="loading"
       >
         <i class="pi pi-google mr-2"></i>
@@ -14,6 +16,8 @@
         class="w-full oauth-btn github-btn"
         severity="secondary"
         @click="handleOAuthLogin('github')"
+        @mouseenter="$emit('claw-focus', 'username')"
+        @mouseleave="$emit('claw-blur')"
         :loading="loading"
       >
         <i class="pi pi-github mr-2"></i>
