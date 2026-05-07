@@ -3,7 +3,7 @@
   <div class="sandbox-view">
     <Toolbar class="sandbox-toolbar">
       <template #start>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 show-deleted-control">
           <ToggleSwitch v-model="showDeleted" @change="() => { currentPage = 0; refreshViewList(); }" />
           <label class="font-semibold">{{ $t('show_deleted') }}</label>
         </div>
@@ -1913,6 +1913,10 @@ const onPageChange = (event) => {
 }
 
 @media (max-width: 480px) {
+  .show-deleted-control {
+    display: none;
+  }
+
   .placeholder-image {
     max-width: 200px;
   }

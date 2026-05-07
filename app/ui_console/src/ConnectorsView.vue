@@ -1261,4 +1261,17 @@ onUnmounted(() => {
 .popover-menu-item.danger {
   color: var(--p-red-500);
 }
+
+@media (max-width: 480px) {
+  :deep(.p-toolbar) {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+
+  :deep(.p-toolbar-start),
+  :deep(.p-toolbar-end) {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
 </style>
