@@ -185,8 +185,11 @@ def sandbox_provision_delete(
     job_ids = dict()
     dep_jobs = list()
     for tab in provision_tables:
-        kwargs = provision.get(f'{tab}_result')
         rid = provision.get(f'{tab}_rid')
+        if rid is None:
+            continue
+
+        kwargs = provision.get(f'{tab}_result') or {}
         teardown_fn = partial(provision_tables_teardown_fn_table[tab], **kwargs)
         job = soft_delete_provision_records(redis_queue, tab, rid, teardown_fn)
         job_ids[tab] = job.id
