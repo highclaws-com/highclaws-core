@@ -213,16 +213,25 @@ def sandbox_provision_delete(
     }
 
 
-@app.post("/api/v1/sandbox/rename/{new_name}")
+@app.post("/api/v1/sandbox/rename/{provision_id}/{new_name}")
 def sandbox_provision_rename(
+    provision_id: str,
     new_name: str = Path(..., min_length=1, max_length=16, pattern=r"^[\w-]+$"),
-    rid: int = Query(...), uid: int = Header(alias="X-User-Uid")):
+    uid: int = Header(alias="X-User-Uid")):
 
-    rowcount = db_update_field("Sandbox", rid, {"name": new_name}, allows_user=uid)
+    res = provision_summary(uid, "Sandbox", provision_tables,
+                            provision_id=provision_id)
+    if res is None or len(res) == 0:
+        raise HTTPException(status_code=403, detail="Not authorized or instance not found.")
+
+    rowcount = db_update_field(
+        "Sandbox", res[0]["id"], {"name": new_name}, allows_user=uid
+    )
     if rowcount == 0:
         raise HTTPException(status_code=403, detail="Not authorized or instance not found.")
 
     return {
+        "provision_id": provision_id,
         "message": "Sandbox renamed"
     }
 

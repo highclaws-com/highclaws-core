@@ -616,6 +616,7 @@ const nodes = computed(() => {
         hostUrl: details.hostUrl,
         created_at: item.init_timestamp,
         connectorProviderNames: details.connectorProviderNames || [],
+        provision_id: item.provision_id,
         rid: item.id
       },
       children: details.interfaces || []
@@ -953,7 +954,7 @@ const stopEditing = async (node) => {
         withCredentials: true
       })
     } else {
-      await axios.post(`${provisionApiPrefix}sandbox/rename/${newName}?rid=${node.data.rid}`)
+      await axios.post(`${provisionApiPrefix}sandbox/rename/${node.data.provision_id}/${newName}`)
     }
     setTimeout(() => {
       refreshViewList()
