@@ -776,6 +776,14 @@ const fetchSandboxStatus = async (item) => {
   // Step 2: Proxy Check (VPS is success)
   if (item.ProvisionProxy_status !== 'success') {
       if (item.ProvisionProxy_status === 'failure') return { status: 'failure', hostUrl, interfaces, connectorProviderNames: [] }
+      if (
+        item.ProvisionProxy_status === null &&
+        item.ProvisionProxy_job_id === null &&
+        item.ProvisionProxy_result === null
+      ) {
+        // Proxy is disabled for this sandbox, treat as ready
+        return { status: 'ready', hostUrl, interfaces, connectorProviderNames: [] }
+      }
       return { status: 'provisioning', hostUrl, interfaces, connectorProviderNames: [] }
   }
 
