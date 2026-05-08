@@ -90,7 +90,10 @@ def sandbox_provision_start(
                                 partial(task_provision_vps_node, tier, []),
                                 dep_jobs=[bkt_job])
     else:
-        free_node = claim_prebuilt_node(uid, name, "Sandbox", provision_tables[:-1])
+        free_node = claim_prebuilt_node(
+            uid, name, "Sandbox", provision_tables[:-1],
+            require_ready_magic_name=bool(init_model_rows)
+        )
         if free_node is None:
             def_job = run_provision(redis_queue, "Sandbox", uid, provision_id, dict(name=name))
             bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
@@ -356,7 +359,8 @@ if __name__ == "__main__":
         tables=['Sandbox'],
         extra_fields=['name TEXT'],
         no_result=True,
-        unique_provision_id=True
+        unique_provision_id=True,
+        indexes=[('name', 'name')]
     )
 
     db_create_tables_if_not_exists(provision_tables)

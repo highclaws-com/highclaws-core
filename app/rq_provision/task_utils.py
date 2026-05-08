@@ -439,7 +439,8 @@ def provision_summary(user_uid, def_table, tables,
     return rows
 
 
-def claim_prebuilt_node(user_uid: int, name: str, def_table: str, tables: list[str]):
+def claim_prebuilt_node(user_uid: int, name: str, def_table: str, tables: list[str],
+                        require_ready_magic_name: bool = False):
     joins = "\n".join([
         f'JOIN "{tab}" ON def.provision_id = "{tab}".provision_id'
         for tab in tables
@@ -448,6 +449,12 @@ def claim_prebuilt_node(user_uid: int, name: str, def_table: str, tables: list[s
         f'AND "{tab}".status = \'success\''
         for tab in tables
     ])
+
+    if require_ready_magic_name:
+        magic_condition = "AND def.name = '__prebuilt__'"
+    else:
+        magic_condition = ""
+
     query = f"""
         UPDATE "{def_table}"
         SET user_uid = %s, name = %s
@@ -457,6 +464,7 @@ def claim_prebuilt_node(user_uid: int, name: str, def_table: str, tables: list[s
             {joins}
             WHERE def.user_uid = 1
             {conditions}
+            {magic_condition}
             ORDER BY def.init_timestamp ASC
             FOR UPDATE SKIP LOCKED
             LIMIT 1
