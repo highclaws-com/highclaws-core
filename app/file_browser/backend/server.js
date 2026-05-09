@@ -18,8 +18,10 @@ const fsSync = require('fs');
 const path = require('path');
 const multer = require('multer');
 const crypto = require('crypto');
-const { spawn } = require('child_process');
+const { spawn, execFile } = require('child_process');
+const { promisify } = require('util');
 const wopiRoutes = require('./wopi');
+const execFileAsync = promisify(execFile);
 
 const PORT = process.env.PORT || 8971;
 const PAGE_LIMIT = parseInt(process.env.PAGE_LIMIT) || 20;
@@ -105,6 +107,34 @@ const hlsContentType = (name) => {
     if (name.endsWith('.m3u8')) return 'application/vnd.apple.mpegurl';
     if (name.endsWith('.ts')) return 'video/mp2t';
     return 'application/octet-stream';
+};
+
+const probeVideo = async (filePath) => {
+    const { stdout } = await execFileAsync('ffprobe', [
+        '-v', 'error',
+        '-show_entries', 'stream=codec_type,codec_name,pix_fmt',
+        '-of', 'json',
+        filePath,
+    ]);
+    return JSON.parse(stdout).streams || [];
+};
+
+const canStreamOriginalToMobile = async (filePath) => {
+    try {
+        const ext = path.extname(filePath).slice(1).toLowerCase();
+        if (!['mp4', 'm4v', 'mov'].includes(ext)) return false;
+
+        const streams = await probeVideo(filePath);
+        const video = streams.find(stream => stream.codec_type === 'video');
+        const audio = streams.find(stream => stream.codec_type === 'audio');
+
+        return video?.codec_name === 'h264'
+            && video?.pix_fmt === 'yuv420p'
+            && (!audio || ['aac', 'mp3'].includes(audio.codec_name));
+    } catch (err) {
+        console.error(`[ffprobe] ${err.message}`);
+        return false;
+    }
 };
 
 // File uploads: writes with .incomplete suffix, renames on success
@@ -332,6 +362,14 @@ app.get('/api/file/playback/start', async (req, res) => {
         if (!filePath) return res.status(400).json({ error: 'Path is required' });
 
         const targetPath = await resolveSafePath(filePath);
+        if (await canStreamOriginalToMobile(targetPath)) {
+            const ext = path.extname(targetPath).slice(1).toLowerCase();
+            return res.json({
+                type: ext,
+                url: `file/content?path=${encodeURIComponent(filePath)}`,
+            });
+        }
+
         const indexPath = path.join(HLS_DIR, 'index.m3u8');
         const segmentPath = path.join(HLS_DIR, 'segment_%05d.ts');
 
