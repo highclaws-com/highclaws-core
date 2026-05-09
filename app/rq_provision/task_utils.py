@@ -457,7 +457,7 @@ def claim_prebuilt_node(user_uid: int, name: str, def_table: str, tables: list[s
 
     query = f"""
         UPDATE "{def_table}"
-        SET user_uid = %s, name = %s
+        SET user_uid = %s, name = %s, init_timestamp = %s
         WHERE id = (
             SELECT def.id
             FROM "{def_table}" def
@@ -473,7 +473,7 @@ def claim_prebuilt_node(user_uid: int, name: str, def_table: str, tables: list[s
     """
     try:
         with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
-            cur.execute(query, [user_uid, name])
+            cur.execute(query, [user_uid, name, datetime.now(timezone.utc)])
             row = cur.fetchone()
             if not row:
                 return None
