@@ -253,7 +253,11 @@ let progressTimeoutId = null;
 const triggerReindex = async () => {
   if (uiLayoutDebug) return;
   try {
-    const res = await axios.post(`${SEARCH_API_BASE}/index`);
+    const worktree = currentDir.value.split('/').filter(Boolean)[0];
+    const indexUrl = worktree
+      ? `${SEARCH_API_BASE}/index/${encodeURIComponent(worktree)}`
+      : `${SEARCH_API_BASE}/index`;
+    const res = await axios.post(indexUrl);
     const prog = res.data.progress;
     if (prog && (prog.index_buffer?.length > 0 || prog.scan_buffer_size > 0)) {
       indexProgress.value = prog;
