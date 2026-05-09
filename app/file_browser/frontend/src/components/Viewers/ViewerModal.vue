@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, onUnmounted, computed } from 'vue';
+import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
 import { X, Download, ChevronLeft, ChevronRight, ClipboardCopy, Check } from 'lucide-vue-next';
 import CodeViewer from './CodeViewer.vue';
 import PdfViewer from './PdfViewer.vue';
@@ -22,6 +22,10 @@ const props = defineProps({
 const emit = defineEmits(['close', 'next', 'prev']);
 
 const copied = ref(false);
+const videoPlaybackUrl = ref('');
+const videoPlaybackType = ref('');
+const videoPlaybackLoading = ref(false);
+const videoPlaybackError = ref('');
 
 const copyPath = async () => {
   try {
@@ -78,6 +82,32 @@ const isAudio = computed(() => ['mp3', 'wav', 'ogg', 'flac', 'aac', 'm4a'].inclu
 const fileUrl = computed(() => {
   return `${props.apiBase}/file/content?path=${encodeURIComponent(props.file.path)}`;
 });
+
+const loadVideoPlayback = async () => {
+  if (!isVideo.value) return;
+
+  videoPlaybackLoading.value = true;
+  videoPlaybackError.value = '';
+  videoPlaybackUrl.value = '';
+  videoPlaybackType.value = '';
+
+  try {
+    const res = await fetch(`${props.apiBase}/file/playback/start?path=${encodeURIComponent(props.file.path)}`);
+    if (!res.ok) throw new Error(`Video stream preparation failed (${res.status})`);
+
+    const playback = await res.json();
+    videoPlaybackType.value = playback.type;
+    videoPlaybackUrl.value = playback.url.startsWith('http')
+      ? playback.url
+      : `${props.apiBase}/${playback.url.replace(/^\/+/, '')}`;
+  } catch (err) {
+    videoPlaybackError.value = err.message || 'Failed to prepare video stream';
+  } finally {
+    videoPlaybackLoading.value = false;
+  }
+};
+
+watch(() => props.file.path, loadVideoPlayback, { immediate: true });
 
 const handleBackdropClick = (e) => {
   if (e.target.classList.contains('viewer-backdrop')) {
@@ -147,7 +177,15 @@ const handleBackdropClick = (e) => {
           <MarkdownViewer v-if="isMarkdown" :key="fileUrl" :file-url="fileUrl" :current-dir="currentDir" :api-base="apiBase" />
           <CodeViewer v-else-if="isCode" :key="fileUrl" :file-url="fileUrl" :language="extension" />
           <PdfViewer v-else-if="isPdf" :key="fileUrl" :file-url="fileUrl" />
-          <VideoViewer v-else-if="isVideo" :key="fileUrl" :file-url="fileUrl" :type="extension" />
+          <template v-else-if="isVideo">
+            <div v-if="videoPlaybackLoading" class="h-full flex items-center justify-center text-gray-300">
+              Preparing compatible video stream...
+            </div>
+            <div v-else-if="videoPlaybackError" class="h-full flex items-center justify-center text-red-300 px-6 text-center">
+              {{ videoPlaybackError }}
+            </div>
+            <VideoViewer v-else :key="videoPlaybackUrl" :file-url="videoPlaybackUrl" :type="videoPlaybackType" />
+          </template>
           <ImageViewer v-else-if="isImage" :key="fileUrl" :file-url="fileUrl" :file-name="file.name" />
           <PhotopeaViewer v-else-if="isPhotopea" :key="fileUrl" :file-url="fileUrl" />
           <WopiViewer v-else-if="isOffice" :key="fileUrl" :file="file" />

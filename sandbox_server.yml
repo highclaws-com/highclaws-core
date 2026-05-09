@@ -288,16 +288,17 @@ services:
       - devtool_proxy
 
   file_browser_backend:
-    image: node:20-slim
+    image: highclaws-file-browser-backend:latest
+    build:
+      context: ./app/file_browser/backend
+      dockerfile: Dockerfile
     working_dir: /app
     volumes:
-      - ./app/file_browser/backend:/app
       - ./mnt/jfs:/mnt/jfs:rslave
     environment:
       - ROOT=/mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}
       - PAGE_LIMIT=10
-    command: >
-      sh -c "npm install && node server.js"
+    command: node server.js
     depends_on:
       jfs_mount:
         condition: service_healthy

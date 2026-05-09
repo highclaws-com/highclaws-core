@@ -18,6 +18,7 @@ const fsSync = require('fs');
 const path = require('path');
 const multer = require('multer');
 const crypto = require('crypto');
+const { spawn } = require('child_process');
 const wopiRoutes = require('./wopi');
 
 const PORT = process.env.PORT || 8971;
@@ -27,6 +28,8 @@ const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
 const MAX_UPLOAD_STRING = `${MAX_UPLOAD_MB}mb`;
 
 const ROOT = process.env.ROOT;
+const HLS_DIR = process.env.HLS_DIR || '/tmp/file-browser-hls';
+let hlsProcess = null;
 
 const app = express();
 app.use(cors());
@@ -72,6 +75,37 @@ const resolveSafePath = async (userPath) => {
 
 // Add WOPI endpoints before other middleware so body parsing doesn't conflict
 wopiRoutes(app, resolveSafePath, MAX_UPLOAD_STRING);
+
+const stopHlsProcess = () => {
+    if (hlsProcess && !hlsProcess.killed) {
+        hlsProcess.kill('SIGTERM');
+    }
+    hlsProcess = null;
+};
+
+const resetHlsDir = async () => {
+    stopHlsProcess();
+    await fs.rm(HLS_DIR, { recursive: true, force: true });
+    await fs.mkdir(HLS_DIR, { recursive: true });
+};
+
+const waitForFile = async (filePath, timeoutMs = 15000) => {
+    const start = Date.now();
+    while (Date.now() - start < timeoutMs) {
+        try {
+            const stat = await fs.stat(filePath);
+            if (stat.size > 0) return true;
+        } catch {}
+        await new Promise(resolve => setTimeout(resolve, 250));
+    }
+    return false;
+};
+
+const hlsContentType = (name) => {
+    if (name.endsWith('.m3u8')) return 'application/vnd.apple.mpegurl';
+    if (name.endsWith('.ts')) return 'video/mp2t';
+    return 'application/octet-stream';
+};
 
 // File uploads: writes with .incomplete suffix, renames on success
 const upload = multer({
@@ -289,6 +323,86 @@ app.get('/api/file/content', async (req, res) => {
     } catch (err) {
         console.error(err);
         res.status(500).json({ error: 'Invalid path' });
+    }
+});
+
+app.get('/api/file/playback/start', async (req, res) => {
+    try {
+        const filePath = req.query.path;
+        if (!filePath) return res.status(400).json({ error: 'Path is required' });
+
+        const targetPath = await resolveSafePath(filePath);
+        const indexPath = path.join(HLS_DIR, 'index.m3u8');
+        const segmentPath = path.join(HLS_DIR, 'segment_%05d.ts');
+
+        await resetHlsDir();
+
+        const proc = spawn('ffmpeg', [
+            '-hide_banner',
+            '-loglevel', 'warning',
+            '-i', targetPath,
+            '-map', '0:v:0',
+            '-map', '0:a:0?',
+            '-vf', "fps=30,scale='min(1280,iw)':-2",
+            '-c:v', 'libx264',
+            '-preset', 'ultrafast',
+            '-crf', '28',
+            '-pix_fmt', 'yuv420p',
+            '-c:a', 'aac',
+            '-b:a', '96k',
+            '-f', 'hls',
+            '-hls_time', '4',
+            '-hls_list_size', '6',
+            '-hls_flags', 'delete_segments+append_list+omit_endlist',
+            '-hls_segment_filename', segmentPath,
+            indexPath,
+        ], { stdio: ['ignore', 'ignore', 'pipe'] });
+        hlsProcess = proc;
+
+        proc.stderr.on('data', data => {
+            console.error(`[ffmpeg hls] ${data.toString().trim()}`);
+        });
+
+        proc.on('close', code => {
+            if (hlsProcess === proc) {
+                console.log(`[ffmpeg hls] exited with code ${code}`);
+                hlsProcess = null;
+            }
+        });
+
+        const ready = await waitForFile(indexPath);
+        if (!ready) {
+            stopHlsProcess();
+            return res.status(504).json({ error: 'Timed out preparing video stream' });
+        }
+
+        res.json({ type: 'm3u8', url: 'file/hls/index.m3u8' });
+    } catch (err) {
+        console.error(err);
+        stopHlsProcess();
+        res.status(500).json({ error: 'Failed to prepare video stream' });
+    }
+});
+
+app.get('/api/file/hls/:name', async (req, res) => {
+    try {
+        const name = req.params.name;
+        if (!/^index\.m3u8$|^segment_\d{5}\.ts$/.test(name)) {
+            return res.status(400).json({ error: 'Invalid HLS file' });
+        }
+
+        const targetPath = path.join(HLS_DIR, name);
+        res.sendFile(targetPath, {
+            headers: {
+                'Content-Type': hlsContentType(name),
+                'Cache-Control': 'no-store',
+            }
+        }, (err) => {
+            if (err && !res.headersSent) res.status(404).json({ error: 'HLS file not ready' });
+        });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Failed to serve HLS file' });
     }
 });
 

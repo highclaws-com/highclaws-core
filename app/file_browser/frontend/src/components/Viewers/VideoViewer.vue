@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount } from 'vue';
 import Artplayer from 'artplayer';
+import Hls from 'hls.js';
 
 const props = defineProps({
   fileUrl: String,
@@ -9,6 +10,7 @@ const props = defineProps({
 
 const artRef = ref(null);
 let art = null;
+let hls = null;
 
 onMounted(() => {
   if (artRef.value) {
@@ -39,11 +41,27 @@ onMounted(() => {
       autoPlayback: true,
       airplay: true,
       theme: '#23ade5',
+      customType: {
+        m3u8: (video, url) => {
+          if (Hls.isSupported()) {
+            if (hls) hls.destroy();
+            hls = new Hls();
+            hls.loadSource(url);
+            hls.attachMedia(video);
+          } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+            video.src = url;
+          }
+        },
+      },
     });
   }
 });
 
 onBeforeUnmount(() => {
+  if (hls) {
+    hls.destroy();
+    hls = null;
+  }
   if (art) {
     art.destroy(false);
   }
