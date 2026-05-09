@@ -507,6 +507,12 @@ services:
       - ./mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/worktrees
       - ./app/sandbox_env_default/hermes/env:/home/agent/.hermes/.env:ro
       - ./app/sandbox_env_default/hermes/config.yaml:/home/agent/.hermes/config.yaml:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        sudo chown -R agent:agent /worktrees
+        sudo chmod -R u+rwX /worktrees
+        exec hermes gateway run
     ports:
       - "8080:8080"
       - "8000:8000"
