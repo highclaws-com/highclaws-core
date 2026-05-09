@@ -193,7 +193,7 @@ onMounted(() => {
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 2rem 1rem;
+  padding: 4.5rem 1rem;
 }
 
 .login-box {
@@ -240,6 +240,11 @@ onMounted(() => {
 
 /* Mobile Responsive Adjustments */
 @media (max-width: 480px) {
+  .login-container {
+    align-items: flex-start;
+    padding-top: 4.5rem;
+  }
+
   .login-box {
     max-width: 100%;
   }

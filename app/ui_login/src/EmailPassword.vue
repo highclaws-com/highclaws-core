@@ -93,7 +93,7 @@ const actionTitle = computed(() => {
   return t(action)
 })
 
-const authBase = import.meta.env.VITE_AUTH_BASE_URL.replace(/\/$/, '') || '/auth'
+const authBase = (import.meta.env.VITE_AUTH_BASE_URL || '/auth').replace(/\/$/, '')
 
 // State
 const loading = ref(false)
