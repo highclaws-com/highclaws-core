@@ -32,6 +32,7 @@ const MAX_UPLOAD_STRING = `${MAX_UPLOAD_MB}mb`;
 const ROOT = process.env.ROOT;
 const HLS_DIR = process.env.HLS_DIR || '/tmp/file-browser-hls';
 let hlsProcess = null;
+let hlsState = { status: 'idle', error: '', version: 0 };
 
 const app = express();
 app.use(cors());
@@ -91,16 +92,13 @@ const resetHlsDir = async () => {
     await fs.mkdir(HLS_DIR, { recursive: true });
 };
 
-const waitForFile = async (filePath, timeoutMs = 15000) => {
-    const start = Date.now();
-    while (Date.now() - start < timeoutMs) {
-        try {
-            const stat = await fs.stat(filePath);
-            if (stat.size > 0) return true;
-        } catch {}
-        await new Promise(resolve => setTimeout(resolve, 250));
+const isHlsPlaylistReady = async () => {
+    try {
+        const playlist = await fs.readFile(path.join(HLS_DIR, 'index.m3u8'), 'utf8');
+        return playlist.includes('#EXTINF:') && playlist.includes('.ts');
+    } catch {
+        return false;
     }
-    return false;
 };
 
 const hlsContentType = (name) => {
@@ -365,19 +363,23 @@ app.get('/api/file/playback/start', async (req, res) => {
         if (await canStreamOriginalToMobile(targetPath)) {
             const ext = path.extname(targetPath).slice(1).toLowerCase();
             return res.json({
+                status: 'ready',
                 type: ext,
                 url: `file/content?path=${encodeURIComponent(filePath)}`,
             });
         }
 
+        const version = Date.now();
         const indexPath = path.join(HLS_DIR, 'index.m3u8');
-        const segmentPath = path.join(HLS_DIR, 'segment_%05d.ts');
+        const segmentPath = path.join(HLS_DIR, `segment_${version}_%05d.ts`);
 
         await resetHlsDir();
+        hlsState = { status: 'processing', error: '', version };
 
         const proc = spawn('ffmpeg', [
             '-hide_banner',
             '-loglevel', 'warning',
+            '-fflags', '+genpts',
             '-i', targetPath,
             '-map', '0:v:0',
             '-map', '0:a:0?',
@@ -386,12 +388,17 @@ app.get('/api/file/playback/start', async (req, res) => {
             '-preset', 'ultrafast',
             '-crf', '28',
             '-pix_fmt', 'yuv420p',
+            '-g', '120',
+            '-keyint_min', '120',
+            '-sc_threshold', '0',
+            '-force_key_frames', 'expr:gte(t,n_forced*4)',
             '-c:a', 'aac',
             '-b:a', '96k',
             '-f', 'hls',
             '-hls_time', '4',
-            '-hls_list_size', '6',
-            '-hls_flags', 'delete_segments+append_list+omit_endlist',
+            '-hls_list_size', '0',
+            '-hls_playlist_type', 'event',
+            '-hls_flags', 'independent_segments',
             '-hls_segment_filename', segmentPath,
             indexPath,
         ], { stdio: ['ignore', 'ignore', 'pipe'] });
@@ -404,28 +411,54 @@ app.get('/api/file/playback/start', async (req, res) => {
         proc.on('close', code => {
             if (hlsProcess === proc) {
                 console.log(`[ffmpeg hls] exited with code ${code}`);
+                hlsState = code === 0
+                    ? { status: 'complete', error: '', version }
+                    : { status: 'error', error: `ffmpeg exited with code ${code}`, version };
                 hlsProcess = null;
             }
         });
 
-        const ready = await waitForFile(indexPath);
-        if (!ready) {
-            stopHlsProcess();
-            return res.status(504).json({ error: 'Timed out preparing video stream' });
-        }
+        proc.on('error', err => {
+            if (hlsProcess === proc) {
+                console.error(`[ffmpeg hls] failed to start: ${err.message}`);
+                hlsState = { status: 'error', error: err.message, version };
+                hlsProcess = null;
+            }
+        });
 
-        res.json({ type: 'm3u8', url: 'file/hls/index.m3u8' });
+        res.json({ status: 'processing', statusUrl: 'file/playback/status' });
     } catch (err) {
         console.error(err);
         stopHlsProcess();
+        hlsState = { status: 'error', error: 'Failed to prepare video stream', version: hlsState.version };
         res.status(500).json({ error: 'Failed to prepare video stream' });
     }
+});
+
+app.get('/api/file/playback/status', async (req, res) => {
+    if (hlsState.status === 'complete' || (hlsState.status === 'processing' && await isHlsPlaylistReady())) {
+        return res.json({
+            status: 'ready',
+            type: 'm3u8',
+            url: `file/hls/index.m3u8?v=${hlsState.version}`,
+        });
+    }
+    if (hlsState.status === 'error') {
+        return res.status(500).json({ status: 'error', error: hlsState.error || 'Video stream preparation failed' });
+    }
+    res.json({ status: hlsState.status });
+});
+
+app.post('/api/file/playback/stop', async (req, res) => {
+    stopHlsProcess();
+    hlsState = { status: 'idle', error: '', version: hlsState.version };
+    res.json({ status: 'stopped' });
 });
 
 app.get('/api/file/hls/:name', async (req, res) => {
     try {
         const name = req.params.name;
-        if (!/^index\.m3u8$|^segment_\d{5}\.ts$/.test(name)) {
+        if (!/^index\.m3u8$|^segment_\d+_\d{5}\.ts$/.test(name)) {
             return res.status(400).json({ error: 'Invalid HLS file' });
         }
 

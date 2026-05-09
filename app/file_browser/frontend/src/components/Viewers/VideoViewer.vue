@@ -38,18 +38,27 @@ onMounted(() => {
       mutex: true,
       backdrop: true,
       playsInline: true,
-      autoPlayback: true,
       airplay: true,
       theme: '#23ade5',
       customType: {
         m3u8: (video, url) => {
           if (Hls.isSupported()) {
             if (hls) hls.destroy();
-            hls = new Hls();
+            hls = new Hls({
+              startPosition: 0,
+              maxBufferLength: 60,
+              maxMaxBufferLength: 120,
+            });
             hls.loadSource(url);
             hls.attachMedia(video);
+            hls.on(Hls.Events.MANIFEST_PARSED, () => {
+              video.currentTime = 0;
+            });
           } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
             video.src = url;
+            video.addEventListener('loadedmetadata', () => {
+              video.currentTime = 0;
+            }, { once: true });
           }
         },
       },

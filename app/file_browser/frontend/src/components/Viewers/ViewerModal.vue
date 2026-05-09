@@ -26,6 +26,7 @@ const videoPlaybackUrl = ref('');
 const videoPlaybackType = ref('');
 const videoPlaybackLoading = ref(false);
 const videoPlaybackError = ref('');
+let videoPlaybackRequest = 0;
 
 const copyPath = async () => {
   try {
@@ -62,6 +63,10 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  videoPlaybackRequest++;
+  if (isVideo.value) {
+    fetch(`${props.apiBase}/file/playback/stop`, { method: 'POST', keepalive: true }).catch(() => {});
+  }
   window.removeEventListener('keydown', handleKeydown);
 });
 
@@ -86,6 +91,8 @@ const fileUrl = computed(() => {
 const loadVideoPlayback = async () => {
   if (!isVideo.value) return;
 
+  const requestId = ++videoPlaybackRequest;
+
   videoPlaybackLoading.value = true;
   videoPlaybackError.value = '';
   videoPlaybackUrl.value = '';
@@ -95,14 +102,28 @@ const loadVideoPlayback = async () => {
     const res = await fetch(`${props.apiBase}/file/playback/start?path=${encodeURIComponent(props.file.path)}`);
     if (!res.ok) throw new Error(`Video stream preparation failed (${res.status})`);
 
-    const playback = await res.json();
+    let playback = await res.json();
+    while (playback.status === 'processing' || playback.status === 'idle') {
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      if (requestId !== videoPlaybackRequest) return;
+
+      const statusRes = await fetch(`${props.apiBase}/file/playback/status`);
+      if (!statusRes.ok) throw new Error(`Video stream preparation failed (${statusRes.status})`);
+      playback = await statusRes.json();
+    }
+
+    if (requestId !== videoPlaybackRequest) return;
+    if (playback.status !== 'ready') throw new Error(playback.error || 'Video stream preparation failed');
+
     videoPlaybackType.value = playback.type;
     videoPlaybackUrl.value = playback.url.startsWith('http')
       ? playback.url
       : `${props.apiBase}/${playback.url.replace(/^\/+/, '')}`;
   } catch (err) {
+    if (requestId !== videoPlaybackRequest) return;
     videoPlaybackError.value = err.message || 'Failed to prepare video stream';
   } finally {
+    if (requestId !== videoPlaybackRequest) return;
     videoPlaybackLoading.value = false;
   }
 };
