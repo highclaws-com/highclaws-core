@@ -31,6 +31,11 @@ const MAX_UPLOAD_STRING = `${MAX_UPLOAD_MB}mb`;
 
 const ROOT = process.env.ROOT;
 const HLS_DIR = process.env.HLS_DIR || '/tmp/file-browser-hls';
+const DIRECT_PLAY_MAX_WIDTH = parseInt(process.env.DIRECT_PLAY_MAX_WIDTH) || 1280;
+const DIRECT_PLAY_MAX_HEIGHT = parseInt(process.env.DIRECT_PLAY_MAX_HEIGHT) || 720;
+const DIRECT_PLAY_MAX_VIDEO_BITRATE = (parseInt(process.env.DIRECT_PLAY_MAX_VIDEO_BITRATE_KBPS) || 2500) * 1000;
+const DIRECT_PLAY_MAX_AUDIO_BITRATE = (parseInt(process.env.DIRECT_PLAY_MAX_AUDIO_BITRATE_KBPS) || 192) * 1000;
+const DIRECT_PLAY_MAX_FPS = parseInt(process.env.DIRECT_PLAY_MAX_FPS) || 30;
 let hlsProcess = null;
 let hlsState = { status: 'idle', error: '', version: 0 };
 
@@ -110,14 +115,14 @@ const hlsContentType = (name) => {
 const probeVideo = async (filePath) => {
     const { stdout } = await execFileAsync('ffprobe', [
         '-v', 'error',
-        '-show_entries', 'stream=codec_type,codec_name,pix_fmt',
+        '-show_entries', 'stream=codec_type,codec_name,pix_fmt,width,height,bit_rate,r_frame_rate,profile',
         '-of', 'json',
         filePath,
     ]);
     return JSON.parse(stdout).streams || [];
 };
 
-const canStreamOriginalToMobile = async (filePath) => {
+const canStreamOriginalFile = async (filePath) => {
     try {
         const ext = path.extname(filePath).slice(1).toLowerCase();
         if (!['mp4', 'm4v', 'mov'].includes(ext)) return false;
@@ -126,9 +131,21 @@ const canStreamOriginalToMobile = async (filePath) => {
         const video = streams.find(stream => stream.codec_type === 'video');
         const audio = streams.find(stream => stream.codec_type === 'audio');
 
+        const videoBitrate = Number(video?.bit_rate || 0);
+        const audioBitrate = Number(audio?.bit_rate || 0);
+        const [fpsNum, fpsDen] = (video?.r_frame_rate || '0/0').split('/').map(Number);
+        const fps = fpsNum && fpsDen ? fpsNum / fpsDen : 0;
+
         return video?.codec_name === 'h264'
             && video?.pix_fmt === 'yuv420p'
-            && (!audio || ['aac', 'mp3'].includes(audio.codec_name));
+            && video.width <= DIRECT_PLAY_MAX_WIDTH
+            && video.height <= DIRECT_PLAY_MAX_HEIGHT
+            && (!videoBitrate || videoBitrate <= DIRECT_PLAY_MAX_VIDEO_BITRATE)
+            && (!fps || fps <= DIRECT_PLAY_MAX_FPS)
+            && (!audio || (
+                ['aac', 'mp3'].includes(audio.codec_name)
+                && (!audioBitrate || audioBitrate <= DIRECT_PLAY_MAX_AUDIO_BITRATE)
+            ));
     } catch (err) {
         console.error(`[ffprobe] ${err.message}`);
         return false;
@@ -360,7 +377,7 @@ app.get('/api/file/playback/start', async (req, res) => {
         if (!filePath) return res.status(400).json({ error: 'Path is required' });
 
         const targetPath = await resolveSafePath(filePath);
-        if (await canStreamOriginalToMobile(targetPath)) {
+        if (await canStreamOriginalFile(targetPath)) {
             const ext = path.extname(targetPath).slice(1).toLowerCase();
             return res.json({
                 status: 'ready',
