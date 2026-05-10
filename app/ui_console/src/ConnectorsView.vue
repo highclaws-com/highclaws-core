@@ -279,7 +279,7 @@
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <template v-if="activeTabKey === 'Models'">
             <label for="model_provider" class="font-semibold">{{ tr('provider') }}</label>
-            <Select id="model_provider" v-model="createForm.provider" :options="modelProviderOptions" optionLabel="label" optionValue="value">
+            <Select id="model_provider" v-model="createForm.provider" :options="modelProviderOptions" optionLabel="label" optionValue="value" @change="onProviderChange">
               <template #value="slotProps">
                 <div v-if="slotProps.value" class="flex items-center gap-2">
                   <template v-if="!modelProviderIcon(slotProps.value).startsWith('pi ')">
@@ -300,30 +300,38 @@
               </template>
             </Select>
 
-            <label for="model_auth" class="font-semibold">{{ modelAuthLabel }}</label>
-            <Textarea
-              v-if="activeModelProvider.authMethod === 'oauth_codex'"
-              id="model_auth"
-              v-model="createForm.authValue"
-              rows="7"
-              autocomplete="off"
-              :invalid="!!createForm.error"
-              style="width: 100%; resize: vertical; font-family: monospace; font-size: 0.85rem;"
-            />
-            <InputText v-else
-              id="model_auth"
-              v-model="createForm.authValue"
-              autocomplete="off"
-              :invalid="!!createForm.error"
-            />
-
-            <label for="model_id" class="font-semibold">{{ tr('model_id') }}</label>
-            <InputText id="model_id" v-model="createForm.modelId" autocomplete="off" :invalid="!!createForm.error" autofocus @keydown.enter="onDialogConfirmClick(createForm)" />
+            <template v-if="createForm.provider">
+              <template v-for="([keyName, keyDef], index) in Object.entries(createForm.keysSchema)" :key="keyName">
+                <label :for="`model_${keyName}`" class="font-semibold">
+                  {{ tr(keyName) }}
+                  <span v-if="!keyDef.required" class="text-surface-500 dark:text-surface-400">({{ tr('optional') }})</span>
+                </label>
+                <Textarea
+                  v-if="keyDef.multiline"
+                  :id="`model_${keyName}`"
+                  v-model="createForm.keyValues[keyName]"
+                  rows="7"
+                  autocomplete="off"
+                  :invalid="!!createForm.error"
+                  :autofocus="index === 0"
+                  style="width: 100%; resize: vertical; font-family: monospace; font-size: 0.85rem;"
+                />
+                <InputText
+                  v-else
+                  :id="`model_${keyName}`"
+                  v-model="createForm.keyValues[keyName]"
+                  autocomplete="off"
+                  :invalid="!!createForm.error"
+                  :autofocus="index === 0"
+                  @keydown.enter="onDialogConfirmClick(createForm)"
+                />
+              </template>
+            </template>
           </template>
 
           <template v-else>
             <label for="connector_provider" class="font-semibold">{{ tr('provider') }}</label>
-            <Select id="connector_provider" v-model="createForm.connectorProvider" :options="connectorProviderOptions" optionLabel="label" optionValue="value" @change="onConnectorProviderChange">
+            <Select id="connector_provider" v-model="createForm.provider" :options="connectorProviderOptions" optionLabel="label" optionValue="value" @change="onProviderChange">
               <template #value="slotProps">
                 <div v-if="slotProps.value" class="flex items-center gap-2">
                   <template v-if="!connectorProviderIcon(slotProps.value).startsWith('pi ')">
@@ -344,23 +352,36 @@
               </template>
             </Select>
 
-            <template v-if="createForm.connectorProvider === 'Weixin'">
+            <template v-if="createForm.provider === 'Weixin'">
             </template>
 
-            <template v-else-if="createForm.connectorProvider === 'Telegram'">
-              <label for="connector_bot_token" class="font-semibold">{{ tr('bot_token') }}</label>
-              <InputText id="connector_bot_token" v-model="createForm.botToken" autocomplete="off" :invalid="!!createForm.error" autofocus />
+            <template v-else-if="createForm.provider">
+              <label v-if="createForm.provider === 'Slack'" for="slack_manifest" class="font-semibold">{{ tr('slack_manifest') }}</label>
+              <div v-if="createForm.provider === 'Slack'" class="flex gap-2 w-full items-stretch">
+                <Textarea
+                  id="slack_manifest"
+                  :value="slackManifestText"
+                  rows="7"
+                  readonly
+                  style="flex: 1; min-width: 0; resize: vertical; font-family: monospace; font-size: 0.8rem;"
+                />
+                <Button icon="pi pi-copy" severity="secondary" @click="copySlackManifest" :disabled="!slackManifestText" v-tooltip.top="tr('copy')" />
+              </div>
 
-              <label for="connector_user_id" class="font-semibold">{{ tr('user_id') }}</label>
-              <InputText id="connector_user_id" v-model="createForm.channel" autocomplete="off" :invalid="!!createForm.error" @keydown.enter="onDialogConfirmClick(createForm)" />
-            </template>
-
-            <template v-else>
-              <label for="connector_bot_token" class="font-semibold">{{ tr('bot_token') }}</label>
-              <InputText id="connector_bot_token" v-model="createForm.botToken" autocomplete="off" :invalid="!!createForm.error" autofocus />
-
-              <label for="connector_channel" class="font-semibold">{{ tr('channel') }}</label>
-              <InputText id="connector_channel" v-model="createForm.channel" autocomplete="off" :invalid="!!createForm.error" @keydown.enter="onDialogConfirmClick(createForm)" />
+              <template v-for="([keyName, keyDef], index) in Object.entries(createForm.keysSchema)" :key="keyName">
+                <label :for="`connector_${keyName}`" class="font-semibold">
+                  {{ tr(keyName) }}
+                  <span v-if="!keyDef.required" class="text-surface-500 dark:text-surface-400">({{ tr('optional') }})</span>
+                </label>
+                <InputText
+                  :id="`connector_${keyName}`"
+                  v-model="createForm.keyValues[keyName]"
+                  autocomplete="off"
+                  :invalid="!!createForm.error"
+                  :autofocus="index === 0"
+                  @keydown.enter="onDialogConfirmClick(createForm)"
+                />
+              </template>
             </template>
           </template>
 
@@ -514,6 +535,7 @@ const connectorProviderIcon = (provider) => {
     Discord: 'pi pi-discord',
     Weixin: weixinIcon,
     Telegram: 'pi pi-telegram',
+    Slack: 'pi pi-slack',
   }
   return icons[provider] || 'pi pi-link'
 }
@@ -578,6 +600,15 @@ const mockModels = [
 const mockConnectors = [
   {
     id: 'c1',
+    name: 'telegram-dev',
+    provider: 'Telegram',
+    channel: 'dev',
+    redacted_token: 'tg_112...667788',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(),
+    used_by: ['Sandbox C']
+  },
+  {
+    id: 'c2',
     name: 'Discord',
     provider: 'Discord',
     channel: 'prod',
@@ -586,7 +617,7 @@ const mockConnectors = [
     used_by: ['Sandbox A']
   },
   {
-    id: 'c2',
+    id: 'c3',
     name: 'Discord',
     provider: 'Discord',
     channel: 'alerts',
@@ -595,13 +626,13 @@ const mockConnectors = [
     used_by: ['Sandbox B', 'Sandbox D']
   },
   {
-    id: 'c3',
-    name: 'telegram-dev',
-    provider: 'Telegram',
-    channel: 'dev',
-    redacted_token: 'tg_112...667788',
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(),
-    used_by: ['Sandbox C']
+    id: 'c4',
+    name: 'Slack',
+    provider: 'Slack',
+    channel: 'U068MJ5PZJ8',
+    redacted_token: 'xoxb-6...aHJT',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 6).toISOString(),
+    used_by: []
   },
   {
     id: 'c5',
@@ -712,30 +743,171 @@ const editingId = ref(null)
 const editingName = ref('')
 
 const modelProviderOptions = [
-  { label: 'OpenRouter', value: 'openrouter', authMethod: 'token' },
-  { label: 'OpenCode Zen', value: 'opencode-zen', authMethod: 'token' },
-  { label: 'OpenAI Codex (OAuth)', value: 'openai-codex', authMethod: 'oauth_codex' },
-  { label: 'Mimo (Tokenplan)', value: 'mimo-tokenplan', authMethod: 'token' }
+  {
+    label: 'OpenRouter',
+    value: 'openrouter',
+    authMethod: 'token',
+    keysSchema: {
+      api_token: { required: true, validator: '^.+$' },
+      model_id: { required: true, validator: '^.+/.+$' }
+    }
+  },
+  {
+    label: 'OpenCode Zen',
+    value: 'opencode-zen',
+    authMethod: 'token',
+    keysSchema: {
+      api_token: { required: true, validator: '^.+$' },
+      model_id: { required: true, validator: '^.+/.+$' }
+    }
+  },
+  {
+    label: 'OpenAI Codex (OAuth)',
+    value: 'openai-codex',
+    authMethod: 'oauth_codex',
+    keysSchema: {
+      oauth_token: { required: true, validator: '^.+$', multiline: true },
+      model_id: { required: true, validator: '^.+$' }
+    }
+  },
+  {
+    label: 'Mimo (Token Plan)',
+    value: 'mimo-tokenplan',
+    authMethod: 'token',
+    keysSchema: {
+      api_token: { required: true, validator: '^.+$' },
+      model_id: { required: true, validator: '^.+/.+$' }
+    }
+  }
 ]
 
 const connectorProviderOptions = [
-  { label: 'Discord', value: 'Discord' },
-  { label: 'Weixin', value: 'Weixin' },
-  { label: 'Telegram', value: 'Telegram' },
+  {
+    label: 'Telegram',
+    value: 'Telegram',
+    keysSchema: {
+      bot_token: { required: true, validator: '^\\d+:[A-Za-z0-9_-]+$' },
+      allowed_users: { required: true, validator: '^\\d+(,\\d+)*$' },
+      home_channel: { required: false, validator: '^\\d*$' },
+      home_channel_name: { required: false, validator: '^.*$' }
+    }
+  },
+  {
+    label: 'Discord',
+    value: 'Discord',
+    keysSchema: {
+      bot_token: { required: true, validator: '^.+$' },
+      allowed_users: { required: true, validator: '^\\d+(,\\d+)*$' },
+      home_channel: { required: false, validator: '^\\d*$' },
+      home_channel_name: { required: false, validator: '^.*$' }
+    }
+  },
+  {
+    label: 'Slack',
+    value: 'Slack',
+    keysSchema: {
+      bot_token: { required: true, validator: '^xoxb-.+$' },
+      app_token: { required: true, validator: '^xapp-.+$' },
+      allowed_users: { required: true, validator: '^[UW][A-Z0-9]+(,[UW][A-Z0-9]+)*$' },
+      home_channel: { required: false, validator: '^[CGD][A-Z0-9]*$' },
+      home_channel_name: { required: false, validator: '^.*$' }
+    }
+  },
+  { label: 'Weixin (微信)', value: 'Weixin', keysSchema: {} },
 ]
 
-const activeModelProvider = computed(() =>
-  modelProviderOptions.find(option => option.value === createForm.provider) || modelProviderOptions[0]
-)
-const modelAuthLabel = computed(() =>
-  activeModelProvider.value.authMethod === 'oauth_codex' ? tr('oauth_token') : tr('api_token')
-)
-const isCreateFormReady = computed(() => {
-  if (activeTabKey.value === 'Models') {
-    return !!createForm.provider && !!createForm.authValue.trim() && !!createForm.modelId.trim()
+const getProviderOption = (options, value) => options.find(option => option.value === value)
+
+const onProviderChange = () => {
+  const options = activeTabKey.value === 'Models' ? modelProviderOptions : connectorProviderOptions
+  const cloneKeysSchema = { ...(getProviderOption(options, createForm.provider)?.keysSchema || {}) }
+  createForm.keysSchema = cloneKeysSchema
+  createForm.keyValues = {}
+  for (const keyName of Object.keys(createForm.keysSchema)) {
+    createForm.keyValues[keyName] = ''
   }
-  if (createForm.connectorProvider === 'Weixin') return true
-  return !!createForm.botToken.trim() && !!createForm.channel.trim()
+
+  if (activeTabKey.value === 'Connectors') {
+    if (createForm.provider === 'Weixin') {
+      createForm.helpKey = 'weixin_qr_help'
+    } else if (createForm.provider === 'Slack') {
+      fetchSlackManifest()
+      createForm.helpKey = 'create_slack_connector_help'
+    } else {
+      createForm.helpKey = 'create_connector_help'
+    }
+  }
+}
+
+const onCreateClick = () => {
+  createForm.headerKey = activeTabKey.value === 'Models' ? 'create_model' : 'create_connector'
+  createForm.helpKey = activeTabKey.value === 'Models' ? 'create_model_help' : 'create_connector_help'
+  createForm.provider = null
+  onProviderChange()
+  createForm.error = null
+  createForm.errorKey = activeTabKey.value === 'Models' ? 'err_create_model_failed' : 'err_create_connector_failed'
+  createForm.successKey = activeTabKey.value === 'Models' ? 'success_create_model' : 'success_create_connector'
+  createForm.loading = false
+  createForm.apiParams = () => {
+    if (activeTabKey.value === 'Models') {
+      const authMethod = getProviderOption(modelProviderOptions, createForm.provider).authMethod
+      const modelId = createForm.keyValues.model_id.trim()
+      const authValue = String(createForm.keyValues.oauth_token || createForm.keyValues.api_token || '').trim()
+      let key
+      if (authMethod === 'oauth_codex') {
+        try {
+          key = JSON.parse(authValue)
+        } catch {
+          throw new Error('err_oauth_json_invalid')
+        }
+      } else {
+        key = { key: authValue }
+      }
+      return {
+        method: 'post',
+        url: `${apiPrefix}models`,
+        data: {
+          name: modelId.split('/').pop(),
+          provider: createForm.provider,
+          model_id: modelId,
+          auth_method: authMethod,
+          key
+        }
+      }
+    } else if (activeTabKey.value === 'Connectors') {
+      const trimmedKey = {}
+      for (const [keyName, value] of Object.entries(createForm.keyValues)) {
+        const trimmed = String(value || '').trim()
+        if (trimmed) trimmedKey[keyName] = trimmed
+      }
+
+      return {
+        method: 'post',
+        url: `${apiPrefix}connectors`,
+        data: {
+          name: createForm.provider,
+          provider: createForm.provider,
+          auth_method: 'token',
+          key: trimmedKey
+        }
+      }
+    }
+
+    console.error('Unexpected create tab:', activeTabKey.value)
+    throw new Error('Unexpected create tab')
+  }
+  createForm.visible = true
+}
+
+const isCreateFormReady = computed(() => {
+  if (!createForm.provider) return false
+  if (activeTabKey.value === 'Connectors' && createForm.provider === 'Weixin') return true
+  return Object.entries(createForm.keysSchema).every(([keyName, keyDef]) => {
+    const value = String(createForm.keyValues[keyName] || '').trim()
+    if (keyDef.required && !value) return false
+    if (!value) return true
+    return new RegExp(keyDef.validator).test(value)
+  })
 })
 
 const nameSchema = z.string()
@@ -769,6 +941,7 @@ const stopEditing = async (item) => {
   const oldName = item.name
   const newName = editingName.value
   if (newName === oldName) return
+  if (isLayoutDebug) return
 
   const result = nameSchema.safeParse(newName)
   if (!result.success) {
@@ -783,7 +956,6 @@ const stopEditing = async (item) => {
 
   try {
     item.name = newName
-    if (isLayoutDebug) return
     const table = activeTabKey.value === 'Models' ? 'models' : 'connectors'
     await axios.patch(`${apiPrefix}rename/${table}/${item.id}/name`, { name: newName })
   } catch (error) {
@@ -825,18 +997,52 @@ const createForm = reactive({
   visible: false,
   headerKey: 'create',
   helpKey: 'create_model_help',
-  provider: 'openrouter',
-  authValue: '',
-  modelId: '',
-  connectorProvider: 'Discord',
-  botToken: '',
-  channel: '',
+  provider: null,
+  keysSchema: {},
+  keyValues: {},
   error: null,
   loading: false,
   errorKey: 'err_create_connector_failed',
   successKey: 'success_create_connector',
   apiParams: {}
 })
+
+const slackManifestText = ref('')
+
+const copyToClipboard = async (text) => {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    await navigator.clipboard.writeText(text)
+    return
+  }
+  const el = document.createElement('textarea')
+  el.value = text
+  el.style.position = 'fixed'
+  el.style.opacity = '0'
+  document.body.appendChild(el)
+  el.focus()
+  el.select()
+  document.execCommand('copy')
+  document.body.removeChild(el)
+}
+
+const copySlackManifest = async () => {
+  if (!slackManifestText.value) return
+  await copyToClipboard(slackManifestText.value)
+  toast.add({ severity: 'success', summary: tr('success'), detail: tr('manifest_copied_successfully'), life: 3000 })
+}
+
+const fetchSlackManifest = async () => {
+  if (slackManifestText.value) return
+  try {
+    const res = await fetch(`${import.meta.env.BASE_URL}slack-manifest.json`, { cache: 'no-store' })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const manifest = await res.json()
+    slackManifestText.value = JSON.stringify(manifest, null, 2)
+  } catch (error) {
+    console.error('Failed to fetch Slack manifest:', error)
+    toast.add({ severity: 'error', summary: tr('error'), detail: tr('err_fetch_slack_manifest'), life: 5000 })
+  }
+}
 
 const weixinDialog = reactive({
   visible: false,
@@ -910,89 +1116,6 @@ const startWeixinBind = async () => {
   }
 }
 
-const onConnectorProviderChange = () => {
-  if (createForm.connectorProvider === 'Weixin') {
-    createForm.helpKey = 'weixin_qr_help'
-  } else if (createForm.connectorProvider === 'Telegram') {
-    createForm.helpKey = 'create_telegram_connector_help'
-  } else {
-    createForm.helpKey = 'create_connector_help'
-  }
-}
-
-const onCreateClick = () => {
-  createForm.headerKey = activeTabKey.value === 'Models' ? 'create_model' : 'create_connector'
-  createForm.helpKey = activeTabKey.value === 'Models' ? 'create_model_help' : 'create_connector_help'
-  createForm.provider = 'openrouter'
-  createForm.authValue = ''
-  createForm.modelId = ''
-  createForm.connectorProvider = 'Discord'
-  onConnectorProviderChange()
-  createForm.botToken = ''
-  createForm.channel = ''
-  createForm.error = null
-  createForm.errorKey = activeTabKey.value === 'Models' ? 'err_create_model_failed' : 'err_create_connector_failed'
-  createForm.successKey = activeTabKey.value === 'Models' ? 'success_create_model' : 'success_create_connector'
-  createForm.loading = false
-  createForm.apiParams = () => {
-    if (activeTabKey.value === 'Models') {
-      const authMethod = activeModelProvider.value.authMethod
-      const modelId = createForm.modelId.trim()
-      const authValue = createForm.authValue.trim()
-      let key
-      if (authMethod === 'oauth_codex') {
-        try {
-          key = JSON.parse(authValue)
-        } catch {
-          throw new Error('err_oauth_json_invalid')
-        }
-      } else {
-        key = { key: authValue }
-      }
-      return {
-        method: 'post',
-        url: `${apiPrefix}models`,
-        data: {
-          name: modelId.split('/').pop(),
-          provider: createForm.provider,
-          model_id: modelId,
-          auth_method: authMethod,
-          key
-        }
-      }
-    }
-
-    const botToken = createForm.botToken.trim()
-    const channel = createForm.channel.trim()
-    let key
-    if (createForm.connectorProvider === 'Telegram') {
-      key = {
-        bot_token: botToken,
-        allowed_users: channel,
-        home_channel: channel,
-        home_channel_name: '"Home Channel"'
-      }
-    } else {
-      key = {
-        bot_token: botToken,
-        channel
-      }
-    }
-
-    return {
-      method: 'post',
-      url: `${apiPrefix}connectors`,
-      data: {
-        name: createForm.connectorProvider,
-        provider: createForm.connectorProvider,
-        auth_method: 'token',
-        key
-      }
-    }
-  }
-  createForm.visible = true
-}
-
 // --- Confirm Delete Dialog ---
 const confirmDialog = reactive({
   visible: false,
@@ -1009,7 +1132,7 @@ const confirmDialog = reactive({
 const onDialogConfirmClick = async (dialogState) => {
   if (dialogState.loading) return
 
-  if (dialogState === createForm && activeTabKey.value === 'Connectors' && createForm.connectorProvider === 'Weixin') {
+  if (dialogState === createForm && activeTabKey.value === 'Connectors' && createForm.provider === 'Weixin') {
     await startWeixinBind()
     return
   }
@@ -1018,34 +1141,8 @@ const onDialogConfirmClick = async (dialogState) => {
   dialogState.error = null
 
   if (isLayoutDebug) {
-    if (dialogState === createForm) {
-      if (activeTabKey.value === 'Models') {
-        allModels.value.unshift({
-          id: `m${Date.now()}`,
-          name: createForm.modelId.split('/').pop(),
-          provider: createForm.provider,
-          model_id: createForm.modelId,
-          created_at: new Date().toISOString(),
-          used_by: []
-        })
-      } else {
-        allConnectors.value.unshift({
-          id: `c${Date.now()}`,
-          name: createForm.connectorProvider,
-          provider: createForm.connectorProvider,
-          channel: createForm.channel,
-          created_at: new Date().toISOString(),
-          used_by: []
-        })
-      }
-    } else {
-      const source = activeTabKey.value === 'Models' ? allModels : allConnectors
-      const idx = source.value.findIndex(item => item.id === selectedItem.value?.id)
-      if (idx !== -1) source.value.splice(idx, 1)
-    }
     dialogState.visible = false
     dialogState.loading = false
-    toast.add({ severity: 'success', summary: tr('success'), detail: tr(dialogState.successKey), life: 3000 })
     return
   }
 

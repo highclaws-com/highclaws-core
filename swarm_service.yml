@@ -312,6 +312,8 @@ services:
         - PROVISION_API_PREFIX=/provision/api/v1/
         - CONNECTORS_API_PREFIX=/connectors/api/v1/
         - MAX_RIDS_PER_RELOAD=${MAX_RIDS_PER_RELOAD}
+    volumes:
+      - ./app/sandbox_env_default/hermes/slack-manifest.json:/app/dist/slack-manifest.json:ro
     deploy:
       labels:
         gateway.route: console

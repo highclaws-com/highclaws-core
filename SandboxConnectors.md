@@ -25,7 +25,7 @@ Add the provider to `connectorProviderOptions` and `connectorProviderIcon`:
 Telegram: 'pi pi-telegram'
 ```
 
-Add a provider entry to `connectorProviderKeyDefs`. The create dialog is provider-first: it initially shows only the provider selector, then renders all required and optional fields from the selected provider's key definition.
+Add the provider key schema to the provider's `keys` field in `connectorProviderOptions`. The create dialog is provider-first: it initially shows only the provider selector, then renders all required and optional fields from the selected provider's key definition.
 
 Example:
 
@@ -33,8 +33,8 @@ Example:
 Telegram: {
   bot_token: { required: true, validator: '^\\d+:[A-Za-z0-9_-]+$' },
   allowed_users: { required: true, validator: '^\\d+(,\\d+)*$' },
-  home_channel: { required: false, validator: '^\\d*$', default: '@allowed_users' },
-  home_channel_name: { required: false, validator: '^.*$', default: 'Home' }
+  home_channel: { required: false, validator: '^\\d*$' },
+  home_channel_name: { required: false, validator: '^.*$' }
 }
 ```
 
@@ -43,8 +43,6 @@ Field definition rules:
 - `required: true` means the Connect button stays disabled until the field is non-empty.
 - `required: false` means the field is optional, but a non-empty value must still pass its validator.
 - `validator` is a JavaScript regex string used by the UI before submitting.
-- `default: 'Home'` prefills a literal value.
-- `default: '@allowed_users'` copies the value from another field and stays in sync while that source field changes.
 
 The connector key sent to the backend uses the exact field names from the schema, without a provider prefix:
 
