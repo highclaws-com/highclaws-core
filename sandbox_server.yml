@@ -508,6 +508,8 @@ services:
       - ./mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/worktrees
       - ./app/sandbox_env_default/hermes/env:/home/agent/.hermes/.env:ro
       - ./app/sandbox_env_default/hermes/config.yaml:/home/agent/.hermes/config.yaml:ro
+      - ./app/sandbox_env_default/hermes/SOUL.md:/home/agent/.hermes/SOUL.md:ro
+      - ./AGENTS.md:/home/agent/AGENTS.md:ro
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
