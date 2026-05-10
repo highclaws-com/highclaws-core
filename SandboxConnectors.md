@@ -116,7 +116,7 @@ Example:
 # TELEGRAM_BOT_TOKEN=
 # TELEGRAM_ALLOWED_USERS=
 # TELEGRAM_HOME_CHANNEL=
-# TELEGRAM_HOME_CHANNEL_NAME="Home"
+# TELEGRAM_HOME_CHANNEL_NAME=
 ```
 
 These placeholders document the expected Hermes env format and give `reload_hermes_env()` existing config context to replace or append from.
