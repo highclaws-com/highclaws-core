@@ -319,6 +319,24 @@ def run_provision(redis_queue, table, user_uid, provision_id, prov_func_or_field
     )
 
 
+def run_bare_task(redis_queue, func, dep_jobs=None):
+    if dep_jobs is None:
+        dep_jobs = []
+
+    enqueue_kwargs = dict(
+        job_timeout=max_provision_timeout,
+        result_ttl=max_broker_job_ttl,
+        failure_ttl=max_broker_job_ttl,
+    )
+    if dep_jobs:
+        enqueue_kwargs['depends_on'] = Dependency(
+            jobs=dep_jobs,
+            allow_failure=False
+        )
+
+    return redis_queue.enqueue(func, **enqueue_kwargs)
+
+
 def task_with_db_mark_deleted(job, connection, result, *args, **kwargs):
     table, rid = job.meta.get('table'), job.meta.get('rid')
     db_update_field(table, rid, dict(status='deleted'))
@@ -751,6 +769,18 @@ def sandbox_reset_relay(
     result = relay_sandbox_mgr_request(uid, url, 'DELETE', restart=restart)
     db_clear_sandbox_reload_refs(uid, provision_id, table)
     return result
+
+
+def sandbox_touch_disk_relay(user_uid: int, disk_name: str, proxy_job_id: str):
+    job = get_current_job()
+    proxy_job = Job.fetch(proxy_job_id, connection=job.connection)
+    host = proxy_job.result['host']
+    url = f"https://{host}/mgr/api/v1/disk/{disk_name}"
+
+    try:
+        return relay_sandbox_mgr_request(user_uid, url, 'POST')
+    except Exception as e:
+        return {"status": "ignored_error", "error": str(e)}
 
 
 def sandbox_reload_relay(

@@ -5,7 +5,7 @@ from functools import partial
 
 from fastapi import FastAPI, HTTPException, Header, Query, Path
 
-from rq.job import Job, Dependency
+from rq.job import Job
 from rq.exceptions import NoSuchJobError
 
 from task_utils import (
@@ -18,6 +18,7 @@ from task_utils import (
     check_and_guard_workload,
     get_redis_connection,
     run_provision,
+    run_bare_task,
     provision_summary,
     claim_prebuilt_node,
     assign_available,
@@ -30,6 +31,7 @@ from task_utils import (
     sandbox_reset_relay,
     sandbox_reload_relay,
     sandbox_reload_ref_update,
+    sandbox_touch_disk_relay,
 )
 from task_provision_s3      import task_provision_s3_bucket, task_teardown_s3_bucket
 from task_provision_gce     import task_provision_gce_node, task_teardown_gce_node
@@ -44,6 +46,7 @@ provision_tables_teardown_fn_table = dict(
     ProvisionProxy=task_teardown_mtls_proxy,
 )
 reload_tables = ['SandboxExclusiveKey', 'SandboxReload']
+init_disk_name = os.environ['SANDBOX_INIT_DISK_NAME']
 
 
 @app.post("/api/v1/job/{tier}/{name}")
@@ -110,6 +113,16 @@ def sandbox_provision_start(
                                     partial(assign_available, provision_id))
             proxy_job = run_provision(redis_queue, "ProvisionProxy", uid, provision_id,
                                       task_provision_mtls_proxy, dep_jobs=[mock_job])
+            run_bare_task(
+                redis_queue,
+                partial(
+                    sandbox_touch_disk_relay,
+                    uid,
+                    init_disk_name,
+                    proxy_job.id,
+                ),
+                dep_jobs=[proxy_job]
+            )
             if init_model_rows:
                 init_job = run_provision(
                     redis_queue, "SandboxReload", uid, provision_id,
@@ -317,11 +330,8 @@ def sandbox_provision_reload(
             "reload_job_id": reload_job.id,
         }
 
-    from task_utils import (
-        max_provision_timeout,
-        max_broker_job_ttl
-    )
-    ref_job = redis_queue.enqueue(
+    ref_job = run_bare_task(
+        redis_queue,
         partial(
             sandbox_reload_ref_update,
             uid,
@@ -329,10 +339,7 @@ def sandbox_provision_reload(
             table,
             rest_rows, # update the rest rows
         ),
-        job_timeout=max_provision_timeout,
-        result_ttl=max_broker_job_ttl,
-        failure_ttl=max_broker_job_ttl,
-        depends_on=Dependency(jobs=[reload_job], allow_failure=False)
+        dep_jobs=[reload_job]
     )
     return {
         "message": "Reload enqueued",
