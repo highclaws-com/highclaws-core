@@ -385,7 +385,6 @@ services:
         gateway.port: 8000
     volumes:
       - ./app/rq_provision/cloud-init:/cloud-init
-      - ./app/sandbox_env_default/hermes:/hermes
       - step_data:/step
     depends_on:
       - step_ca
@@ -429,6 +428,7 @@ services:
       - LOGIN_REDIRECT_URL=https://${GATEWAY_DOMAIN}/u/login
     volumes:
       - ./app/rq_provision/cloud-init:/cloud-init
+      - ./app/sandbox_env_default/hermes:/hermes
       - ./config.env:/config.env:ro
       - ./secrets/provision:/secrets:ro
     deploy:
