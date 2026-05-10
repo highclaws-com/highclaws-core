@@ -545,7 +545,7 @@ const getIcon = (file) => {
   const ext = file.name.split('.').pop()?.toLowerCase();
   if (['js', 'ts', 'py', 'html', 'css', 'json', 'yaml', 'yml', 'ini', 'config', 'cfg', 'toml', 'env', 'sh', 'bash', 'xml', 'sql', 'dockerfile', 'makefile', 'log', 'csv', 'rs', 'rb', 'php', 'java', 'c', 'cpp', 'h', 'hpp', 'swift', 'kt', 'r', 'lua', 'pl', 'ex', 'exs', 'zig', 'nim', 'conf', 'properties', 'go', 'vue'].includes(ext)) return Code;
   if (['jpg', 'png', 'gif', 'jpeg', 'webp', 'svg'].includes(ext)) return ImageIcon;
-  if (['mp4', 'mkv', 'webm', 'mov'].includes(ext)) return Film;
+  if (['mp4', 'm4v', 'mov', 'webm', 'ogg', 'ogv', 'mkv', 'avi', 'wmv', 'flv', 'mpeg', 'mpg', '3gp', '3g2', 'ts', 'm2ts', 'mts'].includes(ext)) return Film;
   if (['mp3', 'wav', 'flac', 'aac', 'm4a'].includes(ext)) return FileMusic;
   if (['md'].includes(ext)) return FileType2;
   if (['pdf', 'txt', 'docx', 'doc', 'xlsx', 'xls', 'pptx', 'ppt'].includes(ext)) return FileText;

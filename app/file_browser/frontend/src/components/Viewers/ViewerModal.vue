@@ -78,7 +78,7 @@ const extension = computed(() => {
 const isMarkdown = computed(() => extension.value === 'md');
 const isCode = computed(() => !isMarkdown.value && ['js', 'ts', 'vue', 'py', 'json', 'txt', 'html', 'css', 'go', 'yaml', 'yml', 'ini', 'config', 'cfg', 'toml', 'env', 'sh', 'bash', 'xml', 'sql', 'dockerfile', 'makefile', 'log', 'csv', 'rs', 'rb', 'php', 'java', 'c', 'cpp', 'h', 'hpp', 'swift', 'kt', 'r', 'lua', 'pl', 'ex', 'exs', 'zig', 'nim', 'conf', 'properties'].includes(extension.value));
 const isPdf = computed(() => ['pdf'].includes(extension.value));
-const isVideo = computed(() => ['mp4', 'webm', 'ogg', 'mkv'].includes(extension.value));
+const isVideo = computed(() => ['mp4', 'm4v', 'mov', 'webm', 'ogg', 'ogv', 'mkv', 'avi', 'wmv', 'flv', 'mpeg', 'mpg', '3gp', '3g2', 'ts', 'm2ts', 'mts'].includes(extension.value));
 const isImage = computed(() => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(extension.value));
 const isPhotopea = computed(() => ['psd', 'ai', 'xd', 'sketch', 'xcf'].includes(extension.value));
 const isOffice = computed(() => ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp'].includes(extension.value));
