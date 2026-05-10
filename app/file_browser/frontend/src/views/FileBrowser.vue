@@ -6,7 +6,7 @@ import {
   Cloud, Folder, File, Code, Image as ImageIcon, Film, FileText,
   ChevronRight, ChevronLeft, UploadCloud, FileMusic, FileType2,
   ClipboardCopy, Check, ArrowUp, ArrowDown, X, CheckCircle, AlertCircle,
-  Search, RefreshCw, MoreVertical, SquareM
+  Search, RefreshCw, MoreVertical, SquareM, FolderArchive
 } from 'lucide-vue-next';
 import ViewerModal from '../components/Viewers/ViewerModal.vue';
 
@@ -547,6 +547,7 @@ const getIcon = (file) => {
   if (['jpg', 'png', 'gif', 'jpeg', 'webp', 'svg'].includes(ext)) return ImageIcon;
   if (['mp4', 'm4v', 'mov', 'webm', 'ogg', 'ogv', 'mkv', 'avi', 'wmv', 'flv', 'mpeg', 'mpg', '3gp', '3g2', 'ts', 'm2ts', 'mts'].includes(ext)) return Film;
   if (['mp3', 'wav', 'flac', 'aac', 'm4a'].includes(ext)) return FileMusic;
+  if (['zip', 'rar', 'tar', 'gz', 'tgz', 'bz2', 'tbz', 'tbz2', 'xz', 'txz', '7z', 'zst', 'br', 'lz', 'lz4', 'lzma', 'cab', 'iso', 'dmg'].includes(ext)) return FolderArchive;
   if (ext === 'md') return SquareM;
   if (ext === 'txt') return FileType2;
   if (['pdf', 'docx', 'doc', 'xlsx', 'xls', 'pptx', 'ppt'].includes(ext)) return FileText;
@@ -560,6 +561,7 @@ const getIconColor = (file) => {
   if (icon === ImageIcon) return 'text-pink-500';
   if (icon === Film) return 'text-purple-500';
   if (icon === FileMusic) return 'text-emerald-500';
+  if (icon === FolderArchive) return 'text-amber-600';
   if (icon === SquareM) return 'text-slate-600';
   if (icon === FileType2) return 'text-sky-500';
 
