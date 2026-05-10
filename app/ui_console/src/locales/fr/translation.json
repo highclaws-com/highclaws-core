@@ -164,6 +164,8 @@
   "err_create_connector_failed": "Échec de la création du connecteur.",
   "err_create_connector_conflict": "Ces identifiants de connecteur sont déjà utilisés.",
   "err_fetch_slack_manifest": "Échec de la récupération du manifeste d'application Slack.",
+  "err_field_required": "{{field}} est obligatoire.",
+  "err_field_invalid": "Le format de {{field}} est invalide.",
   "err_oauth_json_invalid": "Les identifiants OAuth doivent être un JSON valide.",
   "err_delete_model_failed": "Échec de la suppression du modèle.",
   "err_delete_connector_failed": "Échec de la suppression du connecteur.",

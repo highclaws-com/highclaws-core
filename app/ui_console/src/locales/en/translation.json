@@ -164,6 +164,8 @@
   "err_create_connector_failed": "Failed to create connector.",
   "err_create_connector_conflict": "This connector credential is already in use.",
   "err_fetch_slack_manifest": "Failed to fetch Slack app manifest.",
+  "err_field_required": "{{field}} is required.",
+  "err_field_invalid": "{{field}} format is invalid.",
   "err_oauth_json_invalid": "OAuth credential must be valid JSON.",
   "err_delete_model_failed": "Failed to delete model.",
   "err_delete_connector_failed": "Failed to delete connector.",

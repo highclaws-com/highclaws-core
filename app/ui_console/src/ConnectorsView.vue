@@ -312,7 +312,7 @@
                   v-model="createForm.keyValues[keyName]"
                   rows="7"
                   autocomplete="off"
-                  :invalid="!!createForm.error"
+                  :invalid="createForm.errorField === keyName"
                   :autofocus="index === 0"
                   style="width: 100%; resize: vertical; font-family: monospace; font-size: 0.85rem;"
                 />
@@ -321,7 +321,7 @@
                   :id="`model_${keyName}`"
                   v-model="createForm.keyValues[keyName]"
                   autocomplete="off"
-                  :invalid="!!createForm.error"
+                  :invalid="createForm.errorField === keyName"
                   :autofocus="index === 0"
                   @keydown.enter="onDialogConfirmClick(createForm)"
                 />
@@ -377,7 +377,7 @@
                   :id="`connector_${keyName}`"
                   v-model="createForm.keyValues[keyName]"
                   autocomplete="off"
-                  :invalid="!!createForm.error"
+                  :invalid="createForm.errorField === keyName"
                   :autofocus="index === 0"
                   @keydown.enter="onDialogConfirmClick(createForm)"
                 />
@@ -758,7 +758,7 @@ const modelProviderOptions = [
     authMethod: 'token',
     keysSchema: {
       api_token: { required: true, validator: '^.+$' },
-      model_id: { required: true, validator: '^.+/.+$' }
+      model_id: { required: true, validator: '^.+$' }
     }
   },
   {
@@ -766,8 +766,8 @@ const modelProviderOptions = [
     value: 'openai-codex',
     authMethod: 'oauth_codex',
     keysSchema: {
-      oauth_token: { required: true, validator: '^.+$', multiline: true },
-      model_id: { required: true, validator: '^.+$' }
+      oauth_token: { required: true, validator: '^[\\s\\S]+$', multiline: true },
+      model_id: { required: true, validator: '^.+/.+$' }
     }
   },
   {
@@ -776,7 +776,7 @@ const modelProviderOptions = [
     authMethod: 'token',
     keysSchema: {
       api_token: { required: true, validator: '^.+$' },
-      model_id: { required: true, validator: '^.+/.+$' }
+      model_id: { required: true, validator: '^.+$' }
     }
   }
 ]
@@ -845,6 +845,7 @@ const onCreateClick = () => {
   createForm.provider = null
   onProviderChange()
   createForm.error = null
+  createForm.errorField = ''
   createForm.errorKey = activeTabKey.value === 'Models' ? 'err_create_model_failed' : 'err_create_connector_failed'
   createForm.successKey = activeTabKey.value === 'Models' ? 'success_create_model' : 'success_create_connector'
   createForm.loading = false
@@ -902,12 +903,24 @@ const onCreateClick = () => {
 const isCreateFormReady = computed(() => {
   if (!createForm.provider) return false
   if (activeTabKey.value === 'Connectors' && createForm.provider === 'Weixin') return true
-  return Object.entries(createForm.keysSchema).every(([keyName, keyDef]) => {
+
+  createForm.error = null
+  createForm.errorField = ''
+  for (const [keyName, keyDef] of Object.entries(createForm.keysSchema)) {
     const value = String(createForm.keyValues[keyName] || '').trim()
-    if (keyDef.required && !value) return false
-    if (!value) return true
-    return new RegExp(keyDef.validator).test(value)
-  })
+    if (keyDef.required && !value) {
+      createForm.error = tr('err_field_required', { field: tr(keyName) })
+      createForm.errorField = keyName
+      return false
+    }
+    if (value && !new RegExp(keyDef.validator).test(value)) {
+      createForm.error = tr('err_field_invalid', { field: tr(keyName) })
+      createForm.errorField = keyName
+      return false
+    }
+  }
+
+  return true
 })
 
 const nameSchema = z.string()
@@ -1001,6 +1014,7 @@ const createForm = reactive({
   keysSchema: {},
   keyValues: {},
   error: null,
+  errorField: '',
   loading: false,
   errorKey: 'err_create_connector_failed',
   successKey: 'success_create_connector',
