@@ -41,6 +41,11 @@ def connector_keys(provider: str, auth_method: str, key: dict[str, Any]) -> tupl
         raw_token = _required(key, "bot_token")
         return _fingerprint(f"{provider}:{raw_token}"), _redact_token(raw_token)
 
+    if provider == "Telegram":
+        raw_token = _required(key, "bot_token")
+        _required(key, "allowed_users")
+        return _fingerprint(f"{provider}:{raw_token}"), _redact_token(raw_token)
+
     if provider == "Weixin":
         raw_token = _required(key, "home_channel")
         redacted = _required(key, "token")

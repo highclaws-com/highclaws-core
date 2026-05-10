@@ -347,6 +347,14 @@
             <template v-if="createForm.connectorProvider === 'Weixin'">
             </template>
 
+            <template v-else-if="createForm.connectorProvider === 'Telegram'">
+              <label for="connector_bot_token" class="font-semibold">{{ tr('bot_token') }}</label>
+              <InputText id="connector_bot_token" v-model="createForm.botToken" autocomplete="off" :invalid="!!createForm.error" autofocus />
+
+              <label for="connector_user_id" class="font-semibold">{{ tr('user_id') }}</label>
+              <InputText id="connector_user_id" v-model="createForm.channel" autocomplete="off" :invalid="!!createForm.error" @keydown.enter="onDialogConfirmClick(createForm)" />
+            </template>
+
             <template v-else>
               <label for="connector_bot_token" class="font-semibold">{{ tr('bot_token') }}</label>
               <InputText id="connector_bot_token" v-model="createForm.botToken" autocomplete="off" :invalid="!!createForm.error" autofocus />
@@ -506,7 +514,6 @@ const connectorProviderIcon = (provider) => {
     Discord: 'pi pi-discord',
     Weixin: weixinIcon,
     Telegram: 'pi pi-telegram',
-    WhatsApp: 'pi pi-whatsapp',
   }
   return icons[provider] || 'pi pi-link'
 }
@@ -590,20 +597,11 @@ const mockConnectors = [
   {
     id: 'c3',
     name: 'telegram-dev',
-    provider: 'telegram',
+    provider: 'Telegram',
     channel: 'dev',
     redacted_token: 'tg_112...667788',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(),
     used_by: ['Sandbox C']
-  },
-  {
-    id: 'c4',
-    name: 'whatsapp-main',
-    provider: 'WhatsApp',
-    channel: 'main',
-    redacted_token: 'wa_998...443322',
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 11).toISOString(),
-    used_by: []
   },
   {
     id: 'c5',
@@ -724,7 +722,6 @@ const connectorProviderOptions = [
   { label: 'Discord', value: 'Discord' },
   { label: 'Weixin', value: 'Weixin' },
   { label: 'Telegram', value: 'Telegram' },
-  { label: 'WhatsApp', value: 'WhatsApp' }
 ]
 
 const activeModelProvider = computed(() =>
@@ -914,9 +911,13 @@ const startWeixinBind = async () => {
 }
 
 const onConnectorProviderChange = () => {
-  createForm.helpKey = createForm.connectorProvider === 'Weixin'
-    ? 'weixin_qr_help'
-    : 'create_connector_help'
+  if (createForm.connectorProvider === 'Weixin') {
+    createForm.helpKey = 'weixin_qr_help'
+  } else if (createForm.connectorProvider === 'Telegram') {
+    createForm.helpKey = 'create_telegram_connector_help'
+  } else {
+    createForm.helpKey = 'create_connector_help'
+  }
 }
 
 const onCreateClick = () => {
@@ -963,6 +964,20 @@ const onCreateClick = () => {
 
     const botToken = createForm.botToken.trim()
     const channel = createForm.channel.trim()
+    let key
+    if (createForm.connectorProvider === 'Telegram') {
+      key = {
+        bot_token: botToken,
+        allowed_users: channel,
+        home_channel: channel,
+        home_channel_name: '"Home Channel"'
+      }
+    } else {
+      key = {
+        bot_token: botToken,
+        channel
+      }
+    }
 
     return {
       method: 'post',
@@ -971,10 +986,7 @@ const onCreateClick = () => {
         name: createForm.connectorProvider,
         provider: createForm.connectorProvider,
         auth_method: 'token',
-        key: {
-          bot_token: botToken,
-          channel
-        }
+        key
       }
     }
   }

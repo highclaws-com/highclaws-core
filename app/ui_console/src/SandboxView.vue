@@ -585,7 +585,6 @@ const mockConnectors = []
 //const mockConnectors = [
 //  { id: 'c1', name: 'Discord', provider: 'Discord' },
 //  { id: 'c2', name: 'Telegram', provider: 'Telegram' },
-//  { id: 'c3', name: 'WhatsApp', provider: 'WhatsApp' },
 //  { id: 'c4', name: 'Weixin', provider: 'Weixin' },
 //]
 
@@ -1018,7 +1017,6 @@ const connectorIcon = (c) => {
     telegram: 'pi pi-telegram',
     discord: 'pi pi-discord',
     slack: 'pi pi-slack',
-    whatsapp: 'pi pi-whatsapp',
     weixin: weixinIcon,
   }
   return icons[c] || 'pi pi-link'
