@@ -515,6 +515,7 @@ const getDiskUsageMeters = (nodeData) => {
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 const rawProvisions = ref([])
 const detailedStates = ref({})
+const pendingProvisionJobIds = ref({})
 
 const SANDBOX_REMOTE_STATES = ['sandbox_installing', 'failure']
 const isSandboxRemoteState = (status) => {
@@ -831,6 +832,25 @@ const fetchSandboxStatus = async (item) => {
   return { status, hostUrl, interfaces, connectorProviderNames }
 }
 
+const hasPendingProvisionJob = async (provisionId) => {
+  const jobId = pendingProvisionJobIds.value[provisionId]
+  if (!jobId) return false
+
+  try {
+    const res = await axios.get(`${provisionApiPrefix}job/${jobId}`)
+    if (['queued', 'started', 'deferred'].includes(res.data.status)) {
+      return true
+    }
+  } catch (e) {
+    // If the best-effort job cannot be checked, do not poll forever.
+  }
+
+  /* extract and remove this finished job */
+  const { [provisionId]: _doneJobId, ...rest } = pendingProvisionJobIds.value
+  pendingProvisionJobIds.value = rest
+  return false
+}
+
 let pollTimer = null
 const refreshViewList = async () => {
   if (pollTimer) clearTimeout(pollTimer)
@@ -862,7 +882,8 @@ const refreshViewList = async () => {
 
     await Promise.all(items.map(async (item) => {
       const details = await fetchSandboxStatus(item)
-      if (!TERMINATE_STATES.includes(details?.status)) {
+      const hasPendingJob = await hasPendingProvisionJob(item.provision_id)
+      if (!TERMINATE_STATES.includes(details?.status) || hasPendingJob) {
         hasActiveProvisioning = true
       }
       detailedStates.value[item.provision_id] = details
@@ -1517,7 +1538,15 @@ const createSandbox = async () => {
   createForm.errorKey = 'err_create_sandbox_failed'
   createForm.loading = false
   createForm.visible = true
-  createForm.click_off_toast = immediateToast(t('patient_wait_sandbox_ready'))
+  createForm.click_off_toast = (res) => {
+    if (res.data?.provision_id && res.data?.touch_disk_job_id) {
+      pendingProvisionJobIds.value = {
+        ...pendingProvisionJobIds.value,
+        [res.data.provision_id]: res.data.touch_disk_job_id
+      }
+    }
+    immediateToast(t('patient_wait_sandbox_ready'))()
+  }
 
   if (isLayoutDebug) {
     createForm.initialAvailableModels = [

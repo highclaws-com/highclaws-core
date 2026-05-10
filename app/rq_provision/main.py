@@ -85,6 +85,7 @@ def sandbox_provision_start(
     provision_id = new_uuid(16)
     proxy_job = None
     init_job = None
+    touch_disk_job = None
     if uid == 1:
         def_job = run_provision(redis_queue, "Sandbox", uid, provision_id, dict(name=name))
         bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
@@ -113,7 +114,7 @@ def sandbox_provision_start(
                                     partial(assign_available, provision_id))
             proxy_job = run_provision(redis_queue, "ProvisionProxy", uid, provision_id,
                                       task_provision_mtls_proxy, dep_jobs=[mock_job])
-            run_bare_task(
+            touch_disk_job = run_bare_task(
                 redis_queue,
                 partial(
                     sandbox_touch_disk_relay,
@@ -140,6 +141,7 @@ def sandbox_provision_start(
         "vps_job_id": vps_job.id if vps_job else None,
         "proxy_job_id": proxy_job.id if proxy_job else None,
         "init_job_id": init_job.id if init_job else None,
+        "touch_disk_job_id": touch_disk_job.id if touch_disk_job else None,
         "message": "Provisioning enqueued"
     }
 
