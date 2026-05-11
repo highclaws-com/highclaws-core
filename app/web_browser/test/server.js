@@ -78,7 +78,9 @@ app.get('/api/history', async (req, res) => {
 app.get('/api/tabs', async (req, res) => {
     try {
       const targets = await CDP.List({ host: BROWSER_HOST, port: BROWSER_PORT });
-      res.json(targets.map(t => ({ id: t.id, title: t.title, url: t.url })));
+      res.json(targets
+        .filter(t => t.type === 'page')
+        .map(t => ({ id: t.id, title: t.title, url: t.url })));
     } catch (err) {
       console.error('API Error (tabs):', err);
       res.status(500).json({ error: err.message });

@@ -27,7 +27,11 @@
         #tabList, #historyList { margin-top: 10px; font-size: 12px; }
         .tab-item { cursor: pointer; color: blue; text-decoration: underline; }
         .tab-row { display: flex; gap: 10px; margin-bottom: 5px; align-items: center; }
+        .history-row { margin-bottom: 5px; }
+        .history-title { font-weight: bold; }
+        .history-url { color: #555; font-family: monospace; margin-left: 8px; }
         .close-btn { color: red; cursor: pointer; text-decoration: underline; }
+        .target-id { color: #555; font-family: monospace; }
     </style>
 </head>
 <body>
@@ -43,6 +47,11 @@
         <button onclick="browserAPI('api/new-tab', 'POST')">New Tab</button>
         <button onclick="loadTabs()">Refresh Tabs</button>
         <button onclick="loadHistory()">Refresh Page History</button>
+    </div>
+
+    <div style="margin-top: 8px;">
+        <input id="targetIdInput" type="text" placeholder="sharableTargetId / CDP target ID" size="40">
+        <button onclick="switchByTargetId()">Switch By Target ID</button>
     </div>
 
     <div id="tabList"></div>
@@ -76,6 +85,12 @@
             setTimeout(loadTabs, 500);
         }
 
+        async function switchByTargetId() {
+            const id = document.getElementById('targetIdInput').value.trim();
+            if (!id) return;
+            await browserAPI(`api/switch-tab/${encodeURIComponent(id)}`, 'POST');
+        }
+
         async function loadTabs() {
             try {
                 const res = await fetch('api/tabs');
@@ -93,6 +108,13 @@
                     link.innerText = `${t.title || 'Untitled'} (${t.url.substring(0, 30)}...)`;
                     link.onclick = () => browserAPI(`api/switch-tab/${t.id}`, 'POST');
 
+                    const targetId = document.createElement('span');
+                    targetId.className = 'target-id';
+                    targetId.innerText = `target ID: ${t.id}`;
+                    targetId.onclick = () => {
+                        document.getElementById('targetIdInput').value = t.id;
+                    };
+
                     const close = document.createElement('span');
                     close.className = 'close-btn';
                     close.innerText = '[Close]';
@@ -102,6 +124,7 @@
                     };
 
                     row.appendChild(link);
+                    row.appendChild(targetId);
                     row.appendChild(close);
                     div.appendChild(row);
                 });
@@ -113,7 +136,25 @@
         async function loadHistory() {
             const res = await fetch('api/history');
             const history = await res.json();
-            document.getElementById('historyList').innerText = 'History stack: ' + JSON.stringify(history.map(h => h.title));
+            const div = document.getElementById('historyList');
+            div.innerHTML = '<h2>Page History:</h2>';
+
+            history.forEach((h, index) => {
+                const row = document.createElement('div');
+                row.className = 'history-row';
+
+                const title = document.createElement('span');
+                title.className = 'history-title';
+                title.innerText = `[${index}] ${h.title || 'Untitled'}`;
+
+                const url = document.createElement('span');
+                url.className = 'history-url';
+                url.innerText = h.url || '';
+
+                row.appendChild(title);
+                row.appendChild(url);
+                div.appendChild(row);
+            });
         }
 
         loadTabs();
