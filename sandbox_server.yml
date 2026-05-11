@@ -288,7 +288,7 @@ services:
   #    - devtool_proxy
 
   web_browser_frontend:
-    image: ui_web_browser:latest
+    image: "ghcr.io/highclaws-com/service-ui-web-browser:latest"
     build:
       context: ./app/ui_web_browser
       dockerfile: Dockerfile
