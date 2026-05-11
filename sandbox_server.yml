@@ -269,7 +269,7 @@ services:
     depends_on:
       - web_browser
 
-  web_browser_frontend:
+  web_browser_test:
     image: node:20-slim
     working_dir: /app
     volumes:
@@ -279,6 +279,25 @@ services:
       - BROWSER_PORT=9223
     command: >
       sh -c "npm install && node server.js"
+    networks:
+      - sandbox_net
+    labels:
+      gateway.route: test-web-browser
+      gateway.port: 8080
+    depends_on:
+      - devtool_proxy
+
+  web_browser_frontend:
+    image: ui_web_browser:latest
+    build:
+      context: ./app/ui_web_browser
+      dockerfile: Dockerfile
+      args:
+        - UI_BASE=/web-browser
+    pull_policy: build
+    environment:
+      - BROWSER_HOST=web_browser
+      - BROWSER_PORT=9223
     networks:
       - sandbox_net
     labels:

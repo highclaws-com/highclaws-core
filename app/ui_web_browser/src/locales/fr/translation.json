@@ -1,0 +1,23 @@
+{
+  "browser_title": "Navigateur",
+  "app_title": "Navigateur Agent",
+  "tabs": "Onglets",
+  "console": "Console",
+  "language": "Langue",
+  "dark_mode": "Mode sombre",
+  "light_mode": "Mode clair",
+  "new_tab": "Nouvel onglet",
+  "refresh_tabs": "Actualiser les onglets",
+  "close_drawer": "Fermer le tiroir",
+  "open_tabs": "Ouvrir les onglets",
+  "switch_tab": "Changer d'onglet",
+  "close_tab": "Fermer l'onglet",
+  "back": "Retour",
+  "forward": "Avancer",
+  "refresh": "Actualiser",
+  "fullscreen": "Plein ecran",
+  "exit_fullscreen": "Quitter le plein ecran",
+  "waiting_for_tab": "En attente de la reponse du navigateur...",
+  "streaming": "Diffusion",
+  "off": "Arret"
+}

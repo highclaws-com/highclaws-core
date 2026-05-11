@@ -1,0 +1,23 @@
+{
+  "browser_title": "ブラウザ",
+  "app_title": "Agent ブラウザ",
+  "tabs": "タブ",
+  "console": "コンソール",
+  "language": "言語",
+  "dark_mode": "ダークモード",
+  "light_mode": "ライトモード",
+  "new_tab": "新しいタブ",
+  "refresh_tabs": "タブを更新",
+  "close_drawer": "ドロワーを閉じる",
+  "open_tabs": "タブを開く",
+  "switch_tab": "タブを切り替え",
+  "close_tab": "タブを閉じる",
+  "back": "戻る",
+  "forward": "進む",
+  "refresh": "更新",
+  "fullscreen": "全画面",
+  "exit_fullscreen": "全画面を終了",
+  "waiting_for_tab": "ブラウザの応答を待機中...",
+  "streaming": "配信中",
+  "off": "オフ"
+}
