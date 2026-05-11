@@ -46,7 +46,7 @@
   "create_model": "接入 AI 模型",
   "delete_connector": "删除连接器",
   "create_connector": "创建连接器",
-  "create_model_help": "选择提供商，输入凭证，然后输入模型 ID。名称会默认使用模型 ID。",
+  "create_model_help": "名称会默认使用模型 ID。",
   "create_connector_help": "选择提供商，然后输入 Bot 令牌和频道。名称会默认使用提供商。",
   "create_slack_connector_help": "请先将清单复制到 Slack 并创建 Bot 应用，然后输入 Slack Bot 令牌、App 令牌和允许的用户 ID。",
   "slack_manifest": "Slack App 清单",

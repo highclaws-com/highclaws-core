@@ -46,7 +46,7 @@
   "create_model": "Connect AI Model",
   "delete_connector": "Delete Connector",
   "create_connector": "Create Connector",
-  "create_model_help": "Select a provider, enter the credential, then enter the model ID. The name defaults to the model ID.",
+  "create_model_help": "The name defaults to the model ID.",
   "create_connector_help": "Select a provider, then enter the bot token and channel. The name defaults to the provider.",
   "create_slack_connector_help": "Copy the manifest into Slack and create the bot app, then enter the Slack bot token, app token, and allowed user IDs.",
   "slack_manifest": "Slack App Manifest",
