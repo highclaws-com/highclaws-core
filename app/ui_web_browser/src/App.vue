@@ -194,6 +194,12 @@ const toggleFullscreenMode = () => {
   }
 
   fullscreenMode.value = true
+  updateFullscreenLayout()
+}
+
+const updateFullscreenLayout = () => {
+  if (!fullscreenMode.value) return
+
   if (window.innerHeight <= window.innerWidth) {
     rotateDirection.value = 'none'
     return
@@ -283,6 +289,10 @@ const startStream = () => {
 }
 
 onMounted(async () => {
+  window.addEventListener('resize', updateFullscreenLayout)
+  window.addEventListener('orientationchange', updateFullscreenLayout)
+  window.visualViewport?.addEventListener('resize', updateFullscreenLayout)
+
   const savedTheme = localStorage.getItem('theme')
   if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
     isDark.value = true
@@ -306,6 +316,9 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  window.removeEventListener('resize', updateFullscreenLayout)
+  window.removeEventListener('orientationchange', updateFullscreenLayout)
+  window.visualViewport?.removeEventListener('resize', updateFullscreenLayout)
   window.clearInterval(refreshTimer)
   window.clearInterval(streamStatusTimer)
 })
@@ -517,11 +530,13 @@ onUnmounted(() => {
   flex: 1;
   width: 100%;
   padding: 0.75rem clamp(0.35rem, 1vw, 1rem) 1rem;
-  overflow: auto;
+  overflow: hidden;
 }
 
 .theater-card {
-  width: 100%;
+  width: min(100%, calc((100vh - 9.5rem) * 16 / 9));
+  max-width: 100%;
+  margin: 0 auto;
   border: 1px solid rgba(148, 163, 184, 0.2);
   border-radius: 1.4rem;
   overflow: hidden;
@@ -580,6 +595,7 @@ onUnmounted(() => {
   inset: 0;
   z-index: 2000;
   min-height: 100vh;
+  min-height: 100dvh;
   background: #000;
   overflow: hidden;
 }
@@ -598,6 +614,8 @@ onUnmounted(() => {
 .fullscreen-mode .theater-card {
   width: 100vw;
   height: 100vh;
+  width: 100dvw;
+  height: 100dvh;
   border: 0;
   border-radius: 0;
   box-shadow: none;
@@ -613,6 +631,8 @@ onUnmounted(() => {
 .fullscreen-mode.rotate-clockwise .theater-card {
   width: 100vh;
   height: 100vw;
+  width: 100dvh;
+  height: 100dvw;
   transform: rotate(90deg) translateY(-100%);
   transform-origin: top left;
 }
@@ -620,6 +640,8 @@ onUnmounted(() => {
 .fullscreen-mode.rotate-counterclockwise .theater-card {
   width: 100vh;
   height: 100vw;
+  width: 100dvh;
+  height: 100dvw;
   transform: rotate(-90deg) translateX(-100%);
   transform-origin: top left;
 }
@@ -644,6 +666,7 @@ onUnmounted(() => {
   }
 
   .theater-card {
+    width: 100%;
     border-left: 0;
     border-right: 0;
     border-radius: 0.75rem;
@@ -662,5 +685,28 @@ onUnmounted(() => {
     justify-self: center;
     grid-column: 1 / -1;
   }
+}
+
+.fullscreen-mode .stage {
+  padding: 0;
+}
+
+.fullscreen-mode .theater-card {
+  width: 100vw;
+  height: 100vh;
+  width: 100dvw;
+  height: 100dvh;
+  max-width: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.fullscreen-mode.rotate-clockwise .theater-card,
+.fullscreen-mode.rotate-counterclockwise .theater-card {
+  width: 100vh;
+  height: 100vw;
+  width: 100dvh;
+  height: 100dvw;
 }
 </style>
