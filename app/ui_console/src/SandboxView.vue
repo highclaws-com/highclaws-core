@@ -121,7 +121,13 @@
               <div v-if="slotProps.node.data.favicons && slotProps.node.data.favicons.length > 0" style="display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap;">
                 <div v-for="(icon, idx) in slotProps.node.data.favicons" :key="idx"
                      style="display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; background: var(--p-surface-200); border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
-                  <img :src="icon" style="width: 14px; height: 14px; border-radius: 2px;" />
+                  <a
+                    :href="`${slotProps.node.data.hostUrl}/web-browser/?targetId=${slotProps.node.data.tabIds[idx]}`"
+                    target="_blank"
+                    style="text-decoration: none;"
+                  >
+                    <img :src="icon" style="width: 14px; height: 14px; border-radius: 2px;" />
+                  </a>
                 </div>
                 <i v-if="slotProps.node.data.favicons.length < slotProps.node.data.tabCount" class="pi pi-ellipsis-h" style="font-size: 0.8rem; color: var(--p-text-color-secondary); margin-left: 0.125rem;"></i>
               </div>
@@ -664,6 +670,7 @@ const fetchRemoteOverview = async (hostUrl, provision_id, ip) => {
   if (ov.data.browser && ov.data.browser.status === 'ok') {
     const top_tabs = ov.data.browser.top_tabs || []
     const favicons = top_tabs.map(t => t.faviconUrl)
+    const tabIds = top_tabs.map(t => t.id)
 
     children.push({
       key: `${provision_id}-0-browser`,
@@ -673,7 +680,8 @@ const fetchRemoteOverview = async (hostUrl, provision_id, ip) => {
         status: 'ready',
         hostUrl: hostUrl,
         tabCount: ov.data.browser.tab_count,
-        favicons: favicons
+        favicons: favicons,
+        tabIds: tabIds
       },
       children: []
     })
