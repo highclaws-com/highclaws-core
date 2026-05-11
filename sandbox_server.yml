@@ -298,7 +298,7 @@ services:
     environment:
       - BROWSER_HOST=web_browser
       - BROWSER_PORT=9223
-      - HOME_URL=${GATEWAY_DOMAIN}/console
+      - HOME_URL=${SANDBOX_CA_DOMAIN}/console
     networks:
       - sandbox_net
     labels:
