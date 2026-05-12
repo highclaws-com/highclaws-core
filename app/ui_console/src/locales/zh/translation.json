@@ -250,5 +250,15 @@
   "create_first_model": "接入你自己的模型",
   "create_first_connector": "接入你的通讯 APP",
   "no_connectors_available": "还没有接入任何通讯软件。",
-  "go_to_connectors": "前往连接器设置"
+  "go_to_connectors": "前往连接器设置",
+  "persona_prompt": "模型人设",
+  "persona_prompt_label": "通过提示词赋予模型一些人物设定",
+  "preset_persona_prompts": "预设选项",
+  "current_persona_prompt": "当前编辑内容",
+  "select_persona_prompt_preset": "选择预设的模型人设",
+  "save_persona_prompt": "保存设定到预设选项",
+  "persona_prompt_word_count": "{{count}} / {{limit}} 词",
+  "err_fetch_persona_prompt": "获取人设提示失败。",
+  "err_update_persona_prompt_failed": "更新人设提示失败。",
+  "success_persona_prompt_updated": "人设提示已更新。"
 }

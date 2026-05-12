@@ -250,5 +250,15 @@
   "create_first_model": "Connectez votre propre modèle",
   "create_first_connector": "Connectez votre application de messagerie",
   "no_connectors_available": "Aucune application de messagerie n'a encore été connectée. ",
-  "go_to_connectors": "Accéder aux paramètres des connecteurs"
+  "go_to_connectors": "Accéder aux paramètres des connecteurs",
+  "persona_prompt": "Prompt de persona",
+  "persona_prompt_label": "Utilisez un prompt pour attribuer une persona au modèle",
+  "preset_persona_prompts": "Préréglages de persona",
+  "current_persona_prompt": "Modification actuelle",
+  "select_persona_prompt_preset": "Sélectionner un préréglage de persona",
+  "save_persona_prompt": "Enregistrer le réglage",
+  "persona_prompt_word_count": "{{count}} / {{limit}} mots",
+  "err_fetch_persona_prompt": "Échec de la récupération du prompt de persona.",
+  "err_update_persona_prompt_failed": "Échec de la mise à jour du prompt de persona.",
+  "success_persona_prompt_updated": "Prompt de persona mis à jour."
 }

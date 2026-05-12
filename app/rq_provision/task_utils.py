@@ -850,3 +850,10 @@ def sandbox_reload_ref_update(user_uid: int, provision_id: str, table: str, rows
                     (user_uid, provision_id, table, row['id'])
                 )
         raise
+
+
+def sandbox_persona_prompt_relay(provision_id: str, prompt: str, host: str, **_vars):
+    uid = _vars['meta']['user_uid']
+    host = host or _vars['dep_result']['ProvisionProxy']['host']
+    url = f"https://{host}/mgr/api/v1/prompt/persona"
+    return relay_sandbox_mgr_request(uid, url, 'PUT', {"prompt": prompt})

@@ -250,5 +250,15 @@
   "create_first_model": "自分のモデルを接続する",
   "create_first_connector": "メッセージングアプリを接続する",
   "no_connectors_available": "まだメッセージングアプリが1つも接続されていません。",
-  "go_to_connectors": "コネクター設定へ移動"
+  "go_to_connectors": "コネクター設定へ移動",
+  "persona_prompt": "ペルソナプロンプト",
+  "persona_prompt_label": "プロンプトでモデルにペルソナを与える",
+  "preset_persona_prompts": "ペルソナプリセット",
+  "current_persona_prompt": "現在の編集内容",
+  "select_persona_prompt_preset": "ペルソナプリセットを選択",
+  "save_persona_prompt": "設定を保存",
+  "persona_prompt_word_count": "{{count}} / {{limit}} 語",
+  "err_fetch_persona_prompt": "ペルソナプロンプトの取得に失敗しました。",
+  "err_update_persona_prompt_failed": "ペルソナプロンプトの更新に失敗しました。",
+  "success_persona_prompt_updated": "ペルソナプロンプトを更新しました。"
 }

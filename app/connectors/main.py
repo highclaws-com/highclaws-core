@@ -6,7 +6,7 @@ from typing import Dict, Any
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Header, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 import psycopg
 from psycopg.rows import dict_row
@@ -49,6 +49,18 @@ def init_db():
                         created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
                         UNIQUE (user_uid, exclusive_key)
                     )
+                ''')
+                cur.execute('''
+                    CREATE TABLE IF NOT EXISTS "Persona" (
+                        id SERIAL PRIMARY KEY,
+                        user_uid INTEGER NOT NULL,
+                        prompt TEXT NOT NULL,
+                        modified_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    )
+                ''')
+                cur.execute('''
+                    CREATE INDEX IF NOT EXISTS "idx_Persona_user_modified"
+                    ON "Persona" (user_uid, modified_at DESC)
                 ''')
 
                 cur.execute('''
@@ -119,6 +131,10 @@ class NamePayload(BaseModel):
     name: str
 
 
+class PersonaPromptPayload(BaseModel):
+    prompt: str = Field(max_length=10_000)
+
+
 def validate_name(name):
     if not name:
         raise HTTPException(status_code=400, detail="Name is required")
@@ -174,6 +190,49 @@ def used_by_clause(table_alias, ref_table):
             {refs_sql}
         ) AS used_by_total
     '''
+
+
+@app.post("/api/v1/prompts/persona")
+def update_persona_prompt(payload: PersonaPromptPayload, uid: int = Header(alias="X-User-Uid")):
+    prompt = payload.prompt.strip()
+    if not prompt:
+        raise HTTPException(status_code=400, detail="Prompt is required")
+
+    query = '''
+        INSERT INTO "Persona" (user_uid, prompt, modified_at)
+        VALUES (%s, %s, CURRENT_TIMESTAMP)
+        RETURNING id
+    '''
+    try:
+        with psycopg.connect(DB_URL) as conn:
+            with conn.cursor() as cur:
+                cur.execute(query, (uid, prompt))
+                row_id = cur.fetchone()[0]
+                conn.commit()
+                return {"status": "ok", "id": row_id}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/v1/prompts/persona")
+def get_persona_prompts(
+    uid: int = Header(alias="X-User-Uid"),
+    limit: int = Query(default=3, ge=1, le=10)
+):
+    try:
+        with psycopg.connect(DB_URL) as conn:
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    '''SELECT id, prompt, modified_at
+                        FROM "Persona"
+                        WHERE user_uid = %s
+                        ORDER BY modified_at DESC, id DESC
+                        LIMIT %s''',
+                    (uid, limit)
+                )
+                return {"items": cur.fetchall()}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @app.patch("/api/v1/rename/{table}/{row_id}/name")

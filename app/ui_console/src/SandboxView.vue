@@ -380,6 +380,55 @@
         </div>
       </Dialog>
 
+      <!-- Persona Prompt Dialog -->
+      <Dialog v-model:visible="personaDialog.visible" modal :header="$t('persona_prompt')" :style="{ width: '42rem', maxWidth: '90vw' }">
+        <div class="flex flex-col gap-4">
+          <label for="persona_prompt_preset" class="font-semibold">{{ $t('preset_persona_prompts') }}</label>
+          <Select
+            id="persona_prompt_preset"
+            v-model="personaDialog.selectedPreset"
+            :options="personaDialog.presets"
+            filter
+            optionLabel="label"
+            :placeholder="$t('select_persona_prompt_preset')"
+            :emptyMessage="$t('no_available_options')"
+            :emptyFilterMessage="$t('no_available_options')"
+            fluid
+            @update:modelValue="applyPersonaPromptPreset"
+          />
+          <label for="persona_prompt_text" class="font-semibold">{{ $t('persona_prompt_label') }}</label>
+          <Textarea
+            id="persona_prompt_text"
+            v-model="personaDialog.prompt"
+            rows="12"
+            :invalid="!!personaDialog.error || personaPromptStats.overLimit"
+            fluid
+            autofocus
+          />
+          <div class="flex justify-between items-start gap-3 w-full">
+            <div style="flex: 1; min-width: 0;">
+              <Message v-if="personaDialog.error" size="small" severity="error" variant="simple">
+                {{ personaDialog.error }}
+              </Message>
+            </div>
+            <small :class="{ 'text-red-500': personaPromptStats.overLimit }" style="white-space: nowrap;">
+              {{ $t('persona_prompt_word_count', { count: personaPromptStats.count, limit: personaDialog.wordLimit }) }}
+            </small>
+          </div>
+          <div class="flex items-center gap-2">
+            <Checkbox v-model="personaDialog.savePromptChecked" inputId="persona_prompt_save" binary />
+            <label for="persona_prompt_save">{{ $t('save_persona_prompt') }}</label>
+          </div>
+        </div>
+        <template #footer>
+          <div class="flex justify-center gap-4">
+            <Button type="button" :label="$t('cancel')" severity="secondary" @click="personaDialog.visible = false" :disabled="personaDialog.loading"></Button>
+            <Button type="button" :label="$t('confirm')" @click="onDialogConfirmClick(personaDialog)"
+              :disabled="isPersonaPromptInvalid" :loading="personaDialog.loading"></Button>
+          </div>
+        </template>
+      </Dialog>
+
       <!-- Confirm Dialog -->
       <Dialog v-model:visible="confirmDialog.visible" modal :header="$t(confirmDialog.headerKey)" :style="{ width: '32rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
@@ -428,7 +477,7 @@
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <span style="word-break: break-word; line-height: 1.5;" v-html="$t('db_info_description', { dbName: dbInfoDialog.dbName })"></span>
           <Textarea :value="getDbInfoPromptText()"
-                    rows="7" readonly disabled style="width: 100%; resize: none; font-size: 0.85rem; word-break: break-word;" />
+                    rows="7" readonly disabled style="width: 100%; resize: none; font-size: 0.85rem; word-break: break-word; background: var(--p-textarea-background);" />
         </div>
         <div class="flex" style="gap: 2rem; justify-content: center;">
           <Select v-model="dbInfoDialog.promptLang" :options="dbPromptLangs" optionLabel="name" optionValue="code" :emptyMessage="$t('no_available_options')" style="flex: 0 0 20%; max-width: 14rem;" />
@@ -460,6 +509,7 @@ import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import Select from 'primevue/select'
 import MultiSelect from 'primevue/multiselect'
+import Checkbox from 'primevue/checkbox'
 import Dialog from 'primevue/dialog'
 import Message from 'primevue/message'
 import Toast from 'primevue/toast'
@@ -478,6 +528,7 @@ const provisionApiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
 const connectorsApiPrefix = import.meta.env.VITE_CONNECTORS_API_PREFIX
 const maxRidsPerReload = parseInt(import.meta.env.VITE_MAX_RIDS_PER_RELOAD, 10) || 7
 const QUOTA_BYTES = 1 * 1024 * 1024 * 1024 // 1 GiB
+const personaPromptWordPattern = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uac00-\ud7af]|[A-Za-z0-9_]+(?:[-'][A-Za-z0-9_]+)*/g
 
 const { t, i18next } = useTranslation()
 const toast = useToast()
@@ -534,21 +585,10 @@ const mockNodes = [
     key: '0',
     data: { type: 'sandbox', name: 'A', status: 'ready', hostUrl: 'https://example.com', created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectorProviderNames: ['Telegram', 'Discord', 'Weixin'] },
     children: [
-      { key: '0-ai-model', data: { type: 'ai_model', name: 'AI 模型', status: 'ready', hostUrl: 'https://example.com', provider: 'openrouter', model_name: 'minimax-m2.5-free', total_tokens_used: 11111, prompt_tokens_total: 10000, completion_tokens_total: 1111 } },
-      { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', tabCount: 14, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'] } },
+      { key: '0-ai-model', data: { type: 'ai_model', name: 'AI 模型', status: 'ready', provision_id: '0', hostUrl: 'https://example.com', provider: 'openrouter', model_name: 'minimax-m2.5-free', total_tokens_used: 11111, prompt_tokens_total: 10000, completion_tokens_total: 1111 } },
+      { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', tabCount: 2, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'], tabIds: ['mock-google', 'mock-github'] } },
       { key: '0-1-disk', data: { type: 'worktree', name: 'state0', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString(), usage_bytes: 1024 * 1024 * 150, usage_others: 1024 * 1024 * 250 } },
-      { key: '0-2-disk', data: { type: 'worktree', name: 'state1', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), usage_bytes: 1024 * 1024 * 100, usage_others: 1024 * 1024 * 300 } },
-      { key: '0-3-disk', data: { type: 'worktree', name: 'state2', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(), usage_bytes: 1024 * 1024 * 50, usage_others: 1024 * 1024 * 350 } },
-      { key: '0-4-disk', data: { type: 'worktree', name: 'state3', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 30).toISOString(), usage_bytes: 1024 * 1024 * 100, usage_others: 1024 * 1024 * 300 } },
-      { key: '0-5-db', data: { type: 'database', name: 'foo', status: 'ready', hostUrl: 'https://example.com', tableCount: 2, tables: ['users', 'sessions'], created_at: new Date(Date.now() - 1000 * 60 * 60).toISOString(), username: 'user_e3f2', password: 'mockpassword123', db_host: 'db', db_port: 5432 } }
-    ]
-  },
-  {
-    key: '1',
-    data: { type: 'sandbox', name: 'B', status: 'ready', hostUrl: 'https://example.net', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), connectorProviderNames: ['Slack'] },
-    children: [
-      { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.net', tabCount: 1, favicons: ['https://vuejs.org/logo.svg'] } },
-      { key: '1-1-disk', data: { type: 'worktree', name: 'state0', status: 'ready', hostUrl: 'https://example.net', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 30).toISOString(), usage_bytes: 1024 * 1024 * 800, usage_others: 0 } }
+      { key: '0-2-db', data: { type: 'database', name: 'foo', status: 'ready', hostUrl: 'https://example.com', tableCount: 2, tables: ['users', 'sessions'], created_at: new Date(Date.now() - 1000 * 60 * 60).toISOString(), username: 'user_e3f2', password: 'mockpassword123', db_host: 'db', db_port: 5432 } }
     ]
   },
   {
@@ -565,25 +605,6 @@ const mockNodes = [
     key: '4',
     data: { type: 'sandbox', name: 'D', status: 'failure', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(), connectorProviderNames: [] },
     children: []
-  },
-  {
-    key: '5',
-    data: { type: 'sandbox', name: 'E', status: 'ready', hostUrl: 'https://example.org', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), connectorProviderNames: [] },
-    children: [
-      { key: '5-ai-model', data: { type: 'ai_model', name: 'AI 模型', status: 'ready', hostUrl: 'https://example.org', provider: 'openai-codex', model_name: 'gpt-5-codex', total_tokens_used: 4821, prompt_tokens_total: 4000, completion_tokens_total: 821 } },
-      { key: '5-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.org', tabCount: 0 } },
-      { key: '5-1-disk', data: { type: 'worktree', name: 'main', status: 'ready', hostUrl: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), usage_bytes: 1024 * 1024 * 200, usage_others: 1024 * 1024 * 150 } },
-      { key: '5-2-disk', data: { type: 'worktree', name: 'test_branch', status: 'ready', hostUrl: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 15).toISOString(), usage_bytes: 1024 * 1024 * 100, usage_others: 1024 * 1024 * 250 } },
-      { key: '5-3-disk', data: { type: 'worktree', name: 'dev_branch', status: 'ready', hostUrl: 'https://example.org', upstream_ip: '34.95.32.132', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 1).toISOString(), usage_bytes: 1024 * 1024 * 50, usage_others: 1024 * 1024 * 300 } }
-    ]
-  },
-  {
-    key: '6',
-    data: { type: 'sandbox', name: 'F', status: 'ready', hostUrl: 'https://example.dev', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 21).toISOString(), connectorProviderNames: [] },
-    children: [
-      { key: '6-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.dev', tabCount: 2, favicons: ['https://vite.dev/logo.svg'] } },
-      { key: '6-1-disk', data: { type: 'worktree', name: 'main', status: 'ready', hostUrl: 'https://example.dev', upstream_ip: '34.95.32.133', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 21).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 60 * 12).toISOString(), usage_bytes: 1024 * 1024 * 120, usage_others: 0 } }
-    ]
   }
 ]
 
@@ -1291,6 +1312,64 @@ const activeActionItems = computed(() => {
   } else if (node.data.type === 'ai_model') {
     return [
       {
+        key: 'persona_prompt',
+        label: t('persona_prompt'),
+        icon: 'pi pi-user-edit',
+        command: async () => {
+          personaDialog.hostUrl = node.data.hostUrl
+          personaDialog.prompt = ''
+          personaDialog.presets = []
+          personaDialog.selectedPreset = null
+          personaDialog.savePromptChecked = true
+          personaDialog.error = null
+          personaDialog.loading = true
+          personaDialog.visible = true
+          personaDialog.apiParams = () => ({
+            method: 'post',
+            url: `${provisionApiPrefix}sandbox/persona/${node.data.provision_id}`,
+            data: { prompt: personaDialog.prompt, save_prompt: personaDialog.savePromptChecked }
+          })
+          personaDialog.click_off_toast = reloadJobToast({
+            successKey: 'success_persona_prompt_updated',
+            errorKey: 'err_update_persona_prompt_failed'
+          })
+
+          try {
+            const [sandboxRes, presetRes] = await Promise.all([
+              axios.get(`${node.data.hostUrl}/mgr/api/v1/prompt/persona`, {
+                headers: { 'Accept': 'application/json' },
+                timeout: 5000,
+                withCredentials: true
+              }),
+              axios.get(`${connectorsApiPrefix}prompts/persona`, {
+                params: { limit: 3 }
+              })
+            ])
+            personaDialog.prompt = sandboxRes.data.prompt || ''
+            const currentPromptOption = {
+              label: t('current_persona_prompt'),
+              prompt: personaDialog.prompt,
+              current: true
+            }
+            personaDialog.wordLimit = sandboxRes.data.word_limit
+            personaDialog.presets = [
+              currentPromptOption,
+              ...(presetRes.data.items || []).map(item => ({
+                ...item,
+                label: personaPromptOptionOneliner(item.prompt)
+              }))
+            ]
+            personaDialog.selectedPreset = currentPromptOption
+          } catch (e) {
+            console.error(e)
+            personaDialog.error = parseErrorDetail(e, 'err_fetch_persona_prompt')
+          } finally {
+            personaDialog.loading = false
+          }
+        }
+      },
+      { key: 'sep', separator: true },
+      {
         key: 'disconnect_ai_model',
         label: t('disconnect_ai_model'),
         icon: 'pi pi-times-circle',
@@ -1586,6 +1665,45 @@ const confirmDialog = reactive({
   promptKey: 'confirm_delete_prompt',
   click_off_toast: null
 })
+
+const personaDialog = reactive({
+  visible: false,
+  hostUrl: '',
+  prompt: '',
+  presets: [],
+  selectedPreset: null,
+  savePromptChecked: true,
+  wordLimit: 0,
+  apiParams: {},
+  loading: false,
+  error: null,
+  errorKey: 'err_update_persona_prompt_failed',
+  click_off_toast: null
+})
+
+const personaPromptOptionOneliner = (prompt) => {
+  const text = (prompt || '').replace(/\s+/g, ' ').trim()
+  return text.length > 60 ? `${text.slice(0, 60)}...` : text
+}
+
+const applyPersonaPromptPreset = (item) => {
+  if (!item) return
+  const currentPromptOption = personaDialog.presets.find(option => option.current)
+  if (!item.current && currentPromptOption) currentPromptOption.prompt = personaDialog.prompt
+  if (item?.prompt) personaDialog.prompt = item.prompt
+}
+
+const personaPromptStats = computed(() => {
+  const count = (personaDialog.prompt || '').match(personaPromptWordPattern)?.length || 0
+  return { count, overLimit: count > personaDialog.wordLimit }
+})
+
+const isPersonaPromptInvalid = computed(() => (
+  personaDialog.loading ||
+  personaDialog.error ||
+  !personaDialog.prompt.trim() ||
+  personaPromptStats.value.overLimit
+))
 
 const parseErrorDetail = (err, fallbackKey) => {
   const code =

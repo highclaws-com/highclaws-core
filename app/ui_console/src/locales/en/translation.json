@@ -250,5 +250,15 @@
   "create_first_model": "Connect your own model",
   "create_first_connector": "Connect your messaging app",
   "no_connectors_available": "No messaging apps have been connected yet. ",
-  "go_to_connectors": "Go to Connectors settings"
+  "go_to_connectors": "Go to Connectors settings",
+  "persona_prompt": "Persona Prompt",
+  "persona_prompt_label": "Use a prompt to give the model a persona",
+  "preset_persona_prompts": "Persona Presets",
+  "current_persona_prompt": "Current edit",
+  "select_persona_prompt_preset": "Select a persona preset",
+  "save_persona_prompt": "Save setting",
+  "persona_prompt_word_count": "{{count}} / {{limit}} words",
+  "err_fetch_persona_prompt": "Failed to fetch persona prompt.",
+  "err_update_persona_prompt_failed": "Failed to update persona prompt.",
+  "success_persona_prompt_updated": "Persona prompt updated."
 }

@@ -4,6 +4,7 @@ import urllib.request
 from functools import partial
 
 from fastapi import FastAPI, HTTPException, Header, Query, Path
+from pydantic import BaseModel, Field
 
 from rq.job import Job
 from rq.exceptions import NoSuchJobError
@@ -30,6 +31,7 @@ from task_utils import (
     valid_reload_tables,
     sandbox_reset_relay,
     sandbox_reload_relay,
+    sandbox_persona_prompt_relay,
     sandbox_reload_ref_update,
     sandbox_touch_disk_relay,
 )
@@ -45,8 +47,15 @@ provision_tables_teardown_fn_table = dict(
     ProvisionVPS=task_teardown_gce_node,
     ProvisionProxy=task_teardown_mtls_proxy,
 )
+
 reload_tables = ['SandboxExclusiveKey', 'SandboxReload']
 init_disk_name = os.environ['SANDBOX_INIT_DISK_NAME']
+connectors_api_url = os.getenv('CONNECTORS_API_URL')
+
+
+class PersonaPromptPayload(BaseModel):
+    prompt: str = Field(max_length=10_000)
+    save_prompt: bool = False
 
 
 @app.post("/api/v1/job/{tier}/{name}")
@@ -349,6 +358,45 @@ def sandbox_provision_reload(
         "reload_job_id": reload_job.id,
         "ref_job_id": ref_job.id,
     }
+
+
+@app.post("/api/v1/sandbox/persona/{provision_id}")
+def update_sandbox_persona_prompt(
+    provision_id: str,
+    payload: PersonaPromptPayload,
+    uid: int = Header(alias="X-User-Uid")
+):
+    prompt = payload.prompt
+    save_prompt = payload.save_prompt
+    proxy = require_sandbox_proxy(uid, provision_id)
+
+    redis_conn, redis_queue = get_redis_connection()
+    check_and_guard_workload(redis_conn, redis_queue)
+
+    reload_job = run_provision(
+        redis_queue, "SandboxReload", uid, provision_id,
+        partial(
+            sandbox_persona_prompt_relay, provision_id,
+            prompt, proxy['host']
+        )
+    )
+    result = {
+        "message": "Persona prompt reload enqueued",
+        "reload_job_id": reload_job.id,
+    }
+    if save_prompt:
+        req = urllib.request.Request(
+            f"{connectors_api_url}/prompts/persona",
+            data=json.dumps({"prompt": prompt}).encode('utf-8'),
+            headers={
+                'Content-Type': 'application/json',
+                'X-User-Uid': str(uid),
+            },
+            method='POST'
+        )
+        with urllib.request.urlopen(req, timeout=5) as response:
+            result["prompt_preset"] = json.loads(response.read().decode('utf-8'))
+    return result
 
 
 @app.get("/api/v1/progress/{ip}")

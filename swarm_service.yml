@@ -380,6 +380,7 @@ services:
       - GATEWAY_ADMIN_URL=http://gateway:9180/apisix/admin
       - GATEWAY_ADMIN_KEY=${GATEWAY_ADMIN_KEY}
       - LOGIN_REDIRECT_URL=https://${GATEWAY_DOMAIN}/u/login
+      - CONNECTORS_API_URL=http://connectors:8000/api/v1
     deploy:
       labels:
         gateway.route: provision
@@ -428,6 +429,7 @@ services:
       - GATEWAY_ADMIN_URL=http://gateway:9180/apisix/admin
       - GATEWAY_ADMIN_KEY=${GATEWAY_ADMIN_KEY}
       - LOGIN_REDIRECT_URL=https://${GATEWAY_DOMAIN}/u/login
+      - CONNECTORS_API_URL=http://connectors:8000/api/v1
     volumes:
       - ./app/rq_provision/cloud-init:/cloud-init
       - ./app/sandbox_env_default/hermes:/hermes
