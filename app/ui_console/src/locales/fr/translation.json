@@ -256,7 +256,7 @@
   "preset_persona_prompts": "Préréglages de persona",
   "current_persona_prompt": "Modification actuelle",
   "select_persona_prompt_preset": "Sélectionner un préréglage de persona",
-  "save_persona_prompt": "Enregistrer le réglage",
+  "save_persona_prompt": "Enregistrer les paramètres dans les préréglages",
   "persona_prompt_word_count": "{{count}} / {{limit}} mots",
   "err_fetch_persona_prompt": "Échec de la récupération du prompt de persona.",
   "err_update_persona_prompt_failed": "Échec de la mise à jour du prompt de persona.",
