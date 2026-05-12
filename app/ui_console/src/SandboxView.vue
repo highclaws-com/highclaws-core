@@ -1682,8 +1682,9 @@ const personaDialog = reactive({
 })
 
 const personaPromptOptionOneliner = (prompt) => {
+  const max_length = 16
   const text = (prompt || '').replace(/\s+/g, ' ').trim()
-  return text.length > 60 ? `${text.slice(0, 60)}...` : text
+  return text.length > max_length ? `${text.slice(0, max_length)}...` : text
 }
 
 const applyPersonaPromptPreset = (item) => {
