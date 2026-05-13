@@ -394,7 +394,7 @@
             :emptyMessage="$t('no_available_options')"
             :emptyFilterMessage="$t('no_available_options')"
             fluid
-            @update:modelValue="applyPersonaPromptPreset"
+            @update:modelValue="(val) => personaDialog.prompt = val.prompt"
           />
           <label for="persona_prompt_text" class="font-semibold">{{ $t('persona_prompt_label') }}</label>
           <Textarea
@@ -1690,21 +1690,20 @@ const personaPromptOptionOneliner = (prompt) => {
   return text.length > max_length ? `${text.slice(0, max_length)}...` : text
 }
 
-const applyPersonaPromptPreset = (item) => {
-  if (!item) return
-  const draftPromptOption = personaDialog.presets[0]
-  if (item?.prompt) {
-    if (!item.isDraft) draftPromptOption.prompt = personaDialog.prompt
-    personaDialog.prompt = item.prompt
-  }
-}
-
 watch(() => personaDialog.prompt, (newPrompt) => {
-  if (!personaDialog.selectedPreset || personaDialog.selectedPreset.isDraft) return
-  if (newPrompt.trim() === personaDialog.selectedPreset.prompt.trim()) return
   const draftPromptOption = personaDialog.presets[0]
-  draftPromptOption.prompt = newPrompt
-  personaDialog.selectedPreset = draftPromptOption
+  if (!draftPromptOption) return
+
+  if (personaDialog.selectedPreset && !personaDialog.selectedPreset.isDraft) {
+    // If we're on a preset but the text changed, switch to draft and save it
+    if (newPrompt.trim() !== personaDialog.selectedPreset.prompt.trim()) {
+      draftPromptOption.prompt = newPrompt
+      personaDialog.selectedPreset = draftPromptOption
+    }
+  } else {
+    // If we're already on draft, just keep it synced with any typing
+    draftPromptOption.prompt = newPrompt
+  }
 })
 
 const personaPromptStats = computed(() => {
