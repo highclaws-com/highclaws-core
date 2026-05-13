@@ -224,9 +224,11 @@ docker run \
     s3 ls
 ```
 
-Clean up existing mount point (if any):
+Some extra steps for preparing the local test deployment:
 ```sh
-umount ./mnt/jfs
+umount ./mnt/jfs # Clean up existing mount point (if any)
+cp app/sandbox_env_default/hermes/AGENTS.md . # simulate sandbox config
+export SANDBOX_INIT_MODEL_RIDS="" # no initial model setup
 ```
 
 Create a `sandbox-51` using self-hosted S3:
