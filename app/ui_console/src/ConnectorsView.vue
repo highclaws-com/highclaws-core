@@ -455,6 +455,7 @@ import { useToast } from 'primevue/usetoast'
 import { z } from 'zod'
 import openaiIcon from './assets/openai.svg'
 import openrouterIcon from './assets/openrouter.svg'
+import nousIcon from './assets/nous.svg'
 import opencodeZenIcon from './assets/opencode.ico'
 import weixinIcon from './assets/weixin.svg'
 import mimoIcon from './assets/mimo.svg'
@@ -523,6 +524,7 @@ const usedByTagLabel = (value) => (
 const modelProviderIcon = (provider) => {
   const icons = {
     openrouter: openrouterIcon,
+    nous: nousIcon,
     'opencode-zen': opencodeZenIcon,
     'openai-codex': openaiIcon,
     'mimo-tokenplan': mimoIcon,
