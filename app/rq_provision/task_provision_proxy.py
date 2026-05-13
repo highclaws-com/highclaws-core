@@ -6,6 +6,8 @@ gateway_domain = os.getenv("GATEWAY_DOMAIN", None)
 gateway_admin_url = os.getenv("GATEWAY_ADMIN_URL", None)
 gateway_admin_key = os.getenv("GATEWAY_ADMIN_KEY", None)
 login_redirect_url = os.getenv("LOGIN_REDIRECT_URL")
+login_redirect_url_argkey = os.getenv("LOGIN_REDIRECT_URL_ARGKEY", "next")
+login_redirect_prefix = f"{login_redirect_url}?{login_redirect_url_argkey}="
 
 
 def task_provision_mtls_proxy(**_vars):
@@ -66,8 +68,9 @@ def task_provision_mtls_proxy(**_vars):
                     "    if string.find(accept, 'application/json') then\n"
                     "      return\n"
                     "    end\n"
+                    "    local es_req_url = ngx.escape_uri(ngx.var.request_uri)\n"
                     "    ngx.status = 302\n"
-                   f"    ngx.header['Location'] = '{login_redirect_url}'\n"
+                    f"    ngx.header['Location'] = '{login_redirect_prefix}' .. es_req_url\n"
                     "  end\n"
                     "end"
                 ],

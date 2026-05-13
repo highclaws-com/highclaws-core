@@ -380,6 +380,7 @@ services:
       - GATEWAY_ADMIN_URL=http://gateway:9180/apisix/admin
       - GATEWAY_ADMIN_KEY=${GATEWAY_ADMIN_KEY}
       - LOGIN_REDIRECT_URL=https://${GATEWAY_DOMAIN}/u/login
+      - LOGIN_REDIRECT_URL_ARGKEY=next
       - CONNECTORS_API_URL=http://connectors:8000/api/v1
     deploy:
       labels:
@@ -429,6 +430,7 @@ services:
       - GATEWAY_ADMIN_URL=http://gateway:9180/apisix/admin
       - GATEWAY_ADMIN_KEY=${GATEWAY_ADMIN_KEY}
       - LOGIN_REDIRECT_URL=https://${GATEWAY_DOMAIN}/u/login
+      - LOGIN_REDIRECT_URL_ARGKEY=next
       - CONNECTORS_API_URL=http://connectors:8000/api/v1
     volumes:
       - ./app/rq_provision/cloud-init:/cloud-init
