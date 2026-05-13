@@ -753,6 +753,15 @@ const modelProviderOptions = [
     }
   },
   {
+    label: 'Nous Research',
+    value: 'nous',
+    authMethod: 'token',
+    keysSchema: {
+      api_token: { required: true, validator: '^.+$' },
+      model_id: { required: true, validator: '^.+/.+$' }
+    }
+  },
+  {
     label: 'OpenCode Zen',
     value: 'opencode-zen',
     authMethod: 'token',
