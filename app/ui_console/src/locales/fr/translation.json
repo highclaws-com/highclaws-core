@@ -254,7 +254,7 @@
   "persona_prompt": "Prompt de persona",
   "persona_prompt_label": "Utilisez un prompt pour attribuer une persona au modèle",
   "preset_persona_prompts": "Préréglages de persona",
-  "current_persona_prompt": "Modification actuelle",
+  "draft_persona_prompt": "Modification actuelle",
   "select_persona_prompt_preset": "Sélectionner un préréglage de persona",
   "save_persona_prompt": "Enregistrer les paramètres dans les préréglages",
   "persona_prompt_word_count": "{{count}} / {{limit}} mots",

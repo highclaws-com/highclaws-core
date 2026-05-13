@@ -254,7 +254,7 @@
   "persona_prompt": "模型人设",
   "persona_prompt_label": "通过提示词赋予模型一些人物设定",
   "preset_persona_prompts": "预设选项",
-  "current_persona_prompt": "当前编辑内容",
+  "draft_persona_prompt": "当前编辑内容",
   "select_persona_prompt_preset": "选择预设的模型人设",
   "save_persona_prompt": "保存设定到预设选项",
   "persona_prompt_word_count": "{{count}} / {{limit}} 词",

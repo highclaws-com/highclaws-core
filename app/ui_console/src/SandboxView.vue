@@ -491,7 +491,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, nextTick, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, computed, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
 import dayjs from 'dayjs'
@@ -1348,20 +1348,20 @@ const activeActionItems = computed(() => {
             ])
             personaDialog.prompt = sandboxRes.data.prompt || ''
             personaDialog.remotePrompt = sandboxRes.data.prompt || ''
-            const currentPromptOption = {
-              label: t('current_persona_prompt'),
+            const draftPromptOption = {
+              label: t('draft_persona_prompt'),
               prompt: personaDialog.prompt,
-              current: true
+              isDraft: true
             }
             personaDialog.wordLimit = sandboxRes.data.word_limit
             personaDialog.presets = [
-              currentPromptOption,
+              draftPromptOption,
               ...(presetRes.data.items || []).map(item => ({
                 ...item,
                 label: personaPromptOptionOneliner(item.prompt)
               }))
             ]
-            personaDialog.selectedPreset = currentPromptOption
+            personaDialog.selectedPreset = draftPromptOption
           } catch (e) {
             console.error(e)
             personaDialog.error = parseErrorDetail(e, 'err_fetch_persona_prompt')
@@ -1692,10 +1692,20 @@ const personaPromptOptionOneliner = (prompt) => {
 
 const applyPersonaPromptPreset = (item) => {
   if (!item) return
-  const currentPromptOption = personaDialog.presets.find(option => option.current)
-  if (!item.current && currentPromptOption) currentPromptOption.prompt = personaDialog.prompt
-  if (item?.prompt) personaDialog.prompt = item.prompt
+  const draftPromptOption = personaDialog.presets[0]
+  if (item?.prompt) {
+    if (!item.isDraft) draftPromptOption.prompt = personaDialog.prompt
+    personaDialog.prompt = item.prompt
+  }
 }
+
+watch(() => personaDialog.prompt, (newPrompt) => {
+  if (!personaDialog.selectedPreset || personaDialog.selectedPreset.isDraft) return
+  if (newPrompt.trim() === personaDialog.selectedPreset.prompt.trim()) return
+  const draftPromptOption = personaDialog.presets[0]
+  draftPromptOption.prompt = newPrompt
+  personaDialog.selectedPreset = draftPromptOption
+})
 
 const personaPromptStats = computed(() => {
   const count = (personaDialog.prompt || '').match(personaPromptWordPattern)?.length || 0

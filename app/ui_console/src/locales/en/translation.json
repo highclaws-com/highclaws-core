@@ -254,7 +254,7 @@
   "persona_prompt": "Persona Prompt",
   "persona_prompt_label": "Use a prompt to give the model a persona",
   "preset_persona_prompts": "Persona Presets",
-  "current_persona_prompt": "Current edit",
+  "draft_persona_prompt": "Current edit",
   "select_persona_prompt_preset": "Select a persona preset",
   "save_persona_prompt": "Save settings to presets",
   "persona_prompt_word_count": "{{count}} / {{limit}} words",
