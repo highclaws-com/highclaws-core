@@ -394,6 +394,7 @@
             :emptyMessage="$t('no_available_options')"
             :emptyFilterMessage="$t('no_available_options')"
             fluid
+            :disabled="personaDialog.loading"
             @update:modelValue="(val) => personaDialog.prompt = val.prompt"
           />
           <label for="persona_prompt_text" class="font-semibold">{{ $t('persona_prompt_label') }}</label>
@@ -417,7 +418,7 @@
             </small>
           </div>
           <div class="flex items-center gap-2">
-            <Checkbox v-model="personaDialog.savePromptChecked" inputId="persona_prompt_save" binary />
+            <Checkbox v-model="personaDialog.savePromptChecked" inputId="persona_prompt_save" binary :disabled="personaDialog.loading" />
             <label for="persona_prompt_save">{{ $t('save_persona_prompt') }}</label>
           </div>
         </div>
