@@ -537,8 +537,7 @@ services:
         sudo chmod -R u+rwX /worktrees
         exec hermes gateway run
     ports:
-      - "8080:8080"
-      - "8000:8000"
+      - "8000-8080:8000-8080"
     depends_on:
       jfs_mount:
         condition: service_healthy
