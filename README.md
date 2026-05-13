@@ -500,17 +500,17 @@ docker exec -it sandbox-51-sandbox_env-1 \
 
 Testing IM connectors and AI models end to end (in a local sandbox debug mode):
 ```sh
-DISCORD_BOT_TOKEN=_discord_token_
-DISCORD_HOME_CHANNEL=_discord_channel_
+TELEGRAM_BOT_TOKEN=_telegram_token_
+TELEGRAM_ALLOWED_USERS=_telegram_user_id_
 curl -X POST http://localhost/mgr/api/v1/reload/connectors \
     -H "Content-Type: application/json" \
     -d @- <<EOF
 [
   {
-    "provider": "Discord",
+    "provider": "Telegram",
     "key": {
-      "bot_token": "${DISCORD_BOT_TOKEN}",
-      "channel": "${DISCORD_HOME_CHANNEL}"
+      "bot_token": "${TELEGRAM_BOT_TOKEN}",
+      "allowed_users": "${TELEGRAM_ALLOWED_USERS}"
     }
   }
 ]
