@@ -17,7 +17,7 @@
     </Toolbar>
 
     <div class="tree-container">
-      <TreeTable v-if="nodes.length > 0" :value="nodes" class="w-full">
+      <TreeTable v-if="nodes.length > 0" :value="nodes" v-model:expandedKeys="expandedKeys" class="w-full">
         <Column field="name" expander style="width: 28%; min-width: 250px">
           <template #header>
             <div class="cursor-pointer flex items-center gap-2" @click="toggleSort('name')" style="font-weight: 700;">
@@ -26,8 +26,36 @@
             </div>
           </template>
           <template #body="slotProps">
-            <i :class="getNodeIcon(slotProps.node)" style="margin-right: 0.5rem;"></i>
-            {{ $t(slotProps.node.data.type) }}
+            <span
+              v-if="slotProps.node.data.type === 'browser'"
+              class="clickable-icon"
+              @click.stop="window.open(`${slotProps.node.data.hostUrl}/web-browser/`, '_blank')"
+            >
+              <i :class="getNodeIcon(slotProps.node)" style="margin-right: 0.5rem;"></i>
+              {{ $t(slotProps.node.data.type) }}
+            </span>
+            <span
+              v-else-if="slotProps.node.data.type === 'worktree'"
+              class="clickable-icon"
+              @click.stop="window.open(`${slotProps.node.data.hostUrl}/file-browser/#/${slotProps.node.data.name}`, '_blank')"
+            >
+              <i :class="getNodeIcon(slotProps.node)" style="margin-right: 0.5rem;"></i>
+              {{ $t(slotProps.node.data.type) }}
+            </span>
+            <template v-else>
+              <span
+                v-if="slotProps.node.data.type === 'sandbox' && slotProps.node.children?.length"
+                class="clickable-icon"
+                @click.stop="expandedKeys[slotProps.node.key] = !expandedKeys[slotProps.node.key]"
+              >
+                <i :class="getNodeIcon(slotProps.node)" style="margin-right: 0.5rem;"></i>
+                {{ $t(slotProps.node.data.type) }}
+              </span>
+              <template v-else>
+                <i :class="getNodeIcon(slotProps.node)" style="margin-right: 0.5rem;"></i>
+                {{ $t(slotProps.node.data.type) }}
+              </template>
+            </template>
             <template v-if="slotProps.node.data.type !== 'browser' && slotProps.node.data.type !== 'ai_model'">
               <span v-if="slotProps.node.data.type === 'database'">
                 {{ slotProps.node.data.name }}
@@ -151,45 +179,9 @@
             </template>
           </template>
         </Column>
-        <Column id="action" style="width: 10%; min-width: 120px">
+        <Column id="action" style="width: 60px; min-width: 60px">
           <template #body="slotProps">
             <div class="action-buttons" v-if="isAliveSandbox(slotProps.node.data.status)">
-              <Button
-                v-if="slotProps.node.data.type === 'sandbox' && slotProps.node.data.status === 'ready'"
-                as="a"
-                :href="slotProps.node.data.hostUrl"
-                target="_blank"
-                icon="pi pi-external-link"
-                v-tooltip.top="$t('enter_sandbox')"
-                severity="secondary"
-                text
-                size="small"
-                class="mr-2"
-              />
-              <Button
-                v-if="slotProps.node.data.type === 'browser'"
-                as="a"
-                :href="`${slotProps.node.data.hostUrl}/web-browser/`"
-                target="_blank"
-                icon="pi pi-external-link"
-                v-tooltip.top="$t('browser')"
-                severity="secondary"
-                text
-                size="small"
-                class="mr-2"
-              />
-              <Button
-                v-if="slotProps.node.data.type === 'worktree'"
-                as="a"
-                :href="`${slotProps.node.data.hostUrl}/file-browser/#/${slotProps.node.data.name}`"
-                target="_blank"
-                icon="pi pi-external-link"
-                v-tooltip.top="$t('enter_worktree')"
-                severity="secondary"
-                text
-                size="small"
-                class="mr-2"
-              />
               <template v-if="slotProps.node.data.status === 'ready' || isSandboxRemoteState(slotProps.node.data.status) || slotProps.node.data.type === 'worktree' || slotProps.node.data.type === 'browser' || slotProps.node.data.type === 'database'">
                 <OverlayBadge v-if="sandboxTodoCount(slotProps.node) > 0" :value="sandboxTodoCount(slotProps.node)" severity="danger" class="sandbox-action-badge">
                   <Button
@@ -536,6 +528,7 @@ const { t, i18next } = useTranslation()
 const toast = useToast()
 const router = useRouter()
 const isInitialDebouncing = ref(true)
+const expandedKeys = ref({})
 
 const formatTimeAgo = (date) => {
   if (!date) return ''
@@ -1400,7 +1393,7 @@ const activeActionItems = computed(() => {
     return [
       {
         key: 'database_details',
-        label: t('details'),
+        label: t('prompt'),
         icon: 'pi pi-info-circle',
         command: () => {
           dbInfoDialog.dbName = node.data.name
@@ -1444,6 +1437,13 @@ const activeActionItems = computed(() => {
   } else if (node.data.type === 'browser') {
     return [
       {
+        key: 'open_browser',
+        label: t('open'),
+        icon: 'pi pi-external-link',
+        command: () => { window.open(`${node.data.hostUrl}/web-browser/`, '_blank') }
+      },
+      { key: 'sep', separator: true },
+      {
         key: 'clear_up_tabs',
         label: t('clear_up_tabs'),
         icon: 'pi pi-trash',
@@ -1469,6 +1469,12 @@ const activeActionItems = computed(() => {
     ]
   } else {
     return [
+      {
+        key: 'open_worktree',
+        label: t('open'),
+        icon: 'pi pi-external-link',
+        command: () => { window.open(`${node.data.hostUrl}/file-browser/#/${node.data.name}`, '_blank') }
+      },
       {
         key: 'rsync',
         label: t('rsync'),
@@ -2186,6 +2192,15 @@ const onPageChange = (event) => {
   cursor: pointer;
   transition: border-color 0.2s, color 0.2s;
   margin-left: 0.25rem;
+}
+
+.clickable-icon {
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.clickable-icon:hover {
+  color: var(--p-primary-color);
 }
 
 .editable-name:hover {
