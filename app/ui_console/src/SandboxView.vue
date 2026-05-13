@@ -18,7 +18,7 @@
 
     <div class="tree-container">
       <TreeTable v-if="nodes.length > 0" :value="nodes" v-model:expandedKeys="expandedKeys" class="w-full">
-        <Column field="name" expander style="width: 28%; min-width: 250px">
+        <Column field="name" expander style="width: 25%; min-width: 220px">
           <template #header>
             <div class="cursor-pointer flex items-center gap-2" @click="toggleSort('name')" style="font-weight: 700;">
               <i :class="sortIcon('name')"></i>
@@ -81,7 +81,7 @@
             </template>
           </template>
         </Column>
-        <Column field="created_at" style="width: 20%; min-width: 200px">
+        <Column field="created_at" style="width: 18%; min-width: 180px">
           <template #header>
             <div class="cursor-pointer" style="display: flex; align-items: center; gap: 0.5rem; font-weight: 700;" @click="toggleSort('created_at')">
               <i :class="sortIcon('created_at')"></i>
@@ -104,7 +104,7 @@
             <span v-else>{{ formatDetailedTime(slotProps.node.data.created_at) }}</span>
           </template>
         </Column>
-        <Column field="status" style="width: 15%; min-width: 120px">
+        <Column field="status" style="width: 15%; min-width: 110px">
           <template #header>
             <div class="flex items-center gap-2" style="font-weight: 700;">
               <span>{{ $t('status_update') }}</span>
@@ -132,7 +132,7 @@
             </div>
           </template>
         </Column>
-        <Column id="misc" style="min-width: 250px">
+        <Column id="misc" style="min-width: 200px">
           <template #body="slotProps">
             <template v-if="slotProps.node.data.status && slotProps.node.data.status.includes(':')">
               <ProgressBar :value="progressPercentage(slotProps.node.data.status)" style="height: 1.5rem" />
