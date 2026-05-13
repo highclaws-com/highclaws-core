@@ -15,6 +15,7 @@ import adaptors
 from weixin_plugin import router as weixin_router
 
 DB_URL = os.environ.get("DB_URL")
+MAX_PERSONA_PROMPTS_PER_USER = int(os.environ.get("MAX_PERSONA_PROMPTS_PER_USER", "10"))
 
 
 def init_db():
@@ -203,11 +204,21 @@ def update_persona_prompt(payload: PersonaPromptPayload, uid: int = Header(alias
         VALUES (%s, %s, CURRENT_TIMESTAMP)
         RETURNING id
     '''
+    cleanup_query = f'''
+        DELETE FROM "Persona"
+        WHERE id IN (
+            SELECT id FROM "Persona"
+            WHERE user_uid = %s
+            ORDER BY modified_at DESC, id DESC
+            OFFSET {MAX_PERSONA_PROMPTS_PER_USER}
+        )
+    '''
     try:
         with psycopg.connect(DB_URL) as conn:
             with conn.cursor() as cur:
                 cur.execute(query, (uid, prompt))
                 row_id = cur.fetchone()[0]
+                cur.execute(cleanup_query, (uid,))
                 conn.commit()
                 return {"status": "ok", "id": row_id}
     except Exception as e:

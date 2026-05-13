@@ -402,6 +402,7 @@
             v-model="personaDialog.prompt"
             rows="12"
             :invalid="!!personaDialog.error || personaPromptStats.overLimit"
+            :disabled="personaDialog.loading"
             fluid
             autofocus
           />
@@ -1346,6 +1347,7 @@ const activeActionItems = computed(() => {
               })
             ])
             personaDialog.prompt = sandboxRes.data.prompt || ''
+            personaDialog.remotePrompt = sandboxRes.data.prompt || ''
             const currentPromptOption = {
               label: t('current_persona_prompt'),
               prompt: personaDialog.prompt,
@@ -1670,6 +1672,7 @@ const personaDialog = reactive({
   visible: false,
   hostUrl: '',
   prompt: '',
+  remotePrompt: '',
   presets: [],
   selectedPreset: null,
   savePromptChecked: true,
@@ -1703,7 +1706,8 @@ const isPersonaPromptInvalid = computed(() => (
   personaDialog.loading ||
   personaDialog.error ||
   !personaDialog.prompt.trim() ||
-  personaPromptStats.value.overLimit
+  personaPromptStats.value.overLimit ||
+  personaDialog.prompt.trim() === personaDialog.remotePrompt.trim()
 ))
 
 const parseErrorDetail = (err, fallbackKey) => {
