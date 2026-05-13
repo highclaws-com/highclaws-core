@@ -29,7 +29,7 @@
             <span
               v-if="slotProps.node.data.type === 'browser'"
               class="clickable-icon"
-              @click.stop="window.open(`${slotProps.node.data.hostUrl}/web-browser/`, '_blank')"
+              @click.stop="openUrl(`${slotProps.node.data.hostUrl}/web-browser/`)"
             >
               <i :class="getNodeIcon(slotProps.node)" style="margin-right: 0.5rem;"></i>
               {{ $t(slotProps.node.data.type) }}
@@ -37,7 +37,7 @@
             <span
               v-else-if="slotProps.node.data.type === 'worktree'"
               class="clickable-icon"
-              @click.stop="window.open(`${slotProps.node.data.hostUrl}/file-browser/#/${slotProps.node.data.name}`, '_blank')"
+              @click.stop="openUrl(`${slotProps.node.data.hostUrl}/file-browser/#/${slotProps.node.data.name}`)"
             >
               <i :class="getNodeIcon(slotProps.node)" style="margin-right: 0.5rem;"></i>
               {{ $t(slotProps.node.data.type) }}
@@ -529,6 +529,8 @@ const toast = useToast()
 const router = useRouter()
 const isInitialDebouncing = ref(true)
 const expandedKeys = ref({})
+
+const openUrl = (url) => { window.open(url, '_blank') }
 
 const formatTimeAgo = (date) => {
   if (!date) return ''
@@ -1440,7 +1442,7 @@ const activeActionItems = computed(() => {
         key: 'open_browser',
         label: t('open'),
         icon: 'pi pi-external-link',
-        command: () => { window.open(`${node.data.hostUrl}/web-browser/`, '_blank') }
+        command: () => { openUrl(`${node.data.hostUrl}/web-browser/`) }
       },
       { key: 'sep', separator: true },
       {
@@ -1473,7 +1475,7 @@ const activeActionItems = computed(() => {
         key: 'open_worktree',
         label: t('open'),
         icon: 'pi pi-external-link',
-        command: () => { window.open(`${node.data.hostUrl}/file-browser/#/${node.data.name}`, '_blank') }
+        command: () => { openUrl(`${node.data.hostUrl}/file-browser/#/${node.data.name}`) }
       },
       {
         key: 'rsync',
