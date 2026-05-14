@@ -18,7 +18,7 @@
 
     <div class="tree-container">
       <TreeTable v-if="nodes.length > 0" :value="nodes" v-model:expandedKeys="expandedKeys" class="w-full">
-        <Column field="name" expander style="width: 25%; min-width: 220px">
+        <Column field="name" expander style="width: 25%; min-width: 320px">
           <template #header>
             <div class="cursor-pointer flex items-center gap-2" @click="toggleSort('name')" style="font-weight: 700;">
               <i :class="sortIcon('name')"></i>
