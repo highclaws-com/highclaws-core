@@ -282,7 +282,7 @@ services:
   #  networks:
   #    - sandbox_net
   #  labels:
-  #    gateway.route: test-web-browser
+  #    gateway.route: web-browser-test
   #    gateway.port: 8080
   #  depends_on:
   #    - devtool_proxy
