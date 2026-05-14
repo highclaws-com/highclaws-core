@@ -530,12 +530,6 @@ services:
       - ./app/sandbox_env_default/hermes/config.yaml:/home/agent/.hermes/config.yaml:ro
       - ./app/sandbox_env_default/hermes/SOUL.md:/home/agent/.hermes/SOUL.md:ro
       - ./AGENTS.md:/home/agent/AGENTS.md:ro
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - |
-        sudo chown -R agent:agent /worktrees
-        sudo chmod -R u+rwX /worktrees
-        exec hermes gateway run
     ports:
       - "8000-8080:8000-8080"
     depends_on:
