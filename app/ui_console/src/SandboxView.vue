@@ -311,7 +311,7 @@
                 </div>
               </template>
             </MultiSelect>
-            <small v-if="createForm.availableConnectors.length === 0" class="text-surface-500 dark:text-surface-400">
+            <small v-if="createForm.availableConnectors.length === 0">
               {{ $t('no_connectors_available') }}<a
                 href="#"
                 class="text-primary-500 hover:underline"
@@ -353,6 +353,13 @@
                 </div>
               </template>
             </Select>
+            <small v-if="createForm.availableModels.length === 0">
+              {{ $t('no_models_available') }}<a
+                href="#"
+                class="text-primary-500 hover:underline"
+                @click.prevent="router.push({ path: '/connectors', query: { tab: 'models' } })"
+              >{{ $t('go_to_models') }}</a>
+            </small>
           </template>
           <template v-else>
             <label for="sandbox_name" class="font-semibold">{{ $t('name') }}</label>

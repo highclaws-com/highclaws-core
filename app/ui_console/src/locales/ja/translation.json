@@ -253,6 +253,8 @@
   "create_first_connector": "メッセージングアプリを接続する",
   "no_connectors_available": "まだメッセージングアプリが1つも接続されていません。",
   "go_to_connectors": "コネクター設定へ移動",
+  "no_models_available": "まだAIモデルが1つも接続されていません。",
+  "go_to_models": "モデル設定へ移動",
   "persona_prompt": "ペルソナプロンプト",
   "persona_prompt_label": "プロンプトでモデルにペルソナを与える",
   "preset_persona_prompts": "ペルソナプリセット",

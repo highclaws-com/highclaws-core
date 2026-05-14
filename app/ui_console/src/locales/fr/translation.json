@@ -253,6 +253,8 @@
   "create_first_connector": "Connectez votre application de messagerie",
   "no_connectors_available": "Aucune application de messagerie n'a encore été connectée. ",
   "go_to_connectors": "Accéder aux paramètres des connecteurs",
+  "no_models_available": "Aucun modèle IA n'a encore été connecté. ",
+  "go_to_models": "Accéder aux paramètres des modèles",
   "persona_prompt": "Prompt de persona",
   "persona_prompt_label": "Utilisez un prompt pour attribuer une persona au modèle",
   "preset_persona_prompts": "Préréglages de persona",

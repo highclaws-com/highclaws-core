@@ -253,6 +253,8 @@
   "create_first_connector": "接入你的通讯 APP",
   "no_connectors_available": "还没有接入任何通讯软件。",
   "go_to_connectors": "前往连接器设置",
+  "no_models_available": "还没有接入任何 AI 模型。",
+  "go_to_models": "前往模型设置",
   "persona_prompt": "模型人设",
   "persona_prompt_label": "通过提示词赋予模型一些人物设定",
   "preset_persona_prompts": "预设选项",
