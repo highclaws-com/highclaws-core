@@ -592,6 +592,7 @@ services:
         condition: service_started
     networks:
       - sandbox_net
+      - untrusted_net
     labels:
       gateway.route: mgr
       gateway.port: 8000
