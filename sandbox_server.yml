@@ -39,12 +39,6 @@ services:
         published: 443 # HTTPS
         mode: host
 
-      # expose for DEBUG only!
-      - target: 80
-        published: 80 # HTTP
-        mode: host
-        host_ip: "${DEBUG_PORTS_BIND_TO_HOST}"
-
     environment:
       - APISIX_ADMIN_KEY=${GATEWAY_ADMIN_KEY}
       - APISIX_VIEWER_KEY=${GATEWAY_VIEWER_KEY}
@@ -531,6 +525,7 @@ services:
       - ./app/sandbox_env_default/hermes/SOUL.md:/home/agent/.hermes/SOUL.md:ro
       - ./AGENTS.md:/home/agent/AGENTS.md:ro
     ports:
+      - "80:80"
       - "8000-8080:8000-8080"
     depends_on:
       jfs_mount:
