@@ -330,7 +330,7 @@ services:
       gateway.port: 8079
       gateway.preserve_uri: "true"
 
-  file_browser_backend:
+  file_api:
     image: highclaws-file-api:latest
     build:
       context: ./app/file_api
@@ -386,7 +386,7 @@ services:
         - UI_LAYOUT_DEBUG=${UI_LAYOUT_DEBUG}
     pull_policy: build
     depends_on:
-      - file_browser_backend
+      - file_api
       - webdav
       - collabora_wopi
     networks:
