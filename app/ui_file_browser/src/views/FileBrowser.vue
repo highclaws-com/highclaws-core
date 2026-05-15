@@ -14,8 +14,8 @@
 
       <div class="toolbar-actions">
         <Button icon="pi pi-search" text rounded class="mobile-search-button" :aria-label="t('mobile_search')" @click="searchOpen = true" />
-        <Button icon="pi pi-refresh" :label="t('refresh')" outlined @click="loadFiles" />
-        <FileUpload mode="basic" name="file" customUpload auto :chooseLabel="t('upload')" @uploader="uploadFile" />
+        <Button icon="pi pi-refresh" :label="t('refresh')" outlined @click="handleRefresh" />
+        <FileUpload mode="basic" name="file" multiple customUpload auto :chooseLabel="t('upload')" @uploader="uploadFile" />
       </div>
     </div>
 
@@ -108,7 +108,7 @@
       :hasNext="hasNext"
       :hasPrev="hasPrev"
       :currentDir="currentDir"
-      @close="selectedFile = null"
+      @close="closeViewer"
       @next="previewRelative(1)"
       @prev="previewRelative(-1)"
     />
@@ -175,16 +175,11 @@ const breadcrumbItems = computed(() => {
 
 const selectableFiles = computed(() => files.value.filter((file) => !file.isDir))
 const selectedIndex = computed(() => selectableFiles.value.findIndex((file) => file.path === selectedFile.value?.path))
-const hasNext = computed(() => selectedIndex.value >= 0 && selectedIndex.value < selectableFiles.value.length - 1)
-const hasPrev = computed(() => selectedIndex.value > 0)
-
-const routeToDir = () => {
-  const raw = Array.isArray(route.params.path) ? route.params.path.join('/') : route.params.path
-  currentDir.value = raw ? `/${raw}` : '/'
-}
+const hasNext = computed(() => selectedIndex.value >= 0 && (selectedIndex.value < selectableFiles.value.length - 1 || pagination.value.page < pagination.value.totalPages))
+const hasPrev = computed(() => selectedIndex.value > 0 || pagination.value.page > 1)
 
 const navigateTo = (dir) => {
-  router.push(dir === '/' ? '/' : dir)
+  router.push({ path: dir === '/' ? '/' : dir, query: route.query })
 }
 
 const loadFiles = async (page = pagination.value.page || 1) => {
@@ -200,32 +195,71 @@ const loadFiles = async (page = pagination.value.page || 1) => {
   }
 }
 
+const triggerReindex = async () => {
+  if (!SEARCH_API_BASE) return
+  try {
+    const worktree = currentDir.value.split('/').filter(Boolean)[0]
+    const indexUrl = worktree
+      ? `${SEARCH_API_BASE}/index/${encodeURIComponent(worktree)}`
+      : `${SEARCH_API_BASE}/index`
+    await axios.post(indexUrl)
+  } catch {
+    // Indexing is best-effort; file operations should not fail because search indexing did.
+  }
+}
+
+const handleRefresh = () => {
+  loadFiles()
+  triggerReindex()
+}
+
 const openItem = (item) => {
   if (item.isDir) navigateTo(item.path)
-  else previewFile(item)
+  else router.push({ path: item.path, query: { ...route.query, mode: 'preview' } })
 }
 
 const previewFile = (item) => {
-  if (!item.isDir) selectedFile.value = item
+  if (!item.isDir) router.push({ path: item.path, query: { ...route.query, mode: 'preview' } })
 }
 
-const previewRelative = (offset) => {
+const previewRelative = async (offset) => {
   const next = selectableFiles.value[selectedIndex.value + offset]
-  if (next) selectedFile.value = next
+  if (next) {
+    router.push({ path: next.path, query: { ...route.query, mode: 'preview' } })
+    return
+  }
+
+  const targetPage = pagination.value.page + (offset > 0 ? 1 : -1)
+  if (targetPage < 1 || targetPage > pagination.value.totalPages) return
+  await loadFiles(targetPage)
+  const target = offset > 0 ? selectableFiles.value[0] : selectableFiles.value.at(-1)
+  if (target) router.push({ path: target.path, query: { ...route.query, mode: 'preview' } })
 }
 
 const uploadFile = async ({ files: selected }) => {
-  const file = selected?.[0]
-  if (!file) return
-  const form = new FormData()
-  form.append('file', file)
-  try {
-    await axios.post(`${API_BASE}/upload`, form, { params: { dir: currentDir.value } })
-    toast.add({ severity: 'success', summary: t('success'), detail: t('uploaded'), life: 2200 })
-    loadFiles()
-  } catch (err) {
-    toast.add({ severity: 'error', summary: t('error'), detail: err.response?.data?.error || err.message, life: 3500 })
+  const filesToUpload = Array.from(selected || [])
+  if (!filesToUpload.length) return
+  if (filesToUpload.length > 5) {
+    toast.add({ severity: 'warn', summary: t('upload'), detail: 'Only the first 5 files will be uploaded.', life: 3500 })
+    filesToUpload.splice(5)
   }
+
+  let uploaded = 0
+  for (const file of filesToUpload) {
+    const form = new FormData()
+    form.append('file', file)
+    try {
+      await axios.post(`${API_BASE}/upload`, form, { params: { dir: currentDir.value } })
+      uploaded += 1
+    } catch (err) {
+      toast.add({ severity: 'error', summary: file.name, detail: err.response?.data?.error || err.message, life: 3500 })
+    }
+  }
+  if (uploaded) {
+    toast.add({ severity: 'success', summary: t('success'), detail: t('uploaded'), life: 2200 })
+    triggerReindex()
+  }
+  loadFiles()
 }
 
 const createFolder = async () => {
@@ -286,26 +320,55 @@ const downloadFile = (item) => {
   window.open(`${API_BASE}/file/content?path=${encodeURIComponent(item.path)}`, '_blank')
 }
 
-const locateFile = async (path, mode = 'highlight') => {
-  const { data } = await axios.get(`${API_BASE}/locate`, { params: { path, sortBy: sortBy.value, sortOrder: sortOrder.value } })
+const locateFile = async (path, mode = 'highlight', sortParams = {}) => {
+  const { data } = await axios.get(`${API_BASE}/locate`, {
+    params: {
+      path: decodeURIComponent(path),
+      sortBy: sortParams.sortBy || sortBy.value,
+      sortOrder: sortParams.sortOrder || sortOrder.value,
+    },
+  })
   currentDir.value = data.dir || '/'
   files.value = data.items || []
   pagination.value = data.pagination || pagination.value
-  navigateTo(currentDir.value)
   highlightedPath.value = data.file?.path || ''
   if (mode === 'preview' && data.file) selectedFile.value = data.file
+  else if (mode === 'download' && data.file) {
+    downloadFile(data.file)
+    router.replace({ path: data.file.path, query: { ...route.query, mode: undefined } })
+  } else selectedFile.value = null
 }
 
 const runSearch = () => {
   clearTimeout(searchTimer)
   searchTimer = setTimeout(async () => {
-    const query = searchQuery.value.trim()
-    if (!query || !SEARCH_API_BASE) {
+    const rawQuery = searchQuery.value.trim()
+    const tagMatches = rawQuery.match(/\[.*?\]/g) || []
+    const cleanQuery = rawQuery.replace(/\[.*?\]/g, '').trim()
+    let method = 'hybrid'
+    let query = cleanQuery
+
+    const hasSemantic = query.includes('/semantic')
+    const hasKeywords = query.includes('/keywords')
+    if (hasSemantic && !hasKeywords) method = 'vec'
+    else if (hasKeywords && !hasSemantic) method = 'fts'
+
+    query = query
+      .replace(/\/semantic/g, '')
+      .replace(/\/keywords/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+
+    if ((!query && (tagMatches.length === 0 || method === 'vec')) || !SEARCH_API_BASE) {
       searchResults.value = []
       return
     }
     try {
-      const { data } = await axios.post(`${SEARCH_API_BASE}/search/hybrid`, { query, limit: 30, snippet_length: 400, snippet_margin: 40 })
+      const payload = { query, limit: 30, snippet_length: 400, snippet_margin: 40 }
+      if (tagMatches.length) payload.tags = tagMatches
+      const parts = currentDir.value.split('/').filter(Boolean)
+      if (parts.length) payload.path_prefix = `/${parts[0]}`
+      const { data } = await axios.post(`${SEARCH_API_BASE}/search/${method}`, payload)
       searchResults.value = (data.results || []).map((result, index) => ({
         item_key: result.hash || String(index),
         paths: result.paths || [],
@@ -327,7 +390,7 @@ const openSearchResult = (result) => {
 const onSort = (event) => {
   sortBy.value = event.sortField || 'name'
   sortOrder.value = event.sortOrder === -1 ? 'desc' : 'asc'
-  loadFiles(1)
+  router.push({ path: route.path, query: { ...route.query, sortBy: sortBy.value, sortOrder: sortOrder.value } })
 }
 
 const onPage = (event) => loadFiles(event.page + 1)
@@ -358,10 +421,19 @@ const onScroll = () => {
   lastScrollY = current
 }
 
-watch(() => route.params.path, () => {
-  routeToDir()
-  loadFiles(1)
+watch(() => ({ path: route.path, query: { ...route.query } }), () => {
+  const path = route.path || '/'
+  sortBy.value = route.query.sortBy || 'name'
+  sortOrder.value = route.query.sortOrder || 'asc'
+  locateFile(path, route.query.mode, { sortBy: sortBy.value, sortOrder: sortOrder.value }).catch(() => {
+    navigateTo('/')
+  })
 }, { immediate: true })
+
+const closeViewer = () => {
+  selectedFile.value = null
+  router.push({ path: currentDir.value, query: { ...route.query, mode: undefined } })
+}
 watch(searchQuery, runSearch)
 
 onMounted(() => window.addEventListener('scroll', onScroll, { passive: true }))
