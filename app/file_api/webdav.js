@@ -21,7 +21,9 @@ function createWebdavClient(baseUrl, token) {
   };
 
   const request = async (method, userPath, headers = {}, body) => {
-    const res = await fetch(urlFor(userPath), { method, headers: { Authorization: auth, ...headers }, body });
+    const requestOptions = { method, headers: { Authorization: auth, ...headers }, body };
+    if (body && typeof body.pipe === 'function') requestOptions.duplex = 'half';
+    const res = await fetch(urlFor(userPath), requestOptions);
     if (!res.ok && res.status !== 201 && res.status !== 204 && res.status !== 207) {
       throw new Error(`WebDAV ${method} failed with ${res.status}`);
     }
@@ -48,7 +50,12 @@ function createWebdavClient(baseUrl, token) {
     urlFor,
     list,
     get: (userPath) => request('GET', userPath),
-    put: (userPath, body, contentType = 'application/octet-stream') => request('PUT', userPath, { 'Content-Type': contentType }, body),
+    put: (userPath, body, contentType = 'application/octet-stream', headers = {}) => request(
+      'PUT',
+      userPath,
+      { ...headers, 'Content-Type': contentType },
+      body
+    ),
     mkdir: (userPath) => request('MKCOL', userPath),
     remove: (userPath) => request('DELETE', userPath),
     move: (from, to) => request('MOVE', from, { Destination: urlFor(to), Overwrite: 'F' }),

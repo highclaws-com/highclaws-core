@@ -24,7 +24,7 @@ app.use(cors());
 app.use(express.json());
 
 registerWopiRoutes(app, resolveSafePath, MAX_UPLOAD_STRING, process.env.WOPI_TOKEN || process.env.SANDBOX_WOPI_TOKEN);
-registerMulterRoutes(app, webdav, normalizeUserPath);
+registerMulterRoutes(app, webdav, normalizeUserPath, resolveSafePath);
 registerHlsRoutes(app, resolveSafePath);
 
 function normalizeUserPath(dir, name = '') {
