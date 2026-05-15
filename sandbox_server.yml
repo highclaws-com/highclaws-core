@@ -312,6 +312,7 @@ services:
       - ROOT=/data
       - PORT=8079
       - WEBDAV_TOKEN=${SANDBOX_WEBDAV_TOKEN}
+      - MAX_BODY_BYTES=${WEBDAV_MAX_BODY_BYTES}
     ports:
       - "8079:8079"
     depends_on:

@@ -30,9 +30,12 @@ var allowedMethods = map[string]bool{
 }
 
 func main() {
-	root := getenv("ROOT", "/data")
-	addr := ":" + getenv("PORT", "8079")
-	maxBodyBytes := getenvInt64("MAX_BODY_BYTES", 20*1024*1024*1024)
+	root := os.Getenv("ROOT")
+	addr := ":" + os.Getenv("PORT")
+	maxBodyBytes, err := strconv.ParseInt(os.Getenv("MAX_BODY_BYTES"), 10, 64)
+	if err != nil {
+		log.Fatalf("invalid MAX_BODY_BYTES: %v", err)
+	}
 	token := os.Getenv("WEBDAV_TOKEN")
 	if token == "" {
 		log.Fatal("WEBDAV_TOKEN is required")
@@ -78,9 +81,7 @@ func main() {
 			r.Header.Set("Destination", cleanDest)
 		}
 
-		if maxBodyBytes > 0 {
-			r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
-		}
+		r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
 
 		handler.ServeHTTP(w, r)
 	})
@@ -90,37 +91,17 @@ func main() {
 		Handler:           mux,
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       2 * time.Minute,
-		MaxHeaderBytes:    1 << 20,
+		MaxHeaderBytes:    64 << 10,
 	}
 
 	log.Printf("WebDAV serving %s on %s", root, addr)
 	log.Fatal(server.ListenAndServe())
 }
 
-func getenv(key, fallback string) string {
-	if value := os.Getenv(key); value != "" {
-		return value
-	}
-	return fallback
-}
-
-func getenvInt64(key string, fallback int64) int64 {
-	value := os.Getenv(key)
-	if value == "" {
-		return fallback
-	}
-	parsed, err := strconv.ParseInt(value, 10, 64)
-	if err != nil {
-		log.Fatalf("invalid %s: %v", key, err)
-	}
-	return parsed
-}
-
 func authorized(r *http.Request, token string) bool {
 	if auth := r.Header.Get("Authorization"); strings.HasPrefix(auth, "Bearer ") {
 		return subtle.ConstantTimeCompare([]byte(strings.TrimPrefix(auth, "Bearer ")), []byte(token)) == 1
 	}
-
 	_, password, ok := r.BasicAuth()
 	return ok && subtle.ConstantTimeCompare([]byte(password), []byte(token)) == 1
 }
@@ -157,7 +138,7 @@ func cleanDestination(r *http.Request, destination string) (string, error) {
 	}
 
 	if parsed.IsAbs() {
-		if !sameHost(parsed.Host, r.Host) {
+		if !strings.EqualFold(parsed.Host, r.Host) {
 			return "", fmt.Errorf("invalid destination: host mismatch")
 		}
 	} else if !strings.HasPrefix(destination, "/") {
@@ -175,25 +156,16 @@ func cleanDestination(r *http.Request, destination string) (string, error) {
 
 	scheme := parsed.Scheme
 	if scheme == "" {
-		scheme = schemeForRequest(r)
+		scheme = "http"
+		if proto := r.Header.Get("X-Forwarded-Proto"); proto != "" {
+			scheme = strings.Split(proto, ",")[0]
+		} else if r.TLS != nil {
+			scheme = "https"
+		}
 	}
 	host := parsed.Host
 	if host == "" {
 		host = r.Host
 	}
 	return scheme + "://" + host + cleanPath, nil
-}
-
-func sameHost(a, b string) bool {
-	return strings.EqualFold(a, b)
-}
-
-func schemeForRequest(r *http.Request) string {
-	if proto := r.Header.Get("X-Forwarded-Proto"); proto != "" {
-		return strings.Split(proto, ",")[0]
-	}
-	if r.TLS != nil {
-		return "https"
-	}
-	return "http"
 }
