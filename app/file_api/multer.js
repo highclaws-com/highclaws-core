@@ -1,8 +1,7 @@
 const multer = require('multer');
 const fs = require('fs/promises');
-const fsSync = require('fs');
 
-function registerMulterRoutes(app, webdav, normalizeUserPath, resolveSafePath, options = {}) {
+function registerMulterRoutes(app, normalizeUserPath, resolveSafePath, options = {}) {
   const maxUploadMb = Number(options.maxUploadMb || process.env.MAX_UPLOAD_MB || 50);
   const maxUploadBytes = maxUploadMb * 1024 * 1024;
 
@@ -37,14 +36,11 @@ function registerMulterRoutes(app, webdav, normalizeUserPath, resolveSafePath, o
 
       const originalName = req.file.originalname;
       const targetPath = normalizeUserPath(req.query.dir || '/', originalName);
-      await webdav.put(
-        targetPath,
-        fsSync.createReadStream(req.file.path),
-        req.file.mimetype || 'application/octet-stream',
-        { 'Content-Length': String(req.file.size) }
-      );
-      await fs.unlink(req.file.path).catch(() => {});
-      res.json({ message: 'File uploaded successfully', file: { filename: originalName, path: targetPath, size: req.file.size } });
+      await fs.rename(req.file.path, await resolveSafePath(targetPath));
+      res.json({
+        message: 'File uploaded successfully',
+        file: { filename: originalName, path: targetPath, size: req.file.size }
+      });
     } catch (err) {
       if (req.file?.path) await fs.unlink(req.file.path).catch(() => {});
       res.status(500).json({ error: err.message || 'Upload failed' });

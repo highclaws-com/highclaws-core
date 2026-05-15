@@ -1,6 +1,8 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const { Readable } = require('stream');
+const { pipeline } = require('stream/promises');
 const { createPathResolver } = require('./local_path');
 const { registerHlsRoutes } = require('./hls');
 const { registerMulterRoutes } = require('./multer');
@@ -8,8 +10,9 @@ const { registerWopiRoutes } = require('./wopi');
 const { createWebdavClient } = require('./webdav');
 
 const PORT = process.env.PORT || 8971;
-const PAGE_LIMIT = Number(process.env.PAGE_LIMIT || 20);
-const MAX_UPLOAD_STRING = `${Number(process.env.MAX_UPLOAD_MB || 50)}mb`;
+const PAGE_LIMIT = positiveInteger(process.env.PAGE_LIMIT || 20, 'PAGE_LIMIT');
+const MAX_UPLOAD_MB = positiveInteger(process.env.MAX_UPLOAD_MB || 50, 'MAX_UPLOAD_MB');
+const MAX_UPLOAD_STRING = `${MAX_UPLOAD_MB}mb`;
 const ROOT = process.env.ROOT;
 
 const app = express();
@@ -21,11 +24,22 @@ if (!webdav) {
 }
 
 app.use(cors());
-app.use(express.json());
+const jsonParser = express.json();
+app.use((req, res, next) => {
+  // File saves stream raw bytes to WebDAV; JSON parsing would consume/corrupt the body.
+  if (req.method === 'PUT' && req.path === '/api/file/content') return next();
+  return jsonParser(req, res, next);
+});
 
 registerWopiRoutes(app, resolveSafePath, MAX_UPLOAD_STRING, process.env.WOPI_TOKEN || process.env.SANDBOX_WOPI_TOKEN);
-registerMulterRoutes(app, webdav, normalizeUserPath, resolveSafePath);
+registerMulterRoutes(app, normalizeUserPath, resolveSafePath);
 registerHlsRoutes(app, resolveSafePath);
+
+function positiveInteger(value, name) {
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 1) throw new Error(`${name} must be a positive integer`);
+  return parsed;
+}
 
 function normalizeUserPath(dir, name = '') {
   return path.join(dir || '/', name).replace(/\\/g, '/');
@@ -49,10 +63,11 @@ app.get('/api/healthz', (req, res) => res.json({ ok: true }));
 app.get('/api/files', async (req, res) => {
   try {
     const dir = req.query.dir || '/';
-    const page = Number(req.query.page || 1);
+    const requestedPage = positiveInteger(req.query.page || 1, 'page');
     const fileList = await readSortedDirectory(dir, req.query.sortBy || 'name', req.query.sortOrder || 'asc');
     const totalItems = fileList.length;
     const totalPages = Math.ceil(totalItems / PAGE_LIMIT) || 1;
+    const page = Math.min(requestedPage, totalPages);
     const startIndex = (page - 1) * PAGE_LIMIT;
     res.json({
       items: fileList.slice(startIndex, startIndex + PAGE_LIMIT),
@@ -99,18 +114,36 @@ app.get('/api/file/content', async (req, res) => {
       'Cache-Control': 'private, no-cache',
       'Content-Type': upstream.headers.get('content-type') || 'application/octet-stream',
     });
-    if (upstream.headers.get('content-length')) res.set('Content-Length', upstream.headers.get('content-length'));
-    const buffer = Buffer.from(await upstream.arrayBuffer());
-    res.send(buffer);
+    if (upstream.headers.get('content-length')) {
+      res.set('Content-Length', upstream.headers.get('content-length'));
+    }
+    await pipeline(Readable.fromWeb(upstream.body), res);
   } catch (err) {
+    if (res.headersSent) return;
     res.status(404).json({ error: 'File not found' });
   }
 });
 
-app.put('/api/file/content', express.text({ type: '*/*', limit: MAX_UPLOAD_STRING }), async (req, res) => {
+app.put('/api/file/content', async (req, res) => {
   try {
     if (!req.query.path) return res.status(400).json({ error: 'Path is required' });
-    await webdav.put(req.query.path, req.body, req.headers['content-type'] || 'text/plain; charset=utf-8');
+
+    const contentLength = req.headers['content-length'];
+    const contentBytes = contentLength ? Number(contentLength) : 0;
+    if (contentLength && (!Number.isFinite(contentBytes) || contentBytes < 0)) {
+      return res.status(400).json({ error: 'Invalid Content-Length' });
+    }
+    if (contentBytes > MAX_UPLOAD_MB * 1024 * 1024) {
+      return res.status(413).json({ error: 'File too large' });
+    }
+
+    await webdav.put(
+      req.query.path,
+      // Forward the still-unread request body as a stream so binary files stay intact.
+      req,
+      req.headers['content-type'] || 'application/octet-stream',
+      contentLength ? { 'Content-Length': contentLength } : {}
+    );
     res.json({ message: 'File saved successfully' });
   } catch (err) {
     res.status(500).json({ error: 'Failed to save file' });
