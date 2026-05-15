@@ -23,7 +23,7 @@
           @click="drawerVisible = !drawerVisible"
           class="mr-2"
         />
-        <span class="text-xl font-bold">{{ title }}</span>
+        <span class="text-xl">{{ title }}</span>
       </template>
       <template #end>
         <div class="actions-group">

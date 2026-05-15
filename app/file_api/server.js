@@ -52,6 +52,7 @@ async function readSortedDirectory(dir, sortBy = 'name', sortOrder = 'asc') {
       if (!a.isDir && b.isDir) return 1;
       let comparison = 0;
       if (sortBy === 'size') comparison = a.size - b.size;
+      else if (sortBy === 'ctime') comparison = new Date(a.ctime) - new Date(b.ctime);
       else if (sortBy === 'mtime') comparison = new Date(a.mtime) - new Date(b.mtime);
       else comparison = a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
       return sortOrder === 'desc' ? -comparison : comparison;

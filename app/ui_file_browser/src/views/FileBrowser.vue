@@ -1,70 +1,106 @@
 <template>
-  <section class="browser-card">
-    <div class="mobile-path" :class="{ hidden: !showMobileBreadcrumb }">
-      <Breadcrumb :home="breadcrumbHome" :model="breadcrumbItems" class="path-breadcrumb" />
-    </div>
+  <div class="file-browser-view" @click="clearSelection">
+    <Toolbar class="file-browser-toolbar">
+      <template #start>
+        <div class="flex items-center">
+          <Breadcrumb :model="breadcrumbItems" class="path-breadcrumb" />
+          <Button icon="pi pi-clipboard" text rounded size="small" @click="copyPath(currentDir)" v-tooltip="t('copy_path')" class="ml-1 text-surface-400 hover:text-primary-600" />
+        </div>
+      </template>
 
-    <div class="browser-toolbar">
-      <Breadcrumb :home="breadcrumbHome" :model="breadcrumbItems" class="path-breadcrumb desktop-path" />
+      <template #end>
+        <div class="toolbar-actions flex gap-2">
+          <template v-if="selectedItem">
+            <Button v-if="!selectedItem.isDir" icon="pi pi-download" severity="secondary" @click="downloadFile(selectedItem)" v-tooltip="t('download')" />
+            <Button icon="pi pi-copy" severity="secondary" @click="copyPath(selectedItem.path)" v-tooltip="t('copy_path')" />
+            <Button icon="pi pi-trash" severity="danger" @click="deleteItem(selectedItem)" v-tooltip="t('delete')" />
+          </template>
+          <Button :label="t('refresh')" icon="pi pi-refresh" severity="secondary" @click="handleRefresh" />
+          <SplitButton :label="t('new')" icon="pi pi-plus" severity="secondary" :model="newOptions" @click="newFolderOpen = true" />
+          <FileUpload mode="basic" name="file" multiple customUpload auto chooseIcon="pi pi-upload"
+            :chooseButtonProps="{ severity: 'primary' }" :chooseLabel="t('upload')" @uploader="uploadFile" />
+        </div>
+      </template>
+    </Toolbar>
 
-      <span class="search-box desktop-search">
-        <i class="pi pi-search" />
-        <InputText v-model="searchQuery" :placeholder="t('search_placeholder')" @focus="searchOpen = true" />
-      </span>
-
-      <div class="toolbar-actions">
-        <Button icon="pi pi-search" text rounded class="mobile-search-button" :aria-label="t('mobile_search')" @click="searchOpen = true" />
-        <Button icon="pi pi-refresh" :label="t('refresh')" outlined @click="handleRefresh" />
-        <FileUpload mode="basic" name="file" multiple customUpload auto :chooseLabel="t('upload')" @uploader="uploadFile" />
-      </div>
-    </div>
-
-    <div class="sub-actions">
-      <Button icon="pi pi-folder-plus" :label="t('new_folder')" text @click="newFolderOpen = true" />
-      <span v-if="selectedItem" class="selected-item">
-        {{ t('selected') }}: {{ selectedItem.name }}
-      </span>
-      <Button v-if="selectedItem" icon="pi pi-copy" :label="t('copy_here')" text @click="copySelectedItem" />
-      <Button v-if="selectedItem" icon="pi pi-arrow-right" :label="t('move_here')" text @click="moveSelectedItem" />
-    </div>
-
-    <DataTable
+    <div class="table-container">
+      <DataTable
       :value="files"
       :loading="loading"
       dataKey="path"
-      stripedRows
       responsiveLayout="scroll"
       class="file-table"
       :emptyMessage="t('empty')"
       :rowClass="rowClass"
-      @row-click="queueSelectItem($event.data)"
-      @row-dblclick="openItemFromDoubleClick($event.data)"
+      @row-click="queueSelectItem($event.data, $event.originalEvent)"
+      @row-dblclick="openItemFromDoubleClick($event.data, $event.originalEvent)"
       @sort="onSort"
     >
-      <Column field="name" :header="t('name')" sortable>
+      <Column field="name" style="width: 50%; min-width: 300px;">
+        <template #header>
+          <div class="cursor-pointer flex items-center gap-2 w-full font-bold select-none" @click="toggleSort('name')">
+            <i :class="sortIcon('name')"></i>
+            <span>{{ t('name') }}</span>
+          </div>
+        </template>
         <template #body="{ data }">
-          <button class="name-cell" :class="{ highlight: data.path === highlightedPath }" @click.stop="queueSelectItem(data)" @dblclick.stop="openItemFromDoubleClick(data)">
+          <button class="name-cell" :class="{ highlight: data.path === highlightedPath }" @click.stop="queueSelectItem(data, $event)" @dblclick.stop="openItemFromDoubleClick(data, $event)">
             <i :class="fileIcon(data)" />
             <span>{{ data.name }}</span>
+            <div v-if="data.tags && data.tags.length > 0" class="file-tags flex gap-1.5 ml-3 shrink-0 items-center">
+              <div v-for="tag in data.tags" :key="tag" class="px-2 py-0.5 text-xs rounded font-bold" :class="formatTagDisplay(tag).colorClass">
+                {{ formatTagDisplay(tag).text }}
+              </div>
+            </div>
           </button>
         </template>
       </Column>
-      <Column field="size" :header="t('size')" sortable class="size-column">
-        <template #body="{ data }">{{ data.isDir ? '-' : formatSize(data.size) }}</template>
-      </Column>
-      <Column field="mtime" :header="t('modified')" sortable class="date-column">
-        <template #body="{ data }">{{ formatDate(data.mtime) }}</template>
-      </Column>
-      <Column :header="t('actions')" class="actions-column">
-        <template #body="{ data }">
-          <div class="row-actions">
-            <Button icon="pi pi-eye" text rounded size="small" :aria-label="t('preview')" :disabled="data.isDir" @click.stop="previewFile(data)" />
-            <Button icon="pi pi-download" text rounded size="small" :aria-label="t('download')" :disabled="data.isDir" @click.stop="downloadFile(data)" />
-            <Button icon="pi pi-copy" text rounded size="small" :aria-label="t('copy_path')" @click.stop="copyPath(data.path)" />
-            <Button icon="pi pi-pencil" text rounded size="small" :aria-label="t('rename')" @click.stop="startRename(data)" />
-            <Button icon="pi pi-trash" text rounded severity="danger" size="small" :aria-label="t('delete')" @click.stop="deleteItem(data)" />
+      <Column field="size" class="size-column" style="min-width: 120px;">
+        <template #header>
+          <div class="cursor-pointer flex items-center gap-2 w-full font-bold select-none" @click="toggleSort('size')">
+            <i :class="sortIcon('size')"></i>
+            <span>{{ t('size') }}</span>
           </div>
         </template>
+        <template #body="{ data }">{{ data.isDir ? '-' : formatSize(data.size) }}</template>
+      </Column>
+      <Column field="ctime" class="date-column" style="width: 15%; min-width: 140px;">
+        <template #header>
+          <div class="cursor-pointer flex items-center gap-2 w-full font-bold select-none" @click="toggleSort('ctime')">
+            <i :class="sortIcon('ctime')"></i>
+            <span>{{ t('created_at') }}</span>
+            <Button
+              type="button"
+              :icon="useRelativeTime.ctime ? 'pi pi-calendar' : 'pi pi-clock'"
+              @click.stop="toggleTimeFormat('ctime')"
+              v-tooltip.top="t('toggle_time_format')"
+              severity="secondary"
+              text
+              rounded
+              style="width: 2rem; height: 2rem; padding: 0;"
+            />
+          </div>
+        </template>
+        <template #body="{ data }">{{ formatDate(data.ctime, 'ctime') }}</template>
+      </Column>
+      <Column field="mtime" class="date-column" style="width: 15%; min-width: 140px;">
+        <template #header>
+          <div class="cursor-pointer flex items-center gap-2 w-full font-bold select-none" @click="toggleSort('mtime')">
+            <i :class="sortIcon('mtime')"></i>
+            <span>{{ t('modified') }}</span>
+            <Button
+              type="button"
+              :icon="useRelativeTime.mtime ? 'pi pi-calendar' : 'pi pi-clock'"
+              @click.stop="toggleTimeFormat('mtime')"
+              v-tooltip.top="t('toggle_time_format')"
+              severity="secondary"
+              text
+              rounded
+              style="width: 2rem; height: 2rem; padding: 0;"
+            />
+          </div>
+        </template>
+        <template #body="{ data }">{{ formatDate(data.mtime, 'mtime') }}</template>
       </Column>
     </DataTable>
 
@@ -75,29 +111,21 @@
       :first="(pagination.page - 1) * pagination.limit"
       @page="onPage"
     />
-
-    <Dialog v-model:visible="searchOpen" modal maximizable :header="t('search')" class="search-dialog">
-      <div class="overlay-search">
-        <IconField>
-          <InputIcon class="pi pi-search" />
-          <InputText v-model="searchQuery" autofocus :placeholder="t('search_placeholder')" />
-        </IconField>
-        <div class="result-list">
-          <h3>{{ t('search_results') }}</h3>
-          <button v-for="result in searchResults" :key="result.item_key" class="result-item" @click="openSearchResult(result)">
-            <strong>{{ result.paths?.[0]?.path }}</strong>
-            <span v-if="result.snippet" v-html="result.snippet" />
-          </button>
-          <p v-if="!searchResults.length" class="muted">{{ t('no_results') }}</p>
-        </div>
-      </div>
-    </Dialog>
+    </div>
 
     <Dialog v-model:visible="newFolderOpen" modal :header="t('new_folder')" class="small-dialog">
       <InputText v-model="folderName" class="full-input" :placeholder="t('folder_name')" @keyup.enter="createFolder" />
       <template #footer>
         <Button :label="t('cancel')" text @click="newFolderOpen = false" />
         <Button :label="t('create')" @click="createFolder" />
+      </template>
+    </Dialog>
+
+    <Dialog v-model:visible="newFileOpen" modal :header="t('new_file')" class="small-dialog">
+      <InputText v-model="fileName" class="full-input" :placeholder="t('file_name')" @keyup.enter="createFile" />
+      <template #footer>
+        <Button :label="t('cancel')" text @click="newFileOpen = false" />
+        <Button :label="t('create')" @click="createFile" />
       </template>
     </Dialog>
 
@@ -120,7 +148,7 @@
       @next="previewRelative(1)"
       @prev="previewRelative(-1)"
     />
-  </section>
+  </div>
 </template>
 
 <script setup>
@@ -132,17 +160,36 @@ import { useTranslation } from 'i18next-vue'
 import axios from 'axios'
 import Breadcrumb from 'primevue/breadcrumb'
 import Button from 'primevue/button'
+import SplitButton from 'primevue/splitbutton'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import Dialog from 'primevue/dialog'
 import FileUpload from 'primevue/fileupload'
-import IconField from 'primevue/iconfield'
-import InputIcon from 'primevue/inputicon'
 import InputText from 'primevue/inputtext'
 import Paginator from 'primevue/paginator'
+import Toolbar from 'primevue/toolbar'
+import Tooltip from 'primevue/tooltip'
 import ViewerModal from '../components/Viewers/ViewerModal.vue'
 
-const { t } = useTranslation()
+import dayjs from 'dayjs'
+import relativeTime from 'dayjs/plugin/relativeTime'
+import 'dayjs/locale/zh-cn'
+import 'dayjs/locale/fr'
+import 'dayjs/locale/ja'
+
+dayjs.extend(relativeTime)
+
+const vTooltip = Tooltip
+
+const { t, i18next } = useTranslation()
+
+watch(() => i18next?.language, (lang) => {
+  if (lang === 'zh') dayjs.locale('zh-cn')
+  else if (lang === 'fr') dayjs.locale('fr')
+  else if (lang === 'ja') dayjs.locale('ja')
+  else dayjs.locale('en')
+}, { immediate: true })
+
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
@@ -151,30 +198,38 @@ const confirm = useConfirm()
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || '/file-api'
 const API_BASE = `${BACKEND_URL}/api`
 const SEARCH_API_BASE = import.meta.env.VITE_SEARCH_API_URL
+const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 
-const currentDir = ref('/')
-const files = ref([])
+const mockDir = '/worktrees/tree1/project'
+
+const mockFiles = [
+  { name: 'Documents', isDir: true, size: null, ctime: '2022-03-14T08:15:00Z', mtime: '2023-10-24T10:30:00Z', tags: [] },
+  { name: 'Images', isDir: true, size: null, ctime: '2023-01-20T11:45:00Z', mtime: '2024-02-12T09:20:00Z', tags: [] },
+  { name: 'report.pdf', isDir: false, size: 1048576, ctime: '2023-10-22T09:15:00Z', mtime: '2023-10-26T09:15:00Z', tags: ['[confidential]'] },
+  { name: 'profile.png', isDir: false, size: 524288, ctime: '2024-04-01T14:20:00Z', mtime: new Date().toISOString(), tags: [] },
+  { name: 'data.csv', isDir: false, size: 2048, ctime: '2021-11-11T16:00:00Z', mtime: '2022-12-05T16:00:00Z', tags: ['[archive]'] },
+  { name: 'script.js', isDir: false, size: 4096, ctime: '2024-05-15T08:00:00Z', mtime: new Date(Date.now() - 3600000).toISOString(), tags: ['[code]'] },
+  { name: 'notes.txt', isDir: false, size: 1024, ctime: '2024-05-20T13:10:00Z', mtime: new Date(Date.now() - 86400000).toISOString(), tags: [] }
+].map(f => ({ ...f, path: `${mockDir}/${f.name}` }))
+
+const currentDir = ref(isLayoutDebug ? mockDir : '/')
+const files = ref(isLayoutDebug ? mockFiles.slice(0, 5) : [])
 const loading = ref(false)
 const selectedFile = ref(null)
 const selectedItem = ref(null)
 const highlightedPath = ref('')
-const pagination = ref({ page: 1, limit: 10, totalItems: 0, totalPages: 1 })
+const pagination = ref(isLayoutDebug ? { page: 1, limit: 5, totalItems: mockFiles.length, totalPages: Math.ceil(mockFiles.length / 5) } : { page: 1, limit: 10, totalItems: 0, totalPages: 1 })
 const sortBy = ref('name')
 const sortOrder = ref('asc')
-const searchQuery = ref('')
-const searchOpen = ref(false)
-const searchResults = ref([])
 const newFolderOpen = ref(false)
 const folderName = ref('')
+const newFileOpen = ref(false)
+const fileName = ref('')
 const renameOpen = ref(false)
 const renameTarget = ref(null)
 const renameName = ref('')
-const showMobileBreadcrumb = ref(true)
-let lastScrollY = 0
-let searchTimer
 let selectTimer
 
-const breadcrumbHome = computed(() => ({ icon: 'pi pi-home', command: () => navigateTo('/') }))
 const breadcrumbItems = computed(() => {
   const parts = currentDir.value.split('/').filter(Boolean)
   return parts.map((part, index) => ({
@@ -182,6 +237,11 @@ const breadcrumbItems = computed(() => {
     command: () => navigateTo('/' + parts.slice(0, index + 1).join('/')),
   }))
 })
+
+const newOptions = computed(() => [
+  { label: t('folder'), icon: 'pi pi-folder', command: () => { newFolderOpen.value = true } },
+  { label: t('text_file'), icon: 'pi pi-file', command: () => { newFileOpen.value = true } }
+])
 
 const selectableFiles = computed(() => files.value.filter((file) => !file.isDir))
 const selectedIndex = computed(() => selectableFiles.value.findIndex((file) => file.path === selectedFile.value?.path))
@@ -196,18 +256,28 @@ const baseName = (filePath) => filePath.split('/').filter(Boolean).at(-1) || ''
 
 const joinPath = (dir, name) => `${dir === '/' ? '' : dir}/${name}`.replace(/\/+/g, '/') || '/'
 
+const clearSelection = () => {
+  selectedItem.value = null
+}
+
 const selectItem = (item) => {
-  selectedItem.value = item
+  if (selectedItem.value && selectedItem.value.path === item.path) {
+    selectedItem.value = null
+  } else {
+    selectedItem.value = item
+  }
 }
 
-const queueSelectItem = (item) => {
+const queueSelectItem = (data, event) => {
+  if (event) event.stopPropagation()
   clearTimeout(selectTimer)
-  selectTimer = setTimeout(() => selectItem(item), 220)
+  selectTimer = setTimeout(() => selectItem(data), 220)
 }
 
-const openItemFromDoubleClick = (item) => {
+const openItemFromDoubleClick = (data, event) => {
+  if (event) event.stopPropagation()
   clearTimeout(selectTimer)
-  openItem(item)
+  openItem(data)
 }
 
 const rowClass = (item) => ({
@@ -215,6 +285,13 @@ const rowClass = (item) => ({
 })
 
 const loadFiles = async (page = pagination.value.page || 1) => {
+  if (isLayoutDebug) {
+    const limit = 5
+    const start = (page - 1) * limit
+    files.value = mockFiles.slice(start, start + limit)
+    pagination.value = { page, limit, totalItems: mockFiles.length, totalPages: Math.ceil(mockFiles.length / limit) }
+    return
+  }
   loading.value = true
   try {
     const { data } = await axios.get(`${API_BASE}/files`, { params: { dir: currentDir.value, page, sortBy: sortBy.value, sortOrder: sortOrder.value } })
@@ -307,6 +384,22 @@ const createFolder = async () => {
   }
 }
 
+const createFile = async () => {
+  if (!fileName.value.trim()) return
+  try {
+    const filePath = joinPath(currentDir.value, fileName.value.trim())
+    await axios.put(`${API_BASE}/file/content?path=${encodeURIComponent(filePath)}`, '', {
+      headers: { 'Content-Type': 'text/plain' }
+    })
+    fileName.value = ''
+    newFileOpen.value = false
+    toast.add({ severity: 'success', summary: t('success'), detail: t('created'), life: 2200 })
+    loadFiles()
+  } catch (err) {
+    toast.add({ severity: 'error', summary: t('error'), detail: err.response?.data?.error || err.message, life: 3500 })
+  }
+}
+
 const startRename = (item) => {
   renameTarget.value = item
   renameName.value = item.name
@@ -369,8 +462,21 @@ const deleteItem = (item) => {
 }
 
 const copyPath = async (path) => {
-  await navigator.clipboard.writeText(path).catch(() => {})
-  toast.add({ severity: 'success', summary: t('success'), detail: t('copied'), life: 1500 })
+  try {
+    if (navigator?.clipboard?.writeText) {
+      await navigator.clipboard.writeText(path)
+    } else {
+      const ta = document.createElement('textarea')
+      ta.value = path
+      document.body.appendChild(ta)
+      ta.select()
+      document.execCommand('copy')
+      document.body.removeChild(ta)
+    }
+    toast.add({ severity: 'success', summary: t('success'), detail: t('copied'), life: 1500 })
+  } catch (err) {
+    toast.add({ severity: 'error', summary: t('error'), detail: err.message || 'Failed to copy', life: 1500 })
+  }
 }
 
 const downloadFile = (item) => {
@@ -378,6 +484,18 @@ const downloadFile = (item) => {
 }
 
 const locateFile = async (path, mode = 'highlight', sortParams = {}) => {
+  if (isLayoutDebug) {
+    files.value = mockFiles.slice(0, 5)
+    pagination.value = { page: 1, limit: 5, totalItems: mockFiles.length, totalPages: Math.ceil(mockFiles.length / 5) }
+
+    const found = mockFiles.find(f => f.path === path)
+    if (found) {
+      highlightedPath.value = found.path
+      if (mode === 'preview' && !found.isDir) selectedFile.value = found
+    }
+    return
+  }
+
   const { data } = await axios.get(`${API_BASE}/locate`, {
     params: {
       path: decodeURIComponent(path),
@@ -396,64 +514,31 @@ const locateFile = async (path, mode = 'highlight', sortParams = {}) => {
   } else selectedFile.value = null
 }
 
-const runSearch = () => {
-  clearTimeout(searchTimer)
-  searchTimer = setTimeout(async () => {
-    const rawQuery = searchQuery.value.trim()
-    const tagMatches = rawQuery.match(/\[.*?\]/g) || []
-    const cleanQuery = rawQuery.replace(/\[.*?\]/g, '').trim()
-    let method = 'hybrid'
-    let query = cleanQuery
-
-    const hasSemantic = query.includes('/semantic')
-    const hasKeywords = query.includes('/keywords')
-    if (hasSemantic && !hasKeywords) method = 'vec'
-    else if (hasKeywords && !hasSemantic) method = 'fts'
-
-    query = query
-      .replace(/\/semantic/g, '')
-      .replace(/\/keywords/g, '')
-      .replace(/\s+/g, ' ')
-      .trim()
-
-    if ((!query && (tagMatches.length === 0 || method === 'vec')) || !SEARCH_API_BASE) {
-      searchResults.value = []
-      return
-    }
-    try {
-      const payload = { query, limit: 30, snippet_length: 400, snippet_margin: 40 }
-      if (tagMatches.length) payload.tags = tagMatches
-      const parts = currentDir.value.split('/').filter(Boolean)
-      if (parts.length) payload.path_prefix = `/${parts[0]}`
-      const { data } = await axios.post(`${SEARCH_API_BASE}/search/${method}`, payload)
-      searchResults.value = (data.results || []).map((result, index) => ({
-        item_key: result.hash || String(index),
-        paths: result.paths || [],
-        snippet: result.snippet || result.fts_snippet || result.vec_snippet || '',
-      }))
-    } catch {
-      searchResults.value = []
-    }
-  }, 300)
-}
-
-const openSearchResult = (result) => {
-  const path = result.paths?.[0]?.path
-  if (!path) return
-  searchOpen.value = false
-  locateFile(path, 'preview')
-}
-
 const onSort = (event) => {
   sortBy.value = event.sortField || 'name'
   sortOrder.value = event.sortOrder === -1 ? 'desc' : 'asc'
   router.push({ path: route.path, query: { ...route.query, sortBy: sortBy.value, sortOrder: sortOrder.value } })
 }
 
+const toggleSort = (field) => {
+  if (sortBy.value === field) {
+    sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc'
+  } else {
+    sortBy.value = field
+    sortOrder.value = 'asc'
+  }
+  router.push({ path: route.path, query: { ...route.query, sortBy: sortBy.value, sortOrder: sortOrder.value } })
+}
+
+const sortIcon = (field) => {
+  if (sortBy.value !== field) return 'pi pi-sort text-surface-400'
+  return sortOrder.value === 'asc' ? 'pi pi-sort-amount-up-alt text-primary-500' : 'pi pi-sort-amount-down text-primary-500'
+}
+
 const onPage = (event) => loadFiles(event.page + 1)
 
 const fileIcon = (item) => {
-  if (item.isDir) return 'pi pi-folder file-folder'
+  if (item.isDir) return 'pi pi-folder-open file-folder'
   const ext = item.name.split('.').pop()?.toLowerCase()
   if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext)) return 'pi pi-image file-image'
   if (['mp4', 'mov', 'mkv', 'webm'].includes(ext)) return 'pi pi-video file-video'
@@ -470,15 +555,51 @@ const formatSize = (bytes) => {
   return `${(bytes / (1024 ** index)).toFixed(index === 0 ? 0 : 1)} ${units[index]}`
 }
 
-const formatDate = (date) => date ? new Date(date).toLocaleString() : ''
+const useRelativeTime = ref({
+  ctime: false,
+  mtime: false
+})
 
-const onScroll = () => {
-  const current = window.scrollY
-  showMobileBreadcrumb.value = current < 24 || current < lastScrollY
-  lastScrollY = current
+const toggleTimeFormat = (column) => {
+  useRelativeTime.value[column] = !useRelativeTime.value[column]
+}
+
+const formatDate = (date, column) => {
+  if (!date) return ''
+  const _lang = i18next.language // Accessing i18next.language triggers reactivity on language change
+  return !useRelativeTime.value[column] ? dayjs(date).fromNow() : new Date(date).toLocaleString(i18next.language)
+}
+
+const tagColors = [
+  'bg-blue-100 text-blue-700',
+  'bg-indigo-100 text-indigo-700',
+  'bg-purple-100 text-purple-700',
+  'bg-pink-100 text-pink-700',
+  'bg-rose-100 text-rose-700',
+  'bg-orange-100 text-orange-700',
+  'bg-amber-100 text-amber-800',
+  'bg-yellow-100 text-yellow-800',
+  'bg-lime-100 text-lime-800',
+  'bg-green-100 text-green-700',
+  'bg-emerald-100 text-emerald-700',
+  'bg-teal-100 text-teal-700',
+  'bg-cyan-100 text-cyan-700',
+  'bg-sky-100 text-sky-700'
+]
+
+const formatTagDisplay = (rawTag) => {
+  const text = rawTag.replace(/^\[|\]$/g, '')
+  let hash = 0
+  for (let i = 0; i < text.length; i++) {
+    hash = text.charCodeAt(i) + ((hash << 5) - hash)
+  }
+  const colorClass = tagColors[Math.abs(hash) % tagColors.length]
+  return { text, colorClass }
 }
 
 watch(() => ({ path: route.path, query: { ...route.query } }), () => {
+  if (isLayoutDebug) return // In layout debug, we bypass router interference
+
   const path = route.path || '/'
   sortBy.value = route.query.sortBy || 'name'
   sortOrder.value = route.query.sortOrder || 'asc'
@@ -491,40 +612,37 @@ const closeViewer = () => {
   selectedFile.value = null
   router.push({ path: currentDir.value, query: { ...route.query, mode: undefined } })
 }
-watch(searchQuery, runSearch)
 
-onMounted(() => window.addEventListener('scroll', onScroll, { passive: true }))
+onMounted(() => {
+  // Add any mount logic if necessary
+})
 onUnmounted(() => {
   clearTimeout(selectTimer)
-  window.removeEventListener('scroll', onScroll)
 })
 </script>
 
 <style scoped>
-.browser-card {
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--p-surface-200) 76%, transparent);
-  border-radius: 1.25rem;
-  background: color-mix(in srgb, var(--p-surface-0) 82%, transparent);
-  box-shadow: 0 24px 70px color-mix(in srgb, var(--p-surface-900) 14%, transparent);
-  backdrop-filter: blur(18px);
-}
-
-.p-dark .browser-card {
-  border-color: color-mix(in srgb, var(--p-surface-700) 60%, transparent);
-  background: color-mix(in srgb, var(--p-surface-900) 78%, transparent);
-}
-
-.browser-toolbar {
+.file-browser-view {
+  width: 100%;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 1rem;
-  padding: 1rem;
-  border-bottom: 1px solid var(--p-surface-200);
 }
 
-.p-dark .browser-toolbar {
-  border-color: var(--p-surface-700);
+.file-browser-toolbar {
+  border-radius: 0.5rem;
+}
+
+.table-container {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: var(--p-content-background, var(--p-surface-0));
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--p-surface-900) 10%, transparent);
+}
+
+.p-dark .table-container {
+  background: var(--p-content-background, var(--p-surface-900));
 }
 
 .path-breadcrumb {
@@ -534,46 +652,14 @@ onUnmounted(() => {
   border: 0;
   background: transparent;
   white-space: nowrap;
-}
-
-.search-box {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 280px;
-  padding: 0 0.75rem;
-  border: 1px solid var(--p-surface-300);
-  border-radius: 999px;
-  background: var(--p-surface-0);
-}
-
-.p-dark .search-box {
-  border-color: var(--p-surface-700);
-  background: var(--p-surface-900);
-}
-
-.search-box input {
-  width: 100%;
-  border: 0;
-  box-shadow: none;
+  padding: 0;
 }
 
 .toolbar-actions,
-.row-actions,
-.sub-actions {
+.row-actions {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-}
-
-.sub-actions {
-  justify-content: flex-end;
-  padding: 0.5rem 1rem;
-}
-
-.mobile-path,
-.mobile-search-button {
-  display: none;
 }
 
 .name-cell {
@@ -661,42 +747,13 @@ onUnmounted(() => {
 }
 
 @media (max-width: 760px) {
-  .browser-card {
+  .table-container {
     border-radius: 1rem;
   }
 
-  .browser-toolbar {
+  .file-browser-toolbar {
     flex-wrap: wrap;
     gap: 0.75rem;
-  }
-
-  .desktop-path,
-  .desktop-search {
-    display: none;
-  }
-
-  .mobile-path {
-    position: sticky;
-    top: 4rem;
-    z-index: 5;
-    display: block;
-    padding: 0.5rem 0.75rem;
-    background: color-mix(in srgb, var(--p-surface-0) 88%, transparent);
-    transition: transform 0.18s ease, opacity 0.18s ease;
-  }
-
-  .p-dark .mobile-path {
-    background: color-mix(in srgb, var(--p-surface-900) 88%, transparent);
-  }
-
-  .mobile-path.hidden {
-    pointer-events: none;
-    transform: translateY(-100%);
-    opacity: 0;
-  }
-
-  .mobile-search-button {
-    display: inline-flex;
   }
 
   .toolbar-actions {
