@@ -14,6 +14,7 @@
   "created_at": "创建时间",
   "modified": "修改时间",
   "toggle_time_format": "切换时间格式",
+  "indexed_at": "已索引于 {{date}}",
   "actions": "操作",
   "empty": "此文件夹为空",
   "loading": "正在加载文件",

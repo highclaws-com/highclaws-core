@@ -49,11 +49,16 @@
           <button class="name-cell" :class="{ highlight: data.path === highlightedPath }" @click.stop="queueSelectItem(data, $event)" @dblclick.stop="openItemFromDoubleClick(data, $event)">
             <i :class="fileIcon(data)" />
             <span>{{ data.name }}</span>
-            <div v-if="data.tags && data.tags.length > 0" class="file-tags flex gap-1.5 ml-3 shrink-0 items-center">
-              <div v-for="tag in data.tags" :key="tag" class="px-2 py-0.5 text-xs rounded font-bold" :class="formatTagDisplay(tag).colorClass">
+            <div v-if="tagsData[data.path]?.tags?.length" class="file-tags flex gap-1.5 ml-3 shrink-0 items-center">
+              <div v-for="tag in tagsData[data.path].tags" :key="tag" class="px-2 py-0.5 text-xs rounded font-bold" :class="formatTagDisplay(tag).colorClass">
                 {{ formatTagDisplay(tag).text }}
               </div>
             </div>
+            <i
+              v-if="tagsData[data.path]?.indexed_time"
+              class="pi pi-book indexed-icon"
+              v-tooltip.top="t('indexed_at', { date: new Date(tagsData[data.path].indexed_time).toLocaleString(undefined, { timeZoneName: 'short' }), interpolation: { escapeValue: false } })"
+            />
           </button>
         </template>
       </Column>
@@ -207,15 +212,30 @@ const mockDir = '/worktrees/tree1/project'
 const mockFiles = [
   { name: 'Documents', isDir: true, size: null, ctime: '2022-03-14T08:15:00Z', mtime: '2023-10-24T10:30:00Z', tags: [] },
   { name: 'Images', isDir: true, size: null, ctime: '2023-01-20T11:45:00Z', mtime: '2024-02-12T09:20:00Z', tags: [] },
-  { name: 'report.pdf', isDir: false, size: 1048576, ctime: '2023-10-22T09:15:00Z', mtime: '2023-10-26T09:15:00Z', tags: ['[confidential]'] },
+  { name: 'report.pdf', isDir: false, size: 1048576, ctime: '2023-10-22T09:15:00Z', mtime: '2023-10-26T09:15:00Z' },
   { name: 'profile.png', isDir: false, size: 524288, ctime: '2024-04-01T14:20:00Z', mtime: new Date().toISOString(), tags: [] },
   { name: 'data.csv', isDir: false, size: 2048, ctime: '2021-11-11T16:00:00Z', mtime: '2022-12-05T16:00:00Z', tags: ['[archive]'] },
-  { name: 'script.js', isDir: false, size: 4096, ctime: '2024-05-15T08:00:00Z', mtime: new Date(Date.now() - 3600000).toISOString(), tags: ['[code]'] },
+  { name: 'script.js', isDir: false, size: 4096, ctime: '2024-05-15T08:00:00Z', mtime: new Date(Date.now() - 3600000).toISOString() },
   { name: 'notes.txt', isDir: false, size: 1024, ctime: '2024-05-20T13:10:00Z', mtime: new Date(Date.now() - 86400000).toISOString(), tags: [] }
 ].map(f => ({ ...f, path: `${mockDir}/${f.name}` }))
 
+const mockTagsData = {
+  [`${mockDir}/report.pdf`]: {
+    tags: ['[confidential]'],
+    indexed_time: '2024-04-21T10:24:00Z',
+  },
+  [`${mockDir}/data.csv`]: {
+    tags: ['[archive]'],
+  },
+  [`${mockDir}/script.js`]: {
+    tags: ['[code]'],
+    indexed_time: new Date(Date.now() - 1800000).toISOString(),
+  },
+}
+
 const currentDir = ref(isLayoutDebug ? mockDir : '/')
 const files = ref(isLayoutDebug ? mockFiles.slice(0, 5) : [])
+const tagsData = ref(isLayoutDebug ? mockTagsData : {})
 const loading = ref(false)
 const selectedFile = ref(null)
 const selectedItem = ref(null)
@@ -286,12 +306,36 @@ const rowClass = (item) => ({
   'selected-row': item.path === selectedItem.value?.path,
 })
 
+const fetchTags = async (fileList) => {
+  if (!fileList.length) {
+    tagsData.value = {}
+    return
+  }
+
+  if (isLayoutDebug) {
+    tagsData.value = Object.fromEntries(fileList
+      .filter((file) => mockTagsData[file.path])
+      .map((file) => [file.path, mockTagsData[file.path]]))
+    return
+  }
+
+  if (!SEARCH_API_BASE) return
+
+  try {
+    const { data } = await axios.post(`${SEARCH_API_BASE}/tags/lookup`, { paths: fileList.map((file) => file.path) })
+    tagsData.value = data.path_tags || {}
+  } catch {
+    tagsData.value = {}
+  }
+}
+
 const loadFiles = async (page = pagination.value.page || 1) => {
   if (isLayoutDebug) {
     const limit = 5
     const start = (page - 1) * limit
     files.value = mockFiles.slice(start, start + limit)
     pagination.value = { page, limit, totalItems: mockFiles.length, totalPages: Math.ceil(mockFiles.length / limit) }
+    fetchTags(files.value)
     return
   }
   loading.value = true
@@ -299,6 +343,7 @@ const loadFiles = async (page = pagination.value.page || 1) => {
     const { data } = await axios.get(`${API_BASE}/files`, { params: { dir: currentDir.value, page, sortBy: sortBy.value, sortOrder: sortOrder.value } })
     files.value = data.items || []
     pagination.value = data.pagination || pagination.value
+    fetchTags(files.value)
   } catch (err) {
     toast.add({ severity: 'error', summary: t('error'), detail: err.response?.data?.error || err.message, life: 3500 })
   } finally {
@@ -495,6 +540,7 @@ const locateFile = async (path, mode = 'highlight', sortParams = {}) => {
       highlightedPath.value = found.path
       if (mode === 'preview' && !found.isDir) selectedFile.value = found
     }
+    fetchTags(files.value)
     return
   }
 
@@ -508,6 +554,7 @@ const locateFile = async (path, mode = 'highlight', sortParams = {}) => {
   currentDir.value = data.dir || '/'
   files.value = data.items || []
   pagination.value = data.pagination || pagination.value
+  fetchTags(files.value)
   highlightedPath.value = data.file?.path || ''
   if (mode === 'preview' && data.file) selectedFile.value = data.file
   else if (mode === 'download' && data.file) {
@@ -679,6 +726,7 @@ onUnmounted(() => {
 .name-cell {
   display: inline-flex;
   align-items: center;
+  width: 100%;
   max-width: 100%;
   gap: 0.75rem;
   border: 0;
@@ -691,6 +739,12 @@ onUnmounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.indexed-icon {
+  margin-left: auto;
+  color: var(--p-text-muted-color);
+  font-size: 0.9rem;
 }
 
 .name-cell.highlight {

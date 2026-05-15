@@ -14,6 +14,7 @@
   "created_at": "Créé le",
   "modified": "Modifié",
   "toggle_time_format": "Basculer le format de l'heure",
+  "indexed_at": "Indexé le {{date}}",
   "actions": "Actions",
   "empty": "Ce dossier est vide",
   "loading": "Chargement des fichiers",

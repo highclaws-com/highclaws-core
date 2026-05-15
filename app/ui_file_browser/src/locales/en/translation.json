@@ -14,6 +14,7 @@
   "created_at": "Created",
   "modified": "Modified",
   "toggle_time_format": "Toggle Time Format",
+  "indexed_at": "Indexed at {{date}}",
   "actions": "Actions",
   "empty": "This folder is empty",
   "loading": "Loading files",
