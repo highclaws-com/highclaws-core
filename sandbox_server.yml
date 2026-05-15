@@ -555,6 +555,7 @@ services:
       - AGENT_BROWSER_CDP_ENDPOINT=http://web_browser:9223
     volumes:
       - ./mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/worktrees
+      - ./mnt/jfs/supervisor:/home/agent/.supervisor
       - ./app/sandbox_env_default/hermes/env:/home/agent/.hermes/.env:ro
       - ./app/sandbox_env_default/hermes/config.yaml:/home/agent/.hermes/config.yaml:ro
       - ./app/sandbox_env_default/hermes/SOUL.md:/home/agent/.hermes/SOUL.md:ro
