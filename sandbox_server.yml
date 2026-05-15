@@ -38,6 +38,10 @@ services:
       - target: 443
         published: 443 # HTTPS
         mode: host
+      # DEBUG sandbox locally
+      - target: 80
+        published: 80 # HTTP
+        mode: host
 
     environment:
       - APISIX_ADMIN_KEY=${GATEWAY_ADMIN_KEY}
@@ -553,7 +557,8 @@ services:
       - ./app/sandbox_env_default/hermes/SOUL.md:/home/agent/.hermes/SOUL.md:ro
       - ./AGENTS.md:/home/agent/AGENTS.md:ro
     ports:
-      - "80:80"
+      # DEBUG sandbox locally
+      #- "80:80"
       - "8000-8078:8000-8078"
       - "8080:8080"
     depends_on:
