@@ -1,8 +1,7 @@
 const multer = require('multer');
 const fs = require('fs/promises');
 
-function registerMulterRoutes(app, normalizeUserPath, resolveSafePath, options = {}) {
-  const maxUploadMb = Number(options.maxUploadMb || process.env.MAX_UPLOAD_MB || 50);
+function registerMulterRoutes(app, normalizeUserPath, resolveSafePath, maxUploadMb) {
   const maxUploadBytes = maxUploadMb * 1024 * 1024;
 
   const upload = multer({
