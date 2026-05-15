@@ -422,12 +422,25 @@ watch(searchQuery, () => {
 }
 
 @media (max-width: 640px) {
+  .search-wrapper,
+  .search-wrapper:focus-within {
+    width: 100%;
+    min-width: 0;
+  }
+
   .search-box {
-    min-width: 200px;
+    min-width: 0;
   }
 
   .search-dropdown {
-    width: 95vw;
+    position: fixed;
+    top: 3.75rem;
+    left: 0.5rem;
+    right: 0.5rem;
+    width: auto;
+    max-width: none;
+    max-height: calc(100dvh - 4.25rem);
+    transform: none;
   }
 }
 </style>

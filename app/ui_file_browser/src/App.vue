@@ -129,6 +129,31 @@ onMounted(() => {
 }
 
 @media (max-width: 640px) {
+  .header-glass {
+    padding: 0.5rem;
+  }
+
+  .header-glass :deep(.p-toolbar) {
+    flex-wrap: nowrap;
+  }
+
+  .header-glass :deep(.p-toolbar-center) {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .header-glass :deep(.p-toolbar-end) {
+    flex: 0 0 auto;
+  }
+
+  .title-block {
+    display: none;
+  }
+
+  .actions-group {
+    gap: 0.25rem;
+  }
+
   .main-container {
     padding: 0.75rem;
   }

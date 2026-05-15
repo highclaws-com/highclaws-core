@@ -9,16 +9,18 @@
       </template>
 
       <template #end>
-        <div class="toolbar-actions flex gap-2">
-          <template v-if="selectedItem">
+        <div class="toolbar-actions">
+          <div v-if="selectedItem" class="toolbar-action-group selected-actions">
             <Button v-if="!selectedItem.isDir" icon="pi pi-download" severity="secondary" @click="downloadFile(selectedItem)" v-tooltip="t('download')" />
             <Button icon="pi pi-copy" severity="secondary" @click="copyPath(selectedItem.path)" v-tooltip="t('copy_path')" />
             <Button icon="pi pi-trash" severity="danger" @click="deleteItem(selectedItem)" v-tooltip="t('delete')" />
-          </template>
-          <Button :label="t('refresh')" icon="pi pi-refresh" severity="secondary" @click="handleRefresh" />
-          <SplitButton :label="t('new')" icon="pi pi-plus" severity="secondary" :model="newOptions" @click="newFolderOpen = true" />
-          <FileUpload mode="basic" name="file" multiple customUpload auto chooseIcon="pi pi-upload"
-            :chooseButtonProps="{ severity: 'primary' }" :chooseLabel="t('upload')" @uploader="uploadFile" />
+          </div>
+          <div class="toolbar-action-group general-actions" :class="{ 'hide-on-mobile-selection': selectedItem }">
+            <Button :label="t('refresh')" icon="pi pi-refresh" severity="secondary" @click="handleRefresh" />
+            <SplitButton :label="t('new')" icon="pi pi-plus" severity="secondary" :model="newOptions" @click="newFolderOpen = true" />
+            <FileUpload mode="basic" name="file" multiple customUpload auto chooseIcon="pi pi-upload"
+              :chooseButtonProps="{ severity: 'primary' }" :chooseLabel="t('upload')" @uploader="uploadFile" />
+          </div>
         </div>
       </template>
     </Toolbar>
@@ -655,8 +657,20 @@ onUnmounted(() => {
   padding: 0;
 }
 
-.toolbar-actions,
 .row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.toolbar-action-group {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -759,6 +773,10 @@ onUnmounted(() => {
   .toolbar-actions {
     width: 100%;
     justify-content: flex-end;
+  }
+
+  .hide-on-mobile-selection {
+    display: none;
   }
 
   .size-column,
