@@ -8,3 +8,5 @@ __pycache__/
 .gemini/
 # GitHub App credentials
 gha-creds-*.json
+
+AGENTS.md

@@ -33,10 +33,11 @@ func main() {
 	root := os.Getenv("ROOT")
 	addr := ":" + os.Getenv("PORT")
 	prefix := os.Getenv("WEBDAV_PREFIX")
-	maxBodyBytes, err := strconv.ParseInt(os.Getenv("MAX_BODY_BYTES"), 10, 64)
+	maxBodyMB, err := strconv.ParseInt(os.Getenv("MAX_BODY_MB"), 10, 64)
 	if err != nil {
-		log.Fatalf("invalid MAX_BODY_BYTES: %v", err)
+		log.Fatalf("invalid MAX_BODY_MB: %v", err)
 	}
+	maxBodyBytes := maxBodyMB * 1024 * 1024
 	token := os.Getenv("WEBDAV_TOKEN")
 	if token == "" {
 		log.Fatal("WEBDAV_TOKEN is required")

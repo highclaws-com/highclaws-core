@@ -317,7 +317,7 @@ services:
       - PORT=8079
       - WEBDAV_PREFIX=/webdav
       - WEBDAV_TOKEN=${SANDBOX_WEBDAV_TOKEN}
-      - MAX_BODY_BYTES=${WEBDAV_MAX_BODY_BYTES}
+      - MAX_BODY_MB=${WEBDAV_MAX_BODY_MB}
     ports:
       - "8079:8079"
     depends_on:
@@ -341,6 +341,7 @@ services:
     environment:
       - ROOT=/mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}
       - PAGE_LIMIT=10
+      - MAX_UPLOAD_MB=${API_MAX_UPLOAD_MB}
       - WEBDAV_URL=http://webdav:8079
       - WEBDAV_TOKEN=${SANDBOX_WEBDAV_TOKEN:-changeme}
       - WOPI_TOKEN=${SANDBOX_WOPI_TOKEN}
