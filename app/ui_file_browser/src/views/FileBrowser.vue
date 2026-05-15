@@ -4,16 +4,40 @@
       <template #start>
         <div class="flex items-center">
           <Breadcrumb :model="breadcrumbItems" class="path-breadcrumb" />
-          <Button icon="pi pi-clipboard" text rounded size="small" @click="copyPath(toAgentPath(currentDir))" v-tooltip="t('copy_path')" class="ml-1 text-surface-400 hover:text-primary-600" />
+          <Button
+            icon="pi pi-clipboard"
+            text
+            rounded
+            size="small"
+            @click="copyPath(toAgentPath(currentDir))"
+            v-tooltip="t('copy_path')"
+            class="ml-1 text-surface-400 hover:text-primary-600"
+          />
         </div>
       </template>
 
       <template #end>
         <div class="toolbar-actions">
           <div v-if="selectedItem" class="toolbar-action-group selected-actions">
-            <Button v-if="!selectedItem.isDir" icon="pi pi-download" severity="secondary" @click="downloadFile(selectedItem)" v-tooltip="t('download')" />
-            <Button icon="pi pi-copy" severity="secondary" @click="copyPath(toAgentPath(selectedItem.path))" v-tooltip="t('copy_path')" />
-            <Button icon="pi pi-trash" severity="danger" @click="deleteItem(selectedItem)" v-tooltip="t('delete')" />
+            <Button
+              v-if="!selectedItem.isDir"
+              icon="pi pi-download"
+              severity="secondary"
+              @click="downloadFile(selectedItem)"
+              v-tooltip="t('download')"
+            />
+            <Button
+              icon="pi pi-copy"
+              severity="secondary"
+              @click="copyPath(toAgentPath(selectedItem.path))"
+              v-tooltip="t('copy_path')"
+            />
+            <Button
+              icon="pi pi-trash"
+              severity="danger"
+              @click="deleteItem(selectedItem)"
+              v-tooltip="t('delete')"
+            />
           </div>
           <div class="toolbar-action-group general-actions" :class="{ 'hide-on-mobile-selection': selectedItem }">
             <Button :label="t('refresh')" icon="pi pi-refresh" severity="secondary" @click="handleRefresh" />
@@ -259,7 +283,7 @@ const breadcrumbItems = computed(() => {
   const parts = currentDir.value.split('/').filter(Boolean)
   return [
     {
-      label: AGENT_WORKTREES_ROOT,
+      label: AGENT_WORKTREES_ROOT.slice(1),
       command: () => navigateTo('/'),
     },
     ...parts.map((part, index) => ({
