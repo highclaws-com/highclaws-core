@@ -4,7 +4,7 @@
       <template #start>
         <div class="flex items-center">
           <Breadcrumb :model="breadcrumbItems" class="path-breadcrumb" />
-          <Button icon="pi pi-clipboard" text rounded size="small" @click="copyPath(currentDir)" v-tooltip="t('copy_path')" class="ml-1 text-surface-400 hover:text-primary-600" />
+          <Button icon="pi pi-clipboard" text rounded size="small" @click="copyPath(toAgentPath(currentDir))" v-tooltip="t('copy_path')" class="ml-1 text-surface-400 hover:text-primary-600" />
         </div>
       </template>
 
@@ -12,7 +12,7 @@
         <div class="toolbar-actions">
           <div v-if="selectedItem" class="toolbar-action-group selected-actions">
             <Button v-if="!selectedItem.isDir" icon="pi pi-download" severity="secondary" @click="downloadFile(selectedItem)" v-tooltip="t('download')" />
-            <Button icon="pi pi-copy" severity="secondary" @click="copyPath(selectedItem.path)" v-tooltip="t('copy_path')" />
+            <Button icon="pi pi-copy" severity="secondary" @click="copyPath(toAgentPath(selectedItem.path))" v-tooltip="t('copy_path')" />
             <Button icon="pi pi-trash" severity="danger" @click="deleteItem(selectedItem)" v-tooltip="t('delete')" />
           </div>
           <div class="toolbar-action-group general-actions" :class="{ 'hide-on-mobile-selection': selectedItem }">
@@ -206,6 +206,7 @@ const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || '/file-api'
 const API_BASE = `${BACKEND_URL}/api`
 const SEARCH_API_BASE = import.meta.env.VITE_SEARCH_API_URL
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
+const AGENT_WORKTREES_ROOT = '/worktrees'
 
 const mockDir = '/worktrees/tree1/project'
 
@@ -252,12 +253,20 @@ const renameTarget = ref(null)
 const renameName = ref('')
 let selectTimer
 
+const toAgentPath = (path) => path === '/' ? AGENT_WORKTREES_ROOT : `${AGENT_WORKTREES_ROOT}${path}`
+
 const breadcrumbItems = computed(() => {
   const parts = currentDir.value.split('/').filter(Boolean)
-  return parts.map((part, index) => ({
-    label: part,
-    command: () => navigateTo('/' + parts.slice(0, index + 1).join('/')),
-  }))
+  return [
+    {
+      label: AGENT_WORKTREES_ROOT,
+      command: () => navigateTo('/'),
+    },
+    ...parts.map((part, index) => ({
+      label: part,
+      command: () => navigateTo('/' + parts.slice(0, index + 1).join('/')),
+    }))
+  ]
 })
 
 const newOptions = computed(() => [
