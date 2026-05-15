@@ -32,6 +32,7 @@ var allowedMethods = map[string]bool{
 func main() {
 	root := os.Getenv("ROOT")
 	addr := ":" + os.Getenv("PORT")
+	prefix := os.Getenv("WEBDAV_PREFIX")
 	maxBodyBytes, err := strconv.ParseInt(os.Getenv("MAX_BODY_BYTES"), 10, 64)
 	if err != nil {
 		log.Fatalf("invalid MAX_BODY_BYTES: %v", err)
@@ -42,7 +43,7 @@ func main() {
 	}
 
 	handler := &webdav.Handler{
-		Prefix:     "/",
+		Prefix:     strings.TrimRight(prefix, "/"),
 		FileSystem: webdav.Dir(root),
 		LockSystem: webdav.NewMemLS(),
 	}

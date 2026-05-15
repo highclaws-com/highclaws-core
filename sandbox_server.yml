@@ -315,6 +315,7 @@ services:
     environment:
       - ROOT=/data
       - PORT=8079
+      - WEBDAV_PREFIX=/webdav
       - WEBDAV_TOKEN=${SANDBOX_WEBDAV_TOKEN}
       - MAX_BODY_BYTES=${WEBDAV_MAX_BODY_BYTES}
     ports:
@@ -327,6 +328,7 @@ services:
     labels:
       gateway.route: webdav
       gateway.port: 8079
+      gateway.preserve_uri: "true"
 
   file_browser_backend:
     image: highclaws-file-api:latest
