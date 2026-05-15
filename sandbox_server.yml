@@ -342,7 +342,7 @@ services:
       - ROOT=/mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}
       - PAGE_LIMIT=10
       - MAX_UPLOAD_MB=${API_MAX_UPLOAD_MB}
-      - WEBDAV_URL=http://webdav:8079
+      - WEBDAV_URL=http://webdav:8079/webdav
       - WEBDAV_TOKEN=${SANDBOX_WEBDAV_TOKEN:-changeme}
       - WOPI_TOKEN=${SANDBOX_WOPI_TOKEN}
     command: node server.js

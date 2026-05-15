@@ -13,6 +13,7 @@ const propfindParser = new XMLParser({
 function createWebdavClient(baseUrl, token) {
   if (!baseUrl || !token) return null;
   const root = baseUrl.replace(/\/$/, '');
+  const rootPath = normalizePath(new URL(root).pathname);
   const auth = 'Basic ' + Buffer.from(`webdav:${token}`).toString('base64');
 
   const urlFor = (userPath = '/') => {
@@ -43,7 +44,7 @@ function createWebdavClient(baseUrl, token) {
         </D:prop>
       </D:propfind>`);
     const xml = await res.text();
-    return parsePropfind(xml, userPath);
+    return parsePropfind(xml, userPath, rootPath);
   };
 
   return {
@@ -62,14 +63,15 @@ function createWebdavClient(baseUrl, token) {
   };
 }
 
-function parsePropfind(xml, requestedPath) {
+function parsePropfind(xml, requestedPath, rootPath) {
   const requested = normalizePath(requestedPath);
+  const webdavRoot = normalizePath(rootPath);
   const document = propfindParser.parse(xml);
   const responses = toArray(document?.multistatus?.response);
 
   return responses.map((response) => {
     const href = stringValue(response?.href);
-    const itemPath = hrefToPath(href);
+    const itemPath = hrefToPath(href, webdavRoot);
     if (!itemPath || normalizePath(itemPath) === requested) return null;
     const prop = firstOkProp(response);
 
@@ -89,13 +91,21 @@ function firstOkProp(response) {
   return okPropstat?.prop || propstats[0]?.prop || {};
 }
 
-function hrefToPath(href) {
+function hrefToPath(href, rootPath) {
   try {
     const parsed = new URL(href, 'http://webdav.local');
-    return normalizePath(safeDecodeURIComponent(parsed.pathname));
+    return stripRootPath(safeDecodeURIComponent(parsed.pathname), rootPath);
   } catch {
-    return normalizePath(safeDecodeURIComponent(String(href).split('?')[0] || '/'));
+    return stripRootPath(safeDecodeURIComponent(String(href).split('?')[0] || '/'), rootPath);
   }
+}
+
+function stripRootPath(userPath, rootPath) {
+  const normalized = normalizePath(userPath);
+  const root = normalizePath(rootPath);
+  if (normalized === root) return '/';
+  if (!normalized.startsWith(root + '/')) throw new Error('WebDAV href is outside configured root');
+  return normalizePath(normalized.slice(root.length));
 }
 
 function normalizePath(userPath = '/') {
