@@ -21,6 +21,11 @@
 
     <div class="sub-actions">
       <Button icon="pi pi-folder-plus" :label="t('new_folder')" text @click="newFolderOpen = true" />
+      <span v-if="selectedItem" class="selected-item">
+        {{ t('selected') }}: {{ selectedItem.name }}
+      </span>
+      <Button v-if="selectedItem" icon="pi pi-copy" :label="t('copy_here')" text @click="copySelectedItem" />
+      <Button v-if="selectedItem" icon="pi pi-arrow-right" :label="t('move_here')" text @click="moveSelectedItem" />
     </div>
 
     <DataTable
@@ -31,11 +36,14 @@
       responsiveLayout="scroll"
       class="file-table"
       :emptyMessage="t('empty')"
+      :rowClass="rowClass"
+      @row-click="queueSelectItem($event.data)"
+      @row-dblclick="openItemFromDoubleClick($event.data)"
       @sort="onSort"
     >
       <Column field="name" :header="t('name')" sortable>
         <template #body="{ data }">
-          <button class="name-cell" :class="{ highlight: data.path === highlightedPath }" @click="openItem(data)">
+          <button class="name-cell" :class="{ highlight: data.path === highlightedPath }" @click.stop="queueSelectItem(data)" @dblclick.stop="openItemFromDoubleClick(data)">
             <i :class="fileIcon(data)" />
             <span>{{ data.name }}</span>
           </button>
@@ -50,11 +58,11 @@
       <Column :header="t('actions')" class="actions-column">
         <template #body="{ data }">
           <div class="row-actions">
-            <Button icon="pi pi-eye" text rounded size="small" :aria-label="t('preview')" :disabled="data.isDir" @click="previewFile(data)" />
-            <Button icon="pi pi-download" text rounded size="small" :aria-label="t('download')" :disabled="data.isDir" @click="downloadFile(data)" />
-            <Button icon="pi pi-copy" text rounded size="small" :aria-label="t('copy_path')" @click="copyPath(data.path)" />
-            <Button icon="pi pi-pencil" text rounded size="small" :aria-label="t('rename')" @click="startRename(data)" />
-            <Button icon="pi pi-trash" text rounded severity="danger" size="small" :aria-label="t('delete')" @click="deleteItem(data)" />
+            <Button icon="pi pi-eye" text rounded size="small" :aria-label="t('preview')" :disabled="data.isDir" @click.stop="previewFile(data)" />
+            <Button icon="pi pi-download" text rounded size="small" :aria-label="t('download')" :disabled="data.isDir" @click.stop="downloadFile(data)" />
+            <Button icon="pi pi-copy" text rounded size="small" :aria-label="t('copy_path')" @click.stop="copyPath(data.path)" />
+            <Button icon="pi pi-pencil" text rounded size="small" :aria-label="t('rename')" @click.stop="startRename(data)" />
+            <Button icon="pi pi-trash" text rounded severity="danger" size="small" :aria-label="t('delete')" @click.stop="deleteItem(data)" />
           </div>
         </template>
       </Column>
@@ -148,6 +156,7 @@ const currentDir = ref('/')
 const files = ref([])
 const loading = ref(false)
 const selectedFile = ref(null)
+const selectedItem = ref(null)
 const highlightedPath = ref('')
 const pagination = ref({ page: 1, limit: 10, totalItems: 0, totalPages: 1 })
 const sortBy = ref('name')
@@ -163,6 +172,7 @@ const renameName = ref('')
 const showMobileBreadcrumb = ref(true)
 let lastScrollY = 0
 let searchTimer
+let selectTimer
 
 const breadcrumbHome = computed(() => ({ icon: 'pi pi-home', command: () => navigateTo('/') }))
 const breadcrumbItems = computed(() => {
@@ -181,6 +191,28 @@ const hasPrev = computed(() => selectedIndex.value > 0 || pagination.value.page 
 const navigateTo = (dir) => {
   router.push({ path: dir === '/' ? '/' : dir, query: route.query })
 }
+
+const baseName = (filePath) => filePath.split('/').filter(Boolean).at(-1) || ''
+
+const joinPath = (dir, name) => `${dir === '/' ? '' : dir}/${name}`.replace(/\/+/g, '/') || '/'
+
+const selectItem = (item) => {
+  selectedItem.value = item
+}
+
+const queueSelectItem = (item) => {
+  clearTimeout(selectTimer)
+  selectTimer = setTimeout(() => selectItem(item), 220)
+}
+
+const openItemFromDoubleClick = (item) => {
+  clearTimeout(selectTimer)
+  openItem(item)
+}
+
+const rowClass = (item) => ({
+  'selected-row': item.path === selectedItem.value?.path,
+})
 
 const loadFiles = async (page = pagination.value.page || 1) => {
   loading.value = true
@@ -293,6 +325,30 @@ const renameItem = async () => {
   }
 }
 
+const copyOrMoveSelectedItem = async (operation) => {
+  if (!selectedItem.value) return
+  const from = selectedItem.value.path
+  const to = joinPath(currentDir.value, baseName(from))
+  if (from === to) {
+    toast.add({ severity: 'warn', summary: t('error'), detail: t('same_destination'), life: 3500 })
+    return
+  }
+
+  try {
+    await axios.post(`${API_BASE}/file/${operation}`, { from, to })
+    toast.add({ severity: 'success', summary: t('success'), detail: t(operation === 'copy' ? 'copied' : 'moved'), life: 2200 })
+    if (operation === 'move') selectedItem.value = null
+    triggerReindex()
+    loadFiles()
+  } catch (err) {
+    toast.add({ severity: 'error', summary: t('error'), detail: err.response?.data?.error || err.message, life: 3500 })
+  }
+}
+
+const copySelectedItem = () => copyOrMoveSelectedItem('copy')
+
+const moveSelectedItem = () => copyOrMoveSelectedItem('move')
+
 const deleteItem = (item) => {
   confirm.require({
     message: t('confirm_delete'),
@@ -303,6 +359,7 @@ const deleteItem = (item) => {
       try {
         await axios.delete(`${API_BASE}/file`, { params: { path: item.path } })
         toast.add({ severity: 'success', summary: t('success'), detail: t('deleted'), life: 2200 })
+        if (selectedItem.value?.path === item.path) selectedItem.value = null
         loadFiles()
       } catch (err) {
         toast.add({ severity: 'error', summary: t('error'), detail: err.response?.data?.error || err.message, life: 3500 })
@@ -437,7 +494,10 @@ const closeViewer = () => {
 watch(searchQuery, runSearch)
 
 onMounted(() => window.addEventListener('scroll', onScroll, { passive: true }))
-onUnmounted(() => window.removeEventListener('scroll', onScroll))
+onUnmounted(() => {
+  clearTimeout(selectTimer)
+  window.removeEventListener('scroll', onScroll)
+})
 </script>
 
 <style scoped>
@@ -536,6 +596,18 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
 .name-cell.highlight {
   color: var(--p-primary-color);
   font-weight: 700;
+}
+
+:deep(.selected-row) {
+  background: color-mix(in srgb, var(--p-primary-color) 12%, transparent) !important;
+}
+
+.selected-item {
+  max-width: 18rem;
+  overflow: hidden;
+  color: var(--p-text-muted-color);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .file-folder { color: var(--p-amber-500); }
