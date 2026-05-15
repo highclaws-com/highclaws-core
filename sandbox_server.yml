@@ -301,10 +301,32 @@ services:
     depends_on:
       - devtool_proxy
 
-  file_browser_backend:
-    image: highclaws-file-browser-backend:latest
+  webdav:
+    image: highclaws-webdav:latest
     build:
-      context: ./app/file_browser/backend
+      context: ./app/webdav
+      dockerfile: Dockerfile
+    volumes:
+      - ./mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/data:rslave
+    environment:
+      - ROOT=/data
+      - PORT=8079
+      - WEBDAV_TOKEN=${SANDBOX_WEBDAV_TOKEN}
+    ports:
+      - "8079:8079"
+    depends_on:
+      jfs_mount:
+        condition: service_healthy
+    networks:
+      - sandbox_net
+    labels:
+      gateway.route: webdav
+      gateway.port: 8079
+
+  file_browser_backend:
+    image: highclaws-file-api:latest
+    build:
+      context: ./app/file_api
       dockerfile: Dockerfile
     working_dir: /app
     volumes:
@@ -312,10 +334,15 @@ services:
     environment:
       - ROOT=/mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}
       - PAGE_LIMIT=10
+      - WEBDAV_URL=http://webdav:8079
+      - WEBDAV_TOKEN=${SANDBOX_WEBDAV_TOKEN:-changeme}
+      - WOPI_TOKEN=${SANDBOX_WOPI_TOKEN}
     command: node server.js
     depends_on:
       jfs_mount:
         condition: service_healthy
+      webdav:
+        condition: service_started
     networks:
       - sandbox_net
     labels:
@@ -339,20 +366,20 @@ services:
       gateway.websocket: "true"
 
   file_browser_frontend:
-    image: node:20-slim
-    working_dir: /app
-    volumes:
-      - ./app/file_browser/frontend:/app
-    environment:
-      - VITE_UI_LAYOUT_DEBUG=${UI_LAYOUT_DEBUG}
-      - VITE_UI_BASE=/file-browser
-      - VITE_BACKEND_URL=/file-api
-      - VITE_SEARCH_API_URL=/search-api/api/v1
-      - VITE_WOPI_TOKEN=${SANDBOX_WOPI_TOKEN}
-    command: >
-      sh -c "npm install && npm run build && node server.js"
+    image: highclaws-ui-file-browser:latest
+    build:
+      context: ./app/ui_file_browser
+      dockerfile: Dockerfile
+      args:
+        - UI_BASE=/file-browser
+        - BACKEND_URL=/file-api
+        - SEARCH_API_URL=/search-api/api/v1
+        - WOPI_TOKEN=${SANDBOX_WOPI_TOKEN}
+        - UI_LAYOUT_DEBUG=${UI_LAYOUT_DEBUG}
+    pull_policy: build
     depends_on:
       - file_browser_backend
+      - webdav
       - collabora_wopi
     networks:
       - sandbox_net
@@ -526,7 +553,8 @@ services:
       - ./AGENTS.md:/home/agent/AGENTS.md:ro
     ports:
       - "80:80"
-      - "8000-8080:8000-8080"
+      - "8000-8078:8000-8078"
+      - "8080:8080"
     depends_on:
       jfs_mount:
         condition: service_healthy

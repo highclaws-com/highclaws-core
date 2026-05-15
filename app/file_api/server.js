@@ -1,0 +1,171 @@
+const express = require('express');
+const cors = require('cors');
+const path = require('path');
+const { createPathResolver } = require('./local_path');
+const { registerHlsRoutes } = require('./hls');
+const { registerMulterRoutes } = require('./multer');
+const { registerWopiRoutes } = require('./wopi');
+const { createWebdavClient } = require('./webdav');
+
+const PORT = process.env.PORT || 8971;
+const PAGE_LIMIT = Number(process.env.PAGE_LIMIT || 20);
+const MAX_UPLOAD_STRING = `${Number(process.env.MAX_UPLOAD_MB || 50)}mb`;
+const ROOT = process.env.ROOT;
+
+const app = express();
+const resolveSafePath = createPathResolver(ROOT);
+const webdav = createWebdavClient(process.env.WEBDAV_URL, process.env.WEBDAV_TOKEN);
+
+if (!webdav) {
+  throw new Error('WEBDAV_URL and WEBDAV_TOKEN are required for file operations');
+}
+
+app.use(cors());
+app.use(express.json());
+
+registerWopiRoutes(app, resolveSafePath, MAX_UPLOAD_STRING, process.env.WOPI_TOKEN || process.env.SANDBOX_WOPI_TOKEN);
+registerMulterRoutes(app, webdav, normalizeUserPath);
+registerHlsRoutes(app, resolveSafePath);
+
+function normalizeUserPath(dir, name = '') {
+  return path.join(dir || '/', name).replace(/\\/g, '/');
+}
+
+async function readSortedDirectory(dir, sortBy = 'name', sortOrder = 'asc') {
+  return (await webdav.list(dir))
+    .sort((a, b) => {
+      if (a.isDir && !b.isDir) return -1;
+      if (!a.isDir && b.isDir) return 1;
+      let comparison = 0;
+      if (sortBy === 'size') comparison = a.size - b.size;
+      else if (sortBy === 'mtime') comparison = new Date(a.mtime) - new Date(b.mtime);
+      else comparison = a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+      return sortOrder === 'desc' ? -comparison : comparison;
+    });
+}
+
+app.get('/api/healthz', (req, res) => res.json({ ok: true }));
+
+app.get('/api/files', async (req, res) => {
+  try {
+    const dir = req.query.dir || '/';
+    const page = Number(req.query.page || 1);
+    const fileList = await readSortedDirectory(dir, req.query.sortBy || 'name', req.query.sortOrder || 'asc');
+    const totalItems = fileList.length;
+    const totalPages = Math.ceil(totalItems / PAGE_LIMIT) || 1;
+    const startIndex = (page - 1) * PAGE_LIMIT;
+    res.json({
+      items: fileList.slice(startIndex, startIndex + PAGE_LIMIT),
+      pagination: { page, limit: PAGE_LIMIT, totalItems, totalPages },
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Cannot read directory' });
+  }
+});
+
+app.get('/api/locate', async (req, res) => {
+  try {
+    const userPath = decodeURIComponent(req.query.path || '');
+    if (!userPath) return res.status(400).json({ error: 'Path is required' });
+    const parentDir = path.dirname(userPath) === '.' ? '/' : path.dirname(userPath);
+    const parentList = await readSortedDirectory(parentDir, req.query.sortBy || 'name', req.query.sortOrder || 'asc');
+    const found = parentList.find((entry) => entry.path === userPath || entry.name === path.basename(userPath));
+    const dir = found?.isDir ? userPath : parentDir;
+    const fileName = found?.isDir ? null : path.basename(userPath);
+    const fileList = await readSortedDirectory(dir, req.query.sortBy || 'name', req.query.sortOrder || 'asc');
+    const index = fileName ? fileList.findIndex((entry) => entry.name === fileName) : -1;
+    const page = index >= 0 ? Math.floor(index / PAGE_LIMIT) + 1 : 1;
+    const totalItems = fileList.length;
+    const totalPages = Math.ceil(totalItems / PAGE_LIMIT) || 1;
+    const startIndex = (page - 1) * PAGE_LIMIT;
+    res.json({
+      dir,
+      file: fileName ? fileList.find((entry) => entry.name === fileName) : null,
+      items: fileList.slice(startIndex, startIndex + PAGE_LIMIT),
+      pagination: { page, limit: PAGE_LIMIT, totalItems, totalPages },
+    });
+  } catch (err) {
+    res.status(404).json({ error: 'File not found' });
+  }
+});
+
+app.get('/api/file/content', async (req, res) => {
+  try {
+    if (!req.query.path) return res.status(400).json({ error: 'Path is required' });
+    const upstream = await webdav.get(req.query.path);
+    res.set({
+      'Content-Disposition': `inline; filename="${encodeURIComponent(path.basename(req.query.path))}"`,
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'private, no-cache',
+      'Content-Type': upstream.headers.get('content-type') || 'application/octet-stream',
+    });
+    if (upstream.headers.get('content-length')) res.set('Content-Length', upstream.headers.get('content-length'));
+    const buffer = Buffer.from(await upstream.arrayBuffer());
+    res.send(buffer);
+  } catch (err) {
+    res.status(404).json({ error: 'File not found' });
+  }
+});
+
+app.put('/api/file/content', express.text({ type: '*/*', limit: MAX_UPLOAD_STRING }), async (req, res) => {
+  try {
+    if (!req.query.path) return res.status(400).json({ error: 'Path is required' });
+    await webdav.put(req.query.path, req.body, req.headers['content-type'] || 'text/plain; charset=utf-8');
+    res.json({ message: 'File saved successfully' });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to save file' });
+  }
+});
+
+app.post('/api/folders', async (req, res) => {
+  try {
+    const userPath = normalizeUserPath(req.body.dir || '/', req.body.name || '');
+    await webdav.mkdir(userPath);
+    res.status(201).json({ message: 'Folder created' });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to create folder' });
+  }
+});
+
+app.post('/api/file/rename', async (req, res) => {
+  try {
+    const to = normalizeUserPath(path.dirname(req.body.path), req.body.name);
+    await webdav.move(req.body.path, to);
+    res.json({ message: 'Renamed' });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to rename' });
+  }
+});
+
+app.post('/api/file/move', async (req, res) => {
+  try {
+    await webdav.move(req.body.from, req.body.to);
+    res.json({ message: 'Moved' });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to move' });
+  }
+});
+
+app.post('/api/file/copy', async (req, res) => {
+  try {
+    await webdav.copy(req.body.from, req.body.to);
+    res.json({ message: 'Copied' });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to copy' });
+  }
+});
+
+app.delete('/api/file', async (req, res) => {
+  try {
+    await webdav.remove(req.query.path);
+    res.json({ message: 'Deleted' });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to delete' });
+  }
+});
+
+const server = app.listen(PORT, '0.0.0.0', () => {
+  console.log(`File API running on http://0.0.0.0:${PORT}`);
+});
+
+server.on('error', (err) => console.error('Server error event:', err));
