@@ -63,7 +63,8 @@ def task_provision_mtls_proxy(**_vars):
                 "allow_origins": "**",
                 "allow_methods": "**",
                 "allow_headers": "**",
-                "allow_credential": True
+                "allow_credential": True,
+                "_meta": auth_bypass_meta
             },
             "jwt-auth": {
                 "cookie": os.getenv("JWT_COOKIE_NAME", "JWT_Token"),
