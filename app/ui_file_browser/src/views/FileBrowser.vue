@@ -195,6 +195,15 @@
       @next="previewRelative(1)"
       @prev="previewRelative(-1)"
     />
+
+    <UploadStatusWindow
+      v-if="uploadWindowVisible && uploadQueue.length"
+      :uploads="recentUploads"
+      @cancel="cancelUploadItem"
+      @clear="clearFinishedUploads"
+      @close="uploadWindowVisible = false"
+      @remove="removeUploadItem"
+    />
   </div>
 </template>
 
@@ -215,6 +224,7 @@ import InputText from 'primevue/inputtext'
 import Paginator from 'primevue/paginator'
 import Toolbar from 'primevue/toolbar'
 import Tooltip from 'primevue/tooltip'
+import UploadStatusWindow from '../components/UploadStatusWindow.vue'
 import ViewerModal from '../components/Viewers/ViewerModal.vue'
 
 import dayjs from 'dayjs'
@@ -272,6 +282,14 @@ const mockTagsData = {
   },
 }
 
+const mockUploadQueue = [
+  { id: 'mock-upload-1', name: 'quarterly-report.pdf', progress: 100, status: 'success', errorMsg: '' },
+  { id: 'mock-upload-2', name: 'archive.zip', progress: 64, status: 'uploading', errorMsg: '' },
+  { id: 'mock-upload-3', name: 'raw-footage.mov', progress: 0, status: 'pending', errorMsg: '' },
+  { id: 'mock-upload-4', name: 'oversized-dataset.csv', progress: 100, status: 'error', errorMsg: 'File too large' },
+  { id: 'mock-upload-5', name: 'cancelled-notes.txt', progress: 100, status: 'cancelled', errorMsg: 'Upload cancelled' },
+]
+
 const currentDir = ref(isLayoutDebug ? mockDir : '/')
 const files = ref(isLayoutDebug ? mockFiles.slice(0, 5) : [])
 const tagsData = ref(isLayoutDebug ? mockTagsData : {})
@@ -279,6 +297,9 @@ const loading = ref(false)
 const selectedFile = ref(null)
 const selectedItem = ref(null)
 const clipboardItem = ref(null)
+const uploadQueue = ref(isLayoutDebug ? mockUploadQueue : [])
+const uploadWindowVisible = ref(isLayoutDebug)
+const isUploading = ref(false)
 const highlightedPath = ref('')
 const pagination = ref(isLayoutDebug ? { page: 1, limit: 5, totalItems: mockFiles.length, totalPages: Math.ceil(mockFiles.length / 5) } : { page: 1, limit: 10, totalItems: 0, totalPages: 1 })
 const sortBy = ref('name')
@@ -336,6 +357,7 @@ const selectableFiles = computed(() => files.value.filter((file) => !file.isDir)
 const selectedIndex = computed(() => selectableFiles.value.findIndex((file) => file.path === selectedFile.value?.path))
 const hasNext = computed(() => selectedIndex.value >= 0 && (selectedIndex.value < selectableFiles.value.length - 1 || pagination.value.page < pagination.value.totalPages))
 const hasPrev = computed(() => selectedIndex.value > 0 || pagination.value.page > 1)
+const recentUploads = computed(() => uploadQueue.value.slice(-10))
 
 const navigateTo = (dir) => {
   router.push({ path: dir === '/' ? '/' : dir, query: route.query })
@@ -483,30 +505,81 @@ const previewRelative = async (offset) => {
   if (target) router.push({ path: target.path, query: { ...route.query, mode: 'preview' } })
 }
 
-const uploadFile = async ({ files: selected }) => {
+const processUploadQueue = async () => {
+  if (isUploading.value) return
+  isUploading.value = true
+
+  for (const item of uploadQueue.value) {
+    if (item.status !== 'pending') continue
+
+    item.status = 'uploading'
+    item.abortController = new AbortController()
+    const form = new FormData()
+    form.append('file', item.file)
+
+    try {
+      await axios.post(`${API_BASE}/upload`, form, {
+        params: { dir: item.dir },
+        headers: { 'Content-Type': 'multipart/form-data' },
+        signal: item.abortController.signal,
+        onUploadProgress: (event) => {
+          if (event.total) item.progress = Math.round((event.loaded * 100) / event.total)
+        },
+      })
+      item.status = 'success'
+      item.progress = 100
+      triggerReindex()
+    } catch (err) {
+      item.status = axios.isCancel(err) ? 'cancelled' : 'error'
+      item.errorMsg = axios.isCancel(err)
+        ? t('upload_cancelled')
+        : err.response?.data?.error || err.message || t('upload_failed')
+    }
+  }
+
+  isUploading.value = false
+  loadFiles()
+}
+
+const uploadFile = ({ files: selected }) => {
   const filesToUpload = Array.from(selected || [])
   if (!filesToUpload.length) return
   if (filesToUpload.length > 5) {
-    toast.add({ severity: 'warn', summary: t('upload'), detail: 'Only the first 5 files will be uploaded.', life: 3500 })
+    toast.add({ severity: 'warn', summary: t('upload'), detail: t('max_upload_files'), life: 3500 })
     filesToUpload.splice(5)
   }
 
-  let uploaded = 0
-  for (const file of filesToUpload) {
-    const form = new FormData()
-    form.append('file', file)
-    try {
-      await axios.post(`${API_BASE}/upload`, form, { params: { dir: currentDir.value } })
-      uploaded += 1
-    } catch (err) {
-      toast.add({ severity: 'error', summary: file.name, detail: err.response?.data?.error || err.message, life: 3500 })
-    }
+  uploadQueue.value.push(...filesToUpload.map((file) => ({
+    id: `${Date.now()}-${globalThis.crypto?.randomUUID?.() || Math.random()}`,
+    file,
+    name: file.name,
+    dir: currentDir.value,
+    progress: 0,
+    status: 'pending',
+    errorMsg: '',
+    abortController: null,
+  })))
+  uploadWindowVisible.value = true
+  processUploadQueue()
+}
+
+const cancelUploadItem = (id) => {
+  const item = uploadQueue.value.find((upload) => upload.id === id)
+  if (!item) return
+  if (item.status === 'uploading' && item.abortController) item.abortController.abort()
+  else if (item.status === 'pending') {
+    item.status = 'cancelled'
+    item.errorMsg = t('upload_cancelled')
   }
-  if (uploaded) {
-    toast.add({ severity: 'success', summary: t('success'), detail: t('uploaded'), life: 2200 })
-    triggerReindex()
-  }
-  loadFiles()
+}
+
+const removeUploadItem = (id) => {
+  uploadQueue.value = uploadQueue.value.filter((item) => item.id !== id)
+}
+
+const clearFinishedUploads = () => {
+  uploadQueue.value = uploadQueue.value.filter((item) => item.status === 'pending' || item.status === 'uploading')
+  if (!uploadQueue.value.length) uploadWindowVisible.value = false
 }
 
 const createFolder = async () => {
@@ -965,5 +1038,6 @@ onUnmounted(() => {
   .row-actions {
     gap: 0.15rem;
   }
+
 }
 </style>
