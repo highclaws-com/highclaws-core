@@ -323,7 +323,6 @@ services:
       - ROOT=/data
       - PORT=8079
       - WEBDAV_PREFIX=/webdav
-      - WEBDAV_TOKEN=${SANDBOX_WEBDAV_TOKEN}
       - RSYNC_SECRETS_FILE=/mnt/rsync/rsyncd.secrets
       - MAX_BODY_MB=${WEBDAV_MAX_BODY_MB}
     entrypoint: ["/webdav_inject_rsync_token.sh"]
@@ -331,6 +330,8 @@ services:
     ports:
       - "8079:8079"
     depends_on:
+      jfs_mount:
+        condition: service_healthy
       rsync:
         condition: service_started
     networks:
@@ -355,7 +356,6 @@ services:
       - PAGE_LIMIT=10
       - MAX_UPLOAD_MB=${API_MAX_UPLOAD_MB}
       - WEBDAV_URL=http://webdav:8079/webdav
-      - WEBDAV_TOKEN=${SANDBOX_WEBDAV_TOKEN}
       - WOPI_TOKEN=${SANDBOX_WOPI_TOKEN}
       - RSYNC_SECRETS_FILE=/mnt/rsync/rsyncd.secrets
     entrypoint: ["/webdav_inject_rsync_token.sh"]
