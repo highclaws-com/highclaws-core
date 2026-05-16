@@ -403,11 +403,22 @@ const handleRefresh = () => {
 }
 
 const openItem = (item) => {
+  if (isLayoutDebug) {
+    if (item.isDir) currentDir.value = item.path
+    else selectedFile.value = item
+    return
+  }
+
   if (item.isDir) navigateTo(item.path)
   else router.push({ path: item.path, query: { ...route.query, mode: 'preview' } })
 }
 
 const previewFile = (item) => {
+  if (isLayoutDebug) {
+    if (!item.isDir) selectedFile.value = item
+    return
+  }
+
   if (!item.isDir) router.push({ path: item.path, query: { ...route.query, mode: 'preview' } })
 }
 
@@ -692,11 +703,15 @@ watch(() => ({ path: route.path, query: { ...route.query } }), () => {
 
 const closeViewer = () => {
   selectedFile.value = null
+  if (isLayoutDebug) return
+
   router.push({ path: currentDir.value, query: { ...route.query, mode: undefined } })
 }
 
 onMounted(() => {
-  // Add any mount logic if necessary
+  if (isLayoutDebug && route.query.mode === 'preview') {
+    selectedFile.value = selectableFiles.value[0] || null
+  }
 })
 onUnmounted(() => {
   clearTimeout(selectTimer)
