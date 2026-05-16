@@ -340,7 +340,7 @@ services:
       jfs_mount:
         condition: service_healthy
       rsync:
-        condition: service_started
+        condition: service_healthy
     networks:
       - sandbox_net
     labels:
@@ -450,6 +450,12 @@ services:
     volumes:
       - ./mnt/jfs:/mnt/jfs:rslave
       - ./mnt/rsync:/mnt/rsync
+    healthcheck:
+      test: ["CMD-SHELL", "test -s /mnt/rsync/rsyncd.secrets && nc -z 127.0.0.1 873"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+      start_period: 10s
     depends_on:
       jfs_mount:
         condition: service_healthy
@@ -593,7 +599,7 @@ services:
       db:
         condition: service_started
       rsync:
-        condition: service_started
+        condition: service_healthy
       webdav:
         condition: service_started
       search_engine:
