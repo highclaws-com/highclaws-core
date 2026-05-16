@@ -10,6 +10,18 @@ login_redirect_url_argkey = os.getenv("LOGIN_REDIRECT_URL_ARGKEY", "next")
 login_redirect_prefix = f"{login_redirect_url}?{login_redirect_url_argkey}="
 
 
+# APISIX plugin flow for this route:
+# 1. jwt-auth runs in the request access phase. It verifies the JWT itself and
+#    stores the decoded token in ctx.jwt_auth_payload, but it does not check
+#    whether the token belongs to this sandbox user.
+# 2. serverless-post-function then runs in the access phase, after jwt-auth. It
+#    authorizes special URIs with different auth methods, and also verifies that
+#    the JWT uid matches the sandbox owner before proxying to the upstream.
+# 3. If the request is allowed, APISIX proxies it to the upstream sandbox and
+#    receives the upstream response.
+# 4. The serverless-pre-function below is configured with phase=header_filter,
+#    so it runs on response headers, after upstream response. It converts 401
+#    responses into browser login redirects for non-JSON requests.
 def task_provision_mtls_proxy(**_vars):
     update_job_meta("progress", "Setting up mTLS proxy")
 
@@ -20,9 +32,9 @@ def task_provision_mtls_proxy(**_vars):
     # wopi_token is generated on-the-flow in specs.ini for sandbox-only nodes
     wopi_token = _vars['dep_result']['ProvisionVPS'].get('wopi_token', "NA")
 
-    wopi_bypass_meta = {
+    auth_bypass_meta = {
         "filter": [
-            ["uri", "!", "~~", "^/file-api/wopi/"]
+            ["uri", "!", "~~", "^(/file-api/wopi/|/webdav(/|$))"]
         ]
     }
     route_id = f"sandbox-{node_id}"
@@ -57,7 +69,7 @@ def task_provision_mtls_proxy(**_vars):
                 "cookie": os.getenv("JWT_COOKIE_NAME", "JWT_Token"),
                 "key_claim_name": "iss",
                 "store_in_ctx": True,
-                "_meta": wopi_bypass_meta
+                "_meta": auth_bypass_meta
             },
             "serverless-pre-function": {
                 "phase": "header_filter",
@@ -76,7 +88,7 @@ def task_provision_mtls_proxy(**_vars):
                     "  end\n"
                     "end"
                 ],
-                "_meta": wopi_bypass_meta
+                "_meta": auth_bypass_meta
             },
             "serverless-post-function": {
                 "functions": [
@@ -87,6 +99,9 @@ def task_provision_mtls_proxy(**_vars):
                     f"    if auth ~= 'Bearer {wopi_token}' then\n"
                     "      return 401, { error = 'Unauthorized WOPI access' }\n"
                     "    end\n"
+                    "    return\n"
+                    "  end\n"
+                    "  if uri == '/webdav' or string.match(uri, '^/webdav/') then\n"
                     "    return\n"
                     "  end\n"
                     "  local jwt = ctx.jwt_auth_payload\n"
