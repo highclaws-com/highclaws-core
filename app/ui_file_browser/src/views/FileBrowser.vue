@@ -2,7 +2,7 @@
   <div class="file-browser-view" @click="clearSelection">
     <Toolbar class="file-browser-toolbar">
       <template #start>
-        <div class="flex items-center">
+        <div class="path-toolbar-start">
           <Breadcrumb :model="breadcrumbItems" class="path-breadcrumb" />
           <Button
             icon="pi pi-clipboard"
@@ -755,6 +755,10 @@ onUnmounted(() => {
   border-radius: 0.5rem;
 }
 
+.file-browser-toolbar :deep(.p-toolbar-start) {
+  min-width: 0;
+}
+
 .table-container {
   width: 100%;
   overflow: hidden;
@@ -770,11 +774,23 @@ onUnmounted(() => {
 .path-breadcrumb {
   min-width: 0;
   flex: 1 1 auto;
+  max-width: 100%;
   overflow-x: auto;
   border: 0;
   background: transparent;
   white-space: nowrap;
   padding: 0;
+}
+
+.path-toolbar-start {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.path-breadcrumb :deep(.p-breadcrumb-list) {
+  flex-wrap: nowrap;
 }
 
 .row-actions {

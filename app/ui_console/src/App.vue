@@ -222,4 +222,13 @@ onMounted(() => {
   top: 4.5rem;
   z-index: 1100;
 }
+
+@media (max-width: 640px) {
+  .p-toast {
+    left: 0.75rem !important;
+    right: 0.75rem !important;
+    width: auto !important;
+    max-width: calc(100vw - 1.5rem);
+  }
+}
 </style>
