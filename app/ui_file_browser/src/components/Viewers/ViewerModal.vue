@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
-import { X, Download, ChevronLeft, ChevronRight, ClipboardCopy, Check } from 'lucide-vue-next';
+import Button from 'primevue/button';
 import CodeViewer from './CodeViewer.vue';
 import PdfViewer from './PdfViewer.vue';
 import VideoViewer from './VideoViewer.vue';
@@ -130,90 +130,243 @@ const loadVideoPlayback = async () => {
 
 watch(() => props.file.path, loadVideoPlayback, { immediate: true });
 
-const handleBackdropClick = (e) => {
-  if (e.target.classList.contains('viewer-backdrop')) {
-    emit('close');
-  }
+const handleBackdropClick = (event) => {
+  if (event.target.classList.contains('viewer-backdrop')) emit('close');
 };
 </script>
 
 <template>
   <Teleport to="body">
-    <div 
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[1px] viewer-backdrop md:p-8"
+    <div
+      class="viewer-backdrop"
       @click="handleBackdropClick"
     >
-      <div class="relative w-full h-full md:max-w-6xl md:max-h-[90vh] bg-gray-900 text-white md:rounded-xl shadow-2xl flex flex-col overflow-hidden md:border md:border-gray-700">
-        
-        <!-- Header -->
-        <div class="flex flex-col md:flex-row md:items-center justify-between px-4 py-3 bg-gray-950 border-b border-gray-800 gap-3 md:gap-0">
-          <div class="flex items-center space-x-2 truncate">
-            <span class="font-medium text-gray-200 truncate">{{ file.name }}</span>
-            <button
+      <div class="viewer-panel">
+        <div class="viewer-header">
+          <div class="viewer-title">
+            <span>{{ file.name }}</span>
+            <Button
+              :icon="copied ? 'pi pi-check' : 'pi pi-copy'"
+              text
+              rounded
+              size="small"
+              severity="secondary"
               @click="copyPath"
-              class="p-1 rounded hover:bg-gray-800 transition-colors shrink-0"
-              :title="copied ? 'Copied!' : 'Copy full path to clipboard'"
-            >
-              <Check v-if="copied" class="w-4 h-4 text-green-500" />
-              <ClipboardCopy v-else class="w-4 h-4 text-gray-500 hover:text-gray-300" />
-            </button>
+              :aria-label="copied ? 'Copied!' : 'Copy full path to clipboard'"
+            />
           </div>
-          
-          <div class="flex items-center justify-between md:justify-end space-x-4">
-            <!-- Navigation -->
-            <div class="flex items-center bg-gray-900 rounded-lg p-1 border border-gray-800">
-              <button 
-                @click="emit('prev')" 
-                :disabled="!hasPrev"
-                class="p-1.5 hover:bg-gray-800 rounded-md transition-colors text-gray-400 hover:text-white disabled:opacity-20 disabled:hover:bg-transparent"
-                title="Previous file (Left Arrow)"
-              >
-                <ChevronLeft class="w-5 h-5" />
-              </button>
-              <button 
-                @click="emit('next')" 
-                :disabled="!hasNext"
-                class="p-1.5 hover:bg-gray-800 rounded-md transition-colors text-gray-400 hover:text-white disabled:opacity-20 disabled:hover:bg-transparent"
-                title="Next file (Right Arrow)"
-              >
-                <ChevronRight class="w-5 h-5" />
-              </button>
-            </div>
 
-            <div class="w-px h-6 bg-gray-800"></div>
+          <div class="viewer-nav">
+            <Button
+              icon="pi pi-chevron-left"
+              text
+              rounded
+              severity="secondary"
+              :disabled="!hasPrev"
+              @click="emit('prev')"
+              aria-label="Previous file"
+            />
+            <Button
+              icon="pi pi-chevron-right"
+              text
+              rounded
+              severity="secondary"
+              :disabled="!hasNext"
+              @click="emit('next')"
+              aria-label="Next file"
+            />
+          </div>
 
-            <div class="flex items-center space-x-2">
-              <a :href="fileUrl" target="_blank" download class="p-2 hover:bg-gray-800 rounded-lg transition-colors text-gray-400 hover:text-white" title="Download">
-                <Download class="w-5 h-5" />
-              </a>
-              <button @click="emit('close')" class="p-2 hover:bg-red-500/20 hover:text-red-400 rounded-lg transition-colors text-gray-400" title="Close (Esc)">
-                <X class="w-5 h-5" />
-              </button>
-            </div>
+          <div class="viewer-file-actions">
+            <Button
+              as="a"
+              :href="fileUrl"
+              target="_blank"
+              download
+              icon="pi pi-download"
+              text
+              rounded
+              severity="secondary"
+              aria-label="Download"
+            />
+            <Button
+              icon="pi pi-times"
+              text
+              rounded
+              severity="danger"
+              @click="emit('close')"
+              aria-label="Close"
+            />
           </div>
         </div>
 
-        <!-- Viewer Content Area -->
-        <div class="flex-1 overflow-hidden relative bg-black/50">
-          <MarkdownViewer v-if="isMarkdown" :key="fileUrl" :file-url="fileUrl" :current-dir="currentDir" :api-base="apiBase" />
-          <CodeViewer v-else-if="isCode" :key="fileUrl" :file-url="fileUrl" :language="extension" />
+        <div class="viewer-content">
+          <MarkdownViewer
+            v-if="isMarkdown"
+            :key="fileUrl"
+            :file-url="fileUrl"
+            :current-dir="currentDir"
+            :api-base="apiBase"
+          />
+          <CodeViewer
+            v-else-if="isCode"
+            :key="fileUrl"
+            :file-url="fileUrl"
+            :language="extension"
+          />
           <PdfViewer v-else-if="isPdf" :key="fileUrl" :file-url="fileUrl" />
           <template v-else-if="isVideo">
-            <div v-if="videoPlaybackLoading" class="h-full flex items-center justify-center text-gray-300">
+            <div v-if="videoPlaybackLoading" class="viewer-status">
               Preparing compatible video stream...
             </div>
-            <div v-else-if="videoPlaybackError" class="h-full flex items-center justify-center text-red-300 px-6 text-center">
+            <div v-else-if="videoPlaybackError" class="viewer-status viewer-error">
               {{ videoPlaybackError }}
             </div>
-            <VideoViewer v-else :key="videoPlaybackUrl" :file-url="videoPlaybackUrl" :type="videoPlaybackType" />
+            <VideoViewer
+              v-else
+              :key="videoPlaybackUrl"
+              :file-url="videoPlaybackUrl"
+              :type="videoPlaybackType"
+            />
           </template>
-          <ImageViewer v-else-if="isImage" :key="fileUrl" :file-url="fileUrl" :file-name="file.name" />
+          <ImageViewer
+            v-else-if="isImage"
+            :key="fileUrl"
+            :file-url="fileUrl"
+            :file-name="file.name"
+          />
           <PhotopeaViewer v-else-if="isPhotopea" :key="fileUrl" :file-url="fileUrl" />
           <WopiViewer v-else-if="isOffice" :key="fileUrl" :file="file" />
-          <AudioViewer v-else-if="isAudio" :key="fileUrl" :file-url="fileUrl" :file-name="file.name" />
+          <AudioViewer
+            v-else-if="isAudio"
+            :key="fileUrl"
+            :file-url="fileUrl"
+            :file-name="file.name"
+          />
           <GenericViewer v-else :key="fileUrl" :file="file" :file-url="fileUrl" />
         </div>
       </div>
     </div>
   </Teleport>
 </template>
+
+<style scoped>
+.viewer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background: color-mix(in srgb, black 40%, transparent);
+}
+
+.viewer-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 72rem;
+  height: 90dvh;
+  overflow: hidden;
+  border: 1px solid var(--p-surface-800);
+  border-radius: var(--p-border-radius-xl);
+  background: var(--p-surface-950);
+  color: var(--p-surface-0);
+  box-shadow: var(--p-overlay-modal-shadow);
+}
+
+.viewer-header {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--p-surface-800);
+  background: var(--p-surface-950);
+}
+
+.viewer-title,
+.viewer-file-actions,
+.viewer-nav {
+  display: flex;
+  align-items: center;
+}
+
+.viewer-title {
+  justify-self: start;
+  min-width: 0;
+  gap: 0.5rem;
+}
+
+.viewer-title span {
+  overflow: hidden;
+  color: var(--p-surface-100);
+  font-size: 1rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.viewer-file-actions {
+  justify-self: end;
+  gap: 0.25rem;
+}
+
+.viewer-nav {
+  justify-self: center;
+  gap: 0.125rem;
+  padding: 0.125rem;
+  border: 1px solid var(--p-surface-800);
+  border-radius: var(--p-border-radius-md);
+  background: var(--p-surface-900);
+}
+
+.viewer-content {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  background: color-mix(in srgb, black 50%, transparent);
+}
+
+.viewer-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 1.5rem;
+  color: var(--p-surface-300);
+  text-align: center;
+}
+
+.viewer-error {
+  color: var(--p-red-300);
+}
+
+@media (max-width: 760px) {
+  .viewer-backdrop {
+    padding: 0;
+  }
+
+  .viewer-panel {
+    max-width: none;
+    height: 100dvh;
+    border-radius: 0;
+  }
+
+  .viewer-header {
+    grid-template-columns: 1fr auto;
+    gap: 0.75rem;
+  }
+
+  .viewer-title {
+    grid-column: 1 / -1;
+  }
+
+  .viewer-nav {
+    justify-self: start;
+  }
+}
+</style>
