@@ -87,7 +87,7 @@
         </template>
         <template #body="{ data }">
           <button class="name-cell" :class="{ highlight: data.path === highlightedPath }" @click.stop="queueSelectItem(data, $event)" @dblclick.stop="openItemFromDoubleClick(data, $event)">
-            <i :class="fileIcon(data)" />
+            <component :is="fileIcon(data)" class="file-icon" :class="fileIconColor(data)" />
             <span>{{ data.name }}</span>
             <div v-if="tagsData[data.path]?.tags?.length" class="file-tags flex gap-1.5 ml-3 shrink-0 items-center">
               <div v-for="tag in tagsData[data.path].tags" :key="tag" class="px-2 py-0.5 text-xs rounded font-bold" :class="formatTagDisplay(tag).colorClass">
@@ -213,6 +213,18 @@ import { useToast } from 'primevue/usetoast'
 import { useRoute, useRouter } from 'vue-router'
 import { useTranslation } from 'i18next-vue'
 import axios from 'axios'
+import {
+  Code,
+  File,
+  FileMusic,
+  FileText,
+  FileType2,
+  Film,
+  Folder,
+  FolderArchive,
+  Image as ImageIcon,
+  SquareM,
+} from 'lucide-vue-next'
 import Breadcrumb from 'primevue/breadcrumb'
 import Button from 'primevue/button'
 import SplitButton from 'primevue/splitbutton'
@@ -764,14 +776,39 @@ const sortIcon = (field) => {
 const onPage = (event) => loadFiles(event.page + 1)
 
 const fileIcon = (item) => {
-  if (item.isDir) return 'pi pi-folder-open file-folder'
+  if (item.isDir) return Folder
   const ext = item.name.split('.').pop()?.toLowerCase()
-  if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext)) return 'pi pi-image file-image'
-  if (['mp4', 'mov', 'mkv', 'webm'].includes(ext)) return 'pi pi-video file-video'
-  if (['mp3', 'wav', 'flac', 'm4a'].includes(ext)) return 'pi pi-volume-up file-audio'
-  if (['js', 'ts', 'vue', 'go', 'py', 'json', 'css', 'html'].includes(ext)) return 'pi pi-code file-code'
-  if (['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(ext)) return 'pi pi-file-pdf file-doc'
-  return 'pi pi-file file-generic'
+  if (['js', 'ts', 'py', 'html', 'css', 'json', 'yaml', 'yml', 'ini', 'config', 'cfg', 'toml', 'env', 'sh', 'bash', 'xml', 'sql', 'dockerfile', 'makefile', 'log', 'csv', 'rs', 'rb', 'php', 'java', 'c', 'cpp', 'h', 'hpp', 'swift', 'kt', 'r', 'lua', 'pl', 'ex', 'exs', 'zig', 'nim', 'conf', 'properties', 'go', 'vue'].includes(ext)) return Code
+  if (['jpg', 'png', 'gif', 'jpeg', 'webp', 'svg'].includes(ext)) return ImageIcon
+  if (['mp4', 'm4v', 'mov', 'webm', 'ogg', 'ogv', 'mkv', 'avi', 'wmv', 'flv', 'mpeg', 'mpg', '3gp', '3g2', 'ts', 'm2ts', 'mts'].includes(ext)) return Film
+  if (['mp3', 'wav', 'flac', 'aac', 'm4a'].includes(ext)) return FileMusic
+  if (['zip', 'rar', 'tar', 'gz', 'tgz', 'bz2', 'tbz', 'tbz2', 'xz', 'txz', '7z', 'zst', 'br', 'lz', 'lz4', 'lzma', 'cab', 'iso', 'dmg'].includes(ext)) return FolderArchive
+  if (ext === 'md') return SquareM
+  if (ext === 'txt') return FileType2
+  if (['pdf', 'docx', 'doc', 'xlsx', 'xls', 'pptx', 'ppt'].includes(ext)) return FileText
+  return File
+}
+
+const fileIconColor = (item) => {
+  const icon = fileIcon(item)
+  if (icon === Folder) return 'file-folder'
+  if (icon === Code) return 'file-code'
+  if (icon === ImageIcon) return 'file-image'
+  if (icon === Film) return 'file-video'
+  if (icon === FileMusic) return 'file-audio'
+  if (icon === FolderArchive) return 'file-archive'
+  if (icon === SquareM) return 'file-markdown'
+  if (icon === FileType2) return 'file-text'
+
+  if (icon === FileText) {
+    const ext = item.name.split('.').pop()?.toLowerCase()
+    if (ext === 'pdf') return 'file-pdf'
+    if (['docx', 'doc'].includes(ext)) return 'file-word'
+    if (['xlsx', 'xls'].includes(ext)) return 'file-sheet'
+    if (['pptx', 'ppt'].includes(ext)) return 'file-slide'
+  }
+
+  return 'file-generic'
 }
 
 const formatSize = (bytes) => {
@@ -961,12 +998,25 @@ onUnmounted(() => {
   white-space: nowrap;
 }
 
-.file-folder { color: var(--p-amber-500); }
-.file-image { color: var(--p-emerald-500); }
+.file-icon {
+  flex-shrink: 0;
+  width: 1.1rem;
+  height: 1.1rem;
+  stroke-width: 2.2;
+}
+
+.file-folder { color: var(--p-blue-500); }
+.file-code { color: var(--p-yellow-500); }
+.file-image { color: var(--p-pink-500); }
 .file-video { color: var(--p-purple-500); }
-.file-audio { color: var(--p-pink-500); }
-.file-code { color: var(--p-sky-500); }
-.file-doc { color: var(--p-red-500); }
+.file-audio { color: var(--p-emerald-500); }
+.file-archive { color: var(--p-amber-600); }
+.file-markdown { color: var(--p-slate-600); }
+.file-text { color: var(--p-sky-500); }
+.file-pdf { color: var(--p-red-500); }
+.file-word { color: var(--p-blue-600); }
+.file-sheet { color: var(--p-green-600); }
+.file-slide { color: var(--p-orange-500); }
 .file-generic { color: var(--p-surface-500); }
 
 .overlay-search {
