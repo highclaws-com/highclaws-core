@@ -20,6 +20,9 @@ services:
     restart: always
     volumes:
       - ./app/gateway/prometheus.yml:/etc/prometheus/prometheus.yml
+    depends_on:
+      - gateway
+      - service_discovery
     networks:
       sandbox_net:
 
@@ -81,6 +84,8 @@ services:
       - GATEWAY_DOMAIN=${GATEWAY_DOMAIN}
       - GATEWAY_CF_PROTECT=${GATEWAY_CF_PROTECT}
       - DISCOVERY_MODE=container
+    depends_on:
+      - gateway
     networks:
       - sandbox_net
     entrypoint:

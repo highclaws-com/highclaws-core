@@ -26,16 +26,19 @@ graph TD
     ROOT --> db
     web_browser --> devtool_proxy
     ROOT --> etcd
-    jfs_mount --> file_browser_backend
+    jfs_mount --> file_api
+    webdav --> file_api
     collabora_wopi --> file_browser_frontend
-    file_browser_backend --> file_browser_frontend
+    file_api --> file_browser_frontend
+    webdav --> file_browser_frontend
     etcd --> gateway
     jfs_redis --> jfs_format
     proxy --> jfs_format
     jfs_format --> jfs_mount
     proxy --> jfs_mount
     ROOT --> jfs_redis
-    ROOT --> prometheus
+    gateway --> prometheus
+    service_discovery --> prometheus
     wireguard_server --> proxy
     jfs_mount --> rsync
     file_browser_frontend --> sandbox_env
@@ -50,10 +53,11 @@ graph TD
     db --> search_engine
     jfs_mount --> search_engine
     tantivy --> search_engine
-    ROOT --> service_discovery
+    gateway --> service_discovery
     ROOT --> tantivy
     ROOT --> web_browser
     devtool_proxy --> web_browser_frontend
+    jfs_mount --> webdav
     ROOT --> wireguard_server
     </div>
     <script type="module">
