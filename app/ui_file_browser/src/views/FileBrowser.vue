@@ -55,7 +55,7 @@
               v-tooltip="t('delete')"
             />
             <Button
-              v-if="clipboardItem"
+              v-if="clipboardItem && !selectedItem"
               icon="pi pi-clipboard"
               severity="primary"
               @click="pasteItem"
