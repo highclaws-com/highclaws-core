@@ -15,19 +15,29 @@
         .mermaid {
             display: flex;
             justify-content: center;
+            min-width: max-content;
+        }
+        .diagram-wrap {
+            overflow: auto;
+            padding: 16px;
         }
     </style>
 </head>
 <body>
-    <div class="mermaid">
-graph TD
-    ROOT((ROOT))
+    <div class="diagram-wrap">
+        <div class="mermaid">
 {{MERMAID_GRAPH}}
+        </div>
     </div>
     <script type="module">
         import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
         mermaid.initialize({
             startOnLoad: true,
+            flowchart: {
+                htmlLabels: true,
+                padding: 12,
+                useMaxWidth: false
+            },
             theme: 'dark',
             themeVariables: {
                 primaryColor: '#e94560',

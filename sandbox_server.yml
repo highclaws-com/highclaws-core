@@ -317,17 +317,22 @@ services:
       dockerfile: Dockerfile
     volumes:
       - ./mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/data:rslave
+      - ./mnt/rsync/rsyncd.secrets:/mnt/rsync/rsyncd.secrets:ro
+      - ./scripts/webdav_inject_rsync_token.sh:/webdav_inject_rsync_token.sh:ro
     environment:
       - ROOT=/data
       - PORT=8079
       - WEBDAV_PREFIX=/webdav
       - WEBDAV_TOKEN=${SANDBOX_WEBDAV_TOKEN}
+      - RSYNC_SECRETS_FILE=/mnt/rsync/rsyncd.secrets
       - MAX_BODY_MB=${WEBDAV_MAX_BODY_MB}
+    entrypoint: ["/webdav_inject_rsync_token.sh"]
+    command: ["webdav"]
     ports:
       - "8079:8079"
     depends_on:
-      jfs_mount:
-        condition: service_healthy
+      rsync:
+        condition: service_started
     networks:
       - sandbox_net
     labels:
@@ -343,6 +348,8 @@ services:
     working_dir: /app
     volumes:
       - ./mnt/jfs:/mnt/jfs:rslave
+      - ./mnt/rsync/rsyncd.secrets:/mnt/rsync/rsyncd.secrets:ro
+      - ./scripts/webdav_inject_rsync_token.sh:/webdav_inject_rsync_token.sh:ro
     environment:
       - ROOT=/mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}
       - PAGE_LIMIT=10
@@ -350,7 +357,9 @@ services:
       - WEBDAV_URL=http://webdav:8079/webdav
       - WEBDAV_TOKEN=${SANDBOX_WEBDAV_TOKEN}
       - WOPI_TOKEN=${SANDBOX_WOPI_TOKEN}
-    command: node server.js
+      - RSYNC_SECRETS_FILE=/mnt/rsync/rsyncd.secrets
+    entrypoint: ["/webdav_inject_rsync_token.sh"]
+    command: ["node", "server.js"]
     depends_on:
       jfs_mount:
         condition: service_healthy
@@ -392,7 +401,6 @@ services:
     pull_policy: build
     depends_on:
       - file_api
-      - webdav
       - collabora_wopi
     networks:
       - sandbox_net
@@ -571,9 +579,11 @@ services:
       - "8000-8078:8000-8078"
       - "8080:8080"
     depends_on:
-      jfs_mount:
-        condition: service_healthy
+      db:
+        condition: service_started
       rsync:
+        condition: service_started
+      webdav:
         condition: service_started
       search_engine:
         condition: service_started
@@ -624,8 +634,6 @@ services:
       - DB_PASSWORD=${SANDBOX_DB_PASSWORD}
       - DB_NAME=postgres
     depends_on:
-      jfs_mount:
-        condition: service_healthy
       sandbox_env:
         condition: service_started
     networks:

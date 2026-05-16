@@ -25,9 +25,21 @@ def parse_services(yaml_path: Path) -> dict[str, list[str]]:
     return services
 
 
-def build_mermaid_edges(services: dict[str, list[str]]) -> list[str]:
-    """Build Mermaid edge lines. Unattached services link to ROOT."""
-    lines: list[str] = []
+def build_mermaid_graph(services: dict[str, list[str]]) -> list[str]:
+    """Build Mermaid graph lines. Unattached services link to ROOT."""
+    lines: list[str] = [
+        "graph TD",
+        "    ROOT((ROOT))",
+    ]
+
+    sandbox_env_deps = sorted(services.get("sandbox_env", []))
+    if sandbox_env_deps:
+        lines.append('    subgraph SANDBOX_ENV_DEPS["sandbox direct dependencies"]')
+        lines.append("        direction LR")
+        for dep in sandbox_env_deps:
+            lines.append(f"        {dep}")
+        lines.append("    end")
+
     for name, deps in sorted(services.items()):
         if not deps:
             lines.append(f"    ROOT --> {name}")
@@ -65,14 +77,15 @@ def main() -> None:
         sys.exit(f"Error: Template not found: {args.template}")
 
     services = parse_services(args.yaml)
-    edges = build_mermaid_edges(services)
-    graph_block = "\n".join(edges)
+    graph = build_mermaid_graph(services)
+    graph_block = "\n".join(graph)
 
     template = args.template.read_text()
     html = template.replace("{{MERMAID_GRAPH}}", graph_block)
     args.output.write_text(html)
 
-    print(f"Generated {args.output} with {len(services)} services and {len(edges)} edges.")
+    edge_count = sum(max(len(deps), 1) for deps in services.values())
+    print(f"Generated {args.output} with {len(services)} services and {edge_count} edges.")
 
 
 if __name__ == "__main__":

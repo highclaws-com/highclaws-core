@@ -15,13 +15,29 @@
         .mermaid {
             display: flex;
             justify-content: center;
+            min-width: max-content;
+        }
+        .diagram-wrap {
+            overflow: auto;
+            padding: 16px;
         }
     </style>
 </head>
 <body>
-    <div class="mermaid">
+    <div class="diagram-wrap">
+        <div class="mermaid">
 graph TD
     ROOT((ROOT))
+    subgraph SANDBOX_ENV_DEPS["sandbox direct dependencies"]
+        direction LR
+        db
+        file_browser_frontend
+        rsync
+        sandbox_model_proxy
+        search_engine
+        web_browser_frontend
+        webdav
+    end
     ROOT --> collabora_wopi
     ROOT --> db
     web_browser --> devtool_proxy
@@ -30,7 +46,6 @@ graph TD
     webdav --> file_api
     collabora_wopi --> file_browser_frontend
     file_api --> file_browser_frontend
-    webdav --> file_browser_frontend
     etcd --> gateway
     jfs_redis --> jfs_format
     proxy --> jfs_format
@@ -41,13 +56,13 @@ graph TD
     service_discovery --> prometheus
     wireguard_server --> proxy
     jfs_mount --> rsync
+    db --> sandbox_env
     file_browser_frontend --> sandbox_env
-    jfs_mount --> sandbox_env
     rsync --> sandbox_env
     sandbox_model_proxy --> sandbox_env
     search_engine --> sandbox_env
     web_browser_frontend --> sandbox_env
-    jfs_mount --> sandbox_mgr
+    webdav --> sandbox_env
     sandbox_env --> sandbox_mgr
     ROOT --> sandbox_model_proxy
     db --> search_engine
@@ -57,13 +72,19 @@ graph TD
     ROOT --> tantivy
     ROOT --> web_browser
     devtool_proxy --> web_browser_frontend
-    jfs_mount --> webdav
+    rsync --> webdav
     ROOT --> wireguard_server
+        </div>
     </div>
     <script type="module">
         import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
         mermaid.initialize({
             startOnLoad: true,
+            flowchart: {
+                htmlLabels: true,
+                padding: 12,
+                useMaxWidth: false
+            },
             theme: 'dark',
             themeVariables: {
                 primaryColor: '#e94560',
