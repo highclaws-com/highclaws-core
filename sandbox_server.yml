@@ -306,7 +306,7 @@ services:
       - devtool_proxy
 
   webdav:
-    image: highclaws-webdav:latest
+    image: "ghcr.io/highclaws-com/service-webdav:latest"
     build:
       context: ./app/webdav
       dockerfile: Dockerfile
@@ -331,7 +331,7 @@ services:
       gateway.preserve_uri: "true"
 
   file_api:
-    image: highclaws-file-api:latest
+    image: "ghcr.io/highclaws-com/service-file-api:latest"
     build:
       context: ./app/file_api
       dockerfile: Dockerfile
@@ -374,7 +374,7 @@ services:
       gateway.websocket: "true"
 
   file_browser_frontend:
-    image: highclaws-ui-file-browser:latest
+    image: "ghcr.io/highclaws-com/service-ui-file-browser:latest"
     build:
       context: ./app/ui_file_browser
       dockerfile: Dockerfile
