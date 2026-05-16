@@ -44,7 +44,6 @@ function createWebdavClient(baseUrl, token) {
           <D:resourcetype/>
           <D:getcontentlength/>
           <D:getlastmodified/>
-          <D:creationdate/>
         </D:prop>
       </D:propfind>`);
     const xml = await res.text();
@@ -83,9 +82,9 @@ function parsePropfind(xml, requestedPath, rootPath) {
       name: safeDecodeURIComponent(itemPath.split('/').filter(Boolean).pop() || ''),
       isDir: Boolean(prop?.resourcetype?.collection !== undefined),
       size: Number(stringValue(prop?.getcontentlength) || 0),
-      ctime: stringValue(prop?.creationdate),
       mtime: stringValue(prop?.getlastmodified),
       path: itemPath,
+      ext: itemPath.includes('.') ? itemPath.split('.').filter(Boolean).pop().toLowerCase() : '',
     };
   }).filter(Boolean);
 }

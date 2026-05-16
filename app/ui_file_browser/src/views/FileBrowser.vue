@@ -129,24 +129,16 @@
         </template>
         <template #body="{ data }">{{ data.isDir ? '-' : formatSize(data.size) }}</template>
       </Column>
-      <Column field="ctime" class="date-column" style="width: 15%; min-width: 140px;">
+      <Column field="ext" style="width: 15%; min-width: 120px;">
         <template #header>
-          <div class="cursor-pointer flex items-center gap-2 w-full font-bold select-none" @click="toggleSort('ctime')">
-            <i :class="sortIcon('ctime')"></i>
-            <span>{{ t('created_at') }}</span>
-            <Button
-              type="button"
-              :icon="useRelativeTime.ctime ? 'pi pi-calendar' : 'pi pi-clock'"
-              @click.stop="toggleTimeFormat('ctime')"
-              v-tooltip.top="t('toggle_time_format')"
-              severity="secondary"
-              text
-              rounded
-              style="width: 2rem; height: 2rem; padding: 0;"
-            />
+          <div class="cursor-pointer flex items-center gap-2 w-full font-bold select-none" @click="toggleSort('ext')">
+            <i :class="sortIcon('ext')"></i>
+            <span>{{ t('type') }}</span>
           </div>
         </template>
-        <template #body="{ data }">{{ formatDate(data.ctime, 'ctime') }}</template>
+        <template #body="{ data }">
+          <span class="muted">{{ data.isDir ? t('folder') : data.ext }}</span>
+        </template>
       </Column>
       <Column field="mtime" class="date-column" style="width: 15%; min-width: 140px;">
         <template #header>
@@ -292,13 +284,13 @@ const AGENT_WORKTREES_ROOT = '/worktrees'
 const mockDir = '/worktrees/tree1/project'
 
 const mockFiles = [
-  { name: 'Documents', isDir: true, size: null, ctime: '2022-03-14T08:15:00Z', mtime: '2023-10-24T10:30:00Z', tags: [] },
-  { name: 'Images', isDir: true, size: null, ctime: '2023-01-20T11:45:00Z', mtime: '2024-02-12T09:20:00Z', tags: [] },
-  { name: 'report.pdf', isDir: false, size: 1048576, ctime: '2023-10-22T09:15:00Z', mtime: '2023-10-26T09:15:00Z' },
-  { name: 'profile.png', isDir: false, size: 524288, ctime: '2024-04-01T14:20:00Z', mtime: new Date().toISOString(), tags: [] },
-  { name: 'data.csv', isDir: false, size: 2048, ctime: '2021-11-11T16:00:00Z', mtime: '2022-12-05T16:00:00Z', tags: ['[archive]'] },
-  { name: 'script.js', isDir: false, size: 4096, ctime: '2024-05-15T08:00:00Z', mtime: new Date(Date.now() - 3600000).toISOString() },
-  { name: 'notes.txt', isDir: false, size: 1024, ctime: '2024-05-20T13:10:00Z', mtime: new Date(Date.now() - 86400000).toISOString(), tags: [] }
+  { name: 'Documents', isDir: true, size: null, ext: '', mtime: '2023-10-24T10:30:00Z', tags: [] },
+  { name: 'Images', isDir: true, size: null, ext: '', mtime: '2024-02-12T09:20:00Z', tags: [] },
+  { name: 'report.pdf', isDir: false, size: 1048576, ext: 'pdf', mtime: '2023-10-26T09:15:00Z' },
+  { name: 'profile.png', isDir: false, size: 524288, ext: 'png', mtime: new Date().toISOString(), tags: [] },
+  { name: 'data.csv', isDir: false, size: 2048, ext: 'csv', mtime: '2022-12-05T16:00:00Z', tags: ['[archive]'] },
+  { name: 'script.js', isDir: false, size: 4096, ext: 'js', mtime: new Date(Date.now() - 3600000).toISOString() },
+  { name: 'notes.txt', isDir: false, size: 1024, ext: 'txt', mtime: new Date(Date.now() - 86400000).toISOString(), tags: [] }
 ].map(f => ({ ...f, path: `${mockDir}/${f.name}` }))
 
 const mockTagsData = {
@@ -852,8 +844,7 @@ const formatSize = (bytes) => {
 }
 
 const useRelativeTime = ref({
-  ctime: false,
-  mtime: false
+  mtime: false,
 })
 
 const toggleTimeFormat = (column) => {
