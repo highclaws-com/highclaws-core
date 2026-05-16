@@ -395,6 +395,7 @@ const recentUploads = computed(() => uploadQueue.value.slice(-10))
 const isEmptyFolder = computed(() => !loading.value && files.value.length === 0)
 
 const navigateTo = (dir) => {
+  clearSelection()
   router.push({ path: dir === '/' ? '/' : dir, query: route.query })
 }
 
