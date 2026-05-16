@@ -75,10 +75,10 @@
     <div v-if="isEmptyFolder" class="placeholder-container">
       <img :src="folderEmptyPlaceholder" :alt="t('empty')" class="placeholder-image" />
       <Button
+        v-if="currentDir !== '/'"
         :label="t('go_up')"
         icon="pi pi-arrow-up"
         severity="secondary"
-        :disabled="currentDir === '/'"
         @click="navigateTo(parentDir)"
       />
     </div>
