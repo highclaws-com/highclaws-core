@@ -48,6 +48,13 @@
               v-tooltip="t('rename')"
             />
             <Button
+              v-if="selectedItem"
+              icon="pi pi-trash"
+              severity="danger"
+              @click="deleteItem(selectedItem)"
+              v-tooltip="t('delete')"
+            />
+            <Button
               v-if="clipboardItem"
               icon="pi pi-clipboard"
               severity="primary"
@@ -209,6 +216,7 @@
 
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import { useRoute, useRouter } from 'vue-router'
 import { useTranslation } from 'i18next-vue'
@@ -261,6 +269,7 @@ watch(() => i18next?.language, (lang) => {
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
+const confirm = useConfirm()
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || '/file-api'
 const API_BASE = `${BACKEND_URL}/api`
