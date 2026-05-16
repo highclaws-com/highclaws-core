@@ -105,9 +105,9 @@ const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 const searchPageSize = isLayoutDebug ? 3 : 5
 
 const tagHints = [
-  { tag: '[ext:.txt]', desc: 'Filter by file extension' },
-  { tag: '[filename:foo.txt]', desc: 'Filter by specific filename' },
-  { tag: '[novel]', desc: 'Filter by custom tags you assigned' },
+  { tag: '[ext:.txt]', descKey: 'search_ext_filter_desc' },
+  { tag: '[filename:foo.txt]', descKey: 'search_filename_filter_desc' },
+  { tag: '[novel]', descKey: 'search_custom_tag_desc' },
 ]
 
 const mockSearchResults = [

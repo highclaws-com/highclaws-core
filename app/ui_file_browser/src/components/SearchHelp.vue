@@ -2,7 +2,7 @@
   <div class="p-4 text-sm search-help">
     <p class="mb-2 font-medium help-title">{{ placeholder }}</p>
 
-    <p class="font-semibold mt-3 mb-2 help-title">Special Modes:</p>
+    <p class="font-semibold mt-3 mb-2 help-title">{{ t('search_special_modes') }}</p>
     <div class="flex flex-col gap-2 mb-4">
       <div v-for="command in commandHints" :key="command.value" class="flex items-center gap-2">
         <button
@@ -12,11 +12,11 @@
         >
           {{ command.label }}
         </button>
-        <span class="text-xs">{{ command.desc }}</span>
+        <span class="text-xs">{{ t(command.descKey) }}</span>
       </div>
     </div>
 
-    <p class="font-semibold mb-2 help-title">Example Tag Filters:</p>
+    <p class="font-semibold mb-2 help-title">{{ t('search_tag_filters') }}</p>
     <div class="flex flex-col gap-2">
       <div v-for="item in tagHints" :key="item.tag" class="flex items-center gap-2">
         <button
@@ -27,13 +27,14 @@
         >
           {{ formatTagDisplay(item.tag).text }}
         </button>
-        <span class="text-xs">{{ item.desc }}</span>
+        <span class="text-xs">{{ t(item.descKey) }}</span>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
+import { useTranslation } from 'i18next-vue'
 import { formatTagDisplay } from './searchTagDisplay'
 
 defineProps({
@@ -43,9 +44,11 @@ defineProps({
 
 defineEmits(['insert'])
 
+const { t } = useTranslation()
+
 const commandHints = [
-  { value: '/semantic ', label: '/semantic', desc: 'Search file contents based on semantic meaning' },
-  { value: '/keywords ', label: '/keywords', desc: 'Search file contents by keyword matches' },
+  { value: '/semantic ', label: '/semantic', descKey: 'search_semantic_desc' },
+  { value: '/keywords ', label: '/keywords', descKey: 'search_keywords_desc' },
 ]
 </script>
 
