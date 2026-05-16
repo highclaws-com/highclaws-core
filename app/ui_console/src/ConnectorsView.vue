@@ -323,7 +323,7 @@
                   autocomplete="off"
                   :invalid="createForm.errorField === keyName"
                   :autofocus="index === 0"
-                  @keydown.enter="onDialogConfirmClick(createForm)"
+                  @keydown.enter.prevent.stop="onDialogConfirmClick(createForm)"
                 />
               </template>
             </template>
@@ -379,7 +379,7 @@
                   autocomplete="off"
                   :invalid="createForm.errorField === keyName"
                   :autofocus="index === 0"
-                  @keydown.enter="onDialogConfirmClick(createForm)"
+                  @keydown.enter.prevent.stop="onDialogConfirmClick(createForm)"
                 />
               </template>
             </template>
