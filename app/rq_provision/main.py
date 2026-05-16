@@ -15,6 +15,7 @@ from task_utils import (
     certs_cli_bootstrap,
     parse_spec_configs,
     new_uuid,
+    generate_jwt,
     certs_cli_gen_token,
     check_and_guard_workload,
     get_redis_connection,
@@ -407,6 +408,14 @@ def get_provision_progress(ip: str):
             return json.loads(response.read().decode('utf-8'))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/v1/jwt/{user_uid}")
+def get_jwt(user_uid: int, uid: int = Header(alias="X-User-Uid")):
+    if uid != 1:
+        raise HTTPException(status_code=403, detail="Admin access required.")
+
+    return {"token": generate_jwt(user_uid)}
 
 
 @app.get("/api/v1/certs_token/{subject}")
