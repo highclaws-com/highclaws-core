@@ -253,6 +253,9 @@ services:
       - ./app/web_browser/chromium.conf:/etc/neko/supervisord/chromium.conf:ro
       - ./app/web_browser/policies.json:/etc/chromium/policies/managed/policies.json:ro
       - ./app/web_browser/index.html:/var/www/index.html:ro
+      - ./assets/apple-touch-icon.png:/var/www/apple-touch-icon.png:ro
+      - ./assets/favicon-32x32.png:/var/www/favicon-32x32.png:ro
+      - ./assets/favicon-16x16.png:/var/www/favicon-16x16.png:ro
     ports:
       - "52000-52100:52000-52100/udp"
     labels:
@@ -302,6 +305,10 @@ services:
       - BROWSER_HOST=web_browser
       - BROWSER_PORT=9223
       - VITE_UI_LAYOUT_DEBUG=${UI_LAYOUT_DEBUG}
+    volumes:
+      - ./assets/apple-touch-icon.png:/app/dist/apple-touch-icon.png:ro
+      - ./assets/favicon-32x32.png:/app/dist/favicon-32x32.png:ro
+      - ./assets/favicon-16x16.png:/app/dist/favicon-16x16.png:ro
     networks:
       - sandbox_net
     labels:
@@ -402,6 +409,10 @@ services:
     depends_on:
       - file_api
       - collabora_wopi
+    volumes:
+      - ./assets/apple-touch-icon.png:/app/dist/apple-touch-icon.png:ro
+      - ./assets/favicon-32x32.png:/app/dist/favicon-32x32.png:ro
+      - ./assets/favicon-16x16.png:/app/dist/favicon-16x16.png:ro
     networks:
       - sandbox_net
     labels:

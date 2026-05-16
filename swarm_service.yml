@@ -279,6 +279,10 @@ services:
         - UI_BASE=/u
         - REDIRECT_URL_ARGKEY=next
         - REDIRECT_URL_FALLBACK=/console
+    volumes:
+      - ./assets/apple-touch-icon.png:/app/dist/apple-touch-icon.png:ro
+      - ./assets/favicon-32x32.png:/app/dist/favicon-32x32.png:ro
+      - ./assets/favicon-16x16.png:/app/dist/favicon-16x16.png:ro
     deploy:
       labels:
         gateway.route: u
@@ -294,6 +298,10 @@ services:
       args:
         - REDIRECT_URL=/
         - REDIRECT_TIMEOUT=10
+    volumes:
+      - ./assets/apple-touch-icon.png:/app/dist/apple-touch-icon.png:ro
+      - ./assets/favicon-32x32.png:/app/dist/favicon-32x32.png:ro
+      - ./assets/favicon-16x16.png:/app/dist/favicon-16x16.png:ro
     deploy:
       labels:
         gateway.route: _404_
@@ -313,6 +321,9 @@ services:
         - CONNECTORS_API_PREFIX=/connectors/api/v1/
         - MAX_RIDS_PER_RELOAD=${MAX_RIDS_PER_RELOAD}
     volumes:
+      - ./assets/apple-touch-icon.png:/app/dist/apple-touch-icon.png:ro
+      - ./assets/favicon-32x32.png:/app/dist/favicon-32x32.png:ro
+      - ./assets/favicon-16x16.png:/app/dist/favicon-16x16.png:ro
       - ./app/sandbox_env_default/hermes/slack-manifest.json:/app/dist/slack-manifest.json:ro
     deploy:
       labels:
