@@ -45,6 +45,13 @@
   "save": "Save",
   "success": "Success",
   "error": "Error",
+  "errors": {
+    "FILE_EXISTS": "An item with the same name already exists there.",
+    "FILE_NOT_FOUND": "The file or folder no longer exists.",
+    "FILE_CONFLICT": "The file operation could not be completed because of a conflict.",
+    "FILE_TOO_LARGE": "The file is too large.",
+    "FILE_OPERATION_FAILED": "The file operation failed."
+  },
   "created": "Created",
   "renamed": "Renamed",
   "deleted": "Deleted",

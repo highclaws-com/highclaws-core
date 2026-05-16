@@ -388,6 +388,15 @@ const baseName = (filePath) => filePath.split('/').filter(Boolean).at(-1) || ''
 
 const joinPath = (dir, name) => `${dir === '/' ? '' : dir}/${name}`.replace(/\/+/g, '/') || '/'
 
+const errCode2Msg = (err) => {
+  const code = err.response?.data?.code
+  if (code) {
+    const translated = t(`errors.${code}`)
+    if (translated && translated !== `errors.${code}`) return translated
+  }
+  return err.response?.data?.error || err.message
+}
+
 const clearSelection = () => {
   selectedItem.value = null
 }
@@ -612,7 +621,7 @@ const createFolder = async () => {
     toast.add({ severity: 'success', summary: t('success'), detail: t('created'), life: 2200 })
     loadFiles()
   } catch (err) {
-    toast.add({ severity: 'error', summary: t('error'), detail: err.response?.data?.error || err.message, life: 3500 })
+    toast.add({ severity: 'error', summary: t('error'), detail: errCode2Msg(err), life: 3500 })
   }
 }
 
@@ -628,7 +637,7 @@ const createFile = async () => {
     toast.add({ severity: 'success', summary: t('success'), detail: t('created'), life: 2200 })
     loadFiles()
   } catch (err) {
-    toast.add({ severity: 'error', summary: t('error'), detail: err.response?.data?.error || err.message, life: 3500 })
+    toast.add({ severity: 'error', summary: t('error'), detail: errCode2Msg(err), life: 3500 })
   }
 }
 
@@ -646,7 +655,7 @@ const renameItem = async () => {
     toast.add({ severity: 'success', summary: t('success'), detail: t('renamed'), life: 2200 })
     loadFiles()
   } catch (err) {
-    toast.add({ severity: 'error', summary: t('error'), detail: err.response?.data?.error || err.message, life: 3500 })
+    toast.add({ severity: 'error', summary: t('error'), detail: errCode2Msg(err), life: 3500 })
   }
 }
 
@@ -682,7 +691,7 @@ const pasteItem = async () => {
     triggerReindex()
     loadFiles()
   } catch (err) {
-    toast.add({ severity: 'error', summary: t('error'), detail: err.response?.data?.error || err.message, life: 3500 })
+    toast.add({ severity: 'error', summary: t('error'), detail: errCode2Msg(err), life: 3500 })
   }
 }
 
@@ -700,7 +709,7 @@ const deleteItem = (item) => {
         if (clipboardItem.value?.item.path === item.path) clipboardItem.value = null
         loadFiles()
       } catch (err) {
-        toast.add({ severity: 'error', summary: t('error'), detail: err.response?.data?.error || err.message, life: 3500 })
+        toast.add({ severity: 'error', summary: t('error'), detail: errCode2Msg(err), life: 3500 })
       }
     },
   })

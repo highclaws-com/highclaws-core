@@ -45,6 +45,17 @@ function normalizeUserPath(dir, name = '') {
   return path.join(dir || '/', name).replace(/\\/g, '/');
 }
 
+function returnErrorCode(res, err, fallback) {
+  let payload;
+  if (err.status === 412) payload = { status: 409, code: 'FILE_EXISTS', error: 'Destination already exists' };
+  else if (err.status === 404) payload = { status: 404, code: 'FILE_NOT_FOUND', error: 'File not found' };
+  else if (err.status === 409) payload = { status: 409, code: 'FILE_CONFLICT', error: 'File operation conflict' };
+  else if (err.status === 413) payload = { status: 413, code: 'FILE_TOO_LARGE', error: 'File too large' };
+  else payload = { status: 500, code: 'FILE_OPERATION_FAILED', error: err.message || fallback };
+
+  res.status(payload.status).json({ code: payload.code, error: payload.error });
+}
+
 async function readSortedDirectory(dir, sortBy = 'name', sortOrder = 'asc') {
   return (await webdav.list(dir))
     .sort((a, b) => {
@@ -167,7 +178,7 @@ app.post('/api/file/rename', async (req, res) => {
     await webdav.move(req.body.path, to);
     res.json({ message: 'Renamed' });
   } catch (err) {
-    res.status(500).json({ error: err.message || 'Failed to rename' });
+    returnErrorCode(res, err, 'Failed to rename');
   }
 });
 
@@ -176,7 +187,7 @@ app.post('/api/file/move', async (req, res) => {
     await webdav.move(req.body.from, req.body.to);
     res.json({ message: 'Moved' });
   } catch (err) {
-    res.status(500).json({ error: err.message || 'Failed to move' });
+    returnErrorCode(res, err, 'Failed to move');
   }
 });
 
@@ -185,7 +196,7 @@ app.post('/api/file/copy', async (req, res) => {
     await webdav.copy(req.body.from, req.body.to);
     res.json({ message: 'Copied' });
   } catch (err) {
-    res.status(500).json({ error: err.message || 'Failed to copy' });
+    returnErrorCode(res, err, 'Failed to copy');
   }
 });
 
@@ -194,7 +205,7 @@ app.delete('/api/file', async (req, res) => {
     await webdav.remove(req.query.path);
     res.json({ message: 'Deleted' });
   } catch (err) {
-    res.status(500).json({ error: err.message || 'Failed to delete' });
+    returnErrorCode(res, err, 'Failed to delete');
   }
 });
 

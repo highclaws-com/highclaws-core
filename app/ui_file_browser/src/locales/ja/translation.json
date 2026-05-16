@@ -45,6 +45,13 @@
   "save": "保存",
   "success": "成功",
   "error": "エラー",
+  "errors": {
+    "FILE_EXISTS": "移動先に同じ名前の項目が既に存在します。",
+    "FILE_NOT_FOUND": "ファイルまたはフォルダは既に存在しません。",
+    "FILE_CONFLICT": "競合が発生したため、ファイル操作を完了できません。",
+    "FILE_TOO_LARGE": "ファイルが大きすぎます。",
+    "FILE_OPERATION_FAILED": "ファイル操作に失敗しました。"
+  },
   "created": "作成済み",
   "renamed": "名前変更済み",
   "deleted": "削除済み",

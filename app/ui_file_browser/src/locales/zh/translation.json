@@ -45,6 +45,13 @@
   "save": "保存",
   "success": "成功",
   "error": "错误",
+  "errors": {
+    "FILE_EXISTS": "目标位置已有同名项目。",
+    "FILE_NOT_FOUND": "文件或文件夹已不存在。",
+    "FILE_CONFLICT": "文件操作发生冲突，无法完成。",
+    "FILE_TOO_LARGE": "文件过大。",
+    "FILE_OPERATION_FAILED": "文件操作失败。"
+  },
   "created": "已创建",
   "renamed": "已重命名",
   "deleted": "已删除",

@@ -45,6 +45,13 @@
   "save": "Enregistrer",
   "success": "Succès",
   "error": "Erreur",
+  "errors": {
+    "FILE_EXISTS": "Un élément portant le même nom existe déjà à cet emplacement.",
+    "FILE_NOT_FOUND": "Le fichier ou dossier n'existe plus.",
+    "FILE_CONFLICT": "L'opération n'a pas pu être effectuée en raison d'un conflit.",
+    "FILE_TOO_LARGE": "Le fichier est trop volumineux.",
+    "FILE_OPERATION_FAILED": "L'opération sur le fichier a échoué."
+  },
   "created": "Créé",
   "renamed": "Renommé",
   "deleted": "Supprimé",

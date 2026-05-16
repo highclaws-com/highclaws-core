@@ -26,7 +26,10 @@ function createWebdavClient(baseUrl, token) {
     if (body && typeof body.pipe === 'function') requestOptions.duplex = 'half';
     const res = await fetch(urlFor(userPath), requestOptions);
     if (!res.ok && res.status !== 201 && res.status !== 204 && res.status !== 207) {
-      throw new Error(`WebDAV ${method} failed with ${res.status}`);
+      const error = new Error(`WebDAV ${method} failed with ${res.status}`);
+      error.method = method;
+      error.status = res.status;
+      throw error;
     }
     return res;
   };
