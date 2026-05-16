@@ -51,7 +51,7 @@
 
     <div class="table-container">
       <DataTable
-      :value="files"
+      :value="tableFiles"
       :loading="loading"
       dataKey="path"
       responsiveLayout="scroll"
@@ -298,6 +298,25 @@ const newOptions = computed(() => [
   { label: t('text_file'), icon: 'pi pi-file', command: () => { newFileOpen.value = true } }
 ])
 
+const parentDir = computed(() => {
+  const parts = currentDir.value.split('/').filter(Boolean)
+  parts.pop()
+  return parts.length ? `/${parts.join('/')}` : '/'
+})
+
+const tableFiles = computed(() => {
+  if (currentDir.value === '/') return files.value
+  return [
+    {
+      name: '..',
+      path: parentDir.value,
+      isDir: true,
+      isParentDir: true,
+    },
+    ...files.value,
+  ]
+})
+
 const selectableFiles = computed(() => files.value.filter((file) => !file.isDir))
 const selectedIndex = computed(() => selectableFiles.value.findIndex((file) => file.path === selectedFile.value?.path))
 const hasNext = computed(() => selectedIndex.value >= 0 && (selectedIndex.value < selectableFiles.value.length - 1 || pagination.value.page < pagination.value.totalPages))
@@ -325,6 +344,12 @@ const selectItem = (item) => {
 
 const queueSelectItem = (data, event) => {
   if (event) event.stopPropagation()
+  if (data.isParentDir) {
+    clearTimeout(selectTimer)
+    openItem(data)
+    return
+  }
+
   clearTimeout(selectTimer)
   selectTimer = setTimeout(() => selectItem(data), 220)
 }
