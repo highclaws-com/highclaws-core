@@ -1,5 +1,0 @@
-/webdav
-*.test
-coverage.out
-.env
-.DS_Store
