@@ -22,3 +22,6 @@
 [submodule "app/ui_file_browser"]
 	path = app/ui_file_browser
 	url = git@github.com:highclaws-com/service-ui-file-browser.git
+[submodule "app/file_api"]
+	path = app/file_api
+	url = git@github.com:highclaws-com/service-file-api.git
