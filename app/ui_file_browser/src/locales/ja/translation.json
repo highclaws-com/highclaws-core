@@ -4,6 +4,7 @@
   "dark_mode": "ダークモード",
   "light_mode": "ライトモード",
   "refresh": "更新",
+  "go_up": "上へ移動",
   "upload": "アップロード",
   "recent_uploads": "最近のアップロード（{{done}}/{{total}}）",
   "clear": "クリア",

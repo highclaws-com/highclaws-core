@@ -4,6 +4,7 @@
   "dark_mode": "深色模式",
   "light_mode": "浅色模式",
   "refresh": "刷新",
+  "go_up": "返回上级",
   "upload": "上传",
   "recent_uploads": "最近上传（{{done}}/{{total}}）",
   "clear": "清理",

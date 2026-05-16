@@ -4,6 +4,7 @@
   "dark_mode": "Dark mode",
   "light_mode": "Light mode",
   "refresh": "Refresh",
+  "go_up": "Go up",
   "upload": "Upload",
   "recent_uploads": "Recent uploads ({{done}}/{{total}})",
   "clear": "Clear",

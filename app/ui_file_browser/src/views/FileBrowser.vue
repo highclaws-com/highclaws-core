@@ -72,7 +72,18 @@
       </template>
     </Toolbar>
 
-    <div class="table-container">
+    <div v-if="isEmptyFolder" class="placeholder-container">
+      <img :src="folderEmptyPlaceholder" :alt="t('empty')" class="placeholder-image" />
+      <Button
+        :label="t('go_up')"
+        icon="pi pi-arrow-up"
+        severity="secondary"
+        :disabled="currentDir === '/'"
+        @click="navigateTo(parentDir)"
+      />
+    </div>
+
+    <div v-else class="table-container">
       <DataTable
       :value="tableFiles"
       :loading="loading"
@@ -246,6 +257,7 @@ import Toolbar from 'primevue/toolbar'
 import Tooltip from 'primevue/tooltip'
 import UploadStatusWindow from '../components/UploadStatusWindow.vue'
 import ViewerModal from '../components/Viewers/ViewerModal.vue'
+import folderEmptyPlaceholder from '../assets/folder-cute-empty.png'
 
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
@@ -312,6 +324,7 @@ const mockUploadQueue = [
 ]
 
 const currentDir = ref(isLayoutDebug ? mockDir : '/')
+//const files = ref([]) /* DEBUG placeholder container */
 const files = ref(isLayoutDebug ? mockFiles.slice(0, 5) : [])
 const tagsData = ref(isLayoutDebug ? mockTagsData : {})
 const loading = ref(false)
@@ -379,6 +392,7 @@ const selectedIndex = computed(() => selectableFiles.value.findIndex((file) => f
 const hasNext = computed(() => selectedIndex.value >= 0 && (selectedIndex.value < selectableFiles.value.length - 1 || pagination.value.page < pagination.value.totalPages))
 const hasPrev = computed(() => selectedIndex.value > 0 || pagination.value.page > 1)
 const recentUploads = computed(() => uploadQueue.value.slice(-10))
+const isEmptyFolder = computed(() => !loading.value && files.value.length === 0)
 
 const navigateTo = (dir) => {
   router.push({ path: dir === '/' ? '/' : dir, query: route.query })
@@ -934,6 +948,31 @@ onUnmounted(() => {
   background: var(--p-content-background, var(--p-surface-900));
 }
 
+.placeholder-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4rem;
+  padding: 8rem 2rem;
+  background: var(--p-surface-50);
+  border: 2px dashed var(--p-surface-300);
+  border-radius: var(--p-border-radius);
+}
+
+.p-dark .placeholder-container {
+  background: var(--p-surface-900);
+  border-color: var(--p-surface-600);
+}
+
+.placeholder-image {
+  max-width: 520px;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  opacity: 0.3;
+}
+
 .path-breadcrumb {
   min-width: 0;
   flex: 1 1 auto;
@@ -1107,5 +1146,12 @@ onUnmounted(() => {
     gap: 0.15rem;
   }
 
+  .placeholder-image {
+    max-width: 200px;
+  }
+
+  .placeholder-container {
+    padding: 6rem 1rem;
+  }
 }
 </style>

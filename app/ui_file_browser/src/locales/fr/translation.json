@@ -4,6 +4,7 @@
   "dark_mode": "Mode sombre",
   "light_mode": "Mode clair",
   "refresh": "Actualiser",
+  "go_up": "Remonter",
   "upload": "Importer",
   "recent_uploads": "Importations récentes ({{done}}/{{total}})",
   "clear": "Effacer",
