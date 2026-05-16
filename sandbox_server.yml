@@ -317,7 +317,7 @@ services:
       dockerfile: Dockerfile
     volumes:
       - ./mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/data:rslave
-      - ./mnt/rsync/rsyncd.secrets:/mnt/rsync/rsyncd.secrets:ro
+      - ./mnt/rsync:/mnt/rsync:ro
       - ./scripts/webdav_inject_rsync_token.sh:/webdav_inject_rsync_token.sh:ro
     environment:
       - ROOT=/data
@@ -349,7 +349,7 @@ services:
     working_dir: /app
     volumes:
       - ./mnt/jfs:/mnt/jfs:rslave
-      - ./mnt/rsync/rsyncd.secrets:/mnt/rsync/rsyncd.secrets:ro
+      - ./mnt/rsync:/mnt/rsync:ro
       - ./scripts/webdav_inject_rsync_token.sh:/webdav_inject_rsync_token.sh:ro
     environment:
       - ROOT=/mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}
