@@ -18,28 +18,44 @@
 
       <template #end>
         <div class="toolbar-actions">
-          <div v-if="selectedItem" class="toolbar-action-group selected-actions">
+          <div v-if="selectedItem || clipboardItem" class="toolbar-action-group selected-actions">
             <Button
-              v-if="!selectedItem.isDir"
+              v-if="selectedItem && !selectedItem.isDir"
               icon="pi pi-download"
               severity="secondary"
               @click="downloadFile(selectedItem)"
               v-tooltip="t('download')"
             />
             <Button
+              v-if="selectedItem"
               icon="pi pi-copy"
               severity="secondary"
-              @click="copyPath(toAgentPath(selectedItem.path))"
-              v-tooltip="t('copy_path')"
+              @click="copySelectedItem"
+              v-tooltip="t('copy')"
             />
             <Button
-              icon="pi pi-trash"
-              severity="danger"
-              @click="deleteItem(selectedItem)"
-              v-tooltip="t('delete')"
+              v-if="selectedItem"
+              icon="pi pi-file-export"
+              severity="secondary"
+              @click="cutSelectedItem"
+              v-tooltip="t('cut')"
+            />
+            <Button
+              v-if="selectedItem"
+              icon="pi pi-pencil"
+              severity="secondary"
+              @click="startRename(selectedItem)"
+              v-tooltip="t('rename')"
+            />
+            <Button
+              v-if="clipboardItem"
+              icon="pi pi-clipboard"
+              severity="primary"
+              @click="pasteItem"
+              v-tooltip="t('paste')"
             />
           </div>
-          <div class="toolbar-action-group general-actions" :class="{ 'hide-on-mobile-selection': selectedItem }">
+          <div class="toolbar-action-group general-actions" :class="{ 'hide-on-mobile-selection': selectedItem || clipboardItem }">
             <Button :label="t('refresh')" icon="pi pi-refresh" severity="secondary" @click="handleRefresh" />
             <SplitButton :label="t('new')" icon="pi pi-plus" severity="secondary" :model="newOptions" @click="newFolderOpen = true" />
             <FileUpload mode="basic" name="file" multiple customUpload auto chooseIcon="pi pi-upload"
@@ -184,7 +200,6 @@
 
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import { useRoute, useRouter } from 'vue-router'
 import { useTranslation } from 'i18next-vue'
@@ -224,7 +239,6 @@ watch(() => i18next?.language, (lang) => {
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
-const confirm = useConfirm()
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || '/file-api'
 const API_BASE = `${BACKEND_URL}/api`
@@ -264,6 +278,7 @@ const tagsData = ref(isLayoutDebug ? mockTagsData : {})
 const loading = ref(false)
 const selectedFile = ref(null)
 const selectedItem = ref(null)
+const clipboardItem = ref(null)
 const highlightedPath = ref('')
 const pagination = ref(isLayoutDebug ? { page: 1, limit: 5, totalItems: mockFiles.length, totalPages: Math.ceil(mockFiles.length / 5) } : { page: 1, limit: 10, totalItems: 0, totalPages: 1 })
 const sortBy = ref('name')
@@ -534,10 +549,25 @@ const renameItem = async () => {
   }
 }
 
-const copyOrMoveSelectedItem = async (operation) => {
+const copySelectedItem = () => {
   if (!selectedItem.value) return
-  const from = selectedItem.value.path
-  const to = joinPath(currentDir.value, baseName(from))
+  clipboardItem.value = { operation: 'copy', item: selectedItem.value }
+  toast.add({ severity: 'success', summary: t('success'), detail: t('copied'), life: 1500 })
+}
+
+const cutSelectedItem = () => {
+  if (!selectedItem.value) return
+  clipboardItem.value = { operation: 'move', item: selectedItem.value }
+  toast.add({ severity: 'success', summary: t('success'), detail: t('cut'), life: 1500 })
+}
+
+const pasteItem = async () => {
+  if (!clipboardItem.value) return
+
+  const { operation, item } = clipboardItem.value
+  const targetDir = selectedItem.value?.isDir ? selectedItem.value.path : currentDir.value
+  const from = item.path
+  const to = joinPath(targetDir, baseName(from))
   if (from === to) {
     toast.add({ severity: 'warn', summary: t('error'), detail: t('same_destination'), life: 3500 })
     return
@@ -546,17 +576,14 @@ const copyOrMoveSelectedItem = async (operation) => {
   try {
     await axios.post(`${API_BASE}/file/${operation}`, { from, to })
     toast.add({ severity: 'success', summary: t('success'), detail: t(operation === 'copy' ? 'copied' : 'moved'), life: 2200 })
-    if (operation === 'move') selectedItem.value = null
+    if (operation === 'move') clipboardItem.value = null
+    selectedItem.value = null
     triggerReindex()
     loadFiles()
   } catch (err) {
     toast.add({ severity: 'error', summary: t('error'), detail: err.response?.data?.error || err.message, life: 3500 })
   }
 }
-
-const copySelectedItem = () => copyOrMoveSelectedItem('copy')
-
-const moveSelectedItem = () => copyOrMoveSelectedItem('move')
 
 const deleteItem = (item) => {
   confirm.require({
@@ -569,6 +596,7 @@ const deleteItem = (item) => {
         await axios.delete(`${API_BASE}/file`, { params: { path: item.path } })
         toast.add({ severity: 'success', summary: t('success'), detail: t('deleted'), life: 2200 })
         if (selectedItem.value?.path === item.path) selectedItem.value = null
+        if (clipboardItem.value?.item.path === item.path) clipboardItem.value = null
         loadFiles()
       } catch (err) {
         toast.add({ severity: 'error', summary: t('error'), detail: err.response?.data?.error || err.message, life: 3500 })
