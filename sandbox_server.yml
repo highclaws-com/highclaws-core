@@ -403,8 +403,9 @@ services:
         - UI_BASE=/file-browser
         - BACKEND_URL=/file-api
         - SEARCH_API_URL=/search-api/api/v1
-        - WOPI_TOKEN=${SANDBOX_WOPI_TOKEN}
         - UI_LAYOUT_DEBUG=${UI_LAYOUT_DEBUG}
+    environment:
+      - WOPI_TOKEN=${SANDBOX_WOPI_TOKEN}
     pull_policy: build
     depends_on:
       - file_api
