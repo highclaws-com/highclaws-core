@@ -19,3 +19,6 @@
 [submodule "app/webdav"]
 	path = app/webdav
 	url = git@github.com:highclaws-com/service-webdav.git
+[submodule "app/ui_file_browser"]
+	path = app/ui_file_browser
+	url = git@github.com:highclaws-com/service-ui-file-browser.git
