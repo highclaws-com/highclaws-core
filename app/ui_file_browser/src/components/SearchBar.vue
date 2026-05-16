@@ -265,7 +265,7 @@ watch(searchQuery, () => {
   padding: 0 0.75rem;
   border: 1px solid var(--p-surface-border);
   border-radius: 999px;
-  background: var(--p-surface-0);
+  background: var(--p-surface-100);
   transition: border-color 0.2s, box-shadow 0.2s, min-width 0.3s, max-width 0.3s;
 }
 
@@ -279,8 +279,8 @@ watch(searchQuery, () => {
 }
 
 .search-box:focus-within {
-  border-color: var(--p-surface-300);
-  box-shadow: none;
+  border-color: var(--p-primary-color);
+  box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--p-primary-color) 18%, transparent);
 }
 
 .search-box i {
