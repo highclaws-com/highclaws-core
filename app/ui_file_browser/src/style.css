@@ -46,6 +46,10 @@ textarea {
   z-index: 1100;
 }
 
+.p-tooltip {
+  z-index: 1300 !important;
+}
+
 @media (max-width: 640px) {
   .p-toast {
     left: 0.75rem !important;

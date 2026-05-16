@@ -32,6 +32,8 @@
   "copy_path": "Copy path",
   "open": "Open",
   "preview": "Preview",
+  "previous_file": "Previous file",
+  "next_file": "Next file",
   "cancel": "Cancel",
   "save": "Save",
   "success": "Success",

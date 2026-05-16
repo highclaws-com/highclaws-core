@@ -1,6 +1,8 @@
 <script setup>
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
+import { useTranslation } from 'i18next-vue';
 import Button from 'primevue/button';
+import Tooltip from 'primevue/tooltip';
 import CodeViewer from './CodeViewer.vue';
 import PdfViewer from './PdfViewer.vue';
 import VideoViewer from './VideoViewer.vue';
@@ -20,6 +22,9 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['close', 'next', 'prev']);
+
+const { t } = useTranslation();
+const vTooltip = Tooltip;
 
 const copied = ref(false);
 const videoPlaybackUrl = ref('');
@@ -152,7 +157,8 @@ const handleBackdropClick = (event) => {
               size="small"
               severity="secondary"
               @click="copyPath"
-              :aria-label="copied ? 'Copied!' : 'Copy full path to clipboard'"
+              v-tooltip="copied ? t('copied') : t('copy_path')"
+              :aria-label="copied ? t('copied') : t('copy_path')"
             />
           </div>
 
@@ -164,7 +170,8 @@ const handleBackdropClick = (event) => {
               severity="secondary"
               :disabled="!hasPrev"
               @click="emit('prev')"
-              aria-label="Previous file"
+              v-tooltip="t('previous_file')"
+              :aria-label="t('previous_file')"
             />
             <Button
               icon="pi pi-chevron-right"
@@ -173,7 +180,8 @@ const handleBackdropClick = (event) => {
               severity="secondary"
               :disabled="!hasNext"
               @click="emit('next')"
-              aria-label="Next file"
+              v-tooltip="t('next_file')"
+              :aria-label="t('next_file')"
             />
           </div>
 
@@ -187,7 +195,8 @@ const handleBackdropClick = (event) => {
               text
               rounded
               severity="secondary"
-              aria-label="Download"
+              v-tooltip="t('download')"
+              :aria-label="t('download')"
             />
             <Button
               icon="pi pi-times"
@@ -195,7 +204,8 @@ const handleBackdropClick = (event) => {
               rounded
               severity="danger"
               @click="emit('close')"
-              aria-label="Close"
+              v-tooltip="t('close')"
+              :aria-label="t('close')"
             />
           </div>
         </div>

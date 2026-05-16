@@ -38,9 +38,9 @@ const nextPage = () => { if (currentPage.value < pageCount.value) currentPage.va
       </button>
     </div>
 
-    <div v-if="loading" class="absolute inset-0 flex items-center justify-center text-gray-500 bg-gray-100 z-10">
-      <div class="animate-spin w-8 h-8 border-4 border-gray-300 border-t-gray-500 rounded-full mb-4"></div>
-      Loading PDF...
+    <div v-if="loading" class="absolute inset-0 flex flex-col items-center justify-center gap-4 text-gray-500 bg-gray-100 z-10">
+      <div class="animate-spin w-8 h-8 border-4 border-gray-300 border-t-gray-500 rounded-full"></div>
+      <span>Loading PDF...</span>
     </div>
     
     <!-- PDF Container -->

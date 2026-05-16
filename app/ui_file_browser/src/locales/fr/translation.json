@@ -32,6 +32,8 @@
   "copy_path": "Copier le chemin",
   "open": "Ouvrir",
   "preview": "Aperçu",
+  "previous_file": "Fichier précédent",
+  "next_file": "Fichier suivant",
   "cancel": "Annuler",
   "save": "Enregistrer",
   "success": "Succès",

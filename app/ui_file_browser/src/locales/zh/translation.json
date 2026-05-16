@@ -32,6 +32,8 @@
   "copy_path": "复制路径",
   "open": "打开",
   "preview": "预览",
+  "previous_file": "上一个文件",
+  "next_file": "下一个文件",
   "cancel": "取消",
   "save": "保存",
   "success": "成功",

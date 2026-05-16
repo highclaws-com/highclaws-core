@@ -32,6 +32,8 @@
   "copy_path": "パスをコピー",
   "open": "開く",
   "preview": "プレビュー",
+  "previous_file": "前のファイル",
+  "next_file": "次のファイル",
   "cancel": "キャンセル",
   "save": "保存",
   "success": "成功",
