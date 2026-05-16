@@ -37,6 +37,8 @@
   "preview": "预览",
   "previous_file": "上一个文件",
   "next_file": "下一个文件",
+  "fullscreen": "全屏",
+  "windowed": "窗口模式",
   "cancel": "取消",
   "save": "保存",
   "success": "成功",

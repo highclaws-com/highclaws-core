@@ -37,6 +37,8 @@
   "preview": "プレビュー",
   "previous_file": "前のファイル",
   "next_file": "次のファイル",
+  "fullscreen": "全画面",
+  "windowed": "ウィンドウ表示",
   "cancel": "キャンセル",
   "save": "保存",
   "success": "成功",

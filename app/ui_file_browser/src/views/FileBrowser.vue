@@ -349,8 +349,15 @@ const clearSelection = () => {
   selectedItem.value = null
 }
 
+const isCoarsePointer = () => window.matchMedia?.('(pointer: coarse)').matches
+
 const selectItem = (item) => {
   if (selectedItem.value && selectedItem.value.path === item.path) {
+    if (isCoarsePointer()) {
+      openItem(item)
+      return
+    }
+
     selectedItem.value = null
   } else {
     selectedItem.value = item

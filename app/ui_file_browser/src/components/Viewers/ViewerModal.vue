@@ -27,6 +27,7 @@ const { t } = useTranslation();
 const vTooltip = Tooltip;
 
 const copied = ref(false);
+const isFullscreen = ref(false);
 const videoPlaybackUrl = ref('');
 const videoPlaybackType = ref('');
 const videoPlaybackLoading = ref(false);
@@ -144,9 +145,10 @@ const handleBackdropClick = (event) => {
   <Teleport to="body">
     <div
       class="viewer-backdrop"
+      :class="{ fullscreen: isFullscreen }"
       @click="handleBackdropClick"
     >
-      <div class="viewer-panel">
+      <div class="viewer-panel" :class="{ fullscreen: isFullscreen }">
         <div class="viewer-header">
           <div class="viewer-title">
             <span>{{ file.name }}</span>
@@ -197,6 +199,16 @@ const handleBackdropClick = (event) => {
               severity="secondary"
               v-tooltip="t('download')"
               :aria-label="t('download')"
+            />
+            <Button
+              class="fullscreen-toggle"
+              :icon="isFullscreen ? 'pi pi-window-minimize' : 'pi pi-window-maximize'"
+              text
+              rounded
+              severity="secondary"
+              @click="isFullscreen = !isFullscreen"
+              v-tooltip="isFullscreen ? t('windowed') : t('fullscreen')"
+              :aria-label="isFullscreen ? t('windowed') : t('fullscreen')"
             />
             <Button
               icon="pi pi-times"
@@ -272,11 +284,16 @@ const handleBackdropClick = (event) => {
   background: color-mix(in srgb, black 40%, transparent);
 }
 
+.viewer-backdrop.fullscreen {
+  padding: 0;
+}
+
 .viewer-panel {
   display: flex;
   flex-direction: column;
   width: 100%;
   max-width: 72rem;
+  height: 90vh;
   height: 90dvh;
   overflow: hidden;
   border: 1px solid var(--p-surface-800);
@@ -284,6 +301,14 @@ const handleBackdropClick = (event) => {
   background: var(--p-surface-950);
   color: var(--p-surface-0);
   box-shadow: var(--p-overlay-modal-shadow);
+}
+
+.viewer-panel.fullscreen {
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  border-radius: 0;
 }
 
 .viewer-header {
@@ -362,6 +387,7 @@ const handleBackdropClick = (event) => {
 
   .viewer-panel {
     max-width: none;
+    height: 100vh;
     height: 100dvh;
     border-radius: 0;
   }
@@ -377,6 +403,10 @@ const handleBackdropClick = (event) => {
 
   .viewer-nav {
     justify-self: start;
+  }
+
+  .fullscreen-toggle {
+    display: none;
   }
 }
 </style>

@@ -37,6 +37,8 @@
   "preview": "Aperçu",
   "previous_file": "Fichier précédent",
   "next_file": "Fichier suivant",
+  "fullscreen": "Plein écran",
+  "windowed": "Fenêtré",
   "cancel": "Annuler",
   "save": "Enregistrer",
   "success": "Succès",
