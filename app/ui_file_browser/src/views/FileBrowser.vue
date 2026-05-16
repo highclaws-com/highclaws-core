@@ -906,9 +906,11 @@ onMounted(() => {
   if (isLayoutDebug && route.query.mode === 'preview') {
     selectedFile.value = selectableFiles.value[0] || null
   }
+  document.addEventListener('app-background-click', clearSelection)
 })
 onUnmounted(() => {
   clearTimeout(selectTimer)
+  document.removeEventListener('app-background-click', clearSelection)
 })
 </script>
 

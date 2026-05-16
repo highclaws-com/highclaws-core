@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="app-container" @click="handleAppClick">
     <Toast />
     <ConfirmDialog />
 
@@ -67,6 +67,11 @@ watch(() => i18next.language, () => {
 }, { immediate: true })
 
 const onLangClick = (event) => langMenu.value.toggle(event)
+
+const handleAppClick = () => {
+  // Fire a global custom event that FileBrowser can listen to
+  document.dispatchEvent(new CustomEvent('app-background-click'))
+}
 
 const applyTheme = (dark) => {
   document.documentElement.classList.toggle('p-dark', dark)
