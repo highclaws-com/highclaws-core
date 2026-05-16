@@ -27,7 +27,7 @@
               v-tooltip="t('download')"
             />
             <Button
-              v-if="selectedItem"
+              v-if="selectedItem && !selectedItem.isDir"
               icon="pi pi-copy"
               severity="secondary"
               @click="copySelectedItem"
