@@ -29,7 +29,7 @@
             <span
               v-if="slotProps.node.data.type === 'browser'"
               class="clickable-icon"
-              @click.stop="openUrl(`${slotProps.node.data.hostUrl}/web-browser/`)"
+              @click.stop="openUrl(withPreferredLanguage(`${slotProps.node.data.hostUrl}/web-browser/`))"
             >
               <i :class="getNodeIcon(slotProps.node)" style="margin-right: 0.5rem;"></i>
               {{ $t(slotProps.node.data.type) }}
@@ -37,7 +37,7 @@
             <span
               v-else-if="slotProps.node.data.type === 'worktree'"
               class="clickable-icon"
-              @click.stop="openUrl(`${slotProps.node.data.hostUrl}/file-browser/#/${slotProps.node.data.name}`)"
+              @click.stop="openUrl(withPreferredLanguage(`${slotProps.node.data.hostUrl}/file-browser/#/${slotProps.node.data.name}`))"
             >
               <i :class="getNodeIcon(slotProps.node)" style="margin-right: 0.5rem;"></i>
               {{ $t(slotProps.node.data.type) }}
@@ -150,7 +150,7 @@
                 <div v-for="(icon, idx) in slotProps.node.data.favicons" :key="idx"
                      style="display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; background: var(--p-surface-200); border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
                   <a
-                    :href="`${slotProps.node.data.hostUrl}/web-browser/?targetId=${slotProps.node.data.tabIds[idx]}`"
+                    :href="withPreferredLanguage(`${slotProps.node.data.hostUrl}/web-browser/?targetId=${slotProps.node.data.tabIds[idx]}`)"
                     target="_blank"
                     style="text-decoration: none;"
                   >
@@ -539,6 +539,15 @@ const isInitialDebouncing = ref(true)
 const expandedKeys = ref({})
 
 const openUrl = (url) => { window.open(url, '_blank') }
+
+const withPreferredLanguage = (url) => {
+  const lang = (i18next.resolvedLanguage || i18next.language || '').split('-')[0]
+  if (!lang) return url
+
+  const parsedUrl = new URL(url, window.location.origin)
+  parsedUrl.searchParams.set('lang', lang)
+  return parsedUrl.toString()
+}
 
 const formatTimeAgo = (date) => {
   if (!date) return ''
@@ -1451,7 +1460,7 @@ const activeActionItems = computed(() => {
         key: 'open_browser',
         label: t('open'),
         icon: 'pi pi-external-link',
-        command: () => { openUrl(`${node.data.hostUrl}/web-browser/`) }
+        command: () => { openUrl(withPreferredLanguage(`${node.data.hostUrl}/web-browser/`)) }
       },
       { key: 'sep', separator: true },
       {
@@ -1484,7 +1493,7 @@ const activeActionItems = computed(() => {
         key: 'open_worktree',
         label: t('open'),
         icon: 'pi pi-external-link',
-        command: () => { openUrl(`${node.data.hostUrl}/file-browser/#/${node.data.name}`) }
+        command: () => { openUrl(withPreferredLanguage(`${node.data.hostUrl}/file-browser/#/${node.data.name}`)) }
       },
       {
         key: 'rsync',
