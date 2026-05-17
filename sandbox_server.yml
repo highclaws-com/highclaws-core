@@ -332,6 +332,8 @@ services:
       - WEBDAV_PREFIX=/webdav
       - RSYNC_SECRETS_FILE=/mnt/rsync/rsyncd.secrets
       - MAX_BODY_MB=${DIRECT_MAX_UPLOAD_MB}
+      - AGENT_UID=1000
+      - AGENT_GID=1000
     entrypoint: ["/webdav_inject_rsync_token.sh"]
     command: ["webdav"]
     ports:
@@ -367,6 +369,8 @@ services:
       - WEBDAV_URL=http://webdav:8079/webdav
       - WOPI_TOKEN=${SANDBOX_WOPI_TOKEN}
       - RSYNC_SECRETS_FILE=/mnt/rsync/rsyncd.secrets
+      - AGENT_UID=1000
+      - AGENT_GID=1000
     entrypoint: ["/webdav_inject_rsync_token.sh"]
     command: ["node", "server.js"]
     depends_on:
@@ -434,8 +438,8 @@ services:
 
         secrets_file=/mnt/rsync/rsyncd.secrets
         cat <<EOF > /etc/rsyncd.conf
-        uid = root
-        gid = root
+        uid = 1000
+        gid = 1000
         use chroot = yes
         pid file = /var/run/rsyncd.pid
         log file = /dev/stdout
@@ -654,6 +658,8 @@ services:
       - DB_USER=postgres
       - DB_PASSWORD=${SANDBOX_DB_PASSWORD}
       - DB_NAME=postgres
+      - AGENT_UID=1000
+      - AGENT_GID=1000
     depends_on:
       sandbox_env:
         condition: service_started
