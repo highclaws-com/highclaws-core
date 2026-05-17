@@ -2086,7 +2086,7 @@ const rotateFileAccessSecret = async () => {
   try {
     const res = await axios.post(`${fileAccessDialog.hostUrl}/mgr/api/v1/rsync/token`, null, {
       headers: { 'Accept': 'application/json' },
-      timeout: 5000,
+      timeout: 15000,
       withCredentials: true
     })
     fileAccessDialog.secret = res.data.token
