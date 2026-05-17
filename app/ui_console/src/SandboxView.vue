@@ -445,30 +445,40 @@
         </div>
       </Dialog>
 
-      <!-- Rsync Dialog -->
-      <Dialog v-model:visible="rsyncDialog.visible" modal :header="$t('rsync')" :style="{ width: '38rem', maxWidth: '90vw' }">
+      <!-- File Access Dialog -->
+      <Dialog v-model:visible="fileAccessDialog.visible" modal :header="$t(fileAccessDialog.titleKey)" :style="{ width: '38rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 0.5rem; margin-bottom: 1rem;">
-          <span style="word-break: break-word; line-height: 1.5;">{{ $t('rsync_description') }}</span>
-          <div class="flex gap-2 w-full">
-            <InputText id="rsync_token" :value="rsyncDialog.token" autocomplete="off" disabled style="flex: 1; min-width: 0;" />
-            <Button icon="pi pi-copy" severity="secondary" @click="copyRsyncToken" :disabled="!rsyncDialog.token" v-tooltip.top="$t('copy')" autofocus/>
-            <Button icon="pi pi-refresh" severity="secondary" @click="rotateRsyncToken" :loading="rsyncDialog.loading" v-tooltip.top="$t('rotate_token')"/>
+          <span style="word-break: break-word; line-height: 1.5;">{{ $t(fileAccessDialog.descriptionKey) }}</span>
+          <div class="flex flex-col gap-2 w-full" v-if="fileAccessDialog.titleKey === 'webdav'">
+            <label for="file_access_address" class="text-sm font-semibold">{{ $t('webdav_address') }}</label>
+            <div class="flex gap-2 w-full">
+              <InputText id="file_access_address" :value="fileAccessDialog.accessAddress" autocomplete="off" disabled style="flex: 1; min-width: 0;" />
+              <Button icon="pi pi-copy" severity="secondary" @click="copyFileAccessAddress" :disabled="!fileAccessDialog.accessAddress" v-tooltip.top="$t('copy')" />
+            </div>
+          </div>
+          <div class="flex flex-col gap-2 w-full">
+            <label for="file_access_secret" class="text-sm font-semibold">{{ $t(fileAccessDialog.secretLabelKey) }}</label>
+            <div class="flex gap-2 w-full">
+              <InputText id="file_access_secret" :value="fileAccessDialog.secret" autocomplete="off" disabled style="flex: 1; min-width: 0;" />
+              <Button icon="pi pi-copy" severity="secondary" @click="copyFileAccessSecret" :disabled="!fileAccessDialog.secret" v-tooltip.top="$t('copy')" autofocus/>
+              <Button icon="pi pi-refresh" severity="secondary" @click="rotateFileAccessSecret" :loading="fileAccessDialog.loading" v-tooltip.top="$t('rotate_token')"/>
+            </div>
           </div>
 
-          <div class="flex flex-col gap-1 w-full" v-if="rsyncDialog.upstream_ip">
+          <div class="flex flex-col gap-1 w-full" v-if="fileAccessDialog.titleKey === 'rsync'">
              <span class="text-sm font-semibold">{{ $t('rsync_example_command') }}</span>
              <div class="flex gap-2 w-full items-stretch">
                <div class="cmd-block font-mono">
-                 <div v-for="(line, index) in getRsyncCommandLines()" :key="index" class="cmd-line" data-prefix="$">
-                   <span class="cmd-text">{{ line }}</span>
-                 </div>
-               </div>
+                  <div v-for="(line, index) in getRsyncCommandLines()" :key="index" class="cmd-line" data-prefix="$">
+                    <span class="cmd-text">{{ line }}</span>
+                  </div>
+                </div>
                <Button icon="pi pi-copy" severity="secondary" @click="copyRsyncCommand" v-tooltip.top="$t('copy')"/>
              </div>
-          </div>
+           </div>
 
-          <Message v-if="rsyncDialog.error" size="small" severity="error" variant="simple">
-            {{ $t(rsyncDialog.errorKey) }}
+          <Message v-if="fileAccessDialog.error" size="small" severity="error" variant="simple">
+            {{ $t(fileAccessDialog.errorKey) }}
           </Message>
         </div>
       </Dialog>
@@ -1496,15 +1506,38 @@ const activeActionItems = computed(() => {
         command: () => { openUrl(withPreferredLanguage(`${node.data.hostUrl}/file-browser/#/${node.data.name}`)) }
       },
       {
-        key: 'rsync',
-        label: t('rsync'),
+        key: 'webdav',
+        label: t('webdav'),
         icon: 'pi pi-sync',
         command: () => {
-          rsyncDialog.hostUrl = node.data.hostUrl
-          rsyncDialog.upstream_ip = node.data.upstream_ip
-          rsyncDialog.disk_name = node.data.name
-          rsyncDialog.visible = true
-          fetchRsyncToken(node.data.hostUrl)
+          openFileAccessDialog({
+            hostUrl: node.data.hostUrl,
+            accessAddress: `${node.data.hostUrl}/webdav`,
+            titleKey: 'webdav',
+            descriptionKey: 'webdav_basic_auth_description',
+            secretLabelKey: 'basic_auth_password',
+            fetchErrorKey: 'err_fetch_webdav_password',
+            rotateErrorKey: 'err_rotate_webdav_password',
+            copiedKey: 'password_copied_successfully'
+          })
+        }
+      },
+      {
+        key: 'rsync',
+        label: t('rsync'),
+        icon: 'pi pi-bolt',
+        command: () => {
+          openFileAccessDialog({
+            hostUrl: node.data.hostUrl,
+            accessAddress: node.data.upstream_ip,
+            disk_name: node.data.name,
+            titleKey: 'rsync',
+            descriptionKey: 'rsync_description',
+            secretLabelKey: 'rsync_token',
+            fetchErrorKey: 'err_fetch_rsync_token',
+            rotateErrorKey: 'err_rotate_rsync_token',
+            copiedKey: 'token_copied_successfully'
+          })
         }
       },
       {
@@ -1879,12 +1912,18 @@ const onDialogConfirmClick = async (dialogState) => {
   }
 }
 
-const rsyncDialog = reactive({
+const fileAccessDialog = reactive({
   hostUrl: '',
-  upstream_ip: '',
+  accessAddress: '',
   disk_name: '',
+  titleKey: '',
+  descriptionKey: '',
+  secretLabelKey: '',
+  fetchErrorKey: '',
+  rotateErrorKey: '',
+  copiedKey: '',
   visible: false,
-  token: '',
+  secret: '',
   loading: false,
   error: false,
   errorKey: ''
@@ -1914,22 +1953,42 @@ const getDbInfoPromptText = () => {
   });
 }
 
-const fetchRsyncToken = async (hostUrl) => {
-  rsyncDialog.loading = true
-  rsyncDialog.error = false
-  rsyncDialog.token = ''
+const openFileAccessDialog = (options) => {
+  Object.assign(fileAccessDialog, {
+    hostUrl: options.hostUrl,
+    accessAddress: options.accessAddress || '',
+    disk_name: options.disk_name || '',
+    titleKey: options.titleKey,
+    descriptionKey: options.descriptionKey,
+    secretLabelKey: options.secretLabelKey,
+    fetchErrorKey: options.fetchErrorKey,
+    rotateErrorKey: options.rotateErrorKey,
+    copiedKey: options.copiedKey,
+    visible: true,
+    secret: '',
+    loading: false,
+    error: false,
+    errorKey: ''
+  })
+  fetchFileAccessSecret()
+}
+
+const fetchFileAccessSecret = async () => {
+  fileAccessDialog.loading = true
+  fileAccessDialog.error = false
+  fileAccessDialog.secret = ''
   try {
-    const res = await axios.get(`${hostUrl}/mgr/api/v1/rsync/token`, {
+    const res = await axios.get(`${fileAccessDialog.hostUrl}/mgr/api/v1/rsync/token`, {
       headers: { 'Accept': 'application/json' },
       timeout: 5000,
       withCredentials: true
     })
-    rsyncDialog.token = res.data.token
+    fileAccessDialog.secret = res.data.token
   } catch (e) {
-    rsyncDialog.error = true
-    rsyncDialog.errorKey = 'err_fetch_rsync_token'
+    fileAccessDialog.error = true
+    fileAccessDialog.errorKey = fileAccessDialog.fetchErrorKey
   } finally {
-    rsyncDialog.loading = false
+    fileAccessDialog.loading = false
   }
 }
 
@@ -1950,26 +2009,41 @@ const copyToClipboard = async (text) => {
   document.body.removeChild(el);
 }
 
-const copyRsyncToken = async () => {
-  if (!rsyncDialog.token) return;
+const copyFileAccessSecret = async () => {
+  if (!fileAccessDialog.secret) return;
   try {
-    await copyToClipboard(rsyncDialog.token);
+    await copyToClipboard(fileAccessDialog.secret);
     toast.add({
       severity: 'success',
       summary: t('success'),
-      detail: t('token_copied_successfully'),
+      detail: t(fileAccessDialog.copiedKey),
       life: 3000
     });
   } catch (err) {
-    console.error('Failed to copy token:', err);
+    console.error('Failed to copy file access secret:', err);
+  }
+}
+
+const copyFileAccessAddress = async () => {
+  if (!fileAccessDialog.accessAddress) return;
+  try {
+    await copyToClipboard(fileAccessDialog.accessAddress);
+    toast.add({
+      severity: 'success',
+      summary: t('success'),
+      detail: t('address_copied_successfully'),
+      life: 3000
+    });
+  } catch (err) {
+    console.error('Failed to copy file access address:', err);
   }
 }
 
 const getRsyncCommandLines = () => {
-  if (!rsyncDialog.upstream_ip || !rsyncDialog.disk_name) return [];
+  if (!fileAccessDialog.accessAddress || !fileAccessDialog.disk_name) return [];
   return [
-    `export RSYNC_PASSWORD=${rsyncDialog.token || ''}`,
-    `rsync rsync://rsync@${rsyncDialog.upstream_ip}/data/${rsyncDialog.disk_name}`
+    `export RSYNC_PASSWORD=${fileAccessDialog.secret || ''}`,
+    `rsync rsync://rsync@${fileAccessDialog.accessAddress}/data/${fileAccessDialog.disk_name}`
   ];
 }
 
@@ -2006,21 +2080,21 @@ const copyDbInfoPrompt = async () => {
   }
 }
 
-const rotateRsyncToken = async () => {
-  rsyncDialog.loading = true
-  rsyncDialog.error = false
+const rotateFileAccessSecret = async () => {
+  fileAccessDialog.loading = true
+  fileAccessDialog.error = false
   try {
-    const res = await axios.post(`${rsyncDialog.hostUrl}/mgr/api/v1/rsync/token`, null, {
+    const res = await axios.post(`${fileAccessDialog.hostUrl}/mgr/api/v1/rsync/token`, null, {
       headers: { 'Accept': 'application/json' },
       timeout: 5000,
       withCredentials: true
     })
-    rsyncDialog.token = res.data.token
+    fileAccessDialog.secret = res.data.token
   } catch (e) {
-    rsyncDialog.error = true
-    rsyncDialog.errorKey = 'err_rotate_rsync_token'
+    fileAccessDialog.error = true
+    fileAccessDialog.errorKey = fileAccessDialog.rotateErrorKey
   } finally {
-    rsyncDialog.loading = false
+    fileAccessDialog.loading = false
   }
 }
 
