@@ -461,15 +461,17 @@
             <label for="file_access_address" class="text-sm font-semibold">{{ $t('webdav_address') }}</label>
             <div class="flex gap-2 w-full">
               <InputText id="file_access_address" :value="currentFileAccessMode.accessAddress" autocomplete="off" disabled style="flex: 1; min-width: 0;" />
-              <Button icon="pi pi-copy" severity="secondary" @click="copyFileAccessAddress" :disabled="!currentFileAccessMode.accessAddress" v-tooltip.top="$t('copy')" />
+              <Button icon="pi pi-copy" @click="copyFileAccessAddress" :disabled="!currentFileAccessMode.accessAddress" v-tooltip.top="$t('copy')" />
             </div>
           </div>
           <div class="flex flex-col gap-2 w-full">
             <label for="file_access_secret" class="text-sm font-semibold">{{ $t(currentFileAccessMode.secretLabelKey) }}</label>
             <div class="flex gap-2 w-full">
               <InputText id="file_access_secret" :value="fileAccessDialog.secret" autocomplete="off" disabled style="flex: 1; min-width: 0;" />
-              <Button icon="pi pi-copy" severity="secondary" @click="copyFileAccessSecret" :disabled="!fileAccessDialog.secret" v-tooltip.top="$t('copy')" autofocus/>
-              <Button icon="pi pi-refresh" severity="secondary" @click="rotateFileAccessSecret" :loading="fileAccessDialog.loading" v-tooltip.top="$t('rotate_token')"/>
+              <ButtonGroup>
+                <Button icon="pi pi-refresh" severity="secondary" @click="rotateFileAccessSecret" :loading="fileAccessDialog.loading" v-tooltip.top="$t('rotate_token')"/>
+                <Button icon="pi pi-copy" @click="copyFileAccessSecret" :disabled="!fileAccessDialog.secret" v-tooltip.top="$t('copy')" autofocus/>
+              </ButtonGroup>
             </div>
           </div>
 
@@ -481,7 +483,7 @@
                     <span class="cmd-text">{{ line }}</span>
                   </div>
                 </div>
-               <Button icon="pi pi-copy" severity="secondary" @click="copyRsyncCommand" v-tooltip.top="$t('copy')"/>
+                <Button icon="pi pi-copy" @click="copyRsyncCommand" v-tooltip.top="$t('copy')"/>
              </div>
            </div>
 
@@ -516,6 +518,7 @@ import dayjs from 'dayjs'
 import { useTranslation } from 'i18next-vue'
 import Toolbar from 'primevue/toolbar'
 import Button from 'primevue/button'
+import ButtonGroup from 'primevue/buttongroup'
 import TreeTable from 'primevue/treetable'
 import Column from 'primevue/column'
 import Tag from 'primevue/tag'
