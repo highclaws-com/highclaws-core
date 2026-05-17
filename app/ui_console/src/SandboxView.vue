@@ -448,16 +448,24 @@
       <!-- File Access Dialog -->
       <Dialog v-model:visible="fileAccessDialog.visible" modal :header="$t(fileAccessDialog.titleKey)" :style="{ width: '38rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 0.5rem; margin-bottom: 1rem;">
-          <span style="word-break: break-word; line-height: 1.5;">{{ $t(fileAccessDialog.descriptionKey) }}</span>
-          <div class="flex flex-col gap-2 w-full" v-if="fileAccessDialog.titleKey === 'webdav'">
+          <div class="file-access-mode-selector">
+            <SelectButton v-model="fileAccessDialog.mode" :options="fileAccessModeOptions" optionLabel="label" optionValue="value" :allowEmpty="false" aria-labelledby="file_access_mode" />
+          </div>
+          <Message size="small" icon="pi pi-info-circle">
+            {{ $t(currentFileAccessMode.descriptionKey) }}
+          </Message>
+
+          <span style="word-break: break-word; line-height: 1.5;">{{ $t('sync_information_description') }}</span>
+
+          <div class="flex flex-col gap-2 w-full" v-if="currentFileAccessMode.type === 'webdav'">
             <label for="file_access_address" class="text-sm font-semibold">{{ $t('webdav_address') }}</label>
             <div class="flex gap-2 w-full">
-              <InputText id="file_access_address" :value="fileAccessDialog.accessAddress" autocomplete="off" disabled style="flex: 1; min-width: 0;" />
-              <Button icon="pi pi-copy" severity="secondary" @click="copyFileAccessAddress" :disabled="!fileAccessDialog.accessAddress" v-tooltip.top="$t('copy')" />
+              <InputText id="file_access_address" :value="currentFileAccessMode.accessAddress" autocomplete="off" disabled style="flex: 1; min-width: 0;" />
+              <Button icon="pi pi-copy" severity="secondary" @click="copyFileAccessAddress" :disabled="!currentFileAccessMode.accessAddress" v-tooltip.top="$t('copy')" />
             </div>
           </div>
           <div class="flex flex-col gap-2 w-full">
-            <label for="file_access_secret" class="text-sm font-semibold">{{ $t(fileAccessDialog.secretLabelKey) }}</label>
+            <label for="file_access_secret" class="text-sm font-semibold">{{ $t(currentFileAccessMode.secretLabelKey) }}</label>
             <div class="flex gap-2 w-full">
               <InputText id="file_access_secret" :value="fileAccessDialog.secret" autocomplete="off" disabled style="flex: 1; min-width: 0;" />
               <Button icon="pi pi-copy" severity="secondary" @click="copyFileAccessSecret" :disabled="!fileAccessDialog.secret" v-tooltip.top="$t('copy')" autofocus/>
@@ -465,7 +473,7 @@
             </div>
           </div>
 
-          <div class="flex flex-col gap-1 w-full" v-if="fileAccessDialog.titleKey === 'rsync'">
+          <div class="flex flex-col gap-1 w-full" v-if="currentFileAccessMode.type === 'rsync'">
              <span class="text-sm font-semibold">{{ $t('rsync_example_command') }}</span>
              <div class="flex gap-2 w-full items-stretch">
                <div class="cmd-block font-mono">
@@ -519,6 +527,7 @@ import Tooltip from 'primevue/tooltip'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import Select from 'primevue/select'
+import SelectButton from 'primevue/selectbutton'
 import MultiSelect from 'primevue/multiselect'
 import Checkbox from 'primevue/checkbox'
 import Dialog from 'primevue/dialog'
@@ -1506,37 +1515,40 @@ const activeActionItems = computed(() => {
         command: () => { openUrl(withPreferredLanguage(`${node.data.hostUrl}/file-browser/#/${node.data.name}`)) }
       },
       {
-        key: 'webdav',
-        label: t('webdav'),
+        key: 'sync',
+        label: t('sync'),
         icon: 'pi pi-sync',
         command: () => {
           openFileAccessDialog({
             hostUrl: node.data.hostUrl,
-            accessAddress: `${node.data.hostUrl}/webdav`,
-            titleKey: 'webdav',
-            descriptionKey: 'webdav_basic_auth_description',
-            secretLabelKey: 'basic_auth_password',
-            fetchErrorKey: 'err_fetch_webdav_password',
-            rotateErrorKey: 'err_rotate_webdav_password',
-            copiedKey: 'password_copied_successfully'
-          })
-        }
-      },
-      {
-        key: 'rsync',
-        label: t('rsync'),
-        icon: 'pi pi-bolt',
-        command: () => {
-          openFileAccessDialog({
-            hostUrl: node.data.hostUrl,
-            accessAddress: node.data.upstream_ip,
-            disk_name: node.data.name,
-            titleKey: 'rsync',
-            descriptionKey: 'rsync_description',
-            secretLabelKey: 'rsync_token',
-            fetchErrorKey: 'err_fetch_rsync_token',
-            rotateErrorKey: 'err_rotate_rsync_token',
-            copiedKey: 'token_copied_successfully'
+            titleKey: 'file_sync',
+            fetchErrorKey: 'err_fetch_sync_credential',
+            rotateErrorKey: 'err_rotate_sync_credential',
+            defaultMode: 'easy',
+            modes: {
+              easy: {
+                type: 'webdav',
+                accessAddress: `${node.data.hostUrl}/webdav`,
+                descriptionKey: 'sync_easy_description',
+                secretLabelKey: 'basic_auth_password',
+                copiedKey: 'password_copied_successfully'
+              },
+              convenient: {
+                type: 'webdav',
+                accessAddress: `http://${node.data.upstream_ip}:8079/webdav`,
+                descriptionKey: 'sync_convenient_description',
+                secretLabelKey: 'basic_auth_password',
+                copiedKey: 'password_copied_successfully'
+              },
+              advanced: {
+                type: 'rsync',
+                accessAddress: node.data.upstream_ip,
+                disk_name: node.data.name,
+                descriptionKey: 'sync_advanced_description',
+                secretLabelKey: 'rsync_token',
+                copiedKey: 'token_copied_successfully'
+              }
+            }
           })
         }
       },
@@ -1922,12 +1934,22 @@ const fileAccessDialog = reactive({
   fetchErrorKey: '',
   rotateErrorKey: '',
   copiedKey: '',
+  mode: 'easy',
+  modes: {},
   visible: false,
   secret: '',
   loading: false,
   error: false,
   errorKey: ''
 })
+
+const fileAccessModeOptions = computed(() => [
+  { label: t('sync_mode_easy'), value: 'easy' },
+  { label: t('sync_mode_convenient'), value: 'convenient' },
+  { label: t('sync_mode_advanced'), value: 'advanced' }
+])
+
+const currentFileAccessMode = computed(() => fileAccessDialog.modes[fileAccessDialog.mode])
 
 const dbInfoDialog = reactive({
   visible: false,
@@ -1964,6 +1986,8 @@ const openFileAccessDialog = (options) => {
     fetchErrorKey: options.fetchErrorKey,
     rotateErrorKey: options.rotateErrorKey,
     copiedKey: options.copiedKey,
+    mode: options.defaultMode || 'easy',
+    modes: options.modes || {},
     visible: true,
     secret: '',
     loading: false,
@@ -2016,7 +2040,7 @@ const copyFileAccessSecret = async () => {
     toast.add({
       severity: 'success',
       summary: t('success'),
-      detail: t(fileAccessDialog.copiedKey),
+      detail: t(currentFileAccessMode.value.copiedKey),
       life: 3000
     });
   } catch (err) {
@@ -2025,9 +2049,9 @@ const copyFileAccessSecret = async () => {
 }
 
 const copyFileAccessAddress = async () => {
-  if (!fileAccessDialog.accessAddress) return;
+  if (!currentFileAccessMode.value.accessAddress) return;
   try {
-    await copyToClipboard(fileAccessDialog.accessAddress);
+    await copyToClipboard(currentFileAccessMode.value.accessAddress);
     toast.add({
       severity: 'success',
       summary: t('success'),
@@ -2040,10 +2064,11 @@ const copyFileAccessAddress = async () => {
 }
 
 const getRsyncCommandLines = () => {
-  if (!fileAccessDialog.accessAddress || !fileAccessDialog.disk_name) return [];
+  const mode = currentFileAccessMode.value
+  if (!mode.accessAddress || !mode.disk_name) return [];
   return [
     `export RSYNC_PASSWORD=${fileAccessDialog.secret || ''}`,
-    `rsync rsync://rsync@${fileAccessDialog.accessAddress}/data/${fileAccessDialog.disk_name}`
+    `rsync rsync://rsync@${mode.accessAddress}/data/${mode.disk_name}`
   ];
 }
 
@@ -2381,6 +2406,17 @@ const onPageChange = (event) => {
   align-items: center;
   justify-content: flex-end;
   width: 100%;
+}
+
+.file-access-mode-selector {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.file-access-mode-selector :deep(.p-selectbutton) {
+  width: fit-content;
+  margin: 0 auto;
 }
 
 :deep(.sandbox-action-badge > .p-badge) {

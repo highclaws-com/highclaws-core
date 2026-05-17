@@ -318,6 +318,7 @@ Ensure that the VPS firewall allows the following ports open:
 * Gateway `tcp:443` and `tcp:80`;
 * `tcp:8912` for sandbox bootstrap progress checking;
 * `tcp:873` for sandbox rsync;
+* `tcp:8079` for sandbox webdav;
 * And for agent to build website, open range `tcp:8000` to `tcp:8080` by convention.
 
 Optionally, change `config.env`:
