@@ -45,11 +45,11 @@ services:
       - target: 80
         published: 80 # HTTP
         mode: host
-
     environment:
       - APISIX_ADMIN_KEY=${GATEWAY_ADMIN_KEY}
       - APISIX_VIEWER_KEY=${GATEWAY_VIEWER_KEY}
       - ACME_EMAIL=${ACME_EMAIL}
+      - GATEWAY_MAX_BODY_SIZE=${PUBLIC_MAX_UPLOAD_MB}m
       - BOOTSTRAP_NODE_ID=${BOOTSTRAP_NODE_ID}
       - JWT_COOKIE_NAME=JWT_Token
       - SANDBOX_JWT=${SANDBOX_JWT}
@@ -331,11 +331,13 @@ services:
       - PORT=8079
       - WEBDAV_PREFIX=/webdav
       - RSYNC_SECRETS_FILE=/mnt/rsync/rsyncd.secrets
-      - MAX_BODY_MB=${WEBDAV_MAX_BODY_MB}
+      - MAX_BODY_MB=${DIRECT_MAX_UPLOAD_MB}
     entrypoint: ["/webdav_inject_rsync_token.sh"]
     command: ["webdav"]
     ports:
-      - "8079:8079"
+      - target: 8079
+        published: 8079
+        mode: host
     depends_on:
       jfs_mount:
         condition: service_healthy
@@ -361,7 +363,7 @@ services:
     environment:
       - ROOT=/mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}
       - PAGE_LIMIT=10
-      - MAX_UPLOAD_MB=${API_MAX_UPLOAD_MB}
+      - MAX_UPLOAD_MB=${PUBLIC_MAX_UPLOAD_MB}
       - WEBDAV_URL=http://webdav:8079/webdav
       - WOPI_TOKEN=${SANDBOX_WOPI_TOKEN}
       - RSYNC_SECRETS_FILE=/mnt/rsync/rsyncd.secrets
@@ -404,6 +406,7 @@ services:
         - BACKEND_URL=/file-api
         - SEARCH_API_URL=/search-api/api/v1
         - UI_LAYOUT_DEBUG=${UI_LAYOUT_DEBUG}
+        - MAX_UPLOAD_MB=${PUBLIC_MAX_UPLOAD_MB}
     environment:
       - WOPI_TOKEN=${SANDBOX_WOPI_TOKEN}
     pull_policy: build

@@ -43,7 +43,9 @@ nginx_config:
   worker_rlimit_nofile: 65536
   events:
     worker_connections: 20480
-  http_snippet: |
+  http:
+    client_max_body_size: ${{GATEWAY_MAX_BODY_SIZE}}
+  http_configuration_snippet: |
     # optimize large file performance
     sendfile             on;
     output_buffers   1 128k;
@@ -62,4 +64,3 @@ nginx_config:
     proxy_redirect off;
     proxy_buffering off;
     proxy_request_buffering off;
-    client_max_body_size 10m;
