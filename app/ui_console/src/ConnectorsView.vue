@@ -373,7 +373,17 @@
                   {{ tr(keyName) }}
                   <span v-if="!keyDef.required" class="text-surface-500 dark:text-surface-400">({{ tr('optional') }})</span>
                 </label>
+                <SelectButton
+                  v-if="keyDef.options"
+                  :id="`connector_${keyName}`"
+                  v-model="createForm.keyValues[keyName]"
+                  :options="keyDef.options"
+                  optionLabel="label"
+                  optionValue="value"
+                  :allowEmpty="false"
+                />
                 <InputText
+                  v-else
                   :id="`connector_${keyName}`"
                   v-model="createForm.keyValues[keyName]"
                   autocomplete="off"
@@ -458,6 +468,7 @@ import openrouterIcon from './assets/openrouter.svg'
 import nousIcon from './assets/nous.svg'
 import opencodeZenIcon from './assets/opencode.ico'
 import weixinIcon from './assets/weixin.svg'
+import larkIcon from './assets/lark.svg'
 import mimoIcon from './assets/mimo.svg'
 import modelsPlaceholder from './assets/models-placeholder.png'
 import connectorsPlaceholder from './assets/connectors-placeholder.png'
@@ -538,6 +549,7 @@ const connectorProviderIcon = (provider) => {
     Weixin: weixinIcon,
     Telegram: 'pi pi-telegram',
     Slack: 'pi pi-slack',
+    Feishu: larkIcon,
   }
   return icons[provider] || 'pi pi-link'
 }
@@ -824,12 +836,29 @@ const connectorProviderOptions = [
       home_channel_name: { required: false, validator: '^.*$' }
     }
   },
+  {
+    label: '飞书/Lark',
+    value: 'Feishu',
+    keysSchema: {
+      domain: {
+        required: true,
+        validator: '^(feishu|lark)$',
+        options: [{ label: '飞书', value: 'feishu' }, { label: 'Lark', value: 'lark' }]
+      },
+      app_id: { required: true, validator: '^cli_[A-Za-z0-9]+$' },
+      app_secret: { required: true, validator: '^.+$' },
+      allowed_users: { required: false, validator: '^ou_[A-Za-z0-9]+(,ou_[A-Za-z0-9]+)*$' },
+      home_channel: { required: false, validator: '^oc_[A-Za-z0-9]+$' }
+    }
+  },
   { label: 'Weixin (微信)', value: 'Weixin', keysSchema: {} },
 ]
 
 const getProviderOption = (options, value) => options.find(option => option.value === value)
 
 const onProviderChange = () => {
+  createForm.error = null
+  createForm.errorField = ''
   const options = activeTabKey.value === 'Models' ? modelProviderOptions : connectorProviderOptions
   const cloneKeysSchema = { ...(getProviderOption(options, createForm.provider)?.keysSchema || {}) }
   createForm.keysSchema = cloneKeysSchema
@@ -844,6 +873,9 @@ const onProviderChange = () => {
     } else if (createForm.provider === 'Slack') {
       fetchSlackManifest()
       createForm.helpKey = 'create_slack_connector_help'
+    } else if (createForm.provider === 'Feishu') {
+      createForm.keyValues.domain = 'feishu'
+      createForm.helpKey = 'create_connector_help'
     } else {
       createForm.helpKey = 'create_connector_help'
     }
@@ -913,10 +945,10 @@ const onCreateClick = () => {
 
 const isCreateFormReady = computed(() => {
   if (!createForm.provider) return false
-  if (activeTabKey.value === 'Connectors' && createForm.provider === 'Weixin') return true
-
   createForm.error = null
   createForm.errorField = ''
+  if (activeTabKey.value === 'Connectors' && createForm.provider === 'Weixin') return true
+
   for (const [keyName, keyDef] of Object.entries(createForm.keysSchema)) {
     const value = String(createForm.keyValues[keyName] || '').trim()
     if (keyDef.required && !value) {

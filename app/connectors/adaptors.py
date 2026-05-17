@@ -53,6 +53,14 @@ def connector_keys(provider: str, auth_method: str, key: dict[str, Any]) -> tupl
         _required(key, "allowed_users")
         return _fingerprint(f"{provider}:{raw_token}"), _redact_token(raw_token)
 
+    if provider == "Feishu":
+        app_id = _required(key, "app_id")
+        _required(key, "app_secret")
+        domain = _required(key, "domain")
+        if domain not in {"feishu", "lark"}:
+            raise ValueError("Invalid domain")
+        return _fingerprint(f"{provider}:{app_id}"), _redact_token(app_id)
+
     if provider == "Weixin":
         raw_token = _required(key, "home_channel")
         redacted = _required(key, "token")
