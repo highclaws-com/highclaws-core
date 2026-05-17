@@ -569,3 +569,9 @@ EOF
 application hits the natural expiration time first -- usually a couple of
 weeks -- will consume the refresh token, instantly breaking the session for the
 other application)
+
+Testing large file upload cap at the gateway:
+```sh
+$ curl -i -F "file=@test.webm" http://localhost/file-api/api/upload
+HTTP/1.1 413 Request Entity Too Large
+```
