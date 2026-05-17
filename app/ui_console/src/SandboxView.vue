@@ -2090,6 +2090,12 @@ const rotateFileAccessSecret = async () => {
       withCredentials: true
     })
     fileAccessDialog.secret = res.data.token
+    toast.add({
+      severity: 'success',
+      summary: t('success'),
+      detail: t('file_access_secret_rotated_successfully'),
+      life: 3000
+    })
   } catch (e) {
     fileAccessDialog.error = true
     fileAccessDialog.errorKey = fileAccessDialog.rotateErrorKey

@@ -200,6 +200,7 @@
   "success": "成功",
   "token_copied_successfully": "トークンをクリップボードに正常にコピーしました。",
   "password_copied_successfully": "パスワードをクリップボードに正常にコピーしました。",
+  "file_access_secret_rotated_successfully": "アクセス認証情報を正常に再発行しました。",
   "address_copied_successfully": "アドレスをクリップボードに正常にコピーしました。",
   "manifest_copied_successfully": "マニフェストをクリップボードに正常にコピーしました。",
   "rsync_example_command": "コマンド例",

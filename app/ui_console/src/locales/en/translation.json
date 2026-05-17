@@ -200,6 +200,7 @@
   "success": "Success",
   "token_copied_successfully": "Token copied to clipboard successfully.",
   "password_copied_successfully": "Password copied to clipboard successfully.",
+  "file_access_secret_rotated_successfully": "Access credential rotated successfully.",
   "address_copied_successfully": "Address copied to clipboard successfully.",
   "manifest_copied_successfully": "Manifest copied to clipboard successfully.",
   "rsync_example_command": "Example Command",
