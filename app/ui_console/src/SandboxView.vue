@@ -567,7 +567,17 @@ const withPreferredLanguage = (url) => {
   if (!lang) return url
 
   const parsedUrl = new URL(url, window.location.origin)
-  parsedUrl.searchParams.set('lang', lang)
+  if (parsedUrl.hash) {
+    const hash = parsedUrl.hash.slice(1)
+    const queryStart = hash.indexOf('?')
+    const hashPath = queryStart === -1 ? hash : hash.slice(0, queryStart)
+    const hashParams = new URLSearchParams(queryStart === -1 ? '' : hash.slice(queryStart + 1))
+    hashParams.set('lang', lang)
+    parsedUrl.hash = `${hashPath}?${hashParams.toString()}`
+  } else {
+    parsedUrl.searchParams.set('lang', lang)
+  }
+
   return parsedUrl.toString()
 }
 
