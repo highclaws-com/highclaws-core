@@ -61,6 +61,12 @@ def connector_keys(provider: str, auth_method: str, key: dict[str, Any]) -> tupl
             raise ValueError("Invalid domain")
         return _fingerprint(f"{provider}:{app_id}"), _redact_token(app_id)
 
+    if provider == "Line":
+        raw_token = _required(key, "channel_access_token")
+        _required(key, "channel_secret")
+        _required(key, "allowed_users")
+        return _fingerprint(f"{provider}:{raw_token}"), _redact_token(raw_token)
+
     if provider == "Weixin":
         raw_token = _required(key, "home_channel")
         redacted = _required(key, "token")

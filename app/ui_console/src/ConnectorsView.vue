@@ -469,6 +469,7 @@ import nousIcon from './assets/nous.svg'
 import opencodeZenIcon from './assets/opencode.ico'
 import weixinIcon from './assets/weixin.svg'
 import larkIcon from './assets/lark.svg'
+import lineIcon from './assets/line.png'
 import mimoIcon from './assets/mimo.svg'
 import modelsPlaceholder from './assets/models-placeholder.png'
 import connectorsPlaceholder from './assets/connectors-placeholder.png'
@@ -550,6 +551,7 @@ const connectorProviderIcon = (provider) => {
     Telegram: 'pi pi-telegram',
     Slack: 'pi pi-slack',
     Feishu: larkIcon,
+    Line: lineIcon,
   }
   return icons[provider] || 'pi pi-link'
 }
@@ -852,6 +854,16 @@ const connectorProviderOptions = [
     }
   },
   { label: 'Weixin (微信)', value: 'Weixin', keysSchema: {} },
+  {
+    label: 'LINE',
+    value: 'Line',
+    keysSchema: {
+      channel_access_token: { required: true, validator: '^.+$' },
+      channel_secret: { required: true, validator: '^.+$' },
+      allowed_users: { required: true, validator: '^U[A-Za-z0-9]+(,U[A-Za-z0-9]+)*$' },
+      home_channel: { required: false, validator: '^U[A-Za-z0-9]*$' }
+    }
+  },
 ]
 
 const getProviderOption = (options, value) => options.find(option => option.value === value)

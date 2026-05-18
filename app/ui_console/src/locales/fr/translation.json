@@ -39,6 +39,8 @@
   "app_token": "Jeton d'application",
   "app_id": "App ID",
   "app_secret": "App Secret",
+  "channel_access_token": "Channel Access Token",
+  "channel_secret": "Channel Secret",
   "domain": "Domaine",
   "feishu_lark": "飞书/Lark",
   "home_channel": "Canal d'accueil",
