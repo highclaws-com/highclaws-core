@@ -37,7 +37,7 @@
             <span
               v-else-if="slotProps.node.data.type === 'worktree'"
               class="clickable-icon"
-              @click.stop="openUrl(withPreferredLanguage(`${slotProps.node.data.hostUrl}/file-browser/#/${slotProps.node.data.name}`))"
+              @click.stop="openUrl(withPreferredLanguage(`${slotProps.node.data.hostUrl}/file-browser/${slotProps.node.data.name}`))"
             >
               <i :class="getNodeIcon(slotProps.node)" style="margin-right: 0.5rem;"></i>
               {{ $t(slotProps.node.data.type) }}
@@ -569,17 +569,7 @@ const withPreferredLanguage = (url) => {
   if (!lang) return url
 
   const parsedUrl = new URL(url, window.location.origin)
-  if (parsedUrl.hash) {
-    const hash = parsedUrl.hash.slice(1)
-    const queryStart = hash.indexOf('?')
-    const hashPath = queryStart === -1 ? hash : hash.slice(0, queryStart)
-    const hashParams = new URLSearchParams(queryStart === -1 ? '' : hash.slice(queryStart + 1))
-    hashParams.set('lang', lang)
-    parsedUrl.hash = `${hashPath}?${hashParams.toString()}`
-  } else {
-    parsedUrl.searchParams.set('lang', lang)
-  }
-
+  parsedUrl.searchParams.set('lang', lang)
   return parsedUrl.toString()
 }
 
@@ -1529,7 +1519,7 @@ const activeActionItems = computed(() => {
         key: 'open_worktree',
         label: t('open'),
         icon: 'pi pi-external-link',
-        command: () => { openUrl(withPreferredLanguage(`${node.data.hostUrl}/file-browser/#/${node.data.name}`)) }
+        command: () => { openUrl(withPreferredLanguage(`${node.data.hostUrl}/file-browser/${node.data.name}`)) }
       },
       {
         key: 'sync',
