@@ -545,6 +545,8 @@ import openrouterIcon from './assets/openrouter.svg'
 import nousIcon from './assets/nous.svg'
 import opencodeZenIcon from './assets/opencode.ico'
 import weixinIcon from './assets/weixin.svg'
+import larkIcon from './assets/lark.svg'
+import lineIcon from './assets/line.png'
 import mimoIcon from './assets/mimo.svg'
 import sandboxPlaceholder from './assets/sandbox-placeholder.png'
 
@@ -1093,6 +1095,8 @@ const connectorIcon = (c) => {
     discord: 'pi pi-discord',
     slack: 'pi pi-slack',
     weixin: weixinIcon,
+    feishu: larkIcon,
+    line: lineIcon,
   }
   return icons[c] || 'pi pi-link'
 }
