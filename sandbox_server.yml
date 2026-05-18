@@ -335,7 +335,7 @@ services:
       - AGENT_UID=1000
       - AGENT_GID=1000
     entrypoint: ["/webdav_inject_rsync_token.sh"]
-    command: ["webdav"]
+    command: ["su-exec", "agent", "webdav"]
     ports:
       - target: 8079
         published: 8079
