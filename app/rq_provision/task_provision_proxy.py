@@ -11,15 +11,17 @@ login_redirect_prefix = f"{login_redirect_url}?{login_redirect_url_argkey}="
 
 
 # APISIX plugin flow for this route:
-# 1. jwt-auth runs in the request access phase. It verifies the JWT itself and
+# 1. redirect runs first for HTTP requests and sends clients to the same URL
+#    over HTTPS before any sandbox auth/upstream handling.
+# 2. jwt-auth runs in the request access phase. It verifies the JWT itself and
 #    stores the decoded token in ctx.jwt_auth_payload, but it does not check
 #    whether the token belongs to this sandbox user.
-# 2. serverless-post-function then runs in the access phase, after jwt-auth. It
+# 3. serverless-post-function then runs in the access phase, after jwt-auth. It
 #    authorizes special URIs with different auth methods, and also verifies that
 #    the JWT uid matches the sandbox owner before proxying to the upstream.
-# 3. If the request is allowed, APISIX proxies it to the upstream sandbox and
+# 4. If the request is allowed, APISIX proxies it to the upstream sandbox and
 #    receives the upstream response.
-# 4. The serverless-pre-function below is configured with phase=header_filter,
+# 5. The serverless-pre-function below is configured with phase=header_filter,
 #    so it runs on response headers, after upstream response. It converts 401
 #    responses into browser login redirects for non-JSON requests.
 def task_provision_mtls_proxy(**_vars):
@@ -59,6 +61,10 @@ def task_provision_mtls_proxy(**_vars):
             }
         },
         "plugins": {
+            "redirect": {
+                "http_to_https": True,
+                "ret_code": 308
+            },
             "cors": {
                 "allow_origins": "**",
                 "allow_methods": "**",
