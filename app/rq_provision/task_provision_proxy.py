@@ -39,6 +39,11 @@ def task_provision_mtls_proxy(**_vars):
             ["uri", "!", "~~", "^(/file-api/wopi/|/webdav(/|$))"]
         ]
     }
+    http_bypass_meta = {
+        "filter": [
+            ["uri", "!~", "^/mgr"]
+        ]
+    }
     route_id = f"sandbox-{node_id}"
     host = f"{node_id}.{gateway_domain}"
     data = {
@@ -63,7 +68,8 @@ def task_provision_mtls_proxy(**_vars):
         "plugins": {
             "redirect": {
                 "http_to_https": True,
-                "ret_code": 308
+                "ret_code": 308,
+                "_meta": http_bypass_meta
             },
             "cors": {
                 "allow_origins": "**",
