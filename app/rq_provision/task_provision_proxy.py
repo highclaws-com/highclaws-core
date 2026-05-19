@@ -41,7 +41,7 @@ def task_provision_mtls_proxy(**_vars):
     }
     http_bypass_meta = {
         "filter": [
-            ["uri", "!~", "^/mgr"]
+            ["uri", "!", "~~", "^/mgr"]
         ]
     }
     route_id = f"sandbox-{node_id}"
