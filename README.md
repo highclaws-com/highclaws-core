@@ -157,14 +157,14 @@ On the client service side, manually establish WireGuard connections via:
 Back to the server side, check the `wg show` and connections:
 ```sh
 docker exec $(docker ps -qf "name=wireguard_server") wg show
-docker exec $(docker ps -qf "name=wireguard_server") ping -c 1 10.8.0.1
-docker exec $(docker ps -qf "name=wireguard_server") ping -c 1 10.8.0.2
+docker exec $(docker ps -qf "name=wireguard_server") ping -c 1 10.8.0.1 # DB
+docker exec $(docker ps -qf "name=wireguard_server") ping -c 1 10.8.0.2 # S3
 ```
 
 One can further test the actual S3 and DB ports:
 ```sh
-docker exec $(docker ps -qf "name=wireguard_server") curl 10.8.0.2:8333   # S3
 docker exec $(docker ps -qf "name=wireguard_server") nc -zv 10.8.0.1 5432 # DB
+docker exec $(docker ps -qf "name=wireguard_server") curl 10.8.0.2:8333   # S3
 ```
 
 ### Full sandbox service
