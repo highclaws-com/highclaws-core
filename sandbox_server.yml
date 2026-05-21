@@ -123,7 +123,7 @@ services:
       - ./app/wg_customized/server.ini:/_tmp/cfg
       - ./app/wg_customized/entrypoint.sh:/entrypoint.sh
     entrypoint: ["/bin/sh", "/entrypoint.sh"]
-    restart: unless-stopped
+    restart: always
     networks:
       - proxy_net
 
