@@ -138,14 +138,15 @@ docker swarm init
 ```
 
 ### Proxy-only service
-Create the g-namespace sandbox service with only WireGuard proxy services:
+Create the g-namespace sandbox services (e.g., `g_proxy_net`) with only WireGuard proxy services:
 ```sh
-WG_SERVER_ID=50 \
+WG_SERVER_ID=50_or_51 \
 WG_DB_IP=10.8.0.1 \
 docker compose -f sandbox_server.yml -p g up --build --remove-orphans \
 wireguard_server proxy
 ```
-this is used to set up an overlay `g_proxy_net` for a swarm service to talk to client services.
+where `WG_SERVER_ID` should be set 50 if you are bootstrapping for the first time.
+However, if we are restarting a swarm proxy services, set this to 51.
 
 On the client service side, manually establish WireGuard connections via:
 ```sh
@@ -307,14 +308,14 @@ Back on the original bootstrap node, establish the WireGuard connection:
     g-wireguard_server-1 db_1-wireguard_client-1 \
     "ssh -i ./secrets/provision/id_ed25519" \
     "sudo docker"
-# Optional: test the 2-way connections to the bootstrap node and to the remote node
-docker exec db_1-wireguard_client-1 ping 10.8.0.50
+# test the connection from DB to the swarm node
 docker exec db_1-wireguard_client-1 ping 10.8.0.51
 ```
-if `10.8.0.51` or remote IP is not reachable, you may need to configure remote VPS firewall
+
+If remote IP is not reachable, you may need to configure remote VPS firewall
 to allow all UDP ingress.
 
-Ensure that the VPS firewall allows the following ports open:
+In addition, ensure that the VPS firewall allows the following ports open:
 * Gateway `tcp:443` and `tcp:80`;
 * `tcp:8912` for sandbox bootstrap progress checking;
 * `tcp:873` for sandbox rsync;
@@ -331,6 +332,9 @@ sudo su
 source config.env
 docker compose -f swarm_service.yml build && \
 docker stack deploy --prune --compose-file swarm_service.yml swarm-1
+# test the connection from a swarm service to DB:
+docker exec -it $(docker ps -q --filter "name=auth\.") \
+    node database.js --lookup-user-by AuthUser.uid 1
 ```
 
 ### Testing
