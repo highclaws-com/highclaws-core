@@ -533,8 +533,8 @@ curl -X POST http://localhost/mgr/api/v1/reload/connectors \
   {
     "provider": "Discord",
     "key": {
-      "bot_token": "${TELEGRAM_BOT_TOKEN}",
-      "allowed_users": "${TELEGRAM_ALLOWED_USERS}"
+      "bot_token": "${DISCORD_BOT_TOKEN}",
+      "allowed_users": "${DISCORD_ALLOWED_USERS}"
     }
   }
 ]
