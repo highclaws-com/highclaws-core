@@ -524,6 +524,22 @@ curl -X POST http://localhost/mgr/api/v1/reload/connectors \
 ]
 EOF
 
+DISCORD_BOT_TOKEN=_discord_token_
+DISCORD_ALLOWED_USERS=_discord_allow_user
+curl -X POST http://localhost/mgr/api/v1/reload/connectors \
+    -H "Content-Type: application/json" \
+    -d @- <<EOF
+[
+  {
+    "provider": "Discord",
+    "key": {
+      "bot_token": "${TELEGRAM_BOT_TOKEN}",
+      "allowed_users": "${TELEGRAM_ALLOWED_USERS}"
+    }
+  }
+]
+EOF
+
 curl -X GET http://localhost/mgr/api/v1/reload/connectors
 ```
 
