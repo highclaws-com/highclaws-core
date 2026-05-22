@@ -546,7 +546,8 @@ EOF
 curl -X GET http://localhost/mgr/api/v1/reload/models
 ```
 (Note: some providers may have a `model_id` without a slash,
-e.g., `minimax-m2.5-free` by `opencode-zen`)
+e.g., `minimax-m2.5-free` by `opencode-zen`. To get the list
+of supported OAuth OpenAI models, checkout `hermes_cli/codex_models.py`)
 
 For OpenAI codex OAuth:
 ```sh
