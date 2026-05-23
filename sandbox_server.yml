@@ -175,9 +175,11 @@ services:
             --access-key ${AWS_ACCESS_KEY_ID} \
             --secret-key ${AWS_SECRET_ACCESS_KEY} \
             --capacity ${JFS_CAPACITY_GB} \
+            --trash-days 0 \
             redis://jfs_redis:6379/1 \
             ${JFS_S3_KEY_NAME}
         fi
+        juicefs config redis://jfs_redis:6379/1 --trash-days 0 --yes
     depends_on:
       jfs_redis:
         condition: service_healthy
