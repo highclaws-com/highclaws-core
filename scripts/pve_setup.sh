@@ -22,7 +22,9 @@ ssh $SSH_OPTS $SSH_ADDR 'mkdir -p /etc/nftables'
 default_route=$(ssh $SSH_OPTS $SSH_ADDR 'ip route show default')
 ntf=`mktemp`
 PHYSICAL_NIC=$(echo $default_route | awk '{print $5}' | head -n 1)
-cat ./scripts/pve_netw.nft | sed "s/{{PHYSICAL_NIC}}/$PHYSICAL_NIC/g" > $ntf
+python ./scripts/pve_netw_mapping.py \
+	--physical-nic "$PHYSICAL_NIC" \
+	--output $ntf
 scp $SSH_OPTS $ntf $SSH_ADDR:/etc/nftables/sandbox.nft
 
 sysctl_cfg=/etc/sysctl.d/99-sandbox-router.conf
