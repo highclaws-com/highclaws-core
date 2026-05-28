@@ -597,3 +597,25 @@ Testing large file upload cap at the gateway:
 $ curl -i -F "file=@test.webm" http://localhost/file-api/api/upload
 HTTP/1.1 413 Request Entity Too Large
 ```
+
+### Hetzner PVE Server
+Panel: https://robot.hetzner.com/server
+
+SSH and set up:
+```sh
+installimage
+# Select "Others" -> "Proxmox VE"
+# In the editor, click "10 Quit"
+# Install... (~15 min)
+reboot
+./scripts/pve_setup.sh <IP>
+```
+
+Update and pre-build a VM template
+```sh
+URL_PREFIX=https://cloud.debian.org/images/cloud
+URL_PATH=trixie/20260525-2489
+URL_IMG=debian-13-genericcloud-amd64-20260525-2489.qcow2
+./scripts/pve_template_roll.sh <IP> \
+    ${URL_PREFIX}/${URL_PATH}/${URL_IMG}
+```

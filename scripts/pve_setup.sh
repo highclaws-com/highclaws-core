@@ -45,6 +45,7 @@ echo "✅ storage setup"
 
 ssh -T $SSH_OPTS $SSH_ADDR < ./scripts/pve_sandboxer.sh
 
+mkdir -p secrets/pve
 scp $SSH_OPTS $SSH_ADDR:/etc/pve/pve-root-ca.pem      ./secrets/pve/${PVE_IP}.pem
 scp $SSH_OPTS $SSH_ADDR:/etc/pve/sandboxer_token.json ./secrets/pve/${PVE_IP}.token
 echo "✅ sandboxer setup"
