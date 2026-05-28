@@ -1,0 +1,9 @@
+auto vmbr1
+iface vmbr1 inet static
+	address 10.20.0.1/24
+	bridge-ports none
+	bridge-stp off
+	bridge-fd 0
+
+	post-up   nft -f /etc/nftables/sandbox.nft
+	post-down nft delete table ip sandbox_nat || true

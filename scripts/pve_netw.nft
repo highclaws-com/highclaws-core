@@ -1,0 +1,26 @@
+#!/usr/sbin/nft -f
+
+table ip sandbox_nat
+flush table ip sandbox_nat # for idempotency
+
+table ip sandbox_nat {
+    map port_to_ip {
+        typeof tcp dport : ip daddr . tcp dport
+        elements = {
+            10002 : 10.20.0.2 . 22,
+            10003 : 10.20.0.3 . 22,
+            10004 : 10.20.0.4 . 22,
+            10005 : 10.20.0.5 . 22
+        }
+    }
+
+    chain postrouting {
+        type nat hook postrouting priority 100; policy accept;
+        ip saddr 10.20.0.0/24 oifname "{{PHYSICAL_NIC}}" masquerade
+    }
+
+    chain prerouting {
+        type nat hook prerouting priority -100; policy accept;
+        iifname "{{PHYSICAL_NIC}}" meta l4proto tcp dnat ip to tcp dport map @port_to_ip
+    }
+}
