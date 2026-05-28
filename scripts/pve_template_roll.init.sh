@@ -14,12 +14,12 @@ if [ -n "${BOOTSTRAP_DOCKER_ACCESS_TOKEN:-}" ]; then
                -u "$BOOTSTRAP_DOCKER_USER_NAME" --password-stdin
 fi
 
-# docker compose --env-file .env -f sandbox_server.yml pull \
-#       --ignore-buildable \
-#       --ignore-pull-failures
+docker compose -f sandbox_server.yml pull \
+      --ignore-buildable --ignore-pull-failures
+
 docker logout "$BOOTSTRAP_DOCKER_REGISTRY" || true
 rm -rf /root/.docker
 rm -rf .env sandbox_server.yml /tmp/get-docker.sh
 
-echo "Init script finished successfully. Letting cloud-init handle the poweroff..."
+echo "Init script finished successfully. poweroff..."
 exit 0
