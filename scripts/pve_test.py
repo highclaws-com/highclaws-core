@@ -90,3 +90,8 @@ if __name__ == "__main__":
     wait_task(prox, node, upid, "start")
 
     print(f"🎉 VM ready: {vmid} ({name})")
+
+    slot = int(args.assign_ip.split("/")[0].split(".")[-1])
+    ssh_port = 10000 + ((slot - 2) * 50)
+    print(f'ssh-keygen -R "[{args.pve_ip}]:{ssh_port}"')
+    print(f"ssh -p {ssh_port} -i {SSH_KEY_FILE} {CIUSER}@{args.pve_ip}")
