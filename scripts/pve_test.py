@@ -9,7 +9,7 @@ from proxmoxer import ProxmoxAPI
 
 POOL = "sandbox-pool"
 TEMPLATE_VMID = 9000
-DISK_SIZE = "50G"
+DISK_SIZE = "60G" # grown disk
 MEMORY = 8192
 CORES = 2
 CIUSER = "sandbox"
@@ -78,12 +78,12 @@ if __name__ == "__main__":
     }
     prox.nodes(node).qemu(vmid).config.post(**config)
 
-    print(f"💽 Resizing VM {vmid} disk to {DISK_SIZE}")
-    upid = prox.nodes(node).qemu(vmid).resize.put(
-        disk="scsi0",
-        size=DISK_SIZE,
-    )
-    wait_task(prox, node, upid, "resize")
+    #print(f"💽 Resizing VM {vmid} disk to {DISK_SIZE}")
+    #upid = prox.nodes(node).qemu(vmid).resize.put(
+    #    disk="scsi0",
+    #    size=DISK_SIZE,
+    #)
+    #wait_task(prox, node, upid, "resize")
 
     print(f"🚀 Starting VM {vmid}")
     upid = prox.nodes(node).qemu(vmid).status.start.post()

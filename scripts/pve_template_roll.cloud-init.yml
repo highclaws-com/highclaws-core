@@ -1,9 +1,22 @@
 #cloud-config
+package_update: true
+packages:
+  - git
+  - curl
+  - retry
+  - tmux
+  - vim
+  - conntrack
+
 write_files:
-  - path: /opt/sandbox/.env
+  - path: /opt/sandbox/config.env
     encoding: b64
     permissions: '0600'
     content: ENV_IN_BASE64
+  - path: /opt/sandbox/secrets/config.env
+    encoding: b64
+    permissions: '0600'
+    content: SENV_IN_BASE64
   - path: /opt/sandbox/sandbox_server.yml
     encoding: b64
     content: SANDBOX_SERVER_YML_IN_BASE64
