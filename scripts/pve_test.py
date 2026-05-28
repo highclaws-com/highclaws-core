@@ -31,4 +31,5 @@ if __name__ == "__main__":
         timeout=12
     )
 
-    print(prox.access.users.get())
+    node = prox.nodes.get()[0]["node"]
+    print("node:", node)
