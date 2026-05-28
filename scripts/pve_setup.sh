@@ -7,6 +7,7 @@ CTR_IP=${CTR_IP:-$(curl -fsS http://checkip.amazonaws.com)}
 SSH_ADDR=root@$PVE_IP
 PVE_KEY=./secrets/provision/id_ed25519
 SSH_OPTS="-i $PVE_KEY -o StrictHostKeyChecking=no"
+SANDBOX_VG=${SANDBOX_VG:-vg0}
 
 set -e
 
@@ -36,6 +37,9 @@ ssh $SSH_OPTS $SSH_ADDR << 'EOF'
     fi
 EOF
 echo "✅ network setup"
+
+ssh -T $SSH_OPTS $SSH_ADDR "SANDBOX_VG='$SANDBOX_VG' bash -s" < ./scripts/pve_storage.sh
+echo "✅ storage setup"
 
 ssh -T $SSH_OPTS $SSH_ADDR < ./scripts/pve_sandboxer.sh
 
