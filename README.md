@@ -608,7 +608,7 @@ installimage
 # In the editor, click "10 Quit"
 # Install... (~15 min)
 reboot
-./scripts/pve_setup.sh <IP>
+./scripts/pve_setup.sh $IP
 ```
 
 Update and pre-build a VM template
@@ -616,6 +616,11 @@ Update and pre-build a VM template
 URL_PREFIX=https://cloud.debian.org/images/cloud
 URL_PATH=trixie/20260525-2489
 URL_IMG=debian-13-genericcloud-amd64-20260525-2489.qcow2
-./scripts/pve_template_roll.sh <IP> \
+./scripts/pve_template_roll.sh $IP \
     ${URL_PREFIX}/${URL_PATH}/${URL_IMG}
+
+uv run --with requests --with proxmoxer -- \
+    scripts/pve_test.py \
+    --pve-ip $IP \
+    --assign-ip 10.20.0.108/24
 ```
