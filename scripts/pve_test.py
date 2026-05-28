@@ -1,22 +1,44 @@
 import json
+import time
 import argparse
-import sys
+from pathlib import Path
+from urllib.parse import quote
+
 from proxmoxer import ProxmoxAPI
 
 
-class CustomArgumentParser(argparse.ArgumentParser):
-    def error(self, message):
-        sys.stderr.write(usage)
-        self.print_help()
-        sys.exit(1)
+POOL = "sandbox-pool"
+TEMPLATE_VMID = 9000
+DISK_SIZE = "30G"
+MEMORY = 8192
+CORES = 2
+CIUSER = "sandbox"
+CIPASSWORD = "test"
+SSH_KEY_FILE = Path("./secrets/provision/id_ed25519.pub")
+
+
+def wait_task(prox, node, upid, label):
+    if not upid:
+        return
+    print(f"⏳ Waiting for {label}")
+    while True:
+        status = prox.nodes(node).tasks(upid).status.get()
+        if status["status"] == "stopped":
+            if status.get("exitstatus") != "OK":
+                raise RuntimeError(f"{label} failed: {status.get('exitstatus')}")
+            return
+        time.sleep(1)
 
 
 if __name__ == "__main__":
     usage = '''
-    uv run --with requests --with proxmoxer -- scripts/pve_test.py --pve-ip x.x.x.x
+    uv run --with requests --with proxmoxer -- scripts/pve_test.py \\
+        --pve-ip x.x.x.x --assign-ip 10.20.0.2/24
     '''
-    parser = CustomArgumentParser(usage=usage)
+    parser = argparse.ArgumentParser(usage=usage)
     parser.add_argument("--pve-ip", type=str, required=True)
+    parser.add_argument("--assign-ip", type=str, required=True)
+    parser.add_argument("--gw-ip", type=str, default="10.20.0.1")
     args = parser.parse_args()
 
     with open(f"./secrets/pve/{args.pve_ip}.token") as fh:
@@ -28,8 +50,43 @@ if __name__ == "__main__":
         token_name="sandboxer_token",
         token_value=token["value"],
         verify_ssl=False,
-        timeout=12
+        timeout=30
     )
 
+    print(f"🧬 Cloning template {TEMPLATE_VMID}")
     node = prox.nodes.get()[0]["node"]
-    print("node:", node)
+    vmid = int(prox.cluster.nextid.get())
+    name = f"sandbox-{vmid}"
+    upid = prox.nodes(node).qemu(TEMPLATE_VMID).clone.post(
+        target=node,
+        newid=vmid,
+        name=name,
+        full=0,
+        pool=POOL,
+    )
+    wait_task(prox, node, upid, "clone")
+
+    print(f"⚙️ Configuring VM {vmid}")
+    config = {
+        "cores": CORES,
+        "memory": MEMORY,
+        "ciuser": CIUSER,
+        # Debian cloud images often disable password SSH login even if cipassword is set
+        "cipassword": CIPASSWORD,
+        "ipconfig0": f"ip={args.assign_ip},gw={args.gw_ip}",
+        "sshkeys": quote(SSH_KEY_FILE.expanduser().read_text().strip())
+    }
+    prox.nodes(node).qemu(vmid).config.post(**config)
+
+    print(f"💽 Resizing VM {vmid} disk to {DISK_SIZE}")
+    upid = prox.nodes(node).qemu(vmid).resize.put(
+        disk="scsi0",
+        size=DISK_SIZE,
+    )
+    wait_task(prox, node, upid, "resize")
+
+    print(f"🚀 Starting VM {vmid}")
+    upid = prox.nodes(node).qemu(vmid).status.start.post()
+    wait_task(prox, node, upid, "start")
+
+    print(f"🎉 VM ready: {vmid} ({name})")

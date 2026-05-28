@@ -40,6 +40,14 @@ image_path=$image_dir/$IMAGE_NAME
 mkdir -p "$image_dir"
 rm -f "$image_path.tmp"
 
+if qm status "$TEMPLATE_VMID" >/dev/null 2>&1; then
+	echo "🧹 Removing old template VM $TEMPLATE_VMID"
+	qm destroy "$TEMPLATE_VMID" --destroy-unreferenced-disks 1 --purge 1 || {
+		echo "🔒 Template $TEMPLATE_VMID still has references; keeping it"
+		exit 0
+	}
+fi
+
 if [ ! -s "$image_path" ]; then
 	find "$image_dir" -mindepth 1 -delete
 	echo "📥 Downloading $IMAGE_URL"
@@ -49,14 +57,10 @@ else
 	echo "✅ Reusing $image_path"
 fi
 
-if qm status "$TEMPLATE_VMID" >/dev/null 2>&1; then
-	echo "🧹 Removing old template VM $TEMPLATE_VMID"
-	qm destroy "$TEMPLATE_VMID" --destroy-unreferenced-disks 1 --purge 1
-fi
-
 echo "🧱 Creating template VM $TEMPLATE_VMID"
 qm create "$TEMPLATE_VMID" \
 	--name "$TEMPLATE_NAME" \
+	--pool sandbox-pool \
 	--memory "$MEMORY" \
 	--cores "$CORES" \
 	--net0 "virtio,bridge=vmbr1" \
