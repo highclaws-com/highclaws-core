@@ -107,6 +107,8 @@ if __name__ == "__main__":
         pool=POOL,
     )
     wait_task(prox, node, upid, "clone")
+    # IMPORTANT: Do not let the user sandbox VM inherit template tags.
+    prox.nodes(node).qemu(vmid).config.post(delete="tags")
 
     print(f"⚙️ Configuring VM {vmid}")
     ssh_pubkey = SSH_PUBKEY_FILE.expanduser().read_text().strip()
@@ -118,8 +120,6 @@ if __name__ == "__main__":
         "cipassword": CIPASSWORD,
         "ipconfig0": f"ip={args.assign_ip},gw={args.gw_ip}",
         "sshkeys": quote(ssh_pubkey),
-        # IMPORTANT: Do not let the user sandbox VM inherit template tags.
-        "delete": "tags",
     }
 
     if args.cloud_init:
