@@ -21,6 +21,7 @@ CORES=${CORES:-2}
 MEMORY=${MEMORY:-8192}
 DISK_SIZE=${DISK_SIZE:-25G} # minimal 15G to hold pre-fetched docker images
 
+echo "📦 Preparing Proxmox host and copying template files"
 ssh -T $SSH_OPTS "$SSH_ADDR" "rm -rf /tmp/pve-template-staging && mkdir -p /tmp/pve-template-staging/secrets"
 scp $SSH_OPTS config.env         "$SSH_ADDR:/tmp/pve-template-staging/config.env"
 scp $SSH_OPTS secrets/config.env "$SSH_ADDR:/tmp/pve-template-staging/secrets/config.env"
