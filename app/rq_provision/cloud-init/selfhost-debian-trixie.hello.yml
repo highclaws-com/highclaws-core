@@ -1,0 +1,20 @@
+#cloud-config
+package_update: false
+users:
+  - default
+  - name: "{CIUSER}"
+    groups: sudo
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    lock_passwd: true
+    ssh_authorized_keys:
+      - "{SSH_PUBKEY}"
+ssh_pwauth: false
+
+runcmd:
+  # Disable affected kernel modules and clear caches to mitigate "Dirty Frag".
+  - sh -c "printf 'install esp4 /bin/false\ninstall esp6 /bin/false\ninstall rxrpc /bin/false\n' > /etc/modprobe.d/dirtyfrag.conf; rmmod esp4 esp6 rxrpc 2>/dev/null; echo 3 > /proc/sys/vm/drop_caches; true"
+  # Initial provisioning progress tracker HTTP server
+  - hostname > /etc/hostname
+  # simple test
+  - echo "Hello World" > /root/hello
