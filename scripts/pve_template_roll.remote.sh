@@ -107,10 +107,10 @@ qm set "$STAGING_VMID" --delete nameserver
 
 echo "📦 Converting staging VM $STAGING_VMID to template"
 qm template "$STAGING_VMID"
-
-echo "🔁 Activating staging template $STAGING_VMID"
 # `qm set` replaces the whole tag list, so keep TEMPLATE_TAG while adding ACTIVE_TAG.
 qm set "$STAGING_VMID" --name "$TEMPLATE_NAME" --tags "$TEMPLATE_TAG;$ACTIVE_TAG" >/dev/null
+
+echo "🔁 De-activating old templates"
 # remove the ACTIVE_TAG from other template VMs
 for vmid in $(qm list | awk 'NR > 1 {print $1}'); do
 	if [ "$vmid" = "$STAGING_VMID" ]; then
