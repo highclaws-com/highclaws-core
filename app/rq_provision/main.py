@@ -104,7 +104,10 @@ def sandbox_provision_start(
     elif vps_provider == "selfhost":
         task_provision_vps_node = task_provision_selfhost_node
     else:
-        task_provision_vps_node = None # fall fast
+        raise HTTPException(
+            status_code=500,
+            detail=f"Unsupported VPS provider: {vps_provider}"
+        )
 
     provision_id = new_uuid(16)
     proxy_job = None
