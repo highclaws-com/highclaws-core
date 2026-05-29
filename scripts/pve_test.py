@@ -11,11 +11,11 @@ from proxmoxer import ProxmoxAPI
 
 
 POOL = "sandbox-pool"
-ACTIVE_TEMPLATE_TAG = "sandbox-template-active"
 MEMORY = 8192
 CORES = 2
 CIUSER = "sandbox"
 CIPASSWORD = "test"
+ACTIVE_TEMPLATE_TAG = "sandbox-template-active"
 SSH_KEY_FILE = Path("./secrets/provision/id_ed25519")
 SSH_PUBKEY_FILE = Path("./secrets/provision/id_ed25519.pub")
 
@@ -55,7 +55,6 @@ def make_cloud_init(script, user_name, ssh_pubkey, hostname):
 
 
 def find_active_template(prox, node):
-    candidates = []
     for vm in prox.nodes(node).qemu.get():
         tags = set(filter(None, vm.get("tags", "").split(";")))
         if ACTIVE_TEMPLATE_TAG not in tags:
@@ -65,13 +64,9 @@ def find_active_template(prox, node):
         if int(config.get("template", 0)) != 1:
             continue
 
-        candidates.append(vm)
+        return int(vm["vmid"])
 
-    if not candidates:
-        raise RuntimeError(f"No template found with tag {ACTIVE_TEMPLATE_TAG}")
-
-    candidates.sort(key=lambda vm: int(vm.get("vmid", 0)), reverse=True)
-    return int(candidates[0]["vmid"])
+    raise RuntimeError(f"No template found with tag {ACTIVE_TEMPLATE_TAG}")
 
 
 if __name__ == "__main__":
@@ -123,6 +118,8 @@ if __name__ == "__main__":
         "cipassword": CIPASSWORD,
         "ipconfig0": f"ip={args.assign_ip},gw={args.gw_ip}",
         "sshkeys": quote(ssh_pubkey),
+        # IMPORTANT: Do not let the user sandbox VM inherit template tags.
+        "delete": "tags",
     }
 
     if args.cloud_init:
