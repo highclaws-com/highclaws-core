@@ -5,7 +5,7 @@ SANDBOX_USER=sandboxer@pve
 SANDBOX_ROLE=SandboxProvisioner
 SANDBOX_POOL=sandbox-pool
 SANDBOX_TOKEN=sandboxer_token
-SANDBOX_PRIVS="VM.Allocate VM.Audit VM.Clone VM.Config.CDROM VM.Config.CPU VM.Config.Cloudinit VM.Config.Disk VM.Config.Memory VM.Config.Network VM.Config.Options VM.PowerMgmt Datastore.AllocateSpace SDN.Use"
+SANDBOX_PRIVS="VM.Allocate VM.Audit VM.Clone VM.Config.CDROM VM.Config.CPU VM.Config.Cloudinit VM.Config.Disk VM.Config.Memory VM.Config.Network VM.Config.Options VM.PowerMgmt Datastore.AllocateSpace Datastore.Audit Sys.Audit SDN.Use"
 
 if ! pveum user list | grep -qw "$SANDBOX_USER"; then
 	pveum user add "$SANDBOX_USER"
@@ -27,6 +27,9 @@ pveum acl modify "/pool/$SANDBOX_POOL" --users "$SANDBOX_USER" --roles "$SANDBOX
 
 # Disk allocation permissions live on the storage path.
 pveum acl modify "/storage/local-lvm" --users "$SANDBOX_USER" --roles "$SANDBOX_ROLE"
+
+# Capacity reads live on the node path.
+pveum acl modify "/nodes" --users "$SANDBOX_USER" --roles "$SANDBOX_ROLE"
 
 # Network attach permissions live on the SDN bridge path.
 pveum acl modify "/sdn/zones/localnetwork/vmbr1" --users "$SANDBOX_USER" --roles "$SANDBOX_ROLE"

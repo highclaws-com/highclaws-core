@@ -18,6 +18,7 @@ CIPASSWORD = "test"
 ACTIVE_TEMPLATE_TAG = "sandbox-template-active"
 SSH_KEY_FILE = Path("./secrets/provision/id_ed25519")
 SSH_PUBKEY_FILE = Path("./secrets/provision/id_ed25519.pub")
+STORAGE = "local-lvm"
 
 
 def wait_task(prox, node, upid, label):
@@ -69,6 +70,23 @@ def find_active_template(prox, node):
     raise RuntimeError(f"No template found with tag {ACTIVE_TEMPLATE_TAG}")
 
 
+def print_capacity(prox, node, storage_name):
+    node_status = prox.nodes(node).status.get()
+    memory = node_status.get("memory", {})
+    total_mem = memory.get("total", 0)
+    used_mem = memory.get("used", 0)
+
+    storage_status = prox.nodes(node).storage(storage_name).status.get()
+    total_space = storage_status.get("total", 0)
+    used_space = storage_status.get("used", 0)
+
+    gib = 1024 ** 3
+    print(f"node: {node}")
+    print(f"memory:  used={used_mem / gib:.1f}GiB total={total_mem / gib:.1f}GiB")
+    print(f"storage: {storage_name}")
+    print(f"disk:    used={used_space / gib:.1f}GiB total={total_space / gib:.1f}GiB")
+
+
 if __name__ == "__main__":
     usage = '''
     uv run --with requests --with proxmoxer -- scripts/pve_test.py \\
@@ -76,9 +94,10 @@ if __name__ == "__main__":
     '''
     parser = argparse.ArgumentParser(usage=usage)
     parser.add_argument("--pve-ip", type=str, required=True)
-    parser.add_argument("--assign-ip", type=str, required=True)
+    parser.add_argument("--assign-ip", type=str)
     parser.add_argument("--gw-ip", type=str, default="10.20.0.1")
     parser.add_argument("--cloud-init", type=Path)
+    parser.add_argument("--show-capacity", action="store_true")
     args = parser.parse_args()
 
     with open(f"./secrets/pve/{args.pve_ip}.token") as fh:
@@ -94,6 +113,13 @@ if __name__ == "__main__":
     )
 
     node = prox.nodes.get()[0]["node"]
+    if args.show_capacity:
+        print_capacity(prox, node, STORAGE)
+        raise SystemExit(0)
+
+    if not args.assign_ip:
+        parser.error("--assign-ip is required unless --show-capacity is used")
+
     template_vmid = find_active_template(prox, node)
 
     print(f"🧬 Cloning template {template_vmid}")
