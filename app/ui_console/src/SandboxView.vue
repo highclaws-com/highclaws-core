@@ -864,7 +864,8 @@ const fetchSandboxStatus = async (item) => {
         : item.ProvisionProxy_result
       if (resObj && resObj.hostUrl) hostUrl = `https://${resObj.hostUrl}`
       else if (resObj && resObj.host) hostUrl = `https://${resObj.host}`
-      if (resObj && resObj.upstream_ip) ip = resObj.upstream_ip
+      if (resObj && resObj.progress_ip) ip = resObj.progress_ip
+      else if (resObj && resObj.upstream_ip) ip = resObj.upstream_ip
     } catch (e) {
       // ignore
     }

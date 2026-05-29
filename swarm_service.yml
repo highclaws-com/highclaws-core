@@ -449,6 +449,7 @@ services:
       - ./app/sandbox_env_default/hermes:/hermes
       - ./config.env:/config.env:ro
       - ./secrets/provision:/secrets:ro
+      - ./secrets/pve:/secrets/pve:ro
     deploy:
       replicas: ${RQ_WORKER_POOL_REPLICAS}
     networks:

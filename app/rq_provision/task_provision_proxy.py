@@ -30,6 +30,8 @@ def task_provision_mtls_proxy(**_vars):
     user_uid = _vars['meta']['user_uid']
     node_id = _vars['dep_result']['ProvisionVPS']['node_id']
     public_ip = _vars['dep_result']['ProvisionVPS']['public_ips'][0]
+    upstream_port = _vars['dep_result']['ProvisionVPS'].get('upstream_port', 443)
+    progress_port = _vars['dep_result']['ProvisionVPS'].get('progress_port')
 
     # wopi_token is generated on-the-flow in specs.ini for sandbox-only nodes
     wopi_token = _vars['dep_result']['ProvisionVPS'].get('wopi_token', "NA")
@@ -57,7 +59,7 @@ def task_provision_mtls_proxy(**_vars):
             "scheme": "https",
             "type": "roundrobin",
             "nodes": {
-                f"{public_ip}:443": 1
+                f"{public_ip}:{upstream_port}": 1
             },
             "pass_host": "pass",
             "tls": {
@@ -142,6 +144,8 @@ def task_provision_mtls_proxy(**_vars):
         "host": host,
         "route_id": route_id,
         "upstream_ip": public_ip,
+        "upstream_port": upstream_port,
+        "progress_ip": f"{public_ip}:{progress_port}" if progress_port else public_ip,
         "message": "mTLS proxy established"
     }
 

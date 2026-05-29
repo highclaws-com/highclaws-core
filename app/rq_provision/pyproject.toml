@@ -14,5 +14,7 @@ dependencies = [
     "apache-libcloud",
     "boto3>=1.42.70",
     "psycopg[binary]",
+    "proxmoxer>=2.2.0",
     "PyJWT>=2.0.0",
+    "requests",
 ]

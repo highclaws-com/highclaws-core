@@ -36,16 +36,28 @@ from task_utils import (
     sandbox_reload_ref_update,
     sandbox_touch_disk_relay,
 )
-from task_provision_s3      import task_provision_s3_bucket, task_teardown_s3_bucket
-from task_provision_gce     import task_provision_gce_node, task_teardown_gce_node
-from task_provision_proxy   import task_provision_mtls_proxy, task_teardown_mtls_proxy
+from task_provision_s3       import task_provision_s3_bucket, task_teardown_s3_bucket
+from task_provision_gce      import task_provision_gce_node, task_teardown_gce_node
+from task_provision_selfhost import task_provision_selfhost_node, task_teardown_selfhost_node
+from task_provision_proxy    import task_provision_mtls_proxy, task_teardown_mtls_proxy
 
 app = FastAPI()
 spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
 provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
+
+
+def task_teardown_vps_node(provider="gce", **kwargs):
+    if provider == "selfhost":
+        return task_teardown_selfhost_node(**kwargs)
+    elif provider == "gce":
+        return task_teardown_gce_node(**kwargs)
+    else:
+        raise NotImplementedError(f"Unsupported VPS provider: {provider}")
+
+
 provision_tables_teardown_fn_table = dict(
     ProvisionBkt=task_teardown_s3_bucket,
-    ProvisionVPS=task_teardown_gce_node,
+    ProvisionVPS=task_teardown_vps_node,
     ProvisionProxy=task_teardown_mtls_proxy,
 )
 
@@ -89,6 +101,8 @@ def sandbox_provision_start(
 
     if vps_provider == "gce":
         task_provision_vps_node = task_provision_gce_node
+    elif vps_provider == "selfhost":
+        task_provision_vps_node = task_provision_selfhost_node
     else:
         task_provision_vps_node = None # fall fast
 
@@ -403,7 +417,11 @@ def update_sandbox_persona_prompt(
 @app.get("/api/v1/progress/{ip}")
 def get_provision_progress(ip: str):
     try:
-        req = urllib.request.Request(f"http://{ip}:8912/progress.json", headers={'Accept': 'application/json'})
+        host = ip if ":" in ip else f"{ip}:8912"
+        req = urllib.request.Request(
+            f"http://{host}/progress.json",
+            headers={'Accept': 'application/json'}
+        )
         with urllib.request.urlopen(req, timeout=5) as response:
             return json.loads(response.read().decode('utf-8'))
     except Exception as e:
