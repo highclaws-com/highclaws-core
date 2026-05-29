@@ -3,10 +3,12 @@ set -euo pipefail
 
 image_dir=/var/lib/vz/template/qcow2
 image_path=$image_dir/$IMAGE_NAME
-snippet_name=cloud-init-staging-$STAGING_VMID.yml
 
 mkdir -p "$image_dir"
 rm -f "$image_path.tmp"
+
+STAGING_VMID=$(pvesh get /cluster/nextid)
+snippet_name=cloud-init-staging-$STAGING_VMID.yml
 
 has_tag() {
 	case ";$1;" in
@@ -64,17 +66,6 @@ gc_inactive_templates() {
 		fi
 	done
 }
-
-if qm status "$STAGING_VMID" >/dev/null 2>&1; then
-	if qm status "$STAGING_VMID" | grep -q "status: running"; then
-		echo "🛑 Stopping previous staging VM $STAGING_VMID"
-		qm stop "$STAGING_VMID"
-		qm wait "$STAGING_VMID"
-	fi
-
-	echo "🧹 Removing previous staging VM $STAGING_VMID"
-	qm destroy "$STAGING_VMID" --destroy-unreferenced-disks 1 --purge 1
-fi
 
 gc_inactive_templates
 
