@@ -17,8 +17,7 @@ echo "Pulling Docker images..."
 echo "$DOCKER_ACCESS_TOKEN" | docker login "$DOCKER_REGISTRY" \
        -u "$DOCKER_USER_NAME" --password-stdin
 
-docker compose -f sandbox_server.yml pull \
-      --ignore-buildable --ignore-pull-failures
+docker compose -f sandbox_server.yml pull --ignore-pull-failures
 
 docker logout "$DOCKER_REGISTRY" || true
 rm -rf /root/.docker /tmp/get-docker.sh /var/lib/dpkg/lock*
