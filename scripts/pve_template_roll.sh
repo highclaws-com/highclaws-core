@@ -105,7 +105,7 @@ mkdir -p /var/lib/vz/snippets
 cloud_init=$(cat /tmp/pve-template-staging/cloud-init.yml)
 cloud_init=${cloud_init//SENV_IN_BASE64/$senv_b64}
 cloud_init=${cloud_init//ENV_IN_BASE64/$env_b64}
-cloud_init=${cloud_init//SANDBOX_SERVER_YML_IN_BASE64/$compose_b64}
+cloud_init=${cloud_init//COMPOSE_YML_IN_BASE64/$compose_b64}
 cloud_init=${cloud_init//INIT_SH_IN_BASE64/$init_b64}
 printf '%s\n' "$cloud_init" > "/var/lib/vz/snippets/$snippet_name"
 
