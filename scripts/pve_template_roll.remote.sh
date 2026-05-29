@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+IMAGE_NAME=${IMAGE_URL##*/}
+TEMPLATE_NAME=${IMAGE_NAME%.qcow2}
+TEMPLATE_TAG=sandbox-template
+ACTIVE_TAG=sandbox-template-active
 image_dir=/var/lib/vz/template/qcow2
 image_path=$image_dir/$IMAGE_NAME
 
@@ -11,42 +15,16 @@ STAGING_VMID=$(pvesh get /cluster/nextid)
 snippet_name=cloud-init-staging-$STAGING_VMID.yml
 
 has_tag() {
+	# $1 is a Proxmox tag list like "tag-a;tag-b".
+	# $2 is the single tag to find.
+	# In Bash, 0 indicates true / success.
 	case ";$1;" in
 		*";$2;"*) return 0 ;;
 		*) return 1 ;;
 	esac
 }
 
-vm_tags() {
-	qm config "$1" | awk -F': ' '$1 == "tags" {print $2}'
-}
-
-remove_tag() {
-	vmid=$1
-	tag=$2
-	tags=$(vm_tags "$vmid")
-	new_tags=""
-	old_ifs=$IFS
-	IFS=';'
-	for item in $tags; do
-		if [ "$item" != "$tag" ] && [ -n "$item" ]; then
-			if [ -n "$new_tags" ]; then
-				new_tags="$new_tags;$item"
-			else
-				new_tags="$item"
-			fi
-		fi
-	done
-	IFS=$old_ifs
-
-	if [ -n "$new_tags" ]; then
-		qm set "$vmid" --tags "$new_tags" >/dev/null
-	else
-		qm set "$vmid" --delete tags >/dev/null
-	fi
-}
-
-gc_inactive_templates() {
+delete_inactive_templates() {
 	for vmid in $(qm list | awk 'NR > 1 {print $1}'); do
 		if [ "$vmid" = "$STAGING_VMID" ]; then
 			continue
@@ -67,7 +45,7 @@ gc_inactive_templates() {
 	done
 }
 
-gc_inactive_templates
+delete_inactive_templates
 
 if [ ! -s "$image_path" ]; then
 	find "$image_dir" -mindepth 1 -delete
@@ -81,6 +59,7 @@ fi
 echo "🧱 Creating staging template VM $STAGING_VMID"
 qm create "$STAGING_VMID" \
 	--name "$TEMPLATE_NAME-staging" \
+	--tags "$TEMPLATE_TAG" \
 	--pool sandbox-pool \
 	--memory "$MEMORY" \
 	--cores "$CORES" \
@@ -129,19 +108,21 @@ echo "📦 Converting staging VM $STAGING_VMID to template"
 qm template "$STAGING_VMID"
 
 echo "🔁 Activating staging template $STAGING_VMID"
+# `qm set` replaces the whole tag list, so keep TEMPLATE_TAG while adding ACTIVE_TAG.
 qm set "$STAGING_VMID" --name "$TEMPLATE_NAME" --tags "$TEMPLATE_TAG;$ACTIVE_TAG" >/dev/null
+# remove the ACTIVE_TAG from other template VMs
 for vmid in $(qm list | awk 'NR > 1 {print $1}'); do
 	if [ "$vmid" = "$STAGING_VMID" ]; then
 		continue
 	fi
 
-	tags=$(vm_tags "$vmid")
+	tags=$(qm config "$vmid" | awk -F': ' '$1 == "tags" {print $2}')
 	if has_tag "$tags" "$TEMPLATE_TAG" && has_tag "$tags" "$ACTIVE_TAG"; then
-		remove_tag "$vmid" "$ACTIVE_TAG"
+		qm set "$vmid" --tags "$TEMPLATE_TAG" >/dev/null
 	fi
 done
 
-gc_inactive_templates
-rm -rf "$image_path.tmp" "/var/lib/vz/snippets/$snippet_name" /tmp/pve-template-staging
+delete_inactive_templates
+rm -rf "$image_path.tmp" "/var/lib/vz/snippets/$snippet_name"
 
 echo "🎉 Active template ready: $STAGING_VMID ($TEMPLATE_NAME)"
