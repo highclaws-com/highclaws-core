@@ -23,20 +23,22 @@ MEMORY=${MEMORY:-8192}
 DISK_SIZE=${DISK_SIZE:-25G} # minimal 15G to hold pre-fetched docker images
 
 TEMPLATE_VMID=${TEMPLATE_VMID:-9000}
+STAGING_VMID=${STAGING_VMID:-9900}
 TEMPLATE_NAME=${IMAGE_NAME%.qcow2}
 
-ssh -T $SSH_OPTS "$SSH_ADDR" "rm -rf /tmp/pve-template-roll && mkdir -p /tmp/pve-template-roll/secrets"
-scp $SSH_OPTS config.env         "$SSH_ADDR:/tmp/pve-template-roll/config.env"
-scp $SSH_OPTS secrets/config.env "$SSH_ADDR:/tmp/pve-template-roll/secrets/config.env"
-scp $SSH_OPTS sandbox_server.yml "$SSH_ADDR:/tmp/pve-template-roll/sandbox_server.yml"
-scp $SSH_OPTS scripts/pve_template_roll.init.sh "$SSH_ADDR:/tmp/pve-template-roll/init.sh"
-scp $SSH_OPTS scripts/pve_template_roll.cloud-init.yml "$SSH_ADDR:/tmp/pve-template-roll/cloud-init.yml"
+ssh -T $SSH_OPTS "$SSH_ADDR" "rm -rf /tmp/pve-template-staging && mkdir -p /tmp/pve-template-staging/secrets"
+scp $SSH_OPTS config.env         "$SSH_ADDR:/tmp/pve-template-staging/config.env"
+scp $SSH_OPTS secrets/config.env "$SSH_ADDR:/tmp/pve-template-staging/secrets/config.env"
+scp $SSH_OPTS sandbox_server.yml "$SSH_ADDR:/tmp/pve-template-staging/sandbox_server.yml"
+scp $SSH_OPTS scripts/pve_template_roll.init.sh "$SSH_ADDR:/tmp/pve-template-staging/init.sh"
+scp $SSH_OPTS scripts/pve_template_roll.cloud-init.yml "$SSH_ADDR:/tmp/pve-template-staging/cloud-init.yml"
 
 ssh -T $SSH_OPTS "$SSH_ADDR" \
 	"IMAGE_URL='$IMAGE_URL' \
 	IMAGE_NAME='$IMAGE_NAME' \
 	TEMPLATE_NAME='$TEMPLATE_NAME' \
 	TEMPLATE_VMID='$TEMPLATE_VMID' \
+	STAGING_VMID='$STAGING_VMID' \
 	MEMORY='$MEMORY' \
 	CORES='$CORES' \
 	DISK_SIZE='$DISK_SIZE' \
@@ -45,22 +47,20 @@ set -euo pipefail
 
 image_dir=/var/lib/vz/template/qcow2
 image_path=$image_dir/$IMAGE_NAME
+snippet_name=cloud-init-staging-$STAGING_VMID.yml
 
 mkdir -p "$image_dir"
 rm -f "$image_path.tmp"
 
-if qm status "$TEMPLATE_VMID" >/dev/null 2>&1; then
-	if qm status "$TEMPLATE_VMID" | grep -q "status: running"; then
-		echo "🛑 Stopping running VM $TEMPLATE_VMID"
-		qm stop "$TEMPLATE_VMID"
-		qm wait "$TEMPLATE_VMID"
+if qm status "$STAGING_VMID" >/dev/null 2>&1; then
+	if qm status "$STAGING_VMID" | grep -q "status: running"; then
+		echo "🛑 Stopping previous staging VM $STAGING_VMID"
+		qm stop "$STAGING_VMID"
+		qm wait "$STAGING_VMID"
 	fi
 
-	echo "🧹 Removing old template VM $TEMPLATE_VMID"
-	qm destroy "$TEMPLATE_VMID" --destroy-unreferenced-disks 1 --purge 1 || {
-		echo "🔒 Template $TEMPLATE_VMID still has references; keeping it"
-		exit 0
-	}
+	echo "🧹 Removing previous staging VM $STAGING_VMID"
+	qm destroy "$STAGING_VMID" --destroy-unreferenced-disks 1 --purge 1
 fi
 
 if [ ! -s "$image_path" ]; then
@@ -72,9 +72,9 @@ else
 	echo "✅ Reusing $image_path"
 fi
 
-echo "🧱 Creating template VM $TEMPLATE_VMID"
-qm create "$TEMPLATE_VMID" \
-	--name "$TEMPLATE_NAME" \
+echo "🧱 Creating staging template VM $STAGING_VMID"
+qm create "$STAGING_VMID" \
+	--name "$TEMPLATE_NAME-staging" \
 	--pool sandbox-pool \
 	--memory "$MEMORY" \
 	--cores "$CORES" \
@@ -83,45 +83,59 @@ qm create "$TEMPLATE_VMID" \
 	--agent enabled=1
 
 echo "💽 Importing disk into local-lvm"
-qm importdisk "$TEMPLATE_VMID" "$image_path" local-lvm
-qm set "$TEMPLATE_VMID" --scsihw virtio-scsi-pci --scsi0 "local-lvm:vm-$TEMPLATE_VMID-disk-0"
+qm importdisk "$STAGING_VMID" "$image_path" local-lvm
+qm set "$STAGING_VMID" --scsihw virtio-scsi-pci --scsi0 "local-lvm:vm-$STAGING_VMID-disk-0"
 
 echo "📏 Resizing disk to $DISK_SIZE"
-qm disk resize "$TEMPLATE_VMID" scsi0 "$DISK_SIZE"
+qm disk resize "$STAGING_VMID" scsi0 "$DISK_SIZE"
 
-qm set "$TEMPLATE_VMID" --ide2 local-lvm:cloudinit
-qm set "$TEMPLATE_VMID" --ipconfig0 "ip=10.20.0.254/24,gw=10.20.0.1"
-qm set "$TEMPLATE_VMID" --nameserver 1.1.1.1
-qm set "$TEMPLATE_VMID" --boot c --bootdisk scsi0
-qm set "$TEMPLATE_VMID" --serial0 socket --vga serial0
+qm set "$STAGING_VMID" --ide2 local-lvm:cloudinit
+qm set "$STAGING_VMID" --ipconfig0 "ip=10.20.0.254/24,gw=10.20.0.1"
+qm set "$STAGING_VMID" --nameserver 1.1.1.1
+qm set "$STAGING_VMID" --boot c --bootdisk scsi0
+qm set "$STAGING_VMID" --serial0 socket --vga serial0
 
-echo "🐳 Preparing Docker image pull inside VM $TEMPLATE_VMID"
-env_b64=$(base64 -w0 /tmp/pve-template-roll/config.env)
-senv_b64=$(base64 -w0 /tmp/pve-template-roll/secrets/config.env)
-compose_b64=$(base64 -w0 /tmp/pve-template-roll/sandbox_server.yml)
-init_b64=$(base64 -w0 /tmp/pve-template-roll/init.sh)
+echo "🐳 Preparing Docker image pull inside staging VM $STAGING_VMID"
+env_b64=$(base64 -w0 /tmp/pve-template-staging/config.env)
+senv_b64=$(base64 -w0 /tmp/pve-template-staging/secrets/config.env)
+compose_b64=$(base64 -w0 /tmp/pve-template-staging/sandbox_server.yml)
+init_b64=$(base64 -w0 /tmp/pve-template-staging/init.sh)
 mkdir -p /var/lib/vz/snippets
 
-cloud_init=$(cat /tmp/pve-template-roll/cloud-init.yml)
+cloud_init=$(cat /tmp/pve-template-staging/cloud-init.yml)
 cloud_init=${cloud_init//SENV_IN_BASE64/$senv_b64}
 cloud_init=${cloud_init//ENV_IN_BASE64/$env_b64}
 cloud_init=${cloud_init//SANDBOX_SERVER_YML_IN_BASE64/$compose_b64}
 cloud_init=${cloud_init//INIT_SH_IN_BASE64/$init_b64}
-printf '%s\n' "$cloud_init" > /var/lib/vz/snippets/pve-template-roll.yml
+printf '%s\n' "$cloud_init" > "/var/lib/vz/snippets/$snippet_name"
 
-qm set "$TEMPLATE_VMID" --cicustom "user=local:snippets/pve-template-roll.yml"
+qm set "$STAGING_VMID" --cicustom "user=local:snippets/$snippet_name"
 
-echo "🚀 Booting VM $TEMPLATE_VMID to pre-pull Docker images"
-qm start "$TEMPLATE_VMID"
-qm wait "$TEMPLATE_VMID"
+echo "🚀 Booting staging VM $STAGING_VMID to pre-pull Docker images"
+qm start "$STAGING_VMID"
+qm wait "$STAGING_VMID"
 
-qm set "$TEMPLATE_VMID" --delete cicustom
-qm set "$TEMPLATE_VMID" --delete ipconfig0
-qm set "$TEMPLATE_VMID" --delete nameserver
+qm set "$STAGING_VMID" --delete cicustom
+qm set "$STAGING_VMID" --delete ipconfig0
+qm set "$STAGING_VMID" --delete nameserver
 
-echo "📦 Converting VM $TEMPLATE_VMID to template"
+echo "📦 Converting staging VM $STAGING_VMID to template"
+qm template "$STAGING_VMID"
+
+echo "🔁 Promoting staging template $STAGING_VMID to $TEMPLATE_VMID"
+if qm status "$TEMPLATE_VMID" >/dev/null 2>&1; then
+	qm destroy "$TEMPLATE_VMID" --destroy-unreferenced-disks 1 --purge 1 || {
+		echo "🔒 Existing template $TEMPLATE_VMID still has references; staging template remains at $STAGING_VMID"
+		exit 0
+	}
+fi
+
+qm clone "$STAGING_VMID" "$TEMPLATE_VMID" \
+	--name "$TEMPLATE_NAME" \
+	--full 1 \
+	--pool sandbox-pool
 qm template "$TEMPLATE_VMID"
-rm -rf "$image_path.tmp" /var/lib/vz/snippets/pve-template-roll.yml /tmp/pve-template-roll
+rm -rf "$image_path.tmp" "/var/lib/vz/snippets/$snippet_name" /tmp/pve-template-staging
 
 echo "🎉 Template ready: $TEMPLATE_VMID ($TEMPLATE_NAME)"
 EOF
