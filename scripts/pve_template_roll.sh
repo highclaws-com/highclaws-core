@@ -20,6 +20,7 @@ SSH_ADDR=root@$PVE_IP
 
 CORES=${CORES:-2}
 MEMORY=${MEMORY:-8192}
+DISK_SIZE=${DISK_SIZE:-25G} # minimal 15G to hold pre-fetched docker images
 
 TEMPLATE_VMID=${TEMPLATE_VMID:-9000}
 TEMPLATE_NAME=${IMAGE_NAME%.qcow2}
@@ -38,6 +39,7 @@ ssh -T $SSH_OPTS "$SSH_ADDR" \
 	TEMPLATE_VMID='$TEMPLATE_VMID' \
 	MEMORY='$MEMORY' \
 	CORES='$CORES' \
+	DISK_SIZE='$DISK_SIZE' \
 	bash -s" <<'EOF'
 set -euo pipefail
 
@@ -84,8 +86,8 @@ echo "💽 Importing disk into local-lvm"
 qm importdisk "$TEMPLATE_VMID" "$image_path" local-lvm
 qm set "$TEMPLATE_VMID" --scsihw virtio-scsi-pci --scsi0 "local-lvm:vm-$TEMPLATE_VMID-disk-0"
 
-echo "📏 Resizing disk to 50G"
-qm disk resize "$TEMPLATE_VMID" scsi0 50G
+echo "📏 Resizing disk to $DISK_SIZE"
+qm disk resize "$TEMPLATE_VMID" scsi0 "$DISK_SIZE"
 
 qm set "$TEMPLATE_VMID" --ide2 local-lvm:cloudinit
 qm set "$TEMPLATE_VMID" --ipconfig0 "ip=10.20.0.254/24,gw=10.20.0.1"
