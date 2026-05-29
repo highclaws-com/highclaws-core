@@ -11,7 +11,7 @@ from proxmoxer import ProxmoxAPI
 
 
 POOL = "sandbox-pool"
-TEMPLATE_VMID = 9000
+ACTIVE_TEMPLATE_TAG = "sandbox-template-active"
 MEMORY = 8192
 CORES = 2
 CIUSER = "sandbox"
@@ -54,6 +54,26 @@ def make_cloud_init(script, user_name, ssh_pubkey, hostname):
     )
 
 
+def find_active_template(prox, node):
+    candidates = []
+    for vm in prox.nodes(node).qemu.get():
+        tags = set(filter(None, vm.get("tags", "").split(";")))
+        if ACTIVE_TEMPLATE_TAG not in tags:
+            continue
+
+        config = prox.nodes(node).qemu(vm["vmid"]).config.get()
+        if int(config.get("template", 0)) != 1:
+            continue
+
+        candidates.append(vm)
+
+    if not candidates:
+        raise RuntimeError(f"No template found with tag {ACTIVE_TEMPLATE_TAG}")
+
+    candidates.sort(key=lambda vm: int(vm.get("vmid", 0)), reverse=True)
+    return int(candidates[0]["vmid"])
+
+
 if __name__ == "__main__":
     usage = '''
     uv run --with requests --with proxmoxer -- scripts/pve_test.py \\
@@ -78,11 +98,13 @@ if __name__ == "__main__":
         timeout=30
     )
 
-    print(f"🧬 Cloning template {TEMPLATE_VMID}")
     node = prox.nodes.get()[0]["node"]
+    template_vmid = find_active_template(prox, node)
+
+    print(f"🧬 Cloning template {template_vmid}")
     vmid = int(prox.cluster.nextid.get())
     name = f"sandbox-{vmid}"
-    upid = prox.nodes(node).qemu(TEMPLATE_VMID).clone.post(
+    upid = prox.nodes(node).qemu(template_vmid).clone.post(
         target=node,
         newid=vmid,
         name=name,
