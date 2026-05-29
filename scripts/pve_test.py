@@ -1,6 +1,8 @@
 import json
 import time
 import argparse
+import shlex
+import subprocess
 from pathlib import Path
 from urllib.parse import quote
 
@@ -9,12 +11,12 @@ from proxmoxer import ProxmoxAPI
 
 POOL = "sandbox-pool"
 TEMPLATE_VMID = 9000
-DISK_SIZE = "60G" # grown disk
 MEMORY = 8192
 CORES = 2
 CIUSER = "sandbox"
 CIPASSWORD = "test"
-SSH_KEY_FILE = Path("./secrets/provision/id_ed25519.pub")
+SSH_KEY_FILE = Path("./secrets/provision/id_ed25519")
+SSH_PUBKEY_FILE = Path("./secrets/provision/id_ed25519.pub")
 
 
 def wait_task(prox, node, upid, label):
@@ -30,6 +32,22 @@ def wait_task(prox, node, upid, label):
         time.sleep(1)
 
 
+def ssh_write(user, host, remote_path, content):
+    cmd = [
+        "ssh",
+        "-F", "/dev/null",
+        "-i", str(SSH_KEY_FILE),
+        "-o", "StrictHostKeyChecking=no",
+        f"{user}@{host}",
+        f"cat > {shlex.quote(remote_path)}",
+    ]
+    subprocess.run(cmd, input=content, text=True, check=True)
+
+
+def make_cloud_init(script, user_name, ssh_pubkey):
+    return script.replace("{CIUSER}", user_name).replace("{SSH_PUBKEY}", ssh_pubkey)
+
+
 if __name__ == "__main__":
     usage = '''
     uv run --with requests --with proxmoxer -- scripts/pve_test.py \\
@@ -39,6 +57,7 @@ if __name__ == "__main__":
     parser.add_argument("--pve-ip", type=str, required=True)
     parser.add_argument("--assign-ip", type=str, required=True)
     parser.add_argument("--gw-ip", type=str, default="10.20.0.1")
+    parser.add_argument("--cloud-init", type=Path)
     args = parser.parse_args()
 
     with open(f"./secrets/pve/{args.pve_ip}.token") as fh:
@@ -67,6 +86,7 @@ if __name__ == "__main__":
     wait_task(prox, node, upid, "clone")
 
     print(f"⚙️ Configuring VM {vmid}")
+    ssh_pubkey = SSH_PUBKEY_FILE.expanduser().read_text().strip()
     config = {
         "cores": CORES,
         "memory": MEMORY,
@@ -74,16 +94,17 @@ if __name__ == "__main__":
         # Debian cloud images often disable password SSH login even if cipassword is set
         "cipassword": CIPASSWORD,
         "ipconfig0": f"ip={args.assign_ip},gw={args.gw_ip}",
-        "sshkeys": quote(SSH_KEY_FILE.expanduser().read_text().strip())
+        "sshkeys": quote(ssh_pubkey),
     }
-    prox.nodes(node).qemu(vmid).config.post(**config)
 
-    #print(f"💽 Resizing VM {vmid} disk to {DISK_SIZE}")
-    #upid = prox.nodes(node).qemu(vmid).resize.put(
-    #    disk="scsi0",
-    #    size=DISK_SIZE,
-    #)
-    #wait_task(prox, node, upid, "resize")
+    if args.cloud_init:
+        print(f"☁️ Uploading cloud-init script for VM {vmid}")
+        cloud_init = make_cloud_init(args.cloud_init.read_text(), CIUSER, ssh_pubkey)
+        snippet_name = f"pve-test-{vmid}.yml"
+        ssh_write('root', args.pve_ip, f"/var/lib/vz/snippets/{snippet_name}", cloud_init)
+        config["cicustom"] = f"user=local:snippets/{snippet_name}"
+
+    prox.nodes(node).qemu(vmid).config.post(**config)
 
     print(f"🚀 Starting VM {vmid}")
     upid = prox.nodes(node).qemu(vmid).status.start.post()
@@ -93,6 +114,5 @@ if __name__ == "__main__":
 
     slot = int(args.assign_ip.split("/")[0].split(".")[-1])
     ssh_port = 10000 + ((slot - 2) * 50)
-    ssh_private_key = SSH_KEY_FILE.with_suffix("")
     print(f'ssh-keygen -R "[{args.pve_ip}]:{ssh_port}"')
-    print(f"ssh -p {ssh_port} -i {ssh_private_key} {CIUSER}@{args.pve_ip}")
+    print(f"ssh -p {ssh_port} -i {SSH_KEY_FILE} {CIUSER}@{args.pve_ip}")
