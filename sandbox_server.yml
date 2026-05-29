@@ -302,7 +302,6 @@ services:
       dockerfile: Dockerfile
       args:
         - UI_BASE=/web-browser
-    pull_policy: build
     environment:
       - BROWSER_HOST=web_browser
       - BROWSER_PORT=9223
@@ -415,7 +414,6 @@ services:
         - MAX_UPLOAD_MB=${PUBLIC_MAX_UPLOAD_MB}
     environment:
       - WOPI_TOKEN=${SANDBOX_WOPI_TOKEN}
-    pull_policy: build
     depends_on:
       - file_api
       - collabora_wopi
@@ -494,7 +492,6 @@ services:
     build:
       context: app/search_engine/tantivy_wrapper
       dockerfile: Dockerfile
-    pull_policy: build
     volumes:
       - ./mnt/tantivy_index:/tantivy_index
     networks:
@@ -505,7 +502,6 @@ services:
     build:
       context: ./app/search_engine
       dockerfile: Dockerfile
-    pull_policy: build
     environment:
       - PYTHONUNBUFFERED=1
       - EMBED_DIM=${EMBED_DIM:-384}
@@ -589,7 +585,6 @@ services:
     build:
       context: app/sandbox_env_default
       dockerfile: Dockerfile
-    pull_policy: build
     environment:
       - LOCAL_SEARCH_CLI_ENDPOINT=http://search_engine:8000
       - AGENT_BROWSER_CDP_ENDPOINT=http://web_browser:9223
@@ -628,7 +623,6 @@ services:
     build:
       context: app/sandbox_mgr
       dockerfile: Dockerfile
-    pull_policy: build
     restart: always
     volumes:
       - ${HOST_DOCKER_SOCKET}:/var/run/docker.sock
