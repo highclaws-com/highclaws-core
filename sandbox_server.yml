@@ -109,7 +109,7 @@ services:
   #    gateway.port: 8080
 
   wireguard_server:
-    image: lscr.io/linuxserver/wireguard:latest
+    image: linuxserver/wireguard:1.0.20250521
     ports:
       - 51820:51820/udp
     cap_add:
@@ -128,7 +128,7 @@ services:
       - proxy_net
 
   proxy:
-    image: gogost/gost:latest
+    image: gogost/gost:3.2
     restart: always
     network_mode: service:wireguard_server
     environment:
@@ -141,7 +141,7 @@ services:
         condition: service_started
 
   jfs_redis:
-    image: redis:latest
+    image: redis:8.8.0
     restart: always
     # expose Redis port only for testing!
     #ports:
@@ -161,7 +161,7 @@ services:
       - proxy_net
 
   jfs_format:
-    image: juicedata/mount:latest
+    image: juicedata/mount:ce-v1.3.1
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
@@ -189,7 +189,7 @@ services:
       - proxy_net
 
   jfs_mount:
-    image: juicedata/mount:latest
+    image: juicedata/mount:ce-v1.3.1
     container_name: ${JFS_MOUNT_CONTAINER}
     restart: always
     cap_add:
@@ -270,7 +270,7 @@ services:
       - untrusted_net
 
   devtool_proxy:
-    image: gogost/gost:latest
+    image: gogost/gost:3.2
     restart: always
     network_mode: service:web_browser
     command: -L tcp://:9223/127.0.0.1:9222
@@ -387,7 +387,7 @@ services:
       gateway.port: 8971
 
   collabora_wopi:
-    image: collabora/code:latest
+    image: collabora/code:25.04.9.4.1
     environment:
       - username=admin
       - password=${GATEWAY_ADMIN_KEY}
@@ -430,7 +430,7 @@ services:
       gateway.port: 8080
 
   rsync:
-    image: alpine:latest
+    image: alpine:3.22.4
     restart: always
     command:
       - sh
