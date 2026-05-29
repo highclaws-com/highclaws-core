@@ -31,15 +31,16 @@ delete_inactive_templates() {
 		fi
 
 		config=$(qm config "$vmid")
-		if ! printf '%s\n' "$config" | grep -q '^template: 1$'; then
-			continue
-		fi
-
 		tags=$(printf '%s\n' "$config" | awk -F': ' '$1 == "tags" {print $2}')
 		if has_tag "$tags" "$TEMPLATE_TAG" && ! has_tag "$tags" "$ACTIVE_TAG"; then
-			echo "🧹 Removing inactive template $vmid"
+			echo "🧹 Removing inactive tagged VM/template $vmid"
+			if qm status "$vmid" | grep -q "status: running"; then
+				qm stop "$vmid"
+				qm wait "$vmid"
+			fi
+
 			qm destroy "$vmid" --destroy-unreferenced-disks 1 --purge 1 || {
-				echo "🔒 Inactive template $vmid still has references; keeping it"
+				echo "🔒 Inactive tagged VM/template $vmid still has references; keeping it"
 			}
 		fi
 	done
@@ -123,6 +124,7 @@ for vmid in $(qm list | awk 'NR > 1 {print $1}'); do
 done
 
 delete_inactive_templates
-rm -rf "$image_path.tmp" "/var/lib/vz/snippets/$snippet_name"
+# Remove uploaded env/secrets from the Proxmox host after the template is ready.
+rm -rf "$image_path.tmp" "/var/lib/vz/snippets/$snippet_name" /tmp/pve-template-staging
 
 echo "🎉 Active template ready: $STAGING_VMID ($TEMPLATE_NAME)"
