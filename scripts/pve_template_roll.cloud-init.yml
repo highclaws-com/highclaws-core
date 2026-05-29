@@ -26,6 +26,7 @@ write_files:
     content: INIT_SH_IN_BASE64
 runcmd:
   - cd /opt/sandbox && ./init.sh
+  - cloud-init clean --logs
 power_state:
   delay: now
   mode: poweroff
