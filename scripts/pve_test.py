@@ -1,4 +1,5 @@
 import json
+import secrets
 import time
 import argparse
 import shlex
@@ -44,8 +45,13 @@ def ssh_write(user, host, remote_path, content):
     subprocess.run(cmd, input=content, text=True, check=True)
 
 
-def make_cloud_init(script, user_name, ssh_pubkey):
-    return script.replace("{CIUSER}", user_name).replace("{SSH_PUBKEY}", ssh_pubkey)
+def make_cloud_init(script, user_name, ssh_pubkey, hostname):
+    return (
+        script
+        .replace("{CIUSER}", user_name)
+        .replace("{SSH_PUBKEY}", ssh_pubkey)
+        .replace("{HOSTNAME}", hostname)
+    )
 
 
 if __name__ == "__main__":
@@ -99,7 +105,8 @@ if __name__ == "__main__":
 
     if args.cloud_init:
         print(f"☁️ Uploading cloud-init script for VM {vmid}")
-        cloud_init = make_cloud_init(args.cloud_init.read_text(), CIUSER, ssh_pubkey)
+        hostname = f"{secrets.token_hex(4)}-vm{vmid}"
+        cloud_init = make_cloud_init(args.cloud_init.read_text(), CIUSER, ssh_pubkey, hostname)
         snippet_name = f"cloud-init-for-vm-{vmid}.yml"
         ssh_write('root', args.pve_ip, f"/var/lib/vz/snippets/{snippet_name}", cloud_init)
         config["cicustom"] = f"user=local:snippets/{snippet_name}"
