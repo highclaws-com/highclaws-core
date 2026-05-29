@@ -689,7 +689,7 @@ const nodes = computed(() => {
   })
 })
 
-const fetchRemoteOverview = async (hostUrl, provision_id, ip) => {
+const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp) => {
   const ov = await axios.get(`${hostUrl}/mgr/api/v1/overview`, {
     headers: { 'Accept': 'application/json' },
     timeout: 5000,
@@ -768,7 +768,7 @@ const fetchRemoteOverview = async (hostUrl, provision_id, ip) => {
           last_accessed_at: disk.last_accessed_at,
           usage_bytes: disk.usage_bytes || 0,
           usage_others: total_usage - (disk.usage_bytes || 0),
-          upstream_ip: ip
+          upstream_ip: upstreamIp
         },
         children: []
       })
@@ -806,8 +806,8 @@ const fetchRemoteOverview = async (hostUrl, provision_id, ip) => {
   return { children, connectorProviderNames, modelsStatus }
 }
 
-const fetchSandboxProgress = async (ip) => {
-      const progressRes = await axios.get(`${provisionApiPrefix}progress/${ip}`, {
+const fetchSandboxProgress = async (addr) => {
+  const progressRes = await axios.get(`${provisionApiPrefix}progress/${addr}`, {
     headers: { 'Accept': 'application/json' },
     timeout: 5000,
   })
@@ -856,7 +856,8 @@ const fetchSandboxStatus = async (item) => {
   }
 
   // Step 3 & 4: Sandbox Ready Check
-  let ip = null
+  let progressAddr = null
+  let upstreamIp = null
   if (item.ProvisionProxy_result) {
     try {
       const resObj = typeof item.ProvisionProxy_result === 'string'
@@ -864,8 +865,8 @@ const fetchSandboxStatus = async (item) => {
         : item.ProvisionProxy_result
       if (resObj && resObj.hostUrl) hostUrl = `https://${resObj.hostUrl}`
       else if (resObj && resObj.host) hostUrl = `https://${resObj.host}`
-      if (resObj && resObj.progress_ip) ip = resObj.progress_ip
-      else if (resObj && resObj.upstream_ip) ip = resObj.upstream_ip
+      if (resObj && resObj.progress_addr) progressAddr = resObj.progress_addr
+      if (resObj && resObj.upstream_ip) upstreamIp = resObj.upstream_ip
     } catch (e) {
       // ignore
     }
@@ -873,7 +874,7 @@ const fetchSandboxStatus = async (item) => {
 
   if (hostUrl) {
     try {
-      const overview = await fetchRemoteOverview(hostUrl, item.provision_id, ip)
+      const overview = await fetchRemoteOverview(hostUrl, item.provision_id, upstreamIp)
       interfaces = overview.children
       connectorProviderNames = overview.connectorProviderNames
 
@@ -886,7 +887,7 @@ const fetchSandboxStatus = async (item) => {
     } catch (e) {
       interfaces = []
       try {
-        const progress = await fetchSandboxProgress(ip)
+        const progress = await fetchSandboxProgress(progressAddr)
         status = `sandbox_installing:${progress}`
       } catch (ee) {
         status = 'sandbox_installing'

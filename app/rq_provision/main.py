@@ -414,12 +414,11 @@ def update_sandbox_persona_prompt(
     return result
 
 
-@app.get("/api/v1/progress/{ip}")
-def get_provision_progress(ip: str):
+@app.get("/api/v1/progress/{addr}")
+def get_provision_progress(addr: str):
     try:
-        host = ip if ":" in ip else f"{ip}:8912"
         req = urllib.request.Request(
-            f"http://{host}/progress.json",
+            f"http://{addr}/progress.json",
             headers={'Accept': 'application/json'}
         )
         with urllib.request.urlopen(req, timeout=5) as response:
