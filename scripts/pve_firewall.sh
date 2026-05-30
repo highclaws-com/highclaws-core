@@ -1,31 +1,33 @@
 #!/usr/bin/env bash
 
 usage() {
-	echo "Usage: $0 <pve-ip> [whitelist-ip ...]"
-	echo "Example: $0 138.201.134.206 1.2.3.4 5.6.7.8"
+	echo "Usage: $0 <ssh-user> <pve-ip> [whitelist-ip ...]"
+	echo "Example: $0 root 138.201.134.206 1.2.3.4 5.6.7.8"
 }
 
-if [ $# -lt 1 ]; then
+if [ $# -lt 2 ]; then
 	usage
 	exit 1
 fi
 
-PVE_IP=${1}
-shift
+SSH_USER=${1}
+PVE_IP=${2}
+shift 2
+
+SSH_ADDR=$SSH_USER@$PVE_IP
+PVE_KEY=${PVE_KEY:-./secrets/provision/id_ed25519}
+SSH_OPTS="-i $PVE_KEY -o StrictHostKeyChecking=no"
+if [ "$SSH_USER" = root ]; then
+	REMOTE_BASH="bash -s --"
+else
+	REMOTE_BASH="sudo -n bash -s --"
+fi
 
 # Rebuild "$@" as the whitelist: always include this controller IP first,
 # then append any extra whitelist IPs passed by hand.
 set -- "${CTR_IP:-$(curl -fsS http://checkip.amazonaws.com)}" "$@"
 
-SSH_ADDR=root@$PVE_IP
-PVE_KEY=${PVE_KEY:-./secrets/provision/id_ed25519}
-SSH_OPTS="-i $PVE_KEY -o StrictHostKeyChecking=no"
-
-set -e
-
-whitelist=$(printf '%s\n' "$@")
-
-ssh -T $SSH_OPTS $SSH_ADDR "WHITELIST_IPS='$whitelist' bash -s" << 'EOF'
+ssh -T $SSH_OPTS $SSH_ADDR $REMOTE_BASH "$@" << 'EOF'
 set -e
 
 ##############
@@ -33,7 +35,7 @@ set -e
 ##############
 iptables -F INPUT
 
-for ip in $WHITELIST_IPS; do
+for ip in "$@"; do
 	iptables -A INPUT -p tcp --dport 8006 -s "$ip" -j ACCEPT
 done
 

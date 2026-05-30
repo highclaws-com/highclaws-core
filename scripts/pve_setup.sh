@@ -49,6 +49,6 @@ scp $SSH_OPTS $SSH_ADDR:/etc/pve/pve-root-ca.pem      ./secrets/pve/${PVE_IP}.pe
 scp $SSH_OPTS $SSH_ADDR:/etc/pve/sandboxer_token.json ./secrets/pve/${PVE_IP}.token
 echo "✅ sandboxer setup"
 
-./scripts/pve_firewall.sh "$PVE_IP"
+./scripts/pve_firewall.sh root "$PVE_IP"
 
 echo "🎉 PVE ready!"
