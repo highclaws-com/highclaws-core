@@ -216,7 +216,7 @@ def list_provisions(uid: int = Header(alias="X-User-Uid"),
             vps = json.loads(result) if isinstance(result, str) else result
             row["mapped_ports"] = {
                 "progress": vps.get("progress_port", 8912),
-                "webdav": vps.get("webdav_port", 8079),
+                "webdav": vps.get("webdav_port", 8090),
                 "rsync": vps.get("rsync_port", 873),
             }
         total_records = rows[0]['total_count'] if rows else 0

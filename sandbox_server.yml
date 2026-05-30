@@ -329,7 +329,7 @@ services:
       - ./scripts/webdav_inject_rsync_token.sh:/webdav_inject_rsync_token.sh:ro
     environment:
       - ROOT=/data
-      - PORT=8079
+      - PORT=8090
       - WEBDAV_PREFIX=/webdav
       - RSYNC_SECRETS_FILE=/mnt/rsync/rsyncd.secrets
       - MAX_BODY_MB=${DIRECT_MAX_UPLOAD_MB}
@@ -338,8 +338,8 @@ services:
     entrypoint: ["/webdav_inject_rsync_token.sh"]
     command: ["su-exec", "agent", "webdav"]
     ports:
-      - target: 8079
-        published: 8079
+      - target: 8090
+        published: 8090
         mode: host
     depends_on:
       jfs_mount:
@@ -350,7 +350,7 @@ services:
       - sandbox_net
     labels:
       gateway.route: webdav
-      gateway.port: 8079
+      gateway.port: 8090
       gateway.preserve_uri: "true"
 
   file_api:
@@ -367,7 +367,7 @@ services:
       - ROOT=/mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}
       - PAGE_LIMIT=10
       - MAX_UPLOAD_MB=${PUBLIC_MAX_UPLOAD_MB}
-      - WEBDAV_URL=http://webdav:8079/webdav
+      - WEBDAV_URL=http://webdav:8090/webdav
       - WOPI_TOKEN=${SANDBOX_WOPI_TOKEN}
       - RSYNC_SECRETS_FILE=/mnt/rsync/rsyncd.secrets
       - AGENT_UID=1000
@@ -596,10 +596,7 @@ services:
       - ./app/sandbox_env_default/hermes/SOUL.md:/home/agent/.hermes/SOUL.md:ro
       - ./AGENTS.md:/home/agent/AGENTS.md
     ports:
-      # DEBUG sandbox locally
-      #- "80:80"
-      - "8000-8078:8000-8078"
-      - "8080:8080"
+      - "8000-8080:8000-8080"
     depends_on:
       db:
         condition: service_started

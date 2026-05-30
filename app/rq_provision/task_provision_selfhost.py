@@ -39,7 +39,7 @@ SANDBOX_PORTS = {
     22: 0,
     8912: 1,
     873: 2,
-    8079: 3,
+    8090: 3,
     443: 4,
     80: 5,
     8000: 10,
@@ -252,7 +252,7 @@ def task_provision_selfhost_node(tier, init_model_rids, **_vars):
                 upstream_port=public_port(slot, 443),
                 progress_port=public_port(slot, 8912),
                 ssh_port=public_port(slot, 22),
-                webdav_port=public_port(slot, 8079),
+                webdav_port=public_port(slot, 8090),
                 rsync_port=public_port(slot, 873),
                 **exchange_kwargs,
             )
