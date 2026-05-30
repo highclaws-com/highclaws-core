@@ -78,8 +78,7 @@ def wait_task(prox, node, upid, label):
         time.sleep(1)
 
 
-def render_cloud_init(tier, exchange_kwargs):
-    spec_configs = parse_spec_configs(spec_cfg_path, f"selfhost.{tier}")
+def render_cloud_init(spec_configs, ssh_pubkey, exchange_kwargs):
     cloud_init_file_path = os.path.join(
         os.path.dirname(spec_cfg_path), spec_configs["cloud_init_path"]
     )
@@ -89,15 +88,12 @@ def render_cloud_init(tier, exchange_kwargs):
     inject_files = json.loads(spec_configs["cloud_init_inject_files"])
     inject_vars = json.loads(spec_configs["cloud_init_inject_vars"])
     cloud_init = cloud_init_inject(cloud_init, inject_files, inject_vars, exchange_kwargs)
-
-    ssh_pubkey = pve_ssh_pubkey_path.read_text().strip()
-    hostname = f"{secrets.token_hex(4)}-vm-{exchange_kwargs['node_id']}"
     return (
         cloud_init
         .replace("{CIUSER}", CIUSER)
         .replace("{SSH_PUBKEY}", ssh_pubkey)
-        .replace("{HOSTNAME}", hostname)
-    ), ssh_pubkey
+        .replace("{HOSTNAME}", exchange_kwargs['node_id'])
+    )
 
 
 def ensure_capacity(prox, node, required_memory_gib, required_disk_gib):
@@ -169,10 +165,13 @@ def task_provision_selfhost_node(tier, init_model_rids, **_vars):
     user_uid = get_job_meta(job, "user_uid")
     provision_id = get_job_meta(job, "provision_id")
 
+    # parsing specs
     spec_configs = parse_spec_configs(spec_cfg_path, f"selfhost.{tier}")
     zones_to_try = json.loads(spec_configs["zones_to_try"])
     required_memory = int(spec_configs["required_memory"])
     required_disk_size = int(spec_configs["required_disk_size"])
+
+    ssh_pubkey = pve_ssh_pubkey_path.read_text().strip()
     node_id = new_uuid(4)
     exchange_kwargs = dict(
         init_model_rids=init_model_rids,
@@ -181,7 +180,7 @@ def task_provision_selfhost_node(tier, init_model_rids, **_vars):
         node_id=node_id,
         **_vars
     )
-    cloud_init, ssh_pubkey = render_cloud_init(tier, exchange_kwargs)
+    cloud_init = render_cloud_init(spec_configs, ssh_pubkey, exchange_kwargs)
 
     last_error = None
     for pve_ip in zones_to_try:
