@@ -18,8 +18,8 @@ SSH_OPTS="-i $PVE_KEY -o StrictHostKeyChecking=no"
 
 set -e
 
-mkdir -p secrets/pve
-scp $SSH_OPTS $SSH_ADDR:/etc/pve/pve-root-ca.pem      ./secrets/pve/${PVE_IP}.pem
-scp $SSH_OPTS $SSH_ADDR:/etc/pve/sandboxer_token.json ./secrets/pve/${PVE_IP}.token
+mkdir -p secrets/provision/pve
+scp $SSH_OPTS $SSH_ADDR:/etc/pve/pve-root-ca.pem      ./secrets/provision/pve/${PVE_IP}.pem
+scp $SSH_OPTS $SSH_ADDR:/etc/pve/sandboxer_token.json ./secrets/provision/pve/${PVE_IP}.token
 
 echo "✅ PVE secrets saved"

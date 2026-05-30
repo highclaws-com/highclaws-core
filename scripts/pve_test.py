@@ -100,7 +100,7 @@ if __name__ == "__main__":
     parser.add_argument("--show-capacity", action="store_true")
     args = parser.parse_args()
 
-    with open(f"./secrets/pve/{args.pve_ip}.token") as fh:
+    with open(f"./secrets/provision/pve/{args.pve_ip}.token") as fh:
         token = json.load(fh)
 
     prox = ProxmoxAPI(
