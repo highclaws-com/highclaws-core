@@ -23,11 +23,14 @@ table ip sandbox_nat {
     chain prerouting {
         type nat hook prerouting priority -100; policy accept;
         iifname "{{PHYSICAL_NIC}}" meta l4proto tcp dnat ip to tcp dport map @port_to_service
+{{WEBRTC_DNAT_RULES}}
     }
 }
 """
 
-SANDBOX_SLOTS = range(2, 255)
+# 512GiB host memory / 8GiB per sandbox = 64 sandboxes.
+SANDBOX_SLOT_STOP = 66
+SANDBOX_SLOTS = range(2, SANDBOX_SLOT_STOP)
 SANDBOX_PORTS = {
     22:   0,
     8912: 1,
@@ -39,13 +42,21 @@ SANDBOX_PORTS = {
     8080: 11,
 }
 PORT_BLOCK_BASE = 10000
-PORT_BLOCK_SIZE = 50
+PORT_BLOCK_SIZE = 256
+WEBRTC_PORT_OFFSET_START = 128
+WEBRTC_PORT_COUNT = PORT_BLOCK_SIZE - WEBRTC_PORT_OFFSET_START
 INDENT = " " * 12
 
 
 def public_port(slot, guest_port):
     sandbox_id = slot - 2
     return PORT_BLOCK_BASE + (sandbox_id * PORT_BLOCK_SIZE) + SANDBOX_PORTS[guest_port]
+
+
+def public_webrtc_port_range(slot):
+    sandbox_id = slot - 2
+    start = PORT_BLOCK_BASE + (sandbox_id * PORT_BLOCK_SIZE) + WEBRTC_PORT_OFFSET_START
+    return start, start + WEBRTC_PORT_COUNT - 1
 
 
 def port_to_ip_elements():
@@ -60,6 +71,18 @@ def port_to_ip_elements():
     return "\n".join(elements)
 
 
+def webrtc_dnat_rules():
+    rules = []
+
+    for slot in SANDBOX_SLOTS:
+        start, end = public_webrtc_port_range(slot)
+        rules.append(
+            f'{INDENT}iifname "{{{{PHYSICAL_NIC}}}}" udp dport {start}-{end} dnat to 10.20.0.{slot}'
+        )
+
+    return "\n".join(rules)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--physical-nic", default="eth0")
@@ -67,8 +90,9 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     text = NFT_TEMPLATE
-    text = text.replace("{{PHYSICAL_NIC}}", args.physical_nic)
     text = text.replace("{{PORT_TO_IP_ELEMENTS}}", port_to_ip_elements())
+    text = text.replace("{{WEBRTC_DNAT_RULES}}", webrtc_dnat_rules())
+    text = text.replace("{{PHYSICAL_NIC}}", args.physical_nic)
     if args.output:
         args.output.write_text(text)
     else:

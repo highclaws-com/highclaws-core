@@ -244,7 +244,7 @@ services:
       - NEKO_DESKTOP_SCREEN=1280x720@6
       - NEKO_MEMBER_MULTIUSER_USER_PASSWORD=admin
       - NEKO_MEMBER_MULTIUSER_ADMIN_PASSWORD=admin
-      - NEKO_WEBRTC_EPR=52000-52100 # WebRTC Ephemeral Port Range
+      - NEKO_WEBRTC_EPR=${SANDBOX_WEBRTC_EPR} # WebRTC Ephemeral Port Range
       - NEKO_WEBRTC_ICELITE=1 # Neko: You figure out how to reach me!
       - NEKO_SESSION_IMPLICIT_HOSTING=true # automatically grants control
     cap_add:
@@ -259,7 +259,7 @@ services:
       - ./assets/favicon-32x32.png:/var/www/favicon-32x32.png:ro
       - ./assets/favicon-16x16.png:/var/www/favicon-16x16.png:ro
     ports:
-      - "52000-52100:52000-52100/udp"
+      - "${SANDBOX_WEBRTC_EPR}:${SANDBOX_WEBRTC_EPR}/udp"
     labels:
       gateway.route: web-browser-webrtc
       gateway.port: 8080

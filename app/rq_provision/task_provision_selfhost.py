@@ -28,8 +28,12 @@ GUEST_NET_PREFIX = os.getenv("PVE_GUEST_NET_PREFIX", "10.20.0")
 GUEST_GW_IP = os.getenv("PVE_GUEST_GW_IP", "10.20.0.1")
 MAX_TASK_WAIT_SECONDS = int(os.getenv("PVE_MAX_TASK_WAIT_SECONDS", "60"))
 GIB = 1024 ** 3
+# 512GiB host memory / 8GiB per sandbox = 64 sandboxes.
+SANDBOX_SLOT_STOP = 66
 PORT_BLOCK_BASE = 10000
-PORT_BLOCK_SIZE = 50
+PORT_BLOCK_SIZE = 256
+WEBRTC_PORT_OFFSET_START = 128
+WEBRTC_PORT_COUNT = PORT_BLOCK_SIZE - WEBRTC_PORT_OFFSET_START
 SANDBOX_PORTS = {
     22: 0,
     8912: 1,
@@ -49,6 +53,11 @@ spec_cfg_path = os.getenv("SPEC_CONFIGS", "/cloud-init/specs.ini")
 
 def public_port(slot, guest_port):
     return PORT_BLOCK_BASE + ((slot - 2) * PORT_BLOCK_SIZE) + SANDBOX_PORTS[guest_port]
+
+
+def public_webrtc_port_range(slot):
+    start = PORT_BLOCK_BASE + ((slot - 2) * PORT_BLOCK_SIZE) + WEBRTC_PORT_OFFSET_START
+    return f"{start}-{start + WEBRTC_PORT_COUNT - 1}"
 
 
 def connect_pve(pve_ip):
@@ -141,7 +150,7 @@ def find_free_slot(prox, node):
         if match:
             used_slots.add(int(match.group(1)))
 
-    for slot in range(2, 255):
+    for slot in range(2, SANDBOX_SLOT_STOP):
         if slot not in used_slots:
             return slot
 
@@ -186,8 +195,6 @@ def task_provision_selfhost_node(tier, init_model_rids, **_vars):
         node_id=node_id,
         **_vars
     )
-    cloud_init = render_cloud_init(spec_configs, ssh_pubkey, exchange_kwargs)
-
     errors = []
     for pve_ip in zones_to_try:
         try:
@@ -214,6 +221,8 @@ def task_provision_selfhost_node(tier, init_model_rids, **_vars):
             update_job_meta("progress", "3/5")
             slot = find_free_slot(prox, node)
             assign_ip = f"{GUEST_NET_PREFIX}.{slot}"
+            exchange_kwargs["sandbox_webrtc_epr"] = public_webrtc_port_range(slot)
+            cloud_init = render_cloud_init(spec_configs, ssh_pubkey, exchange_kwargs)
             snippet_name = f"cloud-init-for-vm{vmid}.yml"
             ssh_copy("root", pve_ip, f"/var/lib/vz/snippets/{snippet_name}", cloud_init)
 
