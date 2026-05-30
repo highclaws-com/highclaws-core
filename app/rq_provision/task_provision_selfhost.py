@@ -2,11 +2,12 @@ import json
 import os
 import re
 import secrets
+import shlex
+import subprocess
 import time
 from pathlib import Path
 from urllib.parse import quote
 
-import requests
 from proxmoxer import ProxmoxAPI
 
 from task_utils import (
@@ -40,7 +41,8 @@ SANDBOX_PORTS = {
     8080: 11,
 }
 
-pubkey_path = Path(os.getenv("PUBKEY_PATH", "/secrets/id_ed25519.pub"))
+pve_ssh_pubkey_path = Path(os.getenv("PVE_SSH_PUBKEY_PATH", "/secrets/id_ed25519.pub"))
+pve_ssh_key_path = Path(os.getenv("PVE_SSH_KEY_PATH", "/secrets/id_ed25519"))
 pve_token_dir = Path(os.getenv("PVE_TOKEN_DIR", "/secrets/pve"))
 spec_cfg_path = os.getenv("SPEC_CONFIGS", "/cloud-init/specs.ini")
 
@@ -64,13 +66,6 @@ def connect_pve(pve_ip):
         verify_ssl=False,
         timeout=30,
     )
-
-
-def pve_auth_headers(pve_ip):
-    token = load_pve_token(pve_ip)
-    return {
-        "Authorization": f"PVEAPIToken=sandboxer@pve!sandboxer_token={token['value']}"
-    }
 
 
 def wait_task(prox, node, upid, label):
@@ -98,7 +93,7 @@ def render_cloud_init(tier, exchange_kwargs):
     inject_vars = json.loads(spec_configs["cloud_init_inject_vars"])
     cloud_init = cloud_init_inject(cloud_init, inject_files, inject_vars, exchange_kwargs)
 
-    ssh_pubkey = pubkey_path.read_text().strip()
+    ssh_pubkey = pve_ssh_pubkey_path.read_text().strip()
     hostname = f"{secrets.token_hex(4)}-vm-{exchange_kwargs['node_id']}"
     return (
         cloud_init
@@ -160,24 +155,22 @@ def find_free_slot(prox, node):
     raise RuntimeError("No available selfhost sandbox IP slots")
 
 
-def upload_snippet(pve_ip, node, snippet_name, content):
-    url = f"https://{pve_ip}:8006/api2/json/nodes/{node}/storage/local/upload"
-    response = requests.post(
-        url,
-        headers=pve_auth_headers(pve_ip),
-        data={"content": "snippets"},
-        files={"filename": (snippet_name, content, "text/yaml")},
-        verify=False,
-        timeout=30,
-    )
-    response.raise_for_status()
+def ssh_copy(user, host, remote_path, content):
+    cmd = [
+        "ssh",
+        "-F", "/dev/null",
+        "-i", str(pve_ssh_key_path),
+        "-o", "StrictHostKeyChecking=no",
+        f"{user}@{host}",
+        f"cat > {shlex.quote(remote_path)}",
+    ]
+    subprocess.run(cmd, input=content, text=True, check=True)
 
 
 def task_provision_selfhost_node(tier, init_model_rids, **_vars):
     job = update_job_meta("progress", "0/4")
     user_uid = get_job_meta(job, "user_uid")
     provision_id = get_job_meta(job, "provision_id")
-    dep_result = _vars["dep_result"]
 
     spec_configs = parse_spec_configs(spec_cfg_path, f"selfhost.{tier}")
     zones_to_try = json.loads(spec_configs["zones_to_try"])
@@ -189,8 +182,7 @@ def task_provision_selfhost_node(tier, init_model_rids, **_vars):
         provision_id=provision_id,
         user_uid=user_uid,
         node_id=node_id,
-        meta=_vars["meta"],
-        dep_result=dep_result,
+        **_vars
     )
     cloud_init, ssh_pubkey = render_cloud_init(tier, exchange_kwargs)
 
@@ -221,7 +213,7 @@ def task_provision_selfhost_node(tier, init_model_rids, **_vars):
             slot = find_free_slot(prox, node)
             assign_ip = f"{GUEST_NET_PREFIX}.{slot}/24"
             snippet_name = f"cloud-init-for-vm-{vmid}.yml"
-            upload_snippet(pve_ip, node, snippet_name, cloud_init)
+            ssh_copy("root", pve_ip, f"/var/lib/vz/snippets/{snippet_name}", cloud_init)
 
             prox.nodes(node).qemu(vmid).config.post(
                 cores=CORES,

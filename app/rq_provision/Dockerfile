@@ -5,7 +5,7 @@ COPY --from=step-cli /usr/local/bin/step /usr/local/bin/step
 WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential curl netcat-openbsd \
+    build-essential curl netcat-openbsd openssh-client \
     && rm -rf /var/lib/apt/lists/* \
     && pip install --no-cache-dir uv
 
