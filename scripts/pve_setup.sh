@@ -43,12 +43,9 @@ ssh -T $SSH_OPTS $SSH_ADDR "SANDBOX_VG='$SANDBOX_VG' bash -s" < ./scripts/pve_st
 echo "✅ storage setup"
 
 ssh -T $SSH_OPTS $SSH_ADDR < ./scripts/pve_sandboxer.sh
-
-mkdir -p secrets/pve
-scp $SSH_OPTS $SSH_ADDR:/etc/pve/pve-root-ca.pem      ./secrets/pve/${PVE_IP}.pem
-scp $SSH_OPTS $SSH_ADDR:/etc/pve/sandboxer_token.json ./secrets/pve/${PVE_IP}.token
 echo "✅ sandboxer setup"
 
+./scripts/pve_save_secrets.sh root "$PVE_IP"
 ./scripts/pve_firewall.sh root "$PVE_IP"
 
 echo "🎉 PVE ready!"

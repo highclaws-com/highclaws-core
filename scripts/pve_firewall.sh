@@ -2,7 +2,7 @@
 
 usage() {
 	echo "Usage: $0 <ssh-user> <pve-ip> [whitelist-ip ...]"
-	echo "Example: $0 root 138.201.134.206 1.2.3.4 5.6.7.8"
+	echo "Example: $0 root 1.2.3.4 5.6.7.8"
 }
 
 if [ $# -lt 2 ]; then

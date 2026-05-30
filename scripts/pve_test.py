@@ -90,7 +90,7 @@ def print_capacity(prox, node, storage_name):
 if __name__ == "__main__":
     usage = '''
     uv run --with requests --with proxmoxer -- scripts/pve_test.py \\
-        --pve-ip x.x.x.x --assign-ip 10.20.0.2/24
+        --pve-ip 1.2.3.4 --assign-ip 10.20.0.2/24
     '''
     parser = argparse.ArgumentParser(usage=usage)
     parser.add_argument("--pve-ip", type=str, required=True)
