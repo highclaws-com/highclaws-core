@@ -28,6 +28,9 @@ whitelist=$(printf '%s\n' "$@")
 ssh -T $SSH_OPTS $SSH_ADDR "WHITELIST_IPS='$whitelist' bash -s" << 'EOF'
 set -e
 
+##############
+# Protect API
+##############
 iptables -F INPUT
 
 for ip in $WHITELIST_IPS; do
@@ -35,7 +38,32 @@ for ip in $WHITELIST_IPS; do
 done
 
 iptables -A INPUT -p tcp --dport 8006 -j DROP
+
+##############
+# Protect SSH
+##############
+if ! command -v fail2ban-client >/dev/null 2>&1; then
+	apt-get update
+	apt-get install -y fail2ban
+fi
+
+mkdir -p /etc/fail2ban/jail.d
+cat > /etc/fail2ban/jail.d/sshd.local << 'JAIL'
+[sshd]
+enabled = true
+backend = systemd
+port = ssh
+maxretry = 3
+findtime = 15m
+bantime = 1h
+JAIL
+
+systemctl enable fail2ban >/dev/null
+systemctl restart fail2ban
+
 iptables -L INPUT -n -v --line-numbers
 EOF
 
-echo "✅ API firewall: curl --insecure https://${PVE_IP}:8006/ | head -10"
+echo "✅ Firewall"
+echo "🧱 API test: curl --insecure https://${PVE_IP}:8006/ | head -10"
+echo "🧱 SSH test: ssh $SSH_OPTS $SSH_ADDR"

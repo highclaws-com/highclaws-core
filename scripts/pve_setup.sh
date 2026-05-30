@@ -3,7 +3,6 @@ if [ $# -ne 1 ]; then
 	exit
 fi;
 PVE_IP=${1}
-CTR_IP=${CTR_IP:-$(curl -fsS http://checkip.amazonaws.com)}
 SSH_ADDR=root@$PVE_IP
 PVE_KEY=./secrets/provision/id_ed25519
 SSH_OPTS="-i $PVE_KEY -o StrictHostKeyChecking=no"
@@ -50,6 +49,6 @@ scp $SSH_OPTS $SSH_ADDR:/etc/pve/pve-root-ca.pem      ./secrets/pve/${PVE_IP}.pe
 scp $SSH_OPTS $SSH_ADDR:/etc/pve/sandboxer_token.json ./secrets/pve/${PVE_IP}.token
 echo "✅ sandboxer setup"
 
-./scripts/pve_api_firewall.sh "$PVE_IP" "$CTR_IP"
+./scripts/pve_firewall.sh "$PVE_IP"
 
 echo "🎉 PVE ready!"
