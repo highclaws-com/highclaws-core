@@ -689,7 +689,7 @@ const nodes = computed(() => {
   })
 })
 
-const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp) => {
+const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp, mappedPorts) => {
   const ov = await axios.get(`${hostUrl}/mgr/api/v1/overview`, {
     headers: { 'Accept': 'application/json' },
     timeout: 5000,
@@ -768,7 +768,8 @@ const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp) => {
           last_accessed_at: disk.last_accessed_at,
           usage_bytes: disk.usage_bytes || 0,
           usage_others: total_usage - (disk.usage_bytes || 0),
-          upstream_ip: upstreamIp
+          upstream_ip: upstreamIp,
+          mapped_ports: mappedPorts
         },
         children: []
       })
@@ -856,8 +857,10 @@ const fetchSandboxStatus = async (item) => {
   }
 
   // Step 3 & 4: Sandbox Ready Check
-  let progressAddr = null
   let upstreamIp = null
+  const mappedPorts = { progress: 8912, webdav: 8079, rsync: 873 }
+  if (item.mapped_ports) Object.assign(mappedPorts, item.mapped_ports)
+
   if (item.ProvisionProxy_result) {
     try {
       const resObj = typeof item.ProvisionProxy_result === 'string'
@@ -865,7 +868,6 @@ const fetchSandboxStatus = async (item) => {
         : item.ProvisionProxy_result
       if (resObj && resObj.hostUrl) hostUrl = `https://${resObj.hostUrl}`
       else if (resObj && resObj.host) hostUrl = `https://${resObj.host}`
-      if (resObj && resObj.progress_addr) progressAddr = resObj.progress_addr
       if (resObj && resObj.upstream_ip) upstreamIp = resObj.upstream_ip
     } catch (e) {
       // ignore
@@ -874,7 +876,7 @@ const fetchSandboxStatus = async (item) => {
 
   if (hostUrl) {
     try {
-      const overview = await fetchRemoteOverview(hostUrl, item.provision_id, upstreamIp)
+      const overview = await fetchRemoteOverview(hostUrl, item.provision_id, upstreamIp, mappedPorts)
       interfaces = overview.children
       connectorProviderNames = overview.connectorProviderNames
 
@@ -887,6 +889,7 @@ const fetchSandboxStatus = async (item) => {
     } catch (e) {
       interfaces = []
       try {
+        const progressAddr = `${upstreamIp}:${mappedPorts.progress}`
         const progress = await fetchSandboxProgress(progressAddr)
         status = `sandbox_installing:${progress}`
       } catch (ee) {
@@ -1544,14 +1547,14 @@ const activeActionItems = computed(() => {
               },
               convenient: {
                 type: 'webdav',
-                accessAddress: `http://${node.data.upstream_ip}:8079/webdav`,
+                accessAddress: `http://${node.data.upstream_ip}:${node.data.mapped_ports.webdav}/webdav`,
                 descriptionKey: 'sync_convenient_description',
                 secretLabelKey: 'basic_auth_password',
                 copiedKey: 'password_copied_successfully'
               },
               advanced: {
                 type: 'rsync',
-                accessAddress: node.data.upstream_ip,
+                accessAddress: `${node.data.upstream_ip}:${node.data.mapped_ports.rsync}`,
                 disk_name: node.data.name,
                 descriptionKey: 'sync_advanced_description',
                 secretLabelKey: 'rsync_token',

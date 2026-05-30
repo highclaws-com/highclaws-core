@@ -202,11 +202,23 @@ def list_provisions(uid: int = Header(alias="X-User-Uid"),
                     show_deleted: bool = Query(False)):
     try:
         rows = provision_summary(uid, "Sandbox", provision_tables,
-            result_src=["ProvisionProxy"],
+            result_src=["ProvisionVPS", "ProvisionProxy"],
             page=page, limit=limit,
             show_deleted=show_deleted,
             sort_field=sort_field, sort_order=sort_order
         )
+        for row in rows:
+            # ProvisionVPS.result contains provider internals;
+            # here expose only information needed by the UI.
+            result = row.pop("ProvisionVPS_result", None)
+            if not result:
+                continue
+            vps = json.loads(result) if isinstance(result, str) else result
+            row["mapped_ports"] = {
+                "progress": vps.get("progress_port", 8912),
+                "webdav": vps.get("webdav_port", 8079),
+                "rsync": vps.get("rsync_port", 873),
+            }
         total_records = rows[0]['total_count'] if rows else 0
         return {"items": rows, "total_records": total_records}
     except Exception as e:

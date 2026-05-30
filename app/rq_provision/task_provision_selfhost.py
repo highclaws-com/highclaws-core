@@ -252,6 +252,8 @@ def task_provision_selfhost_node(tier, init_model_rids, **_vars):
                 upstream_port=public_port(slot, 443),
                 progress_port=public_port(slot, 8912),
                 ssh_port=public_port(slot, 22),
+                webdav_port=public_port(slot, 8079),
+                rsync_port=public_port(slot, 873),
                 **exchange_kwargs,
             )
         except Exception as e:
