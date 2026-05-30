@@ -18,7 +18,7 @@ gateway (APISIX) -----> web_browser (neko) :8080
   |                        |--- devtool_proxy (gost, shares network namespace)
   |                              TCP :9223 -> 127.0.0.1:9222
   |
-  |  UDP (52000-52100) --- direct to VPS via iptables DNAT --->  web_browser container
+  |  UDP (SANDBOX_WEBRTC_EPR) --- direct to VPS/PVE DNAT --->  web_browser container
   |
   v
 web_browser_test :8080   (CDP-based browser control API)
@@ -35,6 +35,51 @@ web_browser_test :8080   (CDP-based browser control API)
 | `web_browser_test` | `node:20-slim` | REST API for browser control (back/forward/history/tabs) |
 | `gateway` | APISIX | Reverse proxy, terminates TLS, routes HTTP/WebSocket |
 | `service_discovery` | `node:20-slim` | Registers container routes in APISIX every 10s |
+
+## WebRTC Basics
+
+WebRTC separates connection setup from media transport. In this stack, setup
+uses normal HTTPS/WebSocket through the gateway, but browser pixels and input
+state use direct UDP between the user's browser and the Neko container.
+
+Signaling is the control channel. Neko and the client exchange SDP messages
+over `wss://<domain>/web-browser/ws`. The SDP offer/answer describes codecs,
+media tracks, data channels, and ICE candidates. APISIX only needs to proxy
+this WebSocket correctly; it does not carry the video stream itself.
+
+ICE is the connectivity check layer. Each side advertises candidate addresses
+where it might be reachable. Neko runs in ICE Lite mode, so it advertises a
+host candidate using `NEKO_WEBRTC_NAT1TO1` plus a UDP port from
+`NEKO_WEBRTC_EPR`, then waits for the client to reach it. The client sends STUN
+binding requests to that advertised IP and port. If those UDP packets reach
+Neko and Neko can reply, ICE moves from `checking` to `connected` or
+`completed`. If UDP is blocked or DNAT points at the wrong place, signaling can
+look healthy while ICE still ends in `failed`.
+
+After ICE succeeds, WebRTC uses the same UDP path for DTLS, SRTP video/audio,
+and the SCTP data channel. That is why the HTTP page and WebSocket can load
+while the stream remains blank: the TCP control path is working, but the UDP
+media path is not.
+
+EPR means Ephemeral Port Range. `NEKO_WEBRTC_EPR` tells Neko which UDP ports it
+may allocate for WebRTC candidates. `SANDBOX_WEBRTC_EPR` is our wrapper config
+value that becomes `NEKO_WEBRTC_EPR` inside the `web_browser` container.
+
+For selfhost/PVE, each sandbox gets a 256-port public block. We currently cap
+the PVE slot range at 64 sandboxes (`10.20.0.2` through `10.20.0.65`), which
+uses public ports `10000-26383`. Fixed TCP services use the low half of the
+block, and WebRTC uses the remaining 128 UDP ports from offset `128` through
+`255`.
+
+Example for sandbox slot `4`:
+
+| Purpose | Public Port(s) | Guest Target |
+|---------|----------------|--------------|
+| SSH | `10512` | `10.20.0.4:22` |
+| Progress | `10513` | `10.20.0.4:8912` |
+| HTTPS gateway | `10516` | `10.20.0.4:443` |
+| HTTP debug | `10517` | `10.20.0.4:80` |
+| WebRTC UDP | `10640-10767` | `10.20.0.4:10640-10767` |
 
 ## What Happens When the Client Clicks "Start Stream"
 
@@ -65,7 +110,7 @@ web_browser_test :8080   (CDP-based browser control API)
     - `a=ice-lite` (server won't do connectivity checks)
     - `a=candidate:... udp ... <SANDBOX_PUBLIC_IP> <port> typ host`
       - The IP comes from `NEKO_WEBRTC_NAT1TO1` env var (= `SANDBOX_PUBLIC_IP`)
-      - The port is allocated from `NEKO_WEBRTC_EPR` range (52000-52100)
+      - The port is allocated from `NEKO_WEBRTC_EPR` / `SANDBOX_WEBRTC_EPR`
     - Audio: opus/48000, Video: VP8/90000, Data channel: SCTP
 14. Offer is sent to client via the WebSocket
 15. Client creates SDP answer with its own ICE candidates:
@@ -76,8 +121,9 @@ web_browser_test :8080   (CDP-based browser control API)
 ### Phase 4: ICE Connectivity & Media (UDP direct to VPS)
 
 17. Client sends STUN binding request directly to `<SANDBOX_PUBLIC_IP>:<port>` over UDP
-18. Packet path: Client -> Internet -> VPS public IP -> iptables DNAT -> container `172.x.x.x:<port>`
-    - iptables rules: `DNAT udp dpt:52000-52100 to:<container_ip>:52000-52100`
+18. Packet path: Client -> Internet -> VPS/PVE public IP -> DNAT -> container `172.x.x.x:<port>`
+    - GCE/direct VPS default: `SANDBOX_WEBRTC_EPR=52000-52100`
+    - Selfhost/PVE: `SANDBOX_WEBRTC_EPR` is slot-specific, for example `10640-10767`
     - No userland proxy; kernel-space forwarding. `ss -unp` on VPS host shows nothing.
 19. Neko responds with STUN binding response (ICE Lite)
 20. ICE state: `completed` (direct UDP path found)
@@ -91,7 +137,7 @@ web_browser_test :8080   (CDP-based browser control API)
 |-----|----------|------|---------|
 | `https://<domain>/web-browser/` | HTTPS | gateway -> web_browser:8080 | Neko UI page load |
 | `wss://<domain>/web-browser/ws` | WSS | gateway -> web_browser:8080 | WebRTC signaling |
-| `<VPS_IP>:52000-52100` | UDP | iptables DNAT -> container | WebRTC media (direct) |
+| `<SANDBOX_PUBLIC_IP>:<SANDBOX_WEBRTC_EPR>` | UDP | DNAT -> container | WebRTC media (direct) |
 | `https://<domain>/web-browser-test/api/tabs` | HTTPS | gateway -> web_browser_test:8080 | CDP: list tabs |
 | `https://<domain>/web-browser-test/api/history` | HTTPS | gateway -> web_browser_test:8080 | CDP: navigation history |
 | `https://<domain>/web-browser-test/api/back` | HTTPS POST | gateway -> web_browser_test:8080 | CDP: navigate back |
