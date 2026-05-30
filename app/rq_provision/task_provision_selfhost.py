@@ -51,13 +51,10 @@ def public_port(slot, guest_port):
     return PORT_BLOCK_BASE + ((slot - 2) * PORT_BLOCK_SIZE) + SANDBOX_PORTS[guest_port]
 
 
-def load_pve_token(pve_ip):
-    with open(pve_token_dir / f"{pve_ip}.token") as fh:
-        return json.load(fh)
-
-
 def connect_pve(pve_ip):
-    token = load_pve_token(pve_ip)
+    with open(pve_token_dir / f"{pve_ip}.token") as fh:
+        token = json.load(fh)
+
     return ProxmoxAPI(
         pve_ip,
         user="sandboxer@pve",
