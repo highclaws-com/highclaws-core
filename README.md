@@ -297,6 +297,7 @@ And manually scp secrets and ssh to the provisioned node:
 ./scripts/scp_secrets.sh $IP
 ssh -i secrets/provision/id_ed25519 sandbox@$IP
 cd /opt/sandbox
+./scripts/pve_save_secrets.sh root <PVE-IP>
 # (to be continued)
 ```
 In case you need to add more swarm nodes as workers, the swarm advertise address and its token
