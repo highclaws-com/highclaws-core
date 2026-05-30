@@ -161,7 +161,7 @@ def ssh_copy(user, host, remote_path, content):
 
 
 def task_provision_selfhost_node(tier, init_model_rids, **_vars):
-    job = update_job_meta("progress", "0/4")
+    job = update_job_meta("progress", "0/5")
     user_uid = get_job_meta(job, "user_uid")
     provision_id = get_job_meta(job, "provision_id")
 
@@ -182,22 +182,22 @@ def task_provision_selfhost_node(tier, init_model_rids, **_vars):
     )
     cloud_init = render_cloud_init(spec_configs, ssh_pubkey, exchange_kwargs)
 
-    last_error = None
+    errors = []
     for pve_ip in zones_to_try:
         try:
-            update_job_meta("progress", f"Connecting Proxmox {pve_ip}")
+            update_job_meta("progress", "1/5")
             prox = connect_pve(pve_ip)
             node = prox.nodes.get()[0]["node"]
             ensure_capacity(prox, node, required_memory, required_disk_size)
             template_vmid = find_active_template(prox, node)
             vmid = int(prox.cluster.nextid.get())
-            name = f"sandbox-{vmid}"
+            node_name = f"selfhost-{node_id}"
 
-            update_job_meta("progress", f"Cloning template {template_vmid}")
+            update_job_meta("progress", "2/5")
             upid = prox.nodes(node).qemu(template_vmid).clone.post(
                 target=node,
                 newid=vmid,
-                name=name,
+                name=node_name,
                 full=0,
                 pool=POOL,
             )
@@ -205,46 +205,43 @@ def task_provision_selfhost_node(tier, init_model_rids, **_vars):
             # Clones inherit template tags; user VMs must not look like templates.
             prox.nodes(node).qemu(vmid).config.post(delete="tags")
 
-            update_job_meta("progress", f"Configuring VM {vmid}")
+            update_job_meta("progress", "3/5")
             slot = find_free_slot(prox, node)
-            assign_ip = f"{GUEST_NET_PREFIX}.{slot}/24"
-            snippet_name = f"cloud-init-for-vm-{vmid}.yml"
+            assign_ip = f"{GUEST_NET_PREFIX}.{slot}"
+            snippet_name = f"cloud-init-for-vm{vmid}.yml"
             ssh_copy("root", pve_ip, f"/var/lib/vz/snippets/{snippet_name}", cloud_init)
 
             prox.nodes(node).qemu(vmid).config.post(
                 cores=CORES,
                 memory=required_memory * 1024,
                 ciuser=CIUSER,
-                ipconfig0=f"ip={assign_ip},gw={GUEST_GW_IP}",
                 sshkeys=quote(ssh_pubkey),
+                ipconfig0=f"ip={assign_ip}/24,gw={GUEST_GW_IP}",
                 cicustom=f"user=local:snippets/{snippet_name}",
             )
+            update_job_meta("progress", "4/5")
 
-            update_job_meta("progress", f"Starting VM {vmid}")
             upid = prox.nodes(node).qemu(vmid).status.start.post()
             wait_task(prox, node, upid, "start")
+            update_job_meta("progress", "5/5")
 
             return dict(
                 provider="selfhost",
-                node_id=node_id,
-                node_name=name,
-                vmid=vmid,
-                pve_ip=pve_ip,
-                pve_node=node,
-                data_center=pve_ip,
+                node_name=node_name,
+                pve_ip=pve_ip, pve_node=node, vmid=vmid,
                 public_ips=[pve_ip],
-                private_ips=[assign_ip.split("/")[0]],
-                assign_ip=assign_ip,
+                private_ips=[assign_ip],
+                data_center=pve_ip,
                 upstream_port=public_port(slot, 443),
                 progress_port=public_port(slot, 8912),
                 ssh_port=public_port(slot, 22),
                 **exchange_kwargs,
             )
         except Exception as e:
-            last_error = e
-            update_job_meta("progress", f"{type(e).__name__}: {e}")
+            errors.append(f"{pve_ip}: {type(e).__name__}: {e}")
 
-    raise RuntimeError(f"No available selfhost nodes: {last_error}")
+    detail = "; ".join(errors) if errors else "no zones configured"
+    raise RuntimeError(f"No available selfhost nodes: {detail}")
 
 
 def task_teardown_selfhost_node(pve_ip, pve_node, vmid, **kwargs):

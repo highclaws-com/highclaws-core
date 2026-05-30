@@ -46,7 +46,7 @@ spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
 provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
 
 
-def task_teardown_vps_node(provider="gce", **kwargs):
+def task_teardown_vps_node(provider, **kwargs):
     if provider == "selfhost":
         return task_teardown_selfhost_node(**kwargs)
     elif provider == "gce":
