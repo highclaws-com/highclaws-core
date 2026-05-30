@@ -858,8 +858,7 @@ const fetchSandboxStatus = async (item) => {
 
   // Step 3 & 4: Sandbox Ready Check
   let upstreamIp = null
-  const mappedPorts = { progress: 8912, webdav: 8079, rsync: 873 }
-  if (item.mapped_ports) Object.assign(mappedPorts, item.mapped_ports)
+  const mappedPorts = item.mapped_ports
 
   if (item.ProvisionProxy_result) {
     try {
@@ -889,8 +888,7 @@ const fetchSandboxStatus = async (item) => {
     } catch (e) {
       interfaces = []
       try {
-        const progressAddr = `${upstreamIp}:${mappedPorts.progress}`
-        const progress = await fetchSandboxProgress(progressAddr)
+        const progress = await fetchSandboxProgress(`${upstreamIp}:${mappedPorts.progress}`)
         status = `sandbox_installing:${progress}`
       } catch (ee) {
         status = 'sandbox_installing'
