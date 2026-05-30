@@ -611,6 +611,11 @@ reboot
 ./scripts/pve_setup.sh $IP
 ```
 
+(Optional) Utilize the PVE firewall setup script to secure swarm nodes as well:
+```sh
+./scripts/pve_firewall.sh sandbox <swarm-ip>
+```
+
 Update and pre-build a VM template
 ```sh
 URL_PREFIX=https://cloud.debian.org/images/cloud
@@ -618,9 +623,10 @@ URL_PATH=trixie/20260525-2489
 URL_IMG=debian-13-genericcloud-amd64-20260525-2489.qcow2
 ./scripts/pve_template_roll.sh $IP \
     ${URL_PREFIX}/${URL_PATH}/${URL_IMG}
-
+# To test a hello-world provisioning:
 uv run --with requests --with proxmoxer -- \
     scripts/pve_test.py \
     --pve-ip $IP \
-    --assign-ip 10.20.0.108/24
+    --assign-ip 10.20.0.108/24 \
+    --cloud-init app/rq_provision/cloud-init/selfhost-debian-trixie.hello.yml
 ```
