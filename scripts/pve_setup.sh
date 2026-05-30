@@ -50,14 +50,6 @@ scp $SSH_OPTS $SSH_ADDR:/etc/pve/pve-root-ca.pem      ./secrets/pve/${PVE_IP}.pe
 scp $SSH_OPTS $SSH_ADDR:/etc/pve/sandboxer_token.json ./secrets/pve/${PVE_IP}.token
 echo "✅ sandboxer setup"
 
-ssh -T $SSH_OPTS $SSH_ADDR << EOF
-if ! iptables -C INPUT -p tcp --dport 8006 -s "$CTR_IP" -j ACCEPT 2>/dev/null; then
-  iptables -I INPUT -p tcp --dport 8006 -s "$CTR_IP" -j ACCEPT
-fi
-if ! iptables -C INPUT -p tcp --dport 8006 -j DROP 2>/dev/null; then
-  iptables -A INPUT -p tcp --dport 8006 -j DROP
-fi
-EOF
-echo "✅ API firewall"
+./scripts/pve_api_firewall.sh "$PVE_IP" "$CTR_IP"
 
-echo "🎉 PVE ready: curl --insecure https://${PVE_IP}:8006/ | head -10"
+echo "🎉 PVE ready!"
