@@ -64,6 +64,7 @@ qm create "$STAGING_VMID" \
 	--pool sandbox-pool \
 	--memory "$MEMORY" \
 	--cores "$CORES" \
+	--cpu host \
 	--net0 "virtio,bridge=vmbr1" \
 	--ostype l26 \
 	--agent enabled=1

@@ -13,6 +13,7 @@ from proxmoxer import ProxmoxAPI
 POOL = "sandbox-pool"
 MEMORY = 8192
 CORES = 2
+CPU = "host"
 CIUSER = "sandbox"
 CIPASSWORD = "test"
 ACTIVE_TEMPLATE_TAG = "sandbox-template-active"
@@ -141,6 +142,7 @@ if __name__ == "__main__":
     ssh_pubkey = SSH_PUBKEY_FILE.expanduser().read_text().strip()
     config = {
         "cores": CORES,
+        "cpu": CPU,
         "memory": MEMORY,
         "ciuser": CIUSER,
         # Debian cloud images often disable password SSH login even if cipassword is set

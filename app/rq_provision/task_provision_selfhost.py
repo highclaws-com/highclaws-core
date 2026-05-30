@@ -23,6 +23,7 @@ POOL = os.getenv("PVE_POOL", "sandbox-pool")
 ACTIVE_TEMPLATE_TAG = "sandbox-template-active"
 CIUSER = os.getenv("PVE_CIUSER", "sandbox")
 CORES = int(os.getenv("PVE_VM_CORES", "2"))
+CPU = os.getenv("PVE_VM_CPU", "host")
 STORAGE = os.getenv("PVE_STORAGE", "local-lvm")
 GUEST_NET_PREFIX = os.getenv("PVE_GUEST_NET_PREFIX", "10.20.0")
 GUEST_GW_IP = os.getenv("PVE_GUEST_GW_IP", "10.20.0.1")
@@ -228,6 +229,7 @@ def task_provision_selfhost_node(tier, init_model_rids, **_vars):
 
             prox.nodes(node).qemu(vmid).config.post(
                 cores=CORES,
+                cpu=CPU,
                 memory=required_memory * 1024,
                 ciuser=CIUSER,
                 sshkeys=quote(ssh_pubkey),
