@@ -61,7 +61,12 @@ JAIL
 systemctl enable fail2ban >/dev/null
 systemctl restart fail2ban
 
-iptables -L INPUT -n -v --line-numbers
+for _ in 1 2 3 4 5; do
+	fail2ban-client ping >/dev/null 2>&1 && break
+	sleep 1
+done
+fail2ban-client status sshd
+# fail2ban-client unban --all
 EOF
 
 echo "✅ Firewall"
