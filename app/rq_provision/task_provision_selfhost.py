@@ -157,7 +157,13 @@ def ssh_copy(user, host, remote_path, content):
         f"{user}@{host}",
         f"cat > {shlex.quote(remote_path)}",
     ]
-    subprocess.run(cmd, input=content, text=True, check=True)
+    subprocess.run(
+        cmd,
+        input=content,
+        text=True,
+        check=True,
+        timeout=MAX_TASK_WAIT_SECONDS,
+    )
 
 
 def task_provision_selfhost_node(tier, init_model_rids, **_vars):
