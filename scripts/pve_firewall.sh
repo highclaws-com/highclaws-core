@@ -41,6 +41,9 @@ done
 
 iptables -A INPUT -p tcp --dport 8006 -j DROP
 
+# print iptables
+iptables -L INPUT -n -v --line-numbers
+
 ##############
 # Protect SSH
 ##############
@@ -67,6 +70,8 @@ for _ in 1 2 3 4 5; do
 	fail2ban-client ping >/dev/null 2>&1 && break
 	sleep 1
 done
+
+# print sshd jail
 fail2ban-client status sshd
 # fail2ban-client unban --all
 EOF
