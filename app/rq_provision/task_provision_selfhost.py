@@ -42,9 +42,10 @@ SANDBOX_PORTS = {
     8090: 3,
     443: 4,
     80: 5,
-    8000: 10,
-    8080: 11,
 }
+SANDBOX_DEV_PORTS = range(8000, 8081)
+for port in SANDBOX_DEV_PORTS:
+    SANDBOX_PORTS[port] = 10 + port - SANDBOX_DEV_PORTS.start
 
 pve_ssh_pubkey_path = Path(os.getenv("PVE_SSH_PUBKEY_PATH", "/secrets/id_ed25519.pub"))
 pve_ssh_key_path = Path(os.getenv("PVE_SSH_KEY_PATH", "/secrets/id_ed25519"))
