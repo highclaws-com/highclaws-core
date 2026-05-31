@@ -31,7 +31,6 @@ services:
     build:
       context: ./app/gateway
       dockerfile: Dockerfile
-    pull_policy: build
     restart: always
     ulimits:
       nofile:
