@@ -81,6 +81,7 @@ def task_provision_mtls_proxy(**_vars):
             },
             "jwt-auth": {
                 "cookie": os.getenv("JWT_COOKIE_NAME", "JWT_Token"),
+                "header": "X-Gateway-JWT",
                 "key_claim_name": "iss",
                 "store_in_ctx": True,
                 "_meta": auth_bypass_meta
