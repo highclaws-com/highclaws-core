@@ -223,6 +223,8 @@ def task_provision_selfhost_node(tier, init_model_rids, **_vars):
             slot = find_free_slot(prox, node)
             assign_ip = f"{GUEST_NET_PREFIX}.{slot}"
             exchange_kwargs["sandbox_webrtc_epr"] = public_webrtc_port_range(slot)
+            exchange_kwargs["public_port_8000"] = public_port(slot, 8000)
+            exchange_kwargs["public_port_8080"] = public_port(slot, 8080)
             cloud_init = render_cloud_init(spec_configs, ssh_pubkey, exchange_kwargs)
             snippet_name = f"cloud-init-for-vm{vmid}.yml"
             ssh_copy("root", pve_ip, f"/var/lib/vz/snippets/{snippet_name}", cloud_init)
