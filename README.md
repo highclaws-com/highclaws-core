@@ -628,6 +628,6 @@ URL_IMG=debian-13-genericcloud-amd64-20260525-2489.qcow2
 uv run --with requests --with proxmoxer -- \
     scripts/pve_test.py \
     --pve-ip $IP \
-    --assign-ip 10.20.0.108/24 \
+    --assign-ip 10.20.0.65/24 \
     --cloud-init app/rq_provision/cloud-init/selfhost-debian-trixie.hello.yml
 ```
