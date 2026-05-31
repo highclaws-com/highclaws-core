@@ -25,3 +25,6 @@
 [submodule "app/file_api"]
 	path = app/file_api
 	url = git@github.com:highclaws-com/service-file-api.git
+[submodule "app/gateway"]
+	path = app/gateway
+	url = git@github.com:highclaws-com/service-gateway.git

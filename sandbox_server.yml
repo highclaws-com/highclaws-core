@@ -27,7 +27,7 @@ services:
       sandbox_net:
 
   gateway:
-    image: gateway:latest
+    image: "ghcr.io/highclaws-com/service-gateway:latest"
     build:
       context: ./app/gateway
       dockerfile: Dockerfile
