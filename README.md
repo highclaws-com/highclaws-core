@@ -599,6 +599,13 @@ $ curl -i -F "file=@test.webm" http://localhost/file-api/api/upload
 HTTP/1.1 413 Request Entity Too Large
 ```
 
+Testing Hermes API Gateway:
+```sh
+curl -b "JWT_Token=eyJh..." -H "Accept: application/json" \
+    -H 'Authorization: Bearer hermes-api-server-key' \
+    https://<node_id>.${DOMAIN}/openai-endpoint/v1/models
+```
+
 ### Hetzner PVE Server
 Panel: https://robot.hetzner.com/server
 
