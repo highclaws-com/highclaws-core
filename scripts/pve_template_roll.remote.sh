@@ -98,7 +98,7 @@ printf '%s\n' "$cloud_init" > "/var/lib/vz/snippets/$snippet_name"
 
 qm set "$STAGING_VMID" --cicustom "user=local:snippets/$snippet_name"
 
-echo "🚀 Booting staging VM $STAGING_VMID to pre-pull Docker images"
+echo "🐌 Booting staging VM $STAGING_VMID to pre-pull Docker images"
 qm start "$STAGING_VMID"
 qm wait "$STAGING_VMID"
 
