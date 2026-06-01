@@ -138,10 +138,6 @@ const addMessage = (role, parts) => {
   return messages.value[messages.value.length - 1]
 }
 
-const touchMessages = () => {
-  messages.value = [...messages.value]
-}
-
 const fetchSessions = async () => {
   try {
     const res = await fetch(`${props.apiBase}/api/sessions?source=api_server&limit=3&include_children=true`, {
@@ -327,7 +323,6 @@ const appendAssistantText = (message, text) => {
     message.parts.push(part)
   }
   part.text += text
-  touchMessages()
 }
 
 const handleOutputItem = (item, assistantMessage) => {
@@ -357,7 +352,6 @@ const upsertToolPart = (message, callId, patch) => {
     message.parts.push(part)
   }
   Object.assign(part, patch)
-  touchMessages()
 }
 
 const visibleText = (text) => {
