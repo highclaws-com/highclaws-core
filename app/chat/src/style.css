@@ -134,12 +134,50 @@ textarea:disabled {
 pre {
   max-width: 100%;
   margin: 4px 0 0;
-  overflow-x: auto;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
   border-radius: 8px;
   background: #111827;
   color: #f9fafb;
   padding: 8px;
   font-size: 13px;
+  line-height: 1.5;
+}
+
+.json-block {
+  margin: 4px 0 0;
+  border-radius: 8px;
+  background: #111827;
+  color: #f9fafb;
+  padding: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.jr {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.jr-field {
+  display: flex;
+  flex-direction: column;
+}
+
+.jr-key {
+  font-size: 13px;
+  font-weight: 600;
+  color: #93c5fd;
+}
+
+.jr-field pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .error-box {

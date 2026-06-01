@@ -23,12 +23,12 @@
 
               <div v-if="part.input !== undefined" class="tool-section">
                 <span>Input</span>
-                <pre>{{ formatValue(part.input) }}</pre>
+                <div class="json-block"><JsonRenderer :value="part.input" /></div>
               </div>
 
               <div v-if="part.output !== undefined" class="tool-section">
                 <span>Output</span>
-                <pre>{{ formatValue(part.output) }}</pre>
+                <div class="json-block"><JsonRenderer :value="part.output" /></div>
               </div>
             </div>
           </template>
@@ -68,6 +68,7 @@
 <script setup>
 import { createParser } from 'eventsource-parser'
 import { computed, nextTick, ref, watch } from 'vue'
+import JsonRenderer from './JsonRenderer.vue'
 
 const props = defineProps({
   endpoint: {
@@ -283,11 +284,6 @@ const toolState = (status) => {
   if (status === 'completed') return 'Completed'
   if (status === 'failed') return 'Failed'
   return status || 'Tool'
-}
-
-const formatValue = (value) => {
-  if (typeof value === 'string') return value
-  return JSON.stringify(value, null, 2)
 }
 
 let nextId = 0
