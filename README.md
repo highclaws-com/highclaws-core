@@ -606,6 +606,22 @@ curl -b "JWT_Token=eyJh..." -H "Accept: application/json" \
     https://<node_id>.${DOMAIN}/openai-endpoint/v1/models
 ```
 
+```sh
+curl -b "JWT_Token=eyJh..." -H "Accept: application/json" \
+    -H 'Authorization: Bearer hermes-api-server-key' \
+    https://<node_id>.${DOMAIN}/openai-endpoint/v1/chat/completions \
+    -d '{
+      "model": "hermes-agent",
+      "messages": [
+        {
+          "role": "user",
+          "content": "What is your name? And what is your pwd output?"
+        }
+      ]
+    }' \
+    | jq -r '.choices[0].message.content'
+```
+
 ### Hetzner PVE Server
 Panel: https://robot.hetzner.com/server
 
