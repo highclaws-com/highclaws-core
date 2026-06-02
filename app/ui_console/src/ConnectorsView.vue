@@ -491,7 +491,7 @@ const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 const apiPrefix = import.meta.env.VITE_CONNECTORS_API_PREFIX
 
 // --- Tab Switching ---
-const activeTabKeyFromRouteQuery = () => route.query.tab === 'connectors' ? 'Connectors' : 'Models'
+const activeTabKeyFromRouteQuery = () => route.query.tab === 'models' ? 'Models' : 'Connectors'
 const activeTabKey = ref(activeTabKeyFromRouteQuery())
 const tabOptions = computed(() => [
   { label: tr('im_connectors'), value: 'Connectors' },
