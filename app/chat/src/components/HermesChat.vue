@@ -65,7 +65,6 @@
         <textarea
           v-model="input"
           rows="2"
-          :placeholder="placeholder"
           :disabled="isBusy"
           @keydown.enter.exact.prevent="sendMessage"
         />
@@ -107,10 +106,6 @@ const props = defineProps({
     type: String,
     default: import.meta.env.VITE_HERMES_MODEL || 'hermes-agent'
   },
-  placeholder: {
-    type: String,
-    default: 'Ask Hermes anything...'
-  },
   apiBase: {
     type: String,
     default: import.meta.env.VITE_HERMES_API_BASE || 'http://localhost/openai-endpoint'
@@ -124,6 +119,7 @@ const messages = ref([])
 const scrollArea = ref(null)
 const sessions = ref([])
 const activeSessionId = ref(null)
+let currentConversationId = null
 let abortController = null
 
 const canSend = computed(() => input.value.trim().length > 0 && !isBusy.value)
@@ -154,6 +150,7 @@ const fetchSessions = async () => {
 const loadSession = async (sessionId) => {
   if (activeSessionId.value === sessionId) return
   activeSessionId.value = sessionId
+  currentConversationId = sessionId
   messages.value = []
   error.value = ''
 
@@ -202,6 +199,7 @@ const loadSession = async (sessionId) => {
 
 const newChat = () => {
   activeSessionId.value = null
+  currentConversationId = null
   messages.value = []
   error.value = ''
 }
@@ -234,15 +232,16 @@ const sendMessage = async () => {
   abortController = new AbortController()
 
   try {
+    if (!currentConversationId) {
+      currentConversationId = uid('conv')
+    }
+
     const body = {
       model: props.model,
       stream: true,
       store: true,
-      input: [{ role: 'user', content: text }]
-    }
-
-    if (activeSessionId.value) {
-      body.conversation = activeSessionId.value
+      input: [{ role: 'user', content: text }],
+      conversation: currentConversationId
     }
 
     const response = await fetch(props.endpoint, {
@@ -261,7 +260,7 @@ const sendMessage = async () => {
     }
 
     const sessionId = response.headers.get('X-Hermes-Session-Id')
-    if (sessionId) {
+    if (sessionId && !activeSessionId.value) {
       activeSessionId.value = sessionId
     }
 
