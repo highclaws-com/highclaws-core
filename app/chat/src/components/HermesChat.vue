@@ -93,10 +93,6 @@ import JsonRenderer from './JsonRenderer.vue'
 dayjs.extend(relativeTime)
 
 const props = defineProps({
-  endpoint: {
-    type: String,
-    default: import.meta.env.VITE_HERMES_RESPONSES_URL || 'http://localhost/openai-endpoint/v1/responses'
-  },
   apiKey: {
     type: String,
     default: import.meta.env.VITE_HERMES_API_KEY || 'hermes-api-server-key'
@@ -123,6 +119,56 @@ let abortController = null
 
 const canSend = computed(() => input.value.trim().length > 0 && !isBusy.value)
 
+let nextId = 0
+
+const uid = (prefix) => {
+  if (globalThis.crypto?.randomUUID) {
+    return `${prefix}_${globalThis.crypto.randomUUID()}`
+  }
+
+  nextId += 1
+  return `${prefix}_${Date.now().toString(36)}_${nextId.toString(36)}`
+}
+
+const safeJsonParse = (value) => {
+  try {
+    return JSON.parse(value)
+  } catch {
+    return null
+  }
+}
+
+const parseMaybeJson = (value) => {
+  if (typeof value !== 'string') return value
+  return safeJsonParse(value) ?? value
+}
+
+const parseToolOutput = (output) => {
+  if (!Array.isArray(output)) return parseMaybeJson(output)
+
+  const text = output
+    .map((part) => part?.text || part?.output_text || '')
+    .filter(Boolean)
+    .join('\n')
+
+  return parseMaybeJson(text || output)
+}
+
+const cleanText = (text) => {
+  return String(text ?? '').replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '')
+}
+
+const hasVisibleText = (text) => {
+  return cleanText(text).trim().length > 0
+}
+
+const toolState = (status) => {
+  if (status === 'running') return 'Running'
+  if (status === 'completed') return 'Completed'
+  if (status === 'failed') return 'Failed'
+  return status || 'Tool'
+}
+
 const addMessage = (role, parts) => {
   const message = {
     id: uid('message'),
@@ -131,6 +177,100 @@ const addMessage = (role, parts) => {
   }
   messages.value.push(message)
   return messages.value[messages.value.length - 1]
+}
+
+const upsertToolPart = (message, callId, patch) => {
+  const id = callId || uid('tool')
+  let part = message.parts.find((entry) => entry.type === 'tool' && entry.callId === id)
+  if (!part) {
+    part = { id: uid('tool'), type: 'tool', callId: id, status: 'running' }
+    message.parts.push(part)
+  }
+  Object.assign(part, patch)
+}
+
+const appendTextDelta = (message, data) => {
+  const lastPart = message.parts[message.parts.length - 1]
+  if (lastPart?.type === 'text') {
+    lastPart.text += data.delta
+    return
+  }
+
+  message.parts.push({
+    id: uid('text'),
+    type: 'text',
+    text: data.delta
+  })
+}
+
+const upsertStreamOutputPart = (message, data, patch) => {
+  const outputIndex = data.output_index ?? data.item?.id ?? uid('stream_item')
+  const part = message.parts.find((entry) => entry.streamOutputIndex === outputIndex)
+  if (part) {
+    Object.assign(part, patch)
+    return
+  }
+
+  message.parts.push({
+    id: uid('tool'),
+    type: 'tool',
+    ...patch,
+    streamOutputIndex: outputIndex
+  })
+}
+
+const handleOutputItem = (data, assistantMessage) => {
+  const item = data.item
+  if (!item || item.type === 'message') return
+
+  if (item.type === 'function_call') {
+    upsertStreamOutputPart(assistantMessage, data, {
+      callId: item.call_id || item.id,
+      name: item.name,
+      status: item.status === 'completed' ? 'completed' : 'running',
+      input: parseMaybeJson(item.arguments)
+    })
+  }
+
+  if (item.type === 'function_call_output') {
+    upsertStreamOutputPart(assistantMessage, data, {
+      callId: item.call_id || item.id,
+      status: item.status === 'failed' ? 'failed' : 'completed',
+      output: parseToolOutput(item.output)
+    })
+  }
+}
+
+const handleResponsesEvent = (eventType, rawData, assistantMessage) => {
+  const data = safeJsonParse(rawData)
+  if (!data) return
+
+  if (eventType === 'response.output_text.delta' && data.delta) {
+    appendTextDelta(assistantMessage, data)
+    return
+  }
+
+  if (eventType === 'response.output_item.added' || eventType === 'response.output_item.done') {
+    handleOutputItem(data, assistantMessage)
+    return
+  }
+
+  if (eventType === 'response.failed') {
+    error.value = data.error?.message || 'Hermes response failed.'
+  }
+}
+
+const readResponsesStream = async (body, assistantMessage) => {
+  const decoder = new TextDecoder()
+  const parser = createParser({
+    onEvent: (event) => handleResponsesEvent(event.event, event.data, assistantMessage)
+  })
+
+  for await (const chunk of body) {
+    parser.feed(decoder.decode(chunk, { stream: true }))
+  }
+
+  parser.feed(decoder.decode())
 }
 
 const fetchSessions = async () => {
@@ -218,6 +358,10 @@ const deleteSession = async (sessionId) => {
   }
 }
 
+const stopResponse = () => {
+  abortController?.abort()
+}
+
 const sendMessage = async () => {
   const text = input.value.trim()
   if (!text || isBusy.value) return
@@ -243,7 +387,7 @@ const sendMessage = async () => {
       conversation: currentConversationId
     }
 
-    const response = await fetch(props.endpoint, {
+    const response = await fetch(`${props.apiBase}/v1/responses`, {
       method: 'POST',
       signal: abortController.signal,
       headers: {
@@ -276,154 +420,6 @@ const sendMessage = async () => {
     isBusy.value = false
     abortController = null
   }
-}
-
-const stopResponse = () => {
-  abortController?.abort()
-}
-
-const readResponsesStream = async (body, assistantMessage) => {
-  const decoder = new TextDecoder()
-  const parser = createParser({
-    onEvent: (event) => handleResponsesEvent(event.event, event.data, assistantMessage)
-  })
-
-  for await (const chunk of body) {
-    parser.feed(decoder.decode(chunk, { stream: true }))
-  }
-
-  parser.feed(decoder.decode())
-}
-
-const handleResponsesEvent = (eventType, rawData, assistantMessage) => {
-  const data = safeJsonParse(rawData)
-  if (!data) return
-
-  if (eventType === 'response.output_text.delta' && data.delta) {
-    appendTextDelta(assistantMessage, data)
-    return
-  }
-
-  if (eventType === 'response.output_item.added' || eventType === 'response.output_item.done') {
-    handleOutputItem(data, assistantMessage)
-    return
-  }
-
-  if (eventType === 'response.failed') {
-    error.value = data.error?.message || 'Hermes response failed.'
-  }
-}
-
-const appendTextDelta = (message, data) => {
-  const lastPart = message.parts[message.parts.length - 1]
-  if (lastPart?.type === 'text') {
-    lastPart.text += data.delta
-    return
-  }
-
-  message.parts.push({
-    id: uid('text'),
-    type: 'text',
-    text: data.delta
-  })
-}
-
-const handleOutputItem = (data, assistantMessage) => {
-  const item = data.item
-  if (!item || item.type === 'message') return
-
-  if (item.type === 'function_call') {
-    upsertStreamOutputPart(assistantMessage, data, {
-      callId: item.call_id || item.id,
-      name: item.name,
-      status: item.status === 'completed' ? 'completed' : 'running',
-      input: parseMaybeJson(item.arguments)
-    })
-  }
-
-  if (item.type === 'function_call_output') {
-    upsertStreamOutputPart(assistantMessage, data, {
-      callId: item.call_id || item.id,
-      status: item.status === 'failed' ? 'failed' : 'completed',
-      output: parseToolOutput(item.output)
-    })
-  }
-}
-
-const upsertStreamOutputPart = (message, data, patch) => {
-  const outputIndex = data.output_index ?? data.item?.id ?? uid('stream_item')
-  const part = message.parts.find((entry) => entry.streamOutputIndex === outputIndex)
-  if (part) {
-    Object.assign(part, patch)
-    return
-  }
-
-  message.parts.push({
-    id: uid('tool'),
-    type: 'tool',
-    ...patch,
-    streamOutputIndex: outputIndex
-  })
-}
-
-const upsertToolPart = (message, callId, patch) => {
-  const id = callId || uid('tool')
-  let part = message.parts.find((entry) => entry.type === 'tool' && entry.callId === id)
-  if (!part) {
-    part = { id: uid('tool'), type: 'tool', callId: id, status: 'running' }
-    message.parts.push(part)
-  }
-  Object.assign(part, patch)
-}
-
-const hasVisibleText = (text) => {
-  return cleanText(text).trim().length > 0
-}
-
-const cleanText = (text) => {
-  return String(text ?? '').replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '')
-}
-
-const parseToolOutput = (output) => {
-  if (!Array.isArray(output)) return parseMaybeJson(output)
-
-  const text = output
-    .map((part) => part?.text || part?.output_text || '')
-    .filter(Boolean)
-    .join('\n')
-
-  return parseMaybeJson(text || output)
-}
-
-const parseMaybeJson = (value) => {
-  if (typeof value !== 'string') return value
-  return safeJsonParse(value) ?? value
-}
-
-const safeJsonParse = (value) => {
-  try {
-    return JSON.parse(value)
-  } catch {
-    return null
-  }
-}
-
-const toolState = (status) => {
-  if (status === 'running') return 'Running'
-  if (status === 'completed') return 'Completed'
-  if (status === 'failed') return 'Failed'
-  return status || 'Tool'
-}
-
-let nextId = 0
-
-const uid = (prefix) => {
-  if (globalThis.crypto?.randomUUID) {
-    return `${prefix}_${globalThis.crypto.randomUUID()}`
-  }
-
-  nextId += 1
-  return `${prefix}_${Date.now().toString(36)}_${nextId.toString(36)}`
 }
 
 watch(() => messages.value.length, async () => {
