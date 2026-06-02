@@ -399,12 +399,12 @@ const uid = (prefix) => {
   return `${prefix}_${Date.now().toString(36)}_${nextId.toString(36)}`
 }
 
-watch(messages, async () => {
+watch(() => messages.value.length, async () => {
   await nextTick()
   if (scrollArea.value) {
     scrollArea.value.scrollTop = scrollArea.value.scrollHeight
   }
-}, { deep: true })
+})
 
 onMounted(() => {
   fetchSessions()
