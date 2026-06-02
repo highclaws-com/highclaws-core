@@ -140,7 +140,7 @@ const addMessage = (role, parts) => {
 
 const fetchSessions = async () => {
   try {
-    const res = await fetch(`${props.apiBase}/api/sessions?source=api_server&limit=3&include_children=true`, {
+    const res = await fetch(`${props.apiBase}/api/sessions?source=api_server&limit=10`, {
       headers: { Authorization: `Bearer ${props.apiKey}` }
     })
     if (!res.ok) return
