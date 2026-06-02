@@ -494,8 +494,8 @@ const apiPrefix = import.meta.env.VITE_CONNECTORS_API_PREFIX
 const activeTabKeyFromRouteQuery = () => route.query.tab === 'connectors' ? 'Connectors' : 'Models'
 const activeTabKey = ref(activeTabKeyFromRouteQuery())
 const tabOptions = computed(() => [
-  { label: tr('models'), value: 'Models' },
-  { label: tr('im_connectors'), value: 'Connectors' }
+  { label: tr('im_connectors'), value: 'Connectors' },
+  { label: tr('models'), value: 'Models' }
 ])
 
 const onTabChange = () => {
