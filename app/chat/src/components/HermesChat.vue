@@ -312,16 +312,72 @@ const handleResponsesEvent = (eventType, rawData, assistantMessage) => {
 
   if (eventType === 'response.failed') {
     error.value = data.error?.message || 'Hermes response failed.'
+    return
+  }
+
+  if (eventType === 'response.completed') {
+    applyCompletedOutput(assistantMessage, data.response?.output)
   }
 }
 
 const appendAssistantText = (message, text) => {
-  let part = message.parts.find((entry) => entry.type === 'text' && entry.streaming)
+  let part = message.parts[message.parts.length - 1]
+  if (part?.type !== 'text' || !part.streaming) {
+    part = null
+  }
   if (!part) {
     part = { id: uid('text'), type: 'text', text: '', streaming: true }
     message.parts.push(part)
   }
   part.text += text
+}
+
+const applyCompletedOutput = (message, output) => {
+  if (!Array.isArray(output)) return
+
+  const parts = []
+  const toolPartsByCallId = new Map()
+
+  for (const item of output) {
+    if (item?.type === 'function_call') {
+      const callId = item.call_id || item.id || uid('tool_call')
+      const part = {
+        id: uid('tool'),
+        type: 'tool',
+        callId,
+        name: item.name,
+        status: item.status === 'failed' ? 'failed' : 'completed',
+        input: parseMaybeJson(item.arguments)
+      }
+      parts.push(part)
+      toolPartsByCallId.set(callId, part)
+      continue
+    }
+
+    if (item?.type === 'function_call_output') {
+      const callId = item.call_id || item.id || uid('tool_call')
+      let part = toolPartsByCallId.get(callId)
+      if (!part) {
+        part = { id: uid('tool'), type: 'tool', callId, status: 'completed' }
+        parts.push(part)
+        toolPartsByCallId.set(callId, part)
+      }
+      part.status = item.status === 'failed' ? 'failed' : 'completed'
+      part.output = parseToolOutput(item.output)
+      continue
+    }
+
+    if (item?.type === 'message') {
+      const text = outputItemText(item)
+      if (visibleText(text)) {
+        parts.push({ id: uid('text'), type: 'text', text })
+      }
+    }
+  }
+
+  if (parts.length > 0) {
+    message.parts.splice(0, message.parts.length, ...parts)
+  }
 }
 
 const handleOutputItem = (item, assistantMessage) => {
@@ -366,6 +422,16 @@ const parseToolOutput = (output) => {
     .join('\n')
 
   return parseMaybeJson(text || output)
+}
+
+const outputItemText = (item) => {
+  if (typeof item.content === 'string') return item.content
+  if (!Array.isArray(item.content)) return ''
+
+  return item.content
+    .map((part) => part?.text || part?.output_text || '')
+    .filter(Boolean)
+    .join('\n')
 }
 
 const parseMaybeJson = (value) => {
