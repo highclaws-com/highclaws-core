@@ -153,20 +153,11 @@ textarea:disabled {
 
 .hermes-chat {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: 1fr auto;
   flex: 1;
   min-width: 0;
   height: 100%;
   background: white;
-}
-
-.debug-bar {
-  padding: 4px 12px;
-  font-size: 11px;
-  font-family: monospace;
-  color: #6b7280;
-  background: #f9fafb;
-  border-bottom: 1px solid #e5e7eb;
 }
 
 .message-list {
@@ -190,14 +181,18 @@ textarea:disabled {
 }
 
 .message-stack {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
   max-width: 86%;
 }
 
 .message-bubble {
+  align-self: flex-start;
+  max-width: 100%;
   border-radius: 12px;
   padding: 10px 12px;
+  overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
@@ -216,7 +211,6 @@ textarea:disabled {
 }
 
 .tool-bubble,
-.message-part,
 .error-box {
   border: 1px solid #d1d5db;
   border-radius: 12px;

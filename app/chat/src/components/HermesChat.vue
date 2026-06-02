@@ -22,13 +22,12 @@
     </aside>
 
     <section class="hermes-chat" aria-label="Hermes chat">
-      <div class="debug-bar">activeSessionId: {{ activeSessionId }}</div>
       <div ref="scrollArea" class="message-list">
         <article v-for="message in messages" :key="message.id" class="message" :class="`message-${message.role}`">
           <div class="message-stack">
             <template v-for="part in message.parts" :key="part.id">
-              <div v-if="part.type === 'text' && visibleText(part.text)" class="message-bubble">
-                <p class="message-text">{{ visibleText(part.text) }}</p>
+              <div v-if="part.type === 'text' && hasVisibleText(part.text)" class="message-bubble">
+                <p class="message-text">{{ cleanText(part.text) }}</p>
               </div>
 
               <div v-else-if="part.type === 'tool'" class="tool-bubble">
@@ -223,7 +222,7 @@ const sendMessage = async () => {
   const text = input.value.trim()
   if (!text || isBusy.value) return
 
-  const userMessage = addMessage('user', [{ type: 'text', text }])
+  addMessage('user', [{ type: 'text', text }])
   const assistantMessage = addMessage('assistant', [])
 
   input.value = ''
@@ -301,90 +300,41 @@ const handleResponsesEvent = (eventType, rawData, assistantMessage) => {
   if (!data) return
 
   if (eventType === 'response.output_text.delta' && data.delta) {
-    appendAssistantText(assistantMessage, data.delta)
+    appendTextDelta(assistantMessage, data)
     return
   }
 
   if (eventType === 'response.output_item.added' || eventType === 'response.output_item.done') {
-    handleOutputItem(data.item, assistantMessage)
+    handleOutputItem(data, assistantMessage)
     return
   }
 
   if (eventType === 'response.failed') {
     error.value = data.error?.message || 'Hermes response failed.'
+  }
+}
+
+const appendTextDelta = (message, data) => {
+  const lastPart = message.parts[message.parts.length - 1]
+  if (lastPart?.type === 'text') {
+    lastPart.text += data.delta
     return
   }
 
-  if (eventType === 'response.completed') {
-    applyCompletedOutput(assistantMessage, data.response?.output)
-  }
+  message.parts.push({
+    id: uid('text'),
+    type: 'text',
+    text: data.delta
+  })
 }
 
-const appendAssistantText = (message, text) => {
-  let part = message.parts[message.parts.length - 1]
-  if (part?.type !== 'text' || !part.streaming) {
-    part = null
-  }
-  if (!part) {
-    part = { id: uid('text'), type: 'text', text: '', streaming: true }
-    message.parts.push(part)
-  }
-  part.text += text
-}
-
-const applyCompletedOutput = (message, output) => {
-  if (!Array.isArray(output)) return
-
-  const parts = []
-  const toolPartsByCallId = new Map()
-
-  for (const item of output) {
-    if (item?.type === 'function_call') {
-      const callId = item.call_id || item.id || uid('tool_call')
-      const part = {
-        id: uid('tool'),
-        type: 'tool',
-        callId,
-        name: item.name,
-        status: item.status === 'failed' ? 'failed' : 'completed',
-        input: parseMaybeJson(item.arguments)
-      }
-      parts.push(part)
-      toolPartsByCallId.set(callId, part)
-      continue
-    }
-
-    if (item?.type === 'function_call_output') {
-      const callId = item.call_id || item.id || uid('tool_call')
-      let part = toolPartsByCallId.get(callId)
-      if (!part) {
-        part = { id: uid('tool'), type: 'tool', callId, status: 'completed' }
-        parts.push(part)
-        toolPartsByCallId.set(callId, part)
-      }
-      part.status = item.status === 'failed' ? 'failed' : 'completed'
-      part.output = parseToolOutput(item.output)
-      continue
-    }
-
-    if (item?.type === 'message') {
-      const text = outputItemText(item)
-      if (visibleText(text)) {
-        parts.push({ id: uid('text'), type: 'text', text })
-      }
-    }
-  }
-
-  if (parts.length > 0) {
-    message.parts.splice(0, message.parts.length, ...parts)
-  }
-}
-
-const handleOutputItem = (item, assistantMessage) => {
-  if (!item) return
+const handleOutputItem = (data, assistantMessage) => {
+  const item = data.item
+  if (!item || item.type === 'message') return
 
   if (item.type === 'function_call') {
-    upsertToolPart(assistantMessage, item.call_id || item.id, {
+    upsertStreamOutputPart(assistantMessage, data, {
+      callId: item.call_id || item.id,
       name: item.name,
       status: item.status === 'completed' ? 'completed' : 'running',
       input: parseMaybeJson(item.arguments)
@@ -392,11 +342,28 @@ const handleOutputItem = (item, assistantMessage) => {
   }
 
   if (item.type === 'function_call_output') {
-    upsertToolPart(assistantMessage, item.call_id || item.id, {
+    upsertStreamOutputPart(assistantMessage, data, {
+      callId: item.call_id || item.id,
       status: item.status === 'failed' ? 'failed' : 'completed',
       output: parseToolOutput(item.output)
     })
   }
+}
+
+const upsertStreamOutputPart = (message, data, patch) => {
+  const outputIndex = data.output_index ?? data.item?.id ?? uid('stream_item')
+  const part = message.parts.find((entry) => entry.streamOutputIndex === outputIndex)
+  if (part) {
+    Object.assign(part, patch)
+    return
+  }
+
+  message.parts.push({
+    id: uid('tool'),
+    type: 'tool',
+    ...patch,
+    streamOutputIndex: outputIndex
+  })
 }
 
 const upsertToolPart = (message, callId, patch) => {
@@ -409,8 +376,12 @@ const upsertToolPart = (message, callId, patch) => {
   Object.assign(part, patch)
 }
 
-const visibleText = (text) => {
-  return String(text ?? '').replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '').trim()
+const hasVisibleText = (text) => {
+  return cleanText(text).trim().length > 0
+}
+
+const cleanText = (text) => {
+  return String(text ?? '').replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '')
 }
 
 const parseToolOutput = (output) => {
@@ -422,16 +393,6 @@ const parseToolOutput = (output) => {
     .join('\n')
 
   return parseMaybeJson(text || output)
-}
-
-const outputItemText = (item) => {
-  if (typeof item.content === 'string') return item.content
-  if (!Array.isArray(item.content)) return ''
-
-  return item.content
-    .map((part) => part?.text || part?.output_text || '')
-    .filter(Boolean)
-    .join('\n')
 }
 
 const parseMaybeJson = (value) => {
