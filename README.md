@@ -15,6 +15,9 @@ Some commonly-used docker tricks and oneliners:
 ```sh
 # nice print containers
 docker ps --format 'table {{.ID}} \t {{.Names}} \t {{.Status}}'
+```
+
+```sh
 # rebuild
 docker compose -f my_compose.yml build
 # docker-compose way to build, start, or update container(s)
@@ -39,9 +42,16 @@ export UI_LAYOUT_DEBUG=true
 ```
 
 For UI layout, dev mode is obviously more convenient:
-```
+```sh
 cd app/ui_console
 VITE_UI_LAYOUT_DEBUG=true VITE_PROVISION_API_PREFIX=/ npm run dev
+```
+
+```sh
+cd app/ui_file_browser
+VITE_UI_LAYOUT_DEBUG=true \
+VITE_HERMES_API_BASE=http://localhost/openai-endpoint \
+npm run dev
 ```
 
 And for logging:
