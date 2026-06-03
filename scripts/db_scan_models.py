@@ -98,7 +98,7 @@ def main() -> int:
 
     if args.delete_row_ids:
         ids_sql = ",".join(map(str, args.delete_row_ids))
-        query = f'DELETE FROM "Models" WHERE id IN ({ids_sql});'
+        query = f'DELETE FROM "Models" WHERE user_uid = 1 AND id IN ({ids_sql});'
         proc = subprocess.run(
             [
                 "docker", "exec", args.container, "psql", "-d", args.sql_link,
@@ -117,7 +117,7 @@ def main() -> int:
       SELECT row_to_json(t)
       FROM (
         SELECT * FROM "Models"
-        WHERE auth_method = 'token'
+        WHERE user_uid = 1 AND auth_method = 'token'
         ORDER BY id
       ) AS t
     ) TO STDOUT;
