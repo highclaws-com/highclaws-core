@@ -30,6 +30,13 @@ set -- "${CTR_IP:-$(curl -fsS http://checkip.amazonaws.com)}" "$@"
 ssh -T $SSH_OPTS $SSH_ADDR $REMOTE_BASH "$@" << 'EOF'
 set -e
 
+######################
+# Disable risky ports
+######################
+systemctl stop rpcbind.socket rpcbind.service
+systemctl disable rpcbind.socket rpcbind.service
+ss -lunp
+
 ##############
 # Protect API
 ##############
