@@ -45,7 +45,7 @@ if [ "$BOOTSTRAP_MODE" == "sandbox" ]; then
             >> docker-compose.log 2>&1; then
             break
         fi
-        echo "Docker compose failed, retrying in 10 seconds (attempt $i of 5)..." > docker-compose.log
+        echo "Docker compose failed, retrying in 10 seconds (attempt $i of 5)..." >> docker-compose.log
         sleep 10
     done
 
