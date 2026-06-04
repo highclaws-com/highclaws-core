@@ -37,33 +37,28 @@ def create_tables() -> None:
         )
 
 
-@app.post("/api/v1/watch/session/{session_id}")
-def watch_session(session_id: str):
+@app.post("/api/v1/watch/toggle/session/{session_id}")
+def toggle_watch_session(session_id: str):
     with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
-        row = conn.execute(
-            """
-            INSERT INTO "EventSessionWatch" (session_id)
-            VALUES (%s)
-            ON CONFLICT (session_id) DO UPDATE SET session_id = EXCLUDED.session_id
-            RETURNING id, session_id, created_at
-            """,
-            (session_id,),
-        ).fetchone()
-    return {"id": row[0], "session_id": row[1], "created_at": row[2]}
-
-
-@app.delete("/api/v1/watch/session/{session_id}")
-def delete_watch_session(session_id: str):
-    with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
-        rows = conn.execute(
+        deleted = conn.execute(
             """
             DELETE FROM "EventSessionWatch"
             WHERE session_id = %s
             RETURNING id
             """,
             (session_id,),
-        ).fetchall()
-    return {"deleted": len(rows)}
+        ).fetchone()
+        if deleted is not None:
+            return {"watching": False}
+
+        conn.execute(
+            """
+            INSERT INTO "EventSessionWatch" (session_id)
+            VALUES (%s)
+            """,
+            (session_id,),
+        )
+    return {"watching": True}
 
 
 @app.get("/api/v1/watch/sessions")
