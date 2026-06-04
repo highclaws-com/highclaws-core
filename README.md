@@ -95,7 +95,7 @@ docker exec $(docker ps -qf "name=wireguard_client") ip addr # check WG IP
 docker exec $(docker ps -qf "name=wireguard_client") wg show # check WG stats
 ```
 
-To test DB locally:
+To test the pooled DB endpoint locally:
 ```sh
 docker run --rm --network container:db_1-wireguard_client-1 \
     postgres:18 psql postgresql://$DB_USER:$DB_PASS@db:5432/backend_db -c "\dt"

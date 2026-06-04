@@ -1,7 +1,14 @@
+x-logging: &bounded-logs
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
 
   wireguard_client:
     image: lscr.io/linuxserver/wireguard
+    mem_limit: 64m
     cap_add:
       - NET_ADMIN
     environment:
@@ -14,11 +21,13 @@ services:
       - ./app/wg_customized/entrypoint.sh:/entrypoint.sh:ro
     entrypoint: ["/bin/sh", "/entrypoint.sh"]
     restart: unless-stopped
+    logging: *bounded-logs
     networks:
       - db_net
 
   proxy:
     image: gogost/gost
+    mem_limit: 64m
     restart: always
     network_mode: service:wireguard_client
     environment:
@@ -26,24 +35,44 @@ services:
     command:
       - "-L=tcp://:5432/db:5432"
     depends_on:
-      - wireguard_client
-      - db
+      wireguard_client:
+        condition: service_started
+      db:
+        condition: service_healthy
+    logging: *bounded-logs
 
-  db:
+  postgres:
     image: postgres:18
+    mem_limit: 640m
     #ports:
     #  - "5432:5432"
-    shm_size: 1gb
+    shm_size: 256mb
+    restart: unless-stopped
     environment:
-      - POSTGRES_USER=$DB_USER
-      - POSTGRES_PASSWORD=$DB_PASS
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASS}
       - POSTGRES_DB=backend_db # create if not exists
     command: >
       postgres
-      -c max_connections=200
-      -c shared_buffers=512MB
-      -c effective_io_concurrency=200
-      -c random_page_cost=1.1
+      -c max_connections=30
+      -c password_encryption=scram-sha-256
+      -c shared_buffers=128MB
+      -c effective_cache_size=512MB
+      -c work_mem=4MB
+      -c maintenance_work_mem=64MB
+      -c autovacuum_work_mem=64MB
+      -c autovacuum_max_workers=2
+      -c max_worker_processes=4
+      -c max_parallel_workers=2
+      -c max_parallel_workers_per_gather=1
+      -c max_parallel_maintenance_workers=1
+      -c temp_file_limit=512MB
+      -c log_temp_files=64MB
+      -c max_wal_size=1GB
+      -c min_wal_size=80MB
+      -c wal_keep_size=64MB
+      -c effective_io_concurrency=50
+      -c random_page_cost=1.5
     volumes:
       - ./mnt/pg18_data:/var/lib/postgresql
     healthcheck:
@@ -51,11 +80,50 @@ services:
       interval: 3s
       timeout: 3s
       retries: 5
+    logging: *bounded-logs
+    networks:
+      - db_net
+
+  db:
+    image: edoburu/pgbouncer:latest
+    mem_limit: 64m
+    restart: unless-stopped
+    environment:
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASS}
+      - DB_NAME=backend_db
+      - AUTH_TYPE=scram-sha-256
+      - POOL_MODE=transaction
+      - MAX_CLIENT_CONN=500
+      - DEFAULT_POOL_SIZE=10
+      - MIN_POOL_SIZE=0
+      - RESERVE_POOL_SIZE=5
+      - MAX_DB_CONNECTIONS=20
+      - SERVER_IDLE_TIMEOUT=300
+      - CLIENT_IDLE_TIMEOUT=600
+      - IDLE_TRANSACTION_TIMEOUT=120
+      - QUERY_WAIT_TIMEOUT=120
+      - MAX_PREPARED_STATEMENTS=64
+      - LOG_CONNECTIONS=0
+      - LOG_DISCONNECTIONS=0
+      - LOG_STATS=0
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U $${DB_USER} -d backend_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    logging: *bounded-logs
     networks:
       - db_net
 
   db_webui:
     image: sosedoff/pgweb
+    mem_limit: 96m
     restart: always
     ports:
       - "5433:8081"
@@ -66,6 +134,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    logging: *bounded-logs
     networks:
       - db_net
 
