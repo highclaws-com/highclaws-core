@@ -608,6 +608,7 @@ services:
       - ./app/sandbox_env_default/hermes/env:/home/agent/.hermes/.env
       - ./app/sandbox_env_default/hermes/config.yaml:/home/agent/.hermes/config.yaml
       - ./app/sandbox_env_default/hermes/hooks:/home/agent/.hermes/hooks:ro
+      - ./app/sandbox_env_default/hermes/llm-hooks:/home/agent/.hermes/llm-hooks:ro
       - ./app/sandbox_env_default/hermes/SOUL.md:/home/agent/.hermes/SOUL.md:ro
       - ./AGENTS.md:/home/agent/AGENTS.md
     ports:
