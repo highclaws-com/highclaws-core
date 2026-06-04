@@ -494,6 +494,8 @@ services:
     environment:
       - PYTHONUNBUFFERED=1
       - DB_CONN_INFO=host=db port=5432 user=postgres password=${SANDBOX_DB_PASSWORD} dbname=postgres
+      - HERMES_API_BASE_URL=http://sandbox_env:8642
+      - HERMES_API_KEY=hermes-api-server-key
     depends_on:
       db:
         condition: service_healthy
