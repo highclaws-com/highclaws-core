@@ -12,7 +12,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY pyproject.toml .
 
 RUN uv pip compile pyproject.toml -o requirements.txt && \
-    uv pip install --system -r requirements.txt
+    uv pip install --system -r requirements.txt && \
+    uv cache clean
 
 COPY . .
 CMD ["python", "main.py"]
