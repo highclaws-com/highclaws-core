@@ -642,6 +642,7 @@ installimage
 # In the editor, click "10 Quit"
 # Install... (~15 min)
 reboot
+# assuming PVE IP is $IP
 ./scripts/pve_setup.sh $IP
 # to allow swarm access
 ./scripts/pve_firewall.sh root $IP <swarm-ip>
@@ -667,4 +668,13 @@ uv run --with requests --with proxmoxer -- \
     --pve-ip $IP \
     --assign-ip 10.20.0.65/24 \
     --cloud-init app/rq_provision/cloud-init/selfhost-debian-trixie.hello.yml
+```
+
+To log in to a sandbox:
+```sh
+# checking the port mapping offline:
+python ./scripts/pve_netw_mapping.py
+# assuming sandbox ssh port is mapped to PVE port $PORT
+ssh-keygen -R "[$IP]:$PORT"
+ssh -i secrets/provision/id_ed25519 -p $PORT sandbox@$IP
 ```
