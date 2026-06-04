@@ -486,7 +486,7 @@ services:
       - sandbox_net
       - untrusted_net
 
-  notification:
+  sandbox_event:
     image: "ghcr.io/highclaws-com/service-sandbox-event:latest"
     build:
       context: ./app/sandbox_event
@@ -601,7 +601,7 @@ services:
     environment:
       - LOCAL_SEARCH_CLI_ENDPOINT=http://search_engine:8000
       - AGENT_BROWSER_CDP_ENDPOINT=http://web_browser:9223
-      - NOTIFICATION_BASE_URL=http://notification:8000
+      - NOTIFICATION_BASE_URL=http://sandbox_event:8000
     volumes:
       - ./mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/worktrees
       - ./mnt/jfs/supervisor:/home/agent/.supervisor
@@ -625,7 +625,7 @@ services:
         condition: service_started
       search_engine:
         condition: service_started
-      notification:
+      sandbox_event:
         condition: service_started
       web_browser_frontend:
         condition: service_started
