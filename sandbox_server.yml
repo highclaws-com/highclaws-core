@@ -486,6 +486,20 @@ services:
       - sandbox_net
       - untrusted_net
 
+  notification:
+    image: "ghcr.io/highclaws-com/service-sandbox-event:latest"
+    build:
+      context: ./app/sandbox_event
+      dockerfile: Dockerfile
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DB_CONN_INFO=host=db port=5432 user=postgres password=${SANDBOX_DB_PASSWORD} dbname=postgres
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - untrusted_net
+
   tantivy:
     image: "ghcr.io/highclaws-com/service-tantivy-wrapper:latest"
     build:
@@ -587,11 +601,13 @@ services:
     environment:
       - LOCAL_SEARCH_CLI_ENDPOINT=http://search_engine:8000
       - AGENT_BROWSER_CDP_ENDPOINT=http://web_browser:9223
+      - NOTIFICATION_BASE_URL=http://notification:8000
     volumes:
       - ./mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/worktrees
       - ./mnt/jfs/supervisor:/home/agent/.supervisor
       - ./app/sandbox_env_default/hermes/env:/home/agent/.hermes/.env
       - ./app/sandbox_env_default/hermes/config.yaml:/home/agent/.hermes/config.yaml
+      - ./app/sandbox_env_default/hermes/hooks:/home/agent/.hermes/hooks:ro
       - ./app/sandbox_env_default/hermes/SOUL.md:/home/agent/.hermes/SOUL.md:ro
       - ./AGENTS.md:/home/agent/AGENTS.md
     ports:
@@ -607,6 +623,8 @@ services:
       webdav:
         condition: service_started
       search_engine:
+        condition: service_started
+      notification:
         condition: service_started
       web_browser_frontend:
         condition: service_started
