@@ -14,26 +14,13 @@ HERMES_API_BASE_URL = os.environ["HERMES_API_BASE_URL"].rstrip("/")
 HERMES_API_KEY = os.environ.get("HERMES_API_KEY", "")
 JOB_ID_RE = re.compile(r"^[a-f0-9]{12}$")
 MAX_BODY_BYTES = 256 * 1024
-MAX_ID_LENGTH = 200
 
 app = FastAPI(title="Sandbox Event Service")
-
-
-def check_session_id(session_id: str) -> None:
-    if not session_id or len(session_id) > MAX_ID_LENGTH:
-        raise HTTPException(status_code=400, detail="invalid session_id")
 
 
 def check_job_id(job_id: str) -> None:
     if not JOB_ID_RE.fullmatch(job_id):
         raise HTTPException(status_code=400, detail="invalid job_id")
-
-
-def cron_job_id_from_session_id(session_id: str) -> str | None:
-    parts = session_id.split("_", 3)
-    if len(parts) == 4 and parts[0] == "cron":
-        return parts[1]
-    return None
 
 
 def hermes_api_relay(path: str, params: dict) -> dict:
@@ -59,16 +46,6 @@ def hermes_api_relay(path: str, params: dict) -> dict:
 
 def create_tables() -> None:
     with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS "EventSessionWatch" (
-                id SERIAL PRIMARY KEY,
-                session_id TEXT NOT NULL UNIQUE,
-                watching BOOLEAN NOT NULL DEFAULT TRUE,
-                created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-            )
-            """
-        )
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS "EventCronJobWatch" (
@@ -103,37 +80,6 @@ def create_tables() -> None:
         )
 
 
-@app.post("/api/v1/watch/session/toggle/{session_id}")
-def toggle_watch_session(session_id: str):
-    check_session_id(session_id)
-    job_id = cron_job_id_from_session_id(session_id)
-    if job_id is not None:
-        return toggle_watch_job(job_id)
-
-    with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
-        updated = conn.execute(
-            """
-            UPDATE "EventSessionWatch"
-            SET watching = NOT watching
-            WHERE session_id = %s
-            RETURNING watching
-            """,
-            (session_id,),
-        ).fetchone()
-        if updated is not None:
-            return {"watching": updated[0]}
-
-        row = conn.execute(
-            """
-            INSERT INTO "EventSessionWatch" (session_id, watching)
-            VALUES (%s, %s)
-            RETURNING watching
-            """,
-            (session_id, True),
-        ).fetchone()
-    return {"watching": row[0]}
-
-
 @app.post("/api/v1/watch/job/toggle/{job_id}")
 def toggle_watch_job(job_id: str):
     check_job_id(job_id)
@@ -160,39 +106,6 @@ def toggle_watch_job(job_id: str):
             (job_id,),
         ).fetchone()
     return {"watching": row[0]}
-
-
-@app.get("/api/v1/sessions")
-def list_sessions(
-    limit: int = Query(50, ge=1, le=200),
-    offset: int = Query(0, ge=0),
-):
-    response = hermes_api_relay(
-        "/api/sessions",
-        {
-            "limit": limit,
-            "offset": offset,
-            "exclude_source": "cron,api_server",
-            "include_children": "false",
-        },
-    )
-    sessions = response["data"]
-    response.pop("object", None)
-    session_ids = [item["id"] for item in sessions]
-    if session_ids:
-        with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
-            rows = conn.execute(
-                """
-                SELECT session_id, watching
-                FROM "EventSessionWatch"
-                WHERE session_id = ANY(%s)
-                """,
-                (session_ids,),
-            ).fetchall()
-        watched = dict(rows)
-        for item in sessions:
-            item["watching"] = watched.get(item["id"], False)
-    return response
 
 
 @app.get("/api/v1/cronjobs")
@@ -239,45 +152,22 @@ async def record_event(request: Request):
     ev_type = event["event_type"]
     context = event["context"]
 
-    if ev_type == "agent:end":
-        session_id = context["session_id"]
-        check_session_id(session_id)
-        job_id = cron_job_id_from_session_id(session_id)
-        if job_id is not None:
-            watch_table = "EventCronJobWatch"
-            watch_column = "job_id"
-            watch_value = job_id
-            target_id = watch_value
-            target_type = "cronjob"
-            implied_watching = True
-        else:
-            watch_table = "EventSessionWatch"
-            watch_column = "session_id"
-            watch_value = session_id
-            target_id = str(context["chat_id"])
-            target_type = "session"
-            implied_watching = False
-    elif ev_type == "cronjob:news":
-        watch_table = "EventCronJobWatch"
-        watch_column = "job_id"
-        watch_value = context["job_id"]
-        check_job_id(watch_value)
-        target_id = watch_value
-        target_type = "cronjob"
-        implied_watching = True
-    else:
+    if ev_type != "job:end":
         return {"inserted": 0, "errmsg": f"unsupported event_type: {ev_type}"}
+
+    job_id = context["job_id"]
+    check_job_id(job_id)
 
     with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
         row = conn.execute(
-            f"""
+            """
             SELECT watching
-            FROM "{watch_table}"
-            WHERE {watch_column} = %s
+            FROM "EventCronJobWatch"
+            WHERE job_id = %s
             """,
-            (watch_value,),
+            (job_id,),
         ).fetchone()
-        should_insert = row[0] if row is not None else implied_watching
+        should_insert = row[0] if row is not None else True
         if not should_insert:
             return {"inserted": 0}
 
@@ -290,14 +180,14 @@ async def record_event(request: Request):
                 unread = TRUE,
                 updated_at = now()
             """,
-            (target_id, target_type),
+            (job_id, "cronjob"),
         )
         conn.execute(
             """
             INSERT INTO "EventPayload" (target_id, payload)
             VALUES (%s, %s)
             """,
-            (target_id, Jsonb(event)),
+            (job_id, Jsonb(event)),
         )
         conn.execute(
             """
@@ -311,7 +201,7 @@ async def record_event(request: Request):
                 LIMIT 3
               )
             """,
-            (target_id, target_id),
+            (job_id, job_id),
         )
 
     return {"inserted": 1}

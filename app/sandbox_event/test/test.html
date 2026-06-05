@@ -14,9 +14,8 @@
     <h2>Notification Test</h2>
 
     <p>
-        <button onclick="loadEvents()">Notifications</button>
-        <button onclick="loadCronjobs()">Timed Jobs</button>
-        <button onclick="loadSessions()">Sessions</button>
+        <button onclick="loadEvents()">Watched Cronjobs</button>
+        <button onclick="loadCronjobs()">Cronjobs</button>
         <button id="mark-all-read" onclick="markAllRead()" style="display: none;">Mark All Read</button>
     </p>
 
@@ -69,17 +68,6 @@
             `);
         }
 
-        async function loadSessions() {
-            showMarkAllRead(false);
-            const json = await api('/api/v1/sessions');
-            render(json.data || [], item => `
-                <div class="item">
-                    [${item.source}] ${item.preview || ''} ${watchIcon(item.watching)}
-                    <button onclick="toggleSession('${item.id}')">Toggle Watch</button>
-                </div>
-            `);
-        }
-
         async function toggleRead(targetId) {
             await api(`/api/v1/event/read/toggle/${encodeURIComponent(targetId)}`, { method: 'POST' });
             loadEvents();
@@ -93,11 +81,6 @@
         async function toggleJob(id) {
             await api(`/api/v1/watch/job/toggle/${id}`, { method: 'POST' });
             loadCronjobs();
-        }
-
-        async function toggleSession(id) {
-            await api(`/api/v1/watch/session/toggle/${id}`, { method: 'POST' });
-            loadSessions();
         }
 
         loadEvents();
