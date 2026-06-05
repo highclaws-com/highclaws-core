@@ -169,8 +169,8 @@ def list_sessions(
             "include_children": "false",
         },
     )
-    sessions = response.get("data", [])
-    session_ids = [item.get("id") for item in sessions if isinstance(item, dict) and item.get("id")]
+    sessions = response["data"]
+    session_ids = [item["id"] for item in sessions]
     if session_ids:
         with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
             rows = conn.execute(
@@ -180,11 +180,10 @@ def list_sessions(
                 WHERE session_id = ANY(%s)
                 """,
                 (session_ids,),
-            ).fetchall()
+        ).fetchall()
         watched = dict(rows)
         for item in sessions:
-            if isinstance(item, dict):
-                item["watching"] = watched.get(item.get("id"), False)
+            item["watching"] = watched.get(item["id"], False)
     return response
 
 
@@ -198,14 +197,10 @@ def list_cronjobs(
         "/api/jobs",
         {"include_disabled": str(include_disabled).lower()},
     )
-    jobs = response.get("jobs")
-    if not isinstance(jobs, list):
-        jobs = response.get("data", [])
-    if not isinstance(jobs, list):
-        raise HTTPException(status_code=502, detail="Hermes API returned invalid jobs payload")
+    jobs = response["jobs"]
 
     page = jobs[offset : offset + limit]
-    job_ids = [item.get("id") for item in page if isinstance(item, dict) and item.get("id")]
+    job_ids = [item["id"] for item in page]
     if job_ids:
         with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
             rows = conn.execute(
@@ -215,11 +210,10 @@ def list_cronjobs(
                 WHERE job_id = ANY(%s)
                 """,
                 (job_ids,),
-            ).fetchall()
+        ).fetchall()
         watched = dict(rows)
         for item in page:
-            if isinstance(item, dict):
-                item["watching"] = watched.get(item.get("id"), True)
+            item["watching"] = watched.get(item["id"], True)
     return {
         "object": "list",
         "data": page,
@@ -313,7 +307,7 @@ async def record_event(request: Request):
             watch_table = "EventSessionWatch"
             watch_column = "session_id"
             watch_value = session_id
-            target_id = session_id
+            target_id = str(context["chat_id"])
             implied_watching = False
     elif ev_type == "cronjob:news":
         watch_table = "EventCronJobWatch"
@@ -362,6 +356,13 @@ def list_events(
                 id, target_id, ev_type, unread, read_state_updated_at,
                 payload, created_at
             FROM "EventMsg"
+            WHERE target_id IN (
+                SELECT target_id
+                FROM "EventMsg"
+                GROUP BY target_id
+                ORDER BY MAX(created_at) DESC, target_id DESC
+                LIMIT 3
+            )
             ORDER BY created_at DESC, id DESC
             LIMIT %s OFFSET %s
             """,
@@ -372,6 +373,13 @@ def list_events(
             SELECT COUNT(*)
             FROM "EventMsg"
             WHERE unread
+              AND target_id IN (
+                SELECT target_id
+                FROM "EventMsg"
+                GROUP BY target_id
+                ORDER BY MAX(created_at) DESC, target_id DESC
+                LIMIT 3
+              )
             """
         ).fetchone()[0]
     return {
