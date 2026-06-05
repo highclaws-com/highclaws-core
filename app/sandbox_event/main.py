@@ -166,7 +166,7 @@ def list_sessions(
             "limit": limit,
             "offset": offset,
             "exclude_source": "cron",
-            "include_children": "true",
+            "include_children": "false",
         },
     )
     sessions = response.get("data", [])

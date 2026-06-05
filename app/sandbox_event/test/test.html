@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Sandbox Event Test</title>
+    <style>
+        body { font-family: sans-serif; margin: 20px; }
+        button { margin: 4px; }
+        .item { border: 1px solid #ddd; padding: 8px; margin: 8px 0; }
+        .unread { font-weight: bold; }
+        pre { background: #f5f5f5; padding: 8px; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+    <h1>Sandbox Event Test</h1>
+
+    <p>
+        <button onclick="loadEvents()">Notifications</button>
+        <button onclick="loadCronjobs()">Timed Jobs</button>
+        <button onclick="loadSessions()">Sessions</button>
+        <button id="mark-all-read" onclick="markAllRead()" style="display: none;">Mark All Read</button>
+    </p>
+
+    <div id="list"></div>
+
+    <script>
+        const ROUTE_BASE = '/' + location.pathname.split('/').filter(Boolean)[0];
+
+        async function api(path, options = {}) {
+            const resp = await fetch(ROUTE_BASE + path, options);
+            return await resp.json();
+        }
+
+        function showMarkAllRead(show) {
+            document.getElementById('mark-all-read').style.display = show ? 'inline-block' : 'none';
+        }
+
+        function render(items, renderItem) {
+            document.getElementById('list').innerHTML = items.map(renderItem).join('');
+        }
+
+        function watchIcon(value) {
+            return value ? '👀' : '🚫';
+        }
+
+        async function loadEvents() {
+            const json = await api('/api/v1/events');
+            showMarkAllRead((json.data || []).length > 0);
+            render(json.data || [], item => `
+                <div class="item ${item.unread ? 'unread' : ''}">
+                    [${item.ev_type}]
+                    <button onclick="toggleRead(${item.id})">${item.unread ? 'unread' : 'read'}</button>
+                    <pre>${JSON.stringify(item.payload.context, null, 2)}</pre>
+                </div>
+            `);
+        }
+
+        async function loadCronjobs() {
+            showMarkAllRead(false);
+            const json = await api('/api/v1/cronjobs');
+            render(json.data || [], item => `
+                <div class="item">
+                    [${item.state || ''}] ${item.name || item.id} ${watchIcon(item.watching)}
+                    <button onclick="toggleJob('${item.id}')">Toggle Watch</button>
+                </div>
+            `);
+        }
+
+        async function loadSessions() {
+            showMarkAllRead(false);
+            const json = await api('/api/v1/sessions');
+            render(json.data || [], item => `
+                <div class="item">
+                    [${item.source}] ${item.preview || ''} ${watchIcon(item.watching)}
+                    <button onclick="toggleSession('${item.id}')">Toggle Watch</button>
+                </div>
+            `);
+        }
+
+        async function toggleRead(id) {
+            await api(`/api/v1/event/read/toggle/${id}`, { method: 'POST' });
+            loadEvents();
+        }
+
+        async function markAllRead() {
+            await api('/api/v1/event/read/all', { method: 'POST' });
+            loadEvents();
+        }
+
+        async function toggleJob(id) {
+            await api(`/api/v1/watch/job/toggle/${id}`, { method: 'POST' });
+            loadCronjobs();
+        }
+
+        async function toggleSession(id) {
+            await api(`/api/v1/watch/session/toggle/${id}`, { method: 'POST' });
+            loadSessions();
+        }
+
+        loadEvents();
+    </script>
+</body>
+</html>

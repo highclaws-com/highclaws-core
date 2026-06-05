@@ -502,6 +502,23 @@ services:
     networks:
       - untrusted_net
 
+  notification_frontend:
+    image: node:20-slim
+    working_dir: /app
+    volumes:
+      - ./app/sandbox_event/test:/app:ro
+    environment:
+      - API_BASE=http://sandbox_event:8000
+    command: ["node", "server.js"]
+    depends_on:
+      sandbox_event:
+        condition: service_started
+    networks:
+      - untrusted_net
+    labels:
+      gateway.route: notification
+      gateway.port: 3000
+
   tantivy:
     image: "ghcr.io/highclaws-com/service-tantivy-wrapper:latest"
     build:
