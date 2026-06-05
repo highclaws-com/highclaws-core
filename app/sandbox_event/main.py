@@ -165,7 +165,7 @@ def list_sessions(
         {
             "limit": limit,
             "offset": offset,
-            "exclude_source": "cron",
+            "exclude_source": "cron,api_server",
             "include_children": "false",
         },
     )
