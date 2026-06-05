@@ -131,7 +131,7 @@ def list_cronjobs(
             ).fetchall()
         watched = dict(rows)
         for item in page:
-            item["watching"] = watched.get(item["id"], True)
+            item["watching"] = watched.get(item["id"], False)
     return {
         "data": page,
         "limit": limit,
@@ -149,10 +149,20 @@ async def record_event(request: Request):
     ev_type = event["event_type"]
     context = event["context"]
 
-    if ev_type != "job:end":
+    if ev_type not in ("job:end", "job:thinking"):
         return {"inserted": 0, "errmsg": f"unsupported event_type: {ev_type}"}
 
-    job_id = context["job_id"]
+    if ev_type == "job:thinking":
+        session_id = context.get("session_id", "")
+        parts = session_id.split("_")
+        if len(parts) < 2:
+            return {"inserted": 0, "errmsg": f"invalid session_id format: {session_id}"}
+        job_id = parts[1]
+    elif ev_type == "job:end":
+        job_id = context["job_id"]
+    else:
+        raise NotImplementedError(f"Unsupported ev_type that bypassed check: {ev_type}")
+
     check_job_id(job_id)
 
     with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
@@ -164,8 +174,9 @@ async def record_event(request: Request):
             """,
             (job_id,),
         ).fetchone()
-        should_insert = row[0] if row is not None else True
-        if not should_insert:
+        watching = row[0] if row is not None else False
+        if not watching:
+            # Silently drop event payloads for unwatched jobs
             return {"inserted": 0}
 
         conn.execute(
