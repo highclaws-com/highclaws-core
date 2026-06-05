@@ -50,7 +50,7 @@ def create_tables() -> None:
             """
             CREATE TABLE IF NOT EXISTS "EventCronJobWatch" (
                 job_id TEXT PRIMARY KEY,
-                watching BOOLEAN NOT NULL DEFAULT TRUE
+                watching BOOLEAN NOT NULL DEFAULT FALSE
             )
             """
         )
@@ -97,7 +97,7 @@ def toggle_watch_job(job_id: str):
         row = conn.execute(
             """
             INSERT INTO "EventCronJobWatch" (job_id, watching)
-            VALUES (%s, FALSE)
+            VALUES (%s, TRUE)
             RETURNING watching
             """,
             (job_id,),
