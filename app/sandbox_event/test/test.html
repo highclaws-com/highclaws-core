@@ -47,9 +47,13 @@
             showMarkAllRead((json.data || []).length > 0);
             render(json.data || [], item => `
                 <div class="item ${item.unread ? 'unread' : ''}">
-                    [${item.ev_type}]
-                    <button onclick="toggleRead(${item.id})">${item.unread ? 'unread' : 'read'}</button>
-                    <pre>${JSON.stringify(item.payload.context, null, 2)}</pre>
+                    <b>[${item.target_type}] ${item.target_id}</b>
+                    <button onclick="toggleRead('${item.target_id}')">${item.unread ? 'unread' : 'read'}</button>
+                    ${item.payloads.map(payload => `
+                        <div class="item">
+                            <pre>${JSON.stringify(payload.payload.context, null, 2)}</pre>
+                        </div>
+                    `).join('')}
                 </div>
             `);
         }
@@ -76,8 +80,8 @@
             `);
         }
 
-        async function toggleRead(id) {
-            await api(`/api/v1/event/read/toggle/${id}`, { method: 'POST' });
+        async function toggleRead(targetId) {
+            await api(`/api/v1/event/read/toggle/${encodeURIComponent(targetId)}`, { method: 'POST' });
             loadEvents();
         }
 

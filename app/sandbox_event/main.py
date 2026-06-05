@@ -82,11 +82,20 @@ def create_tables() -> None:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS "EventMsg" (
-                id SERIAL PRIMARY KEY,
-                target_id TEXT NOT NULL,
-                ev_type TEXT NOT NULL,
+                target_id TEXT PRIMARY KEY,
+                target_type TEXT NOT NULL,
                 unread BOOLEAN NOT NULL DEFAULT TRUE,
                 read_state_updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS "EventPayload" (
+                id SERIAL PRIMARY KEY,
+                target_id TEXT NOT NULL REFERENCES "EventMsg"(target_id) ON DELETE CASCADE,
                 payload JSONB NOT NULL DEFAULT '{}'::jsonb,
                 created_at TIMESTAMPTZ NOT NULL DEFAULT now()
             )
@@ -100,8 +109,6 @@ def toggle_watch_session(session_id: str):
     job_id = cron_job_id_from_session_id(session_id)
     if job_id is not None:
         return toggle_watch_job(job_id)
-
-    implied_watching = session_id.startswith("cron_")
 
     with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
         updated = conn.execute(
@@ -122,7 +129,7 @@ def toggle_watch_session(session_id: str):
             VALUES (%s, %s)
             RETURNING watching
             """,
-            (session_id, not implied_watching),
+            (session_id, True),
         ).fetchone()
     return {"watching": row[0]}
 
@@ -180,7 +187,7 @@ def list_sessions(
                 WHERE session_id = ANY(%s)
                 """,
                 (session_ids,),
-        ).fetchall()
+            ).fetchall()
         watched = dict(rows)
         for item in sessions:
             item["watching"] = watched.get(item["id"], False)
@@ -210,7 +217,7 @@ def list_cronjobs(
                 WHERE job_id = ANY(%s)
                 """,
                 (job_ids,),
-        ).fetchall()
+            ).fetchall()
         watched = dict(rows)
         for item in page:
             item["watching"] = watched.get(item["id"], True)
@@ -221,66 +228,6 @@ def list_cronjobs(
         "limit": limit,
         "offset": offset,
         "has_more": offset + limit < len(jobs),
-    }
-
-
-@app.get("/api/v1/watch/sessions")
-def list_watch_sessions(
-    limit: int = Query(50, ge=1, le=200),
-    offset: int = Query(0, ge=0),
-):
-    with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
-        rows = conn.execute(
-            """
-            SELECT id, session_id, watching, created_at
-            FROM "EventSessionWatch"
-            ORDER BY created_at DESC, id DESC
-            LIMIT %s OFFSET %s
-            """,
-            (limit, offset),
-        ).fetchall()
-    return {
-        "data": [
-            {
-                "id": row[0],
-                "session_id": row[1],
-                "watching": row[2],
-                "created_at": row[3],
-            }
-            for row in rows
-        ],
-        "limit": limit,
-        "offset": offset,
-    }
-
-
-@app.get("/api/v1/watch/cronjobs")
-def list_watch_cronjobs(
-    limit: int = Query(50, ge=1, le=200),
-    offset: int = Query(0, ge=0),
-):
-    with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
-        rows = conn.execute(
-            """
-            SELECT id, job_id, watching, created_at
-            FROM "EventCronJobWatch"
-            ORDER BY created_at DESC, id DESC
-            LIMIT %s OFFSET %s
-            """,
-            (limit, offset),
-        ).fetchall()
-    return {
-        "data": [
-            {
-                "id": row[0],
-                "job_id": row[1],
-                "watching": row[2],
-                "created_at": row[3],
-            }
-            for row in rows
-        ],
-        "limit": limit,
-        "offset": offset,
     }
 
 
@@ -302,12 +249,14 @@ async def record_event(request: Request):
             watch_column = "job_id"
             watch_value = job_id
             target_id = watch_value
+            target_type = "cronjob"
             implied_watching = True
         else:
             watch_table = "EventSessionWatch"
             watch_column = "session_id"
             watch_value = session_id
             target_id = str(context["chat_id"])
+            target_type = "session"
             implied_watching = False
     elif ev_type == "cronjob:news":
         watch_table = "EventCronJobWatch"
@@ -315,6 +264,7 @@ async def record_event(request: Request):
         watch_value = context["job_id"]
         check_job_id(watch_value)
         target_id = watch_value
+        target_type = "cronjob"
         implied_watching = True
     else:
         return {"inserted": 0, "errmsg": f"unsupported event_type: {ev_type}"}
@@ -332,16 +282,41 @@ async def record_event(request: Request):
         if not should_insert:
             return {"inserted": 0}
 
-        rows = conn.execute(
-            f"""
-            INSERT INTO "EventMsg" (target_id, ev_type, unread, payload)
-            VALUES (%s, %s, TRUE, %s)
+        conn.execute(
+            """
+            INSERT INTO "EventMsg" (target_id, target_type, unread, updated_at)
+            VALUES (%s, %s, TRUE, now())
+            ON CONFLICT (target_id) DO UPDATE
+            SET target_type = EXCLUDED.target_type,
+                unread = TRUE,
+                updated_at = now()
+            """,
+            (target_id, target_type),
+        )
+        row = conn.execute(
+            """
+            INSERT INTO "EventPayload" (target_id, payload)
+            VALUES (%s, %s)
             RETURNING id
             """,
-            (target_id, ev_type, Jsonb(event)),
-        ).fetchall()
+            (target_id, Jsonb(event)),
+        ).fetchone()
+        conn.execute(
+            """
+            DELETE FROM "EventPayload"
+            WHERE target_id = %s
+              AND id NOT IN (
+                SELECT id
+                FROM "EventPayload"
+                WHERE target_id = %s
+                ORDER BY created_at DESC, id DESC
+                LIMIT 3
+              )
+            """,
+            (target_id, target_id),
+        )
 
-    return {"inserted": len(rows)}
+    return {"inserted": 1, "payload_id": row[0]}
 
 
 @app.get("/api/v1/events")
@@ -352,46 +327,55 @@ def list_events(
     with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
         rows = conn.execute(
             """
-            SELECT
-                id, target_id, ev_type, unread, read_state_updated_at,
-                payload, created_at
+            SELECT target_id, target_type, unread,
+                read_state_updated_at, created_at, updated_at
             FROM "EventMsg"
-            WHERE target_id IN (
-                SELECT target_id
-                FROM "EventMsg"
-                GROUP BY target_id
-                ORDER BY MAX(created_at) DESC, target_id DESC
-                LIMIT 3
-            )
-            ORDER BY created_at DESC, id DESC
+            ORDER BY updated_at DESC, target_id DESC
             LIMIT %s OFFSET %s
             """,
             (limit, offset),
         ).fetchall()
+        target_ids = [row[0] for row in rows]
+        payload_rows = []
+        if target_ids:
+            payload_rows = conn.execute(
+                """
+                SELECT id, target_id, payload, created_at
+                FROM "EventPayload"
+                WHERE target_id = ANY(%s)
+                ORDER BY target_id, created_at DESC, id DESC
+                """,
+                (target_ids,),
+            ).fetchall()
         unread_total = conn.execute(
             """
             SELECT COUNT(*)
             FROM "EventMsg"
             WHERE unread
-              AND target_id IN (
-                SELECT target_id
-                FROM "EventMsg"
-                GROUP BY target_id
-                ORDER BY MAX(created_at) DESC, target_id DESC
-                LIMIT 3
-              )
             """
         ).fetchone()[0]
-    return {
-        "data": [
+
+    payloads_by_target = {target_id: [] for target_id in target_ids}
+    for row in payload_rows:
+        payloads_by_target[row[1]].append(
             {
                 "id": row[0],
                 "target_id": row[1],
-                "ev_type": row[2],
-                "unread": row[3],
-                "read_state_updated_at": row[4],
-                "payload": row[5],
-                "created_at": row[6],
+                "payload": row[2],
+                "created_at": row[3],
+            }
+        )
+
+    return {
+        "data": [
+            {
+                "target_id": row[0],
+                "target_type": row[1],
+                "unread": row[2],
+                "read_state_updated_at": row[3],
+                "created_at": row[4],
+                "updated_at": row[5],
+                "payloads": payloads_by_target[row[0]],
             }
             for row in rows
         ],
@@ -401,23 +385,23 @@ def list_events(
     }
 
 
-@app.post("/api/v1/event/read/toggle/{event_id}")
-def toggle_event_read(event_id: int):
+@app.post("/api/v1/event/read/toggle/{target_id}")
+def toggle_event_read(target_id: str):
     with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
         row = conn.execute(
             """
             UPDATE "EventMsg"
             SET unread = NOT unread,
                 read_state_updated_at = now()
-            WHERE id = %s
-            RETURNING id, unread, read_state_updated_at
+            WHERE target_id = %s
+            RETURNING target_id, unread, read_state_updated_at
             """,
-            (event_id,),
+            (target_id,),
         ).fetchone()
         if row is None:
             raise HTTPException(status_code=404, detail="event not found")
     return {
-        "id": row[0],
+        "target_id": row[0],
         "unread": row[1],
         "read_state_updated_at": row[2],
     }
@@ -432,7 +416,7 @@ def mark_all_events_read():
             SET unread = FALSE,
                 read_state_updated_at = now()
             WHERE unread
-            RETURNING id
+            RETURNING target_id
             """
         ).fetchall()
     return {"updated": len(rows), "unread_total": 0}
