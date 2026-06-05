@@ -177,6 +177,7 @@ def list_sessions(
         },
     )
     sessions = response["data"]
+    response.pop("object", None)
     session_ids = [item["id"] for item in sessions]
     if session_ids:
         with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
@@ -222,9 +223,7 @@ def list_cronjobs(
         for item in page:
             item["watching"] = watched.get(item["id"], True)
     return {
-        "object": "list",
         "data": page,
-        "jobs": page,
         "limit": limit,
         "offset": offset,
         "has_more": offset + limit < len(jobs),
@@ -293,14 +292,13 @@ async def record_event(request: Request):
             """,
             (target_id, target_type),
         )
-        row = conn.execute(
+        conn.execute(
             """
             INSERT INTO "EventPayload" (target_id, payload)
             VALUES (%s, %s)
-            RETURNING id
             """,
             (target_id, Jsonb(event)),
-        ).fetchone()
+        )
         conn.execute(
             """
             DELETE FROM "EventPayload"
@@ -316,7 +314,7 @@ async def record_event(request: Request):
             (target_id, target_id),
         )
 
-    return {"inserted": 1, "payload_id": row[0]}
+    return {"inserted": 1}
 
 
 @app.get("/api/v1/events")
