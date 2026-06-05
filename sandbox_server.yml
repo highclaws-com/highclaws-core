@@ -562,24 +562,24 @@ services:
       - sandbox_net
       - untrusted_net
 
-  #db_webui:
-  #  image: sosedoff/pgweb
-  #  restart: always
-  #  labels:
-  #    gateway.route: database
-  #    gateway.port: 8081
-  #    gateway.preserve_uri: 'true'
-  #  environment:
-  #    - PGWEB_DATABASE_URL=postgresql://postgres:${SANDBOX_DB_PASSWORD}@db:5432/postgres?sslmode=disable
-  #    - PGWEB_AUTH_USER=postgres
-  #    - PGWEB_AUTH_PASS=${SANDBOX_DB_PASSWORD}
-  #    - DB_CONN_INFO=host=db port=5432 user=postgres password= dbname=postgres
-  #  command: --prefix=database/
-  #  depends_on:
-  #    db:
-  #      condition: service_healthy
-  #  networks:
-  #    - sandbox_net
+  db_webui:
+    image: sosedoff/pgweb
+    restart: always
+    labels:
+      gateway.route: database
+      gateway.port: 8081
+      gateway.preserve_uri: 'true'
+    environment:
+      - PGWEB_DATABASE_URL=postgresql://postgres:${SANDBOX_DB_PASSWORD}@db:5432/postgres?sslmode=disable
+      - PGWEB_AUTH_USER=postgres
+      - PGWEB_AUTH_PASS=${SANDBOX_DB_PASSWORD}
+      - DB_CONN_INFO=host=db port=5432 user=postgres password= dbname=postgres
+    command: --prefix=database/
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - sandbox_net
 
   sandbox_model_proxy:
     image: "ghcr.io/highclaws-com/service-sandbox-model-proxy:latest"
@@ -627,7 +627,6 @@ services:
       - ./app/sandbox_env_default/hermes/env:/home/agent/.hermes/.env
       - ./app/sandbox_env_default/hermes/config.yaml:/home/agent/.hermes/config.yaml
       - ./app/sandbox_env_default/hermes/hooks:/home/agent/.hermes/hooks:ro
-      - ./app/sandbox_env_default/hermes/llm-hooks:/home/agent/.hermes/llm-hooks:ro
       - ./app/sandbox_env_default/hermes/SOUL.md:/home/agent/.hermes/SOUL.md:ro
       - ./AGENTS.md:/home/agent/AGENTS.md
     ports:

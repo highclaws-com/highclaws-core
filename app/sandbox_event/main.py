@@ -49,22 +49,19 @@ def create_tables() -> None:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS "EventCronJobWatch" (
-                id SERIAL PRIMARY KEY,
-                job_id TEXT NOT NULL UNIQUE,
-                watching BOOLEAN NOT NULL DEFAULT TRUE,
-                created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+                job_id TEXT PRIMARY KEY,
+                watching BOOLEAN NOT NULL DEFAULT TRUE
             )
             """
         )
         conn.execute(
             """
-            CREATE TABLE IF NOT EXISTS "EventMsg" (
+            CREATE TABLE IF NOT EXISTS "EventGroupMsg" (
                 target_id TEXT PRIMARY KEY,
                 target_type TEXT NOT NULL,
                 unread BOOLEAN NOT NULL DEFAULT TRUE,
                 read_state_updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-                created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-                updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+                created_at TIMESTAMPTZ NOT NULL DEFAULT now()
             )
             """
         )
@@ -72,7 +69,7 @@ def create_tables() -> None:
             """
             CREATE TABLE IF NOT EXISTS "EventPayload" (
                 id SERIAL PRIMARY KEY,
-                target_id TEXT NOT NULL REFERENCES "EventMsg"(target_id) ON DELETE CASCADE,
+                target_id TEXT NOT NULL REFERENCES "EventGroupMsg"(target_id) ON DELETE CASCADE,
                 payload JSONB NOT NULL DEFAULT '{}'::jsonb,
                 created_at TIMESTAMPTZ NOT NULL DEFAULT now()
             )
@@ -173,12 +170,11 @@ async def record_event(request: Request):
 
         conn.execute(
             """
-            INSERT INTO "EventMsg" (target_id, target_type, unread, updated_at)
-            VALUES (%s, %s, TRUE, now())
+            INSERT INTO "EventGroupMsg" (target_id, target_type, unread)
+            VALUES (%s, %s, TRUE)
             ON CONFLICT (target_id) DO UPDATE
             SET target_type = EXCLUDED.target_type,
-                unread = TRUE,
-                updated_at = now()
+                unread = TRUE
             """,
             (job_id, "cronjob"),
         )
@@ -215,10 +211,11 @@ def list_events(
     with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
         rows = conn.execute(
             """
-            SELECT target_id, target_type, unread,
-                read_state_updated_at, created_at, updated_at
-            FROM "EventMsg"
-            ORDER BY updated_at DESC, target_id DESC
+            SELECT m.target_id, m.target_type, m.unread,
+                m.read_state_updated_at, m.created_at,
+                (SELECT MAX(created_at) FROM "EventPayload" p WHERE p.target_id = m.target_id) as latest_payload_at
+            FROM "EventGroupMsg" m
+            ORDER BY latest_payload_at DESC NULLS LAST, m.target_id DESC
             LIMIT %s OFFSET %s
             """,
             (limit, offset),
@@ -238,7 +235,7 @@ def list_events(
         unread_total = conn.execute(
             """
             SELECT COUNT(*)
-            FROM "EventMsg"
+            FROM "EventGroupMsg"
             WHERE unread
             """
         ).fetchone()[0]
@@ -278,7 +275,7 @@ def toggle_event_read(target_id: str):
     with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
         row = conn.execute(
             """
-            UPDATE "EventMsg"
+            UPDATE "EventGroupMsg"
             SET unread = NOT unread,
                 read_state_updated_at = now()
             WHERE target_id = %s
@@ -300,7 +297,7 @@ def mark_all_events_read():
     with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
         rows = conn.execute(
             """
-            UPDATE "EventMsg"
+            UPDATE "EventGroupMsg"
             SET unread = FALSE,
                 read_state_updated_at = now()
             WHERE unread
