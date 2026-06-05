@@ -16,6 +16,8 @@
     <p>
         <button onclick="loadEvents()">Watched</button>
         <button onclick="loadCronjobs()">Cronjobs</button>
+    </p>
+    <p>
         <button id="mark-all-read" onclick="markAllRead()" style="display: none;">Mark All Read</button>
     </p>
 
@@ -47,7 +49,7 @@
             render(json.data || [], item => `
                 <div class="item ${item.unread ? 'unread' : ''}">
                     <b>[${item.target_type}] ${item.target_id}</b>
-                    <button onclick="toggleRead('${item.target_id}')">${item.unread ? 'unread' : 'read'}</button>
+                    <button onclick="toggleRead('${item.target_id}')">${item.unread ? 'read' : 'unread'}</button>
                     ${item.payloads.map(payload => `
                         <div class="item">
                             <pre>${JSON.stringify(payload.payload.context, null, 2)}</pre>
