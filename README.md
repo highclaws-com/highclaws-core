@@ -1,5 +1,6 @@
 ## Setup and Tips
 ```sh
+git config url."https://GITHUB_USER:GITHUB_PAT@github.com/".insteadOf "git@github.com:"
 git submodule update --init --recursive
 ```
 
