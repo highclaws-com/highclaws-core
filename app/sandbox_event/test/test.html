@@ -156,7 +156,13 @@
 
         async function selectCronjob(id) {
             selectedCronjobId = id;
-            renderCronjobs();
+            const item = selectedCronjob();
+            if (item && !item.read) {
+                await api(`/api/v1/event/read/toggle/${selectedCronjobId}`, { method: 'POST' });
+                await loadCronjobs();
+            } else {
+                renderCronjobs();
+            }
             await loadMessages();
         }
 
