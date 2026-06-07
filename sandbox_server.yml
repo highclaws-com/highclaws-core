@@ -503,7 +503,7 @@ services:
     networks:
       - untrusted_net
 
-  notification_frontend:
+  event_frontend:
     image: node:20-slim
     working_dir: /app
     volumes:
@@ -517,7 +517,7 @@ services:
     networks:
       - untrusted_net
     labels:
-      gateway.route: notification
+      gateway.route: scheduled
       gateway.port: 3000
 
   tantivy:

@@ -12,19 +12,20 @@ from psycopg.types.json import Jsonb
 DB_CONN_INFO = os.environ["DB_CONN_INFO"]
 HERMES_API_BASE_URL = os.environ["HERMES_API_BASE_URL"].rstrip("/")
 HERMES_API_KEY = os.environ.get("HERMES_API_KEY", "")
-JOB_ID_RE = re.compile(r"^[a-f0-9]{12}$")
+CRONJOB_ID_RE = re.compile(r"^[a-f0-9]{12}$")
 MAX_BODY_BYTES = 256 * 1024
+DEFAULT_CRONJOB_WATCHING = True
 
 app = FastAPI(title="Sandbox Event Service")
 
 
-def check_job_id(job_id: str) -> None:
-    if not JOB_ID_RE.fullmatch(job_id):
-        raise HTTPException(status_code=400, detail="invalid job_id")
+def check_cronjob_id(cronjob_id: str) -> None:
+    if not CRONJOB_ID_RE.fullmatch(cronjob_id):
+        raise HTTPException(status_code=400, detail="invalid cronjob_id")
 
 
-def hermes_api_relay(path: str, params: dict) -> dict:
-    query = parse.urlencode(params)
+def hermes_api_relay(path: str, params: dict | None = None, method: str = "GET") -> dict:
+    query = parse.urlencode(params or {})
     url = f"{HERMES_API_BASE_URL}{path}"
     if query:
         url = f"{url}?{query}"
@@ -32,7 +33,7 @@ def hermes_api_relay(path: str, params: dict) -> dict:
     req = request.Request(
         url,
         headers={"Authorization": f"Bearer {HERMES_API_KEY}"},
-        method="GET",
+        method=method,
     )
     try:
         with request.urlopen(req, timeout=10) as resp:
@@ -48,26 +49,18 @@ def create_tables() -> None:
     with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
         conn.execute(
             """
-            CREATE TABLE IF NOT EXISTS "EventCronJobWatch" (
-                job_id TEXT PRIMARY KEY,
-                watching BOOLEAN NOT NULL DEFAULT FALSE
-            )
-            """
-        )
-        conn.execute(
-            """
             CREATE TABLE IF NOT EXISTS "EventGroupMsg" (
                 target_id TEXT PRIMARY KEY,
                 target_type TEXT NOT NULL,
+                watching BOOLEAN NOT NULL DEFAULT TRUE,
                 unread BOOLEAN NOT NULL DEFAULT TRUE,
-                read_state_updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-                created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+                last_msg_updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
             )
             """
         )
         conn.execute(
             """
-            CREATE TABLE IF NOT EXISTS "EventPayload" (
+            CREATE TABLE IF NOT EXISTS "EventMsg" (
                 id SERIAL PRIMARY KEY,
                 target_id TEXT NOT NULL REFERENCES "EventGroupMsg"(target_id) ON DELETE CASCADE,
                 payload JSONB NOT NULL DEFAULT '{}'::jsonb,
@@ -77,30 +70,31 @@ def create_tables() -> None:
         )
 
 
-@app.post("/api/v1/watch/job/toggle/{job_id}")
-def toggle_watch_job(job_id: str):
-    check_job_id(job_id)
+@app.post("/api/v1/watch/cronjob/toggle/{cronjob_id}")
+def toggle_watch_cronjob(cronjob_id: str):
+    check_cronjob_id(cronjob_id)
 
     with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
         updated = conn.execute(
             """
-            UPDATE "EventCronJobWatch"
+            UPDATE "EventGroupMsg"
             SET watching = NOT watching
-            WHERE job_id = %s
+            WHERE target_id = %s
+              AND target_type = 'cronjob'
             RETURNING watching
             """,
-            (job_id,),
+            (cronjob_id,),
         ).fetchone()
         if updated is not None:
             return {"watching": updated[0]}
 
         row = conn.execute(
             """
-            INSERT INTO "EventCronJobWatch" (job_id, watching)
-            VALUES (%s, TRUE)
+            INSERT INTO "EventGroupMsg" (target_id, target_type, watching, unread)
+            VALUES (%s, 'cronjob', %s, FALSE)
             RETURNING watching
             """,
-            (job_id,),
+            (cronjob_id, not DEFAULT_CRONJOB_WATCHING),
         ).fetchone()
     return {"watching": row[0]}
 
@@ -115,28 +109,92 @@ def list_cronjobs(
         "/api/jobs",
         {"include_disabled": str(include_disabled).lower()},
     )
-    jobs = response["jobs"]
+    cronjobs = response["jobs"]
 
-    page = jobs[offset : offset + limit]
-    job_ids = [item["id"] for item in page]
-    if job_ids:
+    page = cronjobs[offset : offset + limit]
+    cronjob_ids = [item["id"] for item in page]
+    if cronjob_ids:
         with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
             rows = conn.execute(
                 """
-                SELECT job_id, watching
-                FROM "EventCronJobWatch"
-                WHERE job_id = ANY(%s)
+                SELECT target_id, watching, unread
+                FROM "EventGroupMsg"
+                WHERE target_type = 'cronjob'
+                  AND target_id = ANY(%s)
                 """,
-                (job_ids,),
+                (cronjob_ids,),
             ).fetchall()
-        watched = dict(rows)
+        states = {row[0]: {"watching": row[1], "unread": row[2]} for row in rows}
         for item in page:
-            item["watching"] = watched.get(item["id"], False)
+            state = states.get(item["id"], {})
+            item["watching"] = state.get("watching", DEFAULT_CRONJOB_WATCHING)
+            item["read"] = not state.get("unread", False)
     return {
         "data": page,
         "limit": limit,
         "offset": offset,
-        "has_more": offset + limit < len(jobs),
+        "has_more": offset + limit < len(cronjobs),
+    }
+
+
+@app.post("/api/v1/cronjobs/{cronjob_id}/pause")
+def pause_cronjob(cronjob_id: str):
+    check_cronjob_id(cronjob_id)
+    return hermes_api_relay(f"/api/jobs/{cronjob_id}/pause", method="POST")
+
+
+@app.post("/api/v1/cronjobs/{cronjob_id}/resume")
+def resume_cronjob(cronjob_id: str):
+    check_cronjob_id(cronjob_id)
+    return hermes_api_relay(f"/api/jobs/{cronjob_id}/resume", method="POST")
+
+
+@app.delete("/api/v1/cronjobs/{cronjob_id}")
+def delete_cronjob(cronjob_id: str):
+    check_cronjob_id(cronjob_id)
+    result = hermes_api_relay(f"/api/jobs/{cronjob_id}", method="DELETE")
+    with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
+        conn.execute(
+            """
+            DELETE FROM "EventGroupMsg"
+            WHERE target_id = %s
+              AND target_type = 'cronjob'
+            """,
+            (cronjob_id,),
+        )
+    return result
+
+
+@app.get("/api/v1/cronjobs/{cronjob_id}/msgs")
+def list_cronjob_msgs(
+    cronjob_id: str,
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+):
+    check_cronjob_id(cronjob_id)
+    with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
+        rows = conn.execute(
+            """
+            SELECT id, target_id, payload, created_at
+            FROM "EventMsg"
+            WHERE target_id = %s
+            ORDER BY created_at ASC, id ASC
+            LIMIT %s OFFSET %s
+            """,
+            (cronjob_id, limit, offset),
+        ).fetchall()
+    return {
+        "data": [
+            {
+                "id": row[0],
+                "target_id": row[1],
+                "payload": row[2],
+                "created_at": row[3],
+            }
+            for row in rows
+        ],
+        "limit": limit,
+        "offset": offset,
     }
 
 
@@ -157,149 +215,91 @@ async def record_event(request: Request):
         parts = session_id.split("_")
         if len(parts) < 2:
             return {"inserted": 0, "errmsg": f"invalid session_id format: {session_id}"}
-        job_id = parts[1]
+        cronjob_id = parts[1]
     elif ev_type == "job:end":
-        job_id = context["job_id"]
+        cronjob_id = context["job_id"]
     else:
         raise NotImplementedError(f"Unsupported ev_type that bypassed check: {ev_type}")
 
-    check_job_id(job_id)
+    check_cronjob_id(cronjob_id)
 
     with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
         row = conn.execute(
             """
             SELECT watching
-            FROM "EventCronJobWatch"
-            WHERE job_id = %s
+            FROM "EventGroupMsg"
+            WHERE target_id = %s
+              AND target_type = 'cronjob'
             """,
-            (job_id,),
+            (cronjob_id,),
         ).fetchone()
-        watching = row[0] if row is not None else False
+        watching = row[0] if row is not None else DEFAULT_CRONJOB_WATCHING
         if not watching:
-            # Silently drop event payloads for unwatched jobs
+            # Silently drop event payloads for unwatched cronjobs.
             return {"inserted": 0}
 
         conn.execute(
             """
-            INSERT INTO "EventGroupMsg" (target_id, target_type, unread)
-            VALUES (%s, %s, TRUE)
+            INSERT INTO "EventGroupMsg" (target_id, target_type, unread, last_msg_updated_at)
+            VALUES (%s, %s, TRUE, now())
             ON CONFLICT (target_id) DO UPDATE
             SET target_type = EXCLUDED.target_type,
-                unread = TRUE
+                unread = TRUE,
+                last_msg_updated_at = EXCLUDED.last_msg_updated_at
             """,
-            (job_id, "cronjob"),
+            (cronjob_id, "cronjob"),
         )
         conn.execute(
             """
-            INSERT INTO "EventPayload" (target_id, payload)
+            INSERT INTO "EventMsg" (target_id, payload)
             VALUES (%s, %s)
             """,
-            (job_id, Jsonb(event)),
+            (cronjob_id, Jsonb(event)),
         )
         conn.execute(
             """
-            DELETE FROM "EventPayload"
+            DELETE FROM "EventMsg"
             WHERE target_id = %s
               AND id NOT IN (
                 SELECT id
-                FROM "EventPayload"
+                FROM "EventMsg"
                 WHERE target_id = %s
                 ORDER BY created_at DESC, id DESC
                 LIMIT 3
               )
             """,
-            (job_id, job_id),
+            (cronjob_id, cronjob_id),
         )
 
     return {"inserted": 1}
 
 
-@app.get("/api/v1/events")
-def list_events(
-    limit: int = Query(50, ge=1, le=200),
-    offset: int = Query(0, ge=0),
-):
-    with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
-        rows = conn.execute(
-            """
-            SELECT m.target_id, m.target_type, m.unread,
-                m.read_state_updated_at, m.created_at,
-                (SELECT MAX(created_at) FROM "EventPayload" p WHERE p.target_id = m.target_id) as latest_payload_at
-            FROM "EventGroupMsg" m
-            ORDER BY latest_payload_at DESC NULLS LAST, m.target_id DESC
-            LIMIT %s OFFSET %s
-            """,
-            (limit, offset),
-        ).fetchall()
-        target_ids = [row[0] for row in rows]
-        payload_rows = []
-        if target_ids:
-            payload_rows = conn.execute(
-                """
-                SELECT id, target_id, payload, created_at
-                FROM "EventPayload"
-                WHERE target_id = ANY(%s)
-                ORDER BY target_id, created_at DESC, id DESC
-                """,
-                (target_ids,),
-            ).fetchall()
-        unread_total = conn.execute(
-            """
-            SELECT COUNT(*)
-            FROM "EventGroupMsg"
-            WHERE unread
-            """
-        ).fetchone()[0]
-
-    payloads_by_target = {target_id: [] for target_id in target_ids}
-    for row in payload_rows:
-        payloads_by_target[row[1]].append(
-            {
-                "id": row[0],
-                "target_id": row[1],
-                "payload": row[2],
-                "created_at": row[3],
-            }
-        )
-
-    return {
-        "data": [
-            {
-                "target_id": row[0],
-                "target_type": row[1],
-                "unread": row[2],
-                "read_state_updated_at": row[3],
-                "created_at": row[4],
-                "updated_at": row[5],
-                "payloads": payloads_by_target[row[0]],
-            }
-            for row in rows
-        ],
-        "limit": limit,
-        "offset": offset,
-        "unread_total": unread_total,
-    }
-
-
 @app.post("/api/v1/event/read/toggle/{target_id}")
 def toggle_event_read(target_id: str):
+    check_cronjob_id(target_id)
+
     with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
         row = conn.execute(
             """
             UPDATE "EventGroupMsg"
-            SET unread = NOT unread,
-                read_state_updated_at = now()
+            SET unread = NOT unread
             WHERE target_id = %s
-            RETURNING target_id, unread, read_state_updated_at
+            RETURNING target_id, unread
             """,
             (target_id,),
         ).fetchone()
         if row is None:
-            raise HTTPException(status_code=404, detail="event not found")
+            row = conn.execute(
+                """
+                INSERT INTO "EventGroupMsg" (target_id, target_type, unread)
+                VALUES (%s, 'cronjob', TRUE)
+                RETURNING target_id, unread
+                """,
+                (target_id,),
+            ).fetchone()
     return {
         "target_id": row[0],
         "unread": row[1],
-        "read_state_updated_at": row[2],
     }
 
 
@@ -309,8 +309,7 @@ def mark_all_events_read():
         rows = conn.execute(
             """
             UPDATE "EventGroupMsg"
-            SET unread = FALSE,
-                read_state_updated_at = now()
+            SET unread = FALSE
             WHERE unread
             RETURNING target_id
             """
