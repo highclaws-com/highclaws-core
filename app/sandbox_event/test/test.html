@@ -19,12 +19,14 @@
     </p>
     <p>
         <button id="mark-all-read" onclick="markAllRead()" style="display: none;">Mark All Read</button>
+        <button id="toggle-disabled" onclick="toggleDisabledJobs()" style="display: none;">Show Paused Jobs</button>
     </p>
 
     <div id="list"></div>
 
     <script>
         const ROUTE_BASE = '/' + location.pathname.split('/').filter(Boolean)[0];
+        let includeDisabledJobs = false;
 
         async function api(path, options = {}) {
             const resp = await fetch(ROUTE_BASE + path, options);
@@ -33,6 +35,12 @@
 
         function showMarkAllRead(show) {
             document.getElementById('mark-all-read').style.display = show ? 'inline-block' : 'none';
+        }
+
+        function showDisabledToggle(show) {
+            const button = document.getElementById('toggle-disabled');
+            button.style.display = show ? 'inline-block' : 'none';
+            button.textContent = includeDisabledJobs ? 'Hide Paused Jobs' : 'Show Paused Jobs';
         }
 
         function render(items, renderItem) {
@@ -46,6 +54,7 @@
         async function loadEvents() {
             const json = await api('/api/v1/events');
             showMarkAllRead((json.data || []).length > 0);
+            showDisabledToggle(false);
             render(json.data || [], item => `
                 <div class="item ${item.unread ? 'unread' : ''}">
                     <b>[${item.target_type}] ${item.target_id}</b>
@@ -61,13 +70,19 @@
 
         async function loadCronjobs() {
             showMarkAllRead(false);
-            const json = await api('/api/v1/cronjobs');
+            showDisabledToggle(true);
+            const json = await api(`/api/v1/cronjobs?include_disabled=${includeDisabledJobs}`);
             render(json.data || [], item => `
                 <div class="item">
                     [${item.state || ''}] ${item.name || item.id} ${watchIcon(item.watching)}
                     <button onclick="toggleJob('${item.id}')">Toggle Watch</button>
                 </div>
             `);
+        }
+
+        function toggleDisabledJobs() {
+            includeDisabledJobs = !includeDisabledJobs;
+            loadCronjobs();
         }
 
         async function toggleRead(targetId) {
