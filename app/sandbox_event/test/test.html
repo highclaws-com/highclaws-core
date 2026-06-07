@@ -131,7 +131,7 @@
         }
 
         async function loadCronjobs() {
-            const json = await api(`/api/v1/cronjobs?include_disabled=${includeDisabledCronjobs}`);
+            const json = await api(`/api/v1/crons?include_paused=${includeDisabledCronjobs}`);
             cronjobs = json.data || [];
             if (selectedCronjobId && !cronjobs.some(item => item.id === selectedCronjobId)) {
                 selectedCronjobId = null;
@@ -145,7 +145,7 @@
                 document.getElementById('message-list').textContent = 'Select a cron job.';
                 return;
             }
-            const json = await api(`/api/v1/cronjobs/${selectedCronjobId}/msgs`);
+            const json = await api(`/api/v1/crons/${selectedCronjobId}/msgs`);
             renderMessages(json.data || []);
         }
 
@@ -158,7 +158,7 @@
             selectedCronjobId = id;
             const item = selectedCronjob();
             if (item && !item.read) {
-                await api(`/api/v1/event/read/toggle/${selectedCronjobId}`, { method: 'POST' });
+                await api(`/api/v1/crons/${selectedCronjobId}/read`, { method: 'POST' });
                 await loadCronjobs();
             } else {
                 renderCronjobs();
@@ -168,7 +168,7 @@
 
         async function toggleSelectedRead() {
             if (!selectedCronjobId) return;
-            await api(`/api/v1/event/read/toggle/${selectedCronjobId}`, { method: 'POST' });
+            await api(`/api/v1/crons/${selectedCronjobId}/read`, { method: 'POST' });
             await loadCronjobs();
         }
 
@@ -178,20 +178,20 @@
         }
 
         async function toggleWatch(id) {
-            await api(`/api/v1/watch/cronjob/toggle/${id}`, { method: 'POST' });
+            await api(`/api/v1/crons/${id}/watch`, { method: 'POST' });
             await loadCronjobs();
         }
 
         async function toggleActive(id) {
             const item = cronjobs.find(entry => entry.id === id);
             const action = item && item.enabled && item.state !== 'paused' ? 'pause' : 'resume';
-            await api(`/api/v1/cronjobs/${id}/${action}`, { method: 'POST' });
+            await api(`/api/v1/crons/${id}/${action}`, { method: 'POST' });
             await loadCronjobs();
         }
 
         async function deleteCronjob(id) {
             if (!confirm(`Delete cron job ${id}?`)) return;
-            await api(`/api/v1/cronjobs/${id}`, { method: 'DELETE' });
+            await api(`/api/v1/crons/${id}`, { method: 'DELETE' });
             if (selectedCronjobId === id) {
                 selectedCronjobId = null;
                 renderMessages([]);
@@ -200,7 +200,7 @@
         }
 
         async function markAllRead() {
-            await api('/api/v1/event/read/all', { method: 'POST' });
+            await api('/api/v1/crons/read-all', { method: 'POST' });
             await loadCronjobs();
         }
 
