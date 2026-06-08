@@ -128,9 +128,13 @@ const toggleTheme = () => {
 }
 
 onMounted(() => {
-  const savedTheme = localStorage.getItem('theme')
-  if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-    isDark.value = true
+  const queryTheme = new URLSearchParams(window.location.search).get('theme')
+  if (queryTheme === 'dark' || queryTheme === 'light') {
+    localStorage.setItem('theme', queryTheme)
+    isDark.value = queryTheme === 'dark'
+  } else {
+    const savedTheme = localStorage.getItem('theme')
+    isDark.value = savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)
   }
   applyTheme(isDark.value)
 })
