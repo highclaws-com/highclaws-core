@@ -6,7 +6,7 @@
     <Toolbar class="header-glass">
       <template #start>
         <div class="title-block">
-          <i class="pi pi-clock" />
+          <i class="pi pi-calendar" />
           <span class="toolbar-title">{{ t('app_title') }}</span>
         </div>
       </template>
@@ -37,15 +37,6 @@
         </Toolbar>
 
         <DataTable v-if="sortedCrons.length" :value="sortedCrons" class="cron-table" dataKey="id" :rowClass="rowClass">
-          <Column style="width: 4rem; min-width: 4rem">
-            <template #body="slotProps">
-              <OverlayBadge v-if="!slotProps.data.read" severity="danger" class="unread-badge">
-                <i class="pi pi-clock cron-icon" />
-              </OverlayBadge>
-              <i v-else class="pi pi-clock cron-icon" />
-            </template>
-          </Column>
-
           <Column field="name" style="width: 30%; min-width: 260px">
             <template #header>
               <div class="sortable-header" @click="toggleSort('name')">
@@ -54,8 +45,13 @@
               </div>
             </template>
             <template #body="slotProps">
-              <button class="cron-name" @click="openCron(slotProps.data)">{{ slotProps.data.name || slotProps.data.id }}</button>
-              <div class="cron-subtext">{{ promptPreview(slotProps.data) }}</div>
+              <button class="cron-name" @click="openCron(slotProps.data)">
+                <OverlayBadge v-if="!slotProps.data.read" value="" severity="danger" class="unread-badge">
+                  <i class="pi pi-clock cron-icon" />
+                </OverlayBadge>
+                <i v-else class="pi pi-clock cron-icon" />
+                <span>{{ slotProps.data.name || slotProps.data.id }}</span>
+              </button>
             </template>
           </Column>
 
@@ -63,13 +59,13 @@
             <template #header>
               <div class="sortable-header" @click="toggleSort('next_run_at')">
                 <i :class="sortIcon('next_run_at')" />
-                <span>{{ t('schedule_next') }}</span>
+                <span>{{ t('next_run') }}</span>
                 <Button type="button" :icon="showDetailedTime ? 'pi pi-calendar' : 'pi pi-clock'" severity="secondary" text rounded class="time-toggle" @click.stop="showDetailedTime = !showDetailedTime" v-tooltip.top="t('toggle_time_format')" />
               </div>
             </template>
             <template #body="slotProps">
-              <div>{{ scheduleText(slotProps.data.schedule) }}</div>
-              <div class="cron-subtext">{{ formatTime(slotProps.data.next_run_at) }}</div>
+              <div>{{ nextRunText(slotProps.data) }}</div>
+              <div class="cron-subtext">{{ scheduleText(slotProps.data.schedule) }}</div>
             </template>
           </Column>
 
@@ -108,7 +104,22 @@
           <span>{{ t('no_crons') }}</span>
         </div>
 
-        <Menu ref="actionMenu" :model="actionMenuItems" :popup="true" />
+        <Popover ref="actionPopover">
+          <div class="popover-menu">
+            <template v-for="item in actionMenuItems" :key="item.key">
+              <div v-if="item.separator" class="popover-separator" />
+              <div
+                v-else
+                class="popover-menu-item"
+                :class="{ disabled: item.disabled, danger: item.danger }"
+                @click="!item.disabled && (item.command(), actionPopover.hide())"
+              >
+                <i :class="item.icon" />
+                <span>{{ item.label }}</span>
+              </div>
+            </template>
+          </div>
+        </Popover>
       </section>
     </main>
 
@@ -204,6 +215,7 @@ import Menu from 'primevue/menu'
 import Message from 'primevue/message'
 import OverlayBadge from 'primevue/overlaybadge'
 import Panel from 'primevue/panel'
+import Popover from 'primevue/popover'
 import Tag from 'primevue/tag'
 import Toast from 'primevue/toast'
 import ToggleSwitch from 'primevue/toggleswitch'
@@ -227,7 +239,7 @@ const selectedMessages = ref([])
 const drawerVisible = ref(false)
 const sortField = ref('created_at')
 const sortOrder = ref(-1)
-const actionMenu = ref()
+const actionPopover = ref()
 const activeCron = ref(null)
 const langMenu = ref()
 const isDark = ref(false)
@@ -268,20 +280,23 @@ const actionMenuItems = computed(() => {
   const isActive = cron.enabled && cron.state !== 'paused'
   return [
     {
+      key: 'watch',
       label: cron.watching ? t('unwatch') : t('watch'),
       icon: cron.watching ? 'pi pi-eye-slash' : 'pi pi-eye',
       command: () => toggleWatch(cron),
     },
     {
+      key: 'active',
       label: isActive ? t('pause') : t('activate'),
       icon: isActive ? 'pi pi-pause' : 'pi pi-play',
       command: () => toggleActive(cron),
     },
-    { separator: true },
+    { key: 'delete-separator', separator: true },
     {
+      key: 'delete',
       label: t('delete'),
       icon: 'pi pi-trash',
-      class: 'danger-action',
+      danger: true,
       command: () => confirmDelete(cron),
     },
   ]
@@ -337,8 +352,25 @@ const mockCrons = () => [
     state: 'scheduled',
     created_at: dayjs().subtract(3, 'day').toISOString(),
     next_run_at: dayjs().add(9, 'hour').toISOString(),
+    repeat: { times: null, completed: 12 },
     read: true,
     watching: false,
+  },
+  {
+    id: 'a11ce0000001',
+    name: 'One-time backup summary',
+    prompt: 'Summarize the backup result once.',
+    script: null,
+    no_agent: false,
+    schedule: { kind: 'once', display: dayjs().subtract(30, 'minute').toISOString() },
+    schedule_display: dayjs().subtract(30, 'minute').toISOString(),
+    enabled: false,
+    state: 'completed',
+    created_at: dayjs().subtract(1, 'hour').toISOString(),
+    next_run_at: dayjs().subtract(30, 'minute').toISOString(),
+    repeat: { times: 1, completed: 1 },
+    read: true,
+    watching: true,
   },
 ]
 
@@ -515,7 +547,7 @@ const markAllRead = async () => {
 
 const openActionMenu = (event, cron) => {
   activeCron.value = cron
-  actionMenu.value.toggle(event)
+  actionPopover.value.toggle(event)
 }
 
 const toggleSort = (field) => {
@@ -543,6 +575,14 @@ const formatTime = (value) => {
   return showDetailedTime.value ? formatDetailedTime(value) : dayjs(value).fromNow()
 }
 
+const nextRunText = (cron) => {
+  const repeat = cron.repeat || {}
+  const repeatCompleted = repeat.times !== null && repeat.times !== undefined && repeat.completed >= repeat.times
+  if (cron.state === 'completed' || repeatCompleted) return t('runs_completed', { count: repeat.completed || 0 })
+  if (!cron.next_run_at) return '-'
+  return formatTime(cron.next_run_at)
+}
+
 const scheduleText = (schedule) => {
   if (!schedule) return '-'
   if (schedule.kind === 'interval') return t('schedule_interval_minutes', { count: schedule.minutes })
@@ -568,11 +608,6 @@ const eventTypeText = (eventType) => {
 const roleText = (role) => t(`role_${role || 'unknown'}`)
 const roleSeverity = (role) => role === 'user' ? 'info' : role === 'assistant' ? 'success' : 'secondary'
 
-const promptPreview = (cron) => {
-  const text = cron.script || cron.prompt || ''
-  return text.length > 120 ? `${text.slice(0, 117)}...` : text
-}
-
 const extraEntryFields = (entry) => {
   const extra = { ...entry }
   delete extra.role
@@ -582,7 +617,7 @@ const extraEntryFields = (entry) => {
   return Object.keys(extra).length ? extra : null
 }
 
-const rowClass = (row) => ({ 'selected-row': row.id === selectedCronId.value, 'unread-row': !row.read })
+const rowClass = (row) => ({ 'unread-row': !row.read })
 
 const onLangClick = (event) => langMenu.value.toggle(event)
 
@@ -682,11 +717,16 @@ onMounted(() => {
 }
 
 .cron-icon {
+  flex: 0 0 auto;
   color: var(--p-primary-500);
-  font-size: 1.25rem;
+  font-size: 1.5rem;
 }
 
 .cron-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
   border: 0;
   padding: 0;
   background: transparent;
@@ -696,6 +736,12 @@ onMounted(() => {
   font-weight: 650;
   text-align: left;
   transition: color 0.2s;
+}
+
+.cron-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cron-name:hover {
@@ -714,22 +760,15 @@ onMounted(() => {
   justify-content: flex-end;
 }
 
-:deep(.selected-row) {
-  background: color-mix(in srgb, var(--p-primary-100) 30%, transparent);
-}
-
-:global(html.p-dark) :deep(.selected-row) {
-  background: color-mix(in srgb, var(--p-primary-900) 30%, transparent);
-}
-
 :deep(.unread-row) .cron-name {
   font-weight: 800;
 }
 
 :deep(.unread-badge > .p-badge) {
-  width: 0.65rem;
-  height: 0.65rem;
-  min-width: 0.65rem;
+  font-size: 0;
+  height: 0.7rem !important;
+  line-height: 0.7rem !important;
+  min-width: 0.7rem !important;
   padding: 0;
 }
 
@@ -850,10 +889,52 @@ onMounted(() => {
   text-align: center;
 }
 
-:global(.p-menuitem.danger-action .p-menuitem-content),
-:global(.p-menuitem.danger-action .p-menuitem-icon),
-:global(.p-menuitem.danger-action .p-menuitem-text) {
+.popover-menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 10rem;
+  gap: 0.125rem;
+}
+
+.popover-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.375rem;
+  cursor: pointer;
+  font-size: 0.875rem;
+  color: var(--p-text-color);
+  transition: background 0.15s;
+}
+
+.popover-menu-item:hover:not(.disabled) {
+  background: var(--p-surface-100);
+}
+
+.p-dark .popover-menu-item:hover:not(.disabled),
+:global(html.p-dark) .popover-menu-item:hover:not(.disabled) {
+  background: var(--p-surface-700);
+}
+
+.popover-menu-item.disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.popover-menu-item.danger {
   color: var(--p-red-500);
+}
+
+.popover-separator {
+  height: 1px;
+  background: var(--p-surface-200);
+  margin: 0.25rem 0;
+}
+
+.p-dark .popover-separator,
+:global(html.p-dark) .popover-separator {
+  background: var(--p-surface-700);
 }
 
 @media (max-width: 640px) {
