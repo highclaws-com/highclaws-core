@@ -273,6 +273,8 @@ const cronstrueLocale = (lng) => {
   return 'en'
 }
 
+const spaceChineseCronText = (text) => text.replaceAll('在', '在 ').replaceAll('在  ', '在 ')
+
 watch(() => i18next.language, () => {
   currentLocale.value = i18next.language || 'en'
   setDayjsLocale(currentLocale.value)
@@ -622,10 +624,11 @@ const scheduleText = (cron) => {
 const cronText = (expr) => {
   if (!expr) return '-'
   try {
-    return cronstrue.toString(expr, {
+    const text = cronstrue.toString(expr, {
       locale: cronstrueLocale(currentLocale.value),
       use24HourTimeFormat: true,
     })
+    return currentLocale.value.startsWith('zh') ? spaceChineseCronText(text) : text
   } catch {
     return expr
   }
