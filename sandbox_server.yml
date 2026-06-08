@@ -502,15 +502,19 @@ services:
         condition: service_healthy
     networks:
       - untrusted_net
+    labels:
+      gateway.route: event
+      gateway.port: 8000
 
   event_frontend:
-    image: node:20-slim
-    working_dir: /app
-    volumes:
-      - ./app/sandbox_event/test:/app:ro
-    environment:
-      - API_BASE=http://sandbox_event:8000
-    command: ["node", "server.js"]
+    image: "ghcr.io/highclaws-com/service-ui-event:latest"
+    build:
+      context: ./app/ui_event
+      dockerfile: Dockerfile
+      args:
+        - UI_BASE=/scheduled
+        - UI_LAYOUT_DEBUG=${UI_LAYOUT_DEBUG}
+        - API_BASE=/event
     depends_on:
       sandbox_event:
         condition: service_started
@@ -518,7 +522,24 @@ services:
       - untrusted_net
     labels:
       gateway.route: scheduled
-      gateway.port: 3000
+      gateway.port: 8080
+
+  # event_frontend_debug:
+  #   image: node:20-slim
+  #   working_dir: /app
+  #   volumes:
+  #     - ./app/sandbox_event/test:/app:ro
+  #   environment:
+  #     - API_BASE=http://sandbox_event:8000
+  #   command: ["node", "server.js"]
+  #   depends_on:
+  #     sandbox_event:
+  #       condition: service_started
+  #   networks:
+  #     - untrusted_net
+  #   labels:
+  #     gateway.route: scheduled-debug
+  #     gateway.port: 3000
 
   tantivy:
     image: "ghcr.io/highclaws-com/service-tantivy-wrapper:latest"
@@ -563,24 +584,24 @@ services:
       - sandbox_net
       - untrusted_net
 
-  #db_webui:
-  #  image: sosedoff/pgweb
-  #  restart: always
-  #  labels:
-  #    gateway.route: database
-  #    gateway.port: 8081
-  #    gateway.preserve_uri: 'true'
-  #  environment:
-  #    - PGWEB_DATABASE_URL=postgresql://postgres:${SANDBOX_DB_PASSWORD}@db:5432/postgres?sslmode=disable
-  #    - PGWEB_AUTH_USER=postgres
-  #    - PGWEB_AUTH_PASS=${SANDBOX_DB_PASSWORD}
-  #    - DB_CONN_INFO=host=db port=5432 user=postgres password= dbname=postgres
-  #  command: --prefix=database/
-  #  depends_on:
-  #    db:
-  #      condition: service_healthy
-  #  networks:
-  #    - sandbox_net
+  db_webui:
+    image: sosedoff/pgweb
+    restart: always
+    labels:
+      gateway.route: database
+      gateway.port: 8081
+      gateway.preserve_uri: 'true'
+    environment:
+      - PGWEB_DATABASE_URL=postgresql://postgres:${SANDBOX_DB_PASSWORD}@db:5432/postgres?sslmode=disable
+      - PGWEB_AUTH_USER=postgres
+      - PGWEB_AUTH_PASS=${SANDBOX_DB_PASSWORD}
+      - DB_CONN_INFO=host=db port=5432 user=postgres password= dbname=postgres
+    command: --prefix=database/
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - sandbox_net
 
   sandbox_model_proxy:
     image: "ghcr.io/highclaws-com/service-sandbox-model-proxy:latest"
