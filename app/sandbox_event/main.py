@@ -84,6 +84,7 @@ def list_crons(
     )
     cronjobs = response["jobs"]
     cronjob_ids = [item["id"] for item in cronjobs]
+    total_unread = 0
     if cronjob_ids:
         with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
             rows = conn.execute(
@@ -95,6 +96,18 @@ def list_crons(
                 """,
                 (cronjob_ids,),
             ).fetchall()
+
+            total_unread = conn.execute(
+                """
+                SELECT COUNT(*)
+                FROM "EventGroupMsg"
+                WHERE target_type = 'cronjob'
+                  AND target_id = ANY(%s)
+                  AND unread
+                """,
+                (cronjob_ids,),
+            ).fetchone()[0]
+
         states = {row[0]: {"watching": row[1], "unread": row[2]} for row in rows}
         for item in cronjobs:
             state = states.get(item["id"], {})
@@ -117,6 +130,7 @@ def list_crons(
         "limit": limit,
         "offset": offset,
         "total": len(cronjobs),
+        "total_unread": total_unread,
         "has_more": offset + limit < len(cronjobs),
     }
 

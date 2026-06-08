@@ -6,7 +6,10 @@
     <Toolbar class="header-glass">
       <template #start>
         <div class="title-block">
-          <i class="pi pi-calendar" />
+          <OverlayBadge v-if="totalUnreadCount > 0" :value="totalUnreadCount > 10 ? '10+' : totalUnreadCount" severity="danger">
+            <i class="pi pi-calendar" />
+          </OverlayBadge>
+          <i v-else class="pi pi-calendar" />
           <span class="toolbar-title">{{ t('app_title') }}</span>
         </div>
       </template>
@@ -31,7 +34,7 @@
           <template #end>
             <div class="flex gap-2">
               <Button :label="t('refresh')" icon="pi pi-refresh" severity="secondary" :loading="loading" @click="refreshAll" />
-              <Button :label="t('mark_all_read')" icon="pi pi-check-circle" severity="primary" :disabled="!hasUnreadCrons" @click="markAllRead" />
+              <Button :label="t('mark_all_read')" icon="pi pi-check-circle" severity="primary" :disabled="totalUnreadCount === 0" @click="markAllRead" />
             </div>
           </template>
         </Toolbar>
@@ -257,6 +260,7 @@ const loading = ref(false)
 const messageLoading = ref(false)
 const messageError = ref('')
 const crons = ref([])
+const totalUnreadCount = ref(0)
 const pagination = ref({
   page: 0,
   limit: 5,
@@ -312,7 +316,6 @@ watch(() => i18next.language, () => {
 const apiBase = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '')
 
 const selectedCron = computed(() => crons.value.find((cron) => cron.id === selectedCronId.value) || null)
-const hasUnreadCrons = computed(() => crons.value.some((cron) => !cron.read))
 
 const actionMenuItems = computed(() => {
   const cron = activeCron.value
@@ -472,12 +475,10 @@ const refreshCrons = async () => {
   loading.value = true
   try {
     if (isLayoutDebug) {
-      const all = mockCrons()
-      const filtered = showPaused.value ? all : all.filter((cron) => cron.enabled)
-      pagination.value.totalItems = filtered.length
-      pagination.value.totalPages = Math.ceil(filtered.length / pagination.value.limit)
-      const offset = pagination.value.page * pagination.value.limit
-      crons.value = filtered.slice(offset, offset + pagination.value.limit)
+      crons.value = mockCrons()
+      pagination.value.totalItems = 42
+      pagination.value.totalPages = 9
+      totalUnreadCount.value = 15
     } else {
       const offset = pagination.value.page * pagination.value.limit
       const sortStr = sortOrder.value === 1 ? 'asc' : 'desc'
@@ -492,6 +493,7 @@ const refreshCrons = async () => {
       crons.value = data.data
       pagination.value.totalItems = data.total
       pagination.value.totalPages = Math.ceil(pagination.value.totalItems / pagination.value.limit)
+      totalUnreadCount.value = data.total_unread
     }
   } catch (err) {
     toast.add({ severity: 'error', summary: t('error'), detail: err.message, life: 4000 })
@@ -533,32 +535,22 @@ const openCron = async (cron) => {
 }
 
 const toggleRead = async (cron, options = {}) => {
-  if (!cron) return
-  if (isLayoutDebug) {
-    cron.read = !cron.read
-  } else {
-    await requestJson(`/api/v1/crons/${cron.id}/read`, { method: 'POST' })
-  }
+  if (!cron || isLayoutDebug) return
+  await requestJson(`/api/v1/crons/${cron.id}/read`, { method: 'POST' })
   await refreshCrons()
   if (options.refreshMessages !== false && selectedCronId.value === cron.id) await loadMessages(cron)
 }
 
 const toggleWatch = async (cron) => {
-  if (!cron) return
-  if (isLayoutDebug) cron.watching = !cron.watching
-  else await requestJson(`/api/v1/crons/${cron.id}/watch`, { method: 'POST' })
+  if (!cron || isLayoutDebug) return
+  await requestJson(`/api/v1/crons/${cron.id}/watch`, { method: 'POST' })
   await refreshCrons()
 }
 
 const toggleActive = async (cron) => {
-  if (!cron) return
+  if (!cron || isLayoutDebug) return
   const action = cron.enabled && cron.state !== 'paused' ? 'pause' : 'resume'
-  if (isLayoutDebug) {
-    cron.enabled = action !== 'pause'
-    cron.state = action === 'pause' ? 'paused' : 'scheduled'
-  } else {
-    await requestJson(`/api/v1/crons/${cron.id}/${action}`, { method: 'POST' })
-  }
+  await requestJson(`/api/v1/crons/${cron.id}/${action}`, { method: 'POST' })
   await refreshCrons()
 }
 
@@ -574,12 +566,9 @@ const confirmDelete = (cron) => {
 }
 
 const deleteCron = async (cron) => {
-  if (isLayoutDebug) {
-    crons.value = crons.value.filter((item) => item.id !== cron.id)
-  } else {
-    await requestJson(`/api/v1/crons/${cron.id}`, { method: 'DELETE' })
-    await refreshCrons()
-  }
+  if (isLayoutDebug) return
+  await requestJson(`/api/v1/crons/${cron.id}`, { method: 'DELETE' })
+  await refreshCrons()
   if (selectedCronId.value === cron.id) {
     selectedCronId.value = null
     selectedMessages.value = []
@@ -588,12 +577,9 @@ const deleteCron = async (cron) => {
 }
 
 const markAllRead = async () => {
-  if (isLayoutDebug) {
-    crons.value.forEach((cron) => { cron.read = true })
-  } else {
-    await requestJson('/api/v1/crons/read-all', { method: 'POST' })
-    await refreshCrons()
-  }
+  if (isLayoutDebug) return
+  await requestJson('/api/v1/crons/read-all', { method: 'POST' })
+  await refreshCrons()
 }
 
 const openActionMenu = (event, cron) => {
@@ -752,6 +738,13 @@ onMounted(() => {
 .title-block i {
   font-size: 1.5rem;
   color: var(--p-primary-500);
+}
+
+.title-block :deep(.p-badge) {
+  font-size: 0.65rem;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  line-height: 1.25rem;
 }
 
 .actions-group {
