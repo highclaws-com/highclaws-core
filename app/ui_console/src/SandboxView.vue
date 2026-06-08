@@ -903,11 +903,7 @@ const fetchSandboxStatus = async (item) => {
 
   if (hostUrl) {
     try {
-      const [overview, unreadCount] = await Promise.all([
-        fetchRemoteOverview(hostUrl, item.provision_id, upstreamIp, mappedPorts),
-        fetchScheduledUnreadCount(hostUrl)
-      ])
-      scheduledUnreadCount = unreadCount
+      const overview = await fetchRemoteOverview(hostUrl, item.provision_id, upstreamIp, mappedPorts)
       interfaces = overview.children
       connectorProviderNames = overview.connectorProviderNames
 
@@ -916,6 +912,7 @@ const fetchSandboxStatus = async (item) => {
         status = 'reloading'
       } else {
         status = 'ready'
+        scheduledUnreadCount = await fetchScheduledUnreadCount(hostUrl)
       }
     } catch (e) {
       interfaces = []
