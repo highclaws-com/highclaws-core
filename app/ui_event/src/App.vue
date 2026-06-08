@@ -47,9 +47,9 @@
             <template #body="slotProps">
               <button class="cron-name cron-label" @click="openCron(slotProps.data)">
                 <OverlayBadge v-if="!slotProps.data.read" value="" severity="danger" class="unread-badge">
-                  <i :class="['pi', scheduleIcon(slotProps.data), 'cron-icon']" />
+                  <i :class="['pi', scheduleIcon(slotProps.data), 'cron-icon', { watched: slotProps.data.watching }]" />
                 </OverlayBadge>
-                <i v-else :class="['pi', scheduleIcon(slotProps.data), 'cron-icon']" />
+                <i v-else :class="['pi', scheduleIcon(slotProps.data), 'cron-icon', { watched: slotProps.data.watching }]" />
                 <span class="cron-label-text">{{ slotProps.data.name || slotProps.data.id }}</span>
               </button>
             </template>
@@ -128,7 +128,7 @@
       <template #header>
         <div class="drawer-header">
           <span v-if="selectedCron" class="drawer-title cron-label">
-            <i :class="['pi', scheduleIcon(selectedCron), 'cron-icon']" />
+            <i :class="['pi', scheduleIcon(selectedCron), 'cron-icon', { watched: selectedCron.watching }]" />
             <span class="cron-label-text">{{ selectedCron.name || selectedCron.id }}</span>
           </span>
           <span v-else class="drawer-title">{{ t('event_messages') }}</span>
@@ -764,6 +764,10 @@ onMounted(() => {
   flex: 0 0 auto;
   color: var(--p-text-muted-color);
   font-size: 1.5rem;
+}
+
+.cron-icon.watched {
+  color: var(--p-primary-color);
 }
 
 .cron-label {
