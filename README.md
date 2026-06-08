@@ -645,7 +645,7 @@ reboot
 # to allow swarm access
 ./scripts/pve_firewall.sh root $IP <swarm-ip>
 # test access
-curl --insecure https://138.201.134.206:8006/ | head -10
+curl --insecure https://$IP:8006/ | head -10
 ```
 
 (Optional) Utilize the PVE firewall setup script to secure swarm nodes as well:
