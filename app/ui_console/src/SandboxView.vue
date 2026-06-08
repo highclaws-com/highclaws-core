@@ -233,7 +233,7 @@
               :class="{ disabled: item.disabled, danger: item.danger }"
               @click="!item.disabled && (item.command(), actionPopover.hide())"
             >
-              <OverlayBadge v-if="item.todo" :value="badgeCapped(item.todo, 10)" severity="danger" class="action-todo-badge">
+              <OverlayBadge v-if="item.todo" :value="item.todo === true ? '' : badgeCapped(item.todo, 10)" severity="danger" class="action-todo-badge">
                 <i :class="item.icon" />
               </OverlayBadge>
               <i v-else :class="item.icon" />
@@ -1236,7 +1236,7 @@ const activeActionItems = computed(() => {
           key: 'connect_im',
           label: t('connect_to_im'),
           icon: 'pi pi-comments',
-          todo: Number(sandboxNeedsImConnector(node)),
+          todo: sandboxNeedsImConnector(node),
           command: async () => {
             if (isLayoutDebug) {
               createForm.availableConnectors = [...mockConnectors]
@@ -1300,7 +1300,7 @@ const activeActionItems = computed(() => {
           key: 'connect_model',
           label: t(sandboxNeedsAiModel(node) ? 'set_ai_model' : 'change_ai_model'),
           icon: 'pi pi-microchip-ai',
-          todo: Number(sandboxNeedsAiModel(node)),
+          todo: sandboxNeedsAiModel(node),
           command: async () => {
             if (isLayoutDebug) {
               createForm.availableModels = [...mockModels]
