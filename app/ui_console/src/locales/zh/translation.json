@@ -80,6 +80,7 @@
   "delete_worktree": "删除工作树",
   "show_deleted": "显示已删除",
   "connect_to_im": "连接到 IM",
+  "scheduled_tasks": "定时任务",
   "snapshot": "快照",
   "new_empty_worktree": "新建空工作树",
   "name": "名称",

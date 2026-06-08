@@ -183,7 +183,7 @@
           <template #body="slotProps">
             <div class="action-buttons" v-if="isAliveSandbox(slotProps.node.data.status)">
               <template v-if="slotProps.node.data.status === 'ready' || isSandboxRemoteState(slotProps.node.data.status) || slotProps.node.data.type === 'worktree' || slotProps.node.data.type === 'browser' || slotProps.node.data.type === 'database'">
-                <OverlayBadge v-if="sandboxTodoCount(slotProps.node) > 0" :value="sandboxTodoCount(slotProps.node)" severity="danger" class="sandbox-action-badge">
+                <OverlayBadge v-if="sandboxTodoCount(slotProps.node) > 0" :value="badgeCapped(sandboxTodoCount(slotProps.node), 10)" severity="danger" class="sandbox-action-badge">
                   <Button
                     type="button"
                     icon="pi pi-ellipsis-v"
@@ -233,7 +233,7 @@
               :class="{ disabled: item.disabled, danger: item.danger }"
               @click="!item.disabled && (item.command(), actionPopover.hide())"
             >
-              <OverlayBadge v-if="item.todo" severity="danger" class="action-todo-badge">
+              <OverlayBadge v-if="item.todo" :value="badgeCapped(item.todo, 10)" severity="danger" class="action-todo-badge">
                 <i :class="item.icon" />
               </OverlayBadge>
               <i v-else :class="item.icon" />
@@ -621,7 +621,7 @@ const isSandboxRemoteState = (status) => {
 const mockNodes = [
   {
     key: '0',
-    data: { type: 'sandbox', name: 'A', status: 'ready', hostUrl: 'https://example.com', created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectorProviderNames: ['Telegram', 'Discord', 'Weixin'] },
+    data: { type: 'sandbox', name: 'A', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 3, created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectorProviderNames: ['Telegram', 'Discord', 'Weixin'] },
     children: [
       { key: '0-ai-model', data: { type: 'ai_model', name: 'AI 模型', status: 'ready', provision_id: '0', hostUrl: 'https://example.com', provider: 'openrouter', model_name: 'minimax-m2.5-free', total_tokens_used: 11111, prompt_tokens_total: 10000, completion_tokens_total: 1111 } },
       { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', tabCount: 2, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'], tabIds: ['mock-google', 'mock-github'] } },
@@ -631,17 +631,17 @@ const mockNodes = [
   },
   {
     key: '2',
-    data: { type: 'sandbox', name: 'Deleted Sandbox', status: 'deleted', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 3).toISOString(), connectorProviderNames: [] },
+    data: { type: 'sandbox', name: 'Deleted Sandbox', status: 'deleted', scheduledUnreadCount: 0, created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 3).toISOString(), connectorProviderNames: [] },
     children: []
   },
   {
     key: '3',
-    data: { type: 'sandbox', name: 'C', status: 'provisioning', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(), connectorProviderNames: [] },
+    data: { type: 'sandbox', name: 'C', status: 'provisioning', scheduledUnreadCount: 0, created_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(), connectorProviderNames: [] },
     children: []
   },
   {
     key: '4',
-    data: { type: 'sandbox', name: 'D', status: 'failure', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(), connectorProviderNames: [] },
+    data: { type: 'sandbox', name: 'D', status: 'failure', scheduledUnreadCount: 0, created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(), connectorProviderNames: [] },
     children: []
   }
 ]
@@ -671,7 +671,7 @@ const nodes = computed(() => {
     }
   }
   return rawProvisions.value.map(item => {
-    const details = detailedStates.value[item.provision_id] || { status: 'started', hostUrl: null }
+    const details = detailedStates.value[item.provision_id] || { status: 'started', hostUrl: null, scheduledUnreadCount: 0 }
     return {
       key: item.provision_id,
       data: {
@@ -679,6 +679,7 @@ const nodes = computed(() => {
         name: item.name,
         status: details.status,
         hostUrl: details.hostUrl,
+        scheduledUnreadCount: details.scheduledUnreadCount,
         created_at: item.init_timestamp,
         connectorProviderNames: details.connectorProviderNames || [],
         provision_id: item.provision_id,
@@ -807,6 +808,19 @@ const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp, mappedPort
   return { children, connectorProviderNames, modelsStatus }
 }
 
+const fetchScheduledUnreadCount = async (hostUrl) => {
+  try {
+    const res = await axios.get(`${hostUrl}/event/api/v1/crons/unread-total`, {
+      headers: { 'Accept': 'application/json' },
+      timeout: 5000,
+      withCredentials: true
+    })
+    return Number(res.data.total_unread)
+  } catch (e) {
+    return 0
+  }
+}
+
 const fetchSandboxProgress = async (addr) => {
   const progressRes = await axios.get(`${provisionApiPrefix}progress/${addr}`, {
     headers: { 'Accept': 'application/json' },
@@ -823,15 +837,24 @@ const fetchSandboxStatus = async (item) => {
   let hostUrl = null
   let interfaces = []
   let connectorProviderNames = []
+  let scheduledUnreadCount = 0
+  const result = () => ({ status, hostUrl, interfaces, connectorProviderNames, scheduledUnreadCount })
 
   if (item.status === 'deleted' || item.status === 'deleting') {
-    return { status: item.status, hostUrl, interfaces, connectorProviderNames: [] }
+    status = item.status
+    return result()
   }
 
   // Step 1: VPS Check
   if (item.ProvisionVPS_status !== 'success') {
-    if (item.ProvisionVPS_status === 'failure') return { status: 'failure', hostUrl, interfaces, connectorProviderNames: [] }
-    if (!item.ProvisionVPS_job_id) return { status: 'provisioning', hostUrl, interfaces, connectorProviderNames: [] }
+    if (item.ProvisionVPS_status === 'failure') {
+      status = 'failure'
+      return result()
+    }
+    if (!item.ProvisionVPS_job_id) {
+      status = 'provisioning'
+      return result()
+    }
 
     try {
       const res = await axios.get(`${provisionApiPrefix}job/${item.ProvisionVPS_job_id}`)
@@ -839,21 +862,26 @@ const fetchSandboxStatus = async (item) => {
     } catch (e) {
       status = 'provisioning'
     }
-    return { status, hostUrl, interfaces, connectorProviderNames }
+    return result()
   }
 
   // Step 2: Proxy Check (VPS is success)
   if (item.ProvisionProxy_status !== 'success') {
-      if (item.ProvisionProxy_status === 'failure') return { status: 'failure', hostUrl, interfaces, connectorProviderNames: [] }
+      if (item.ProvisionProxy_status === 'failure') {
+        status = 'failure'
+        return result()
+      }
       if (
         item.ProvisionProxy_status === null &&
         item.ProvisionProxy_job_id === null &&
         item.ProvisionProxy_result === null
       ) {
         // Proxy is disabled for this sandbox, treat as ready
-        return { status: 'ready', hostUrl, interfaces, connectorProviderNames: [] }
+        status = 'ready'
+        return result()
       }
-      return { status: 'provisioning', hostUrl, interfaces, connectorProviderNames: [] }
+      status = 'provisioning'
+      return result()
   }
 
   // Step 3 & 4: Sandbox Ready Check
@@ -875,7 +903,11 @@ const fetchSandboxStatus = async (item) => {
 
   if (hostUrl) {
     try {
-      const overview = await fetchRemoteOverview(hostUrl, item.provision_id, upstreamIp, mappedPorts)
+      const [overview, unreadCount] = await Promise.all([
+        fetchRemoteOverview(hostUrl, item.provision_id, upstreamIp, mappedPorts),
+        fetchScheduledUnreadCount(hostUrl)
+      ])
+      scheduledUnreadCount = unreadCount
       interfaces = overview.children
       connectorProviderNames = overview.connectorProviderNames
 
@@ -898,7 +930,7 @@ const fetchSandboxStatus = async (item) => {
     status = 'failure'
   }
 
-  return { status, hostUrl, interfaces, connectorProviderNames }
+  return result()
 }
 
 const hasPendingProvisionJob = async (provisionId) => {
@@ -1124,11 +1156,11 @@ const sandboxNeedsImConnector = (node) => (
 )
 
 const sandboxTodoCount = (node) => {
-  let count = 0
-  if (sandboxNeedsAiModel(node)) count += 1
-  if (sandboxNeedsImConnector(node)) count += 1
-  return count
+  if (node.data.type !== 'sandbox') return 0
+  return Number(sandboxNeedsAiModel(node)) + Number(sandboxNeedsImConnector(node)) + node.data.scheduledUnreadCount
 }
+
+const badgeCapped = (count, cap) => count > cap ? `${cap}+` : count
 
 const statusSeverity = (s) => {
   s = s.split(':')[0]
@@ -1207,7 +1239,7 @@ const activeActionItems = computed(() => {
           key: 'connect_im',
           label: t('connect_to_im'),
           icon: 'pi pi-comments',
-          todo: sandboxNeedsImConnector(node),
+          todo: Number(sandboxNeedsImConnector(node)),
           command: async () => {
             if (isLayoutDebug) {
               createForm.availableConnectors = [...mockConnectors]
@@ -1271,7 +1303,7 @@ const activeActionItems = computed(() => {
           key: 'connect_model',
           label: t(sandboxNeedsAiModel(node) ? 'set_ai_model' : 'change_ai_model'),
           icon: 'pi pi-microchip-ai',
-          todo: sandboxNeedsAiModel(node),
+          todo: Number(sandboxNeedsAiModel(node)),
           command: async () => {
             if (isLayoutDebug) {
               createForm.availableModels = [...mockModels]
@@ -1304,6 +1336,13 @@ const activeActionItems = computed(() => {
               errorKey: 'err_connect_model_failed'
             })
           }
+        },
+        {
+          key: 'scheduled_tasks',
+          label: t('scheduled_tasks'),
+          icon: 'pi pi-calendar',
+          todo: node.data.scheduledUnreadCount,
+          command: () => { openUrl(withPreferredLanguage(`${node.data.hostUrl}/scheduled`)) }
         },
         {
           key: 'new_empty_worktree',

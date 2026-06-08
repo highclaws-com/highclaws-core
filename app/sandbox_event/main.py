@@ -70,6 +70,22 @@ def create_tables() -> None:
         )
 
 
+def count_unread_cron_msgs(conn, cronjob_ids: list[str]) -> int:
+    if not cronjob_ids:
+        return 0
+
+    return conn.execute(
+        """
+        SELECT COUNT(*)
+        FROM "EventGroupMsg"
+        WHERE target_type = 'cronjob'
+          AND target_id = ANY(%s)
+          AND unread
+        """,
+        (cronjob_ids,),
+    ).fetchone()[0]
+
+
 @app.get("/api/v1/crons")
 def list_crons(
     limit: int = Query(50, ge=1, le=200),
@@ -101,16 +117,7 @@ def list_crons(
                 (cronjob_ids,),
             ).fetchall()
 
-            total_unread = conn.execute(
-                """
-                SELECT COUNT(*)
-                FROM "EventGroupMsg"
-                WHERE target_type = 'cronjob'
-                  AND target_id = ANY(%s)
-                  AND unread
-                """,
-                (cronjob_ids,),
-            ).fetchone()[0]
+            total_unread = count_unread_cron_msgs(conn, cronjob_ids)
 
         states = {row[0]: {"watching": row[1], "unread": row[2], "has_msgs": row[3]} for row in rows}
         for item in cronjobs:
@@ -138,6 +145,21 @@ def list_crons(
         "total_unread": total_unread,
         "has_more": offset + limit < len(cronjobs),
     }
+
+
+@app.get("/api/v1/crons/unread-total")
+def get_crons_unread_total(include_paused: bool = Query(False)):
+    response = hermes_api_relay(
+        "/api/jobs",
+        {"include_disabled": str(include_paused).lower()},
+    )
+    cronjob_ids = [item["id"] for item in response["jobs"]]
+    if not cronjob_ids:
+        return {"total_unread": 0}
+
+    with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
+        total_unread = count_unread_cron_msgs(conn, cronjob_ids)
+    return {"total_unread": total_unread}
 
 
 @app.post("/api/v1/crons/{cronjob_id}/watch")

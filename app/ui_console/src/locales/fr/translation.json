@@ -80,6 +80,7 @@
   "delete_worktree": "Supprimer l'arbre de travail",
   "show_deleted": "Afficher les éléments supprimés",
   "connect_to_im": "Connecter à IM",
+  "scheduled_tasks": "Tâches planifiées",
   "snapshot": "Instantané",
   "new_empty_worktree": "Nouvel arbre de travail vide",
   "name": "Nom",

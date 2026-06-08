@@ -76,6 +76,7 @@
   "delete_worktree": "ワークツリーを削除",
   "show_deleted": "削除済みを表示",
   "connect_to_im": "IM に接続",
+  "scheduled_tasks": "スケジュールタスク",
   "snapshot": "スナップショット",
   "new_empty_worktree": "新しい空のワークツリー",
   "name": "名前",

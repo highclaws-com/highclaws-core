@@ -80,6 +80,7 @@
   "delete_worktree": "Delete Worktree",
   "show_deleted": "Show deleted",
   "connect_to_im": "Connect to IM",
+  "scheduled_tasks": "Scheduled Tasks",
   "snapshot": "Snapshot",
   "new_empty_worktree": "New empty worktree",
   "name": "Name",
