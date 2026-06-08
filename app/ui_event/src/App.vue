@@ -609,13 +609,14 @@ const nextRunText = (cron) => {
 }
 
 const scheduleText = (cron) => {
-  const schedule = cron.schedule
-  if (typeof schedule === 'string') return cronText(schedule)
-  const scheduleConfig = schedule || {}
-  if (scheduleConfig.kind === 'interval') return t('schedule_every', { duration: dayjs.duration(scheduleConfig.minutes, 'minutes').humanize() })
-  if (scheduleConfig.kind === 'cron') return cronText(scheduleConfig.expr || scheduleConfig.display || cron.schedule_display)
-  if (scheduleConfig.kind === 'once') return formatScheduleDate(scheduleConfig.run_at)
-  return cronText(scheduleConfig.display || cron.schedule_display)
+  switch (cron.schedule.kind) {
+    case 'interval':
+      return t('schedule_every', { duration: dayjs.duration(cron.schedule.minutes, 'minutes').humanize() })
+    case 'cron':
+      return cronText(cron.schedule.expr)
+    case 'once':
+      return formatScheduleDate(cron.schedule.run_at)
+  }
 }
 
 const cronText = (expr) => {
