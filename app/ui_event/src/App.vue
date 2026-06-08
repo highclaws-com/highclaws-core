@@ -642,8 +642,9 @@ const formatScheduleDate = (value) => {
 const stateText = (state) => t(`state_${state || 'unknown'}`)
 const stateSeverity = (state) => {
   if (state === 'paused') return 'warn'
+  if (state === 'scheduled') return 'success'
   if (state === 'error') return 'danger'
-  if (state === 'completed') return 'success'
+  if (state === 'completed') return 'secondary'
   return 'info'
 }
 
