@@ -65,7 +65,7 @@
             </template>
             <template #body="slotProps">
               <div>{{ nextRunText(slotProps.data) }}</div>
-              <div class="cron-subtext">{{ scheduleText(slotProps.data.schedule) }}</div>
+              <div class="cron-subtext">{{ scheduleText(slotProps.data) }}</div>
             </template>
           </Column>
 
@@ -206,6 +206,10 @@ import { useTranslation } from 'i18next-vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import dayjs from 'dayjs'
+import duration from 'dayjs/plugin/duration'
+import 'dayjs/locale/fr'
+import 'dayjs/locale/ja'
+import 'dayjs/locale/zh-cn'
 import Button from 'primevue/button'
 import Column from 'primevue/column'
 import ConfirmDialog from 'primevue/confirmdialog'
@@ -221,6 +225,8 @@ import Toast from 'primevue/toast'
 import ToggleSwitch from 'primevue/toggleswitch'
 import Toolbar from 'primevue/toolbar'
 import EventJsonRenderer from './components/EventJsonRenderer.vue'
+
+dayjs.extend(duration)
 
 const { i18next, t } = useTranslation()
 const primevue = usePrimeVue()
@@ -243,6 +249,7 @@ const actionPopover = ref()
 const activeCron = ref(null)
 const langMenu = ref()
 const isDark = ref(false)
+const currentLocale = ref(i18next.language || 'en')
 
 const langItems = [
   { label: 'English', command: () => i18next.changeLanguage('en') },
@@ -251,7 +258,17 @@ const langItems = [
   { label: '日本語', command: () => i18next.changeLanguage('ja') },
 ]
 
+const setDayjsLocale = (lng) => {
+  if (lng?.toLowerCase().startsWith('zh')) dayjs.locale('zh-cn')
+  else if (lng?.toLowerCase().startsWith('fr')) dayjs.locale('fr')
+  else if (lng?.toLowerCase().startsWith('ja')) dayjs.locale('ja')
+  else dayjs.locale('en')
+}
+
 watch(() => i18next.language, () => {
+  currentLocale.value = i18next.language || 'en'
+  setDayjsLocale(currentLocale.value)
+
   if (i18next.exists('primevue', { returnObjects: true })) {
     const pvLocale = t('primevue', { returnObjects: true })
     if (pvLocale && typeof pvLocale === 'object') {
@@ -362,8 +379,8 @@ const mockCrons = () => [
     prompt: 'Summarize the backup result once.',
     script: null,
     no_agent: false,
-    schedule: { kind: 'once', display: dayjs().subtract(30, 'minute').toISOString() },
-    schedule_display: dayjs().subtract(30, 'minute').toISOString(),
+    schedule: { kind: 'once', run_at: dayjs().subtract(30, 'minute').toISOString(), display: 'once in 30m' },
+    schedule_display: 'once in 30m',
     enabled: false,
     state: 'completed',
     created_at: dayjs().subtract(1, 'hour').toISOString(),
@@ -583,12 +600,17 @@ const nextRunText = (cron) => {
   return formatTime(cron.next_run_at)
 }
 
-const scheduleText = (schedule) => {
-  if (!schedule) return '-'
-  if (schedule.kind === 'interval') return t('schedule_interval_minutes', { count: schedule.minutes })
-  if (schedule.kind === 'cron') return t('schedule_cron', { expr: schedule.expr || schedule.display })
-  if (schedule.kind === 'once') return t('schedule_once', { time: formatTime(schedule.at || schedule.display) })
-  return schedule.display || JSON.stringify(schedule)
+const scheduleText = (cron) => {
+  const schedule = cron.schedule
+  if (schedule.kind === 'interval') return t('schedule_every', { duration: dayjs.duration(schedule.minutes, 'minutes').humanize() })
+  if (schedule.kind === 'cron') return schedule.expr
+  if (schedule.kind === 'once') return formatScheduleDate(schedule.run_at)
+  return schedule.display
+}
+
+const formatScheduleDate = (value) => {
+  if (!value) return '-'
+  return showDetailedTime.value ? dayjs(value).format('YYYY-MM-DD HH:mm:ss') : dayjs(value).format('LLL')
 }
 
 const stateText = (state) => t(`state_${state || 'unknown'}`)
