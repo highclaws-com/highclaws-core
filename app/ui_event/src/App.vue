@@ -84,7 +84,10 @@
 
             <Column field="state" style="width: 12%; min-width: 7.5rem">
               <template #header>
-                <span class="column-title">{{ t('state') }}</span>
+                <div class="sortable-header" @click="toggleSort('state')">
+                  <i :class="sortIcon('state')" />
+                  <span>{{ t('state') }}</span>
+                </div>
               </template>
               <template #body="slotProps">
                 <Tag :value="stateText(slotProps.data.state)" :severity="stateSeverity(slotProps.data.state)" />
@@ -602,7 +605,7 @@ const toggleSort = (field) => {
   if (sortField.value === field) sortOrder.value *= -1
   else {
     sortField.value = field
-    sortOrder.value = field === 'name' ? 1 : -1
+    sortOrder.value = field === 'name' || field === 'state' ? 1 : -1
   }
   refreshCrons()
 }
