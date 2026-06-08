@@ -20,7 +20,7 @@
   "script": "脚本",
   "empty_trigger": "没有提供提示词或脚本。",
   "no_messages": "该任务还没有任何运行记录。",
-  "watch": "特别关注",
+  "watch": "关注任务",
   "unwatch": "取消关注",
   "pause": "暂停执行",
   "activate": "恢复执行",
