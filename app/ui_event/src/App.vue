@@ -47,9 +47,9 @@
             <template #body="slotProps">
               <button class="cron-name" @click="openCron(slotProps.data)">
                 <OverlayBadge v-if="!slotProps.data.read" value="" severity="danger" class="unread-badge">
-                  <i class="pi pi-clock cron-icon" />
+                  <i :class="['pi', scheduleIcon(slotProps.data), 'cron-icon']" />
                 </OverlayBadge>
-                <i v-else class="pi pi-clock cron-icon" />
+                <i v-else :class="['pi', scheduleIcon(slotProps.data), 'cron-icon']" />
                 <span>{{ slotProps.data.name || slotProps.data.id }}</span>
               </button>
             </template>
@@ -622,6 +622,8 @@ const scheduleText = (cron) => {
   }
 }
 
+const scheduleIcon = (cron) => cron.schedule.kind === 'once' ? 'pi-calendar-clock' : 'pi-clock'
+
 const cronText = (expr) => {
   if (!expr) return '-'
   try {
@@ -768,7 +770,7 @@ onMounted(() => {
 
 .cron-icon {
   flex: 0 0 auto;
-  color: var(--p-primary-500);
+  color: var(--p-text-muted-color);
   font-size: 1.5rem;
 }
 
