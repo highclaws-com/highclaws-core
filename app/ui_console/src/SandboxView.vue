@@ -233,7 +233,7 @@
               :class="{ disabled: item.disabled, danger: item.danger }"
               @click="!item.disabled && (item.command(), actionPopover.hide())"
             >
-              <OverlayBadge v-if="item.todo" :value="item.todo === true ? '' : badgeCapped(item.todo, 10)" severity="danger" class="action-todo-badge">
+              <OverlayBadge v-if="item.todo" :value="item.todo === true ? '' : badgeCapped(item.todo, 10)" severity="danger" :class="['action-todo-badge', { 'action-count-badge': item.todo !== true }]">
                 <i :class="item.icon" />
               </OverlayBadge>
               <i v-else :class="item.icon" />
@@ -621,12 +621,18 @@ const isSandboxRemoteState = (status) => {
 const mockNodes = [
   {
     key: '0',
-    data: { type: 'sandbox', name: 'A', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 3, created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectorProviderNames: ['Telegram', 'Discord', 'Weixin'] },
+    data: { type: 'sandbox', name: 'A', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 3, created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectorProviderNames: [] },
     children: [
-      { key: '0-ai-model', data: { type: 'ai_model', name: 'AI 模型', status: 'ready', provision_id: '0', hostUrl: 'https://example.com', provider: 'openrouter', model_name: 'minimax-m2.5-free', total_tokens_used: 11111, prompt_tokens_total: 10000, completion_tokens_total: 1111 } },
       { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', tabCount: 2, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'], tabIds: ['mock-google', 'mock-github'] } },
       { key: '0-1-disk', data: { type: 'worktree', name: 'state0', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString(), usage_bytes: 1024 * 1024 * 150, usage_others: 1024 * 1024 * 250 } },
       { key: '0-2-db', data: { type: 'database', name: 'foo', status: 'ready', hostUrl: 'https://example.com', tableCount: 2, tables: ['users', 'sessions'], created_at: new Date(Date.now() - 1000 * 60 * 60).toISOString(), username: 'user_e3f2', password: 'mockpassword123', db_host: 'db', db_port: 5432 } }
+    ]
+  },
+  {
+    key: '1',
+    data: { type: 'sandbox', name: 'B', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 23, created_at: new Date(Date.now() - 1000 * 60 * 10).toISOString(), connectorProviderNames: [] },
+    children: [
+      { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', tabCount: 1, favicons: [], tabIds: ['mock-b'] } }
     ]
   },
   {
@@ -2465,7 +2471,8 @@ const onPageChange = (event) => {
   margin: 0 auto;
 }
 
-:deep(.sandbox-action-badge > .p-badge) {
+:deep(.sandbox-action-badge > .p-badge),
+:deep(.action-count-badge > .p-badge) {
   font-size: 0.6rem !important;
   height: 0.9rem !important;
   line-height: 0.9rem !important;
