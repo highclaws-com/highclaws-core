@@ -25,13 +25,13 @@
           <template #start>
             <div class="flex items-center gap-2 show-paused-control">
               <ToggleSwitch v-model="showPaused" @change="refreshCrons" />
-              <label class="font-semibold">{{ t('show_paused') }}</label>
+              <label>{{ t('show_paused') }}</label>
             </div>
           </template>
           <template #end>
             <div class="flex gap-2">
               <Button :label="t('refresh')" icon="pi pi-refresh" severity="secondary" :loading="loading" @click="refreshAll" />
-              <Button :label="t('mark_all_read')" icon="pi pi-check-circle" severity="primary" @click="markAllRead" />
+              <Button :label="t('mark_all_read')" icon="pi pi-check-circle" severity="primary" :disabled="!hasUnreadCrons" @click="markAllRead" />
             </div>
           </template>
         </Toolbar>
@@ -290,6 +290,7 @@ watch(() => i18next.language, () => {
 const apiBase = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '')
 
 const selectedCron = computed(() => crons.value.find((cron) => cron.id === selectedCronId.value) || null)
+const hasUnreadCrons = computed(() => crons.value.some((cron) => !cron.read))
 
 const sortedCrons = computed(() => {
   return [...crons.value].sort((a, b) => {
@@ -731,8 +732,7 @@ onMounted(() => {
   gap: 1rem;
 }
 
-.toolbar-title,
-.drawer-title {
+.toolbar-title {
   font-weight: 700;
 }
 
@@ -755,17 +755,12 @@ onMounted(() => {
 
 .sortable-header {
   cursor: pointer;
-  font-weight: 700;
 }
 
 .time-toggle {
   width: 2rem;
   height: 2rem;
   padding: 0;
-}
-
-.column-title {
-  font-weight: 700;
 }
 
 .cron-icon {
@@ -785,7 +780,6 @@ onMounted(() => {
   color: var(--p-text-color);
   cursor: pointer;
   font: inherit;
-  font-weight: 650;
   text-align: left;
   transition: color 0.2s;
 }
@@ -810,10 +804,6 @@ onMounted(() => {
 .action-buttons {
   display: flex;
   justify-content: flex-end;
-}
-
-:deep(.unread-row) .cron-name {
-  font-weight: 800;
 }
 
 :deep(.unread-badge > .p-badge) {
@@ -932,7 +922,6 @@ onMounted(() => {
 
 .tool-heading {
   color: var(--p-text-color);
-  font-weight: 600;
 }
 
 .empty-messages {
