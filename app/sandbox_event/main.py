@@ -75,12 +75,25 @@ def list_crons(
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
     include_paused: bool = Query(False),
+    sort_by: str = Query("created_at"),
+    sort_order: str = Query("desc"),
 ):
     response = hermes_api_relay(
         "/api/jobs",
         {"include_disabled": str(include_paused).lower()},
     )
     cronjobs = response["jobs"]
+
+    if sort_by in ["name", "next_run_at", "created_at", "state"]:
+        reverse = sort_order.lower() == "desc"
+        def get_sort_key(job):
+            val = job.get(sort_by)
+            if val is None:
+                return "" if sort_by in ["name", "state"] else "0"
+            if sort_by == "name":
+                return val.lower()
+            return str(val)
+        cronjobs.sort(key=get_sort_key, reverse=reverse)
 
     page = cronjobs[offset : offset + limit]
     cronjob_ids = [item["id"] for item in page]
@@ -104,6 +117,7 @@ def list_crons(
         "data": page,
         "limit": limit,
         "offset": offset,
+        "total": len(cronjobs),
         "has_more": offset + limit < len(cronjobs),
     }
 

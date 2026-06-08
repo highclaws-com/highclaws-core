@@ -100,7 +100,16 @@
           </Column>
         </DataTable>
 
-        <div v-else-if="!loading" class="placeholder-container">
+        <Paginator
+          v-if="pagination.totalItems > 5"
+          :rows="pagination.limit"
+          :totalRecords="pagination.totalItems"
+          :first="pagination.page * pagination.limit"
+          @page="(e) => { pagination.page = e.page; refreshCrons() }"
+          class="mt-4"
+        />
+
+        <div v-else-if="!loading && !sortedCrons.length" class="placeholder-container">
           <i class="pi pi-clock placeholder-icon" />
           <span>{{ t('no_crons') }}</span>
         </div>
@@ -221,6 +230,7 @@ import Drawer from 'primevue/drawer'
 import Menu from 'primevue/menu'
 import Message from 'primevue/message'
 import OverlayBadge from 'primevue/overlaybadge'
+import Paginator from 'primevue/paginator'
 import Panel from 'primevue/panel'
 import Popover from 'primevue/popover'
 import Tag from 'primevue/tag'
@@ -243,6 +253,12 @@ const loading = ref(false)
 const messageLoading = ref(false)
 const messageError = ref('')
 const crons = ref([])
+const pagination = ref({
+  page: 0,
+  limit: 5,
+  totalItems: 0,
+  totalPages: 0,
+})
 const selectedCronId = ref(null)
 const selectedMessages = ref([])
 const drawerVisible = ref(false)
@@ -295,6 +311,7 @@ const selectedCron = computed(() => crons.value.find((cron) => cron.id === selec
 const hasUnreadCrons = computed(() => crons.value.some((cron) => !cron.read))
 
 const sortedCrons = computed(() => {
+  if (!isLayoutDebug) return crons.value
   return [...crons.value].sort((a, b) => {
     const av = sortValue(a, sortField.value)
     const bv = sortValue(b, sortField.value)
@@ -463,10 +480,25 @@ const refreshCrons = async () => {
   try {
     if (isLayoutDebug) {
       const all = mockCrons()
-      crons.value = showPaused.value ? all : all.filter((cron) => cron.enabled)
+      const filtered = showPaused.value ? all : all.filter((cron) => cron.enabled)
+      pagination.value.totalItems = filtered.length
+      pagination.value.totalPages = Math.ceil(filtered.length / pagination.value.limit)
+      const offset = pagination.value.page * pagination.value.limit
+      crons.value = filtered.slice(offset, offset + pagination.value.limit)
     } else {
-      const data = await requestJson(`/api/v1/crons?include_paused=${showPaused.value}`)
+      const offset = pagination.value.page * pagination.value.limit
+      const sortStr = sortOrder.value === 1 ? 'asc' : 'desc'
+      const params = new URLSearchParams({
+        include_paused: showPaused.value,
+        limit: pagination.value.limit,
+        offset: offset,
+        sort_by: sortField.value,
+        sort_order: sortStr,
+      })
+      const data = await requestJson(`/api/v1/crons?${params}`)
       crons.value = data.data || []
+      pagination.value.totalItems = data.total || 0
+      pagination.value.totalPages = Math.ceil(pagination.value.totalItems / pagination.value.limit)
     }
   } catch (err) {
     toast.add({ severity: 'error', summary: t('error'), detail: err.message, life: 4000 })
@@ -582,6 +614,7 @@ const toggleSort = (field) => {
     sortField.value = field
     sortOrder.value = field === 'name' ? 1 : -1
   }
+  refreshCrons()
 }
 
 const sortIcon = (field) => {
@@ -722,6 +755,11 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+.drawer-header {
+  min-width: 0;
+  flex: 1;
 }
 
 .title-block i {
