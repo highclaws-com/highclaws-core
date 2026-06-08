@@ -36,78 +36,79 @@
           </template>
         </Toolbar>
 
-        <DataTable v-if="sortedCrons.length" :value="sortedCrons" class="cron-table" dataKey="id">
-          <Column field="name" style="width: 40%; min-width: 320px">
-            <template #header>
-              <div class="sortable-header" @click="toggleSort('name')">
-                <i :class="sortIcon('name')" />
-                <span>{{ t('name') }}</span>
-              </div>
-            </template>
-            <template #body="slotProps">
-              <button class="cron-name cron-label" @click="openCron(slotProps.data)">
-                <OverlayBadge v-if="!slotProps.data.read" value="" severity="danger" class="unread-badge">
-                  <i :class="['pi', scheduleIcon(slotProps.data), 'cron-icon', { watched: slotProps.data.watching }]" />
-                </OverlayBadge>
-                <i v-else :class="['pi', scheduleIcon(slotProps.data), 'cron-icon', { watched: slotProps.data.watching }]" />
-                <span class="cron-label-text">{{ slotProps.data.name || slotProps.data.id }}</span>
-              </button>
-            </template>
-          </Column>
+        <div class="table-container" v-if="sortedCrons.length">
+          <DataTable :value="sortedCrons" class="cron-table" dataKey="id">
+            <Column field="name" style="width: 40%; min-width: 320px">
+              <template #header>
+                <div class="sortable-header" @click="toggleSort('name')">
+                  <i :class="sortIcon('name')" />
+                  <span>{{ t('name') }}</span>
+                </div>
+              </template>
+              <template #body="slotProps">
+                <button class="cron-name cron-label" @click="openCron(slotProps.data)">
+                  <OverlayBadge v-if="!slotProps.data.read" value="" severity="danger" class="unread-badge">
+                    <i :class="['pi', scheduleIcon(slotProps.data), 'cron-icon', { watched: slotProps.data.watching }]" />
+                  </OverlayBadge>
+                  <i v-else :class="['pi', scheduleIcon(slotProps.data), 'cron-icon', { watched: slotProps.data.watching }]" />
+                  <span class="cron-label-text">{{ slotProps.data.name || slotProps.data.id }}</span>
+                </button>
+              </template>
+            </Column>
 
-          <Column field="next_run_at" style="width: 20%; min-width: 180px">
-            <template #header>
-              <div class="sortable-header" @click="toggleSort('next_run_at')">
-                <i :class="sortIcon('next_run_at')" />
-                <span>{{ t('next_run') }}</span>
-              </div>
-            </template>
-            <template #body="slotProps">
-              <div>{{ nextRunText(slotProps.data) }}</div>
-              <div class="cron-subtext">{{ scheduleText(slotProps.data) }}</div>
-            </template>
-          </Column>
+            <Column field="next_run_at" style="width: 20%; min-width: 180px">
+              <template #header>
+                <div class="sortable-header" @click="toggleSort('next_run_at')">
+                  <i :class="sortIcon('next_run_at')" />
+                  <span>{{ t('next_run') }}</span>
+                </div>
+              </template>
+              <template #body="slotProps">
+                <div>{{ nextRunText(slotProps.data) }}</div>
+                <div class="cron-subtext">{{ scheduleText(slotProps.data) }}</div>
+              </template>
+            </Column>
 
-          <Column field="created_at" style="width: 18%; min-width: 180px">
-            <template #header>
-              <div class="sortable-header" @click="toggleSort('created_at')">
-                <i :class="sortIcon('created_at')" />
-                <span>{{ t('created_at') }}</span>
-                <Button type="button" :icon="showDetailedCreatedTime ? 'pi pi-calendar' : 'pi pi-clock'" severity="secondary" text rounded class="time-toggle" @click.stop="showDetailedCreatedTime = !showDetailedCreatedTime" v-tooltip.top="t('toggle_time_format')" />
-              </div>
-            </template>
-            <template #body="slotProps">
-              {{ formatCreatedTime(slotProps.data.created_at) }}
-            </template>
-          </Column>
+            <Column field="created_at" style="width: 18%; min-width: 180px">
+              <template #header>
+                <div class="sortable-header" @click="toggleSort('created_at')">
+                  <i :class="sortIcon('created_at')" />
+                  <span>{{ t('created_at') }}</span>
+                  <Button type="button" :icon="showDetailedCreatedTime ? 'pi pi-calendar' : 'pi pi-clock'" severity="secondary" text rounded class="time-toggle" @click.stop="showDetailedCreatedTime = !showDetailedCreatedTime" v-tooltip.top="t('toggle_time_format')" />
+                </div>
+              </template>
+              <template #body="slotProps">
+                {{ formatCreatedTime(slotProps.data.created_at) }}
+              </template>
+            </Column>
 
-          <Column field="state" style="width: 12%; min-width: 120px">
-            <template #header>
-              <span class="column-title">{{ t('state') }}</span>
-            </template>
-            <template #body="slotProps">
-              <Tag :value="stateText(slotProps.data.state)" :severity="stateSeverity(slotProps.data.state)" />
-            </template>
-          </Column>
+            <Column field="state" style="width: 12%; min-width: 120px">
+              <template #header>
+                <span class="column-title">{{ t('state') }}</span>
+              </template>
+              <template #body="slotProps">
+                <Tag :value="stateText(slotProps.data.state)" :severity="stateSeverity(slotProps.data.state)" />
+              </template>
+            </Column>
 
-          <Column style="width: 6.5rem; min-width: 6.5rem">
-            <template #body="slotProps">
-              <div class="action-buttons">
-                <Button type="button" :icon="slotProps.data.read ? 'pi pi-circle' : 'pi pi-check-circle'" severity="primary" text rounded v-tooltip.top="slotProps.data.read ? t('mark_unread') : t('mark_read')" :aria-label="slotProps.data.read ? t('mark_unread') : t('mark_read')" @click.stop="toggleRead(slotProps.data, { refreshMessages: false })" />
-                <Button type="button" icon="pi pi-ellipsis-v" severity="secondary" text rounded v-tooltip.top="t('more_actions')" :aria-label="t('more_actions')" @click="openActionMenu($event, slotProps.data)" />
-              </div>
-            </template>
-          </Column>
-        </DataTable>
+            <Column style="width: 6.5rem; min-width: 6.5rem">
+              <template #body="slotProps">
+                <div class="action-buttons">
+                  <Button type="button" :icon="slotProps.data.read ? 'pi pi-circle' : 'pi pi-check-circle'" severity="primary" text rounded v-tooltip.top="slotProps.data.read ? t('mark_unread') : t('mark_read')" :aria-label="slotProps.data.read ? t('mark_unread') : t('mark_read')" @click.stop="toggleRead(slotProps.data, { refreshMessages: false })" />
+                  <Button type="button" icon="pi pi-ellipsis-v" severity="secondary" text rounded v-tooltip.top="t('more_actions')" :aria-label="t('more_actions')" @click="openActionMenu($event, slotProps.data)" />
+                </div>
+              </template>
+            </Column>
+          </DataTable>
 
-        <Paginator
-          v-if="pagination.totalItems > 5"
-          :rows="pagination.limit"
-          :totalRecords="pagination.totalItems"
-          :first="pagination.page * pagination.limit"
-          @page="(e) => { pagination.page = e.page; refreshCrons() }"
-          class="mt-4"
-        />
+          <Paginator
+            v-if="pagination.totalItems > 5"
+            :rows="pagination.limit"
+            :totalRecords="pagination.totalItems"
+            :first="pagination.page * pagination.limit"
+            @page="(e) => { pagination.page = e.page; refreshCrons() }"
+          />
+        </div>
 
         <div v-else-if="!loading && !sortedCrons.length" class="placeholder-container">
           <i class="pi pi-clock placeholder-icon" />
@@ -792,6 +793,19 @@ onMounted(() => {
 
 .event-toolbar {
   border-radius: 0.5rem;
+}
+
+.table-container {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: var(--p-content-background, var(--p-surface-0));
+  box-shadow: var(--p-card-shadow);
+}
+
+.p-dark .table-container,
+:global(html.p-dark) .table-container {
+  background: var(--p-content-background, var(--p-surface-900));
 }
 
 .sortable-header {
