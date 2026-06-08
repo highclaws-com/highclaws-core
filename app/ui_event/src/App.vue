@@ -595,8 +595,12 @@ const sortValue = (cron, field) => {
   return value ? dayjs(value).valueOf() : 0
 }
 
-const formatDetailedTime = (value) => value ? dayjs(value).format('LL LTS') : '-'
+const formatDetailedTime = (value) => {
+  currentLocale.value
+  return value ? dayjs(value).format('LL LTS') : '-'
+}
 const formatTime = (value) => {
+  currentLocale.value
   if (!value) return '-'
   return dayjs(value).fromNow()
 }
@@ -611,6 +615,7 @@ const nextRunText = (cron) => {
 }
 
 const scheduleText = (cron) => {
+  currentLocale.value
   switch (cron.schedule.kind) {
     case 'interval':
       return t('schedule_every', { duration: dayjs.duration(cron.schedule.minutes, 'minutes').humanize() })
@@ -637,6 +642,7 @@ const cronText = (expr) => {
 }
 
 const formatScheduleDate = (value) => {
+  currentLocale.value
   if (!value) return '-'
   return dayjs(value).format('LLL')
 }
