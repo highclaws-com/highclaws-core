@@ -18,6 +18,11 @@ Some commonly-used docker tricks and oneliners:
 docker ps --format 'table {{.ID}} \t {{.Names}} \t {{.Status}}'
 ```
 
+Print docker container resource usage.
+```sh
+docker stats --no-stream
+```
+
 ```sh
 # rebuild
 docker compose -f my_compose.yml build
@@ -32,14 +37,6 @@ docker service update --force my_project_my_container
 For debugging, it is useful to convert an existing declaration into a noop service:
 ```yml
 entrypoint: ["tail", "-f", "/dev/null"]
-```
-
-In general, enable some environment variables can ease the debug process:
-```sh
-export GATEWAY_DISABLE_JWT=true
-export DEBUG_PORTS_BIND_TO_HOST=0.0.0.0
-export UI_LAYOUT_DEBUG=true
-# re-deploy the stack and re-build relevant services
 ```
 
 For UI layout, dev mode is obviously more convenient:
