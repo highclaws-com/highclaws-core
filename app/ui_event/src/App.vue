@@ -36,7 +36,7 @@
           </template>
         </Toolbar>
 
-        <DataTable v-if="sortedCrons.length" :value="sortedCrons" class="cron-table" dataKey="id" :rowClass="rowClass">
+        <DataTable v-if="sortedCrons.length" :value="sortedCrons" class="cron-table" dataKey="id">
           <Column field="name" style="width: 40%; min-width: 320px">
             <template #header>
               <div class="sortable-header" @click="toggleSort('name')">
@@ -112,8 +112,8 @@
               <div
                 v-else
                 class="popover-menu-item"
-                :class="{ disabled: item.disabled, danger: item.danger }"
-                @click="!item.disabled && (item.command(), actionPopover.hide())"
+                :class="{ danger: item.danger }"
+                @click="item.command(); actionPopover.hide()"
               >
                 <i :class="item.icon" />
                 <span>{{ item.label }}</span>
@@ -151,7 +151,7 @@
           </div>
 
           <template v-if="msg.payload?.event_type === 'job:thinking'">
-            <div v-for="(entry, index) in msg.payload.context?.thinking_process || []" :key="index" class="chat-row" :class="`chat-row-${entry.role || 'unknown'}`">
+            <div v-for="(entry, index) in msg.payload.context?.thinking_process || []" :key="index" class="chat-row">
               <i :class="['pi', thinkingRoleIcon(entry.role), 'thinking-role-icon']" />
               <div class="chat-stack">
                 <div v-if="entry.content" class="message-bubble">{{ messageText(entry.content) }}</div>
@@ -669,8 +669,6 @@ const extraEntryFields = (entry) => {
   return Object.keys(extra).length ? extra : null
 }
 
-const rowClass = (row) => ({ 'unread-row': !row.read })
-
 const onLangClick = (event) => langMenu.value.toggle(event)
 
 const applyTheme = (dark) => {
@@ -944,18 +942,13 @@ onMounted(() => {
   transition: background 0.15s;
 }
 
-.popover-menu-item:hover:not(.disabled) {
+.popover-menu-item:hover {
   background: var(--p-surface-100);
 }
 
-.p-dark .popover-menu-item:hover:not(.disabled),
-:global(html.p-dark) .popover-menu-item:hover:not(.disabled) {
+.p-dark .popover-menu-item:hover,
+:global(html.p-dark) .popover-menu-item:hover {
   background: var(--p-surface-700);
-}
-
-.popover-menu-item.disabled {
-  opacity: 0.4;
-  cursor: default;
 }
 
 .popover-menu-item.danger {
