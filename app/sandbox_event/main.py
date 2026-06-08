@@ -83,19 +83,7 @@ def list_crons(
         {"include_disabled": str(include_paused).lower()},
     )
     cronjobs = response["jobs"]
-
-    if sort_by in ["name", "next_run_at", "created_at", "state"]:
-        reverse = sort_order == "desc"
-        def get_sort_key(job):
-            if sort_by == "next_run_at":
-                return job.get("next_run_at") or ("0" if reverse else "9")
-            if sort_by == "name":
-                return (job.get("name") or job["id"]).lower()
-            return str(job.get(sort_by))
-        cronjobs.sort(key=get_sort_key, reverse=reverse)
-
-    page = cronjobs[offset : offset + limit]
-    cronjob_ids = [item["id"] for item in page]
+    cronjob_ids = [item["id"] for item in cronjobs]
     if cronjob_ids:
         with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
             rows = conn.execute(
@@ -108,10 +96,22 @@ def list_crons(
                 (cronjob_ids,),
             ).fetchall()
         states = {row[0]: {"watching": row[1], "unread": row[2]} for row in rows}
-        for item in page:
+        for item in cronjobs:
             state = states.get(item["id"], {})
             item["watching"] = state.get("watching", DEFAULT_CRONJOB_WATCHING)
             item["read"] = not state.get("unread", False)
+
+    if sort_by in ["name", "next_run_at", "created_at", "state"]:
+        reverse = sort_order == "desc"
+        def get_sort_key(job):
+            if sort_by == "next_run_at":
+                return job.get("next_run_at") or ("0" if reverse else "9")
+            if sort_by == "name":
+                return (not job["read"] if reverse else job["read"], (job.get("name") or job["id"]).lower())
+            return str(job.get(sort_by))
+        cronjobs.sort(key=get_sort_key, reverse=reverse)
+
+    page = cronjobs[offset : offset + limit]
     return {
         "data": page,
         "limit": limit,

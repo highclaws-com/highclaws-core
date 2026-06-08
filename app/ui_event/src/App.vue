@@ -36,9 +36,9 @@
           </template>
         </Toolbar>
 
-        <div class="table-container" v-if="sortedCrons.length">
-          <DataTable :value="sortedCrons" class="cron-table" dataKey="id">
-            <Column field="name" style="width: 40%; min-width: 320px">
+        <div class="table-container" v-if="crons.length">
+          <DataTable :value="crons" class="cron-table" dataKey="id">
+            <Column field="name" style="width: 40%; min-width: 20rem">
               <template #header>
                 <div class="sortable-header" @click="toggleSort('name')">
                   <i :class="sortIcon('name')" />
@@ -56,7 +56,7 @@
               </template>
             </Column>
 
-            <Column field="next_run_at" style="width: 20%; min-width: 180px">
+            <Column field="next_run_at" style="width: 25%; min-width: 14rem">
               <template #header>
                 <div class="sortable-header" @click="toggleSort('next_run_at')">
                   <i :class="sortIcon('next_run_at')" />
@@ -69,7 +69,7 @@
               </template>
             </Column>
 
-            <Column field="created_at" style="width: 18%; min-width: 180px">
+            <Column field="created_at" style="width: 18%; min-width: 11.25rem">
               <template #header>
                 <div class="sortable-header" @click="toggleSort('created_at')">
                   <i :class="sortIcon('created_at')" />
@@ -82,7 +82,7 @@
               </template>
             </Column>
 
-            <Column field="state" style="width: 12%; min-width: 120px">
+            <Column field="state" style="width: 12%; min-width: 7.5rem">
               <template #header>
                 <span class="column-title">{{ t('state') }}</span>
               </template>
@@ -91,7 +91,7 @@
               </template>
             </Column>
 
-            <Column style="width: 6.5rem; min-width: 6.5rem">
+            <Column style="width: 5rem; min-width: 5rem">
               <template #body="slotProps">
                 <div class="action-buttons">
                   <Button type="button" :icon="slotProps.data.read ? 'pi pi-circle' : 'pi pi-check-circle'" severity="primary" text rounded v-tooltip.top="slotProps.data.read ? t('mark_unread') : t('mark_read')" :aria-label="slotProps.data.read ? t('mark_unread') : t('mark_read')" @click.stop="toggleRead(slotProps.data, { refreshMessages: false })" />
@@ -110,7 +110,7 @@
           />
         </div>
 
-        <div v-else-if="!loading && !sortedCrons.length" class="placeholder-container">
+        <div v-else-if="!loading && !crons.length" class="placeholder-container">
           <i class="pi pi-clock placeholder-icon" />
           <span>{{ t('no_crons') }}</span>
         </div>
@@ -310,17 +310,6 @@ const apiBase = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '')
 
 const selectedCron = computed(() => crons.value.find((cron) => cron.id === selectedCronId.value) || null)
 const hasUnreadCrons = computed(() => crons.value.some((cron) => !cron.read))
-
-const sortedCrons = computed(() => {
-  if (!isLayoutDebug) return crons.value
-  return [...crons.value].sort((a, b) => {
-    const av = sortValue(a, sortField.value)
-    const bv = sortValue(b, sortField.value)
-    if (av < bv) return -1 * sortOrder.value
-    if (av > bv) return 1 * sortOrder.value
-    return 0
-  })
-})
 
 const actionMenuItems = computed(() => {
   const cron = activeCron.value
@@ -621,18 +610,6 @@ const toggleSort = (field) => {
 const sortIcon = (field) => {
   if (sortField.value !== field) return 'pi pi-sort-alt'
   return sortOrder.value === 1 ? 'pi pi-sort-amount-up-alt' : 'pi pi-sort-amount-down'
-}
-
-const sortValue = (cron, field) => {
-  if (field === 'name') return (cron.name || cron.id).toLowerCase()
-  const value = cron[field]
-  if (!value) {
-    if (field === 'next_run_at') {
-      return sortOrder.value === 1 ? Infinity : -Infinity
-    }
-    return 0
-  }
-  return dayjs(value).valueOf()
 }
 
 const formatDetailedTime = (value) => {
