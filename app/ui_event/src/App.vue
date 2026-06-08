@@ -100,7 +100,7 @@
             <Column style="width: 5rem; min-width: 5rem">
               <template #body="slotProps">
                 <div class="action-buttons">
-                  <Button type="button" :icon="slotProps.data.read ? 'pi pi-circle' : 'pi pi-check-circle'" severity="primary" text rounded v-tooltip.top="slotProps.data.read ? t('mark_unread') : t('mark_read')" :aria-label="slotProps.data.read ? t('mark_unread') : t('mark_read')" @click.stop="toggleRead(slotProps.data, { refreshMessages: false })" />
+                  <Button v-if="slotProps.data.has_msgs" type="button" :icon="slotProps.data.read ? 'pi pi-circle' : 'pi pi-check-circle'" severity="primary" text rounded v-tooltip.top="slotProps.data.read ? t('mark_unread') : t('mark_read')" :aria-label="slotProps.data.read ? t('mark_unread') : t('mark_read')" @click.stop="toggleRead(slotProps.data, { refreshMessages: false })" />
                   <Button type="button" icon="pi pi-ellipsis-v" severity="secondary" text rounded v-tooltip.top="t('more_actions')" :aria-label="t('more_actions')" @click="openActionMenu($event, slotProps.data)" />
                 </div>
               </template>
@@ -366,6 +366,7 @@ const mockCrons = () => [
     created_at: dayjs().subtract(2, 'hour').toISOString(),
     next_run_at: dayjs().add(42, 'second').toISOString(),
     read: false,
+    has_msgs: true,
     watching: true,
   },
   {
@@ -381,6 +382,7 @@ const mockCrons = () => [
     created_at: dayjs().subtract(1, 'day').toISOString(),
     next_run_at: dayjs().subtract(3, 'hour').toISOString(),
     read: true,
+    has_msgs: false,
     watching: true,
   },
   {
@@ -397,6 +399,7 @@ const mockCrons = () => [
     next_run_at: dayjs().add(9, 'hour').toISOString(),
     repeat: { times: null, completed: 12 },
     read: true,
+    has_msgs: true,
     watching: false,
   },
   {
@@ -413,6 +416,7 @@ const mockCrons = () => [
     next_run_at: dayjs().subtract(30, 'minute').toISOString(),
     repeat: { times: 1, completed: 1 },
     read: true,
+    has_msgs: true,
     watching: true,
   },
 ]

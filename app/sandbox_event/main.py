@@ -89,10 +89,14 @@ def list_crons(
         with psycopg.connect(DB_CONN_INFO, autocommit=True) as conn:
             rows = conn.execute(
                 """
-                SELECT target_id, watching, unread
-                FROM "EventGroupMsg"
-                WHERE target_type = 'cronjob'
-                  AND target_id = ANY(%s)
+                SELECT
+                    g.target_id,
+                    g.watching,
+                    g.unread,
+                    EXISTS(SELECT 1 FROM "EventMsg" m WHERE m.target_id = g.target_id)
+                FROM "EventGroupMsg" g
+                WHERE g.target_type = 'cronjob'
+                  AND g.target_id = ANY(%s)
                 """,
                 (cronjob_ids,),
             ).fetchall()
@@ -108,11 +112,12 @@ def list_crons(
                 (cronjob_ids,),
             ).fetchone()[0]
 
-        states = {row[0]: {"watching": row[1], "unread": row[2]} for row in rows}
+        states = {row[0]: {"watching": row[1], "unread": row[2], "has_msgs": row[3]} for row in rows}
         for item in cronjobs:
             state = states.get(item["id"], {})
             item["watching"] = state.get("watching", DEFAULT_CRONJOB_WATCHING)
             item["read"] = not state.get("unread", False)
+            item["has_msgs"] = state.get("has_msgs", False)
 
     if sort_by in ["name", "next_run_at", "created_at", "state"]:
         reverse = sort_order == "desc"
