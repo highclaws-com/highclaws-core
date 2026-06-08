@@ -87,14 +87,11 @@ def list_crons(
     if sort_by in ["name", "next_run_at", "created_at", "state"]:
         reverse = sort_order == "desc"
         def get_sort_key(job):
-            val = job.get(sort_by)
-            if val is None:
-                if sort_by in ["next_run_at", "created_at"]:
-                    return "0000-00-00" if reverse else "9999-99-99"
-                return "" if sort_by in ["name", "state"] else "0"
+            if sort_by == "next_run_at":
+                return job.get("next_run_at") or ("0" if reverse else "9")
             if sort_by == "name":
-                return val.lower()
-            return str(val)
+                return (job.get("name") or job["id"]).lower()
+            return str(job.get(sort_by))
         cronjobs.sort(key=get_sort_key, reverse=reverse)
 
     page = cronjobs[offset : offset + limit]

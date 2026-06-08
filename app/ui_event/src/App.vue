@@ -279,16 +279,16 @@ const langItems = [
 ]
 
 const setDayjsLocale = (lng) => {
-  if (lng?.toLowerCase().startsWith('zh')) dayjs.locale('zh-cn')
-  else if (lng?.toLowerCase().startsWith('fr')) dayjs.locale('fr')
-  else if (lng?.toLowerCase().startsWith('ja')) dayjs.locale('ja')
+  if (lng === 'zh') dayjs.locale('zh-cn')
+  else if (lng === 'fr') dayjs.locale('fr')
+  else if (lng === 'ja') dayjs.locale('ja')
   else dayjs.locale('en')
 }
 
 const cronstrueLocale = (lng) => {
-  if (lng?.toLowerCase().startsWith('zh')) return 'zh_CN'
-  if (lng?.toLowerCase().startsWith('fr')) return 'fr'
-  if (lng?.toLowerCase().startsWith('ja')) return 'ja'
+  if (lng === 'zh') return 'zh_CN'
+  if (lng === 'fr') return 'fr'
+  if (lng === 'ja') return 'ja'
   return 'en'
 }
 
@@ -497,8 +497,8 @@ const refreshCrons = async () => {
         sort_order: sortStr,
       })
       const data = await requestJson(`/api/v1/crons?${params}`)
-      crons.value = data.data || []
-      pagination.value.totalItems = data.total || 0
+      crons.value = data.data
+      pagination.value.totalItems = data.total
       pagination.value.totalPages = Math.ceil(pagination.value.totalItems / pagination.value.limit)
     }
   } catch (err) {
@@ -624,10 +624,10 @@ const sortIcon = (field) => {
 }
 
 const sortValue = (cron, field) => {
-  if (field === 'name') return (cron.name || cron.id || '').toLowerCase()
+  if (field === 'name') return (cron.name || cron.id).toLowerCase()
   const value = cron[field]
   if (!value) {
-    if (field === 'next_run_at' || field === 'created_at') {
+    if (field === 'next_run_at') {
       return sortOrder.value === 1 ? Infinity : -Infinity
     }
     return 0
@@ -687,7 +687,7 @@ const formatScheduleDate = (value) => {
   return dayjs(value).format('LLL')
 }
 
-const stateText = (state) => t(`state_${state || 'unknown'}`)
+const stateText = (state) => t(`state_${state}`)
 const stateSeverity = (state) => {
   if (state === 'paused') return 'warn'
   if (state === 'scheduled') return 'success'
@@ -699,7 +699,7 @@ const stateSeverity = (state) => {
 const eventTypeText = (eventType) => {
   if (eventType === 'job:end') return t('event_job_end')
   if (eventType === 'job:thinking') return t('event_job_thinking')
-  return eventType || t('event_unknown')
+  return eventType
 }
 
 const messageText = (text) => text === '[SILENT]' ? t('silent') : text
