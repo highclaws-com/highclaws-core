@@ -75,8 +75,8 @@ def list_crons(
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
     include_paused: bool = Query(False),
-    sort_by: str = Query("created_at"),
-    sort_order: str = Query("desc"),
+    sort_by: str = Query("next_run_at"),
+    sort_order: str = Query("asc"),
 ):
     response = hermes_api_relay(
         "/api/jobs",
@@ -85,10 +85,12 @@ def list_crons(
     cronjobs = response["jobs"]
 
     if sort_by in ["name", "next_run_at", "created_at", "state"]:
-        reverse = sort_order.lower() == "desc"
+        reverse = sort_order == "desc"
         def get_sort_key(job):
             val = job.get(sort_by)
             if val is None:
+                if sort_by in ["next_run_at", "created_at"]:
+                    return "0000-00-00" if reverse else "9999-99-99"
                 return "" if sort_by in ["name", "state"] else "0"
             if sort_by == "name":
                 return val.lower()

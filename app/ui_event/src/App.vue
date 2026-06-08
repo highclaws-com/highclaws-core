@@ -263,8 +263,8 @@ const pagination = ref({
 const selectedCronId = ref(null)
 const selectedMessages = ref([])
 const drawerVisible = ref(false)
-const sortField = ref('created_at')
-const sortOrder = ref(-1)
+const sortField = ref('next_run_at')
+const sortOrder = ref(1)
 const actionPopover = ref()
 const activeCron = ref(null)
 const langMenu = ref()
@@ -626,7 +626,13 @@ const sortIcon = (field) => {
 const sortValue = (cron, field) => {
   if (field === 'name') return (cron.name || cron.id || '').toLowerCase()
   const value = cron[field]
-  return value ? dayjs(value).valueOf() : 0
+  if (!value) {
+    if (field === 'next_run_at' || field === 'created_at') {
+      return sortOrder.value === 1 ? Infinity : -Infinity
+    }
+    return 0
+  }
+  return dayjs(value).valueOf()
 }
 
 const formatDetailedTime = (value) => {
