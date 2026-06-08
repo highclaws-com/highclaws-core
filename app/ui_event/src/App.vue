@@ -205,6 +205,7 @@ import { usePrimeVue } from 'primevue/config'
 import { useTranslation } from 'i18next-vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
+import cronstrue from 'cronstrue/i18n.js'
 import dayjs from 'dayjs'
 import duration from 'dayjs/plugin/duration'
 import 'dayjs/locale/fr'
@@ -263,6 +264,13 @@ const setDayjsLocale = (lng) => {
   else if (lng?.toLowerCase().startsWith('fr')) dayjs.locale('fr')
   else if (lng?.toLowerCase().startsWith('ja')) dayjs.locale('ja')
   else dayjs.locale('en')
+}
+
+const cronstrueLocale = (lng) => {
+  if (lng?.toLowerCase().startsWith('zh')) return 'zh_CN'
+  if (lng?.toLowerCase().startsWith('fr')) return 'fr'
+  if (lng?.toLowerCase().startsWith('ja')) return 'ja'
+  return 'en'
 }
 
 watch(() => i18next.language, () => {
@@ -602,10 +610,24 @@ const nextRunText = (cron) => {
 
 const scheduleText = (cron) => {
   const schedule = cron.schedule
-  if (schedule.kind === 'interval') return t('schedule_every', { duration: dayjs.duration(schedule.minutes, 'minutes').humanize() })
-  if (schedule.kind === 'cron') return schedule.expr
-  if (schedule.kind === 'once') return formatScheduleDate(schedule.run_at)
-  return schedule.display
+  if (typeof schedule === 'string') return cronText(schedule)
+  const scheduleConfig = schedule || {}
+  if (scheduleConfig.kind === 'interval') return t('schedule_every', { duration: dayjs.duration(scheduleConfig.minutes, 'minutes').humanize() })
+  if (scheduleConfig.kind === 'cron') return cronText(scheduleConfig.expr || scheduleConfig.display || cron.schedule_display)
+  if (scheduleConfig.kind === 'once') return formatScheduleDate(scheduleConfig.run_at)
+  return cronText(scheduleConfig.display || cron.schedule_display)
+}
+
+const cronText = (expr) => {
+  if (!expr) return '-'
+  try {
+    return cronstrue.toString(expr, {
+      locale: cronstrueLocale(currentLocale.value),
+      use24HourTimeFormat: true,
+    })
+  } catch {
+    return expr
+  }
 }
 
 const formatScheduleDate = (value) => {

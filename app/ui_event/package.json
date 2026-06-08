@@ -13,6 +13,7 @@
   "dependencies": {
     "@primeuix/themes": "^2.0.3",
     "@tailwindcss/vite": "^4.2.1",
+    "cronstrue": "^3.14.0",
     "dayjs": "^1.11.20",
     "express": "^4.21.2",
     "i18next": "^23.10.1",
