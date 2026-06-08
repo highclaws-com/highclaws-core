@@ -163,7 +163,8 @@
         <article v-for="msg in selectedMessages" :key="msg.id" class="event-msg-card">
           <div class="msg-time">{{ formatTime(msg.created_at) }}</div>
           <div class="msg-type-row">
-            <Tag :value="eventTypeText(msg.payload?.event_type)" severity="secondary" />
+            <i :class="msg.payload?.event_type === 'job:thinking' ? 'pi pi-microchip-ai' : 'pi pi-gauge'" />
+            <span>{{ eventTypeText(msg.payload?.event_type) }}</span>
           </div>
 
           <template v-if="msg.payload?.event_type === 'job:thinking'">
@@ -727,7 +728,15 @@ onMounted(() => {
 .title-block,
 .drawer-header,
 .sortable-header,
-.msg-type-row,
+.msg-type-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  color: var(--p-text-color);
+  font-size: 0.875rem;
+}
+
 .tool-heading {
   display: flex;
   align-items: center;
