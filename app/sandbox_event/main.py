@@ -168,7 +168,7 @@ def delete_cronjob(cronjob_id: str):
 @app.get("/api/v1/crons/{cronjob_id}/msgs")
 def list_cron_msgs(
     cronjob_id: str,
-    limit: int = Query(50, ge=1, le=200),
+    limit: int = Query(3, ge=1, le=200),
     offset: int = Query(0, ge=0),
 ):
     check_cronjob_id(cronjob_id)
@@ -176,10 +176,14 @@ def list_cron_msgs(
         rows = conn.execute(
             """
             SELECT id, target_id, payload, created_at
-            FROM "EventMsg"
-            WHERE target_id = %s
+            FROM (
+                SELECT id, target_id, payload, created_at
+                FROM "EventMsg"
+                WHERE target_id = %s
+                ORDER BY created_at DESC, id DESC
+                LIMIT %s OFFSET %s
+            ) latest
             ORDER BY created_at ASC, id ASC
-            LIMIT %s OFFSET %s
             """,
             (cronjob_id, limit, offset),
         ).fetchall()
