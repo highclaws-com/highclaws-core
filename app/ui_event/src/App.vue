@@ -60,7 +60,6 @@
               <div class="sortable-header" @click="toggleSort('next_run_at')">
                 <i :class="sortIcon('next_run_at')" />
                 <span>{{ t('next_run') }}</span>
-                <Button type="button" :icon="showDetailedTime ? 'pi pi-calendar' : 'pi pi-clock'" severity="secondary" text rounded class="time-toggle" @click.stop="showDetailedTime = !showDetailedTime" v-tooltip.top="t('toggle_time_format')" />
               </div>
             </template>
             <template #body="slotProps">
@@ -74,10 +73,11 @@
               <div class="sortable-header" @click="toggleSort('created_at')">
                 <i :class="sortIcon('created_at')" />
                 <span>{{ t('created_at') }}</span>
+                <Button type="button" :icon="showDetailedCreatedTime ? 'pi pi-calendar' : 'pi pi-clock'" severity="secondary" text rounded class="time-toggle" @click.stop="showDetailedCreatedTime = !showDetailedCreatedTime" v-tooltip.top="t('toggle_time_format')" />
               </div>
             </template>
             <template #body="slotProps">
-              {{ formatTime(slotProps.data.created_at) }}
+              {{ formatCreatedTime(slotProps.data.created_at) }}
             </template>
           </Column>
 
@@ -236,7 +236,7 @@ const toast = useToast()
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 
 const showPaused = ref(false)
-const showDetailedTime = ref(false)
+const showDetailedCreatedTime = ref(false)
 const loading = ref(false)
 const messageLoading = ref(false)
 const messageError = ref('')
@@ -599,8 +599,9 @@ const sortValue = (cron, field) => {
 const formatDetailedTime = (value) => value ? dayjs(value).format('YYYY-MM-DD HH:mm:ss') : '-'
 const formatTime = (value) => {
   if (!value) return '-'
-  return showDetailedTime.value ? formatDetailedTime(value) : dayjs(value).fromNow()
+  return dayjs(value).fromNow()
 }
+const formatCreatedTime = (value) => showDetailedCreatedTime.value ? formatDetailedTime(value) : formatTime(value)
 
 const nextRunText = (cron) => {
   const repeat = cron.repeat || {}
@@ -636,7 +637,7 @@ const cronText = (expr) => {
 
 const formatScheduleDate = (value) => {
   if (!value) return '-'
-  return showDetailedTime.value ? dayjs(value).format('YYYY-MM-DD HH:mm:ss') : dayjs(value).format('LLL')
+  return dayjs(value).format('LLL')
 }
 
 const stateText = (state) => t(`state_${state || 'unknown'}`)
