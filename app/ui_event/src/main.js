@@ -12,6 +12,7 @@ import 'dayjs/locale/zh-cn'
 import PrimeVue from 'primevue/config'
 import ToastService from 'primevue/toastservice'
 import ConfirmationService from 'primevue/confirmationservice'
+import Tooltip from 'primevue/tooltip'
 import { definePreset } from '@primeuix/themes'
 import Nora from '@primeuix/themes/nora'
 import 'primeicons/primeicons.css'
@@ -86,6 +87,7 @@ createApp(App)
   .use(I18NextVue, { i18next })
   .use(ToastService)
   .use(ConfirmationService)
+  .directive('tooltip', Tooltip)
   .use(PrimeVue, {
     theme: {
       preset: HighClawsThemePreset,

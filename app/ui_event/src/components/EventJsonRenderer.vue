@@ -62,7 +62,7 @@ pre {
   border-radius: 0.5rem;
   border: 1px solid var(--p-content-border-color);
   background: var(--p-content-background);
-  color: var(--p-text-color);
+  color: var(--p-text-muted-color);
   padding: 0.5rem;
   font-size: 0.8125rem;
   line-height: 1.5;

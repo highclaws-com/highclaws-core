@@ -26,6 +26,7 @@
   "activate": "有効化",
   "delete": "削除",
   "delete_cron": "Cron ジョブを削除",
+  "more_actions": "その他のアクション",
   "confirm_delete_cron": "{{name}} を削除しますか？",
   "cancel": "キャンセル",
   "error": "エラー",

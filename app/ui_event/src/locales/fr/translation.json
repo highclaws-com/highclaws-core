@@ -26,6 +26,7 @@
   "activate": "Activer",
   "delete": "Supprimer",
   "delete_cron": "Supprimer la tache cron",
+  "more_actions": "Plus d'actions",
   "confirm_delete_cron": "Supprimer {{name}} ?",
   "cancel": "Annuler",
   "error": "Erreur",

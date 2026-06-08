@@ -37,7 +37,7 @@
         </Toolbar>
 
         <DataTable v-if="sortedCrons.length" :value="sortedCrons" class="cron-table" dataKey="id" :rowClass="rowClass">
-          <Column field="name" style="width: 30%; min-width: 260px">
+          <Column field="name" style="width: 40%; min-width: 320px">
             <template #header>
               <div class="sortable-header" @click="toggleSort('name')">
                 <i :class="sortIcon('name')" />
@@ -45,17 +45,17 @@
               </div>
             </template>
             <template #body="slotProps">
-              <button class="cron-name" @click="openCron(slotProps.data)">
+              <button class="cron-name cron-label" @click="openCron(slotProps.data)">
                 <OverlayBadge v-if="!slotProps.data.read" value="" severity="danger" class="unread-badge">
                   <i :class="['pi', scheduleIcon(slotProps.data), 'cron-icon']" />
                 </OverlayBadge>
                 <i v-else :class="['pi', scheduleIcon(slotProps.data), 'cron-icon']" />
-                <span>{{ slotProps.data.name || slotProps.data.id }}</span>
+                <span class="cron-label-text">{{ slotProps.data.name || slotProps.data.id }}</span>
               </button>
             </template>
           </Column>
 
-          <Column field="next_run_at" style="width: 25%; min-width: 220px">
+          <Column field="next_run_at" style="width: 20%; min-width: 180px">
             <template #header>
               <div class="sortable-header" @click="toggleSort('next_run_at')">
                 <i :class="sortIcon('next_run_at')" />
@@ -90,10 +90,11 @@
             </template>
           </Column>
 
-          <Column style="width: 4rem; min-width: 4rem">
+          <Column style="width: 6.5rem; min-width: 6.5rem">
             <template #body="slotProps">
               <div class="action-buttons">
-                <Button type="button" icon="pi pi-ellipsis-v" severity="secondary" text rounded @click="openActionMenu($event, slotProps.data)" />
+                <Button type="button" :icon="slotProps.data.read ? 'pi pi-circle' : 'pi pi-check-circle'" severity="primary" text rounded v-tooltip.top="slotProps.data.read ? t('mark_unread') : t('mark_read')" :aria-label="slotProps.data.read ? t('mark_unread') : t('mark_read')" @click.stop="toggleRead(slotProps.data, { refreshMessages: false })" />
+                <Button type="button" icon="pi pi-ellipsis-v" severity="secondary" text rounded v-tooltip.top="t('more_actions')" :aria-label="t('more_actions')" @click="openActionMenu($event, slotProps.data)" />
               </div>
             </template>
           </Column>
@@ -126,8 +127,11 @@
     <Drawer v-model:visible="drawerVisible" position="right" class="event-drawer" :baseZIndex="2000" :style="{ width: 'min(100vw, 42rem)' }">
       <template #header>
         <div class="drawer-header">
-          <Button type="button" :icon="selectedCron?.read ? 'pi pi-envelope' : 'pi pi-envelope-open'" text rounded :aria-label="selectedCron?.read ? t('mark_unread') : t('mark_read')" @click="toggleSelectedRead" />
-          <span class="drawer-title">{{ selectedCron?.name || selectedCron?.id || t('event_messages') }}</span>
+          <span v-if="selectedCron" class="drawer-title cron-label">
+            <i :class="['pi', scheduleIcon(selectedCron), 'cron-icon']" />
+            <span class="cron-label-text">{{ selectedCron.name || selectedCron.id }}</span>
+          </span>
+          <span v-else class="drawer-title">{{ t('event_messages') }}</span>
         </div>
       </template>
 
@@ -141,21 +145,19 @@
         </Message>
 
         <article v-for="msg in selectedMessages" :key="msg.id" class="event-msg-card">
-          <div class="msg-time">{{ formatDetailedTime(msg.created_at) }}</div>
+          <div class="msg-time">{{ formatTime(msg.created_at) }}</div>
           <div class="msg-type-row">
             <Tag :value="eventTypeText(msg.payload?.event_type)" severity="secondary" />
-            <Tag v-if="msg.payload?.context?.silent" :value="t('silent')" severity="warn" />
-            <Tag v-if="msg.payload?.context?.success === false" :value="t('failed')" severity="danger" />
           </div>
 
           <template v-if="msg.payload?.event_type === 'job:thinking'">
             <div v-for="(entry, index) in msg.payload.context?.thinking_process || []" :key="index" class="chat-row" :class="`chat-row-${entry.role || 'unknown'}`">
-              <Tag :value="roleText(entry.role)" :severity="roleSeverity(entry.role)" rounded />
+              <i :class="['pi', thinkingRoleIcon(entry.role), 'thinking-role-icon']" />
               <div class="chat-stack">
-                <div v-if="entry.content" class="message-bubble">{{ entry.content }}</div>
+                <div v-if="entry.content" class="message-bubble">{{ messageText(entry.content) }}</div>
                 <Panel v-if="entry.reasoning" class="tool-bubble" toggleable collapsed>
                   <template #header>
-                    <div class="tool-heading"><i class="pi pi-sparkles" /> <span>{{ t('reasoning') }}</span></div>
+                    <div class="tool-heading"><i class="pi pi-spinner-dotted" /> <span>{{ t('reasoning') }}</span></div>
                   </template>
                   <pre>{{ entry.reasoning }}</pre>
                 </Panel>
@@ -176,7 +178,7 @@
           </template>
 
           <template v-else-if="msg.payload?.event_type === 'job:end'">
-            <div v-if="msg.payload.context?.response" class="message-bubble assistant-output">{{ msg.payload.context.response }}</div>
+            <div v-if="msg.payload.context?.response" class="message-bubble">{{ messageText(msg.payload.context.response) }}</div>
             <Panel class="tool-bubble" toggleable collapsed>
               <template #header>
                 <div class="tool-heading"><i class="pi pi-info-circle" /> <span>{{ t('run_context') }}</span></div>
@@ -516,10 +518,6 @@ const toggleRead = async (cron, options = {}) => {
   if (options.refreshMessages !== false && selectedCronId.value === cron.id) await loadMessages(cron)
 }
 
-const toggleSelectedRead = async () => {
-  await toggleRead(selectedCron.value)
-}
-
 const toggleWatch = async (cron) => {
   if (!cron) return
   if (isLayoutDebug) cron.watching = !cron.watching
@@ -544,8 +542,8 @@ const confirmDelete = (cron) => {
     message: t('confirm_delete_cron', { name: cron.name || cron.id }),
     header: t('delete_cron'),
     icon: 'pi pi-exclamation-triangle',
-    rejectProps: { label: t('cancel'), severity: 'secondary', outlined: true },
-    acceptProps: { label: t('delete'), severity: 'danger' },
+    rejectProps: { label: t('cancel'), icon: 'pi pi-times', severity: 'secondary', outlined: true },
+    acceptProps: { label: t('delete'), icon: 'pi pi-trash', severity: 'danger' },
     accept: () => deleteCron(cron),
   })
 }
@@ -597,7 +595,7 @@ const sortValue = (cron, field) => {
   return value ? dayjs(value).valueOf() : 0
 }
 
-const formatDetailedTime = (value) => value ? dayjs(value).format('YYYY-MM-DD HH:mm:ss') : '-'
+const formatDetailedTime = (value) => value ? dayjs(value).format('LL LTS') : '-'
 const formatTime = (value) => {
   if (!value) return '-'
   return dayjs(value).fromNow()
@@ -658,8 +656,9 @@ const eventTypeText = (eventType) => {
   return eventType || t('event_unknown')
 }
 
-const roleText = (role) => t(`role_${role || 'unknown'}`)
-const roleSeverity = (role) => role === 'user' ? 'info' : role === 'assistant' ? 'success' : 'secondary'
+const messageText = (text) => text === '[SILENT]' ? t('silent') : text
+
+const thinkingRoleIcon = (role) => role === 'assistant' ? 'pi-microchip-ai' : 'pi-play'
 
 const extraEntryFields = (entry) => {
   const extra = { ...entry }
@@ -769,11 +768,14 @@ onMounted(() => {
   font-size: 1.5rem;
 }
 
-.cron-name {
+.cron-label {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
   min-width: 0;
+}
+
+.cron-name {
   border: 0;
   padding: 0;
   background: transparent;
@@ -784,7 +786,7 @@ onMounted(() => {
   transition: color 0.2s;
 }
 
-.cron-name span {
+.cron-label-text {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -865,7 +867,7 @@ onMounted(() => {
   flex-direction: column;
   gap: 0.625rem;
   border: 1px solid var(--p-content-border-color);
-  background: color-mix(in srgb, var(--p-content-background) 92%, transparent);
+  background: var(--p-content-background);
   border-radius: 0.75rem;
   padding: 0.75rem;
   box-shadow: var(--p-card-shadow);
@@ -878,6 +880,11 @@ onMounted(() => {
   align-items: flex-start;
 }
 
+.thinking-role-icon {
+  color: var(--p-text-muted-color);
+  padding-top: 0.75rem;
+}
+
 .chat-stack {
   display: flex;
   min-width: 0;
@@ -888,23 +895,10 @@ onMounted(() => {
 .message-bubble {
   border-radius: 0.75rem;
   padding: 0.625rem 0.75rem;
-  border: 1px solid var(--p-surface-300);
+  border: 1px solid var(--p-content-border-color);
   background: var(--p-content-background);
+  color: var(--p-text-muted-color);
   line-height: 1.5;
-}
-
-.chat-row-user .message-bubble {
-  border-color: var(--p-primary-200);
-  background: var(--p-primary-50);
-}
-
-:global(html.p-dark) .chat-row-user .message-bubble {
-  border-color: var(--p-primary-800);
-  background: var(--p-primary-950);
-}
-
-.assistant-output {
-  border-color: var(--p-primary-200);
 }
 
 .tool-bubble {
@@ -918,6 +912,7 @@ onMounted(() => {
 
 .tool-bubble :deep(.p-panel-content) {
   padding: 0.5rem;
+  color: var(--p-text-muted-color);
 }
 
 .tool-heading {
