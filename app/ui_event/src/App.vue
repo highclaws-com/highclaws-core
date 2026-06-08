@@ -1,0 +1,899 @@
+<template>
+  <div class="app-container">
+    <Toast />
+    <ConfirmDialog />
+
+    <Toolbar class="header-glass">
+      <template #start>
+        <div class="title-block">
+          <i class="pi pi-clock" />
+          <span class="toolbar-title">{{ t('app_title') }}</span>
+        </div>
+      </template>
+      <template #end>
+        <div class="actions-group">
+          <Button :icon="isDark ? 'pi pi-sun' : 'pi pi-moon'" text rounded :aria-label="isDark ? t('light_mode') : t('dark_mode')" @click="toggleTheme" />
+          <Button icon="pi pi-language" text rounded :aria-label="t('language')" @click="onLangClick" />
+          <Menu ref="langMenu" :model="langItems" :popup="true" />
+        </div>
+      </template>
+    </Toolbar>
+
+    <main class="main-container">
+      <section class="event-view">
+        <Toolbar class="event-toolbar">
+          <template #start>
+            <div class="flex items-center gap-2 show-paused-control">
+              <ToggleSwitch v-model="showPaused" @change="refreshCrons" />
+              <label class="font-semibold">{{ t('show_paused') }}</label>
+            </div>
+          </template>
+          <template #end>
+            <div class="flex gap-2">
+              <Button :label="t('refresh')" icon="pi pi-refresh" severity="secondary" :loading="loading" @click="refreshAll" />
+              <Button :label="t('mark_all_read')" icon="pi pi-check-circle" severity="primary" @click="markAllRead" />
+            </div>
+          </template>
+        </Toolbar>
+
+        <DataTable v-if="sortedCrons.length" :value="sortedCrons" class="cron-table" dataKey="id" :rowClass="rowClass">
+          <Column style="width: 4rem; min-width: 4rem">
+            <template #body="slotProps">
+              <OverlayBadge v-if="!slotProps.data.read" severity="danger" class="unread-badge">
+                <i class="pi pi-clock cron-icon" />
+              </OverlayBadge>
+              <i v-else class="pi pi-clock cron-icon" />
+            </template>
+          </Column>
+
+          <Column field="name" style="width: 30%; min-width: 260px">
+            <template #header>
+              <div class="sortable-header" @click="toggleSort('name')">
+                <i :class="sortIcon('name')" />
+                <span>{{ t('name') }}</span>
+              </div>
+            </template>
+            <template #body="slotProps">
+              <button class="cron-name" @click="openCron(slotProps.data)">{{ slotProps.data.name || slotProps.data.id }}</button>
+              <div class="cron-subtext">{{ promptPreview(slotProps.data) }}</div>
+            </template>
+          </Column>
+
+          <Column field="next_run_at" style="width: 25%; min-width: 220px">
+            <template #header>
+              <div class="sortable-header" @click="toggleSort('next_run_at')">
+                <i :class="sortIcon('next_run_at')" />
+                <span>{{ t('schedule_next') }}</span>
+                <Button type="button" :icon="showDetailedTime ? 'pi pi-calendar' : 'pi pi-clock'" severity="secondary" text rounded class="time-toggle" @click.stop="showDetailedTime = !showDetailedTime" v-tooltip.top="t('toggle_time_format')" />
+              </div>
+            </template>
+            <template #body="slotProps">
+              <div>{{ scheduleText(slotProps.data.schedule) }}</div>
+              <div class="cron-subtext">{{ formatTime(slotProps.data.next_run_at) }}</div>
+            </template>
+          </Column>
+
+          <Column field="created_at" style="width: 18%; min-width: 180px">
+            <template #header>
+              <div class="sortable-header" @click="toggleSort('created_at')">
+                <i :class="sortIcon('created_at')" />
+                <span>{{ t('created_at') }}</span>
+              </div>
+            </template>
+            <template #body="slotProps">
+              {{ formatTime(slotProps.data.created_at) }}
+            </template>
+          </Column>
+
+          <Column field="state" style="width: 12%; min-width: 120px">
+            <template #header>
+              <span class="column-title">{{ t('state') }}</span>
+            </template>
+            <template #body="slotProps">
+              <Tag :value="stateText(slotProps.data.state)" :severity="stateSeverity(slotProps.data.state)" />
+            </template>
+          </Column>
+
+          <Column style="width: 4rem; min-width: 4rem">
+            <template #body="slotProps">
+              <div class="action-buttons">
+                <Button type="button" icon="pi pi-ellipsis-v" severity="secondary" text rounded @click="openActionMenu($event, slotProps.data)" />
+              </div>
+            </template>
+          </Column>
+        </DataTable>
+
+        <div v-else-if="!loading" class="placeholder-container">
+          <i class="pi pi-clock placeholder-icon" />
+          <span>{{ t('no_crons') }}</span>
+        </div>
+
+        <Menu ref="actionMenu" :model="actionMenuItems" :popup="true" />
+      </section>
+    </main>
+
+    <Drawer v-model:visible="drawerVisible" position="right" class="event-drawer" :baseZIndex="2000" :style="{ width: 'min(100vw, 42rem)' }">
+      <template #header>
+        <div class="drawer-header">
+          <Button type="button" :icon="selectedCron?.read ? 'pi pi-envelope' : 'pi pi-envelope-open'" text rounded :aria-label="selectedCron?.read ? t('mark_unread') : t('mark_read')" @click="toggleSelectedRead" />
+          <span class="drawer-title">{{ selectedCron?.name || selectedCron?.id || t('event_messages') }}</span>
+        </div>
+      </template>
+
+      <section class="drawer-content">
+        <Panel :header="selectedCron?.script ? t('script') : t('prompt')" class="trigger-panel">
+          <pre>{{ selectedCron?.script || selectedCron?.prompt || t('empty_trigger') }}</pre>
+        </Panel>
+
+        <Message v-if="messageError" severity="error" icon="pi pi-exclamation-triangle" closable @close="messageError = ''">
+          {{ messageError }}
+        </Message>
+
+        <article v-for="msg in selectedMessages" :key="msg.id" class="event-msg-card">
+          <div class="msg-time">{{ formatDetailedTime(msg.created_at) }}</div>
+          <div class="msg-type-row">
+            <Tag :value="eventTypeText(msg.payload?.event_type)" severity="secondary" />
+            <Tag v-if="msg.payload?.context?.silent" :value="t('silent')" severity="warn" />
+            <Tag v-if="msg.payload?.context?.success === false" :value="t('failed')" severity="danger" />
+          </div>
+
+          <template v-if="msg.payload?.event_type === 'job:thinking'">
+            <div v-for="(entry, index) in msg.payload.context?.thinking_process || []" :key="index" class="chat-row" :class="`chat-row-${entry.role || 'unknown'}`">
+              <Tag :value="roleText(entry.role)" :severity="roleSeverity(entry.role)" rounded />
+              <div class="chat-stack">
+                <div v-if="entry.content" class="message-bubble">{{ entry.content }}</div>
+                <Panel v-if="entry.reasoning" class="tool-bubble" toggleable collapsed>
+                  <template #header>
+                    <div class="tool-heading"><i class="pi pi-sparkles" /> <span>{{ t('reasoning') }}</span></div>
+                  </template>
+                  <pre>{{ entry.reasoning }}</pre>
+                </Panel>
+                <Panel v-if="entry.tool_calls" class="tool-bubble" toggleable collapsed>
+                  <template #header>
+                    <div class="tool-heading"><i class="pi pi-wrench" /> <span>{{ t('tool_calls') }}</span></div>
+                  </template>
+                  <EventJsonRenderer :value="entry.tool_calls" />
+                </Panel>
+                <Panel v-if="extraEntryFields(entry)" class="tool-bubble" toggleable collapsed>
+                  <template #header>
+                    <div class="tool-heading"><i class="pi pi-code" /> <span>{{ t('metadata') }}</span></div>
+                  </template>
+                  <EventJsonRenderer :value="extraEntryFields(entry)" />
+                </Panel>
+              </div>
+            </div>
+          </template>
+
+          <template v-else-if="msg.payload?.event_type === 'job:end'">
+            <div v-if="msg.payload.context?.response" class="message-bubble assistant-output">{{ msg.payload.context.response }}</div>
+            <Panel class="tool-bubble" toggleable collapsed>
+              <template #header>
+                <div class="tool-heading"><i class="pi pi-info-circle" /> <span>{{ t('run_context') }}</span></div>
+              </template>
+              <EventJsonRenderer :value="msg.payload.context" />
+            </Panel>
+          </template>
+
+          <Panel v-else class="tool-bubble" toggleable collapsed>
+            <template #header>
+              <div class="tool-heading"><i class="pi pi-code" /> <span>{{ t('raw_json') }}</span></div>
+            </template>
+            <EventJsonRenderer :value="msg.payload" />
+          </Panel>
+        </article>
+
+        <div v-if="selectedMessages.length === 0 && !messageLoading" class="empty-messages">{{ t('no_messages') }}</div>
+      </section>
+    </Drawer>
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, ref, watch } from 'vue'
+import { usePrimeVue } from 'primevue/config'
+import { useTranslation } from 'i18next-vue'
+import { useConfirm } from 'primevue/useconfirm'
+import { useToast } from 'primevue/usetoast'
+import dayjs from 'dayjs'
+import Button from 'primevue/button'
+import Column from 'primevue/column'
+import ConfirmDialog from 'primevue/confirmdialog'
+import DataTable from 'primevue/datatable'
+import Drawer from 'primevue/drawer'
+import Menu from 'primevue/menu'
+import Message from 'primevue/message'
+import OverlayBadge from 'primevue/overlaybadge'
+import Panel from 'primevue/panel'
+import Tag from 'primevue/tag'
+import Toast from 'primevue/toast'
+import ToggleSwitch from 'primevue/toggleswitch'
+import Toolbar from 'primevue/toolbar'
+import EventJsonRenderer from './components/EventJsonRenderer.vue'
+
+const { i18next, t } = useTranslation()
+const primevue = usePrimeVue()
+const confirm = useConfirm()
+const toast = useToast()
+const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
+
+const showPaused = ref(false)
+const showDetailedTime = ref(false)
+const loading = ref(false)
+const messageLoading = ref(false)
+const messageError = ref('')
+const crons = ref([])
+const selectedCronId = ref(null)
+const selectedMessages = ref([])
+const drawerVisible = ref(false)
+const sortField = ref('created_at')
+const sortOrder = ref(-1)
+const actionMenu = ref()
+const activeCron = ref(null)
+const langMenu = ref()
+const isDark = ref(false)
+
+const langItems = [
+  { label: 'English', command: () => i18next.changeLanguage('en') },
+  { label: '中文', command: () => i18next.changeLanguage('zh') },
+  { label: 'Français', command: () => i18next.changeLanguage('fr') },
+  { label: '日本語', command: () => i18next.changeLanguage('ja') },
+]
+
+watch(() => i18next.language, () => {
+  if (i18next.exists('primevue', { returnObjects: true })) {
+    const pvLocale = t('primevue', { returnObjects: true })
+    if (pvLocale && typeof pvLocale === 'object') {
+      primevue.config.locale = { ...primevue.config.locale, ...pvLocale, aria: { ...primevue.config.locale?.aria, ...pvLocale.aria } }
+    }
+  }
+}, { immediate: true })
+
+const apiBase = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '')
+
+const selectedCron = computed(() => crons.value.find((cron) => cron.id === selectedCronId.value) || null)
+
+const sortedCrons = computed(() => {
+  return [...crons.value].sort((a, b) => {
+    const av = sortValue(a, sortField.value)
+    const bv = sortValue(b, sortField.value)
+    if (av < bv) return -1 * sortOrder.value
+    if (av > bv) return 1 * sortOrder.value
+    return 0
+  })
+})
+
+const actionMenuItems = computed(() => {
+  const cron = activeCron.value
+  if (!cron) return []
+  const isActive = cron.enabled && cron.state !== 'paused'
+  return [
+    {
+      label: cron.watching ? t('unwatch') : t('watch'),
+      icon: cron.watching ? 'pi pi-eye-slash' : 'pi pi-eye',
+      command: () => toggleWatch(cron),
+    },
+    {
+      label: isActive ? t('pause') : t('activate'),
+      icon: isActive ? 'pi pi-pause' : 'pi pi-play',
+      command: () => toggleActive(cron),
+    },
+    { separator: true },
+    {
+      label: t('delete'),
+      icon: 'pi pi-trash',
+      class: 'danger-action',
+      command: () => confirmDelete(cron),
+    },
+  ]
+})
+
+const requestJson = async (path, options = {}) => {
+  const response = await fetch(`${apiBase}${path}`, options)
+  const data = await response.json()
+  if (!response.ok) throw new Error(data.detail || data.error || response.statusText)
+  return data
+}
+
+const mockCrons = () => [
+  {
+    id: 'd174d62c7936',
+    name: 'google-news-first-headline',
+    prompt: '',
+    script: 'google_news_first_headline.py',
+    no_agent: true,
+    schedule: { kind: 'interval', minutes: 1, display: 'every 1m' },
+    schedule_display: 'every 1m',
+    enabled: true,
+    state: 'scheduled',
+    created_at: dayjs().subtract(2, 'hour').toISOString(),
+    next_run_at: dayjs().add(42, 'second').toISOString(),
+    read: false,
+    watching: true,
+  },
+  {
+    id: 'f10aed8ce057',
+    name: 'Every 2 minutes: Chinese poem',
+    prompt: 'Write a short Chinese poem in a random current mood. Output only the poem.',
+    script: null,
+    no_agent: false,
+    schedule: { kind: 'interval', minutes: 2, display: 'every 2m' },
+    schedule_display: 'every 2m',
+    enabled: false,
+    state: 'paused',
+    created_at: dayjs().subtract(1, 'day').toISOString(),
+    next_run_at: dayjs().subtract(3, 'hour').toISOString(),
+    read: true,
+    watching: true,
+  },
+  {
+    id: 'eb9fb58767c2',
+    name: 'Daily status digest',
+    prompt: 'Summarize any important changes since the last run. If nothing changed, reply [SILENT].',
+    script: null,
+    no_agent: false,
+    schedule: { kind: 'cron', expr: '0 9 * * *', display: '0 9 * * *' },
+    schedule_display: '0 9 * * *',
+    enabled: true,
+    state: 'scheduled',
+    created_at: dayjs().subtract(3, 'day').toISOString(),
+    next_run_at: dayjs().add(9, 'hour').toISOString(),
+    read: true,
+    watching: false,
+  },
+]
+
+const mockMsgs = (cron) => [
+  {
+    id: 339,
+    target_id: cron.id,
+    created_at: dayjs().subtract(3, 'minute').toISOString(),
+    payload: {
+      event_type: 'job:end',
+      context: {
+        job_id: cron.id,
+        job_name: cron.name,
+        success: true,
+        silent: true,
+        no_agent: Boolean(cron.no_agent),
+        response: '[SILENT]',
+        error: null,
+        delivery_error: null,
+      },
+    },
+  },
+  {
+    id: 343,
+    target_id: cron.id,
+    created_at: dayjs().subtract(1, 'minute').toISOString(),
+    payload: {
+      event_type: 'job:end',
+      context: {
+        job_id: cron.id,
+        job_name: cron.name,
+        success: true,
+        silent: false,
+        no_agent: Boolean(cron.no_agent),
+        response: 'Google News: Example headline\nhttps://news.google.com/example',
+        error: null,
+        delivery_error: 'no delivery target resolved for deliver=origin',
+      },
+    },
+  },
+  {
+    id: 344,
+    target_id: cron.id,
+    created_at: dayjs().toISOString(),
+    payload: {
+      event_type: 'job:thinking',
+      context: {
+        session_id: `cron_${cron.id}_debug`,
+        thinking_process: [
+          { role: 'user', content: 'Run the scheduled task and report only meaningful output.' },
+          { role: 'assistant', reasoning: 'The script output is unchanged, so this run should stay quiet.', content: '[SILENT]', finish_reason: 'stop' },
+        ],
+      },
+    },
+  },
+]
+
+const refreshCrons = async () => {
+  loading.value = true
+  try {
+    if (isLayoutDebug) {
+      const all = mockCrons()
+      crons.value = showPaused.value ? all : all.filter((cron) => cron.enabled)
+    } else {
+      const data = await requestJson(`/api/v1/crons?include_paused=${showPaused.value}`)
+      crons.value = data.data || []
+    }
+  } catch (err) {
+    toast.add({ severity: 'error', summary: t('error'), detail: err.message, life: 4000 })
+  } finally {
+    loading.value = false
+  }
+}
+
+const loadMessages = async (cron) => {
+  if (!cron) return
+  messageLoading.value = true
+  messageError.value = ''
+  try {
+    if (isLayoutDebug) {
+      selectedMessages.value = mockMsgs(cron)
+    } else {
+      const data = await requestJson(`/api/v1/crons/${cron.id}/msgs`)
+      selectedMessages.value = data.data || []
+    }
+  } catch (err) {
+    messageError.value = err.message
+  } finally {
+    messageLoading.value = false
+  }
+}
+
+const refreshAll = async () => {
+  await refreshCrons()
+  if (selectedCron.value) await loadMessages(selectedCron.value)
+}
+
+const openCron = async (cron) => {
+  selectedCronId.value = cron.id
+  drawerVisible.value = true
+  if (!cron.read) {
+    await toggleRead(cron, { refreshMessages: false })
+  }
+  await loadMessages(cron)
+}
+
+const toggleRead = async (cron, options = {}) => {
+  if (!cron) return
+  if (isLayoutDebug) {
+    cron.read = !cron.read
+  } else {
+    await requestJson(`/api/v1/crons/${cron.id}/read`, { method: 'POST' })
+  }
+  await refreshCrons()
+  if (options.refreshMessages !== false && selectedCronId.value === cron.id) await loadMessages(cron)
+}
+
+const toggleSelectedRead = async () => {
+  await toggleRead(selectedCron.value)
+}
+
+const toggleWatch = async (cron) => {
+  if (!cron) return
+  if (isLayoutDebug) cron.watching = !cron.watching
+  else await requestJson(`/api/v1/crons/${cron.id}/watch`, { method: 'POST' })
+  await refreshCrons()
+}
+
+const toggleActive = async (cron) => {
+  if (!cron) return
+  const action = cron.enabled && cron.state !== 'paused' ? 'pause' : 'resume'
+  if (isLayoutDebug) {
+    cron.enabled = action !== 'pause'
+    cron.state = action === 'pause' ? 'paused' : 'scheduled'
+  } else {
+    await requestJson(`/api/v1/crons/${cron.id}/${action}`, { method: 'POST' })
+  }
+  await refreshCrons()
+}
+
+const confirmDelete = (cron) => {
+  confirm.require({
+    message: t('confirm_delete_cron', { name: cron.name || cron.id }),
+    header: t('delete_cron'),
+    icon: 'pi pi-exclamation-triangle',
+    rejectProps: { label: t('cancel'), severity: 'secondary', outlined: true },
+    acceptProps: { label: t('delete'), severity: 'danger' },
+    accept: () => deleteCron(cron),
+  })
+}
+
+const deleteCron = async (cron) => {
+  if (isLayoutDebug) {
+    crons.value = crons.value.filter((item) => item.id !== cron.id)
+  } else {
+    await requestJson(`/api/v1/crons/${cron.id}`, { method: 'DELETE' })
+    await refreshCrons()
+  }
+  if (selectedCronId.value === cron.id) {
+    selectedCronId.value = null
+    selectedMessages.value = []
+    drawerVisible.value = false
+  }
+}
+
+const markAllRead = async () => {
+  if (isLayoutDebug) {
+    crons.value.forEach((cron) => { cron.read = true })
+  } else {
+    await requestJson('/api/v1/crons/read-all', { method: 'POST' })
+    await refreshCrons()
+  }
+}
+
+const openActionMenu = (event, cron) => {
+  activeCron.value = cron
+  actionMenu.value.toggle(event)
+}
+
+const toggleSort = (field) => {
+  if (sortField.value === field) sortOrder.value *= -1
+  else {
+    sortField.value = field
+    sortOrder.value = field === 'name' ? 1 : -1
+  }
+}
+
+const sortIcon = (field) => {
+  if (sortField.value !== field) return 'pi pi-sort-alt'
+  return sortOrder.value === 1 ? 'pi pi-sort-amount-up-alt' : 'pi pi-sort-amount-down'
+}
+
+const sortValue = (cron, field) => {
+  if (field === 'name') return (cron.name || cron.id || '').toLowerCase()
+  const value = cron[field]
+  return value ? dayjs(value).valueOf() : 0
+}
+
+const formatDetailedTime = (value) => value ? dayjs(value).format('YYYY-MM-DD HH:mm:ss') : '-'
+const formatTime = (value) => {
+  if (!value) return '-'
+  return showDetailedTime.value ? formatDetailedTime(value) : dayjs(value).fromNow()
+}
+
+const scheduleText = (schedule) => {
+  if (!schedule) return '-'
+  if (schedule.kind === 'interval') return t('schedule_interval_minutes', { count: schedule.minutes })
+  if (schedule.kind === 'cron') return t('schedule_cron', { expr: schedule.expr || schedule.display })
+  if (schedule.kind === 'once') return t('schedule_once', { time: formatTime(schedule.at || schedule.display) })
+  return schedule.display || JSON.stringify(schedule)
+}
+
+const stateText = (state) => t(`state_${state || 'unknown'}`)
+const stateSeverity = (state) => {
+  if (state === 'paused') return 'warn'
+  if (state === 'error') return 'danger'
+  if (state === 'completed') return 'success'
+  return 'info'
+}
+
+const eventTypeText = (eventType) => {
+  if (eventType === 'job:end') return t('event_job_end')
+  if (eventType === 'job:thinking') return t('event_job_thinking')
+  return eventType || t('event_unknown')
+}
+
+const roleText = (role) => t(`role_${role || 'unknown'}`)
+const roleSeverity = (role) => role === 'user' ? 'info' : role === 'assistant' ? 'success' : 'secondary'
+
+const promptPreview = (cron) => {
+  const text = cron.script || cron.prompt || ''
+  return text.length > 120 ? `${text.slice(0, 117)}...` : text
+}
+
+const extraEntryFields = (entry) => {
+  const extra = { ...entry }
+  delete extra.role
+  delete extra.content
+  delete extra.reasoning
+  delete extra.tool_calls
+  return Object.keys(extra).length ? extra : null
+}
+
+const rowClass = (row) => ({ 'selected-row': row.id === selectedCronId.value, 'unread-row': !row.read })
+
+const onLangClick = (event) => langMenu.value.toggle(event)
+
+const applyTheme = (dark) => {
+  document.documentElement.classList.toggle('p-dark', dark)
+}
+
+const toggleTheme = () => {
+  isDark.value = !isDark.value
+  applyTheme(isDark.value)
+  localStorage.setItem('theme', isDark.value ? 'dark' : 'light')
+}
+
+onMounted(() => {
+  const savedTheme = localStorage.getItem('theme')
+  isDark.value = savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)
+  applyTheme(isDark.value)
+  refreshCrons()
+})
+</script>
+
+<style scoped>
+.header-glass {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  width: 100%;
+  padding: 0.5rem 1rem;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--p-surface-0) 60%, transparent);
+  border: 1px solid color-mix(in srgb, var(--p-surface-200) 20%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.p-dark .header-glass,
+:global(html.p-dark) .header-glass {
+  background: color-mix(in srgb, var(--p-surface-900) 60%, transparent);
+  border-color: color-mix(in srgb, var(--p-surface-700) 30%, transparent);
+}
+
+.title-block,
+.drawer-header,
+.sortable-header,
+.msg-type-row,
+.tool-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.title-block i {
+  font-size: 1.5rem;
+  color: var(--p-primary-500);
+}
+
+.actions-group {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.toolbar-title,
+.drawer-title {
+  font-weight: 700;
+}
+
+.main-container {
+  width: 100%;
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 1.25rem;
+}
+
+.event-view {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.event-toolbar {
+  border-radius: 0.5rem;
+}
+
+.sortable-header {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.time-toggle {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+}
+
+.column-title {
+  font-weight: 700;
+}
+
+.cron-icon {
+  color: var(--p-primary-500);
+  font-size: 1.25rem;
+}
+
+.cron-name {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--p-text-color);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+  text-align: left;
+  transition: color 0.2s;
+}
+
+.cron-name:hover {
+  color: var(--p-primary-color);
+}
+
+.cron-subtext,
+.msg-time {
+  color: var(--p-text-muted-color);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.action-buttons {
+  display: flex;
+  justify-content: flex-end;
+}
+
+:deep(.selected-row) {
+  background: color-mix(in srgb, var(--p-primary-100) 30%, transparent);
+}
+
+:global(html.p-dark) :deep(.selected-row) {
+  background: color-mix(in srgb, var(--p-primary-900) 30%, transparent);
+}
+
+:deep(.unread-row) .cron-name {
+  font-weight: 800;
+}
+
+:deep(.unread-badge > .p-badge) {
+  width: 0.65rem;
+  height: 0.65rem;
+  min-width: 0.65rem;
+  padding: 0;
+}
+
+.placeholder-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4rem;
+  padding: 8rem 2rem;
+  background: var(--p-surface-50);
+  border: 2px dashed var(--p-surface-300);
+  border-radius: var(--p-border-radius);
+}
+
+.p-dark .placeholder-container,
+:global(html.p-dark) .placeholder-container {
+  background: var(--p-surface-900);
+  border-color: var(--p-surface-600);
+}
+
+.placeholder-icon {
+  color: var(--p-primary-500);
+  font-size: 3rem;
+  opacity: 0.5;
+}
+
+.drawer-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 0.25rem 0.25rem 1rem;
+}
+
+.trigger-panel pre,
+.message-bubble,
+.tool-bubble pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.trigger-panel pre {
+  color: var(--p-text-color);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.event-msg-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  border: 1px solid var(--p-content-border-color);
+  background: color-mix(in srgb, var(--p-content-background) 92%, transparent);
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+  box-shadow: var(--p-card-shadow);
+}
+
+.chat-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.625rem;
+  align-items: flex-start;
+}
+
+.chat-stack {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.message-bubble {
+  border-radius: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--p-surface-300);
+  background: var(--p-content-background);
+  line-height: 1.5;
+}
+
+.chat-row-user .message-bubble {
+  border-color: var(--p-primary-200);
+  background: var(--p-primary-50);
+}
+
+:global(html.p-dark) .chat-row-user .message-bubble {
+  border-color: var(--p-primary-800);
+  background: var(--p-primary-950);
+}
+
+.assistant-output {
+  border-color: var(--p-primary-200);
+}
+
+.tool-bubble {
+  overflow: hidden;
+  font-size: 0.875rem;
+}
+
+.tool-bubble :deep(.p-panel-header) {
+  padding: 0.375rem 0.5rem;
+}
+
+.tool-bubble :deep(.p-panel-content) {
+  padding: 0.5rem;
+}
+
+.tool-heading {
+  color: var(--p-text-color);
+  font-weight: 600;
+}
+
+.empty-messages {
+  padding: 2rem 0;
+  color: var(--p-text-muted-color);
+  text-align: center;
+}
+
+:global(.p-menuitem.danger-action .p-menuitem-content),
+:global(.p-menuitem.danger-action .p-menuitem-icon),
+:global(.p-menuitem.danger-action .p-menuitem-text) {
+  color: var(--p-red-500);
+}
+
+@media (max-width: 640px) {
+  .header-glass {
+    padding: 0.5rem;
+  }
+
+  .header-glass :deep(.p-toolbar) {
+    flex-wrap: nowrap;
+  }
+
+  .header-glass :deep(.p-toolbar-center) {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .header-glass :deep(.p-toolbar-end) {
+    flex: 0 0 auto;
+  }
+
+  .main-container {
+    padding: 0.75rem;
+  }
+
+  .title-block {
+    display: none;
+  }
+
+  .actions-group {
+    gap: 0.25rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .show-paused-control {
+    display: none;
+  }
+
+  .placeholder-container {
+    padding: 6rem 1rem;
+  }
+}
+</style>
