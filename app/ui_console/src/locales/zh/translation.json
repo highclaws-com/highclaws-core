@@ -254,7 +254,7 @@
   "set_ai_model": "设置 AI 模型",
   "change_ai_model": "更换 AI 模型",
   "select_model": "选择模型",
-  "select_initial_model": "初始 AI 模型（可选，可随时替换）",
+  "select_initial_model": "初始 AI 模型",
   "select_initial_model_placeholder": "初始模型",
   "free_model_notice": "注意：免费模型可能不稳定，仅供方便上手体验。",
   "model_option_tooltip": "模型：{{name}}\n免费：{{free}}\n正在被 {{count}} 个沙箱共享使用",
@@ -293,5 +293,8 @@
   "persona_prompt_word_count": "{{count}} / {{limit}} 词",
   "err_fetch_persona_prompt": "获取人设提示失败，请稍后再试。",
   "err_update_persona_prompt_failed": "更新人设提示失败，请稍后再试。",
-  "success_persona_prompt_updated": "人设提示已更新。"
+  "success_persona_prompt_updated": "人设提示已更新。",
+  "timezone": "时区",
+  "timezone_note": "决定定时任务的参考",
+  "select_initial_model_note": "可选，可随时替换"
 }

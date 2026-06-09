@@ -254,7 +254,7 @@
   "set_ai_model": "Set AI Model",
   "change_ai_model": "Change AI Model",
   "select_model": "Select Model",
-  "select_initial_model": "Initial AI Model (optional, can be changed anytime)",
+  "select_initial_model": "Initial AI Model",
   "select_initial_model_placeholder": "Initial model",
   "free_model_notice": "Note: Free models may be unstable and are intended for getting started.",
   "model_option_tooltip": "Model: {{name}}\nFree: {{free}}\nShared by {{count}} sandboxes",
@@ -293,5 +293,8 @@
   "persona_prompt_word_count": "{{count}} / {{limit}} words",
   "err_fetch_persona_prompt": "Failed to fetch persona prompt, please try again later.",
   "err_update_persona_prompt_failed": "Failed to update persona prompt, please try again later.",
-  "success_persona_prompt_updated": "Persona prompt updated."
+  "success_persona_prompt_updated": "Persona prompt updated.",
+  "timezone": "Timezone",
+  "timezone_note": "Determines the reference for scheduled tasks",
+  "select_initial_model_note": "Optional, can be changed anytime"
 }

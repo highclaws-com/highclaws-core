@@ -252,8 +252,13 @@
                       :invalid="!!createForm.error" @update:modelValue="validateName"
                       :placeholder="$t('enter_sandbox_name')"
                       autofocus @keydown.enter.prevent.stop="onDialogConfirmClick(createForm)"/>
+            <div class="flex flex-col gap-1">
+              <label for="sandbox_timezone" class="font-semibold">{{ $t('timezone') }}</label>
+              <small class="text-surface-400 dark:text-surface-500 text-xs">{{ $t('timezone_note') }}</small>
+            </div>
+            <Select id="sandbox_timezone" v-model="createForm.timezone" :options="supportedTimezones" filter class="w-full" />
             <label for="free_model_select" class="font-semibold">{{ $t('select_initial_model') }}</label>
-            <Select id="free_model_select" v-model="createForm.selectedInitialModel" :options="createForm.initialAvailableModels" optionLabel="name" :placeholder="$t('select_initial_model_placeholder')" :emptyMessage="$t('no_available_options')" class="w-full">
+            <Select id="free_model_select" v-model="createForm.selectedInitialModel" :options="createForm.initialAvailableModels" optionLabel="name" :placeholder="$t('select_initial_model_note')" :emptyMessage="$t('no_available_options')" class="w-full">
               <template #value="slotProps">
                 <div v-if="slotProps.value" class="flex items-center">
                   <template v-if="!modelProviderIcon(slotProps.value.provider).startsWith('pi ')">
@@ -555,6 +560,7 @@ const connectorsApiPrefix = import.meta.env.VITE_CONNECTORS_API_PREFIX
 const maxRidsPerReload = parseInt(import.meta.env.VITE_MAX_RIDS_PER_RELOAD, 10) || 7
 const QUOTA_BYTES = 1 * 1024 * 1024 * 1024 // 1 GiB
 const personaPromptWordPattern = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uac00-\ud7af]|[A-Za-z0-9_]+(?:[-'][A-Za-z0-9_]+)*/g
+const supportedTimezones = Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : []
 
 const { t, i18next } = useTranslation()
 const toast = useToast()
@@ -1670,6 +1676,7 @@ const createForm = reactive({
   headerKey: 'create',
   apiParams: {},
   name: '',
+  timezone: null,
   model: null,
   selectedInitialModel: null,
   availableModels: [],
@@ -1738,13 +1745,19 @@ const createSandbox = async () => {
   createForm.subject = 'sandbox'
   createForm.headerKey = 'create'
   createForm.name = ''
+  createForm.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || null
   createForm.selectedInitialModel = null
   createForm.apiParams = () => {
     const url = `${provisionApiPrefix}job/sandbox_low_tier1/${createForm.name}`
-    const initialModelQuery = createForm.selectedInitialModel
-      ? `?init_model_rids=${createForm.selectedInitialModel.id}`
-      : ''
-    return { method: 'post', url: `${url}${initialModelQuery}` }
+    const params = new URLSearchParams()
+    if (createForm.selectedInitialModel) {
+      params.append('init_model_rids', createForm.selectedInitialModel.id)
+    }
+    if (createForm.timezone) {
+      params.append('timezone', createForm.timezone)
+    }
+    const queryString = params.toString() ? `?${params.toString()}` : ''
+    return { method: 'post', url: `${url}${queryString}` }
   }
   createForm.error = null
   createForm.errorKey = 'err_create_sandbox_failed'

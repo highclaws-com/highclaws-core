@@ -254,7 +254,7 @@
   "set_ai_model": "AIモデルを設定",
   "change_ai_model": "AIモデルを変更",
   "select_model": "モデルを選択",
-  "select_initial_model": "初期AIモデル（任意、いつでも変更可能）",
+  "select_initial_model": "初期AIモデル",
   "select_initial_model_placeholder": "初期モデル",
   "free_model_notice": "注意：無料モデルは不安定な場合があり、体験用です。",
   "model_option_tooltip": "モデル: {{name}}\n無料: {{free}}\n{{count}} 個のサンドボックスで共有利用中",
@@ -293,5 +293,8 @@
   "persona_prompt_word_count": "{{count}} / {{limit}} 語",
   "err_fetch_persona_prompt": "ペルソナプロンプトの取得に失敗しました、しばらくしてからもう一度お試しください。",
   "err_update_persona_prompt_failed": "ペルソナプロンプトの更新に失敗しました、しばらくしてからもう一度お試しください。",
-  "success_persona_prompt_updated": "ペルソナプロンプトを更新しました。"
+  "success_persona_prompt_updated": "ペルソナプロンプトを更新しました。",
+  "timezone": "タイムゾーン",
+  "timezone_note": "定期タスクの参考になります",
+  "select_initial_model_note": "任意、いつでも変更可能"
 }

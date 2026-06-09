@@ -254,7 +254,7 @@
   "set_ai_model": "Définir un modèle IA",
   "change_ai_model": "Changer le modèle IA",
   "select_model": "Sélectionner un modèle",
-  "select_initial_model": "Modèle IA initial (facultatif, modifiable à tout moment)",
+  "select_initial_model": "Modèle IA initial",
   "select_initial_model_placeholder": "Modèle initial",
   "free_model_notice": "Remarque : Les modèles gratuits peuvent être instables et sont destinés à la découverte.",
   "model_option_tooltip": "Modèle : {{name}}\nGratuit : {{free}}\nPartagé par {{count}} bacs à sable",
@@ -293,5 +293,8 @@
   "persona_prompt_word_count": "{{count}} / {{limit}} mots",
   "err_fetch_persona_prompt": "Échec de la récupération du prompt de persona, veuillez réessayer plus tard.",
   "err_update_persona_prompt_failed": "Échec de la mise à jour du prompt de persona, veuillez réessayer plus tard.",
-  "success_persona_prompt_updated": "Prompt de persona mis à jour."
+  "success_persona_prompt_updated": "Prompt de persona mis à jour.",
+  "timezone": "Fuseau horaire",
+  "timezone_note": "Détermine la référence des tâches planifiées",
+  "select_initial_model_note": "Facultatif, modifiable à tout moment"
 }
