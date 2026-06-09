@@ -660,7 +660,7 @@ def db_clear_sandbox_reload_refs(user_uid, provision_id, table):
         return reload_rowcount
 
 
-def relay_sandbox_mgr_request(user_uid, dest_url, method, body=None, restart=True):
+def relay_sandbox_mgr_request(user_uid, dest_url, method, payload=None, restart=True):
     token = generate_jwt(user_uid, minutes=2)
 
     parsed_url = urllib.parse.urlparse(dest_url)
@@ -674,11 +674,12 @@ def relay_sandbox_mgr_request(user_uid, dest_url, method, body=None, restart=Tru
     if query_parts:
         internal_url += "?" + "&".join(query_parts)
 
-    data = None if body is None else json.dumps(body, default=str).encode('utf-8')
     headers = {
         "Cookie": f"{cookie_name}={token}",
         "Host": host
     }
+
+    data = None if payload is None else json.dumps(payload, default=str).encode('utf-8')
     if data is not None:
         headers["Content-Type"] = "application/json"
 
@@ -857,3 +858,10 @@ def sandbox_persona_prompt_relay(provision_id: str, prompt: str, host: str, **_v
     host = host or _vars['dep_result']['ProvisionProxy']['host']
     url = f"https://{host}/mgr/api/v1/prompt/persona"
     return relay_sandbox_mgr_request(uid, url, 'PUT', {"prompt": prompt})
+
+
+def sandbox_timezone_relay(provision_id: str, timezone_str: str, host: str, **_vars):
+    uid = _vars['meta']['user_uid']
+    host = host or _vars['dep_result']['ProvisionProxy']['host']
+    url = f"https://{host}/mgr/api/v1/reload/timezone"
+    return relay_sandbox_mgr_request(uid, url, 'POST', {"timezone": timezone_str})

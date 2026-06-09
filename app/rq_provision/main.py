@@ -33,6 +33,7 @@ from task_utils import (
     sandbox_reset_relay,
     sandbox_reload_relay,
     sandbox_persona_prompt_relay,
+    sandbox_timezone_relay,
     sandbox_reload_ref_update,
     sandbox_touch_disk_relay,
 )
@@ -76,6 +77,7 @@ def sandbox_provision_start(
     tier: str,
     name: str = Path(..., min_length=1, max_length=16, pattern=r"^[\w-]+$"),
     init_model_rids: list[int] = Query(default=[], max_length=10),
+    timezone: str | None = Query(default=None),
     uid: int = Header(alias="X-User-Uid")):
 
     redis_conn, redis_queue = get_redis_connection()
@@ -113,6 +115,7 @@ def sandbox_provision_start(
     proxy_job = None
     init_job = None
     touch_disk_job = None
+    timezone_job = None
     if uid == 1:
         def_job = run_provision(redis_queue, "Sandbox", uid, provision_id, dict(name=name))
         bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
@@ -130,7 +133,8 @@ def sandbox_provision_start(
             bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
                                     partial(task_provision_s3_bucket, tier, s3_provider))
             vps_job = run_provision(redis_queue, "ProvisionVPS", uid, provision_id,
-                                    partial(task_provision_vps_node, tier, init_model_rids),
+                                    partial(task_provision_vps_node, tier, init_model_rids,
+                                            timezone=timezone),
                                     dep_jobs=[bkt_job])
             proxy_job = run_provision(redis_queue, "ProvisionProxy", uid, provision_id,
                                       task_provision_mtls_proxy, dep_jobs=[vps_job])
@@ -144,6 +148,7 @@ def sandbox_provision_start(
             touch_disk_job = run_bare_task(
                 redis_queue,
                 partial(
+                    # update timestamp so user does not notice it is pre-built
                     sandbox_touch_disk_relay,
                     uid,
                     init_disk_name,
@@ -151,6 +156,15 @@ def sandbox_provision_start(
                 ),
                 dep_jobs=[proxy_job]
             )
+            if timezone:
+                timezone_job = run_bare_task(
+                    redis_queue,
+                    partial(
+                        sandbox_timezone_relay, provision_id,
+                        timezone, None
+                    ),
+                    dep_jobs=[proxy_job]
+                )
             if init_model_rows:
                 init_job = run_provision(
                     redis_queue, "SandboxReload", uid, provision_id,
@@ -158,7 +172,7 @@ def sandbox_provision_start(
                         sandbox_reload_relay, provision_id,
                         "Models", init_model_rows, None
                     ),
-                    dep_jobs=[proxy_job]
+                    dep_jobs=[timezone_job] if timezone_job else [proxy_job]
                 )
 
     return {
@@ -169,6 +183,7 @@ def sandbox_provision_start(
         "proxy_job_id": proxy_job.id if proxy_job else None,
         "init_job_id": init_job.id if init_job else None,
         "touch_disk_job_id": touch_disk_job.id if touch_disk_job else None,
+        "timezone_job_id": timezone_job.id if timezone_job else None,
         "message": "Provisioning enqueued"
     }
 
