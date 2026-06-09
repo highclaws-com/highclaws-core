@@ -28,3 +28,6 @@
 [submodule "app/gateway"]
 	path = app/gateway
 	url = git@github.com:highclaws-com/service-gateway.git
+[submodule "app/sandbox_event"]
+	path = app/sandbox_event
+	url = git@github.com:highclaws-com/service-sandbox-event.git
