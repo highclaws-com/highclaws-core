@@ -24,6 +24,32 @@ def connect_bucket(tier, provider):
     return s3_resource, s3_specs, s3_secrets
 
 
+def task_attach_s3_bucket(bucket_key, tier, provider='r2', **_vars):
+    update_job_meta("progress", f"Attaching storage {bucket_key}")
+
+    s3_resource, s3_specs, s3_secrets = connect_bucket(tier, provider)
+
+    # Generate presigned URL for the metadata snapshot
+    s3_client = s3_resource.meta.client
+    mummy_metadata_key = f"{bucket_key}/mummy/metadata.json"
+    mummy_metadata_url = s3_client.generate_presigned_url(
+        ClientMethod='get_object',
+        Params={'Bucket': project_bucket_name, 'Key': mummy_metadata_key},
+        ExpiresIn=3600
+    )
+
+    update_job_meta("progress", "Attached storage successfully")
+    return dict(
+        bucket_name=project_bucket_name,
+        bucket_key=bucket_key,
+        provider=provider,
+        tier=tier,
+        mummy_metadata_url=mummy_metadata_url,
+        **s3_specs,
+        **s3_secrets
+    )
+
+
 def task_provision_s3_bucket(tier, provider='r2', **_vars):
     update_job_meta("progress", "Connecting S3")
     try:

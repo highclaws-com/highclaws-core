@@ -1,6 +1,7 @@
 import os
 import json
 import urllib.request
+import time
 from functools import partial
 
 from fastapi import FastAPI, HTTPException, Header, Query, Path
@@ -34,13 +35,15 @@ from task_utils import (
     sandbox_reload_relay,
     sandbox_persona_prompt_relay,
     sandbox_timezone_relay,
+    relay_sandbox_mgr_request,
     sandbox_reload_ref_update,
     sandbox_touch_disk_relay,
 )
-from task_provision_s3       import task_provision_s3_bucket, task_teardown_s3_bucket
+from task_provision_s3       import task_provision_s3_bucket, task_attach_s3_bucket, task_teardown_s3_bucket
 from task_provision_gce      import task_provision_gce_node, task_teardown_gce_node
 from task_provision_selfhost import task_provision_selfhost_node, task_teardown_selfhost_node
 from task_provision_proxy    import task_provision_mtls_proxy, task_teardown_mtls_proxy
+
 
 app = FastAPI()
 spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
@@ -72,12 +75,28 @@ class PersonaPromptPayload(BaseModel):
     save_prompt: bool = False
 
 
+def resolve_storage_bkt_key(uid: int, provision_id: str) -> str:
+    summary = provision_summary(
+        uid, "Sandbox", ["ProvisionBkt"],
+        result_src=["ProvisionBkt"],
+        provision_id=provision_id
+    )
+    if not summary or len(summary) == 0:
+        raise HTTPException(status_code=400, detail=f"Source provision not found: {provision_id}")
+    bkt_result = summary[0].get('ProvisionBkt_result') or {}
+    bkt_key = bkt_result.get('bucket_key')
+    if not bkt_key:
+        raise HTTPException(status_code=400, detail="Source provision has no valid bucket_key.")
+    return bkt_key
+
+
 @app.post("/api/v1/job/{tier}/{name}")
 def sandbox_provision_start(
     tier: str,
     name: str = Path(..., min_length=1, max_length=16, pattern=r"^[\w-]+$"),
     init_model_rids: list[int] = Query(default=[], max_length=10),
     timezone: str | None = Query(default=None),
+    recover_provision_id: str | None = Query(default=None),
     uid: int = Header(alias="X-User-Uid")):
 
     redis_conn, redis_queue = get_redis_connection()
@@ -97,6 +116,8 @@ def sandbox_provision_start(
             status_code=500, detail="Failed to validate models."
         )
 
+    bkt_key = resolve_storage_bkt_key(uid, recover_provision_id) if recover_provision_id else None
+
     provider_specs = parse_spec_configs(spec_cfg_path, "provider")
     vps_provider = provider_specs["vps"]
     s3_provider = provider_specs["s3"]
@@ -112,14 +133,22 @@ def sandbox_provision_start(
         )
 
     provision_id = new_uuid(16)
+    def_job = None
+    bkt_job = None
+    vps_job = None
     proxy_job = None
-    init_job = None
     touch_disk_job = None
+    init_job = None
     timezone_job = None
+
     if uid == 1:
         def_job = run_provision(redis_queue, "Sandbox", uid, provision_id, dict(name=name))
-        bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
-                                partial(task_provision_s3_bucket, tier, s3_provider))
+        if bkt_key:
+            bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
+                                    partial(task_attach_s3_bucket, bkt_key, tier, s3_provider))
+        else:
+            bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
+                                    partial(task_provision_s3_bucket, tier, s3_provider))
         vps_job = run_provision(redis_queue, "ProvisionVPS", uid, provision_id,
                                 partial(task_provision_vps_node, tier, []),
                                 dep_jobs=[bkt_job])
@@ -127,11 +156,15 @@ def sandbox_provision_start(
         free_node = claim_prebuilt_node(
             uid, name, "Sandbox", provision_tables[:-1],
             require_ready_magic_name=bool(init_model_rows)
-        )
+        ) if not bkt_key else None  # attaching always provisions fresh
         if free_node is None:
             def_job = run_provision(redis_queue, "Sandbox", uid, provision_id, dict(name=name))
-            bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
-                                    partial(task_provision_s3_bucket, tier, s3_provider))
+            if bkt_key:
+                bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
+                                        partial(task_attach_s3_bucket, bkt_key, tier, s3_provider))
+            else:
+                bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
+                                        partial(task_provision_s3_bucket, tier, s3_provider))
             vps_job = run_provision(redis_queue, "ProvisionVPS", uid, provision_id,
                                     partial(task_provision_vps_node, tier, init_model_rids,
                                             timezone=timezone),
@@ -184,6 +217,7 @@ def sandbox_provision_start(
         "init_job_id": init_job.id if init_job else None,
         "touch_disk_job_id": touch_disk_job.id if touch_disk_job else None,
         "timezone_job_id": timezone_job.id if timezone_job else None,
+        "recover_provision_id": recover_provision_id,
         "message": "Provisioning enqueued"
     }
 
@@ -242,7 +276,9 @@ def list_provisions(uid: int = Header(alias="X-User-Uid"),
 
 @app.delete("/api/v1/provision/{provision_id}")
 def sandbox_provision_delete(
-    provision_id: str, uid: int = Header(alias="X-User-Uid")):
+    provision_id: str,
+    preserve_bkt: bool = Query(default=False),
+    uid: int = Header(alias="X-User-Uid")):
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)
 
@@ -252,8 +288,29 @@ def sandbox_provision_delete(
     if res is None or len(res) == 0:
         raise HTTPException(status_code=500, detail=f"No such provision for user {uid}.")
 
-    # Delete provision tables
     provision = res[0]
+
+    # If preserving the bucket (suspending), take a metadata snapshot before teardown.
+    if preserve_bkt:
+        try:
+            proxy_host = provision['ProvisionProxy_result']['host']
+            url = f"https://{proxy_host}/mgr/api/v1/jfs/mummy"
+            for _ in range(3):
+                try:
+                    relay_sandbox_mgr_request(uid, url, 'POST')
+                    break
+                except Exception as e:
+                    last_e = e
+                    time.sleep(2)
+            else:
+                raise HTTPException(
+                    status_code=500,
+                    detail=f"Failed to save metadata. Error: {last_e}"
+                )
+        except (KeyError, TypeError):
+            # Proxy not provisioned yet, no snapshot to take
+            pass
+
     job_ids = dict()
     dep_jobs = list()
     for tab in provision_tables:
@@ -261,8 +318,14 @@ def sandbox_provision_delete(
         if rid is None:
             continue
 
+        if tab == "ProvisionBkt" and preserve_bkt:
+            continue
+
         kwargs = provision.get(f'{tab}_result') or {}
-        teardown_fn = partial(provision_tables_teardown_fn_table[tab], **kwargs)
+        teardown_fn = partial(
+            provision_tables_teardown_fn_table[tab],
+            **kwargs
+        )
         job = soft_delete_provision_records(redis_queue, tab, rid, teardown_fn)
         job_ids[tab] = job.id
         dep_jobs.append(job)
