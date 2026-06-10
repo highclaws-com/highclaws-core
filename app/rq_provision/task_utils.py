@@ -402,7 +402,7 @@ def provision_summary(user_uid, def_table, tables,
     result_src=None,
     provision_id=None,
     limit=1, page=0,
-    show_deleted=False,
+    show_deleted="false",
     sort_field='created_at', sort_order=-1):
 
     status_cols = []
@@ -428,7 +428,12 @@ def provision_summary(user_uid, def_table, tables,
         provision_id_filter = ""
         params = [user_uid, limit, page * limit]
 
-    deleted_filter = "AND def.status != 'deleted'" if not show_deleted else ""
+    if show_deleted == 'with_orphan' and "ProvisionBkt" in tables:
+        deleted_filter = "AND (def.status != 'deleted' OR \"ProvisionBkt\".status != 'deleted')"
+    elif str(show_deleted).lower() == 'false':
+        deleted_filter = "AND def.status != 'deleted'"
+    else:
+        deleted_filter = ""
 
     sort_dir = "ASC" if sort_order == 1 else "DESC"
     if sort_field == 'name':

@@ -248,7 +248,7 @@ def list_provisions(uid: int = Header(alias="X-User-Uid"),
                     limit: int = Query(10, ge=1, le=100),
                     sort_field: str = Query("created_at"),
                     sort_order: int = Query(-1, ge=-1, le=1),
-                    show_deleted: bool = Query(False)):
+                    show_deleted: str = Query("false")):
     try:
         rows = provision_summary(uid, "Sandbox", provision_tables,
             result_src=["ProvisionVPS", "ProvisionProxy"],
