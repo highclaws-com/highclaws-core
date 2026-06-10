@@ -141,6 +141,7 @@ services:
 
   jfs_redis:
     image: redis:8.8.0
+    container_name: ${JFS_REDIS_CONTAINER}
     restart: always
     # expose Redis port only for testing!
     #ports:
@@ -715,6 +716,7 @@ services:
       - DISKS_FOLDER_NAME=${SANDBOX_DISKS_FOLDER_NAME}
       - INIT_DISK_NAME=${SANDBOX_INIT_DISK_NAME}
       - JFS_MOUNT_CONTAINER=${JFS_MOUNT_CONTAINER}
+      - JFS_REDIS_CONTAINER=${JFS_REDIS_CONTAINER}
       - JFS_S3_BUCKET_NAME=${JFS_S3_BUCKET_NAME}
       - JFS_S3_KEY_NAME=${JFS_S3_KEY_NAME}
       - JFS_S3_ENDPOINT=${JFS_S3_ENDPOINT}
