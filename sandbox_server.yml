@@ -177,6 +177,14 @@ services:
             --trash-days 0 \
             redis://jfs_redis:6379/1 \
             ${JFS_S3_KEY_NAME}
+          if [ -n "${MUMMY_METADATA_URL}" ]; then
+            echo '🧬 Attach mode: downloading metadata snapshot from S3...'
+            wget -t 3 -qO /tmp/jfs_metadata.json "${MUMMY_METADATA_URL}" || exit 1
+            echo '🧟 Rebirthing mummy metadata into JuiceFS...'
+            juicefs load redis://jfs_redis:6379/1 /tmp/jfs_metadata.json || exit 1
+            rm -f /tmp/jfs_metadata.json
+            echo '✅ Mummy metadata loaded successfully.'
+          fi
         fi
         juicefs config redis://jfs_redis:6379/1 --trash-days 0 --yes
     depends_on:
@@ -707,6 +715,11 @@ services:
       - DISKS_FOLDER_NAME=${SANDBOX_DISKS_FOLDER_NAME}
       - INIT_DISK_NAME=${SANDBOX_INIT_DISK_NAME}
       - JFS_MOUNT_CONTAINER=${JFS_MOUNT_CONTAINER}
+      - JFS_S3_BUCKET_NAME=${JFS_S3_BUCKET_NAME}
+      - JFS_S3_KEY_NAME=${JFS_S3_KEY_NAME}
+      - JFS_S3_ENDPOINT=${JFS_S3_ENDPOINT}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
       - RSYNC_SECRETS_FILE=/mnt/rsync/rsyncd.secrets
       - HOST_SECRETS_DIR=/host_secrets
       - HOST_MODEL_PROXY_DIR=/host_app/sandbox_model_proxy
