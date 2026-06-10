@@ -296,5 +296,6 @@
   "success_persona_prompt_updated": "ペルソナプロンプトを更新しました。",
   "timezone": "タイムゾーン",
   "timezone_note": "定期タスクの参考になります",
-  "select_initial_model_note": "任意、いつでも変更可能"
+  "select_initial_model_note": "任意、いつでも変更可能",
+  "preserve_storage": "データを保持"
 }

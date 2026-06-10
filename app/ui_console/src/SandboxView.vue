@@ -439,6 +439,10 @@
       <Dialog v-model:visible="confirmDialog.visible" modal :header="$t(confirmDialog.headerKey)" :style="{ width: '32rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <span style="word-break: break-word; line-height: 1.6;" v-html="$t(confirmDialog.promptKey, { subject: confirmDialog.subject })"></span>
+          <div v-if="confirmDialog.showPreserveStorageCheckbox" class="flex items-center gap-2 mt-2">
+            <Checkbox v-model="confirmDialog.preserveStorage" inputId="preserve_storage" name="preserve_storage" :binary="true" />
+            <label for="preserve_storage" class="cursor-pointer">{{ $t('preserve_storage') }}</label>
+          </div>
           <Message v-if="confirmDialog.error" size="small" severity="error" variant="simple" class="mt-2">
             {{ confirmDialog.error }}
           </Message>
@@ -1229,10 +1233,13 @@ const activeActionItems = computed(() => {
         confirmDialog.subject = node.data.name
         confirmDialog.headerKey = 'delete_sandbox'
         confirmDialog.promptKey = 'confirm_delete_prompt'
-        confirmDialog.apiParams = {
+        confirmDialog.showPreserveStorageCheckbox = true
+        confirmDialog.preserveStorage = false
+        confirmDialog.apiParams = () => ({
           method: 'delete',
-          url: `${provisionApiPrefix}provision/${node.key}`
-        }
+          url: `${provisionApiPrefix}provision/${node.key}`,
+          params: confirmDialog.preserveStorage ? { preserve_bkt: true } : {}
+        })
         confirmDialog.error = null
         confirmDialog.errorKey = 'err_delete_sandbox_failed'
         confirmDialog.click_off_toast = null
@@ -1479,6 +1486,7 @@ const activeActionItems = computed(() => {
           confirmDialog.error = null
           confirmDialog.errorKey = 'err_disconnect_ai_model_failed'
           confirmDialog.loading = false
+          confirmDialog.showPreserveStorageCheckbox = false
           confirmDialog.visible = true
           confirmDialog.click_off_toast = reloadJobToast({
             successKey: 'success_disconnect_ai_model',
@@ -1528,6 +1536,7 @@ const activeActionItems = computed(() => {
           confirmDialog.errorKey = 'err_delete_database_failed'
           confirmDialog.click_off_toast = null
           confirmDialog.loading = false
+          confirmDialog.showPreserveStorageCheckbox = false
           confirmDialog.visible = true
         }
       }
@@ -1561,6 +1570,7 @@ const activeActionItems = computed(() => {
           confirmDialog.errorKey = 'err_clear_tabs_failed'
           confirmDialog.click_off_toast = null
           confirmDialog.loading = false
+          confirmDialog.showPreserveStorageCheckbox = false
           confirmDialog.visible = true
         }
       }
@@ -1654,6 +1664,7 @@ const activeActionItems = computed(() => {
           confirmDialog.errorKey = 'err_remove_worktree_failed';
           confirmDialog.click_off_toast = null;
           confirmDialog.loading = false;
+          confirmDialog.showPreserveStorageCheckbox = false;
           confirmDialog.visible = true;
         }
       }
@@ -1803,6 +1814,8 @@ const confirmDialog = reactive({
   error: null,
   headerKey: 'delete_sandbox',
   promptKey: 'confirm_delete_prompt',
+  showPreserveStorageCheckbox: false,
+  preserveStorage: false,
   click_off_toast: null
 })
 

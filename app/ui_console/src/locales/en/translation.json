@@ -296,5 +296,6 @@
   "success_persona_prompt_updated": "Persona prompt updated.",
   "timezone": "Timezone",
   "timezone_note": "Determines the reference for scheduled tasks",
-  "select_initial_model_note": "Optional, can be changed anytime"
+  "select_initial_model_note": "Optional, can be changed anytime",
+  "preserve_storage": "Preserve Data"
 }

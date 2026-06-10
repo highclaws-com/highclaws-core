@@ -296,5 +296,6 @@
   "success_persona_prompt_updated": "人设提示已更新。",
   "timezone": "时区",
   "timezone_note": "决定定时任务的参考",
-  "select_initial_model_note": "可选，可随时替换"
+  "select_initial_model_note": "可选，可随时替换",
+  "preserve_storage": "保留数据"
 }
