@@ -98,6 +98,7 @@
   "confirm": "Confirmer",
   "confirm_delete_prompt": "Êtes-vous sûr de vouloir supprimer le bac à sable <b>{{subject}}</b> ?",
   "err_delete_sandbox_failed": "Échec de la suppression du bac à sable, veuillez réessayer plus tard.",
+  "err_delete_bkt_failed": "Échec de la suppression du stockage de sauvegarde, veuillez réessayer plus tard.",
   "err_remove_worktree_failed": "Échec de la suppression de l'arbre de travail. L'arbre de travail est en cours d'utilisation, veuillez réessayer plus tard.",
   "no": "Non",
   "yes": "Oui",

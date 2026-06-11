@@ -345,6 +345,37 @@ def sandbox_provision_delete(
     }
 
 
+@app.delete("/api/v1/bkt/{provision_id}")
+def sandbox_orphan_bkt_delete(
+    provision_id: str,
+    uid: int = Header(alias="X-User-Uid")):
+    redis_conn, redis_queue = get_redis_connection()
+    check_and_guard_workload(redis_conn, redis_queue)
+
+    res = provision_summary(uid, "Sandbox", ["ProvisionBkt"],
+                            result_src=["ProvisionBkt"],
+                            provision_id=provision_id,
+                            show_deleted='with_orphan')
+    if res is None or len(res) == 0:
+        raise HTTPException(status_code=500, detail=f"No such provision for user {uid}.")
+
+    provision = res[0]
+    rid = provision.get('ProvisionBkt_rid')
+    if not rid:
+        raise HTTPException(status_code=400, detail="No orphan storage found.")
+
+    kwargs = provision.get('ProvisionBkt_result') or {}
+    teardown_fn = partial(
+        task_teardown_s3_bucket,
+        **kwargs
+    )
+    job = soft_delete_provision_records(redis_queue, "ProvisionBkt", rid, teardown_fn)
+
+    return {
+        "provision_id": provision_id, "ProvisionBkt": job.id, "message": "Deletion enqueued"
+    }
+
+
 @app.post("/api/v1/sandbox/rename/{provision_id}/{new_name}")
 def sandbox_provision_rename(
     provision_id: str,

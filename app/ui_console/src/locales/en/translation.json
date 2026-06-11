@@ -98,6 +98,7 @@
   "confirm": "Confirm",
   "confirm_delete_prompt": "Are you sure you want to delete the Sandbox <b>{{subject}}</b>?",
   "err_delete_sandbox_failed": "Failed to delete sandbox, please try again later.",
+  "err_delete_bkt_failed": "Failed to delete backup storage, please try again later.",
   "err_remove_worktree_failed": "Failed to delete worktree. The worktree is currently in use, please try again later.",
   "no": "No",
   "yes": "Yes",

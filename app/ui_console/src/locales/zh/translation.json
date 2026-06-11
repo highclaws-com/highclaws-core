@@ -98,6 +98,7 @@
   "confirm": "确认",
   "confirm_delete_prompt": "您确定要删除沙箱 <b>{{subject}}</b> 吗？",
   "err_delete_sandbox_failed": "删除沙箱失败，请稍后再试。",
+  "err_delete_bkt_failed": "删除备份存储失败，请稍后再试。",
   "err_remove_worktree_failed": "删除工作树失败，工作树正在被使用，请稍后再试。",
   "no": "否",
   "yes": "是",

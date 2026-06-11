@@ -94,6 +94,7 @@
   "confirm": "確認",
   "confirm_delete_prompt": "サンドボックス <b>{{subject}}</b> を本当に削除しますか？",
   "err_delete_sandbox_failed": "サンドボックスの削除に失敗しました、しばらくしてからもう一度お試しください。",
+  "err_delete_bkt_failed": "バックアップストレージの削除に失敗しました、しばらくしてからもう一度お試しください。",
   "err_remove_worktree_failed": "ワークツリーの削除に失敗しました。ワークツリーは現在使用中です、しばらくしてからもう一度お試しください。",
   "no": "いいえ",
   "yes": "はい",

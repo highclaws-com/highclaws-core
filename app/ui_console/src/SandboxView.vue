@@ -1237,6 +1237,30 @@ const selectedActionNode = ref(null)
 const activeActionItems = computed(() => {
   const node = selectedActionNode.value
   if (!node) return []
+  if (node.data.type === 'orphan_storage') {
+    return [{
+      key: 'delete_orphan_storage',
+      label: t('delete'),
+      icon: 'pi pi-trash',
+      danger: true,
+      command: () => {
+        confirmDialog.subject = t('orphan_storage_name')
+        confirmDialog.headerKey = 'delete'
+        confirmDialog.promptKey = 'confirm_delete_prompt'
+        confirmDialog.showPreserveStorageCheckbox = false
+        confirmDialog.preserveStorage = false
+        confirmDialog.apiParams = () => ({
+          method: 'delete',
+          url: `${provisionApiPrefix}bkt/${node.data.provision_id}`
+        })
+        confirmDialog.error = null
+        confirmDialog.errorKey = 'err_delete_bkt_failed'
+        confirmDialog.click_off_toast = null
+        confirmDialog.loading = false
+        confirmDialog.visible = true
+      }
+    }]
+  }
 
   if (node.data.type === 'sandbox') {
     const deleteAction = {
