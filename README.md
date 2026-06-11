@@ -647,6 +647,12 @@ reboot
 curl --insecure https://$IP:8006/ | head -10
 ```
 
+On the swarm nodes:
+```sh
+# assuming PVE IP is $IP
+./scripts/pve_save_secrets.sh root $IP
+```
+
 (Optional) Utilize the PVE firewall setup script to secure swarm nodes as well:
 ```sh
 ./scripts/pve_firewall.sh sandbox <swarm-ip>
