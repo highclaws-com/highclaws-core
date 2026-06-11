@@ -466,7 +466,7 @@ def db_get_orphan_bkts(user_uid: int, limit: int = 5, provision_id: str | None =
     query = """
         SELECT def.provision_id,
                def.name,
-               bkt.rid AS bkt_rid,
+               bkt.id AS bkt_rid,
                bkt.result AS bkt_result,
                COALESCE(def.last_timestamp, def.init_timestamp) AS created_at
         FROM "Sandbox" def
