@@ -190,6 +190,7 @@ services:
         juicefs config redis://jfs_redis:6379/1 \
           --access-key ${AWS_ACCESS_KEY_ID} \
           --secret-key ${AWS_SECRET_ACCESS_KEY} \
+          --capacity ${JFS_CAPACITY_GB} \
           --trash-days 0 --yes
     depends_on:
       jfs_redis:
@@ -216,13 +217,19 @@ services:
     entrypoint: ["/entrypoint.sh"]
     command: >
       juicefs mount
-      --cache-dir /var/jfs_cache
+      --writeback
+      --upload-delay ${JFS_UPLOAD_DELAY}
       --buffer-size ${JFS_BUFFER_SIZE_MB}
       --cache-size ${JFS_CACHE_SIZE_MB}
+      --upload-limit ${JFS_UPLOAD_LIMIT}
+      --max-uploads ${JFS_MAX_UPLOADS}
+      --download-limit ${JFS_DOWNLOAD_LIMIT}
+      --cache-dir /var/jfs_cache
       --free-space-ratio 0.1
       --get-timeout 10
       --put-timeout 10
       --io-retries 2
+      --prefetch 0
       redis://jfs_redis:6379/1
       /mnt/jfs
     depends_on:

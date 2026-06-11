@@ -17,6 +17,11 @@ PVE_KEY=${PVE_KEY:-./secrets/provision/id_ed25519}
 SSH_OPTS="-i $PVE_KEY -o StrictHostKeyChecking=no"
 SSH_ADDR=root@$PVE_IP
 
+# Minimal PVE specs:
+# RAM: 250 G
+# Disk: 480 G
+# capacity: 25 users, each 10G RAM and 19G Disk
+
 CORES=${CORES:-2}
 MEMORY=${MEMORY:-10240}
 DISK_SIZE=${DISK_SIZE:-19G} # minimal 15G to hold pre-fetched docker images
