@@ -38,6 +38,7 @@ from task_utils import (
     relay_sandbox_mgr_request,
     sandbox_reload_ref_update,
     sandbox_touch_disk_relay,
+    db_get_orphan_bkts,
 )
 from task_provision_s3       import task_provision_s3_bucket, task_attach_s3_bucket, task_teardown_s3_bucket
 from task_provision_gce      import task_provision_gce_node, task_teardown_gce_node
@@ -345,26 +346,26 @@ def sandbox_provision_delete(
     }
 
 
-@app.delete("/api/v1/bkt/{provision_id}")
+@app.get("/api/v1/orphan-bkt")
+def list_orphan_bkt(uid: int = Header(alias="X-User-Uid")):
+    orphans = db_get_orphan_bkts(uid, limit=5)
+    return {"items": orphans}
+
+
+@app.delete("/api/v1/orphan-bkt/{provision_id}")
 def sandbox_orphan_bkt_delete(
     provision_id: str,
     uid: int = Header(alias="X-User-Uid")):
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)
 
-    res = provision_summary(uid, "Sandbox", ["ProvisionBkt"],
-                            result_src=["ProvisionBkt"],
-                            provision_id=provision_id,
-                            show_deleted='with_orphan')
-    if res is None or len(res) == 0:
-        raise HTTPException(status_code=500, detail=f"No such provision for user {uid}.")
+    res = db_get_orphan_bkts(uid, limit=1, provision_id=provision_id)
+    if not res:
+        raise HTTPException(status_code=400, detail="No orphan storage found or it is currently being used.")
 
     provision = res[0]
-    rid = provision.get('ProvisionBkt_rid')
-    if not rid:
-        raise HTTPException(status_code=400, detail="No orphan storage found.")
-
-    kwargs = provision.get('ProvisionBkt_result') or {}
+    rid = provision.get('bkt_rid')
+    kwargs = provision.get('bkt_result') or {}
     teardown_fn = partial(
         task_teardown_s3_bucket,
         **kwargs

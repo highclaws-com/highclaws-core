@@ -260,6 +260,10 @@
               <small class="text-surface-400 dark:text-surface-500 text-xs">{{ $t('timezone_note') }}</small>
             </div>
             <Select id="sandbox_timezone" v-model="createForm.timezone" :options="supportedTimezones" filter class="w-full" />
+            <div v-if="createForm.orphanBkts.length > 0" class="flex flex-col gap-1">
+              <label for="orphan_bkt_select" class="font-semibold">{{ $t('attach_orphan_bkt') }}</label>
+              <Select id="orphan_bkt_select" v-model="createForm.orphanBktProvisionId" :options="createForm.orphanBkts" optionLabel="name" optionValue="provision_id" :placeholder="$t('select_orphan_bkt')" class="w-full" showClear />
+            </div>
             <label for="free_model_select" class="font-semibold">{{ $t('select_initial_model') }}</label>
             <Select id="free_model_select" v-model="createForm.selectedInitialModel" :options="createForm.initialAvailableModels" optionLabel="name" :placeholder="$t('select_initial_model_note')" :emptyMessage="$t('no_available_options')" class="w-full">
               <template #value="slotProps">
@@ -1251,7 +1255,7 @@ const activeActionItems = computed(() => {
         confirmDialog.preserveStorage = false
         confirmDialog.apiParams = () => ({
           method: 'delete',
-          url: `${provisionApiPrefix}bkt/${node.data.provision_id}`
+          url: `${provisionApiPrefix}orphan-bkt/${node.data.provision_id}`
         })
         confirmDialog.error = null
         confirmDialog.errorKey = 'err_delete_bkt_failed'
@@ -1727,6 +1731,8 @@ const createForm = reactive({
   apiParams: {},
   name: '',
   timezone: null,
+  orphanBktProvisionId: null,
+  orphanBkts: [],
   model: null,
   selectedInitialModel: null,
   availableModels: [],
@@ -1797,6 +1803,18 @@ const createSandbox = async () => {
   createForm.name = ''
   createForm.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || null
   createForm.selectedInitialModel = null
+  createForm.orphanBktProvisionId = null
+  createForm.orphanBkts = []
+
+  try {
+    const res = await axios.get(`${provisionApiPrefix}orphan-bkt`)
+    createForm.orphanBkts = res.data.items || []
+  } catch (e) {
+    createForm.orphanBkts = []
+    toast.add({ severity: 'error', summary: t('error'), detail: t('err_fetch_orphan_bkts'), life: 5000 })
+    console.error(e)
+  }
+
   createForm.apiParams = () => {
     const url = `${provisionApiPrefix}job/sandbox_low_tier1/${createForm.name}`
     const params = new URLSearchParams()
@@ -1805,6 +1823,9 @@ const createSandbox = async () => {
     }
     if (createForm.timezone) {
       params.append('timezone', createForm.timezone)
+    }
+    if (createForm.orphanBktProvisionId) {
+      params.append('recover_provision_id', createForm.orphanBktProvisionId)
     }
     const queryString = params.toString() ? `?${params.toString()}` : ''
     return { method: 'post', url: `${url}${queryString}` }

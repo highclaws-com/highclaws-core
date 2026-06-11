@@ -462,6 +462,32 @@ def provision_summary(user_uid, def_table, tables,
     return rows
 
 
+def db_get_orphan_bkts(user_uid: int, limit: int = 5, provision_id: str | None = None):
+    query = """
+        SELECT def.provision_id,
+               def.name,
+               bkt.rid AS bkt_rid,
+               bkt.result AS bkt_result,
+               COALESCE(def.last_timestamp, def.init_timestamp) AS created_at
+        FROM "Sandbox" def
+        JOIN "ProvisionBkt" bkt ON def.provision_id = bkt.provision_id
+        WHERE def.user_uid = %s
+          AND def.status = 'deleted'
+          AND bkt.status = 'success'
+    """
+    params = [user_uid]
+    if provision_id:
+        query += " AND def.provision_id = %s"
+        params.append(provision_id)
+
+    query += " ORDER BY created_at DESC LIMIT %s"
+    params.append(limit)
+
+    with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(query, params)
+        return cur.fetchall()
+
+
 def claim_prebuilt_node(user_uid: int, name: str, def_table: str, tables: list[str],
                         require_ready_magic_name: bool = False):
     joins = "\n".join([
