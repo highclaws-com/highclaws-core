@@ -650,6 +650,22 @@ services:
     networks:
       - untrusted_net
 
+  # Prepare host-side JFS file bind targets before sandbox_env is created.
+  # state.* must exist as files on the host first, otherwise Docker may create
+  # directories at those paths. Directory bind mounts are chowned in the
+  # sandbox_env entrypoint instead.
+  sandbox_env_jfs_prepare:
+    image: alpine:3.20
+    restart: "no"
+    volumes:
+      - ./mnt/jfs/hermes:/mnt/hermes
+    command: |
+      sh -c '
+        set -eu
+        touch /mnt/hermes/state.db /mnt/hermes/state.db-shm /mnt/hermes/state.db-wal
+        chown 1000:1000 /mnt/hermes/state.*
+      '
+
   sandbox_env:
     image: "ghcr.io/highclaws-com/service-sandbox-env-default:latest"
     build:
@@ -665,6 +681,10 @@ services:
       - ./mnt/jfs/hermes/memories:/home/agent/.hermes/memories
       - ./mnt/jfs/hermes/cron:/home/agent/.hermes/cron
       - ./mnt/jfs/hermes/skills:/home/agent/.hermes/skills
+      - ./mnt/jfs/hermes/sessions:/home/agent/.hermes/sessions
+      - ./mnt/jfs/hermes/state.db:/home/agent/.hermes/state.db
+      - ./mnt/jfs/hermes/state.db-shm:/home/agent/.hermes/state.db-shm
+      - ./mnt/jfs/hermes/state.db-wal:/home/agent/.hermes/state.db-wal
       - ./app/sandbox_env_default/hermes/env:/home/agent/.hermes/.env
       - ./app/sandbox_env_default/hermes/config.yaml:/home/agent/.hermes/config.yaml
       - ./app/sandbox_env_default/hermes/hooks:/home/agent/.hermes/hooks:ro
@@ -677,6 +697,8 @@ services:
       gateway.route: openai-endpoint
       gateway.port: 8642
     depends_on:
+      sandbox_env_jfs_prepare:
+        condition: service_completed_successfully
       db:
         condition: service_started
       rsync:
