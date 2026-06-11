@@ -18,8 +18,8 @@ SSH_OPTS="-i $PVE_KEY -o StrictHostKeyChecking=no"
 SSH_ADDR=root@$PVE_IP
 
 CORES=${CORES:-2}
-MEMORY=${MEMORY:-8192}
-DISK_SIZE=${DISK_SIZE:-25G} # minimal 15G to hold pre-fetched docker images
+MEMORY=${MEMORY:-10240}
+DISK_SIZE=${DISK_SIZE:-19G} # minimal 15G to hold pre-fetched docker images
 
 echo "📦 Preparing Proxmox host and copying template files"
 ssh -T $SSH_OPTS "$SSH_ADDR" "rm -rf /tmp/pve-template-staging && mkdir -p /tmp/pve-template-staging/secrets"
