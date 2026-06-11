@@ -1261,7 +1261,10 @@ const activeActionItems = computed(() => {
         })
         confirmDialog.error = null
         confirmDialog.errorKey = 'err_delete_bkt_failed'
-        confirmDialog.click_off_toast = null
+        confirmDialog.click_off_toast = reloadJobToast({
+          successKey: 'success_delete_bkt',
+          errorKey: 'err_delete_bkt_failed'
+        })
         confirmDialog.loading = false
         confirmDialog.visible = true
       }
@@ -1287,7 +1290,10 @@ const activeActionItems = computed(() => {
         })
         confirmDialog.error = null
         confirmDialog.errorKey = 'err_delete_sandbox_failed'
-        confirmDialog.click_off_toast = null
+        confirmDialog.click_off_toast = reloadJobToast({
+          successKey: 'success_delete_sandbox',
+          errorKey: 'err_delete_sandbox_failed'
+        })
         confirmDialog.loading = false
         confirmDialog.visible = true
       }
@@ -1951,7 +1957,8 @@ const reloadJobToast = (toastConfig) => (res) => {
   const jobIds = [
     res.data?.clear_job_id,
     res.data?.reload_job_id,
-    res.data?.ref_job_id
+    res.data?.ref_job_id,
+    res.data?.delete_job_id
   ].filter(Boolean)
 
   if (jobIds.length === 0) {

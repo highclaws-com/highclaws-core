@@ -191,6 +191,8 @@
   "weixin_qr_confirmed": "Confirmed. Saving connector...",
   "success_delete_model": "Model deleted.",
   "success_delete_connector": "Connector deleted.",
+  "success_delete_sandbox": "Sandbox deleted.",
+  "success_delete_bkt": "Backup storage deleted.",
   "error": "Error",
   "info": "Info",
   "confirm_remove_prompt": "Are you sure you want to remove the Worktree <b>{{subject}}</b>?",

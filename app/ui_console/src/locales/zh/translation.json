@@ -191,6 +191,8 @@
   "weixin_qr_confirmed": "已确认，正在保存连接器...",
   "success_delete_model": "模型已删除。",
   "success_delete_connector": "连接器已删除。",
+  "success_delete_sandbox": "沙箱已删除。",
+  "success_delete_bkt": "备份存储已删除。",
   "error": "错误",
   "info": "提示",
   "confirm_remove_prompt": "确定要删除工作树 <b>{{subject}}</b> 吗？",

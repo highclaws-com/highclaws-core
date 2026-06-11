@@ -339,10 +339,9 @@ def sandbox_provision_delete(
     job = soft_delete_provision_records(
         redis_queue, "Sandbox", provision.get('id'), None, dep_jobs
     )
-    job_ids["Sandbox"] = job.id
 
     return {
-        "provision_id": provision_id, **job_ids, "message": "Deletion enqueued"
+        "provision_id": provision_id, "delete_job_id": job.id, "jobs": job_ids, "message": "Deletion enqueued"
     }
 
 
@@ -373,7 +372,7 @@ def sandbox_orphan_bkt_delete(
     job = soft_delete_provision_records(redis_queue, "ProvisionBkt", rid, teardown_fn)
 
     return {
-        "provision_id": provision_id, "ProvisionBkt": job.id, "message": "Deletion enqueued"
+        "provision_id": provision_id, "delete_job_id": job.id, "message": "Deletion enqueued"
     }
 
 

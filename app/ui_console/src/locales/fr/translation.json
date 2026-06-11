@@ -191,6 +191,8 @@
   "weixin_qr_confirmed": "Confirmé. Enregistrement du connecteur...",
   "success_delete_model": "Modèle supprimé.",
   "success_delete_connector": "Connecteur supprimé.",
+  "success_delete_sandbox": "Bac à sable supprimé.",
+  "success_delete_bkt": "Stockage de sauvegarde supprimé.",
   "error": "Erreur",
   "info": "Info",
   "confirm_remove_prompt": "Voulez-vous vraiment supprimer l'arbre de travail <b>{{subject}}</b> ?",

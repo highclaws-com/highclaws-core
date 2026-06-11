@@ -191,6 +191,8 @@
   "weixin_qr_confirmed": "確認済みです。コネクターを保存しています...",
   "success_delete_model": "モデルを削除しました。",
   "success_delete_connector": "コネクターを削除しました。",
+  "success_delete_sandbox": "サンドボックスが削除されました。",
+  "success_delete_bkt": "バックアップストレージが削除されました。",
   "error": "エラー",
   "info": "情報",
   "confirm_remove_prompt": "ワークツリー <b>{{subject}}</b> を削除してもよろしいですか？",
