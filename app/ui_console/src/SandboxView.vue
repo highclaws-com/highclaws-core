@@ -56,7 +56,7 @@
                 {{ $t(slotProps.node.data.type) }}
               </template>
             </template>
-            <template v-if="slotProps.node.data.type !== 'browser' && slotProps.node.data.type !== 'ai_model'">
+            <template v-if="slotProps.node.data.type !== 'browser' && slotProps.node.data.type !== 'ai_model' && slotProps.node.data.type !== 'orphan_storage'">
               <span v-if="slotProps.node.data.type === 'database'">
                 {{ slotProps.node.data.name }}
               </span>
@@ -867,7 +867,6 @@ const fetchSandboxStatus = async (item) => {
         key: `${item.provision_id}-orphan-storage`,
         data: {
           type: 'orphan_storage',
-          name: i18next.t('orphan_storage_name'),
           status: 'success',
           created_at: item.last_timestamp,
           provision_id: item.provision_id,
