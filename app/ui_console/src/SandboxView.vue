@@ -115,8 +115,8 @@
                  :severity="statusSeverity(slotProps.node.data.status)"
                  :value="$t('status_' + slotProps.node.data.status.split(':')[0])" />
             <Tag v-else-if="slotProps.node.data.type === 'orphan_storage'"
-                 severity="secondary"
-                 :value="slotProps.node.data.disk_volume_text" />
+                 severity="success"
+                 :value="$t('orphan_storage_available')" />
             <div v-else-if="slotProps.node.data.type === 'worktree' && slotProps.node.data.last_accessed_at" class="flex items-center gap-2" style="color: var(--p-text-color-secondary); font-size: 0.875rem;">
               <i class="pi pi-wave-pulse" :class="isActiveDisk(slotProps.node.data.last_accessed_at) ? 'text-primary-500' : 'text-surface-400'"></i>
               <span v-tooltip.top="$t('last_accessed', { time: formatTimeAgo(slotProps.node.data.last_accessed_at) })">{{ formatTimeAgo(slotProps.node.data.last_accessed_at) }}</span>
@@ -869,8 +869,7 @@ const fetchSandboxStatus = async (item) => {
           type: 'orphan_storage',
           status: 'success',
           created_at: item.last_timestamp,
-          provision_id: item.provision_id,
-          disk_volume_text: '1 GiB'
+          provision_id: item.provision_id
         }
       })
     }
