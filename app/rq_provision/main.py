@@ -77,14 +77,10 @@ class PersonaPromptPayload(BaseModel):
 
 
 def resolve_storage_bkt_key(uid: int, provision_id: str) -> str:
-    summary = provision_summary(
-        uid, "Sandbox", ["ProvisionBkt"],
-        result_src=["ProvisionBkt"],
-        provision_id=provision_id
-    )
-    if not summary or len(summary) == 0:
-        raise HTTPException(status_code=400, detail=f"Source provision not found: {provision_id}")
-    bkt_result = summary[0].get('ProvisionBkt_result') or {}
+    res = db_get_orphan_bkts(uid, limit=1, provision_id=provision_id)
+    if not res:
+        raise HTTPException(status_code=400, detail=f"Source provision not found or not an orphan: {provision_id}")
+    bkt_result = res[0].get('bkt_result') or {}
     bkt_key = bkt_result.get('bucket_key')
     if not bkt_key:
         raise HTTPException(status_code=400, detail="Source provision has no valid bucket_key.")
