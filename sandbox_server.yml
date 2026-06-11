@@ -662,7 +662,9 @@ services:
     volumes:
       - ./mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/worktrees
       - ./mnt/jfs/supervisor:/home/agent/.supervisor
-      - ./mnt/jfs/hermes:/home/agent/.hermes
+      - ./mnt/jfs/hermes/memories:/home/agent/.hermes/memories
+      - ./mnt/jfs/hermes/cron:/home/agent/.hermes/cron
+      - ./mnt/jfs/hermes/skills:/home/agent/.hermes/skills
       - ./app/sandbox_env_default/hermes/env:/home/agent/.hermes/.env
       - ./app/sandbox_env_default/hermes/config.yaml:/home/agent/.hermes/config.yaml
       - ./app/sandbox_env_default/hermes/hooks:/home/agent/.hermes/hooks:ro
