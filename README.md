@@ -236,7 +236,6 @@ docker run \
 Some extra steps for preparing the local test deployment:
 ```sh
 umount ./mnt/jfs # Clean up existing mount point (if any)
-cp app/sandbox_env_default/hermes/AGENTS.md . # simulate sandbox config
 ```
 
 Create a `sandbox-51` using self-hosted S3:
