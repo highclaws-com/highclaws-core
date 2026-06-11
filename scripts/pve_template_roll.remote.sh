@@ -71,7 +71,19 @@ qm create "$STAGING_VMID" \
 
 echo "💽 Importing disk into local-lvm"
 qm importdisk "$STAGING_VMID" "$image_path" local-lvm
-qm set "$STAGING_VMID" --scsihw virtio-scsi-pci --scsi0 "local-lvm:vm-$STAGING_VMID-disk-0"
+
+DISK_MBPS_RD=10
+DISK_MBPS_WR=10
+DISK_IOPS_RD=150
+DISK_IOPS_WR=75
+
+disk_params="local-lvm:vm-$STAGING_VMID-disk-0"
+disk_params="$disk_params,mbps_rd=$DISK_MBPS_RD"
+disk_params="$disk_params,mbps_wr=$DISK_MBPS_WR"
+disk_params="$disk_params,iops_rd=$DISK_IOPS_RD"
+disk_params="$disk_params,iops_wr=$DISK_IOPS_WR"
+
+qm set "$STAGING_VMID" --scsihw virtio-scsi-pci --scsi0 "$disk_params"
 
 echo "📏 Resizing disk to $DISK_SIZE"
 qm disk resize "$STAGING_VMID" scsi0 "$DISK_SIZE"
