@@ -479,20 +479,27 @@ def provision_summary(user_uid, def_table, tables,
     return rows
 
 
-def db_get_orphan_bkts(user_uid: int, limit: int = 5, provision_id: str | None = None):
+def db_get_orphan_bkts(
+    user_uid: int,
+    limit: int = 5,
+    provision_id: str | None = None,
+    include_claimed: bool = False
+):
+    statuses = ['success', 'claimed'] if include_claimed else ['success']
     query = """
         SELECT def.provision_id,
                def.name,
                bkt.id AS bkt_rid,
+               bkt.status AS bkt_status,
                bkt.result AS bkt_result,
                COALESCE(def.last_timestamp, def.init_timestamp) AS created_at
         FROM "Sandbox" def
         JOIN "ProvisionBkt" bkt ON def.provision_id = bkt.provision_id
         WHERE def.user_uid = %s
           AND def.status = 'deleted'
-          AND bkt.status = 'success'
+          AND bkt.status = ANY(%s)
     """
-    params = [user_uid]
+    params = [user_uid, statuses]
     if provision_id:
         query += " AND def.provision_id = %s"
         params.append(provision_id)

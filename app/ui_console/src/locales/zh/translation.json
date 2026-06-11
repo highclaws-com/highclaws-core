@@ -64,6 +64,8 @@
   "account": "账户",
   "billing": "账单",
   "status_ready": "就绪",
+  "status_success": "成功",
+  "status_claimed": "已占用",
   "status_failure": "失败",
   "status_started": "启动中",
   "status_provisioning": "部署中",

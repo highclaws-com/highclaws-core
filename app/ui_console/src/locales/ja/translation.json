@@ -60,6 +60,8 @@
   "enter_connector_name": "新しいコネクターの名前を入力してください。",
   "confirm_delete_connector_prompt": "コネクター <b>{{subject}}</b> を削除してもよろしいですか？",
   "status_ready": "準備完了",
+  "status_success": "成功",
+  "status_claimed": "予約済み",
   "status_failure": "失敗",
   "status_started": "開始",
   "status_provisioning": "プロビジョニング中",

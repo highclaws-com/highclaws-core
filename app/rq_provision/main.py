@@ -348,8 +348,11 @@ def sandbox_provision_delete(
 
 
 @app.get("/api/v1/orphan-bkt")
-def list_orphan_bkt(uid: int = Header(alias="X-User-Uid")):
-    orphans = db_get_orphan_bkts(uid, limit=5)
+def list_orphan_bkt(
+    uid: int = Header(alias="X-User-Uid"),
+    include_claimed: bool = Query(default=True)
+):
+    orphans = db_get_orphan_bkts(uid, limit=5, include_claimed=include_claimed)
     return {"items": orphans}
 
 

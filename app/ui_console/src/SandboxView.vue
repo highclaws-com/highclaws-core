@@ -115,8 +115,8 @@
                  :severity="statusSeverity(slotProps.node.data.status)"
                  :value="$t('status_' + slotProps.node.data.status.split(':')[0])" />
             <Tag v-else-if="slotProps.node.data.type === 'orphan_storage'"
-                 severity="success"
-                 :value="$t('orphan_storage_available')" />
+                 :severity="statusSeverity(slotProps.node.data.status)"
+                 :value="$t('status_' + slotProps.node.data.status)" />
             <div v-else-if="slotProps.node.data.type === 'worktree' && slotProps.node.data.last_accessed_at" class="flex items-center gap-2" style="color: var(--p-text-color-secondary); font-size: 0.875rem;">
               <i class="pi pi-wave-pulse" :class="isActiveDisk(slotProps.node.data.last_accessed_at) ? 'text-primary-500' : 'text-surface-400'"></i>
               <span v-tooltip.top="$t('last_accessed', { time: formatTimeAgo(slotProps.node.data.last_accessed_at) })">{{ formatTimeAgo(slotProps.node.data.last_accessed_at) }}</span>
@@ -866,12 +866,12 @@ const fetchSandboxStatus = async (item) => {
 
   if (item.status === 'deleted' || item.status === 'deleting') {
     status = item.status
-    if (item.status === 'deleted' && item.ProvisionBkt_status === 'success') {
+    if (['success', 'claimed'].includes(item.ProvisionBkt_status)) {
       interfaces.push({
         key: `${item.provision_id}-orphan-storage`,
         data: {
           type: 'orphan_storage',
-          status: 'success',
+          status: item.ProvisionBkt_status,
           created_at: item.last_timestamp,
           provision_id: item.provision_id
         }
@@ -1205,6 +1205,8 @@ const statusSeverity = (s) => {
     deleting: 'warn',
     deleted: 'secondary',
     failure: 'danger',
+    success: 'success',
+    claimed: 'warn',
 
     // 1. VPS Provisioning & 2. Proxy Setup
     provisioning: 'warn',
@@ -1815,7 +1817,9 @@ const createSandbox = async () => {
   createForm.orphanBkts = []
 
   try {
-    const res = await axios.get(`${provisionApiPrefix}orphan-bkt`)
+    const res = await axios.get(`${provisionApiPrefix}orphan-bkt`, {
+      params: { include_claimed: false }
+    })
     createForm.orphanBkts = res.data.items || []
   } catch (e) {
     createForm.orphanBkts = []

@@ -64,6 +64,8 @@
   "account": "Compte",
   "billing": "Facturation",
   "status_ready": "Prêt",
+  "status_success": "Succès",
+  "status_claimed": "Réclamé",
   "status_failure": "Échec",
   "status_started": "Démarré",
   "status_provisioning": "En préparation",

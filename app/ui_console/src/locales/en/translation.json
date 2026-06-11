@@ -64,6 +64,8 @@
   "account": "Account",
   "billing": "Billing",
   "status_ready": "Ready",
+  "status_success": "Success",
+  "status_claimed": "Claimed",
   "status_failure": "Failure",
   "status_started": "Started",
   "status_provisioning": "Provisioning",
