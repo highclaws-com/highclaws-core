@@ -268,6 +268,20 @@ def task_with_db_mark_failure(job, connection, type, value, tb):
     table, rid = job.meta.get('table'), job.meta.get('rid')
     db_update_field(table, rid, dict(status='failure'))
 
+    if release_claimed := job.meta.get('release_claimed_on_failure'):
+        try:
+            with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+                for claimed_table, claimed_rid in release_claimed:
+                    cur.execute(
+                        sql.SQL('''UPDATE {}
+                            SET status = 'success'
+                            WHERE id = %s AND user_uid = %s AND status = 'claimed' ''')
+                            .format(sql.Identifier(claimed_table)),
+                        (claimed_rid, job.meta.get('user_uid'))
+                    )
+        except Exception as e:
+            print(f"Failed to release claimed resources {release_claimed}: {e}")
+
     if isinstance(value, UserFacingError):
         job.meta['error_code'] = value.code
         job.meta['error_message'] = str(value)
@@ -283,7 +297,7 @@ def task_with_db_mark_failure(job, connection, type, value, tb):
 
 
 def run_provision(redis_queue, table, user_uid, provision_id, prov_func_or_fields,
-                  dep_jobs=None, artificial_fail=False):
+                  dep_jobs=None, artificial_fail=False, release_claimed_on_failure=None):
     if dep_jobs is None:
         dep_jobs = []
 
@@ -292,14 +306,17 @@ def run_provision(redis_queue, table, user_uid, provision_id, prov_func_or_field
     else:
         rid = None
 
+    job_meta = dict(
+        provision_id=provision_id,
+        user_uid=user_uid,
+        table=table,
+        rid=rid,
+        dep_job_ids=[job.id for job in dep_jobs],
+        release_claimed_on_failure=release_claimed_on_failure,
+    )
+
     enqueue_kwargs = dict(
-        meta=dict(
-            provision_id=provision_id,
-            user_uid=user_uid,
-            table=table,
-            rid=rid,
-            dep_job_ids=[job.id for job in dep_jobs]
-        ),
+        meta=job_meta,
         on_success=task_with_db_mark_success,
         on_failure=task_with_db_mark_failure,
         job_timeout=max_provision_timeout,
@@ -486,6 +503,23 @@ def db_get_orphan_bkts(user_uid: int, limit: int = 5, provision_id: str | None =
     with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
         cur.execute(query, params)
         return cur.fetchall()
+
+
+def db_claim_orphan_bkt(user_uid: int, provision_id: str):
+    query = '''
+        UPDATE "ProvisionBkt" bkt
+        SET status = 'claimed'
+        FROM "Sandbox" def
+        WHERE def.provision_id = bkt.provision_id
+          AND def.user_uid = %s
+          AND def.provision_id = %s
+          AND def.status = 'deleted'
+          AND bkt.status = 'success'
+        RETURNING bkt.id AS bkt_rid, bkt.result AS bkt_result
+    '''
+    with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(query, (user_uid, provision_id))
+        return cur.fetchone()
 
 
 def claim_prebuilt_node(user_uid: int, name: str, def_table: str, tables: list[str],

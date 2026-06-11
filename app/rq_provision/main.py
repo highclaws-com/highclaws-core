@@ -39,6 +39,7 @@ from task_utils import (
     sandbox_reload_ref_update,
     sandbox_touch_disk_relay,
     db_get_orphan_bkts,
+    db_claim_orphan_bkt,
 )
 from task_provision_s3       import task_provision_s3_bucket, task_attach_s3_bucket, task_teardown_s3_bucket
 from task_provision_gce      import task_provision_gce_node, task_teardown_gce_node
@@ -76,17 +77,6 @@ class PersonaPromptPayload(BaseModel):
     save_prompt: bool = False
 
 
-def resolve_storage_bkt_key(uid: int, provision_id: str) -> str:
-    res = db_get_orphan_bkts(uid, limit=1, provision_id=provision_id)
-    if not res:
-        raise HTTPException(status_code=400, detail=f"Source provision not found or not an orphan: {provision_id}")
-    bkt_result = res[0].get('bkt_result') or {}
-    bkt_key = bkt_result.get('bucket_key')
-    if not bkt_key:
-        raise HTTPException(status_code=400, detail="Source provision has no valid bucket_key.")
-    return bkt_key
-
-
 @app.post("/api/v1/job/{tier}/{name}")
 def sandbox_provision_start(
     tier: str,
@@ -113,8 +103,6 @@ def sandbox_provision_start(
             status_code=500, detail="Failed to validate models."
         )
 
-    bkt_key = resolve_storage_bkt_key(uid, recover_provision_id) if recover_provision_id else None
-
     provider_specs = parse_spec_configs(spec_cfg_path, "provider")
     vps_provider = provider_specs["vps"]
     s3_provider = provider_specs["s3"]
@@ -128,6 +116,18 @@ def sandbox_provision_start(
             status_code=500,
             detail=f"Unsupported VPS provider: {vps_provider}"
         )
+
+    bkt_key = None
+    claimed_bkt = []
+    if recover_provision_id:
+        res = db_claim_orphan_bkt(uid, recover_provision_id)
+        if not res:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Source provision not found or not an orphan: {recover_provision_id}"
+        )
+        bkt_key = res['bkt_result']['bucket_key']
+        claimed_bkt.append(("ProvisionBkt", res['bkt_rid']))
 
     provision_id = new_uuid(16)
     def_job = None
@@ -144,13 +144,14 @@ def sandbox_provision_start(
                                 dict(name=name, node_id=node_id))
         if bkt_key:
             bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
-                                    partial(task_attach_s3_bucket, bkt_key, tier, s3_provider))
+                                    partial(task_attach_s3_bucket, bkt_key, tier, s3_provider),
+                                    release_claimed_on_failure=claimed_bkt)
         else:
             bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
                                     partial(task_provision_s3_bucket, tier, s3_provider))
         vps_job = run_provision(redis_queue, "ProvisionVPS", uid, provision_id,
                                 partial(task_provision_vps_node, tier, [], node_id),
-                                dep_jobs=[bkt_job])
+                                dep_jobs=[bkt_job], release_claimed_on_failure=claimed_bkt)
     else:
         free_node = claim_prebuilt_node(
             uid, name, "Sandbox", provision_tables[:-1],
@@ -161,16 +162,18 @@ def sandbox_provision_start(
                                     dict(name=name, node_id=node_id))
             if bkt_key:
                 bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
-                                        partial(task_attach_s3_bucket, bkt_key, tier, s3_provider))
+                                        partial(task_attach_s3_bucket, bkt_key, tier, s3_provider),
+                                        release_claimed_on_failure=claimed_bkt)
             else:
                 bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
                                         partial(task_provision_s3_bucket, tier, s3_provider))
             vps_job = run_provision(redis_queue, "ProvisionVPS", uid, provision_id,
                                     partial(task_provision_vps_node, tier, init_model_rids, node_id,
                                             timezone=timezone),
-                                    dep_jobs=[bkt_job])
+                                    dep_jobs=[bkt_job], release_claimed_on_failure=claimed_bkt)
             proxy_job = run_provision(redis_queue, "ProvisionProxy", uid, provision_id,
-                                      task_provision_mtls_proxy, dep_jobs=[vps_job])
+                                      task_provision_mtls_proxy, dep_jobs=[vps_job],
+                                      release_claimed_on_failure=claimed_bkt)
         else:
             provision_id = free_node['provision_id']
             def_job = bkt_job = vps_job = None
