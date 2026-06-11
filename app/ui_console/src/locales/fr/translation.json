@@ -78,7 +78,7 @@
   "rename": "Renommer",
   "delete_sandbox": "Supprimer la Sandbox",
   "delete_worktree": "Supprimer l'arbre de travail",
-  "show_deleted": "Afficher les éléments supprimés",
+  "show_all_records": "Tous les enregistrements",
   "connect_to_im": "Connecter à IM",
   "scheduled_tasks": "Tâches planifiées",
   "snapshot": "Instantané",

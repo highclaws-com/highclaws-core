@@ -78,7 +78,7 @@
   "rename": "Rename",
   "delete_sandbox": "Delete Sandbox",
   "delete_worktree": "Delete Worktree",
-  "show_deleted": "Show deleted",
+  "show_all_records": "All Records",
   "connect_to_im": "Connect to IM",
   "scheduled_tasks": "Scheduled Tasks",
   "snapshot": "Snapshot",

@@ -78,7 +78,7 @@
   "rename": "重命名",
   "delete_sandbox": "删除沙箱",
   "delete_worktree": "删除工作树",
-  "show_deleted": "显示已删除",
+  "show_all_records": "所有记录",
   "connect_to_im": "连接到 IM",
   "scheduled_tasks": "定时任务",
   "snapshot": "快照",

@@ -5,7 +5,7 @@
       <template #start>
         <div class="flex items-center gap-2 show-deleted-control">
           <ToggleSwitch v-model="showDeleted" @change="() => { currentPage = 0; refreshViewList(); }" />
-          <label class="font-semibold">{{ $t('show_deleted') }}</label>
+          <label class="font-semibold">{{ $t('show_all_records') }}</label>
         </div>
       </template>
       <template #end>
