@@ -297,5 +297,6 @@
   "timezone": "时区",
   "timezone_note": "决定定时任务的参考",
   "select_initial_model_note": "可选，可随时替换",
-  "preserve_storage": "保留数据"
+  "preserve_storage": "保留数据和记忆",
+  "orphan_storage_name": "备份存储和记忆"
 }

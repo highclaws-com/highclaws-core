@@ -297,5 +297,6 @@
   "timezone": "Timezone",
   "timezone_note": "Determines the reference for scheduled tasks",
   "select_initial_model_note": "Optional, can be changed anytime",
-  "preserve_storage": "Preserve Data"
+  "preserve_storage": "Preserve Data and Memory",
+  "orphan_storage_name": "Backup Storage and Memory"
 }

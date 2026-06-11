@@ -114,6 +114,9 @@
             <Tag v-if="slotProps.node.data.type === 'sandbox'"
                  :severity="statusSeverity(slotProps.node.data.status)"
                  :value="$t('status_' + slotProps.node.data.status.split(':')[0])" />
+            <Tag v-else-if="slotProps.node.data.type === 'orphan_storage'"
+                 severity="secondary"
+                 :value="slotProps.node.data.disk_volume_text" />
             <div v-else-if="slotProps.node.data.type === 'worktree' && slotProps.node.data.last_accessed_at" class="flex items-center gap-2" style="color: var(--p-text-color-secondary); font-size: 0.875rem;">
               <i class="pi pi-wave-pulse" :class="isActiveDisk(slotProps.node.data.last_accessed_at) ? 'text-primary-500' : 'text-surface-400'"></i>
               <span v-tooltip.top="$t('last_accessed', { time: formatTimeAgo(slotProps.node.data.last_accessed_at) })">{{ formatTimeAgo(slotProps.node.data.last_accessed_at) }}</span>
@@ -859,6 +862,19 @@ const fetchSandboxStatus = async (item) => {
 
   if (item.status === 'deleted' || item.status === 'deleting') {
     status = item.status
+    if (item.status === 'deleted' && item.ProvisionBkt_status === 'success') {
+      interfaces.push({
+        key: `${item.provision_id}-orphan-storage`,
+        data: {
+          type: 'orphan_storage',
+          name: i18next.t('orphan_storage_name'),
+          status: 'success',
+          created_at: item.last_timestamp,
+          provision_id: item.provision_id,
+          disk_volume_text: '1 GiB'
+        }
+      })
+    }
     return result()
   }
 
@@ -1113,6 +1129,7 @@ const TERMINATE_STATES = ['ready', 'failure', 'deleted']
 
 const getNodeIcon = (node) => {
   if (node.data.type === 'sandbox') return 'pi pi-fw pi-box'
+  if (node.data.type === 'orphan_storage') return 'pi pi-fw pi-save'
   if (node.data.type === 'worktree') return 'pi pi-fw pi-folder-open'
   if (node.data.type === 'browser') return 'pi pi-fw pi-globe'
   if (node.data.type === 'ai_model') return 'pi pi-fw pi-microchip-ai'

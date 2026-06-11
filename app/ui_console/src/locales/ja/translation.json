@@ -297,5 +297,6 @@
   "timezone": "タイムゾーン",
   "timezone_note": "定期タスクの参考になります",
   "select_initial_model_note": "任意、いつでも変更可能",
-  "preserve_storage": "データを保持"
+  "preserve_storage": "データと記憶を保持",
+  "orphan_storage_name": "バックアップストレージと記憶"
 }
