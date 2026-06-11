@@ -184,8 +184,8 @@
         </Column>
         <Column id="action" style="width: 60px; min-width: 60px">
           <template #body="slotProps">
-            <div class="action-buttons" v-if="isAliveSandbox(slotProps.node.data.status)">
-              <template v-if="slotProps.node.data.status === 'ready' || isSandboxRemoteState(slotProps.node.data.status) || slotProps.node.data.type === 'worktree' || slotProps.node.data.type === 'browser' || slotProps.node.data.type === 'database'">
+            <div class="action-buttons" v-if="isAliveSandbox(slotProps.node.data.status) || slotProps.node.data.type === 'orphan_storage'">
+              <template v-if="slotProps.node.data.status === 'ready' || isSandboxRemoteState(slotProps.node.data.status) || isActionableNodeType(slotProps.node.data.type)">
                 <OverlayBadge v-if="sandboxTodoCount(slotProps.node) > 0" :value="badgeCapped(sandboxTodoCount(slotProps.node), 10)" severity="danger" class="sandbox-action-badge">
                   <Button
                     type="button"
@@ -1145,6 +1145,8 @@ const isActiveDisk = (date) => {
 }
 
 const isAliveSandbox = (s) => s !== 'deleted' && s !== 'deleting'
+
+const isActionableNodeType = (type) => ['worktree', 'browser', 'database', 'orphan_storage'].includes(type)
 
 const connectorIcon = (c) => {
   c = (c || '').toLowerCase()
