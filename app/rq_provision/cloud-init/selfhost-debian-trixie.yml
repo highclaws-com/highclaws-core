@@ -1,7 +1,4 @@
 #cloud-config
-swap:
-  filename: /swapfile
-  size: 4G
 package_update: false
 preserve_hostname: false
 hostname: "{HOSTNAME}"
@@ -36,6 +33,9 @@ write_files:
     content: SANDBOX_AGENTS_PROMPT_IN_BASE64
 
 runcmd:
+  # Disable swap to prevent disk thrashing and protect the host machine's IO
+  - swapoff -a
+  - systemctl mask swap.target
   # Disable affected kernel modules and clear caches to mitigate "Dirty Frag".
   - sh -c "printf 'install esp4 /bin/false\ninstall esp6 /bin/false\ninstall rxrpc /bin/false\n' > /etc/modprobe.d/dirtyfrag.conf; rmmod esp4 esp6 rxrpc 2>/dev/null; echo 3 > /proc/sys/vm/drop_caches; true"
   # Initial provisioning progress tracker HTTP server
