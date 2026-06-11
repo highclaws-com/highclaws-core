@@ -14,7 +14,6 @@ from task_utils import (
     update_job_meta,
     parse_spec_configs,
     get_job_meta,
-    new_uuid,
     cloud_init_inject,
 )
 
@@ -177,7 +176,7 @@ def ssh_copy(user, host, remote_path, content):
     )
 
 
-def task_provision_selfhost_node(tier, init_model_rids, **_vars):
+def task_provision_selfhost_node(tier, init_model_rids, node_id, **_vars):
     job = update_job_meta("progress", "0/5")
     user_uid = get_job_meta(job, "user_uid")
     provision_id = get_job_meta(job, "provision_id")
@@ -189,7 +188,6 @@ def task_provision_selfhost_node(tier, init_model_rids, **_vars):
     required_disk_size = int(spec_configs["required_disk_size"])
 
     ssh_pubkey = pve_ssh_pubkey_path.read_text().strip()
-    node_id = new_uuid(4)
     exchange_kwargs = dict(
         init_model_rids=init_model_rids,
         provision_id=provision_id,

@@ -6,7 +6,6 @@ from task_utils import (
     update_job_meta,
     parse_spec_configs,
     get_job_meta,
-    new_uuid,
     generate_jwt,
     cloud_init_inject,
 )
@@ -26,7 +25,7 @@ def parse_service_account_json(path):
     )
 
 
-def task_provision_gce_node(tier, init_model_rids, **_vars):
+def task_provision_gce_node(tier, init_model_rids, node_id, **_vars):
     job = update_job_meta("progress", "0/4")
     user_uid = get_job_meta(job, "user_uid")
     provision_id = get_job_meta(job, "provision_id")
@@ -51,7 +50,6 @@ def task_provision_gce_node(tier, init_model_rids, **_vars):
     inject_files = json.loads(spec_configs['cloud_init_inject_files'])
     inject_vars = json.loads(spec_configs['cloud_init_inject_vars'])
 
-    node_id = new_uuid(4)
     exchange_kwargs = dict(
         init_model_rids=init_model_rids,
         provision_id=provision_id,

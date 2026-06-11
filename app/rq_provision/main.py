@@ -137,9 +137,11 @@ def sandbox_provision_start(
     touch_disk_job = None
     init_job = None
     timezone_job = None
+    node_id = new_uuid(4)
 
     if uid == 1:
-        def_job = run_provision(redis_queue, "Sandbox", uid, provision_id, dict(name=name))
+        def_job = run_provision(redis_queue, "Sandbox", uid, provision_id,
+                                dict(name=name, node_id=node_id))
         if bkt_key:
             bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
                                     partial(task_attach_s3_bucket, bkt_key, tier, s3_provider))
@@ -147,7 +149,7 @@ def sandbox_provision_start(
             bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
                                     partial(task_provision_s3_bucket, tier, s3_provider))
         vps_job = run_provision(redis_queue, "ProvisionVPS", uid, provision_id,
-                                partial(task_provision_vps_node, tier, []),
+                                partial(task_provision_vps_node, tier, [], node_id),
                                 dep_jobs=[bkt_job])
     else:
         free_node = claim_prebuilt_node(
@@ -155,7 +157,8 @@ def sandbox_provision_start(
             require_ready_magic_name=bool(init_model_rows)
         ) if not bkt_key else None  # attaching always provisions fresh
         if free_node is None:
-            def_job = run_provision(redis_queue, "Sandbox", uid, provision_id, dict(name=name))
+            def_job = run_provision(redis_queue, "Sandbox", uid, provision_id,
+                                    dict(name=name, node_id=node_id))
             if bkt_key:
                 bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
                                         partial(task_attach_s3_bucket, bkt_key, tier, s3_provider))
@@ -163,7 +166,7 @@ def sandbox_provision_start(
                 bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
                                         partial(task_provision_s3_bucket, tier, s3_provider))
             vps_job = run_provision(redis_queue, "ProvisionVPS", uid, provision_id,
-                                    partial(task_provision_vps_node, tier, init_model_rids,
+                                    partial(task_provision_vps_node, tier, init_model_rids, node_id,
                                             timezone=timezone),
                                     dep_jobs=[bkt_job])
             proxy_job = run_provision(redis_queue, "ProvisionProxy", uid, provision_id,
@@ -569,10 +572,10 @@ def get_certs_token(subject: str, alt_subject: str | None = None):
 if __name__ == "__main__":
     db_create_tables_if_not_exists(
         tables=['Sandbox'],
-        extra_fields=['name TEXT'],
+        extra_fields=['name TEXT', 'node_id TEXT'],
         no_result=True,
         unique_provision_id=True,
-        indexes=[('name', 'name')]
+        indexes=[('name', 'name'), ('node_id', 'node_id')]
     )
 
     db_create_tables_if_not_exists(provision_tables)
