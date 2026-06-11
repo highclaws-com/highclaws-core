@@ -67,17 +67,12 @@ qm create "$STAGING_VMID" \
 	--cores "$CORES" \
 	--cpulimit 2 \
 	--cpu host \
-	--net0 "virtio,bridge=vmbr1,rate=10" \
+	--net0 "virtio,bridge=vmbr1,rate=${NET_RATE:-10}" \
 	--ostype l26 \
 	--agent enabled=1
 
 echo "💽 Importing disk into local-lvm"
 qm importdisk "$STAGING_VMID" "$image_path" local-lvm
-
-DISK_MBPS_RD=10
-DISK_MBPS_WR=10
-DISK_IOPS_RD=150
-DISK_IOPS_WR=75
 
 disk_params="local-lvm:vm-$STAGING_VMID-disk-0"
 disk_params="$disk_params,mbps_rd=$DISK_MBPS_RD"

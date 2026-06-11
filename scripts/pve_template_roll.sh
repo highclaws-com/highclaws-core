@@ -18,13 +18,30 @@ SSH_OPTS="-i $PVE_KEY -o StrictHostKeyChecking=no"
 SSH_ADDR=root@$PVE_IP
 
 # Minimal PVE specs:
+# Cores: 6 core, 12 thread
 # RAM: 250 G
-# Disk: 480 G
-# capacity: 25 users, each 10G RAM and 19G Disk
-
+# Disk: 850 G (assuming SSD)
+# Net: 1 GBit uplink
+# capacity: 25 users, each 10G RAM and 32G Disk
 CORES=${CORES:-2}
 MEMORY=${MEMORY:-10240}
-DISK_SIZE=${DISK_SIZE:-19G} # minimal 15G to hold pre-fetched docker images
+DISK_SIZE=${DISK_SIZE:-19G} # minimal 16G including pre-fetched docker images
+
+# -------------------------------------------------------------------------------------------------
+# | Resource | Bare Metal Limit       | Our Sandbox Cap    | Unit Match & Rationale for 25 Users    |
+# |----------|------------------------|--------------------|----------------------------------------|
+# | Network  | 1 GBit (~125 MB/s)     | 10 MB/s (~80 Mbps) | It takes 12 VMs maxing out to saturate |
+# |          |                        |                    | host. 80 Mbps is plenty for dev work.  |
+# | Disk BW  | SATA SSD (~550 MB/s)   | 45 MB/s            | 12 VMs maxing out will saturate host.  |
+# |          |                        |                    | Safe for parallel AI Agent execution.  |
+# | IOPS     | Basic SSD (~100k IOPS) | 3000 RD / 2000 WR  | 25 VMs * 3k = 75k IOPS. Fits nicely on |
+# |          |                        |                    | modern SSDs preventing noisy neighbors.|
+# -------------------------------------------------------------------------------------------------
+NET_RATE=${NET_RATE:-10}
+DISK_MBPS_RD=${DISK_MBPS_RD:-45}
+DISK_MBPS_WR=${DISK_MBPS_WR:-45}
+DISK_IOPS_RD=${DISK_IOPS_RD:-3000}
+DISK_IOPS_WR=${DISK_IOPS_WR:-2000}
 
 echo "📦 Preparing Proxmox host and copying template files"
 ssh -T $SSH_OPTS "$SSH_ADDR" "rm -rf /tmp/pve-template-staging && mkdir -p /tmp/pve-template-staging/secrets"
@@ -40,4 +57,9 @@ ssh -T $SSH_OPTS "$SSH_ADDR" \
 	MEMORY='$MEMORY' \
 	CORES='$CORES' \
 	DISK_SIZE='$DISK_SIZE' \
+	DISK_MBPS_RD='$DISK_MBPS_RD' \
+	DISK_MBPS_WR='$DISK_MBPS_WR' \
+	DISK_IOPS_RD='$DISK_IOPS_RD' \
+	DISK_IOPS_WR='$DISK_IOPS_WR' \
+	NET_RATE='$NET_RATE' \
 	bash /tmp/pve-template-staging/remote.sh"
