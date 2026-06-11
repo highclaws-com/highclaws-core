@@ -1,4 +1,7 @@
 #cloud-config
+swap:
+  filename: /swapfile
+  size: 4G
 package_update: false
 preserve_hostname: false
 hostname: "{HOSTNAME}"
