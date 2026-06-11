@@ -187,7 +187,10 @@ services:
             echo '✅ Mummy metadata loaded successfully.'
           fi
         fi
-        juicefs config redis://jfs_redis:6379/1 --trash-days 0 --yes
+        juicefs config redis://jfs_redis:6379/1 \
+          --access-key ${AWS_ACCESS_KEY_ID} \
+          --secret-key ${AWS_SECRET_ACCESS_KEY} \
+          --trash-days 0 --yes
     depends_on:
       jfs_redis:
         condition: service_healthy
