@@ -224,10 +224,11 @@ services:
       --upload-limit ${JFS_UPLOAD_LIMIT}
       --max-uploads ${JFS_MAX_UPLOADS}
       --download-limit ${JFS_DOWNLOAD_LIMIT}
+      --max-uploads ${JFS_MAX_DOWNLOADS}
       --cache-dir /var/jfs_cache
       --free-space-ratio 0.1
       --get-timeout 10
-      --put-timeout 10
+      --put-timeout 25
       --io-retries 2
       --prefetch 0
       redis://jfs_redis:6379/1

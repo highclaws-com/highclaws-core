@@ -22,10 +22,10 @@ SSH_ADDR=root@$PVE_IP
 # RAM: 250 G
 # Disk: 850 G (assuming SSD)
 # Net: 1 GBit uplink
-# capacity: 25 users, each 10G RAM and 32G Disk
+# capacity: 25 users, each 10G RAM and 32G logical disk from soft clone
 CORES=${CORES:-2}
 MEMORY=${MEMORY:-10240}
-DISK_SIZE=${DISK_SIZE:-19G} # minimal 16G including pre-fetched docker images
+DISK_SIZE=${DISK_SIZE:-46G} # 16 + 30 = 46, with minimal 16G including pre-fetched docker images
 
 # -------------------------------------------------------------------------------------------------
 # | Resource | Bare Metal Limit       | Our Sandbox Cap    | Unit Match & Rationale for 25 Users    |
