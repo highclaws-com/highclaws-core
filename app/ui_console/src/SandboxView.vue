@@ -829,20 +829,8 @@ const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp, mappedPort
   }
 
   const modelsStatus = ov.data.models?.status
-  return { children, connectorProviderNames, modelsStatus }
-}
-
-const fetchScheduledUnreadCount = async (hostUrl) => {
-  try {
-    const res = await axios.get(`${hostUrl}/event/api/v1/crons/unread-total`, {
-      headers: { 'Accept': 'application/json' },
-      timeout: 5000,
-      withCredentials: true
-    })
-    return Number(res.data.total_unread)
-  } catch (e) {
-    return 0
-  }
+  const scheduledUnreadCount = Number(ov.data.crons?.total_unread || 0)
+  return { children, connectorProviderNames, modelsStatus, scheduledUnreadCount }
 }
 
 const fetchSandboxProgress = async (addr) => {
@@ -941,13 +929,13 @@ const fetchSandboxStatus = async (item) => {
       const overview = await fetchRemoteOverview(hostUrl, item.provision_id, upstreamIp, mappedPorts)
       interfaces = overview.children
       connectorProviderNames = overview.connectorProviderNames
+      scheduledUnreadCount = overview.scheduledUnreadCount
 
       // If the backend indicates it is still reloading the initial models, keep polling
       if (overview.modelsStatus === 'reloading') {
         status = 'reloading'
       } else {
         status = 'ready'
-        scheduledUnreadCount = await fetchScheduledUnreadCount(hostUrl)
       }
     } catch (e) {
       interfaces = []
