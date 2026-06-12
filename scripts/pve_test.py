@@ -131,7 +131,7 @@ if __name__ == "__main__":
         target=node,
         newid=vmid,
         name=name,
-        full=0,
+        full=0, # linked/soft clone
         pool=POOL,
     )
     wait_task(prox, node, upid, "clone")

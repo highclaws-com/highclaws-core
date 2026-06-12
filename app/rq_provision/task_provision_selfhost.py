@@ -211,7 +211,7 @@ def task_provision_selfhost_node(tier, init_model_rids, node_id, **_vars):
                 target=node,
                 newid=vmid,
                 name=node_name,
-                full=0,
+                full=0, # linked/soft clone
                 pool=POOL,
             )
             wait_task(prox, node, upid, "clone")
