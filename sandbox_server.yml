@@ -298,6 +298,26 @@ services:
     networks:
       - proxy_net
 
+  sandbox_bkup:
+    image: "ghcr.io/highclaws-com/service-sandbox-bkup:latest"
+    build:
+      context: ./app/sandbox_bkup
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      - BKUP_SRC=/mnt/jfs
+      - BKUP_DST=/mnt/jfs-bkup
+      - BKUP_INTERVAL_HOURS=${SANDBOX_BKUP_INTERVAL_HOURS:-4}
+    volumes:
+      - ./mnt/jfs:/mnt/jfs:rslave
+      - ./mnt/jfs-bkup:/mnt/jfs-bkup:rslave
+    entrypoint: ["python3", "/app/backup.py"]
+    depends_on:
+      jfs_mount:
+        condition: service_healthy
+      jfs_mount_bkup:
+        condition: service_healthy
+
   web_browser:
     image: "ghcr.io/m1k1o/neko/chromium:3.0.10"
     restart: always
@@ -389,14 +409,15 @@ services:
       - devtool_proxy
 
   rsync:
-    image: alpine:3.22.4
+    image: "ghcr.io/highclaws-com/service-sandbox-bkup:latest"
+    build:
+      context: ./app/sandbox_bkup
+      dockerfile: Dockerfile
     restart: always
     command:
       - sh
       - -c
       - |
-        apk add --no-cache rsync
-
         secrets_file=/mnt/rsync/rsyncd.secrets
         cat <<EOF > /etc/rsyncd.conf
         uid = 1000
