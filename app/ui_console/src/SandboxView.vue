@@ -450,6 +450,15 @@
             <Checkbox v-model="confirmDialog.preserveStorage" inputId="preserve_storage" name="preserve_storage" :binary="true" />
             <label for="preserve_storage" class="cursor-pointer">{{ $t('preserve_storage') }}</label>
           </div>
+          <Message
+            v-if="confirmDialog.preserveStorage"
+            size="small"
+            severity="info"
+            icon="pi pi-info-circle"
+            variant="simple"
+          >
+            <a :href="withPreferredSettings(`${confirmDialog.hostUrl}/file-browser/?location=bkup`)" target="_blank" rel="noopener noreferrer">{{ $t('preserve_storage_preview_link') }}</a>
+          </Message>
           <Message v-if="confirmDialog.error" size="small" severity="error" variant="simple" class="mt-2">
             {{ confirmDialog.error }}
           </Message>
@@ -1273,6 +1282,7 @@ const activeActionItems = computed(() => {
         confirmDialog.promptKey = 'confirm_delete_prompt'
         confirmDialog.showPreserveStorageCheckbox = true
         confirmDialog.preserveStorage = false
+        confirmDialog.hostUrl = node.data.hostUrl
         confirmDialog.apiParams = () => ({
           method: 'delete',
           url: `${provisionApiPrefix}provision/${node.key}`,
@@ -1876,6 +1886,7 @@ const confirmDialog = reactive({
   promptKey: 'confirm_delete_prompt',
   showPreserveStorageCheckbox: false,
   preserveStorage: false,
+  hostUrl: '',
   click_off_toast: null
 })
 

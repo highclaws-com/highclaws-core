@@ -306,6 +306,7 @@
   "timezone_note": "Détermine la référence des tâches planifiées",
   "select_initial_model_note": "Facultatif, modifiable à tout moment",
   "preserve_storage": "Conserver les données et la mémoire",
+  "preserve_storage_preview_link": "Cliquer pour voir la sauvegarde actuelle",
   "orphan_storage": "Stockage de sauvegarde et mémoire",
   "orphan_storage_available": "Disponible"
 }
