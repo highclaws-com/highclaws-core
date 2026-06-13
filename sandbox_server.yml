@@ -160,9 +160,9 @@ services:
     networks:
       - proxy_net
 
-  jfs_format:
+  jfs_format_or_recover:
     image: ghcr.io/highclaws-com/juicefs-fork:latest
-    entrypoint: ["/bin/sh", "/jfs_mount/format.sh"]
+    entrypoint: ["/bin/sh", "/jfs_mount/format_or_recover.sh"]
     environment:
       - JFS_META_URL=redis://jfs_redis:6379/1
       - JFS_S3_ENDPOINT=${JFS_S3_ENDPOINT}
@@ -208,7 +208,7 @@ services:
       - ./app/jfs_mount:/jfs_mount:ro
     entrypoint: ["/bin/sh", "/jfs_mount/init.sh"]
     depends_on:
-      jfs_format:
+      jfs_format_or_recover:
         condition: service_completed_successfully
       proxy:
         condition: service_started
