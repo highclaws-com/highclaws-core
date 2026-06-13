@@ -1,6 +1,8 @@
-FROM alpine:3.22.4
+FROM ghcr.io/highclaws-com/juicefs-fork:latest
 
-RUN apk add --no-cache python3 rsync
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends python3 python3-boto3 rsync && \
+    rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 COPY backup.py ./

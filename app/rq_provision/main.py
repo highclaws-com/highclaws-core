@@ -1,7 +1,6 @@
 import os
 import json
 import urllib.request
-import time
 from functools import partial
 
 from fastapi import FastAPI, HTTPException, Header, Query, Path
@@ -35,7 +34,6 @@ from task_utils import (
     sandbox_reload_relay,
     sandbox_persona_prompt_relay,
     sandbox_timezone_relay,
-    relay_sandbox_mgr_request,
     sandbox_reload_ref_update,
     sandbox_touch_disk_relay,
     db_get_orphan_bkts,
@@ -292,27 +290,6 @@ def sandbox_provision_delete(
         raise HTTPException(status_code=500, detail=f"No such provision for user {uid}.")
 
     provision = res[0]
-
-    # If preserving the bucket (suspending), take a metadata snapshot before teardown.
-    if preserve_bkt:
-        try:
-            proxy_host = provision['ProvisionProxy_result']['host']
-            url = f"https://{proxy_host}/mgr/api/v1/jfs/mummy"
-            for _ in range(3):
-                try:
-                    relay_sandbox_mgr_request(uid, url, 'POST')
-                    break
-                except Exception as e:
-                    last_e = e
-                    time.sleep(2)
-            else:
-                raise HTTPException(
-                    status_code=500,
-                    detail=f"Failed to save metadata. Error: {last_e}"
-                )
-        except (KeyError, TypeError):
-            # Proxy not provisioned yet, no snapshot to take
-            pass
 
     job_ids = dict()
     dep_jobs = list()

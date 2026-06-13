@@ -4,6 +4,9 @@ import signal
 import subprocess
 import threading
 import time
+from pathlib import Path
+
+import boto3
 
 
 EXCLUDES = [
@@ -60,7 +63,7 @@ def print_billable_stats(output):
     print(f"  deleted entries: {deleted_items}", flush=True)
 
 
-def sync_once(src, dst):
+def sync_jfs_files(src, dst):
     print("Starting sandbox backup dry-run...", flush=True)
     dry_output = run(rsync_cmd(src, dst, dry_run=True))
     print(dry_output, end="", flush=True)
@@ -70,6 +73,31 @@ def sync_once(src, dst):
     sync_output = run(rsync_cmd(src, dst))
     print(sync_output, end="", flush=True)
     print("Sandbox backup sync finished.", flush=True)
+
+
+def upload_mummy_metadata():
+    metadata_path = Path("/tmp/jfs_metadata.json")
+    bucket_key = os.environ["JFS_S3_KEY_NAME"]
+    mummy_key = f"{bucket_key}/mummy/metadata.json"
+
+    print("Dumping backup JuiceFS metadata...", flush=True)
+    run(["juicefs", "dump", os.environ["JFS_META_BKUP"], str(metadata_path)])
+
+    print(f"Uploading mummy metadata to {mummy_key}...", flush=True)
+    s3_client = boto3.client(
+        "s3",
+        endpoint_url=os.environ["JFS_S3_ENDPOINT"],
+        aws_access_key_id=os.environ["AWS_ACCESS_KEY_ID"],
+        aws_secret_access_key=os.environ["AWS_SECRET_ACCESS_KEY"],
+    )
+    with metadata_path.open("rb") as f:
+        s3_client.put_object(
+            Bucket=os.environ["JFS_S3_BUCKET_NAME"],
+            Key=mummy_key,
+            Body=f,
+        )
+    metadata_path.unlink(missing_ok=True)
+    print("Mummy metadata uploaded.", flush=True)
 
 
 def main():
@@ -83,7 +111,8 @@ def main():
 
     while True:
         force_sync.clear()
-        sync_once(src, dst)
+        sync_jfs_files(src, dst)
+        upload_mummy_metadata()
         print(f"Sleeping {interval_hours}h.", flush=True)
         force_sync.wait(interval_seconds)
 

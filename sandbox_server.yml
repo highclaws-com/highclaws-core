@@ -299,6 +299,12 @@ services:
       - BKUP_SRC=/mnt/jfs
       - BKUP_DST=/mnt/jfs-bkup
       - BKUP_INTERVAL_HOURS=${SANDBOX_BKUP_INTERVAL_HOURS:-4}
+      - JFS_META_BKUP=redis://jfs_redis:6379/2
+      - JFS_S3_BUCKET_NAME=${JFS_S3_BUCKET_NAME}
+      - JFS_S3_KEY_NAME=${JFS_S3_KEY_NAME}
+      - JFS_S3_ENDPOINT=${JFS_S3_ENDPOINT}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
     volumes:
       - ./mnt/jfs:/mnt/jfs:rslave
       - ./mnt/jfs-bkup:/mnt/jfs-bkup:rslave
@@ -308,6 +314,8 @@ services:
         condition: service_healthy
       jfs_mount_bkup:
         condition: service_healthy
+    networks:
+      - proxy_net
 
   web_browser:
     image: "ghcr.io/m1k1o/neko/chromium:3.0.10"
