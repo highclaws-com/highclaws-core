@@ -1,6 +1,8 @@
 import os
 import re
+import signal
 import subprocess
+import threading
 import time
 
 
@@ -10,6 +12,12 @@ EXCLUDES = [
     "/.config",
     "/.trash",
 ]
+
+force_sync = threading.Event()
+
+
+def request_sync(signum, _frame):
+    force_sync.set()
 
 
 def rsync_cmd(src, dst, dry_run=False):
@@ -70,10 +78,14 @@ def main():
     interval_hours = int(os.environ["BKUP_INTERVAL_HOURS"])
     interval_seconds = interval_hours * 3600
 
+    signal.signal(signal.SIGUSR1, request_sync)
+    print("To force a backup sync: docker kill -s USR1 <container_id>", flush=True)
+
     while True:
+        force_sync.clear()
         sync_once(src, dst)
         print(f"Sleeping {interval_hours}h.", flush=True)
-        time.sleep(interval_seconds)
+        force_sync.wait(interval_seconds)
 
 
 if __name__ == "__main__":
