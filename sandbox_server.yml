@@ -485,6 +485,36 @@ services:
       gateway.port: 8090
       gateway.preserve_uri: "true"
 
+  webdav_bkup:
+    image: "ghcr.io/highclaws-com/service-webdav:latest"
+    build:
+      context: ./app/webdav
+      dockerfile: Dockerfile
+    volumes:
+      - type: bind
+        source: ./mnt/jfs-bkup/${SANDBOX_DISKS_FOLDER_NAME}
+        target: /data
+        read_only: true
+        bind:
+          propagation: rslave
+      - ./mnt/rsync:/mnt/rsync:ro
+      - ./scripts/webdav_inject_rsync_token.sh:/webdav_inject_rsync_token.sh:ro
+    environment:
+      - ROOT=/data
+      - PORT=8090
+      - WEBDAV_PREFIX=/webdav
+      - RSYNC_SECRETS_FILE=/mnt/rsync/rsyncd.secrets
+      - MAX_BODY_MB=${DIRECT_MAX_UPLOAD_MB}
+    entrypoint: ["/webdav_inject_rsync_token.sh"]
+    command: ["su-exec", "agent", "webdav"]
+    depends_on:
+      jfs_mount_bkup:
+        condition: service_healthy
+      rsync:
+        condition: service_healthy
+    networks:
+      - sandbox_net
+
   file_api:
     image: "ghcr.io/highclaws-com/service-file-api:latest"
     build:
@@ -517,6 +547,43 @@ services:
       gateway.route: file-api
       gateway.port: 8971
 
+  file_api_bkup:
+    image: "ghcr.io/highclaws-com/service-file-api:latest"
+    build:
+      context: ./app/file_api
+      dockerfile: Dockerfile
+    working_dir: /app
+    volumes:
+      - type: bind
+        source: ./mnt/jfs-bkup
+        target: /mnt/jfs-bkup
+        read_only: true
+        bind:
+          propagation: rslave
+      - ./mnt/rsync:/mnt/rsync:ro
+      - ./scripts/webdav_inject_rsync_token.sh:/webdav_inject_rsync_token.sh:ro
+    environment:
+      - ROOT=/mnt/jfs-bkup/${SANDBOX_DISKS_FOLDER_NAME}
+      - PAGE_LIMIT=10
+      - MAX_UPLOAD_MB=${PUBLIC_MAX_UPLOAD_MB}
+      - WEBDAV_URL=http://webdav_bkup:8090/webdav
+      - WOPI_TOKEN=${SANDBOX_WOPI_TOKEN}
+      - RSYNC_SECRETS_FILE=/mnt/rsync/rsyncd.secrets
+      - AGENT_UID=1000
+      - AGENT_GID=1000
+    entrypoint: ["/webdav_inject_rsync_token.sh"]
+    command: ["node", "server.js"]
+    depends_on:
+      jfs_mount_bkup:
+        condition: service_healthy
+      webdav_bkup:
+        condition: service_started
+    networks:
+      - sandbox_net
+    labels:
+      gateway.route: file-api-bkup
+      gateway.port: 8971
+
   collabora_wopi:
     image: collabora/code:25.04.9.4.1
     environment:
@@ -541,6 +608,7 @@ services:
       args:
         - UI_BASE=/file-browser
         - BACKEND_URL=/file-api
+        - BACKEND_BKUP_URL=/file-api-bkup
         - SEARCH_API_URL=/search-api/api/v1
         - UI_LAYOUT_DEBUG=${UI_LAYOUT_DEBUG}
         - MAX_UPLOAD_MB=${PUBLIC_MAX_UPLOAD_MB}
