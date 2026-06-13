@@ -203,6 +203,13 @@ source sandbox.debug.env
 > When restarting the local sandbox test, refresh the environment using the following commands:
 
 ```sh
+docker kill -s USR1 sandbox-51-sandbox_bkup-1
+docker run \
+    -e AWS_DEFAULT_REGION=auto -e AWS_ACCESS_KEY_ID=any -e AWS_SECRET_ACCESS_KEY=any \
+    --network sandbox-51_proxy_net \
+    -it amazon/aws-cli \
+    --endpoint-url http://$(docker ps -q --filter "name=wireguard-server"):8333 \
+    s3 presign s3://test-bucket/sandbox-51/mummy/metadata.json --expires-in 3600
 docker compose -f sandbox_server.yml -p $BOOTSTRAP_NODE_ID down
 # delete the buckets on http://localhost:8888
 sudo umount ./mnt/jfs*
