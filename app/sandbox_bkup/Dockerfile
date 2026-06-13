@@ -5,4 +5,5 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-COPY backup.py ./
+COPY . ./
+RUN chmod +x rsyncd_healthcheck.sh

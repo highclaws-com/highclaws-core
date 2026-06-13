@@ -413,9 +413,8 @@ services:
       context: ./app/sandbox_bkup
       dockerfile: Dockerfile
     restart: always
+    entrypoint: ["/bin/sh", "-c"]
     command:
-      - sh
-      - -c
       - |
         secrets_file=/mnt/rsync/rsyncd.secrets
         cat <<EOF > /etc/rsyncd.conf
@@ -440,7 +439,7 @@ services:
       - ./mnt/jfs:/mnt/jfs:rslave
       - ./mnt/rsync:/mnt/rsync
     healthcheck:
-      test: ["CMD-SHELL", "test -s /mnt/rsync/rsyncd.secrets && nc -z 127.0.0.1 873"]
+      test: ["CMD", "/app/rsyncd_healthcheck.sh"]
       interval: 2s
       timeout: 2s
       retries: 30
