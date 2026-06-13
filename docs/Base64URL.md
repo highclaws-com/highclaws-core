@@ -50,7 +50,7 @@ When the frontend makes a request to `/wopi/files/L2Rpc2stMi/miJHnmoQg5paH5qGjLm
 
 Express thinks you are asking for a folder named `L2Rpc2stMi` and a file named `miJH...`. Since the route `app.get('/wopi/files/:id', ...)` does not expect an extra path segment, it rejects the request with a **404 Not Found**.
 
-Because the appearance of a `/` in Base64 depends on the exact binary alignment of the underlying data, this bug is intermittent. For example, the path `/disk-1/foo` standard Base64 encodes to `L2Rpc2stMS9mb28=`, which coincidentally does not contain a `/`, so it would work perfectly. 
+Because the appearance of a `/` in Base64 depends on the exact binary alignment of the underlying data, this bug is intermittent. For example, the path `/folder-1/foo` standard Base64 encodes to `L2ZvbGRlci0xL2Zvbw==`, which coincidentally does not contain a `/`, so it would work perfectly.
 
 ## The Solution: Base64URL
 

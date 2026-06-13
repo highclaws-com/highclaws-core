@@ -64,6 +64,7 @@ def cloud_init_inject(cloud_init, inject_files, inject_vars, EX):
 
     env_sandbox_ca_callbk_sni = os.getenv('SANDBOX_CA_CALLBK_SNI')
     env_sandbox_provision_api_callbk_prefix = os.getenv('SANDBOX_PROVISION_API_CALLBK_PREFIX')
+    env_sandbox_init_disk_name = os.getenv('SANDBOX_INIT_DISK_NAME')
 
     temp_content = dict()
     for file_dst, inject_src_file_path in inject_files:
