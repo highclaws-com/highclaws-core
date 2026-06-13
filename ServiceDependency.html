@@ -33,6 +33,7 @@ graph TD
         db
         file_browser_frontend
         rsync
+        sandbox_event
         sandbox_model_proxy
         search_engine
         web_browser_frontend
@@ -42,6 +43,7 @@ graph TD
     ROOT --> db
     web_browser --> devtool_proxy
     ROOT --> etcd
+    sandbox_event --> event_frontend
     jfs_mount --> file_api
     webdav --> file_api
     collabora_wopi --> file_browser_frontend
@@ -49,20 +51,28 @@ graph TD
     etcd --> gateway
     jfs_redis --> jfs_format
     proxy --> jfs_format
-    jfs_format --> jfs_mount
+    jfs_format --> jfs_init
+    proxy --> jfs_init
+    jfs_init --> jfs_mount
     proxy --> jfs_mount
+    jfs_init --> jfs_mount_bkup
+    proxy --> jfs_mount_bkup
     ROOT --> jfs_redis
     gateway --> prometheus
     service_discovery --> prometheus
     wireguard_server --> proxy
     jfs_mount --> rsync
+    jfs_mount --> sandbox_bkup
+    jfs_mount_bkup --> sandbox_bkup
     db --> sandbox_env
     file_browser_frontend --> sandbox_env
     rsync --> sandbox_env
+    sandbox_event --> sandbox_env
     sandbox_model_proxy --> sandbox_env
     search_engine --> sandbox_env
     web_browser_frontend --> sandbox_env
     webdav --> sandbox_env
+    db --> sandbox_event
     sandbox_env --> sandbox_mgr
     ROOT --> sandbox_model_proxy
     db --> search_engine
