@@ -10,14 +10,14 @@ cleanup() {
 guard_no_runtime_mounts() {
   if juicefs status "${JFS_META_LOWER:?}" | \
     grep -q "\"MountPoint\": \"${JFS_LOWER_MOUNT:?}\""; then
-    echo "Refusing JFS init: ${JFS_LOWER_MOUNT} is already mounted." >&2
-    exit 1
+    echo "Skipping JFS init: ${JFS_LOWER_MOUNT} is already mounted." >&2
+    exit 0
   fi
 
   if juicefs status "${JFS_META_BKUP:?}" 2>/dev/null | \
     grep -q "\"MountPoint\": \"${JFS_BKUP_MOUNT:?}\""; then
-    echo "Refusing JFS init: ${JFS_BKUP_MOUNT} is already mounted." >&2
-    exit 1
+    echo "Skipping JFS init: ${JFS_BKUP_MOUNT} is already mounted." >&2
+    exit 0
   fi
 }
 
