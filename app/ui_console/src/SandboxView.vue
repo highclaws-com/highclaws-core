@@ -1280,7 +1280,7 @@ const activeActionItems = computed(() => {
         confirmDialog.subject = node.data.name
         confirmDialog.headerKey = 'delete_sandbox'
         confirmDialog.promptKey = 'confirm_delete_prompt'
-        confirmDialog.showPreserveStorageCheckbox = true
+        confirmDialog.showPreserveStorageCheckbox = !!node.data.hostUrl
         confirmDialog.preserveStorage = false
         confirmDialog.hostUrl = node.data.hostUrl
         confirmDialog.apiParams = () => ({
