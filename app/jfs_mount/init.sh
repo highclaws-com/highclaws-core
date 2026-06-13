@@ -7,7 +7,25 @@ cleanup() {
   umount "${JFS_INIT_MOUNT:?}" 2>/dev/null || true
 }
 
+guard_no_runtime_mounts() {
+  if juicefs status "${JFS_META_LOWER:?}" | \
+    grep -q "\"MountPoint\": \"${JFS_LOWER_MOUNT:?}\""; then
+    echo "Refusing JFS init: ${JFS_LOWER_MOUNT} is already mounted." >&2
+    exit 1
+  fi
+
+  if juicefs status "${JFS_META_BKUP:?}" 2>/dev/null | \
+    grep -q "\"MountPoint\": \"${JFS_BKUP_MOUNT:?}\""; then
+    echo "Refusing JFS init: ${JFS_BKUP_MOUNT} is already mounted." >&2
+    exit 1
+  fi
+}
+
 trap cleanup EXIT TERM INT
+
+guard_no_runtime_mounts
+
+redis-cli -h "${JFS_REDIS_HOST:?}" -n 2 FLUSHDB
 
 mkdir -p "${JFS_INIT_MOUNT:?}" "${JFS_INIT_CACHE:?}"
 

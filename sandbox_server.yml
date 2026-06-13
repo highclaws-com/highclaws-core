@@ -147,7 +147,7 @@ services:
     #ports:
     #  - 6379:6379
     volumes:
-      - ./mnt/redis_dump:/data
+      - ./mnt/jfs_redis:/data
     command: >
       redis-server
       --maxmemory ${JFS_REDIS_MAX_MEMORY:-128mb}
@@ -182,18 +182,6 @@ services:
     networks:
       - proxy_net
 
-  jfs_bkup_meta_reset:
-    image: redis:8.8.0
-    restart: "no"
-    command: ["redis-cli", "-h", "jfs_redis", "-n", "2", "FLUSHDB"]
-    depends_on:
-      jfs_format:
-        condition: service_completed_successfully
-      jfs_redis:
-        condition: service_healthy
-    networks:
-      - proxy_net
-
   jfs_init:
     image: ghcr.io/highclaws-com/juicefs-fork:latest
     restart: "no"
@@ -204,10 +192,13 @@ services:
     security_opt:
       - apparmor:unconfined
     environment:
+      - JFS_REDIS_HOST=jfs_redis
       - JFS_META_LOWER=redis://jfs_redis:6379/1
       - JFS_META_BKUP=redis://jfs_redis:6379/2
       - JFS_INIT_MOUNT=/mnt/jfs-init
       - JFS_INIT_CACHE=/var/jfs_cache
+      - JFS_LOWER_MOUNT=/mnt/jfs
+      - JFS_BKUP_MOUNT=/mnt/jfs-bkup
       - JFS_CACHE_SIZE_MB=${JFS_CACHE_SIZE_MB}
       - JFS_CAPACITY_GB=${JFS_CAPACITY_GB}
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
@@ -217,7 +208,7 @@ services:
       - ./app/jfs_mount:/jfs_mount:ro
     entrypoint: ["/bin/sh", "/jfs_mount/init.sh"]
     depends_on:
-      jfs_bkup_meta_reset:
+      jfs_format:
         condition: service_completed_successfully
       proxy:
         condition: service_started
