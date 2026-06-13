@@ -1,11 +1,15 @@
 #!/bin/sh
+set -eu
 
-# Trap SIGTERM (Docker stop signal) and cleanly unmount JuiceFS
-trap 'echo "Caught SIGTERM, unmounting JuiceFS..."; umount /mnt/jfs; exit 0' TERM INT
+cleanup() {
+  echo "Caught stop signal, unmounting JuiceFS..."
+  umount /mnt/jfs /mnt/jfs-bkup 2>/dev/null || true
+  exit 0
+}
 
-# Start JuiceFS in the background so we can trap signals
+trap cleanup TERM INT
+
 "$@" &
 PID=$!
 
-# Wait for the background process
-wait $PID
+wait "$PID"

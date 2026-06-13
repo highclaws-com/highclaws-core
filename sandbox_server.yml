@@ -161,40 +161,19 @@ services:
       - proxy_net
 
   jfs_format:
-    image: juicedata/mount:ce-v1.3.1
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - |
-        set -x
-        if juicefs status redis://jfs_redis:6379/1; then
-          echo '✅ JuiceFS already initialized (skipping format).'
-
-        else
-          juicefs format \
-            --storage s3 \
-            --bucket ${JFS_S3_ENDPOINT:?}/${JFS_S3_BUCKET_NAME:?} \
-            --access-key ${AWS_ACCESS_KEY_ID} \
-            --secret-key ${AWS_SECRET_ACCESS_KEY} \
-            --capacity ${JFS_CAPACITY_GB} \
-            --trash-days 0 \
-            redis://jfs_redis:6379/1 \
-            ${JFS_S3_KEY_NAME}
-
-          if [ -n "${MUMMY_METADATA_URL}" ]; then
-            echo '🧬 Attach mode: downloading metadata snapshot from S3...'
-            wget -t 3 -qO /tmp/jfs_metadata.json "${MUMMY_METADATA_URL}" || exit 1
-            echo '🧟 Rebirthing mummy metadata into JuiceFS...'
-            juicefs load redis://jfs_redis:6379/1 /tmp/jfs_metadata.json || exit 1
-            rm -f /tmp/jfs_metadata.json
-            echo '✅ Mummy metadata loaded successfully.'
-          fi
-        fi
-
-        juicefs config redis://jfs_redis:6379/1 \
-          --access-key ${AWS_ACCESS_KEY_ID} \
-          --secret-key ${AWS_SECRET_ACCESS_KEY} \
-          --capacity ${JFS_CAPACITY_GB} \
-          --trash-days 0 --yes
+    image: ghcr.io/highclaws-com/juicefs-fork:latest
+    entrypoint: ["/bin/sh", "/jfs_mount/format.sh"]
+    environment:
+      - JFS_META_URL=redis://jfs_redis:6379/1
+      - JFS_S3_ENDPOINT=${JFS_S3_ENDPOINT}
+      - JFS_S3_BUCKET_NAME=${JFS_S3_BUCKET_NAME}
+      - JFS_S3_KEY_NAME=${JFS_S3_KEY_NAME}
+      - JFS_CAPACITY_GB=${JFS_CAPACITY_GB}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - MUMMY_METADATA_URL=${MUMMY_METADATA_URL}
+    volumes:
+      - ./app/jfs_mount:/jfs_mount:ro
     depends_on:
       jfs_redis:
         condition: service_healthy
@@ -203,8 +182,50 @@ services:
     networks:
       - proxy_net
 
+  jfs_bkup_meta_reset:
+    image: redis:8.8.0
+    restart: "no"
+    command: ["redis-cli", "-h", "jfs_redis", "-n", "2", "FLUSHDB"]
+    depends_on:
+      jfs_format:
+        condition: service_completed_successfully
+      jfs_redis:
+        condition: service_healthy
+    networks:
+      - proxy_net
+
+  jfs_init:
+    image: ghcr.io/highclaws-com/juicefs-fork:latest
+    restart: "no"
+    cap_add:
+      - SYS_ADMIN
+    devices:
+      - /dev/fuse:/dev/fuse
+    security_opt:
+      - apparmor:unconfined
+    environment:
+      - JFS_META_LOWER=redis://jfs_redis:6379/1
+      - JFS_META_BKUP=redis://jfs_redis:6379/2
+      - JFS_INIT_MOUNT=/mnt/jfs-init
+      - JFS_INIT_CACHE=/var/jfs_cache
+      - JFS_CACHE_SIZE_MB=${JFS_CACHE_SIZE_MB}
+      - JFS_CAPACITY_GB=${JFS_CAPACITY_GB}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+    volumes:
+      - ./mnt/jfs_cache_init:/var/jfs_cache
+      - ./app/jfs_mount:/jfs_mount:ro
+    entrypoint: ["/bin/sh", "/jfs_mount/init.sh"]
+    depends_on:
+      jfs_bkup_meta_reset:
+        condition: service_completed_successfully
+      proxy:
+        condition: service_started
+    networks:
+      - proxy_net
+
   jfs_mount:
-    image: juicedata/mount:ce-v1.3.1
+    image: ghcr.io/highclaws-com/juicefs-fork:latest
     container_name: ${JFS_MOUNT_CONTAINER}
     restart: always
     cap_add:
@@ -213,36 +234,63 @@ services:
       - /dev/fuse:/dev/fuse
     security_opt:
       - apparmor:unconfined
+    environment:
+      - JFS_META_LOWER=redis://jfs_redis:6379/1
+      - JFS_LOWER_MOUNT=/mnt/jfs
+      - JFS_LOWER_CACHE=/var/jfs_cache
+      - JFS_CACHE_SIZE_MB=${JFS_CACHE_SIZE_MB}
     volumes:
-      - ./mnt/jfs_cache:/var/jfs_cache
       - ./mnt/jfs:/mnt/jfs:shared
-      - ./app/jfs_mount/entrypoint.sh:/entrypoint.sh
-    entrypoint: ["/entrypoint.sh"]
-    command: >
-      juicefs mount
-      --writeback
-      --upload-delay ${JFS_UPLOAD_DELAY}
-      --buffer-size ${JFS_BUFFER_SIZE_MB}
-      --cache-size ${JFS_CACHE_SIZE_MB}
-      --upload-limit ${JFS_UPLOAD_LIMIT}
-      --max-uploads ${JFS_MAX_UPLOADS}
-      --download-limit ${JFS_DOWNLOAD_LIMIT}
-      --max-uploads ${JFS_MAX_DOWNLOADS}
-      --cache-dir /var/jfs_cache
-      --free-space-ratio 0.1
-      --get-timeout 10
-      --put-timeout 25
-      --io-retries 2
-      --prefetch 0
-      redis://jfs_redis:6379/1
-      /mnt/jfs
+      - ./mnt/jfs_cache_lower:/var/jfs_cache
+      - ./app/jfs_mount:/jfs_mount:ro
+    entrypoint: ["/jfs_mount/entrypoint.sh"]
+    command: ["/jfs_mount/mount_lower.sh"]
     depends_on:
-      jfs_format:
+      jfs_init:
         condition: service_completed_successfully
       proxy:
         condition: service_started
     healthcheck:
-      test: ["CMD-SHELL", "grep -Eq '^[^ ]+ /mnt/jfs .*juicefs' /proc/mounts"]
+      test: ["CMD-SHELL", "grep -Eq \"^[^ ]+ $${JFS_LOWER_MOUNT} .*juicefs\" /proc/mounts"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    networks:
+      - proxy_net
+
+  jfs_mount_bkup:
+    image: ghcr.io/highclaws-com/juicefs-fork:latest
+    restart: always
+    cap_add:
+      - SYS_ADMIN
+    devices:
+      - /dev/fuse:/dev/fuse
+    security_opt:
+      - apparmor:unconfined
+    environment:
+      - JFS_META_BKUP=redis://jfs_redis:6379/2
+      - JFS_BKUP_MOUNT=/mnt/jfs-bkup
+      - JFS_BKUP_CACHE=/var/jfs_cache
+      - JFS_BUFFER_SIZE_MB=${JFS_BUFFER_SIZE_MB}
+      - JFS_CACHE_SIZE_MB=${JFS_CACHE_SIZE_MB}
+      - JFS_UPLOAD_LIMIT=${JFS_UPLOAD_LIMIT}
+      - JFS_MAX_UPLOADS=${JFS_MAX_UPLOADS}
+      - JFS_DOWNLOAD_LIMIT=${JFS_DOWNLOAD_LIMIT}
+      - JFS_MAX_DOWNLOADS=${JFS_MAX_DOWNLOADS}
+    volumes:
+      - ./mnt/jfs-bkup:/mnt/jfs-bkup:shared
+      - ./mnt/jfs_cache_bkup:/var/jfs_cache
+      - ./app/jfs_mount:/jfs_mount:ro
+    entrypoint: ["/jfs_mount/entrypoint.sh"]
+    command: ["/jfs_mount/mount_bkup.sh"]
+    depends_on:
+      jfs_init:
+        condition: service_completed_successfully
+      proxy:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "grep -Eq \"^[^ ]+ $${JFS_BKUP_MOUNT} .*juicefs\" /proc/mounts"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -661,22 +709,6 @@ services:
     networks:
       - untrusted_net
 
-  # Prepare host-side JFS file bind targets before sandbox_env is created.
-  # state.* must exist as files on the host first, otherwise Docker may create
-  # directories at those paths. Directory bind mounts are chowned in the
-  # sandbox_env entrypoint instead.
-  sandbox_env_jfs_prepare:
-    image: alpine:3.20
-    restart: "no"
-    volumes:
-      - ./mnt/jfs/hermes:/mnt/hermes
-    command: |
-      sh -c '
-        set -eu
-        touch /mnt/hermes/state.db /mnt/hermes/state.db-shm /mnt/hermes/state.db-wal
-        chown 1000:1000 /mnt/hermes/state.*
-      '
-
   sandbox_env:
     image: "ghcr.io/highclaws-com/service-sandbox-env-default:latest"
     build:
@@ -689,13 +721,6 @@ services:
     volumes:
       - ./mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/worktrees
       - ./mnt/jfs/supervisor:/home/agent/.supervisor
-      - ./mnt/jfs/hermes/memories:/home/agent/.hermes/memories
-      - ./mnt/jfs/hermes/cron:/home/agent/.hermes/cron
-      - ./mnt/jfs/hermes/skills:/home/agent/.hermes/skills
-      - ./mnt/jfs/hermes/sessions:/home/agent/.hermes/sessions
-      - ./mnt/jfs/hermes/state.db:/home/agent/.hermes/state.db
-      - ./mnt/jfs/hermes/state.db-shm:/home/agent/.hermes/state.db-shm
-      - ./mnt/jfs/hermes/state.db-wal:/home/agent/.hermes/state.db-wal
       - ./app/sandbox_env_default/hermes/env:/home/agent/.hermes/.env
       - ./app/sandbox_env_default/hermes/config.yaml:/home/agent/.hermes/config.yaml
       - ./app/sandbox_env_default/hermes/hooks:/home/agent/.hermes/hooks:ro
@@ -708,8 +733,6 @@ services:
       gateway.route: openai-endpoint
       gateway.port: 8642
     depends_on:
-      sandbox_env_jfs_prepare:
-        condition: service_completed_successfully
       db:
         condition: service_started
       rsync:
