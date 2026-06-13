@@ -28,7 +28,7 @@ docker stats --no-stream
 docker compose -f my_compose.yml build
 # docker-compose way to build, start, or update container(s)
 docker compose -f my_compose.yml -p my_project up --build
-docker compose -f my_compose.yml -p my_project up --force-recreate my_container
+docker compose -f my_compose.yml -p my_project up --force-recreate my_container --no-deps
 # docker-swarm way to start services or update a service
 docker stack deploy --prune --compose-file my_compose.yml my_project --detach=false
 docker service update --force my_project_my_container
