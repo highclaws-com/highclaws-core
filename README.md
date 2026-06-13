@@ -202,17 +202,15 @@ source sandbox.debug.env
 > [!NOTE]
 > When restarting the local sandbox test, refresh the environment using the following commands:
 ```sh
-# trigger backup:
-docker kill -s USR1 sandbox-51-sandbox_bkup-1
-
 # (1): delete the buckets on http://localhost:8888, and
-export MUMMY_METADATA_URL=""
+export DEBUG_MUMMY_METADATA_URL=""
 # or optionally (2): testing sandbox recovery:
-export MUMMY_METADATA_URL=`docker run \
+docker kill -s USR1 sandbox-51-sandbox_bkup-1 # trigger backup
+export DEBUG_MUMMY_METADATA_URL=`docker run \
     -e AWS_DEFAULT_REGION=auto -e AWS_ACCESS_KEY_ID=any -e AWS_SECRET_ACCESS_KEY=any \
     --network sandbox-51_proxy_net \
     -it amazon/aws-cli \
-    --endpoint-url http://localhost:8333 \
+    --endpoint-url http://$HOSTNAME:8333 \
     s3 presign s3://test-bucket/sandbox-51/mummy/metadata.json --expires-in 3600`
 
 # simulate a fresh sandbox

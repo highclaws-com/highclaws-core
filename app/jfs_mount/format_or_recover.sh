@@ -5,7 +5,7 @@ if juicefs status "${JFS_META_URL:?}" >/dev/null 2>&1; then
   echo "JuiceFS metadata already exists at ${JFS_META_URL}."
 
 elif [ -n "${MUMMY_METADATA_URL}" ]; then
-  echo "Loading mummy metadata into ${JFS_META_URL}..."
+  echo "Loading mummy metadata (${MUMMY_METADATA_URL}) to ${JFS_META_URL}..."
   wget -t 3 -qO /tmp/jfs_metadata.json "${MUMMY_METADATA_URL}"
   juicefs load "${JFS_META_URL}" /tmp/jfs_metadata.json
   rm -f /tmp/jfs_metadata.json
