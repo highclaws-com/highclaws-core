@@ -151,29 +151,29 @@ Create the g-namespace sandbox services (e.g., `g_proxy_net`) with only WireGuar
 WG_SERVER_ID=50_or_51 \
 WG_DB_IP=10.8.0.1 \
 docker compose -f sandbox_server.yml -p g up --build --remove-orphans \
-wireguard_server proxy
+wireguard-server proxy
 ```
 where `WG_SERVER_ID` should be set 50 if you are bootstrapping for the first time.
 However, if we are restarting a swarm proxy services, set this to 51.
 
 On the client service side, manually establish WireGuard connections via:
 ```sh
-./app/wg_customized/connect.sh REMOTE_USER REMOTE_IP g-wireguard_server-1 db_1-wireguard_client-1
-./app/wg_customized/connect.sh REMOTE_USER REMOTE_IP g-wireguard_server-1 s3_2-wireguard_client-1
+./app/wg_customized/connect.sh REMOTE_USER REMOTE_IP g-wireguard-server-1 db_1-wireguard_client-1
+./app/wg_customized/connect.sh REMOTE_USER REMOTE_IP g-wireguard-server-1 s3_2-wireguard_client-1
 ```
 (REMOTE_IP should be not be `localhost`, nor a hostname if both endpoints are at the same host)
 
 Back to the server side, check the `wg show` and connections:
 ```sh
-docker exec $(docker ps -qf "name=wireguard_server") wg show
-docker exec $(docker ps -qf "name=wireguard_server") ping -c 1 10.8.0.1 # DB
-docker exec $(docker ps -qf "name=wireguard_server") ping -c 1 10.8.0.2 # S3
+docker exec $(docker ps -qf "name=wireguard-server") wg show
+docker exec $(docker ps -qf "name=wireguard-server") ping -c 1 10.8.0.1 # DB
+docker exec $(docker ps -qf "name=wireguard-server") ping -c 1 10.8.0.2 # S3
 ```
 
 One can further test the actual S3 and DB ports:
 ```sh
-docker exec $(docker ps -qf "name=wireguard_server") nc -zv 10.8.0.1 5432 # DB
-docker exec $(docker ps -qf "name=wireguard_server") curl 10.8.0.2:8333   # S3
+docker exec $(docker ps -qf "name=wireguard-server") nc -zv 10.8.0.1 5432 # DB
+docker exec $(docker ps -qf "name=wireguard-server") curl 10.8.0.2:8333   # S3
 ```
 
 ### Full sandbox service
@@ -223,24 +223,24 @@ export WG_SERVER_ID=51
 export WG_S3_IP=10.8.0.2
 source sandbox.debug.env
 docker compose -f sandbox_server.yml -p $BOOTSTRAP_NODE_ID up \
-    --build --remove-orphans wireguard_server proxy
+    --build --remove-orphans wireguard-server proxy
 ```
 
 ```sh
 sudo ./app/wg_customized/connect.sh \
     $USER $HOSTNAME \
-    sandbox-51-wireguard_server-1 \
+    sandbox-51-wireguard-server-1 \
     s3_2-wireguard_client-1
 ```
 
-Make sure the S3 is working end to end (because `wireguard_server` has an underscore, aws-cli
+Make sure the S3 is working end to end (because `wireguard-server` has an underscore, aws-cli
 cannot simply look up IP from its hostname, instead, we pass in its container ID):
 ```sh
 docker run \
     -e AWS_DEFAULT_REGION=auto -e AWS_ACCESS_KEY_ID=any -e AWS_SECRET_ACCESS_KEY=any \
     --network sandbox-51_proxy_net \
     -it amazon/aws-cli \
-    --endpoint-url http://$(docker ps -q --filter "name=wireguard_server"):8333 \
+    --endpoint-url http://$(docker ps -q --filter "name=wireguard-server"):8333 \
     s3 ls
 ```
 
@@ -281,7 +281,7 @@ docker exec -it $(docker ps -q --filter "name=auth\.") node database.js \
 
 ### Bootstrap the remote swarm
 Because `config.env` will be the template source of the provisioning `.env`, ensure:
-* `WG_SERVER_ID` should be changed to a different and a greater number than the current one, i.e., `docker exec -it g-wireguard_server-1 sh -c 'echo $WG_SERVER_ID'`.
+* `WG_SERVER_ID` should be changed to a different and a greater number than the current one, i.e., `docker exec -it g-wireguard-server-1 sh -c 'echo $WG_SERVER_ID'`.
 * `WG_DB_IP` should be the same WireGuard IP of what you have assigned for the database node.
 
 > [!CAUTION]
@@ -319,7 +319,7 @@ can be found via `cat docker-swarm.log`.
 Back on the original bootstrap node, establish the WireGuard connection:
 ```sh
 ./app/wg_customized/connect.sh sandbox $IP \
-    g-wireguard_server-1 db_1-wireguard_client-1 \
+    g-wireguard-server-1 db_1-wireguard_client-1 \
     "ssh -i ./secrets/provision/id_ed25519" \
     "sudo docker"
 # test the connection from DB to the swarm node
@@ -375,9 +375,9 @@ curl -k --resolve your_domain.com:your_ip \
 
 Testing end-to-end DB connection:
 ```sh
-docker exec g-wireguard_server-1 nc -zv 10.8.0.1 5432
+docker exec g-wireguard-server-1 nc -zv 10.8.0.1 5432
 docker run --rm --network g_proxy_net postgres:18 psql \
-    postgresql://$DB_USER:$DB_PASS@wireguard_server:5432/backend_db \
+    postgresql://$DB_USER:$DB_PASS@wireguard-server:5432/backend_db \
     -c "\dt"
 ```
 
@@ -402,7 +402,7 @@ docker exec $(docker ps -q --filter "name=rq_api") \
     bash -c "echo -en 'PING\r\nQUIT\r\n' | nc rq_redis 6379"
 # testing DB
 docker exec $(docker ps -q --filter "name=rq_api") \
-    nc -zv wireguard_server 5432
+    nc -zv wireguard-server 5432
 # testing prebuilt and on-demand provisioning via Web API
 docker exec $(docker ps -q --filter "name=rq_api") \
     curl -H "X-User-Uid: 1" -X POST http://localhost:8000/api/v1/job/sandbox_low_tier1/prebuilt

@@ -60,7 +60,7 @@ graph TD
     ROOT --> jfs_redis
     gateway --> prometheus
     service_discovery --> prometheus
-    wireguard_server --> proxy
+    wireguard-server --> proxy
     jfs_mount --> rsync
     jfs_mount --> sandbox_bkup
     jfs_mount_bkup --> sandbox_bkup
@@ -84,7 +84,7 @@ graph TD
     devtool_proxy --> web_browser_frontend
     jfs_mount --> webdav
     rsync --> webdav
-    ROOT --> wireguard_server
+    ROOT --> wireguard-server
         </div>
     </div>
     <script type="module">

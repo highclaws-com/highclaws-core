@@ -56,7 +56,7 @@ elif [ "$BOOTSTRAP_MODE" == "swarm" ]; then
         docker swarm init > docker-swarm.log 2>&1
         export BUILDKIT_PROGRESS=plain
         docker compose --progress=plain -f sandbox_server.yml -p g up \
-            wireguard_server proxy \
+            wireguard-server proxy \
             --build --detach --remove-orphans > docker-compose.log 2>&1
     else
         # worker

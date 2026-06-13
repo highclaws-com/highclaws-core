@@ -107,7 +107,7 @@ services:
   #    gateway.route: echo
   #    gateway.port: 8080
 
-  wireguard_server:
+  wireguard-server:
     image: linuxserver/wireguard:1.0.20250521
     ports:
       - 51820:51820/udp
@@ -129,14 +129,14 @@ services:
   proxy:
     image: gogost/gost:3.2
     restart: always
-    network_mode: service:wireguard_server
+    network_mode: service:wireguard-server
     environment:
       - GOST_LOGGER_LEVEL=warn
     command:
       - "-L=tcp://:8333/${WG_S3_IP}:8333"
       - "-L=tcp://:5432/${WG_DB_IP}:5432"
     depends_on:
-      wireguard_server:
+      wireguard-server:
         condition: service_started
 
   jfs_redis:

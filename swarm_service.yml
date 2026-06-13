@@ -225,7 +225,7 @@ services:
       dockerfile: Dockerfile
     environment:
       - NODE_ENV=production
-      - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard_server:5432/backend_db
+      - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
       - GATEWAY_DOMAIN=${GATEWAY_DOMAIN}
       - LOGIN_MAX_ATTEMPTS=10
       - JWT_EXPIRE_DAYS=5
@@ -354,7 +354,7 @@ services:
       dockerfile: Dockerfile
     environment:
       - PYTHONUNBUFFERED=1
-      - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard_server:5432/backend_db
+      - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
     deploy:
       labels:
         gateway.route: connectors
@@ -371,7 +371,7 @@ services:
       dockerfile: Dockerfile
     environment:
       - PYTHONUNBUFFERED=1
-      - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard_server:5432/backend_db
+      - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
       - REDIS_URL=redis://rq_redis:6379
       - MAX_QUEUE_PER_WORKER=${RQ_MAX_QUEUE_PER_WORKER}
       - PROJECT_BUCKET_NAME=${JFS_S3_BUCKET_NAME}
@@ -421,7 +421,7 @@ services:
       - ${RQ_WORKER_POOL_SIZE}
     environment:
       - PYTHONUNBUFFERED=1
-      - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard_server:5432/backend_db
+      - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
       - REDIS_URL=redis://rq_redis:6379
       - MAX_QUEUE_PER_WORKER=${RQ_MAX_QUEUE_PER_WORKER}
       - PROJECT_BUCKET_NAME=${JFS_S3_BUCKET_NAME}
