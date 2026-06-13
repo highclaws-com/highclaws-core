@@ -194,17 +194,28 @@ necessary tokens or remote services. But prior to testing, you may need to:
 * User `localhost` and add a trailing slash when visiting `http://localhost/web-browser/`
   so that copy&paste would work (browsers consider localhost to be secure).
 
-> [!NOTE]
-> When restarting the local sandbox repeatedly, `web_browser` might
-> fail to start if it encounters a stale Chromium lock file, resulting in an
-> `ECONNRESET` when trying to connect to port CDP. To fix this, you can
-> manually remove the lock file using:
-> 
-> `docker exec sandbox-51-web_browser-1 rm -f /home/neko/.config/chromium/SingletonLock`
-> 
-> Or simply remove the volume beforehand with `docker compose down -v`.
+Many above configurations are extracted to `sandbox.debug.env` and can be sourced conveniently:
+```sh
+source sandbox.debug.env
+```
 
-Many above configurations are extracted to `sandbox.debug.env` and can be sourced conveniently.
+> [!NOTE]
+> When restarting the local sandbox test, refresh the environment using the following commands:
+
+```sh
+docker compose -f sandbox_server.yml -p $BOOTSTRAP_NODE_ID down
+# delete the buckets on http://localhost:8888
+sudo umount ./mnt/jfs*
+sudo rm -rf mnt/jfs*
+```
+
+Also, `web_browser` might fail to start if it encounters a stale Chromium lock file,
+resulting in an `ECONNRESET` when trying to connect to port CDP. To fix this, you can
+manually remove the lock file using:
+
+`docker exec sandbox-51-web_browser-1 rm -f /home/neko/.config/chromium/SingletonLock`
+
+Or simply remove the volume beforehand with `docker compose down -v`.
 
 Be sure to establish establish WireGuard connections for accessing remote S3. For example:
 ```sh
@@ -231,11 +242,6 @@ docker run \
     -it amazon/aws-cli \
     --endpoint-url http://$(docker ps -q --filter "name=wireguard_server"):8333 \
     s3 ls
-```
-
-Some extra steps for preparing the local test deployment:
-```sh
-umount ./mnt/jfs # Clean up existing mount point (if any)
 ```
 
 Create a `sandbox-51` using self-hosted S3:
