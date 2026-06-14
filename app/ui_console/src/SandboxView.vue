@@ -1249,6 +1249,7 @@ const activeActionItems = computed(() => {
       label: t('delete'),
       icon: 'pi pi-trash',
       danger: true,
+      disabled: node.data.status === 'claimed',
       command: () => {
         const parentNode = rawProvisions.value.find(p => p.provision_id === node.data.provision_id)
         confirmDialog.subject = parentNode.name
