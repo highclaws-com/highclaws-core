@@ -639,7 +639,7 @@ const rawProvisions = ref([])
 const detailedStates = ref({})
 const pendingProvisionJobIds = ref({})
 
-const SANDBOX_REMOTE_STATES = ['sandbox_installing', 'failure']
+const SANDBOX_REMOTE_STATES = ['sandbox_installing', 'reloading', 'failure']
 const isSandboxRemoteState = (status) => {
   if (!status) return false
   return SANDBOX_REMOTE_STATES.includes(status) || status.startsWith('sandbox_installing:')
