@@ -185,8 +185,8 @@ def main() -> int:
 
             if not matching_rows:
                 untracked_keys.append(bucket_key)
-                print(f"UNEXPECTED UNTRACKED: {bucket_key}", flush=True)
-                print("  reason: no matching ProvisionBkt.result bucket_key for this R2 bucket", flush=True)
+                print(f"UNEXPECTED R2_PREFIX_NOT_IN_DB: {bucket_key}", flush=True)
+                print("  reason: this bucket_key exists in R2 but no ProvisionBkt row tracks it", flush=True)
                 if args.delete_unexpected:
                     try:
                         deleted_count = delete_prefix(s3_client, bucket_name, item["Prefix"])
