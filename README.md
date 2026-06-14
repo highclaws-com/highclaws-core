@@ -315,7 +315,7 @@ a new on-demand node is requested to be created)
 On success, set your domain name DNS A record to point to this IP (assuming it is `$IP`), including:
 * an A type `@` root;
 * an A type `ca` hostname **without a proxy**;
-* an A type `*` hostname;
+* an A type `*` hostname (without a proxy as CF prohibits video streaming);
 * optionally, an A type `www` hostname.
 * For wildcards certificate (required for DNS-only proxy for wildcards domain):
   * Copy the following from `CF Domain Overview -> API` to `secrets/config.env`:
@@ -347,7 +347,7 @@ If remote IP is not reachable, you may need to configure remote VPS firewall
 to allow all UDP ingress.
 
 In addition, ensure that the VPS firewall allows the following ports open:
-* Gateway `tcp:443` and `tcp:80`;
+* Gateway `tcp:443` and `tcp:80`, optionally `tcp:9180` for APISIX Admin API/UI;
 * `tcp:8912` for sandbox bootstrap progress checking;
 * `tcp:873` for sandbox rsync;
 * `tcp:8079` for sandbox webdav;
