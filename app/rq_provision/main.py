@@ -365,7 +365,7 @@ def sandbox_provision_rename(
     uid: int = Header(alias="X-User-Uid")):
 
     res = provision_summary(uid, "Sandbox", provision_tables,
-                            provision_id=provision_id)
+                            provision_id=provision_id, show_deleted="true")
     if res is None or len(res) == 0:
         raise HTTPException(status_code=403, detail="Not authorized or instance not found.")
 
@@ -373,7 +373,7 @@ def sandbox_provision_rename(
         "Sandbox", res[0]["id"], {"name": new_name}, allows_user=uid
     )
     if rowcount == 0:
-        raise HTTPException(status_code=403, detail="Not authorized or instance not found.")
+        raise HTTPException(status_code=403, detail="Not authorized to modify this instance.")
 
     return {
         "provision_id": provision_id,
