@@ -65,7 +65,7 @@
   "billing": "账单",
   "status_ready": "就绪",
   "storage_status_success": "已备份",
-  "storage_status_claimed": "已占用",
+  "storage_status_claimed": "已使用",
   "status_failure": "失败",
   "status_started": "启动中",
   "status_provisioning": "部署中",
