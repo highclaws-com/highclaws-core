@@ -97,6 +97,8 @@ services:
       - acme_data:/acme.sh
     environment:
       - DOMAIN=${GATEWAY_DOMAIN}
+      - CF_Token=${CF_DNS_API_TOKEN}
+      - CF_Zone_ID=${CF_ZONE_ID}
     entrypoint:
       - "sh"
       - "-c"
@@ -106,15 +108,20 @@ services:
             echo "Gateway or DNS not ready yet. Retrying in 10 seconds..."
             sleep 10
           done
-          # verify domain ownership by creating .well-known/acme-challenge at /acme.sh
-          acme.sh --issue -d $$DOMAIN -d www.$$DOMAIN --webroot /acme.sh --server letsencrypt
+
+          # Method-1: verify domain ownership by creating .well-known/acme-challenge at /acme.sh
+          # acme.sh --issue -d $$DOMAIN -d www.$$DOMAIN --webroot /acme.sh --server letsencrypt
+
+          # Method-2: verify domain ownership by creating _acme-challenge TXT records in Cloudflare DNS
+          acme.sh --issue -d $$DOMAIN -d www.$$DOMAIN -d "*.$$DOMAIN" --dns dns_cf --server letsencrypt
+
         else
           echo "auto renew cronjob is on!"
           cat /acme.sh/crontab
         fi
         echo "======================================================================="
-        echo "To revoke: acme.sh --revoke -d $$DOMAIN -d www.$$DOMAIN"
-        echo "To renew manually: acme.sh --renew -d $$DOMAIN -d www.$$DOMAIN --force"
+        echo "To revoke: acme.sh --revoke -d $$DOMAIN -d www.$$DOMAIN -d *.$$DOMAIN"
+        echo "To renew manually: acme.sh --renew -d $$DOMAIN -d www.$$DOMAIN -d *.$$DOMAIN --force"
         echo "======================================================================="
         sh entry.sh daemon
     depends_on:
