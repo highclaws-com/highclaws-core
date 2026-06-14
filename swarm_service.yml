@@ -103,13 +103,13 @@ services:
       - "sh"
       - "-c"
       - |
-        if ! acme.sh --list | grep -q "$$DOMAIN"; then
-          while ! wget -q -O - "http://$$DOMAIN/.well-known/test" | grep -q "test"; do
-            echo "Gateway or DNS not ready yet. Retrying in 10 seconds..."
-            sleep 10
-          done
+        if [ ! -f "/acme.sh/$${DOMAIN}_ecc/fullchain.cer" ] && [ ! -f "/acme.sh/$${DOMAIN}/fullchain.cer" ]; then
 
           # Method-1: verify domain ownership by creating .well-known/acme-challenge at /acme.sh
+          # while ! wget -q -O - "http://$$DOMAIN/.well-known/test" | grep -q "test"; do
+          #   echo "Gateway or DNS not ready yet. Retrying in 10 seconds..."
+          #   sleep 10
+          # done
           # acme.sh --issue -d $$DOMAIN -d www.$$DOMAIN --webroot /acme.sh --server letsencrypt
 
           # Method-2: verify domain ownership by creating _acme-challenge TXT records in Cloudflare DNS
@@ -127,26 +127,26 @@ services:
     depends_on:
       - service_discovery
 
-  well_known:
-    image: busybox:stable
-    volumes:
-      - acme_data:/acme_data
-    entrypoint:
-      - "sh"
-      - "-c"
-      - |
-        mkdir -p /acme_data/.well-known /www
-        ln -s /acme_data/.well-known /www/.well-known
-        echo test > /www/.well-known/test
-        busybox httpd -f -p 80 -h /www/.well-known
-    deploy:
-      labels:
-        gateway.route: .well-known
-        gateway.route_priority: 100
-    depends_on:
-      - acme
-    networks:
-      - gateway_net
+  #well_known:
+  #  image: busybox:stable
+  #  volumes:
+  #    - acme_data:/acme_data
+  #  entrypoint:
+  #    - "sh"
+  #    - "-c"
+  #    - |
+  #      mkdir -p /acme_data/.well-known /www
+  #      ln -s /acme_data/.well-known /www/.well-known
+  #      echo test > /www/.well-known/test
+  #      busybox httpd -f -p 80 -h /www/.well-known
+  #  deploy:
+  #    labels:
+  #      gateway.route: .well-known
+  #      gateway.route_priority: 100
+  #  depends_on:
+  #    - acme
+  #  networks:
+  #    - gateway_net
 
   service_discovery:
     image: node:20-slim
