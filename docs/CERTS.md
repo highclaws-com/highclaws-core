@@ -61,9 +61,8 @@ gateway-ssl-ca
       step ca certificate $SUBJECT ~/gateway.crt ~/gateway.key ...
 
   config controlling names:
-    config.env:90-92
-      STEPCA_INIT_DNS_NAMES keeps wildcard for Step CA init
-      GATEWAY_CA_NAMES excludes wildcard for gateway cert
+    config.env:90-91
+      GATEWAY_CA_NAMES names the Step CA server and gateway cert
 
     swarm_service.yml:74-80
       CA_NAMES=${GATEWAY_CA_NAMES}
@@ -171,13 +170,13 @@ step_ca root/intermediate CA certs
   initialized by:
     swarm_service.yml:26-33
       smallstep/step-ca
-      DOCKER_STEPCA_INIT_DNS_NAMES=${STEPCA_INIT_DNS_NAMES}
+      DOCKER_STEPCA_INIT_DNS_NAMES=${GATEWAY_CA_NAMES}
       DOCKER_STEPCA_INIT_PASSWORD=${STEPCA_INIT_PASSWORD}
 
   config controlling CA service names:
     config.env:90-91
       STEPCA_CA_SNI=ca.$GATEWAY_DOMAIN
-      STEPCA_INIT_DNS_NAMES=ca.domain.com,*.domain.com,localhost,step_ca,hostname
+      GATEWAY_CA_NAMES=ca.domain.com,localhost,step_ca,hostname
 
   signs:
     gateway Step cert
