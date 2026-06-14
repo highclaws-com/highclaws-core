@@ -116,7 +116,7 @@
                  :value="$t('status_' + slotProps.node.data.status.split(':')[0])" />
             <Tag v-else-if="slotProps.node.data.type === 'orphan_storage'"
                  :severity="statusSeverity(slotProps.node.data.status)"
-                 :value="$t('status_' + slotProps.node.data.status)" />
+                 :value="$t('storage_status_' + slotProps.node.data.status)" />
             <div v-else-if="slotProps.node.data.type === 'worktree' && slotProps.node.data.last_accessed_at" class="flex items-center gap-2" style="color: var(--p-text-color-secondary); font-size: 0.875rem;">
               <i class="pi pi-wave-pulse" :class="isActiveDisk(slotProps.node.data.last_accessed_at) ? 'text-primary-500' : 'text-surface-400'"></i>
               <span v-tooltip.top="$t('last_accessed', { time: formatTimeAgo(slotProps.node.data.last_accessed_at) })">{{ formatTimeAgo(slotProps.node.data.last_accessed_at) }}</span>
