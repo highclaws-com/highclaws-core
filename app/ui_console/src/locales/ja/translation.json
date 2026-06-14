@@ -97,6 +97,7 @@
   "cancel": "キャンセル",
   "confirm": "確認",
   "confirm_delete_prompt": "サンドボックス <b>{{subject}}</b> を本当に削除しますか？",
+  "confirm_delete_orphan_storage_prompt": "サンドボックス <b>{{subject}}</b> のバックアップファイルを完全に削除してもよろしいですか？この操作は取り消せません。",
   "err_delete_sandbox_failed": "サンドボックスの削除に失敗しました、しばらくしてからもう一度お試しください。",
   "err_delete_bkt_failed": "バックアップストレージの削除に失敗しました、しばらくしてからもう一度お試しください。",
   "err_fetch_orphan_bkts": "バックアップストレージの記録の取得に失敗しました、しばらくしてからもう一度お試しください。",

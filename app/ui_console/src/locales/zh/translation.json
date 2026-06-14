@@ -101,6 +101,7 @@
   "cancel": "取消",
   "confirm": "确认",
   "confirm_delete_prompt": "您确定要删除沙箱 <b>{{subject}}</b> 吗？",
+  "confirm_delete_orphan_storage_prompt": "您确定要永久删除沙箱 <b>{{subject}}</b> 的备份文件吗？此操作不可恢复。",
   "err_delete_sandbox_failed": "删除沙箱失败，请稍后再试。",
   "err_delete_bkt_failed": "删除备份存储失败，请稍后再试。",
   "err_fetch_orphan_bkts": "获取备份存储记录失败，请稍后再试。",

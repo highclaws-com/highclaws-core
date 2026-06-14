@@ -1250,9 +1250,10 @@ const activeActionItems = computed(() => {
       icon: 'pi pi-trash',
       danger: true,
       command: () => {
-        confirmDialog.subject = t('orphan_storage_name')
+        const parentNode = rawProvisions.value.find(p => p.provision_id === node.data.provision_id)
+        confirmDialog.subject = parentNode.name
         confirmDialog.headerKey = 'delete'
-        confirmDialog.promptKey = 'confirm_delete_prompt'
+        confirmDialog.promptKey = 'confirm_delete_orphan_storage_prompt'
         confirmDialog.showPreserveStorageCheckbox = false
         confirmDialog.preserveStorage = false
         confirmDialog.apiParams = () => ({

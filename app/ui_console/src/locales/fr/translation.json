@@ -101,6 +101,7 @@
   "cancel": "Annuler",
   "confirm": "Confirmer",
   "confirm_delete_prompt": "Êtes-vous sûr de vouloir supprimer le bac à sable <b>{{subject}}</b> ?",
+  "confirm_delete_orphan_storage_prompt": "Êtes-vous sûr de vouloir supprimer définitivement les fichiers de sauvegarde du bac à sable <b>{{subject}}</b> ? Cette action est irréversible.",
   "err_delete_sandbox_failed": "Échec de la suppression du bac à sable, veuillez réessayer plus tard.",
   "err_delete_bkt_failed": "Échec de la suppression du stockage de sauvegarde, veuillez réessayer plus tard.",
   "err_fetch_orphan_bkts": "Échec de la récupération des enregistrements de stockage de sauvegarde, veuillez réessayer plus tard.",
