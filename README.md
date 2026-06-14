@@ -317,6 +317,10 @@ On success, set your domain name DNS A record to point to this IP (assuming it i
 * an A type `ca` hostname **without a proxy**;
 * an A type `*` hostname;
 * optionally, an A type `www` hostname.
+* For wildcards certificate (required for DNS-only proxy for wildcards domain):
+  * Copy the following from `CF Domain Overview -> API` to `secrets/config.env`:
+  * Create Token -> + Zone/Edit Permission and Include specific domain in Zone.
+  * Zone ID
 
 And manually scp secrets and ssh to the provisioned node:
 ```sh
