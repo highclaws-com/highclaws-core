@@ -16,6 +16,28 @@ DEFAULT_CONTAINER = "db_1-db-1"
 TIMEOUT_SECONDS = 30
 
 
+def psql_json_rows(container: str, sql_link: str, query: str):
+    proc = subprocess.Popen(
+        [
+            "docker", "exec", container, "psql", "-d", sql_link,
+            "-v", "ON_ERROR_STOP=1", "-X", "-q", "-t", "-A", "-c", query,
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        bufsize=1,
+    )
+
+    assert proc.stdout is not None
+    for line in proc.stdout:
+        if line.strip():
+            yield json.loads(line)
+
+    stderr = proc.stderr.read() if proc.stderr else ""
+    if proc.wait() != 0:
+        raise RuntimeError(stderr.strip() or "psql failed")
+
+
 def parse_result(row: dict) -> dict:
     result = row.get("result")
     if isinstance(result, dict):
@@ -68,6 +90,120 @@ def bucket_key_exists(result: dict, s3_client=None) -> tuple[bool, str | None]:
     return bool(res.get("KeyCount", 0)), None
 
 
+def load_db_r2_bucket_keys(container: str, sql_link: str) -> tuple[dict[str, list[dict]], dict | None]:
+    query = """
+    COPY (
+      SELECT row_to_json(t)
+      FROM (
+        SELECT id, provision_id, status, result
+        FROM "ProvisionBkt"
+        WHERE result IS NOT NULL
+        ORDER BY id
+      ) AS t
+    ) TO STDOUT;
+    """
+
+    rows_by_bucket_key = {}
+    first_r2_result = None
+    for row in psql_json_rows(container, sql_link, query):
+        try:
+            result = parse_result(row)
+        except Exception:
+            continue
+        if result.get("provider") != "r2" or not result.get("bucket_key"):
+            continue
+        if first_r2_result is None:
+            first_r2_result = result
+        rows_by_bucket_key.setdefault(result["bucket_key"], []).append({
+            "id": row["id"],
+            "provision_id": row.get("provision_id"),
+            "status": row.get("status"),
+            "result": result,
+        })
+
+    return rows_by_bucket_key, first_r2_result
+
+
+def same_r2_bucket(result: dict, bucket_name: str, endpoint_url: str) -> bool:
+    return (
+        result.get("bucket_name") == bucket_name
+        and result.get("s3_endpoint_url") == endpoint_url
+    )
+
+
+def reverse_check(args) -> int:
+    rows_by_bucket_key, first_r2_result = load_db_r2_bucket_keys(args.container, args.sql_link)
+    if first_r2_result is None:
+        raise RuntimeError("no R2 ProvisionBkt.result rows found")
+
+    bucket_name = first_r2_result.get("bucket_name")
+    endpoint_url = first_r2_result.get("s3_endpoint_url")
+    if not bucket_name or not endpoint_url:
+        raise RuntimeError("first R2 ProvisionBkt.result is missing bucket_name or s3_endpoint_url")
+
+    print(f"Reverse checking R2 bucket: {bucket_name}", flush=True)
+    print(f"endpoint: {endpoint_url}", flush=True)
+
+    s3_client = s3_client_for(first_r2_result)
+    paginator = s3_client.get_paginator("list_objects_v2")
+
+    checked_count = 0
+    ok_count = 0
+    untracked_keys = []
+    db_deleted_keys = []
+    top_level_object_count = 0
+    pages = paginator.paginate(
+        Bucket=bucket_name,
+        Delimiter="/",
+        PaginationConfig={"PageSize": args.s3_page_size},
+    )
+
+    for page in pages:
+        for item in page.get("Contents", []):
+            top_level_object_count += 1
+            print(f'TOP_LEVEL_OBJECT: {item.get("Key")}', flush=True)
+
+        for item in page.get("CommonPrefixes", []):
+            bucket_key = item["Prefix"].rstrip("/")
+            checked_count += 1
+            matching_rows = [
+                row for row in rows_by_bucket_key.get(bucket_key, [])
+                if same_r2_bucket(row["result"], bucket_name, endpoint_url)
+            ]
+
+            if not matching_rows:
+                untracked_keys.append(bucket_key)
+                print(f"UNTRACKED: {bucket_key}", flush=True)
+                continue
+
+            deleted_rows = [row for row in matching_rows if row["status"] == "deleted"]
+            if deleted_rows:
+                db_deleted_keys.append(bucket_key)
+                row_ids = ", ".join(str(row["id"]) for row in deleted_rows)
+                print(f"DB_DELETED: {bucket_key}", flush=True)
+                print(f"  provisionbkt_row_ids: {row_ids}", flush=True)
+                continue
+
+            ok_count += 1
+            statuses = ", ".join(sorted({str(row["status"]) for row in matching_rows}))
+            row_ids = ", ".join(str(row["id"]) for row in matching_rows)
+            print(f"OK: {bucket_key}", flush=True)
+            print(f"  statuses: {statuses}", flush=True)
+            print(f"  provisionbkt_row_ids: {row_ids}", flush=True)
+
+    print("\n=== Reverse scan summary ===", flush=True)
+    print(f"r2_bucket_keys_checked: {checked_count}", flush=True)
+    print(f"ok_bucket_keys: {ok_count}", flush=True)
+    print(f"untracked_bucket_keys: {len(untracked_keys)}", flush=True)
+    print(f"db_deleted_bucket_keys_still_on_r2: {len(db_deleted_keys)}", flush=True)
+    print(f"top_level_objects: {top_level_object_count}", flush=True)
+    if untracked_keys:
+        print(f"untracked: {', '.join(untracked_keys)}", flush=True)
+    if db_deleted_keys:
+        print(f"db_deleted_still_on_r2: {', '.join(db_deleted_keys)}", flush=True)
+    return 0
+
+
 def main() -> int:
     example = (
         "Example: "
@@ -80,12 +216,17 @@ def main() -> int:
     p.add_argument("sql_link")
     p.add_argument("--container", default=DEFAULT_CONTAINER)
     p.add_argument("--same-s3-credentials", action="store_true")
+    p.add_argument("--reverse-check", action="store_true")
+    p.add_argument("--s3-page-size", type=int, default=1000)
     if any(arg in ("-h", "--help") for arg in sys.argv[1:]):
         p.print_help()
         print()
         print(example)
         return 0
     args = p.parse_args()
+
+    if args.reverse_check:
+        return reverse_check(args)
 
     query = """
     COPY (
@@ -99,17 +240,6 @@ def main() -> int:
     ) TO STDOUT;
     """
 
-    proc = subprocess.Popen(
-        [
-            "docker", "exec", args.container, "psql", "-d", args.sql_link,
-            "-v", "ON_ERROR_STOP=1", "-X", "-q", "-t", "-A", "-c", query,
-        ],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        bufsize=1,
-    )
-
     scanned_ids = []
     orphan_ids = []
     missing_ids = []
@@ -117,11 +247,7 @@ def main() -> int:
     skipped_ids = []
     shared_s3_client = None
 
-    assert proc.stdout is not None
-    for line in proc.stdout:
-        if not line.strip():
-            continue
-        row = json.loads(line)
+    for row in psql_json_rows(args.container, args.sql_link, query):
         row_id = row["id"]
         try:
             result = parse_result(row)
@@ -154,10 +280,6 @@ def main() -> int:
         except Exception as exc:
             error_ids.append(row_id)
             print(f"ERROR row #{row_id}: {type(exc).__name__}: {exc}", flush=True)
-
-    stderr = proc.stderr.read() if proc.stderr else ""
-    if proc.wait() != 0:
-        raise RuntimeError(stderr.strip() or "psql failed")
 
     print("\n=== Scan summary ===", flush=True)
     print(f"scanned_r2_deleted_rows: {len(scanned_ids)}", flush=True)
