@@ -113,15 +113,15 @@ services:
           # acme.sh --issue -d $$DOMAIN -d www.$$DOMAIN --webroot /acme.sh --server letsencrypt
 
           # Method-2: verify domain ownership by creating _acme-challenge TXT records in Cloudflare DNS
-          acme.sh --issue -d $$DOMAIN -d www.$$DOMAIN -d "*.$$DOMAIN" --dns dns_cf --server letsencrypt
+          acme.sh --issue -d $$DOMAIN -d "*.$$DOMAIN" --dns dns_cf --server letsencrypt
 
         else
           echo "auto renew cronjob is on!"
           cat /acme.sh/crontab
         fi
         echo "======================================================================="
-        echo "To revoke: acme.sh --revoke -d $$DOMAIN -d www.$$DOMAIN -d *.$$DOMAIN"
-        echo "To renew manually: acme.sh --renew -d $$DOMAIN -d www.$$DOMAIN -d *.$$DOMAIN --force"
+        echo "To revoke: acme.sh --revoke -d $$DOMAIN -d *.$$DOMAIN"
+        echo "To renew manually: acme.sh --renew -d $$DOMAIN -d *.$$DOMAIN --force"
         echo "======================================================================="
         sh entry.sh daemon
     depends_on:
