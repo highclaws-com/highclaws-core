@@ -995,7 +995,7 @@ const refreshViewList = async () => {
   try {
     const response = await axios.get(`${provisionApiPrefix}provisions`, {
       params: {
-        show_deleted: showDeleted.value ? 'true' : 'with_orphan',
+        show_deleted: showDeleted.value ? 'true' : 'false',
         limit: itemsPerPage.value,
         page: currentPage.value,
         sort_field: sortField.value,
