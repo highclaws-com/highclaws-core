@@ -307,6 +307,6 @@
   "select_initial_model_note": "Facultatif, modifiable à tout moment",
   "preserve_storage": "Conserver les données",
   "preserve_storage_preview_link": "Cliquer pour voir la sauvegarde actuelle",
-  "orphan_storage": "Stockage de sauvegarde et mémoire",
+  "orphan_storage": "Sauvegarde de fichiers",
   "orphan_storage_available": "Disponible"
 }

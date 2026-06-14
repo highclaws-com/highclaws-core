@@ -307,6 +307,6 @@
   "select_initial_model_note": "Optional, can be changed anytime",
   "preserve_storage": "Preserve Data",
   "preserve_storage_preview_link": "Click to view current backup",
-  "orphan_storage": "Backup Storage and Memory",
+  "orphan_storage": "File Backup",
   "orphan_storage_available": "Available"
 }
