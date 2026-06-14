@@ -9,7 +9,6 @@ import sys
 
 import boto3
 from botocore.config import Config
-from botocore.exceptions import ClientError
 
 
 DEFAULT_CONTAINER = "db_1-db-1"
@@ -68,26 +67,16 @@ def s3_client_for(result: dict):
     )
 
 
-def bucket_key_exists(result: dict, s3_client=None) -> tuple[bool, str | None]:
-    bucket_name = result.get("bucket_name")
-    bucket_key = result.get("bucket_key")
-    if not bucket_name or not bucket_key:
-        raise ValueError("missing bucket_name or bucket_key")
-
-    prefix = bucket_key.rstrip("/") + "/"
-    try:
-        if s3_client is None:
-            s3_client = s3_client_for(result)
-        res = s3_client.list_objects_v2(
-            Bucket=bucket_name,
-            Prefix=prefix,
-            MaxKeys=1,
-        )
-    except ClientError as exc:
-        code = exc.response.get("Error", {}).get("Code", "ClientError")
-        return False, code
-
-    return bool(res.get("KeyCount", 0)), None
+def delete_prefix(s3_client, bucket_name: str, prefix: str) -> int:
+    deleted_count = 0
+    while True:
+        page = s3_client.list_objects_v2(Bucket=bucket_name, Prefix=prefix, MaxKeys=1000)
+        objects = [{"Key": item["Key"]} for item in page.get("Contents", [])]
+        if not objects:
+            break
+        s3_client.delete_objects(Bucket=bucket_name, Delete={"Objects": objects})
+        deleted_count += len(objects)
+    return deleted_count
 
 
 def load_db_r2_bucket_keys(container: str, sql_link: str) -> tuple[dict[str, list[dict]], dict | None]:
@@ -131,7 +120,26 @@ def same_r2_bucket(result: dict, bucket_name: str, endpoint_url: str) -> bool:
     )
 
 
-def reverse_check(args) -> int:
+def main() -> int:
+    example = (
+        "Example: "
+        f"UV_CACHE_DIR=/tmp/uv uv run {sys.argv[0]} "
+        '"postgresql://${DB_USER}:${DB_PASS}@db:5432/backend_db"'
+    )
+    p = argparse.ArgumentParser(
+        description='Scan R2 bucket keys against the DB "ProvisionBkt" table.',
+    )
+    p.add_argument("sql_link")
+    p.add_argument("--container", default=DEFAULT_CONTAINER)
+    p.add_argument("--s3-page-size", type=int, default=1000)
+    p.add_argument("--delete-unexpected", action="store_true")
+    if any(arg in ("-h", "--help") for arg in sys.argv[1:]):
+        p.print_help()
+        print()
+        print(example)
+        return 0
+    args = p.parse_args()
+
     rows_by_bucket_key, first_r2_result = load_db_r2_bucket_keys(args.container, args.sql_link)
     if first_r2_result is None:
         raise RuntimeError("no R2 ProvisionBkt.result rows found")
@@ -141,17 +149,16 @@ def reverse_check(args) -> int:
     if not bucket_name or not endpoint_url:
         raise RuntimeError("first R2 ProvisionBkt.result is missing bucket_name or s3_endpoint_url")
 
-    print(f"Reverse checking R2 bucket: {bucket_name}", flush=True)
+    print(f"Scanning R2 bucket: {bucket_name}", flush=True)
     print(f"endpoint: {endpoint_url}", flush=True)
 
     s3_client = s3_client_for(first_r2_result)
     paginator = s3_client.get_paginator("list_objects_v2")
 
-    checked_count = 0
-    ok_count = 0
+    total_scan = 0
     untracked_keys = []
     db_deleted_keys = []
-    top_level_object_count = 0
+    top_level_objects = []
     pages = paginator.paginate(
         Bucket=bucket_name,
         Delimiter="/",
@@ -160,12 +167,17 @@ def reverse_check(args) -> int:
 
     for page in pages:
         for item in page.get("Contents", []):
-            top_level_object_count += 1
-            print(f'TOP_LEVEL_OBJECT: {item.get("Key")}', flush=True)
+            key = item.get("Key")
+            total_scan += 1
+            top_level_objects.append(key)
+            print(f"UNEXPECTED TOP_LEVEL_OBJECT: {key}", flush=True)
+            print("  reason: object is at bucket root instead of under a bucket_key/ prefix", flush=True)
+            if args.delete_unexpected:
+                print("  not_deleted: not a bucket_key/ prefix", flush=True)
 
         for item in page.get("CommonPrefixes", []):
             bucket_key = item["Prefix"].rstrip("/")
-            checked_count += 1
+            total_scan += 1
             matching_rows = [
                 row for row in rows_by_bucket_key.get(bucket_key, [])
                 if same_r2_bucket(row["result"], bucket_name, endpoint_url)
@@ -173,124 +185,33 @@ def reverse_check(args) -> int:
 
             if not matching_rows:
                 untracked_keys.append(bucket_key)
-                print(f"UNTRACKED: {bucket_key}", flush=True)
+                print(f"UNEXPECTED UNTRACKED: {bucket_key}", flush=True)
+                print("  reason: no matching ProvisionBkt.result bucket_key for this R2 bucket", flush=True)
+                if args.delete_unexpected:
+                    try:
+                        deleted_count = delete_prefix(s3_client, bucket_name, item["Prefix"])
+                        print(f"  deleted_objects: {deleted_count}", flush=True)
+                    except Exception as exc:
+                        print(f"  not_deleted: {type(exc).__name__}: {exc}", flush=True)
                 continue
 
             deleted_rows = [row for row in matching_rows if row["status"] == "deleted"]
             if deleted_rows:
                 db_deleted_keys.append(bucket_key)
                 row_ids = ", ".join(str(row["id"]) for row in deleted_rows)
-                print(f"DB_DELETED: {bucket_key}", flush=True)
+                print(f"UNEXPECTED DB_DELETED: {bucket_key}", flush=True)
+                print("  reason: DB status is deleted but the R2 prefix still exists", flush=True)
                 print(f"  provisionbkt_row_ids: {row_ids}", flush=True)
+                if args.delete_unexpected:
+                    try:
+                        deleted_count = delete_prefix(s3_client, bucket_name, item["Prefix"])
+                        print(f"  deleted_objects: {deleted_count}", flush=True)
+                    except Exception as exc:
+                        print(f"  not_deleted: {type(exc).__name__}: {exc}", flush=True)
                 continue
 
-            ok_count += 1
-            statuses = ", ".join(sorted({str(row["status"]) for row in matching_rows}))
-            row_ids = ", ".join(str(row["id"]) for row in matching_rows)
-            print(f"OK: {bucket_key}", flush=True)
-            print(f"  statuses: {statuses}", flush=True)
-            print(f"  provisionbkt_row_ids: {row_ids}", flush=True)
-
-    print("\n=== Reverse scan summary ===", flush=True)
-    print(f"r2_bucket_keys_checked: {checked_count}", flush=True)
-    print(f"ok_bucket_keys: {ok_count}", flush=True)
-    print(f"untracked_bucket_keys: {len(untracked_keys)}", flush=True)
-    print(f"db_deleted_bucket_keys_still_on_r2: {len(db_deleted_keys)}", flush=True)
-    print(f"top_level_objects: {top_level_object_count}", flush=True)
-    if untracked_keys:
-        print(f"untracked: {', '.join(untracked_keys)}", flush=True)
-    if db_deleted_keys:
-        print(f"db_deleted_still_on_r2: {', '.join(db_deleted_keys)}", flush=True)
-    return 0
-
-
-def main() -> int:
-    example = (
-        "Example: "
-        f"UV_CACHE_DIR=/tmp/uv uv run {sys.argv[0]} "
-        '"postgresql://${DB_USER}:${DB_PASS}@db:5432/backend_db"'
-    )
-    p = argparse.ArgumentParser(
-        description='Scan deleted rows from the DB "ProvisionBkt" table for orphan R2 bucket keys.',
-    )
-    p.add_argument("sql_link")
-    p.add_argument("--container", default=DEFAULT_CONTAINER)
-    p.add_argument("--same-s3-credentials", action="store_true")
-    p.add_argument("--reverse-check", action="store_true")
-    p.add_argument("--s3-page-size", type=int, default=1000)
-    if any(arg in ("-h", "--help") for arg in sys.argv[1:]):
-        p.print_help()
-        print()
-        print(example)
-        return 0
-    args = p.parse_args()
-
-    if args.reverse_check:
-        return reverse_check(args)
-
-    query = """
-    COPY (
-      SELECT row_to_json(t)
-      FROM (
-        SELECT id, provision_id, status, result
-        FROM "ProvisionBkt"
-        WHERE status = 'deleted'
-        ORDER BY id
-      ) AS t
-    ) TO STDOUT;
-    """
-
-    scanned_ids = []
-    orphan_ids = []
-    missing_ids = []
-    error_ids = []
-    skipped_ids = []
-    shared_s3_client = None
-
-    for row in psql_json_rows(args.container, args.sql_link, query):
-        row_id = row["id"]
-        try:
-            result = parse_result(row)
-            provider = result.get("provider")
-            if provider != "r2":
-                skipped_ids.append(row_id)
-                print(f"SKIP row #{row_id}: provider={provider!r}", flush=True)
-                continue
-
-            scanned_ids.append(row_id)
-            s3_client = None
-            if args.same_s3_credentials:
-                if shared_s3_client is None:
-                    shared_s3_client = s3_client_for(result)
-                s3_client = shared_s3_client
-            exists, error = bucket_key_exists(result, s3_client)
-            label = "ORPHAN" if exists else "MISSING"
-            print(
-                f'{label} row #{row_id}: {result.get("bucket_name")}/{result.get("bucket_key")}',
-                flush=True,
-            )
-            print(f'  provision_id: {row.get("provision_id")}', flush=True)
-            print(f'  endpoint: {result.get("s3_endpoint_url")}', flush=True)
-            if error:
-                print(f"  s3_error: {error}", flush=True)
-            if exists:
-                orphan_ids.append(row_id)
-            else:
-                missing_ids.append(row_id)
-        except Exception as exc:
-            error_ids.append(row_id)
-            print(f"ERROR row #{row_id}: {type(exc).__name__}: {exc}", flush=True)
-
-    print("\n=== Scan summary ===", flush=True)
-    print(f"scanned_r2_deleted_rows: {len(scanned_ids)}", flush=True)
-    print(f"orphan_bucket_key_rows: {len(orphan_ids)}", flush=True)
-    print(f"missing_bucket_key_rows: {len(missing_ids)}", flush=True)
-    print(f"skipped_non_r2_rows: {len(skipped_ids)}", flush=True)
-    print(f"error_rows: {len(error_ids)}", flush=True)
-    if orphan_ids:
-        print(f"orphan_provisionbkt_row_ids: {', '.join(map(str, orphan_ids))}", flush=True)
-    if error_ids:
-        print(f"error_provisionbkt_row_ids: {', '.join(map(str, error_ids))}", flush=True)
+    unexpected = len(untracked_keys) + len(db_deleted_keys) + len(top_level_objects)
+    print(f"\nunexpected/total_scan: {unexpected}/{total_scan}", flush=True)
     return 0
 
 
