@@ -1,5 +1,18 @@
 # Certificate Inventory
 
+This document lists the active public and private certificates after the
+Cloudflare DNS-only wildcard change.
+
+Key rule:
+
+```text
+Public browser TLS for domain.com and *.domain.com is owned by gateway-ssl.
+Private Step CA/mTLS is owned by gateway-ssl-ca, gateway-mtls-client, and sandbox-mtls-server.
+```
+
+`gateway-ssl-ca` must not claim `*.domain.com`; otherwise APISIX can present the
+private Step CA cert to browsers for sandbox hostnames.
+
 ```text
 gateway-ssl
   location:
@@ -17,6 +30,10 @@ gateway-ssl
 
     swarm_service.yml:115-116
       acme.sh --issue -d $$DOMAIN -d "*.$$DOMAIN" --dns dns_cf --server letsencrypt
+
+  note:
+    www.domain.com is not requested as a separate ACME name because *.domain.com covers it.
+    APISIX still registers www.domain.com as an SNI for explicit matching.
 
   cert file loaded from:
     /acme.sh/domain.com_ecc/fullchain.cer
@@ -63,6 +80,7 @@ gateway-ssl-ca
   config controlling names:
     config.env:90-91
       GATEWAY_CA_NAMES names the Step CA server and gateway cert
+      GATEWAY_CA_NAMES must not include *.domain.com
 
     swarm_service.yml:74-80
       CA_NAMES=${GATEWAY_CA_NAMES}
@@ -80,6 +98,9 @@ gateway-ssl-ca
     localhost
     step_ca
     hostname
+
+  not snis:
+    *.domain.com
 
   used for:
     private Step CA/bootstrap-facing HTTPS names

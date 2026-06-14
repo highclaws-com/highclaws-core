@@ -1,75 +1,269 @@
-Firstly, some concepts:
-* CA sever is the center of the Public Key Infrastructure (PKI), in our case, it is the `swarm-1_step_ca` service.
-The CA server is the only node that has the `ca.json` file.
-* CA clients need to "bootstrap" (i.e., save the CA server URL and CA cert to their local config files) with an URL to the CA server, along with a "fingerprint" to verify the CA cert is the correct cert they are requesting (no MITM attacks).
-* In our case, both gateway services and VPS sandboxes are CA clients, as they ask the CA server to generate certificates (raw pubkey + metadata + signature from the CA sever) by first verifying themselves to the CA server and then signing their pubkeys, so they can talk to each other securely over HTTPS or mTLS.
-* For any two CA clients to talk to each other securely, each of them only needs 3 things: their generated private key and public key pairs where the pubkey is certificated by the CA server, and the CA server's pubkey.
+# Private Step CA
 
-The root certificate defaults to expire in 10 years:
-```sh
-docker exec -it $(docker ps -q --filter "name=step_ca") \
-    step certificate inspect ./certs/root_ca.crt
+This document covers the private Step CA only. Public browser-facing TLS is
+handled separately by Let's Encrypt; see `docs/CERTS.md` for the full public and
+private certificate inventory.
+
+## Mental Model
+
+The `step_ca` service is the private certificate authority for internal trust.
+It signs certificates used by the central gateway and sandbox gateways for mTLS.
+
+```text
+private Step CA
+  signs:
+    central gateway Step cert
+    sandbox Step certs
+
+Let's Encrypt
+  signs:
+    public domain.com / *.domain.com cert
 ```
 
-The CA's URL and root certificate's SHA256 fingerprint are all clients need to "bootstrap".
-To get the FINGERPRINT:
+These CA systems are independent. Step CA does not sign the Let's Encrypt cert,
+and Let's Encrypt does not sign the gateway/sandbox mTLS certs.
+
+## Step CA Service Setup
+
+The Step CA service is defined in `swarm_service.yml`:
+
+```yaml
+step_ca:
+  image: smallstep/step-ca
+  volumes:
+    - step_data:/home/step
+  environment:
+    - DOCKER_STEPCA_INIT_NAME=SmallStepCA
+    - DOCKER_STEPCA_INIT_DNS_NAMES=${GATEWAY_CA_NAMES}
+    - DOCKER_STEPCA_INIT_PASSWORD=${STEPCA_INIT_PASSWORD}
+```
+
+The persistent private CA state is stored in:
+
+```text
+step_data
+```
+
+Do not delete `step_data` unless you intentionally want to recreate the private
+CA and reissue/rebootstrap every private gateway and sandbox certificate.
+
+## CA Names
+
+`GATEWAY_CA_NAMES` is the shared list of names for the private Step CA-facing
+certificates:
+
+```sh
+export STEPCA_CA_SNI=ca.$GATEWAY_DOMAIN
+export GATEWAY_CA_NAMES=${STEPCA_CA_SNI},localhost,step_ca,`cat /etc/hostname`
+```
+
+This list intentionally does not include `*.${GATEWAY_DOMAIN}`.
+
+Reason:
+
+```text
+*.domain.com belongs to the public Let's Encrypt APISIX cert.
+ca.domain.com belongs to the private Step CA/bootstrap path.
+```
+
+If the private Step CA gateway cert claims `*.domain.com`, APISIX can serve the
+private Step cert to browsers for sandbox hostnames. Browsers do not trust the
+private Step CA, so wildcard public TLS breaks.
+
+## Bootstrap
+
+CA clients bootstrap with two pieces of information:
+
+```text
+CA URL
+Step root CA fingerprint
+```
+
+The fingerprint prevents a MITM from substituting a different private CA.
+
+Get the private root fingerprint:
+
 ```sh
 docker exec -it $(docker ps -q --filter "name=step_ca") \
     step certificate fingerprint certs/root_ca.crt
 ```
 
-Make sure the DNS names contain the `--ca-url` hostname we are about to query:
+Inspect the private root certificate:
+
 ```sh
 docker exec -it $(docker ps -q --filter "name=step_ca") \
-    cat config/ca.json | grep -A5 dnsNames
+    step certificate inspect certs/root_ca.crt
 ```
 
-The default mean (provisioner) to let CA trust is a JWK password which is obtained from:
-```sh
-docker exec -it $(docker ps -q --filter "name=step_ca") \
-    cat secrets/password
-```
-alternative, it is set by `$STEPCA_INIT_PASSWORD` when initializating the CA.
+Check the names configured for the Step CA server:
 
-At the beginning of a sandbox provision, let CA generate a short-lived ONE_TIME_TOKEN:
 ```sh
 docker exec -it $(docker ps -q --filter "name=step_ca") \
-    step ca token sandbox-123
-# enter STEPCA_INIT_PASSWORD here and get ONE_TIME_TOKEN
+    sh -c 'cat config/ca.json | grep -A5 dnsNames'
 ```
-or, pass in the password file directly:
+
+## Central Gateway Private Cert
+
+The central gateway starts in `gateway` mode and bootstraps against the internal
+Docker service name:
+
+```sh
+step ca bootstrap --ca-url https://step_ca:9000 --force --fingerprint $FINGERPRINT
+```
+
+Then it asks Step CA to sign `~/gateway.crt` and `~/gateway.key` using SANs from
+`CA_NAMES`, which is populated from `GATEWAY_CA_NAMES`:
+
+```yaml
+gateway:
+  environment:
+    - CA_NAMES=${GATEWAY_CA_NAMES}
+```
+
+Generation code:
+
+```sh
+step ca certificate $SUBJECT ~/gateway.crt ~/gateway.key \
+    $SAN_ARGS --force --password-file ~/pass.txt
+```
+
+That gateway Step cert is registered into APISIX in two ways:
+
+```text
+gateway-mtls-client
+  client cert used by central APISIX when connecting to sandbox APISIX
+
+gateway-ssl-ca
+  server cert used by central APISIX for private CA/bootstrap names such as ca.domain.com
+```
+
+## Sandbox Private Cert
+
+During provisioning, the sandbox receives:
+
+```text
+Step root CA fingerprint
+one-time Step CA token for <node_id>.domain.com
+```
+
+The sandbox gateway starts in `sandbox` mode, computes its SNI, bootstraps Step
+CA trust through the public bootstrap name, and requests its private server cert:
+
+```sh
+sni="${BOOTSTRAP_NODE_ID}.${SANDBOX_CA_DOMAIN}"
+ca_url=https://${SANDBOX_CA_CALLBK_SNI}
+
+step ca bootstrap --ca-url $ca_url --force --fingerprint $FINGERPRINT
+step ca certificate $sni ~/sandbox.crt ~/sandbox.key --force --token $CERTS_TOKEN
+```
+
+`SANDBOX_CA_CALLBK_SNI` points at:
+
+```text
+ca.domain.com
+```
+
+The sandbox VM uses `ca.domain.com` because it is outside the central Docker
+network and cannot reach `https://step_ca:9000` directly.
+
+The sandbox APISIX registers its cert as:
+
+```text
+sandbox-mtls-server
+  snis:
+    <node_id>.domain.com
+  client verification:
+    requires client cert signed by the private Step CA
+```
+
+## mTLS Traffic
+
+When a user visits a sandbox hostname, public browser TLS terminates first at the
+central APISIX with the Let's Encrypt cert. Then central APISIX opens a second
+TLS connection to sandbox APISIX using private Step CA mTLS.
+
+```text
+browser -> central APISIX
+  sees:
+    Let's Encrypt gateway-ssl cert
+
+central APISIX -> sandbox APISIX
+  central presents:
+    gateway-mtls-client
+
+  sandbox presents:
+    sandbox-mtls-server
+
+  both verify:
+    certificates signed by the private Step CA
+```
+
+The browser does not need to trust Step CA. Only the gateway and sandbox need to
+trust Step CA.
+
+## Token Generation
+
+The provision API exposes token generation:
+
+```text
+/api/v1/certs_token/{subject}
+```
+
+Internally it runs:
+
+```sh
+step ca token <subject> --force --password-file /step/secrets/password
+```
+
+The password comes from the Step CA provisioner password:
+
+```text
+STEPCA_INIT_PASSWORD
+/step/secrets/password
+```
+
+Manual token generation example:
+
 ```sh
 docker exec -it $(docker ps -q --filter "name=step_ca") \
     step ca token sandbox-123 --password-file secrets/password
 ```
 
-When the client is up, first connect to the root CA (bootstrap):
-```sh
-sudo rm -rf mnt/test_step_ca/
-docker run -u root -it --rm -v ./mnt/test_step_ca:/home/step smallstep/step-ca \
-    step ca bootstrap \
-    --ca-url https://${HOSTNAME}:9000 \
-    --fingerprint FINGERPRINT
-```
-which saves CA information to `mnt/test_step_ca/config/defaults.json`.
+## Inspection Commands
 
-After bootstrap, we invoke CA (e.g., from remote) to sign its identity:
-```sh
-docker run -u root -it --rm -v ./mnt/test_step_ca:/home/step smallstep/step-ca \
-    step ca certificate \
-    sandbox-123 sandbox-123.crt sandbox-123.key --token ONE_TIME_TOKEN
-```
-after which `mnt/test_step_ca` will contain the private key and a certificate:
-`sandbox-123.key` and `./sandbox-123.csr`.
+Inspect a public hostname served by central APISIX:
 
-To inspect a local or a remote SNI certificate using `step` and `openssl`:
 ```sh
-# local certificate:
-openssl x509 -in $(step path)/certs/root_ca.crt -text -noout
-# remote SNI:
-ip=$(getent ahostsv4 $STEPCA_CA_SNI | awk '{print $1}' | head -n 1)
-openssl s_client -connect $ip:443 -servername $STEPCA_CA_SNI -showcerts </dev/null
-# remote SNI via step:
+openssl s_client -connect 34.19.249.254:443 \
+    -servername foo.domain.com </dev/null 2>/dev/null \
+  | openssl x509 -noout -issuer -dates -ext subjectAltName
+```
+
+Expected for `foo.domain.com`:
+
+```text
+issuer=Let's Encrypt
+SAN includes *.domain.com
+```
+
+Inspect the private Step CA/bootstrap hostname:
+
+```sh
+openssl s_client -connect 34.19.249.254:443 \
+    -servername ca.domain.com -showcerts </dev/null
+```
+
+Expected for `ca.domain.com`:
+
+```text
+issuer=SmallStepCA Intermediate CA
+SAN includes ca.domain.com
+SAN does not include *.domain.com
+```
+
+Inspect the remote Step CA endpoint using Step trust roots:
+
+```sh
 step certificate inspect https://$STEPCA_CA_SNI --bundle \
     --roots $(step path)/certs/root_ca.crt
 ```
