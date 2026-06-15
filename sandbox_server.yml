@@ -294,7 +294,7 @@ services:
     build:
       context: ./app/sandbox_bkup
       dockerfile: Dockerfile
-    restart: always
+    restart: "no"
     environment:
       - BKUP_SRC=/mnt/jfs
       - BKUP_DST=/mnt/jfs-bkup
