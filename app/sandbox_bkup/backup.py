@@ -29,7 +29,7 @@ force_sync = threading.Event()
 app = FastAPI()
 
 
-@app.get("/backup/last_time")
+@app.get("/api/v1/last_time")
 def get_last_time():
     dst = os.environ["BKUP_DST"]
     start_file = os.path.join(dst, "last-backup-start.timestamp")
@@ -54,7 +54,7 @@ def get_last_time():
     return {"start_time": start_time, "end_time": end_time}
 
 
-@app.post("/backup/trigger")
+@app.post("/api/v1/trigger")
 def trigger_sync():
     force_sync.set()
     return {"message": "Backup triggered"}
