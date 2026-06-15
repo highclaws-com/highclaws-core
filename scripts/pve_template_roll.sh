@@ -17,15 +17,9 @@ PVE_KEY=${PVE_KEY:-./secrets/provision/id_ed25519}
 SSH_OPTS="-i $PVE_KEY -o StrictHostKeyChecking=no"
 SSH_ADDR=root@$PVE_IP
 
-# Minimal PVE specs:
-# Cores: 6 core, 12 thread
-# RAM: 250 G
-# Disk: 850 G (assuming SSD)
-# Net: 1 GBit uplink
-# capacity: 25 users, each 10G RAM and 32G logical disk from soft clone
 CORES=${CORES:-2}
 MEMORY=${MEMORY:-10240}
-DISK_SIZE=${DISK_SIZE:-46G} # 16 + 30 = 46, with minimal 16G including pre-fetched docker images
+DISK_SIZE=${DISK_SIZE:-25G}
 
 # -------------------------------------------------------------------------------------------------
 # | Resource | Bare Metal Limit       | Our Sandbox Cap    | Unit Match & Rationale for 25 Users    |
