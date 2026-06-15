@@ -306,8 +306,14 @@
   "timezone": "タイムゾーン",
   "timezone_note": "定期タスクの参考になります",
   "select_initial_model_note": "任意、いつでも変更可能",
-  "preserve_storage": "データを保持",
-  "preserve_storage_preview_link": "クリックして現在のバックアップを表示",
+  "preserve_storage": "クラウドデータを保持",
+  "preserve_storage_click": "ここをクリック",
+  "preserve_storage_preview_state_text": "して最新のバックアップ状態を表示（{{timeText}}）。",
+  "preserve_storage_trigger_again_text": "してバックアップを再トリガーします。",
+  "backup_started_at": "{{time}} に開始",
+  "backup_finished_at": "{{time}} に完了",
+  "success_trigger_backup": "バックアップが正常にトリガーされました",
+  "err_trigger_backup": "バックアップのトリガーに失敗しました。後でもう一度お試しください",
   "orphan_storage": "ファイルバックアップ",
   "orphan_storage_available": "利用可能"
 }

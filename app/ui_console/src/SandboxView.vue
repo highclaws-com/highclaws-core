@@ -453,11 +453,15 @@
           <Message
             v-if="confirmDialog.preserveStorage"
             size="small"
-            severity="info"
-            icon="pi pi-info-circle"
-            variant="simple"
+            :icon="!confirmDialog.backupLastTime ? 'pi pi-spin pi-spinner' : 'pi pi-info-circle'"
           >
-            <a :href="withPreferredSettings(`${confirmDialog.hostUrl}/file-browser/?location=bkup`)" target="_blank" rel="noopener noreferrer">{{ $t('preserve_storage_preview_link') }}</a>
+            <div v-if="!confirmDialog.backupLastTime">{{ $t('status_reloading') }}</div>
+            <div v-else @click="handleBackupTriggerClick">
+              <a :href="withPreferredSettings(`${confirmDialog.hostUrl}/file-browser/?location=bkup`)" target="_blank" rel="noopener noreferrer">{{ $t('preserve_storage_click') }}</a>
+              <span>{{ $t('preserve_storage_preview_state_text', { timeText: getBackupTimeText() }) }}</span>
+              <a href="#" class="trigger-link">{{ $t('preserve_storage_click') }}</a>
+              <span>{{ $t('preserve_storage_trigger_again_text') }}</span>
+            </div>
           </Message>
           <Message v-if="confirmDialog.error" size="small" severity="error" variant="simple" class="mt-2">
             {{ confirmDialog.error }}
@@ -1299,6 +1303,9 @@ const activeActionItems = computed(() => {
         })
         confirmDialog.loading = false
         confirmDialog.visible = true
+        if (confirmDialog.showPreserveStorageCheckbox) {
+          fetchBackupLastTime()
+        }
       }
     }
 
@@ -1890,8 +1897,40 @@ const confirmDialog = reactive({
   showPreserveStorageCheckbox: false,
   preserveStorage: false,
   hostUrl: '',
+  backupLastTime: null,
   click_off_toast: null
 })
+
+const fetchBackupLastTime = () => {
+  confirmDialog.backupLastTime = null
+  axios.get(`${confirmDialog.hostUrl}/backup/last_time`)
+    .then(res => confirmDialog.backupLastTime = res.data)
+    .catch(() => confirmDialog.backupLastTime = { start_time: null, end_time: null })
+}
+
+const handleBackupTriggerClick = (e) => {
+  if (e.target.tagName === 'A') {
+    e.preventDefault()
+    confirmDialog.backupLastTime = null
+    axios.post(`${confirmDialog.hostUrl}/backup/trigger`)
+      .then(() => toast.add({ severity: 'success', summary: t('success'), detail: t('success_trigger_backup'), life: 3000 }))
+      .catch(() => toast.add({ severity: 'error', summary: t('error'), detail: t('err_trigger_backup'), life: 3000 }))
+      .finally(() => setTimeout(fetchBackupLastTime, 2000))
+  }
+}
+
+const getBackupTimeText = () => {
+  const tInfo = confirmDialog.backupLastTime
+  if (!tInfo || (!tInfo.start_time && !tInfo.end_time)) return '-'
+
+  const start = tInfo.start_time ? dayjs(tInfo.start_time) : null
+  const end = tInfo.end_time ? dayjs(tInfo.end_time) : null
+
+  if (start && (!end || start.isAfter(end))) {
+    return t('backup_started_at', { time: start.fromNow() })
+  }
+  return end ? t('backup_finished_at', { time: end.fromNow() }) : '-'
+}
 
 const personaDialog = reactive({
   visible: false,

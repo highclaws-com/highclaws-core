@@ -306,8 +306,14 @@
   "timezone": "时区",
   "timezone_note": "决定定时任务的参考",
   "select_initial_model_note": "可选，可随时替换",
-  "preserve_storage": "保留数据",
-  "preserve_storage_preview_link": "点击查看当前备份",
+  "preserve_storage": "保留云端数据",
+  "preserve_storage_click": "点击此处",
+  "preserve_storage_preview_state_text": " 查看最新备份状态（{{timeText}}）。",
+  "preserve_storage_trigger_again_text": " 再次启动备份。",
+  "backup_started_at": "启动于 {{time}}",
+  "backup_finished_at": "于 {{time}} 完成",
+  "success_trigger_backup": "已成功触发备份",
+  "err_trigger_backup": "触发备份失败，请稍后再试",
   "orphan_storage": "文件备份",
   "orphan_storage_available": "可用"
 }
