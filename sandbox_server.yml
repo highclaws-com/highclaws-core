@@ -316,6 +316,10 @@ services:
         condition: service_healthy
     networks:
       - proxy_net
+      - sandbox_net
+    labels:
+      gateway.route: backup
+      gateway.port: 8000
 
   web_browser:
     image: "ghcr.io/m1k1o/neko/chromium:3.0.10"
