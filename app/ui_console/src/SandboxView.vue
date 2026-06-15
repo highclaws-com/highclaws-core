@@ -457,12 +457,12 @@
           >
             <div v-if="!confirmDialog.backupLastTime">{{ $t('status_reloading') }}</div>
             <div v-else>
-              <a :href="withPreferredSettings(`${confirmDialog.hostUrl}/file-browser/?location=bkup`)"
+              <a class="text-primary-500 hover:underline" :href="withPreferredSettings(`${confirmDialog.hostUrl}/file-browser/?location=bkup`)"
                  target="_blank" rel="noopener noreferrer">{{ $t('preserve_storage_click') }}</a>
               <span>
                 {{ $t('preserve_storage_preview_state_text', { timeText: getBackupTimeText() }) }}
               </span>
-              <a href="#" class="trigger-link" @click.prevent="handleBackupTriggerClick">
+              <a href="#" class="text-primary-500 hover:underline trigger-link" @click.prevent="handleBackupTriggerClick">
                 {{ $t('preserve_storage_click') }}
               </a>
               <span>
