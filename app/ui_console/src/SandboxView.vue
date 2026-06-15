@@ -1910,7 +1910,7 @@ const confirmDialog = reactive({
 
 const fetchBackupLastTime = () => {
   confirmDialog.backupLastTime = null
-  axios.get(`${confirmDialog.hostUrl}/backup/last_time`, { withCredentials: true })
+  axios.get(`${confirmDialog.hostUrl}/backup/api/v1/last_time`, { withCredentials: true })
     .then(res => confirmDialog.backupLastTime = res.data)
     .catch(() => confirmDialog.backupLastTime = { start_time: null, end_time: null })
 }
@@ -1919,7 +1919,7 @@ const handleBackupTriggerClick = (e) => {
   if (e.target.tagName === 'A') {
     e.preventDefault()
     confirmDialog.backupLastTime = null
-    axios.post(`${confirmDialog.hostUrl}/backup/trigger`, {}, { withCredentials: true })
+    axios.post(`${confirmDialog.hostUrl}/backup/api/v1/trigger`, {}, { withCredentials: true })
       .then(() => toast.add({ severity: 'success', summary: t('success'), detail: t('success_trigger_backup'), life: 3000 }))
       .catch(() => toast.add({ severity: 'error', summary: t('error'), detail: t('err_trigger_backup'), life: 3000 }))
       .finally(() => setTimeout(fetchBackupLastTime, 2000))
