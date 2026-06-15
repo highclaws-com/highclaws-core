@@ -198,7 +198,7 @@
   "success_delete_bkt": "Backup storage deleted.",
   "error": "Error",
   "info": "Info",
-  "confirm_remove_prompt": "Are you sure you want to remove the Worktree <b>{{subject}}</b>?",
+  "confirm_remove_prompt": "Are you sure you want to remove the Worktree <b>{{subject}}</b>? (This action cannot be undone)",
   "toggle_time_format": "Toggle Time Format",
   "sync": "Sync",
   "file_sync": "File Sync",

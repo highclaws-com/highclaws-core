@@ -198,7 +198,7 @@
   "success_delete_bkt": "バックアップストレージが削除されました。",
   "error": "エラー",
   "info": "情報",
-  "confirm_remove_prompt": "ワークツリー <b>{{subject}}</b> を削除してもよろしいですか？",
+  "confirm_remove_prompt": "ワークツリー <b>{{subject}}</b> を削除してもよろしいですか？（この操作は元に戻せません）",
   "toggle_time_format": "時間形式の切り替え",
   "sync": "同期",
   "file_sync": "ファイル同期",

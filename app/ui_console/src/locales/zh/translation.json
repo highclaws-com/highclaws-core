@@ -198,7 +198,7 @@
   "success_delete_bkt": "备份存储已删除。",
   "error": "错误",
   "info": "提示",
-  "confirm_remove_prompt": "确定要删除工作树 <b>{{subject}}</b> 吗？",
+  "confirm_remove_prompt": "确定要删除工作树 <b>{{subject}}</b> 吗？（该操作无法撤销）",
   "toggle_time_format": "切换时间格式",
   "sync": "同步",
   "file_sync": "文件同步",

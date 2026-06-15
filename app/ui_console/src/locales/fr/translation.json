@@ -198,7 +198,7 @@
   "success_delete_bkt": "Stockage de sauvegarde supprimé.",
   "error": "Erreur",
   "info": "Info",
-  "confirm_remove_prompt": "Voulez-vous vraiment supprimer l'arbre de travail <b>{{subject}}</b> ?",
+  "confirm_remove_prompt": "Voulez-vous vraiment supprimer l'arbre de travail <b>{{subject}}</b> ? (Cette action ne peut pas être annulée)",
   "toggle_time_format": "Basculer le format de l'heure",
   "sync": "Synchroniser",
   "file_sync": "Synchronisation de fichiers",
