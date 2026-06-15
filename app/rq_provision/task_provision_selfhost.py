@@ -28,6 +28,7 @@ GUEST_NET_PREFIX = os.getenv("PVE_GUEST_NET_PREFIX", "10.20.0")
 GUEST_GW_IP = os.getenv("PVE_GUEST_GW_IP", "10.20.0.1")
 MAX_TASK_WAIT_SECONDS = int(os.getenv("PVE_MAX_TASK_WAIT_SECONDS", "60"))
 GIB = 1024 ** 3
+HOST_CAPACITY_SPARE_GIB = 10
 # 512GiB host memory / 8GiB per sandbox = 64 sandboxes.
 SANDBOX_SLOT_STOP = 66
 PORT_BLOCK_BASE = 10000
@@ -106,7 +107,8 @@ def render_cloud_init(spec_configs, ssh_pubkey, exchange_kwargs):
     )
 
 
-def ensure_capacity(prox, node, required_memory_gib, required_disk_gib):
+def ensure_host_capacity(prox, node, required_memory_gib, required_disk_gib):
+    """Check capacity on the existing Proxmox host."""
     node_status = prox.nodes(node).status.get()
     memory = node_status.get("memory", {})
     free_memory = memory.get("total", 0) - memory.get("used", 0)
@@ -114,15 +116,17 @@ def ensure_capacity(prox, node, required_memory_gib, required_disk_gib):
     storage_status = prox.nodes(node).storage(STORAGE).status.get()
     free_disk = storage_status.get("total", 0) - storage_status.get("used", 0)
 
-    if free_memory < required_memory_gib * GIB:
+    if free_memory < (required_memory_gib + HOST_CAPACITY_SPARE_GIB) * GIB:
         raise RuntimeError(
             f"Not enough memory on {node}: "
-            f"free={free_memory / GIB:.1f}GiB required={required_memory_gib}GiB"
+            f"free={free_memory / GIB:.1f}GiB "
+            f"required={required_memory_gib}GiB spare={HOST_CAPACITY_SPARE_GIB}GiB"
         )
-    if free_disk < required_disk_gib * GIB:
+    if free_disk < (required_disk_gib + HOST_CAPACITY_SPARE_GIB) * GIB:
         raise RuntimeError(
             f"Not enough {STORAGE} disk on {node}: "
-            f"free={free_disk / GIB:.1f}GiB required={required_disk_gib}GiB"
+            f"free={free_disk / GIB:.1f}GiB "
+            f"required={required_disk_gib}GiB spare={HOST_CAPACITY_SPARE_GIB}GiB"
         )
 
 
@@ -201,7 +205,7 @@ def task_provision_selfhost_node(tier, init_model_rids, node_id, **_vars):
             update_job_meta("progress", "1/5")
             prox = connect_pve(pve_ip)
             node = prox.nodes.get()[0]["node"]
-            ensure_capacity(prox, node, required_memory, required_disk_size)
+            ensure_host_capacity(prox, node, required_memory, required_disk_size)
             template_vmid = find_active_template(prox, node)
             vmid = int(prox.cluster.nextid.get())
             node_name = f"selfhost-{node_id}"
