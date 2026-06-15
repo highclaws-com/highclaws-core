@@ -306,7 +306,7 @@
   "timezone": "Fuseau horaire",
   "timezone_note": "Détermine la référence des tâches planifiées",
   "select_initial_model_note": "Facultatif, modifiable à tout moment",
-  "preserve_storage": "Conserver les données cloud",
+  "preserve_storage": "Conserver la dernière sauvegarde cloud",
   "preserve_storage_click": "Cliquez ici",
   "preserve_storage_preview_state_text": " pour voir le dernier état de la sauvegarde ({{timeText}}). ",
   "preserve_storage_trigger_again_text": " pour relancer la sauvegarde.",

@@ -306,7 +306,7 @@
   "timezone": "タイムゾーン",
   "timezone_note": "定期タスクの参考になります",
   "select_initial_model_note": "任意、いつでも変更可能",
-  "preserve_storage": "クラウドデータを保持",
+  "preserve_storage": "クラウドの最新バックアップを保持",
   "preserve_storage_click": "ここをクリック",
   "preserve_storage_preview_state_text": "して最新のバックアップ状態を表示（{{timeText}}）。",
   "preserve_storage_trigger_again_text": "してバックアップを再トリガーします。",

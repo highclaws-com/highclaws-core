@@ -306,7 +306,7 @@
   "timezone": "时区",
   "timezone_note": "决定定时任务的参考",
   "select_initial_model_note": "可选，可随时替换",
-  "preserve_storage": "保留云端数据",
+  "preserve_storage": "保留云端最新备份",
   "preserve_storage_click": "点击此处",
   "preserve_storage_preview_state_text": " 查看最新备份状态（{{timeText}}）。",
   "preserve_storage_trigger_again_text": " 再次启动备份。",
