@@ -456,11 +456,18 @@
             :icon="!confirmDialog.backupLastTime ? 'pi pi-spin pi-spinner' : 'pi pi-info-circle'"
           >
             <div v-if="!confirmDialog.backupLastTime">{{ $t('status_reloading') }}</div>
-            <div v-else @click="handleBackupTriggerClick">
-              <a :href="withPreferredSettings(`${confirmDialog.hostUrl}/file-browser/?location=bkup`)" target="_blank" rel="noopener noreferrer">{{ $t('preserve_storage_click') }}</a>
-              <span>{{ $t('preserve_storage_preview_state_text', { timeText: getBackupTimeText() }) }}</span>
-              <a href="#" class="trigger-link">{{ $t('preserve_storage_click') }}</a>
-              <span>{{ $t('preserve_storage_trigger_again_text') }}</span>
+            <div v-else>
+              <a :href="withPreferredSettings(`${confirmDialog.hostUrl}/file-browser/?location=bkup`)"
+                 target="_blank" rel="noopener noreferrer">{{ $t('preserve_storage_click') }}</a>
+              <span>
+                {{ $t('preserve_storage_preview_state_text', { timeText: getBackupTimeText() }) }}
+              </span>
+              <a href="#" class="trigger-link" @click.prevent="handleBackupTriggerClick">
+                {{ $t('preserve_storage_click') }}
+              </a>
+              <span>
+                {{ $t('preserve_storage_trigger_again_text') }}
+              </span>
             </div>
           </Message>
           <Message v-if="confirmDialog.error" size="small" severity="error" variant="simple" class="mt-2">
