@@ -4,8 +4,11 @@ import signal
 import subprocess
 import threading
 from pathlib import Path
+from datetime import datetime, timezone
 
 import boto3
+from fastapi import FastAPI
+import uvicorn
 
 
 EXCLUDES = [
@@ -16,6 +19,23 @@ EXCLUDES = [
 ]
 
 force_sync = threading.Event()
+app = FastAPI()
+
+
+@app.get("/backup/last_time")
+def get_last_time():
+    try:
+        mtime = os.path.getmtime("/backup.timestamp")
+        dt = datetime.fromtimestamp(mtime, tz=timezone.utc)
+        return {"last_backup_time": dt.isoformat()}
+    except FileNotFoundError:
+        return {"last_backup_time": None}
+
+
+@app.post("/backup/trigger")
+def trigger_backup():
+    force_sync.set()
+    return {"message": "Backup triggered"}
 
 
 def request_sync(signum, _frame):
@@ -99,21 +119,34 @@ def upload_mummy_metadata():
     print("Mummy metadata uploaded.", flush=True)
 
 
-def main():
+def backup_loop():
     src = os.environ["BKUP_SRC"]
     dst = os.environ["BKUP_DST"]
     interval_hours = int(os.environ["BKUP_INTERVAL_HOURS"])
     interval_seconds = interval_hours * 3600
 
-    signal.signal(signal.SIGUSR1, request_sync)
-    print("To force a backup sync: docker kill -s USR1 <container_id>", flush=True)
-
     while True:
         force_sync.clear()
         sync_jfs_files(src, dst)
         upload_mummy_metadata()
+
+        try:
+            Path("/backup.timestamp").touch()
+        except Exception as e:
+            print(f"Failed to touch /backup.timestamp: {e}", flush=True)
+
         print(f"Sleeping {interval_hours}h.", flush=True)
         force_sync.wait(interval_seconds)
+
+
+def main():
+    signal.signal(signal.SIGUSR1, request_sync)
+    print("To force a backup sync: docker kill -s USR1 <container_id>", flush=True)
+
+    t = threading.Thread(target=backup_loop, daemon=True)
+    t.start()
+
+    uvicorn.run(app, host="0.0.0.0", port=8000)
 
 
 if __name__ == "__main__":
