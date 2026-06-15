@@ -50,7 +50,7 @@ done
 if [ -d "${JFS_INIT_MOUNT}/bkup" ]; then
   echo "Refreshing /lower from /bkup inside ${JFS_META_LOWER}..."
   rm -rf "${JFS_INIT_MOUNT}/lower"
-  juicefs clone "${JFS_INIT_MOUNT}/bkup" "${JFS_INIT_MOUNT}/lower"
+  juicefs clone -p "${JFS_INIT_MOUNT}/bkup" "${JFS_INIT_MOUNT}/lower"
 else
   echo "Creating fresh /lower and /bkup layout..."
   mkdir -p "${JFS_INIT_MOUNT}/lower" "${JFS_INIT_MOUNT}/bkup"
