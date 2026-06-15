@@ -20,7 +20,8 @@ EXCLUDES = [
     "/.stats",
     "/.config",
     "/.trash",
-    "/backup.timestamp",
+    "/last-backup-start.timestamp",
+    "/last-backup-finish.timestamp",
 ]
 USAGE_BUCKET_NAME = "sandbox-usage"
 
@@ -30,13 +31,27 @@ app = FastAPI()
 
 @app.get("/backup/last_time")
 def get_last_time():
-    try:
-        dst = os.environ["BKUP_DST"]
-        mtime = os.path.getmtime(os.path.join(dst, "backup.timestamp"))
-        dt = datetime.fromtimestamp(mtime, tz=timezone.utc)
-        return {"last_backup_time": dt.isoformat()}
-    except FileNotFoundError:
-        return {"last_backup_time": None}
+    dst = os.environ["BKUP_DST"]
+    start_file = os.path.join(dst, "last-backup-start.timestamp")
+    finish_file = os.path.join(dst, "last-backup-finish.timestamp")
+
+    start_time = None
+    if os.path.exists(start_file):
+        try:
+            mtime = os.path.getmtime(start_file)
+            start_time = datetime.fromtimestamp(mtime, tz=timezone.utc).isoformat()
+        except Exception:
+            pass
+
+    end_time = None
+    if os.path.exists(finish_file):
+        try:
+            mtime = os.path.getmtime(finish_file)
+            end_time = datetime.fromtimestamp(mtime, tz=timezone.utc).isoformat()
+        except Exception:
+            pass
+
+    return {"start_time": start_time, "end_time": end_time}
 
 
 @app.post("/backup/trigger")
@@ -244,12 +259,12 @@ def upload_mummy_metadata():
     print("Mummy metadata uploaded.", flush=True)
 
 
-def touch_backup_timestamp(dst):
+def touch_file(dst, filename):
     try:
-        timestamp_file = os.path.join(dst, "backup.timestamp")
-        Path(timestamp_file).touch()
+        file_path = os.path.join(dst, filename)
+        Path(file_path).touch()
     except Exception as e:
-        print(f"Failed to touch {timestamp_file}: {e}", flush=True)
+        print(f"Failed to touch {file_path}: {e}", flush=True)
 
 
 def backup_loop():
@@ -260,9 +275,11 @@ def backup_loop():
 
     while True:
         force_sync.clear()
-        stats = sync_jfs_files(src, dst)
 
-        touch_backup_timestamp(dst)
+        touch_file(dst, "last-backup-start.timestamp")
+        stats = sync_jfs_files(src, dst)
+        touch_file(dst, "last-backup-finish.timestamp")
+
         upload_mummy_metadata()
         if not update_usage_stats(stats):
             print("Fatal error updating usage stats. Terminating backup process.", flush=True)
