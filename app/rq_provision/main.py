@@ -34,6 +34,7 @@ from task_utils import (
     sandbox_reload_relay,
     sandbox_persona_prompt_relay,
     sandbox_timezone_relay,
+    sandbox_locale_relay,
     sandbox_reload_ref_update,
     sandbox_touch_disk_relay,
     db_get_orphan_bkts,
@@ -66,7 +67,7 @@ provision_tables_teardown_fn_table = dict(
 )
 
 reload_tables = ['SandboxExclusiveKey', 'SandboxReload']
-init_disk_name = os.environ['SANDBOX_INIT_DISK_NAME']
+INIT_DISK_NAME = os.environ['SANDBOX_INIT_DISK_NAME']
 connectors_api_url = os.getenv('CONNECTORS_API_URL')
 
 
@@ -184,13 +185,23 @@ def sandbox_provision_start(
                 redis_queue,
                 partial(
                     # update timestamp so user does not notice it is pre-built
-                    sandbox_touch_disk_relay,
-                    uid,
-                    init_disk_name,
+                    sandbox_touch_disk_relay, uid,
+                    INIT_DISK_NAME,
                     proxy_job.id,
                 ),
                 dep_jobs=[proxy_job]
             )
+            if locale:
+                locale_job = run_bare_task(
+                    redis_queue,
+                    partial(
+                        sandbox_locale_relay, provision_id,
+                        locale, None
+                    ),
+                    dep_jobs=[proxy_job]
+                )
+
+            last_job = proxy_job
             if timezone:
                 timezone_job = run_bare_task(
                     redis_queue,
@@ -198,8 +209,9 @@ def sandbox_provision_start(
                         sandbox_timezone_relay, provision_id,
                         timezone, None
                     ),
-                    dep_jobs=[proxy_job]
+                    dep_jobs=[last_job]
                 )
+                last_job = timezone_job
             if init_model_rows:
                 init_job = run_provision(
                     redis_queue, "SandboxReload", uid, provision_id,
@@ -207,7 +219,7 @@ def sandbox_provision_start(
                         sandbox_reload_relay, provision_id,
                         "Models", init_model_rows, None
                     ),
-                    dep_jobs=[timezone_job] if timezone_job else [proxy_job]
+                    dep_jobs=[last_job]
                 )
 
     return {
@@ -219,6 +231,7 @@ def sandbox_provision_start(
         "init_job_id": init_job.id if init_job else None,
         "touch_disk_job_id": touch_disk_job.id if touch_disk_job else None,
         "timezone_job_id": timezone_job.id if timezone_job else None,
+        "locale_job_id": locale_job.id if locale_job else None,
         "recover_provision_id": recover_provision_id,
         "message": "Provisioning enqueued"
     }

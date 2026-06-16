@@ -938,3 +938,10 @@ def sandbox_timezone_relay(provision_id: str, timezone_str: str, host: str, **_v
     host = host or _vars['dep_result']['ProvisionProxy']['host']
     url = f"https://{host}/mgr/api/v1/reload/timezone"
     return relay_sandbox_mgr_request(uid, url, 'POST', {"timezone": timezone_str})
+
+
+def sandbox_locale_relay(provision_id: str, locale_str: str, host: str, **_vars):
+    uid = _vars['meta']['user_uid']
+    host = host or _vars['dep_result']['ProvisionProxy']['host']
+    url = f"https://{host}/mgr/api/v1/reload/locale"
+    return relay_sandbox_mgr_request(uid, url, 'POST', {"locale": locale_str})
