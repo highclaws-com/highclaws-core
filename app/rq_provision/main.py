@@ -81,6 +81,7 @@ def sandbox_provision_start(
     name: str = Path(..., min_length=1, max_length=16, pattern=r"^[\w-]+$"),
     init_model_rids: list[int] = Query(default=[], max_length=10),
     timezone: str | None = Query(default=None),
+    locale: str | None = Query(default=None),
     recover_provision_id: str | None = Query(default=None),
     uid: int = Header(alias="X-User-Uid")):
 
@@ -167,7 +168,7 @@ def sandbox_provision_start(
                                         partial(task_provision_s3_bucket, tier, s3_provider))
             vps_job = run_provision(redis_queue, "ProvisionVPS", uid, provision_id,
                                     partial(task_provision_vps_node, tier, init_model_rids, node_id,
-                                            timezone=timezone),
+                                            timezone=timezone, locale=locale),
                                     dep_jobs=[bkt_job], release_claimed_on_failure=claimed_bkt)
             proxy_job = run_provision(redis_queue, "ProvisionProxy", uid, provision_id,
                                       task_provision_mtls_proxy, dep_jobs=[vps_job],
