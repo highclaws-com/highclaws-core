@@ -199,11 +199,6 @@ def update_persona_prompt(payload: PersonaPromptPayload, uid: int = Header(alias
     if not prompt:
         raise HTTPException(status_code=400, detail="Prompt is required")
 
-    query = '''
-        INSERT INTO "Persona" (user_uid, prompt, modified_at)
-        VALUES (%s, %s, CURRENT_TIMESTAMP)
-        RETURNING id
-    '''
     cleanup_query = f'''
         DELETE FROM "Persona"
         WHERE id IN (
@@ -216,8 +211,31 @@ def update_persona_prompt(payload: PersonaPromptPayload, uid: int = Header(alias
     try:
         with psycopg.connect(DB_URL) as conn:
             with conn.cursor() as cur:
-                cur.execute(query, (uid, prompt))
-                row_id = cur.fetchone()[0]
+                cur.execute(
+                    '''
+                    SELECT id, prompt FROM "Persona"
+                    WHERE user_uid = %s
+                    ORDER BY modified_at DESC, id DESC LIMIT 1
+                    ''',
+                    (uid,)
+                )
+                row = cur.fetchone()
+                if row and row[1] == prompt:
+                    row_id = row[0]
+                    cur.execute(
+                        'UPDATE "Persona" SET modified_at = CURRENT_TIMESTAMP WHERE id = %s',
+                        (row_id,)
+                    )
+                else:
+                    cur.execute(
+                        '''
+                        INSERT INTO "Persona" (user_uid, prompt, modified_at)
+                        VALUES (%s, %s, CURRENT_TIMESTAMP)
+                        RETURNING id
+                        ''',
+                        (uid, prompt)
+                    )
+                    row_id = cur.fetchone()[0]
                 cur.execute(cleanup_query, (uid,))
                 conn.commit()
                 return {"status": "ok", "id": row_id}
