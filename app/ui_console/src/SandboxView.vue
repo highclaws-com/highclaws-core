@@ -667,7 +667,7 @@ const mockNodes = [
     data: { type: 'sandbox', name: 'A', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 3, created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectorProviderNames: [] },
     children: [
       { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', tabCount: 2, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'], tabIds: ['mock-google', 'mock-github'] } },
-      { key: '0-1-disk', data: { type: 'worktree', name: 'state0', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString(), usage_bytes: 1024 * 1024 * 150, usage_others: 1024 * 1024 * 250 } },
+      { key: '0-1-disk', data: { type: 'worktree', name: 'thirty-two-chars-long-worktree-1', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString(), usage_bytes: 1024 * 1024 * 150, usage_others: 1024 * 1024 * 250 } },
       { key: '0-2-db', data: { type: 'database', name: 'foo', status: 'ready', hostUrl: 'https://example.com', tableCount: 2, tables: ['users', 'sessions'], created_at: new Date(Date.now() - 1000 * 60 * 60).toISOString(), username: 'user_e3f2', password: 'mockpassword123', db_host: 'db', db_port: 5432 } }
     ]
   },
@@ -1085,8 +1085,8 @@ const editingNodeName = ref('')
 
 const nameSchema = z.string()
   .min(1, { message: 'err_name_required' })
-  .max(16, { message: 'err_name_too_long' })
-  .regex(/^[\w-]+$/, { message: 'err_name_invalid_format' })
+  .max(32, { message: 'err_name_too_long' })
+  .regex(/^[\w\s-]+$/, { message: 'err_name_invalid_format' })
 
 const startEditing = (node) => {
   editingNodeKey.value = node.key
