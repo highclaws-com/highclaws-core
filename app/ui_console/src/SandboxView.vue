@@ -1999,12 +1999,20 @@ const isPersonaPromptInvalid = computed(() => (
 ))
 
 const parseErrorDetail = (err, fallbackKey) => {
+  const detail = err?.response?.data?.detail || err?.detail
+  if (detail?.[0]?.msg) {
+    const errorType = detail[0].type
+    if (errorType && i18next.exists(`error_type_${errorType}`)) {
+      return t(`error_type_${errorType}`, detail[0].ctx)
+    }
+    return detail[0].msg
+  }
+
   const code =
-    err?.response?.data?.detail?.code || // FastAPI HTTP error
+    detail?.code ||                      // FastAPI HTTP error
     err?.response?.data?.error_code ||   // Alternative HTTP error shape
     err?.data?.error_code ||             // Axios Response wrapper around job
-    err?.error_code ||                   // Raw job dict
-    err?.detail?.code                    // Raw FastAPI dict
+    err?.error_code                      // Raw job dict
 
   if (code && i18next.exists(`error_code_${code}`)) {
     return t(`error_code_${code}`)
