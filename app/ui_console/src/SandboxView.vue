@@ -1086,7 +1086,7 @@ const editingNodeName = ref('')
 const nameSchema = z.string()
   .min(1, { message: 'err_name_required' })
   .max(32, { message: 'err_name_too_long' })
-  .regex(/^[\w-]+$/, { message: 'err_name_invalid_format' })
+  .regex(/^[\p{L}\p{N}_-]+$/u, { message: 'err_name_invalid_format' })
 
 const startEditing = (node) => {
   editingNodeKey.value = node.key
