@@ -67,8 +67,10 @@ services:
       - untrusted_net
 
   service_discovery:
-    image: node:20-slim
-    working_dir: /app
+    image: "ghcr.io/highclaws-com/service-discovery:latest"
+    build:
+      context: ./app/gateway
+      dockerfile: discovery.Dockerfile
     volumes:
       - ${HOST_DOCKER_SOCKET}:/var/run/docker.sock
       - ./app/gateway/discovery.js:/app/discovery.js
@@ -87,12 +89,6 @@ services:
       - gateway
     networks:
       - sandbox_net
-    entrypoint:
-      - "bash"
-      - "-c"
-      - |
-        npm install dockerode axios
-        node discovery.js
 
   #echo:
   #  image: ghcr.io/highclaws-com/service-echo:latest
