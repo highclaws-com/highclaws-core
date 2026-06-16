@@ -34,3 +34,6 @@
 [submodule "app/ui_event"]
 	path = app/ui_event
 	url = git@github.com:highclaws-com/service-ui-event.git
+[submodule "app/sandbox_bkup"]
+	path = app/sandbox_bkup
+	url = git@github.com:highclaws-com/service-sandbox-bkup.git
