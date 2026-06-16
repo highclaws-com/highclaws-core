@@ -315,5 +315,6 @@
   "success_trigger_backup": "Sauvegarde déclenchée avec succès",
   "err_trigger_backup": "Échec du déclenchement de la sauvegarde, veuillez réessayer plus tard",
   "orphan_storage": "Sauvegarde de fichiers",
-  "orphan_storage_available": "Disponible"
+  "orphan_storage_available": "Disponible",
+  "tutorial": "tutoriel"
 }
