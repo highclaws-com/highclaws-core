@@ -85,7 +85,7 @@
   "select_orphan_bkt": "復元する記録を選択",
   "name": "名前",
   "err_name_required": "名前は必須です。",
-  "err_name_too_long": "名前は16文字以内で入力してください。",
+  "err_name_too_long": "名前は32文字以内で入力してください。",
   "err_name_invalid_format": "名前には文字、数字、ハイフン、アンダースコアのみを使用できます。",
   "err_connector_name_too_long": "名前は128文字以内で入力してください。",
   "err_connector_name_invalid_format": "名前には文字、数字、ハイフン、アンダースコア、スラッシュ、ドット、コロンのみを使用できます。",
