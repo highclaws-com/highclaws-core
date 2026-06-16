@@ -2102,6 +2102,13 @@ const immediateToast = (detail) => () => {
 
 const onDialogConfirmClick = async (dialogState) => {
   if (dialogState.loading) return
+  if (
+    dialogState === createForm &&
+    ['sandbox', 'worktree'].includes(createForm.subject) &&
+    !validateName()
+  ) {
+    return
+  }
 
   dialogState.loading = true
   dialogState.error = null
