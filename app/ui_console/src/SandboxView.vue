@@ -1648,7 +1648,7 @@ const activeActionItems = computed(() => {
       {
         key: 'open_worktree',
         label: t('open'),
-        icon: 'pi pi-folder-open',
+        icon: 'pi pi-external-link',
         command: () => { openUrl(withPreferredSettings(`${node.data.hostUrl}/file-browser/${node.data.name}${node.data.name === 'tutorial' ? '?context=tutorial' : ''}`)) }
       },
       {
