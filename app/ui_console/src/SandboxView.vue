@@ -1851,6 +1851,9 @@ const createSandbox = async () => {
     if (createForm.timezone) {
       params.append('timezone', createForm.timezone)
     }
+    if (i18next.language) {
+      params.append('locale', i18next.language.split('-')[0])
+    }
     if (createForm.orphanBktProvisionId) {
       params.append('recover_provision_id', createForm.orphanBktProvisionId)
     }
