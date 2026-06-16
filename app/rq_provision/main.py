@@ -137,6 +137,7 @@ def sandbox_provision_start(
     touch_disk_job = None
     init_job = None
     timezone_job = None
+    locale_job = None
     node_id = new_uuid(4)
 
     if uid == 1:
