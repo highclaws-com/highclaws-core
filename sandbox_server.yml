@@ -630,7 +630,7 @@ services:
     labels:
       gateway.route: file-browser
       gateway.port: 8080
-      gateway.limits: '{"conn": 256}'
+      gateway.limits: '{"conn": 120}'
 
   db:
     image: pgvector/pgvector:pg18
