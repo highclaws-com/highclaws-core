@@ -61,6 +61,7 @@
   "confirm_delete_connector_prompt": "确定要删除连接器 <b>{{subject}}</b> 吗？",
   "sandbox": "沙箱",
   "worktree": "工作树",
+  "tutorial": "快速上手",
   "account": "账户",
   "billing": "账单",
   "status_ready": "就绪",

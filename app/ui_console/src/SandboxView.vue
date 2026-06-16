@@ -61,6 +61,11 @@
                 {{ slotProps.node.data.name }}
               </span>
               <span
+                v-else-if="slotProps.node.data.type === 'worktree' && slotProps.node.data.name === 'tutorial'"
+              >
+                {{ $t('tutorial') }}
+              </span>
+              <span
                 v-else-if="editingNodeKey !== slotProps.node.key"
                 class="editable-name"
                 v-tooltip.top="$t('rename')"

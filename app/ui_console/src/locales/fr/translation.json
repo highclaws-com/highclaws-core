@@ -61,6 +61,7 @@
   "confirm_delete_connector_prompt": "Êtes-vous sûr de vouloir supprimer le connecteur <b>{{subject}}</b> ?",
   "sandbox": "bac à sable",
   "worktree": "Arbre de travail",
+  "tutorial": "Premiers pas",
   "account": "Compte",
   "billing": "Facturation",
   "status_ready": "Prêt",
