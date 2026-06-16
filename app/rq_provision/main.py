@@ -79,7 +79,7 @@ class PersonaPromptPayload(BaseModel):
 @app.post("/api/v1/job/{tier}/{name}")
 def sandbox_provision_start(
     tier: str,
-    name: str = Path(..., min_length=1, max_length=16, pattern=r"^[\w-]+$"),
+    name: str = Path(..., min_length=1, max_length=32, pattern=r"^[\w\s-]+$"),
     init_model_rids: list[int] = Query(default=[], max_length=10),
     timezone: str | None = Query(default=None),
     locale: str | None = Query(default=None),
@@ -376,7 +376,7 @@ def sandbox_orphan_bkt_delete(
 @app.post("/api/v1/sandbox/rename/{provision_id}/{new_name}")
 def sandbox_provision_rename(
     provision_id: str,
-    new_name: str = Path(..., min_length=1, max_length=16, pattern=r"^[\w-]+$"),
+    new_name: str = Path(..., min_length=1, max_length=32, pattern=r"^[\w\s-]+$"),
     uid: int = Header(alias="X-User-Uid")):
 
     res = provision_summary(uid, "Sandbox", provision_tables,

@@ -1086,7 +1086,7 @@ const editingNodeName = ref('')
 const nameSchema = z.string()
   .min(1, { message: 'err_name_required' })
   .max(32, { message: 'err_name_too_long' })
-  .regex(/^[\w\s-]+$/, { message: 'err_name_invalid_format' })
+  .regex(/^[\w-]+$/, { message: 'err_name_invalid_format' })
 
 const startEditing = (node) => {
   editingNodeKey.value = node.key
@@ -2000,14 +2000,6 @@ const isPersonaPromptInvalid = computed(() => (
 
 const parseErrorDetail = (err, fallbackKey) => {
   const detail = err?.response?.data?.detail || err?.detail
-  if (detail?.[0]?.msg) {
-    const errorType = detail[0].type
-    if (errorType && i18next.exists(`error_type_${errorType}`)) {
-      return t(`error_type_${errorType}`, detail[0].ctx)
-    }
-    return detail[0].msg
-  }
-
   const code =
     detail?.code ||                      // FastAPI HTTP error
     err?.response?.data?.error_code ||   // Alternative HTTP error shape
