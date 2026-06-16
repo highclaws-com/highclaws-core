@@ -173,7 +173,11 @@
               </div>
             </template>
             <template v-else-if="slotProps.node.data.type === 'worktree'">
-              <MeterGroup :value="getDiskUsageMeters(slotProps.node.data)" class="disk-meter" />
+              <MeterGroup
+                :value="getDiskUsageMeters(slotProps.node.data)"
+                class="disk-meter"
+                v-tooltip.top="diskTooltip(slotProps.node.data)"
+              />
             </template>
             <template v-else-if="slotProps.node.data.type === 'database'">
               <div style="display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap;">
@@ -590,7 +594,7 @@ import sandboxPlaceholder from './assets/sandbox-placeholder.png'
 const provisionApiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
 const connectorsApiPrefix = import.meta.env.VITE_CONNECTORS_API_PREFIX
 const maxRidsPerReload = parseInt(import.meta.env.VITE_MAX_RIDS_PER_RELOAD, 10) || 7
-const QUOTA_BYTES = 1 * 1024 * 1024 * 1024 // 1 GiB
+
 const personaPromptWordPattern = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uac00-\ud7af]|[A-Za-z0-9_]+(?:[-'][A-Za-z0-9_]+)*/g
 const supportedTimezones = Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : []
 
@@ -640,13 +644,24 @@ const formatTokenCount = (value) => {
 const getDiskUsageMeters = (nodeData) => {
   const currentUsage = nodeData.usage_bytes || 0
   const otherUsage = nodeData.usage_others || 0
-  const currentPct = Math.min(currentUsage / QUOTA_BYTES, 1) * 100
-  const otherPct = Math.min(otherUsage / QUOTA_BYTES, 1) * 100
+  const quota = nodeData.capacity_bytes || 1
+  const currentPct = Math.min(currentUsage / quota, 1) * 100
+  const otherPct = Math.min(otherUsage / quota, 1) * 100
 
   return [
     { label: t('disk_used'), color: 'var(--p-primary-color)', value: currentPct.toFixed(2) },
     { label: t('other_disks'), color: 'var(--p-primary-300)', value: otherPct.toFixed(2) }
   ]
+}
+
+const diskTooltip = (nodeData) => {
+  const currentUsage = nodeData.usage_bytes || 0
+  const quota = nodeData.capacity_bytes || 1
+
+  const currentGiB = (currentUsage / (1024 * 1024 * 1024)).toFixed(1)
+  const quotaGiB = (quota / (1024 * 1024 * 1024)).toFixed(1)
+
+  return `${currentGiB} GiB / ${quotaGiB} GiB`
 }
 
 // --- Computed Nodes ---
@@ -818,6 +833,7 @@ const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp, mappedPort
           last_accessed_at: disk.last_accessed_at,
           usage_bytes: disk.usage_bytes || 0,
           usage_others: total_usage - (disk.usage_bytes || 0),
+          capacity_bytes: ov.data.disks.capacity_bytes || 1,
           upstream_ip: upstreamIp,
           mapped_ports: mappedPorts
         },

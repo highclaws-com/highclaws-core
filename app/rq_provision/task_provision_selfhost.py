@@ -222,6 +222,18 @@ def task_provision_selfhost_node(tier, init_model_rids, node_id, **_vars):
             # Clones inherit template tags; user VMs must not look like templates.
             prox.nodes(node).qemu(vmid).config.post(delete="tags")
 
+            try:
+                upid = prox.nodes(node).qemu(vmid).resize.put(
+                    disk="scsi0",
+                    size=f"{required_disk_size}G"
+                )
+                wait_task(prox, node, upid, "resize disk")
+            except Exception:
+                # Proxmox API natively refuses to shrink disks. If the VM's disk
+                # is already larger than required_disk_size, this safely fails.
+                # We raise the error to fail loudly in case of misconfiguration.
+                raise
+
             update_job_meta("progress", "3/5")
             slot = find_free_slot(prox, node)
             assign_ip = f"{GUEST_NET_PREFIX}.{slot}"
