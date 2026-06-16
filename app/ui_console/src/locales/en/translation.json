@@ -61,7 +61,6 @@
   "confirm_delete_connector_prompt": "Are you sure you want to delete the connector <b>{{subject}}</b>?",
   "sandbox": "Sandbox",
   "worktree": "Worktree",
-  "tutorial": "Quick Start",
   "account": "Account",
   "billing": "Billing",
   "status_ready": "Ready",
