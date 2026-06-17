@@ -1,5 +1,5 @@
 html, body, #app {
-  height: 100%;
+  min-height: 100%;
   margin: 0;
   padding: 0;
   font-family: var(--p-font-family, system-ui, -apple-system, sans-serif);
@@ -12,7 +12,8 @@ body {
   background-position: center;
   background-attachment: fixed;
   background-color: var(--p-sky-300);
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   position: relative;
 }
 
