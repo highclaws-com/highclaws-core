@@ -20,11 +20,19 @@ git submodule update --init --recursive --recommend-shallow
 until docker info >/dev/null 2>&1; do sleep 1; done
 
 if [ "$BOOTSTRAP_MODE" == "sandbox" ]; then
+    # Inject some runtime environment variables
     checkip_url="http://checkip.amazonaws.com"
     public_ip=$(retry --times=5 --delay=10 -- curl -s --max-time 10 "$checkip_url")
-    # Docker compose prioritizes host environment variables over .env file values:
-    export SANDBOX_PUBLIC_IP=$public_ip
     echo "SANDBOX_PUBLIC_IP=$public_ip" >> .env
+
+    disk_free_GiB=$(df -BG --output=avail /dev/sda1 | tail -1 | tr -dc '0-9')
+    disk_jfs_GiB=$((disk_free_GiB - SANDBOX_VM_SYSTEM_DISK_GB))
+    echo "JFS_CAPACITY_GB=$((disk_jfs_GiB))" >> .env
+    echo "JFS_CACHE_SIZE_MB=$((disk_jfs_GiB * 1000))" >> .env
+
+    # Docker compose prioritizes runtime environment variables over .env values,
+    # as a result, we need to absorb updated .env values to overwrite the former.
+    source .env
 
     # sandbox may need overlay network to access self-hosted storage
     docker swarm init > docker-swarm.log 2>&1
