@@ -16,35 +16,41 @@ def init_db():
                     CREATE TABLE IF NOT EXISTS "BillingPlans" (
                         id SERIAL PRIMARY KEY,
                         name TEXT NOT NULL,
-                        price_cents INTEGER NOT NULL,
-                        billing_cycle TEXT NOT NULL,
+                        price_cents INTEGER NOT NULL CHECK (price_cents >= 0),
+                        billing_cycle TEXT NOT NULL CHECK (billing_cycle IN ('monthly', 'yearly')),
                         auto_renew BOOLEAN DEFAULT true,
-                        quota_s3 JSONB,
-                        quota_vps_unit INTEGER
+                        monthly_quota__hours INTEGER DEFAULT NULL CHECK (monthly_quota__hours IS NULL OR monthly_quota__hours >= 0),
+                        monthly_quota__s3_cents INTEGER NOT NULL CHECK (monthly_quota__s3_cents >= 0),
+                        active_usage_bar__vps_unit INTEGER NOT NULL CHECK (active_usage_bar__vps_unit >= 0)
                     )
                 ''')
                 cur.execute('''
                     CREATE TABLE IF NOT EXISTS "BillingSubs" (
                         id SERIAL PRIMARY KEY,
                         uid INTEGER NOT NULL,
-                        plan_id INTEGER NOT NULL,
+                        plan_id INTEGER NOT NULL REFERENCES "BillingPlans" (id),
+                        pending_plan_id INTEGER REFERENCES "BillingPlans" (id),
                         pay_provider TEXT DEFAULT 'stripe',
                         pay_custom_id TEXT,
-                        pay_sub_id TEXT,
+                        pay_sub_id TEXT UNIQUE,
                         status TEXT,
-                        pending_plan_id INTEGER,
-                        month_start TIMESTAMP WITH TIME ZONE,
-                        month_end TIMESTAMP WITH TIME ZONE
+                        cycle_start TIMESTAMP WITH TIME ZONE NOT NULL,
+                        cycle_end TIMESTAMP WITH TIME ZONE NOT NULL,
+                        UNIQUE (uid),
+                        CHECK (cycle_end > cycle_start)
                     )
                 ''')
                 cur.execute('''
                     CREATE TABLE IF NOT EXISTS "BillingUsage" (
                         id SERIAL PRIMARY KEY,
                         uid INTEGER NOT NULL,
-                        sub_id INTEGER NOT NULL,
-                        month_start TIMESTAMP WITH TIME ZONE,
-                        month_end TIMESTAMP WITH TIME ZONE,
-                        quota_s3_used JSONB
+                        sub_id INTEGER NOT NULL REFERENCES "BillingSubs" (id),
+                        month_start TIMESTAMP WITH TIME ZONE NOT NULL,
+                        month_end TIMESTAMP WITH TIME ZONE NOT NULL,
+                        used_quota__hours INTEGER NOT NULL DEFAULT 0 CHECK (used_quota__hours >= 0),
+                        used_quota__s3_cents INTEGER NOT NULL DEFAULT 0 CHECK (used_quota__s3_cents >= 0),
+                        UNIQUE (sub_id, month_start),
+                        CHECK (month_end > month_start)
                     )
                 ''')
     except Exception as e:
