@@ -8,6 +8,10 @@ ROLL_INTERVAL_SECONDS = int(os.environ.get("BILLING_USAGE_ROLL_INTERVAL_SECONDS"
 ROLL_BATCH_LIMIT = int(os.environ.get("BILLING_USAGE_ROLL_BATCH_LIMIT", "100"))
 
 
+def query_s3_usage_cents(uid, sub_id, month_start, month_end):
+    raise NotImplementedError("TODO: query previous period S3 usage in cents")
+
+
 def publish_s3_quota_file(uid, sub_id, month_start, month_end, monthly_quota__s3_cents):
     raise NotImplementedError("TODO: publish sandbox quota.json for S3 usage enforcement")
 
@@ -17,7 +21,13 @@ def roll_expired_usage_batch():
         with conn.cursor() as cur:
             cur.execute(
                 '''
-                SELECT u.id, u.uid, u.sub_id, u.month_end, p.monthly_quota__s3_cents
+                SELECT
+                    u.id,
+                    u.uid,
+                    u.sub_id,
+                    u.month_start,
+                    u.month_end,
+                    p.monthly_quota__s3_cents
                 FROM "BillingUsage" u
                 JOIN "BillingSubs" s ON s.id = u.sub_id
                 JOIN "BillingPlans" p ON p.id = s.plan_id
@@ -35,7 +45,22 @@ def roll_expired_usage_batch():
                 return []
 
             expired_ids = []
-            for usage_id, uid, sub_id, month_end, monthly_quota__s3_cents in rows:
+            for usage_id, uid, sub_id, month_start, month_end, monthly_quota__s3_cents in rows:
+                used_quota__s3_cents = query_s3_usage_cents(
+                    uid,
+                    sub_id,
+                    month_start,
+                    month_end,
+                )
+                cur.execute(
+                    '''
+                    UPDATE "BillingUsage"
+                    SET used_quota__s3_cents = %s
+                    WHERE id = %s
+                    ''',
+                    (used_quota__s3_cents, usage_id)
+                )
+
                 cur.execute(
                     '''
                     INSERT INTO "BillingUsage" (
