@@ -475,6 +475,13 @@
               </span>
             </div>
           </Message>
+          <Message
+            v-if="confirmDialog.preserveStorage && confirmDialog.backupLastTime?.quota_exceeded"
+            severity="warn"
+            size="small"
+          >
+            {{ $t('backup_quota_exceeded') }}
+          </Message>
           <Message v-if="confirmDialog.error" size="small" severity="error" variant="simple" class="mt-2">
             {{ confirmDialog.error }}
           </Message>

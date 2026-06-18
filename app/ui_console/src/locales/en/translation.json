@@ -313,6 +313,7 @@
   "preserve_storage_trigger_again_text": " to trigger backup again.",
   "backup_started_at": "started {{time}}",
   "backup_finished_at": "finished {{time}}",
+  "backup_quota_exceeded": "Your account has exceeded the file operation quota. The next backup will run after the quota resets.",
   "success_trigger_backup": "Backup triggered successfully",
   "err_trigger_backup": "Failed to trigger backup, please try again later",
   "orphan_storage": "File Backup",

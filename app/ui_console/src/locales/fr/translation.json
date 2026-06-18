@@ -313,6 +313,7 @@
   "preserve_storage_trigger_again_text": " pour relancer la sauvegarde.",
   "backup_started_at": "démarré {{time}}",
   "backup_finished_at": "terminé {{time}}",
+  "backup_quota_exceeded": "Votre compte a dépassé le quota d'opérations sur les fichiers. La prochaine sauvegarde aura lieu après la réinitialisation du quota.",
   "success_trigger_backup": "Sauvegarde déclenchée avec succès",
   "err_trigger_backup": "Échec du déclenchement de la sauvegarde, veuillez réessayer plus tard",
   "orphan_storage": "Sauvegarde de fichiers",

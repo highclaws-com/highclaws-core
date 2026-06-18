@@ -313,6 +313,7 @@
   "preserve_storage_trigger_again_text": " 再次启动备份。",
   "backup_started_at": "启动于{{time}}",
   "backup_finished_at": "于{{time}}完成",
+  "backup_quota_exceeded": "你账户的文件操作已超配额，下次备份会在配额重置后进行。",
   "success_trigger_backup": "已成功触发备份",
   "err_trigger_backup": "触发备份失败，请稍后再试",
   "orphan_storage": "文件备份",

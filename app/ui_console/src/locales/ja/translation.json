@@ -313,6 +313,7 @@
   "preserve_storage_trigger_again_text": "してバックアップを再トリガーします。",
   "backup_started_at": "{{time}}に開始",
   "backup_finished_at": "{{time}}に完了",
+  "backup_quota_exceeded": "アカウントのファイル操作クォータを超過しました。次回のバックアップはクォータのリセット後に実行されます。",
   "success_trigger_backup": "バックアップが正常にトリガーされました",
   "err_trigger_backup": "バックアップのトリガーに失敗しました。後でもう一度お試しください",
   "orphan_storage": "ファイルバックアップ",
