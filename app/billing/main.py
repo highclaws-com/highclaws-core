@@ -47,11 +47,17 @@ def init_db():
                         sub_id INTEGER NOT NULL REFERENCES "BillingSubs" (id),
                         month_start TIMESTAMP WITH TIME ZONE NOT NULL,
                         month_end TIMESTAMP WITH TIME ZONE NOT NULL,
+                        period_closed_at TIMESTAMP WITH TIME ZONE,
                         used_quota__hours INTEGER NOT NULL DEFAULT 0 CHECK (used_quota__hours >= 0),
                         used_quota__s3_cents INTEGER NOT NULL DEFAULT 0 CHECK (used_quota__s3_cents >= 0),
                         UNIQUE (sub_id, month_start),
                         CHECK (month_end > month_start)
                     )
+                ''')
+                cur.execute('''
+                    CREATE INDEX IF NOT EXISTS "BillingUsageUnclosedExpiredIdx"
+                    ON "BillingUsage" (month_end)
+                    WHERE period_closed_at IS NULL
                 ''')
     except Exception as e:
         print(f"Failed to initialize database tables: {e}")
