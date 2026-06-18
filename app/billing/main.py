@@ -1,12 +1,19 @@
+import json
 import os
 from contextlib import asynccontextmanager
+from datetime import timezone
 
+import boto3
 import uvicorn
 from fastapi import FastAPI, HTTPException
 import psycopg
 from psycopg.rows import dict_row
 
 DB_URL = os.environ.get("DB_URL")
+S3_ENDPOINT = os.environ.get("S3_ENDPOINT")
+AWS_ACCESS_KEY_ID = os.environ.get("AWS_ACCESS_KEY_ID")
+AWS_SECRET_ACCESS_KEY = os.environ.get("AWS_SECRET_ACCESS_KEY")
+USAGE_BUCKET_NAME = os.environ.get("USAGE_BUCKET_NAME", "sandbox-usage")
 
 
 def init_db():
@@ -73,6 +80,71 @@ def init_db():
     except Exception as e:
         print(f"Failed to initialize database tables: {e}")
         raise
+
+
+def publish_s3_quota_file(uid, sub_id, month_start, month_end, monthly_quota__s3_cents):
+    s3_client = boto3.client(
+        "s3",
+        endpoint_url=S3_ENDPOINT,
+        aws_access_key_id=AWS_ACCESS_KEY_ID,
+        aws_secret_access_key=AWS_SECRET_ACCESS_KEY,
+    )
+
+    # convert Python-favor datetime format to Canonical UTC
+    start_str = month_start.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+    end_str = month_end.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+
+    # Sandbox computes actual cost from raw metrics using R2 pricing and
+    # compares against this budget directly.
+    quota_data = {
+        "sub_id": sub_id,
+        "month_start": start_str,
+        "month_end": end_str,
+        "monthly_quota__s3_cents": monthly_quota__s3_cents,
+    }
+
+    quota_key = f"user{uid}/quota.json"
+
+    s3_client.put_object(
+        Bucket=USAGE_BUCKET_NAME,
+        Key=quota_key,
+        Body=json.dumps(quota_data, indent=2)
+    )
+
+
+def initialize_usage_period(uid, sub_id, cycle_start, monthly_quota__s3_cents):
+    """Create the first BillingUsage row for a new subscription,
+    publish the corresponding quota.json, and stamp s3_quota_file_published_at.
+    """
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                '''
+                INSERT INTO "BillingUsage" (
+                    uid,
+                    sub_id,
+                    month_start,
+                    month_end
+                )
+                VALUES (%s, %s, %s, %s + INTERVAL '1 month')
+                RETURNING id, month_start, month_end
+                ''',
+                (uid, sub_id, cycle_start, cycle_start)
+            )
+            usage_id, month_start, month_end = cur.fetchone()
+
+            publish_s3_quota_file(
+                uid, sub_id, month_start, month_end, monthly_quota__s3_cents,
+            )
+            cur.execute(
+                '''
+                UPDATE "BillingUsage"
+                SET s3_quota_file_published_at = now()
+                WHERE id = %s
+                ''',
+                (usage_id,)
+            )
+        conn.commit()
 
 
 @asynccontextmanager
