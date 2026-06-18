@@ -19,7 +19,7 @@ def init_db():
                         price_cents INTEGER NOT NULL CHECK (price_cents >= 0),
                         billing_cycle TEXT NOT NULL CHECK (billing_cycle IN ('monthly', 'yearly')),
                         auto_renew BOOLEAN DEFAULT true,
-                        monthly_quota__hours INTEGER DEFAULT NULL CHECK (monthly_quota__hours IS NULL OR monthly_quota__hours >= 0),
+                        monthly_quota__trial_hours INTEGER DEFAULT NULL CHECK (monthly_quota__trial_hours IS NULL OR monthly_quota__trial_hours >= 0),
                         monthly_quota__s3_cents INTEGER NOT NULL CHECK (monthly_quota__s3_cents >= 0),
                         active_usage_bar__vps_unit INTEGER NOT NULL CHECK (active_usage_bar__vps_unit >= 0)
                     )
