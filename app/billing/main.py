@@ -16,12 +16,20 @@ def init_db():
                     CREATE TABLE IF NOT EXISTS "BillingPlans" (
                         id SERIAL PRIMARY KEY,
                         name TEXT NOT NULL,
-                        price_cents INTEGER NOT NULL CHECK (price_cents >= 0),
-                        billing_cycle TEXT NOT NULL CHECK (billing_cycle IN ('monthly', 'yearly')),
+                        price_cents INTEGER NOT NULL,
+                        billing_cycle TEXT NOT NULL,
                         auto_renew BOOLEAN DEFAULT true,
-                        monthly_quota__trial_hours INTEGER DEFAULT NULL CHECK (monthly_quota__trial_hours IS NULL OR monthly_quota__trial_hours >= 0),
-                        monthly_quota__s3_cents INTEGER NOT NULL CHECK (monthly_quota__s3_cents >= 0),
-                        active_usage_bar__vps_unit INTEGER NOT NULL CHECK (active_usage_bar__vps_unit >= 0)
+                        monthly_quota__trial_hours INTEGER DEFAULT NULL,
+                        monthly_quota__s3_cents INTEGER NOT NULL,
+                        active_usage_bar__vps_unit INTEGER NOT NULL,
+                        CHECK (price_cents >= 0),
+                        CHECK (billing_cycle IN ('monthly', 'yearly')),
+                        CHECK (
+                            monthly_quota__trial_hours IS NULL
+                            OR monthly_quota__trial_hours >= 0
+                        ),
+                        CHECK (monthly_quota__s3_cents >= 0),
+                        CHECK (active_usage_bar__vps_unit >= 0)
                     )
                 ''')
                 cur.execute('''
@@ -48,11 +56,13 @@ def init_db():
                         month_start TIMESTAMP WITH TIME ZONE NOT NULL,
                         month_end TIMESTAMP WITH TIME ZONE NOT NULL,
                         period_closed_at TIMESTAMP WITH TIME ZONE,
-                        used_quota__hours INTEGER NOT NULL DEFAULT 0 CHECK (used_quota__hours >= 0),
-                        used_quota__s3_cents INTEGER NOT NULL DEFAULT 0 CHECK (used_quota__s3_cents >= 0),
+                        used_quota__hours INTEGER NOT NULL DEFAULT 0,
+                        used_quota__s3_cents INTEGER NOT NULL DEFAULT 0,
                         s3_quota_file_published_at TIMESTAMP WITH TIME ZONE,
                         UNIQUE (sub_id, month_start),
-                        CHECK (month_end > month_start)
+                        CHECK (month_end > month_start),
+                        CHECK (used_quota__hours >= 0),
+                        CHECK (used_quota__s3_cents >= 0)
                     )
                 ''')
                 cur.execute('''
