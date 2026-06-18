@@ -2,8 +2,9 @@ import os
 from contextlib import asynccontextmanager
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 import psycopg
+from psycopg.rows import dict_row
 
 DB_URL = os.environ.get("DB_URL")
 
@@ -41,7 +42,6 @@ def init_db():
                         pay_provider TEXT DEFAULT 'stripe',
                         pay_custom_id TEXT,
                         pay_sub_id TEXT UNIQUE,
-                        status TEXT,
                         cycle_start TIMESTAMP WITH TIME ZONE NOT NULL,
                         cycle_end TIMESTAMP WITH TIME ZONE NOT NULL,
                         UNIQUE (uid),
@@ -82,6 +82,41 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+
+
+@app.get("/api/v1/vps-quota/{uid}")
+def get_vps_quota(uid: int):
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            # LEFT JOIN keeps the subscription row even when there is no current
+            # BillingUsage row. That can happen briefly while the rollover worker
+            # is creating the new month. In that case u.id is NULL, and the WHERE
+            # clause below allows the user optimistically instead of failing them.
+            cur.execute(
+                '''
+                SELECT
+                    p.active_usage_bar__vps_unit AS vps_unit
+                FROM "BillingSubs" s
+                JOIN "BillingPlans" p ON p.id = s.plan_id
+                LEFT JOIN "BillingUsage" u
+                  ON u.sub_id = s.id
+                 AND u.month_start <= now()
+                 AND u.month_end > now()
+                 AND u.period_closed_at IS NULL
+                WHERE s.uid = %s
+                  AND (
+                      u.id IS NULL
+                      OR u.used_quota__trial_hours < p.monthly_quota__trial_hours
+                  )
+                ''',
+                (uid,)
+            )
+            row = cur.fetchone()
+
+    if row is None:
+        raise HTTPException(status_code=403, detail="No available trial quota")
+
+    return row
 
 
 if __name__ == "__main__":
