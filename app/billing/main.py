@@ -56,12 +56,12 @@ def init_db():
                         month_start TIMESTAMP WITH TIME ZONE NOT NULL,
                         month_end TIMESTAMP WITH TIME ZONE NOT NULL,
                         period_closed_at TIMESTAMP WITH TIME ZONE,
-                        used_quota__hours INTEGER NOT NULL DEFAULT 0,
+                        used_quota__trial_hours INTEGER NOT NULL DEFAULT 0,
                         used_quota__s3_cents INTEGER NOT NULL DEFAULT 0,
                         s3_quota_file_published_at TIMESTAMP WITH TIME ZONE,
                         UNIQUE (sub_id, month_start),
                         CHECK (month_end > month_start),
-                        CHECK (used_quota__hours >= 0),
+                        CHECK (used_quota__trial_hours >= 0),
                         CHECK (used_quota__s3_cents >= 0)
                     )
                 ''')
