@@ -70,48 +70,33 @@ def roll_expired_usage_batch():
                         month_end
                     )
                     VALUES (%s, %s, %s, %s + INTERVAL '1 month')
-                    ON CONFLICT (sub_id, month_start) DO NOTHING
-                    RETURNING id, uid, sub_id, month_start, month_end, s3_quota_file_published_at
+                    RETURNING id, uid, sub_id, month_start, month_end
                     ''',
                     (uid, sub_id, month_end, month_end)
                 )
                 next_usage = cur.fetchone()
-
-                if next_usage is None:
-                    cur.execute(
-                        '''
-                        SELECT id, uid, sub_id, month_start, month_end, s3_quota_file_published_at
-                        FROM "BillingUsage"
-                        WHERE sub_id = %s
-                          AND month_start = %s
-                        ''',
-                        (sub_id, month_end)
-                    )
-                    next_usage = cur.fetchone()
 
                 next_usage_id = next_usage[0]
                 next_uid = next_usage[1]
                 next_sub_id = next_usage[2]
                 next_month_start = next_usage[3]
                 next_month_end = next_usage[4]
-                s3_quota_file_published_at = next_usage[5]
 
-                if s3_quota_file_published_at is None:
-                    publish_s3_quota_file(
-                        next_uid,
-                        next_sub_id,
-                        next_month_start,
-                        next_month_end,
-                        monthly_quota__s3_cents,
-                    )
-                    cur.execute(
-                        '''
-                        UPDATE "BillingUsage"
-                        SET s3_quota_file_published_at = now()
-                        WHERE id = %s
-                        ''',
-                        (next_usage_id,)
-                    )
+                publish_s3_quota_file(
+                    next_uid,
+                    next_sub_id,
+                    next_month_start,
+                    next_month_end,
+                    monthly_quota__s3_cents,
+                )
+                cur.execute(
+                    '''
+                    UPDATE "BillingUsage"
+                    SET s3_quota_file_published_at = now()
+                    WHERE id = %s
+                    ''',
+                    (next_usage_id,)
+                )
 
                 expired_ids.append(usage_id)
 
