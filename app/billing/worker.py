@@ -1,44 +1,13 @@
-import json
 import os
 import time
-from datetime import timezone
 
-import boto3
-import botocore.exceptions
 import psycopg
 
-from main import (
-    S3_ENDPOINT, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, USAGE_BUCKET_NAME,
-    publish_s3_quota_file,
-)
+from s3 import publish_s3_quota_file, query_s3_usage_cents
 
 DB_URL = os.environ.get("DB_URL")
 ROLL_INTERVAL_SECONDS = int(os.environ.get("BILLING_USAGE_ROLL_INTERVAL_SECONDS", "60"))
 ROLL_BATCH_LIMIT = int(os.environ.get("BILLING_USAGE_ROLL_BATCH_LIMIT", "100"))
-
-
-def query_s3_usage_cents(uid, sub_id, month_start, month_end):
-    s3_client = boto3.client(
-        "s3",
-        endpoint_url=S3_ENDPOINT,
-        aws_access_key_id=AWS_ACCESS_KEY_ID,
-        aws_secret_access_key=AWS_SECRET_ACCESS_KEY,
-    )
-
-    start_ts = month_start.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    end_ts = month_end.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    stats_key = f"user{uid}/sub-{sub_id}_{start_ts}_{end_ts}-stats.json"
-
-    try:
-        resp = s3_client.get_object(Bucket=USAGE_BUCKET_NAME, Key=stats_key)
-        stats = json.loads(resp["Body"].read().decode("utf-8"))
-    except botocore.exceptions.ClientError as e:
-        if e.response['Error']['Code'] == 'NoSuchKey':
-            return 0
-        raise
-
-    # Cost is computed by sandbox_bkup which has the actual metrics.
-    return stats.get("used_s3_cents", 0)
 
 
 def roll_expired_usage_batch():
