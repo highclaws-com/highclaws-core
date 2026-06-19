@@ -1,0 +1,68 @@
+import os
+
+from flask import Flask, jsonify, request
+import stripe
+
+client = stripe.StripeClient(os.environ['STRIPE_SECRET_KEY'])
+app = Flask(__name__, static_url_path='/pay', static_folder='public')
+
+YOUR_DOMAIN = os.getenv('YOUR_DOMAIN', 'http://localhost:4242')
+PRICES = {
+    'subscription': ('subscription', os.environ['STRIPE_RECURRING_PRICE_ID']),
+    'one_time': ('payment', os.environ['STRIPE_ONE_TIME_PRICE_ID']),
+}
+CUSTOMERS = {}
+
+
+def raw(stripe_object):
+    return stripe_object._to_dict_recursive()
+
+
+@app.post('/pay/create-checkout-session')
+def create_checkout_session():
+    mode, price = PRICES[request.json['checkout_type']]
+    params = {
+        'ui_mode': 'embedded_page',
+        'line_items': [{'price': price, 'quantity': 1}],
+        'mode': mode,
+        'customer_email': 'test@test.com',
+        'return_url': YOUR_DOMAIN + '/pay/portal.html?session_id={CHECKOUT_SESSION_ID}',
+    }
+    if mode == 'payment':
+        params['customer_creation'] = 'always'
+    session = client.v1.checkout.sessions.create(params=params)
+    return jsonify(clientSecret=session.client_secret)
+
+
+def customer_info(customer_id):
+    customer = client.v1.customers.retrieve(customer_id)
+    subscriptions = client.v1.subscriptions.list(params={'customer': customer_id, 'status': 'all'})
+    payment_intents = client.v1.payment_intents.list(params={'customer': customer_id})
+    CUSTOMERS[customer_id] = {
+        'customer': raw(customer),
+        'is_subscribed': any(subscription.status in ['active', 'trialing'] for subscription in subscriptions.data),
+        'subscriptions': raw(subscriptions),
+        'payment_intents': raw(payment_intents),
+    }
+    return CUSTOMERS[customer_id]
+
+
+@app.get('/pay/session-status')
+def session_status():
+    session = client.v1.checkout.sessions.retrieve(request.args['session_id'])
+    return jsonify(
+        mode=session.mode,
+        status=session.status,
+        customer=session.customer,
+        customer_email=session.customer_details.email,
+        customer_info=customer_info(session.customer),
+    )
+
+
+@app.get('/pay/customer-info')
+def get_customer_info():
+    return jsonify(customer_info(request.args['customer_id']))
+
+
+if __name__ == '__main__':
+    app.run(port=4242)
