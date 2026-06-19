@@ -9,7 +9,7 @@ async function init() {
   customerInput.value = session.customer;
   document.getElementById("customer-email").textContent = session.customer_email;
   alert(session.mode === "subscription" ? "Thank you for subscribing!" : "Thank you for your payment!");
-  render(session.customer_info);
+  render(session);
   history.replaceState({}, "", "/pay/portal.html");
 }
 

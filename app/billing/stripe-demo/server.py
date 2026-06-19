@@ -25,7 +25,8 @@ def create_checkout_session():
         'ui_mode': 'embedded_page',
         'line_items': [{'price': price, 'quantity': 1}],
         'mode': mode,
-        'customer_email': 'test@test.com',
+        'customer_email': request.json['email'],
+        'metadata': {'user_id': request.json['metadata_user_id']},
         'return_url': YOUR_DOMAIN + '/pay/portal.html?session_id={CHECKOUT_SESSION_ID}',
     }
     if mode == 'payment':
@@ -36,10 +37,12 @@ def create_checkout_session():
 
 def customer_info(customer_id):
     customer = client.v1.customers.retrieve(customer_id)
+    checkout_sessions = client.v1.checkout.sessions.list(params={'customer': customer_id})
     subscriptions = client.v1.subscriptions.list(params={'customer': customer_id, 'status': 'all'})
     payment_intents = client.v1.payment_intents.list(params={'customer': customer_id})
     CUSTOMERS[customer_id] = {
         'customer': raw(customer),
+        'checkout_sessions': raw(checkout_sessions),
         'is_subscribed': any(subscription.status in ['active', 'trialing'] for subscription in subscriptions.data),
         'subscriptions': raw(subscriptions),
         'payment_intents': raw(payment_intents),
@@ -55,6 +58,7 @@ def session_status():
         status=session.status,
         customer=session.customer,
         customer_email=session.customer_details.email,
+        metadata=raw(session.metadata),
         customer_info=customer_info(session.customer),
     )
 

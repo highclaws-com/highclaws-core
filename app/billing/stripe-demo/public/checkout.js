@@ -5,7 +5,11 @@ async function fetchClientSecret(checkoutType) {
   const response = await fetch("/pay/create-checkout-session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ checkout_type: checkoutType }),
+    body: JSON.stringify({
+      checkout_type: checkoutType,
+      metadata_user_id: document.getElementById("metadata-user-id").value,
+      email: document.getElementById("email").value,
+    }),
   });
   return (await response.json()).clientSecret;
 }
