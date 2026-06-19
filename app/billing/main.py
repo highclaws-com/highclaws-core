@@ -2,7 +2,7 @@ import os
 from contextlib import asynccontextmanager
 
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 import psycopg
 from psycopg.rows import dict_row
 
@@ -77,7 +77,7 @@ def init_db():
         raise
 
 
-def initialize_usage_period(uid, sub_id, cycle_start, monthly_quota__s3_cents):
+def add_usage_period_record(uid, sub_id, cycle_start, monthly_quota__s3_cents):
     """Create the first BillingUsage row for a new subscription,
     publish the corresponding quota.json, and stamp s3_quota_file_published_at.
     """
@@ -106,10 +106,21 @@ def initialize_usage_period(uid, sub_id, cycle_start, monthly_quota__s3_cents):
                 UPDATE "BillingUsage"
                 SET s3_quota_file_published_at = now()
                 WHERE id = %s
+                RETURNING s3_quota_file_published_at
                 ''',
                 (usage_id,)
             )
+            s3_quota_file_published_at = cur.fetchone()[0]
         conn.commit()
+
+    return {
+        "id": usage_id,
+        "uid": uid,
+        "sub_id": sub_id,
+        "month_start": month_start,
+        "month_end": month_end,
+        "s3_quota_file_published_at": s3_quota_file_published_at,
+    }
 
 
 @asynccontextmanager
@@ -119,6 +130,70 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+
+
+@app.post("/api/v1/subscribe/{plan_id}")
+def subscribe(plan_id: int, uid: int = Header(alias="X-User-Uid")):
+    try:
+        with psycopg.connect(DB_URL) as conn:
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    '''
+                    INSERT INTO "BillingSubs" (
+                        uid,
+                        plan_id,
+                        cycle_start,
+                        cycle_end
+                    )
+                    SELECT
+                        %s,
+                        p.id,
+                        now(),
+                        CASE p.billing_cycle
+                            WHEN 'monthly' THEN now() + INTERVAL '1 month'
+                            WHEN 'yearly' THEN now() + INTERVAL '1 year'
+                        END
+                    FROM "BillingPlans" p
+                    WHERE p.id = %s
+                    RETURNING id, uid, plan_id, cycle_start, cycle_end
+                    ''',
+                    (uid, plan_id)
+                )
+                sub = cur.fetchone()
+            conn.commit()
+    except psycopg.errors.UniqueViolation:
+        raise HTTPException(status_code=409, detail="User already has a subscription")
+
+    if sub is None:
+        raise HTTPException(status_code=404, detail="Plan not found")
+
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                '''
+                SELECT monthly_quota__s3_cents
+                FROM "BillingPlans"
+                WHERE id = %s
+                ''',
+                (plan_id,)
+            )
+            monthly_quota__s3_cents = cur.fetchone()[0]
+
+    try:
+        usage = add_usage_period_record(
+            uid,
+            sub["id"],
+            sub["cycle_start"],
+            monthly_quota__s3_cents,
+        )
+    except psycopg.errors.UniqueViolation:
+        raise HTTPException(status_code=409, detail="Usage period already initialized")
+
+    return {
+        "uid": uid,
+        "subscription": sub,
+        "usage": usage,
+    }
 
 
 @app.get("/api/v1/vps-quota/{uid}")
