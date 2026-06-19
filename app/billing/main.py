@@ -123,6 +123,55 @@ def add_usage_period_record(uid, sub_id, cycle_start, monthly_quota__s3_cents):
     }
 
 
+def update_subscription_plan(cur, sub_id, set_clause, values):
+    cur.execute(
+        f'''
+        UPDATE "BillingSubs"
+        SET {set_clause}
+        WHERE id = %s
+        RETURNING id, uid, plan_id, pending_plan_id, cycle_start, cycle_end
+        ''',
+        (*values, sub_id)
+    )
+    return cur.fetchone()
+
+
+def update_subscription_usage(cur, uid, sub_id, target_plan):
+    cur.execute(
+        '''
+        SELECT id, month_start, month_end
+        FROM "BillingUsage"
+        WHERE sub_id = %s
+          AND month_start <= now()
+          AND month_end > now()
+          AND period_closed_at IS NULL
+        ''',
+        (sub_id,)
+    )
+    usage = cur.fetchone()
+
+    if usage is not None:
+        publish_s3_quota_file(
+            uid,
+            sub_id,
+            usage["month_start"],
+            usage["month_end"],
+            target_plan["monthly_quota__s3_cents"],
+        )
+        cur.execute(
+            '''
+            UPDATE "BillingUsage"
+            SET s3_quota_file_published_at = now()
+            WHERE id = %s
+            RETURNING id, uid, sub_id, month_start, month_end, s3_quota_file_published_at
+            ''',
+            (usage["id"],)
+        )
+        usage = cur.fetchone()
+
+    return usage
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
@@ -194,6 +243,99 @@ def subscribe(plan_id: int, uid: int = Header(alias="X-User-Uid")):
         "subscription": sub,
         "usage": usage,
     }
+
+
+@app.post("/api/v1/change-plan/{target_plan_id}")
+def change_plan(target_plan_id: int, uid: int = Header(alias="X-User-Uid")):
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                '''
+                SELECT
+                    s.id AS sub_id,
+                    s.plan_id AS current_plan_id,
+                    p.price_cents AS current_price_cents,
+                    to_jsonb(t) AS target_plan
+                FROM "BillingSubs" s
+                JOIN "BillingPlans" p ON p.id = s.plan_id
+                LEFT JOIN "BillingPlans" t ON t.id = %s
+                WHERE s.uid = %s
+                FOR UPDATE OF s
+                ''',
+                (target_plan_id, uid)
+            )
+            sub = cur.fetchone()
+            if sub is None:
+                raise HTTPException(status_code=404, detail="No subscription found with user")
+
+            target_plan = sub["target_plan"]
+            if target_plan is None:
+                raise HTTPException(status_code=404, detail="Plan not found")
+
+            usage = None
+            if target_plan["price_cents"] < sub["current_price_cents"]:
+                subscription = update_subscription_plan(
+                    cur, sub["sub_id"],
+                    "pending_plan_id = %s",
+                    (target_plan["id"],),
+                )
+                response = {
+                    "uid": uid,
+                    "change": "pending_downgrade",
+                    "subscription": subscription,
+                }
+            else:
+                subscription = update_subscription_plan(
+                    cur, sub["sub_id"],
+                    "plan_id = %s, pending_plan_id = NULL",
+                    (target_plan["id"],),
+                )
+                usage = update_subscription_usage(cur, uid, sub["sub_id"], target_plan)
+                response = {
+                    "uid": uid,
+                    "change": "immediate_upgrade",
+                    "subscription": subscription,
+                    "usage": usage,
+                }
+
+            conn.commit()
+
+    return response
+
+
+@app.get("/api/v1/billing-info")
+def get_billing_info(uid: int = Header(alias="X-User-Uid")):
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                '''
+                SELECT
+                    s.uid AS uid,
+                    to_jsonb(s) AS subscription,
+                    to_jsonb(p) AS plan,
+                    to_jsonb(pp) AS pending_plan,
+                    to_jsonb(u) AS current_usage
+                FROM "BillingSubs" s
+                JOIN "BillingPlans" p ON p.id = s.plan_id
+                LEFT JOIN "BillingPlans" pp ON pp.id = s.pending_plan_id
+                LEFT JOIN "BillingUsage" u
+                  ON u.sub_id = s.id
+                 AND u.month_start <= now()
+                 AND u.month_end > now()
+                 AND u.period_closed_at IS NULL
+                WHERE s.uid = %s
+                ''',
+                (uid,)
+            )
+            row = cur.fetchone()
+
+    if row is None:
+        return {
+            "uid": uid,
+            "subscription": None
+        }
+
+    return row
 
 
 @app.get("/api/v1/vps-quota/{uid}")
