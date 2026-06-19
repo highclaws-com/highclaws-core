@@ -77,50 +77,41 @@ def init_db():
         raise
 
 
-def add_usage_period_record(uid, sub_id, cycle_start, monthly_quota__s3_cents):
-    """Create the first BillingUsage row for a new subscription,
-    publish the corresponding quota.json, and stamp s3_quota_file_published_at.
-    """
-    with psycopg.connect(DB_URL) as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                '''
-                INSERT INTO "BillingUsage" (
-                    uid,
-                    sub_id,
-                    month_start,
-                    month_end
-                )
-                VALUES (%s, %s, %s, %s + INTERVAL '1 month')
-                RETURNING id, month_start, month_end
-                ''',
-                (uid, sub_id, cycle_start, cycle_start)
-            )
-            usage_id, month_start, month_end = cur.fetchone()
+def assign_usage_s3_quota(cur, usage, monthly_quota__s3_cents):
+    publish_s3_quota_file(
+        usage["uid"],
+        usage["sub_id"],
+        usage["month_start"],
+        usage["month_end"],
+        monthly_quota__s3_cents,
+    )
+    cur.execute(
+        '''
+        UPDATE "BillingUsage"
+        SET s3_quota_file_published_at = now()
+        WHERE id = %s
+        RETURNING id, uid, sub_id, month_start, month_end, period_closed_at,
+                  used_quota__trial_hours, used_quota__s3_cents,
+                  s3_quota_file_published_at
+        ''',
+        (usage["id"],)
+    )
+    return cur.fetchone()
 
-            publish_s3_quota_file(
-                uid, sub_id, month_start, month_end, monthly_quota__s3_cents,
-            )
-            cur.execute(
-                '''
-                UPDATE "BillingUsage"
-                SET s3_quota_file_published_at = now()
-                WHERE id = %s
-                RETURNING s3_quota_file_published_at
-                ''',
-                (usage_id,)
-            )
-            s3_quota_file_published_at = cur.fetchone()[0]
-        conn.commit()
 
-    return {
-        "id": usage_id,
-        "uid": uid,
-        "sub_id": sub_id,
-        "month_start": month_start,
-        "month_end": month_end,
-        "s3_quota_file_published_at": s3_quota_file_published_at,
-    }
+def roll_usage_period(cur, uid, sub_id, month_start, monthly_quota__s3_cents):
+    cur.execute(
+        '''
+        INSERT INTO "BillingUsage" (uid, sub_id, month_start, month_end)
+        VALUES (%s, %s, %s, %s + INTERVAL '1 month')
+        RETURNING id, uid, sub_id, month_start, month_end, period_closed_at,
+                  used_quota__trial_hours, used_quota__s3_cents,
+                  s3_quota_file_published_at
+        ''',
+        (uid, sub_id, month_start, month_start)
+    )
+    usage = cur.fetchone()
+    return assign_usage_s3_quota(cur, usage, monthly_quota__s3_cents)
 
 
 def update_subscription_plan(cur, sub_id, set_clause, values):
@@ -151,23 +142,11 @@ def update_subscription_usage(cur, uid, sub_id, target_plan):
     usage = cur.fetchone()
 
     if usage is not None:
-        publish_s3_quota_file(
-            uid,
-            sub_id,
-            usage["month_start"],
-            usage["month_end"],
+        usage = assign_usage_s3_quota(
+            cur,
+            usage,
             target_plan["monthly_quota__s3_cents"],
         )
-        cur.execute(
-            '''
-            UPDATE "BillingUsage"
-            SET s3_quota_file_published_at = now()
-            WHERE id = %s
-            RETURNING id, uid, sub_id, month_start, month_end, s3_quota_file_published_at
-            ''',
-            (usage["id"],)
-        )
-        usage = cur.fetchone()
 
     return usage
 
@@ -188,55 +167,48 @@ def subscribe(plan_id: int, uid: int = Header(alias="X-User-Uid")):
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
                     '''
+                    SELECT id, billing_cycle, monthly_quota__s3_cents
+                    FROM "BillingPlans"
+                    WHERE id = %s
+                    ''',
+                    (plan_id,)
+                )
+                plan = cur.fetchone()
+                if plan is None:
+                    raise HTTPException(status_code=404, detail="Plan not found")
+
+                cur.execute(
+                    '''
                     INSERT INTO "BillingSubs" (
                         uid,
                         plan_id,
                         cycle_start,
                         cycle_end
                     )
-                    SELECT
+                    VALUES (
                         %s,
-                        p.id,
+                        %s,
                         now(),
-                        CASE p.billing_cycle
+                        CASE %s
                             WHEN 'monthly' THEN now() + INTERVAL '1 month'
                             WHEN 'yearly' THEN now() + INTERVAL '1 year'
                         END
-                    FROM "BillingPlans" p
-                    WHERE p.id = %s
+                    )
                     RETURNING id, uid, plan_id, cycle_start, cycle_end
                     ''',
-                    (uid, plan_id)
+                    (uid, plan["id"], plan["billing_cycle"])
                 )
                 sub = cur.fetchone()
+                usage = roll_usage_period(
+                    cur,
+                    uid,
+                    sub["id"],
+                    sub["cycle_start"],
+                    plan["monthly_quota__s3_cents"],
+                )
             conn.commit()
     except psycopg.errors.UniqueViolation:
         raise HTTPException(status_code=409, detail="User already has a subscription")
-
-    if sub is None:
-        raise HTTPException(status_code=404, detail="Plan not found")
-
-    with psycopg.connect(DB_URL) as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                '''
-                SELECT monthly_quota__s3_cents
-                FROM "BillingPlans"
-                WHERE id = %s
-                ''',
-                (plan_id,)
-            )
-            monthly_quota__s3_cents = cur.fetchone()[0]
-
-    try:
-        usage = add_usage_period_record(
-            uid,
-            sub["id"],
-            sub["cycle_start"],
-            monthly_quota__s3_cents,
-        )
-    except psycopg.errors.UniqueViolation:
-        raise HTTPException(status_code=409, detail="Usage period already initialized")
 
     return {
         "uid": uid,
@@ -266,13 +238,12 @@ def change_plan(target_plan_id: int, uid: int = Header(alias="X-User-Uid")):
             )
             sub = cur.fetchone()
             if sub is None:
-                raise HTTPException(status_code=404, detail="No subscription found with user")
+                raise HTTPException(status_code=404, detail="No subscription found for this user")
 
             target_plan = sub["target_plan"]
             if target_plan is None:
                 raise HTTPException(status_code=404, detail="Plan not found")
 
-            usage = None
             if target_plan["price_cents"] < sub["current_price_cents"]:
                 subscription = update_subscription_plan(
                     cur, sub["sub_id"],

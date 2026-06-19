@@ -2,8 +2,10 @@ import os
 import time
 
 import psycopg
+from psycopg.rows import dict_row
 
-from s3 import publish_s3_quota_file, query_s3_usage_cents
+from main import roll_usage_period
+from s3 import query_s3_usage_cents
 
 DB_URL = os.environ.get("DB_URL")
 ROLL_INTERVAL_SECONDS = int(os.environ.get("BILLING_USAGE_ROLL_INTERVAL_SECONDS", "60"))
@@ -12,7 +14,7 @@ ROLL_BATCH_LIMIT = int(os.environ.get("BILLING_USAGE_ROLL_BATCH_LIMIT", "100"))
 
 def roll_expired_usage_batch():
     with psycopg.connect(DB_URL) as conn:
-        with conn.cursor() as cur:
+        with conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
                 '''
                 SELECT
@@ -39,9 +41,10 @@ def roll_expired_usage_batch():
                 return []
 
             expired_ids = []
-            for usage_id, uid, sub_id, month_start, month_end, monthly_quota__s3_cents in rows:
+            for row in rows:
+                # before rolling to the new usage period, query and record used S3
                 used_quota__s3_cents = query_s3_usage_cents(
-                    uid, sub_id, month_start, month_end,
+                    row["uid"], row["sub_id"], row["month_start"], row["month_end"],
                 )
                 cur.execute(
                     '''
@@ -49,34 +52,18 @@ def roll_expired_usage_batch():
                     SET used_quota__s3_cents = %s
                     WHERE id = %s
                     ''',
-                    (used_quota__s3_cents, usage_id)
+                    (used_quota__s3_cents, row["id"])
                 )
 
-                # Create next period: old end = new start
-                cur.execute(
-                    '''
-                    INSERT INTO "BillingUsage" (
-                        uid, sub_id, month_start, month_end
-                    )
-                    VALUES (%s, %s, %s, %s + INTERVAL '1 month')
-                    RETURNING id, month_start, month_end
-                    ''',
-                    (uid, sub_id, month_end, month_end)
-                )
-                next_id, next_start, next_end = cur.fetchone()
-                publish_s3_quota_file(
-                    uid, sub_id, next_start, next_end, monthly_quota__s3_cents,
-                )
-                cur.execute(
-                    '''
-                    UPDATE "BillingUsage"
-                    SET s3_quota_file_published_at = now()
-                    WHERE id = %s
-                    ''',
-                    (next_id,)
+                roll_usage_period(
+                    cur,
+                    row["uid"],
+                    row["sub_id"],
+                    row["month_end"],
+                    row["monthly_quota__s3_cents"],
                 )
 
-                expired_ids.append(usage_id)
+                expired_ids.append(row["id"])
 
             cur.execute(
                 '''
