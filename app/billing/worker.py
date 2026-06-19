@@ -4,7 +4,7 @@ import time
 import psycopg
 from psycopg.rows import dict_row
 
-from main import roll_usage_period
+from main import roll_usage_period, switch_to_pending_plan
 from s3 import query_s3_usage_cents
 
 DB_URL = os.environ.get("DB_URL")
@@ -23,6 +23,8 @@ def roll_expired_usage_batch():
                     u.sub_id,
                     u.month_start,
                     u.month_end,
+                    s.cycle_end,
+                    s.pending_plan_id,
                     p.monthly_quota__s3_cents
                 FROM "BillingUsage" u
                 JOIN "BillingSubs" s ON s.id = u.sub_id
@@ -55,12 +57,20 @@ def roll_expired_usage_batch():
                     (used_quota__s3_cents, row["id"])
                 )
 
+                # check if the next period is a new plan, if so, switch to it!
+                if row["pending_plan_id"] is not None and row["cycle_end"] <= row["month_end"]:
+                    plan = switch_to_pending_plan(cur, row["sub_id"])
+                    monthly_quota__s3_cents = plan["monthly_quota__s3_cents"]
+                else:
+                    monthly_quota__s3_cents = row["monthly_quota__s3_cents"]
+
+                # rolling to the new usage period
                 roll_usage_period(
                     cur,
                     row["uid"],
                     row["sub_id"],
                     row["month_end"],
-                    row["monthly_quota__s3_cents"],
+                    monthly_quota__s3_cents,
                 )
 
                 expired_ids.append(row["id"])

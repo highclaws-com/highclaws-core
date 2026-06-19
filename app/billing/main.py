@@ -127,6 +127,27 @@ def update_subscription_plan(cur, sub_id, set_clause, values):
     return cur.fetchone()
 
 
+def switch_to_pending_plan(cur, sub_id):
+    cur.execute(
+        '''
+        UPDATE "BillingSubs" s
+        SET plan_id = s.pending_plan_id,
+            pending_plan_id = NULL,
+            cycle_start = s.cycle_end,
+            cycle_end = CASE p.billing_cycle
+                WHEN 'monthly' THEN s.cycle_end + INTERVAL '1 month'
+                WHEN 'yearly' THEN s.cycle_end + INTERVAL '1 year'
+            END
+        FROM "BillingPlans" p
+        WHERE s.id = %s
+          AND p.id = s.pending_plan_id
+        RETURNING p.*
+        ''',
+        (sub_id,)
+    )
+    return cur.fetchone()
+
+
 def update_subscription_usage(cur, uid, sub_id, target_plan):
     cur.execute(
         '''
