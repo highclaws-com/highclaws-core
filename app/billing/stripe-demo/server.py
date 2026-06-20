@@ -22,17 +22,21 @@ def raw(stripe_object):
 def create_checkout_session():
     mode, price = PRICES[request.json['checkout_type']]
     params = {
-        'ui_mode': 'embedded_page',
         'line_items': [{'price': price, 'quantity': 1}],
         'mode': mode,
         'customer_email': request.json['email'],
         'metadata': {'user_id': request.json['metadata_user_id']},
-        'return_url': YOUR_DOMAIN + '/pay/portal.html?session_id={CHECKOUT_SESSION_ID}',
     }
+    if request.json['checkout_ui'] == 'embedded':
+        params['ui_mode'] = 'embedded_page'
+        params['return_url'] = YOUR_DOMAIN + '/pay/portal.html?session_id={CHECKOUT_SESSION_ID}'
+    else:
+        params['success_url'] = YOUR_DOMAIN + '/pay/portal.html?session_id={CHECKOUT_SESSION_ID}'
+        params['cancel_url'] = YOUR_DOMAIN + '/pay/checkout.html'
     if mode == 'payment':
         params['customer_creation'] = 'always'
     session = client.v1.checkout.sessions.create(params=params)
-    return jsonify(clientSecret=session.client_secret)
+    return jsonify(clientSecret=session.client_secret, next_url=session.url)
 
 
 def customer_info(customer_id):
