@@ -1,3 +1,4 @@
+import json
 import os
 
 from flask import Flask, jsonify, request
@@ -70,6 +71,12 @@ def session_status():
 @app.get('/pay/customer-info')
 def get_customer_info():
     return jsonify(customer_info(request.args['customer_id']))
+
+
+@app.post('/pay/webhook/stripe')
+def stripe_webhook():
+    print(json.dumps(request.json, indent=2), flush=True)
+    return jsonify(received=True)
 
 
 if __name__ == '__main__':
