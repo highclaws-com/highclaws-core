@@ -394,6 +394,8 @@ def _handle_downgrade_to_free(billing_ctx):
 
 
 def _handle_free_plan_setup(cur, uid, billing_ctx):
+    # Trial limits are strictly per-account, so they are not multiplied by quantity.
+    # Free plans omit the quantity argument, defaulting to quantity = 1.
     sub = upsert_subscription(cur, uid, billing_ctx)
     usage = upsert_usage_period(
         cur, uid, sub["id"], sub["cycle_start"], sub["cycle_end"]
