@@ -185,7 +185,7 @@ def refresh_open_s3_usage_batch(limit=100):
             return refreshed
 
 
-def assign_usage_s3_quota(cur, usage, monthly_quota__s3_cents):
+def assign_usage_s3_quota(cur, usage, total_quota_s3_cents):
     if usage["period_closed_at"] is not None:
         return usage
 
@@ -194,7 +194,7 @@ def assign_usage_s3_quota(cur, usage, monthly_quota__s3_cents):
         usage["sub_id"],
         usage["month_start"],
         usage["month_end"],
-        monthly_quota__s3_cents,
+        total_quota_s3_cents,
     )
     return usage
 
@@ -358,7 +358,10 @@ def sync_stripe_subscription(cur, subscription, uid=None):
         usage = upsert_usage_period(
             cur, uid, sub["id"], sub["cycle_start"], sub["cycle_end"]
         )
-        assign_usage_s3_quota(cur, usage, plan["monthly_quota__s3_cents"])
+        assign_usage_s3_quota(
+            cur, usage,
+            plan["monthly_quota__s3_cents"] * sub["quantity"]
+        )
 
     return True
 
@@ -395,7 +398,10 @@ def _handle_free_plan_setup(cur, uid, billing_ctx):
     usage = upsert_usage_period(
         cur, uid, sub["id"], sub["cycle_start"], sub["cycle_end"]
     )
-    assign_usage_s3_quota(cur, usage, billing_ctx["monthly_quota__s3_cents"])
+    assign_usage_s3_quota(
+        cur, usage,
+        billing_ctx["monthly_quota__s3_cents"] * sub["quantity"]
+    )
     return {
         "code": "PLAN_UPDATED",
         "subscription": sub,
@@ -563,7 +569,10 @@ def handle_stripe_checkout_completed(cur, session):
         usage = upsert_usage_period(
             cur, uid, sub["id"], sub["cycle_start"], sub["cycle_end"]
         )
-        assign_usage_s3_quota(cur, usage, plan["monthly_quota__s3_cents"])
+        assign_usage_s3_quota(
+            cur, usage,
+            plan["monthly_quota__s3_cents"] * sub["quantity"]
+        )
         return True
 
     elif session.get("mode") == "subscription":
@@ -656,7 +665,10 @@ def get_vps_quota(uid: int):
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
                 build_subscription_query(
-                    select_clause="plan.active_usage_bar__vps_unit AS vps_unit",
+                    select_clause='''
+                        plan.active_usage_bar__vps_unit * sub.quantity AS total_vps_units,
+                        sub.quantity AS quantity
+                    ''',
                     where_clause='''
                       AND sub.paygate_status = ANY(%s)
                       -- Enforce trial limits:
@@ -687,8 +699,9 @@ def get_storage_quota(uid: int):
             cur.execute(
                 build_subscription_query(
                     select_clause='''
-                        plan.monthly_quota__s3_cents AS quota_cents,
-                        COALESCE(usage.used_quota__s3_cents, 0) AS used_cents
+                        plan.monthly_quota__s3_cents * sub.quantity AS total_quota_s3_cents,
+                        COALESCE(usage.used_quota__s3_cents, 0) AS used_s3_cents,
+                        sub.quantity AS quantity
                     ''',
                     where_clause="  AND sub.paygate_status = ANY(%s)"
                 ),
