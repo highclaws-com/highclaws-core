@@ -3,15 +3,15 @@ services:
     build:
       context: .
       args:
-        STRIPE_PUBLISHABLE_KEY: pk_test_51Tk5cpL4GsAs5bm3lWIXo4fEKypyBVOCxOCZh1ntP4BnyODniwYV6s1KAJFVrHSXQWAwwu3USiitSplSkFki66dV006RTY7YPx
+        STRIPE_PUBLISHABLE_KEY: pk_test_51TlB9IL0jcgMZD0OewbtWRv9pwLNVNo8zEx8UfYXeYWtbCKK7iKlGpO1vFXhC74YauKT5AhxS7sUMFL3ynC8YfAj00L90UZI12
     ports:
       - "4242:4242"
     environment:
       FLASK_APP: server.py
       YOUR_DOMAIN: https://localhost:8443
-      STRIPE_SECRET_KEY: sk_test_51Tk5cpL4GsAs5bm3mtFUGBNM9B6XvElBYdVMYYaP1LbuHKaWPqGaiekZZHIku62A6uxW0kF3jppLmb2A09v3L2Xn00siOlLgZY
-      STRIPE_RECURRING_PRICE_ID: price_1Tk67iL4GsAs5bm3VAJioEWm
-      STRIPE_ONE_TIME_PRICE_ID: price_1Tk6fHL4GsAs5bm3eb9GTcIj
+      STRIPE_SECRET_KEY: sk_test_51TlB9IL0jcgMZD0OEvEQZKdPUVvApwMLoNkmh1DuJyfRRJ2Vdab8NEnVegw8G1Ji2XDlBqRjmDK47xjgWbeOSCdx00J9Ddy14w
+      STRIPE_RECURRING_PRICE_ID: price_1TlBYLL0jcgMZD0OzzaGD0Kq
+      STRIPE_ONE_TIME_PRICE_ID: price_1TlBOSL0jcgMZD0OH8gOfURV
 
   https-proxy:
     image: caddy:2-alpine

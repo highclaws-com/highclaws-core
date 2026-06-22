@@ -22,6 +22,7 @@ def raw(stripe_object):
 @app.post('/pay/create-checkout-session')
 def create_checkout_session():
     mode, price = PRICES[request.json['checkout_type']]
+    auto_renew = request.json.get('auto_renew', True)
     params = {
         'line_items': [{'price': price, 'quantity': 1}],
         'mode': mode,
@@ -36,6 +37,12 @@ def create_checkout_session():
         params['cancel_url'] = YOUR_DOMAIN + '/pay/checkout.html'
     if mode == 'payment':
         params['customer_creation'] = 'always'
+    elif not auto_renew:
+        params['custom_text'] = {
+            'submit': {
+                'message': 'You will be charged once for this billing period. It will not renew automatically.'
+            }
+        }
     session = client.v1.checkout.sessions.create(params=params)
     return jsonify(clientSecret=session.client_secret, next_url=session.url)
 
