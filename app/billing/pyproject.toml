@@ -1,0 +1,12 @@
+[project]
+name = "billing"
+version = "0.1.0"
+description = "Billing API"
+requires-python = ">=3.12"
+dependencies = [
+    "boto3",
+    "fastapi",
+    "psycopg[binary]",
+    "stripe",
+    "uvicorn",
+]

@@ -1,17 +1,25 @@
 import os
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone, timedelta
 
+import stripe
 import uvicorn
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
+from pydantic import BaseModel
 import psycopg
 from psycopg.rows import dict_row
 
-from s3 import publish_s3_quota_file
-
-DB_URL = os.environ.get("DB_URL")
+from s3 import publish_s3_quota_file, query_s3_usage_cents
 
 
-def init_db():
+DB_URL = os.environ["DB_URL"]
+stripe.api_key = os.environ["STRIPE_SECRET_KEY"]
+STRIPE_WEBHOOK_SECRET = os.environ["STRIPE_WEBHOOK_SECRET"]
+
+PAYGATE_ACCESS_STATUSES = ("active", "trialing", "past_due")
+
+
+def init_db_schema():
     try:
         with psycopg.connect(DB_URL, autocommit=True) as conn:
             with conn.cursor() as cur:
@@ -19,15 +27,13 @@ def init_db():
                     CREATE TABLE IF NOT EXISTS "BillingPlans" (
                         id SERIAL PRIMARY KEY,
                         name TEXT NOT NULL,
-                        paygate_price_id TEXT UNIQUE,
+                        paygate_price_id_recurring TEXT NOT NULL UNIQUE,
+                        paygate_price_id_onetime TEXT NOT NULL UNIQUE,
                         price_cents INTEGER NOT NULL,
-                        billing_cycle TEXT NOT NULL,
-                        auto_renew BOOLEAN DEFAULT true,
                         monthly_quota__trial_hours INTEGER DEFAULT NULL,
                         monthly_quota__s3_cents INTEGER NOT NULL,
                         active_usage_bar__vps_unit INTEGER NOT NULL,
                         CHECK (price_cents >= 0),
-                        CHECK (billing_cycle IN ('monthly', 'yearly')),
                         CHECK (
                             monthly_quota__trial_hours IS NULL
                             OR monthly_quota__trial_hours >= 0
@@ -41,14 +47,23 @@ def init_db():
                         id SERIAL PRIMARY KEY,
                         uid INTEGER NOT NULL,
                         plan_id INTEGER NOT NULL REFERENCES "BillingPlans" (id),
-                        pending_plan_id INTEGER REFERENCES "BillingPlans" (id),
-                        paygate_provider TEXT DEFAULT 'stripe',
+                        quantity INTEGER NOT NULL DEFAULT 1,
                         paygate_status TEXT NOT NULL DEFAULT 'incomplete',
-                        paygate_customer_id TEXT,
                         paygate_sub_id TEXT UNIQUE,
                         cycle_start TIMESTAMP WITH TIME ZONE NOT NULL,
                         cycle_end TIMESTAMP WITH TIME ZONE NOT NULL,
                         UNIQUE (uid),
+                        CHECK (quantity >= 1),
+                        CHECK (paygate_status IN (
+                            'incomplete',
+                            'incomplete_expired',
+                            'trialing',
+                            'active',
+                            'past_due',
+                            'canceled',
+                            'unpaid',
+                            'paused'
+                        )),
                         CHECK (cycle_end > cycle_start)
                     )
                 ''')
@@ -62,24 +77,61 @@ def init_db():
                         period_closed_at TIMESTAMP WITH TIME ZONE,
                         used_quota__trial_hours INTEGER NOT NULL DEFAULT 0,
                         used_quota__s3_cents INTEGER NOT NULL DEFAULT 0,
-                        s3_quota_file_published_at TIMESTAMP WITH TIME ZONE,
                         UNIQUE (sub_id, month_start),
                         CHECK (month_end > month_start),
                         CHECK (used_quota__trial_hours >= 0),
                         CHECK (used_quota__s3_cents >= 0)
                     )
                 ''')
-                cur.execute('''
-                    CREATE INDEX IF NOT EXISTS "BillingUsageUnclosedExpiredIdx"
-                    ON "BillingUsage" (month_end)
-                    WHERE period_closed_at IS NULL
-                ''')
     except Exception as e:
         print(f"Failed to initialize database tables: {e}")
         raise
 
 
+def refresh_open_s3_usage_batch(limit=100):
+    """ To be called by background worker(s) """
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                '''
+                SELECT id, uid, sub_id, month_start, month_end
+                FROM "BillingUsage"
+                WHERE period_closed_at IS NULL
+                  AND month_start <= now()
+                  AND month_end > now()
+                ORDER BY month_start
+                FOR UPDATE SKIP LOCKED
+                LIMIT %s
+                ''',
+                (limit,)
+            )
+            rows = cur.fetchall()
+
+            refreshed = []
+            for row in rows:
+                used_quota__s3_cents = query_s3_usage_cents(
+                    row["uid"], row["sub_id"],
+                    row["month_start"], row["month_end"],
+                )
+                cur.execute(
+                    '''
+                    UPDATE "BillingUsage"
+                    SET used_quota__s3_cents = %s
+                    WHERE id = %s
+                    RETURNING id
+                    ''',
+                    (used_quota__s3_cents, row["id"])
+                )
+                refreshed.append(cur.fetchone())
+
+            conn.commit()
+            return refreshed
+
+
 def assign_usage_s3_quota(cur, usage, monthly_quota__s3_cents):
+    if usage["period_closed_at"] is not None:
+        return usage
+    
     publish_s3_quota_file(
         usage["uid"],
         usage["sub_id"],
@@ -87,218 +139,496 @@ def assign_usage_s3_quota(cur, usage, monthly_quota__s3_cents):
         usage["month_end"],
         monthly_quota__s3_cents,
     )
-    cur.execute(
-        '''
-        UPDATE "BillingUsage"
-        SET s3_quota_file_published_at = now()
-        WHERE id = %s
-        RETURNING id, uid, sub_id, month_start, month_end, period_closed_at,
-                  used_quota__trial_hours, used_quota__s3_cents,
-                  s3_quota_file_published_at
-        ''',
-        (usage["id"],)
-    )
-    return cur.fetchone()
+    return usage
 
 
-def roll_usage_period(cur, uid, sub_id, month_start, monthly_quota__s3_cents):
+def upsert_usage_period(
+    cur, uid, sub_id, month_start, month_end
+):
     cur.execute(
         '''
         INSERT INTO "BillingUsage" (uid, sub_id, month_start, month_end)
-        VALUES (%s, %s, %s, %s + INTERVAL '1 month')
-        RETURNING id, uid, sub_id, month_start, month_end, period_closed_at,
-                  used_quota__trial_hours, used_quota__s3_cents,
-                  s3_quota_file_published_at
+        VALUES (%s, %s, %s, %s)
+        ON CONFLICT (sub_id, month_start) DO UPDATE
+        SET month_end = EXCLUDED.month_end
+        WHERE "BillingUsage".period_closed_at IS NULL
+        RETURNING *
         ''',
-        (uid, sub_id, month_start, month_start)
-    )
-    usage = cur.fetchone()
-    return assign_usage_s3_quota(cur, usage, monthly_quota__s3_cents)
-
-
-def update_subscription_plan(cur, sub_id, set_clause, values):
-    cur.execute(
-        f'''
-        UPDATE "BillingSubs"
-        SET {set_clause}
-        WHERE id = %s
-        RETURNING id, uid, plan_id, pending_plan_id, cycle_start, cycle_end
-        ''',
-        (*values, sub_id)
-    )
-    return cur.fetchone()
-
-
-def switch_to_pending_plan(cur, sub_id):
-    cur.execute(
-        '''
-        UPDATE "BillingSubs" s
-        SET plan_id = s.pending_plan_id,
-            pending_plan_id = NULL,
-            cycle_start = s.cycle_end,
-            cycle_end = CASE p.billing_cycle
-                WHEN 'monthly' THEN s.cycle_end + INTERVAL '1 month'
-                WHEN 'yearly' THEN s.cycle_end + INTERVAL '1 year'
-            END
-        FROM "BillingPlans" p
-        WHERE s.id = %s
-          AND p.id = s.pending_plan_id
-        RETURNING p.*
-        ''',
-        (sub_id,)
-    )
-    return cur.fetchone()
-
-
-def update_subscription_usage(cur, uid, sub_id, target_plan):
-    cur.execute(
-        '''
-        SELECT id, month_start, month_end
-        FROM "BillingUsage"
-        WHERE sub_id = %s
-          AND month_start <= now()
-          AND month_end > now()
-          AND period_closed_at IS NULL
-        ''',
-        (sub_id,)
+        (uid, sub_id, month_start, month_end)
     )
     usage = cur.fetchone()
 
-    if usage is not None:
-        usage = assign_usage_s3_quota(
-            cur,
-            usage,
-            target_plan["monthly_quota__s3_cents"],
+    # If the row already exists but is closed (period_closed_at IS NOT NULL),
+    # we gracefully catch this by manually SELECTing the existing closed row.
+    if usage is None:
+        cur.execute(
+            '''
+            SELECT *
+            FROM "BillingUsage"
+            WHERE sub_id = %s
+              AND month_start = %s
+            ''',
+            (sub_id, month_start)
         )
+        # the upsert above guarantees this returns a row!
+        usage = cur.fetchone()
 
     return usage
 
 
+def close_usage_periods_before(cur, uid, sub_id, period_start):
+    cur.execute(
+        '''
+        SELECT *
+        FROM "BillingUsage"
+        WHERE uid = %s
+          AND sub_id = %s
+          AND month_end <= %s
+          AND period_closed_at IS NULL
+        ORDER BY month_end
+        FOR UPDATE
+        ''',
+        (uid, sub_id, period_start)
+    )
+    rows = cur.fetchall()
+
+    closed = []
+    for row in rows:
+        used_quota__s3_cents = query_s3_usage_cents(
+            uid, sub_id, row["month_start"], row["month_end"],
+        )
+        cur.execute(
+            '''
+            UPDATE "BillingUsage"
+            SET used_quota__s3_cents = %s,
+                period_closed_at = now()
+            WHERE id = %s
+            RETURNING *
+            ''',
+            (used_quota__s3_cents, row["id"])
+        )
+        closed.append(cur.fetchone())
+
+    return closed
+
+
+def upsert_subscription(
+    cur, uid, plan, quantity,
+    paygate_status='active',
+    paygate_sub_id=None,
+    cycle_start=None,
+    cycle_end=None
+):
+    cur.execute(
+        '''
+        INSERT INTO "BillingSubs" (
+            uid, plan_id, quantity, paygate_status, paygate_sub_id, cycle_start, cycle_end
+        )
+        VALUES (%s, %s, %s, %s, %s, COALESCE(%s, now()), COALESCE(%s, now() + INTERVAL '1 month'))
+        ON CONFLICT (uid) DO UPDATE
+        SET plan_id = EXCLUDED.plan_id,
+            quantity = EXCLUDED.quantity,
+            paygate_status = EXCLUDED.paygate_status,
+            paygate_sub_id = EXCLUDED.paygate_sub_id,
+            cycle_start = COALESCE(EXCLUDED.cycle_start, "BillingSubs".cycle_start),
+            cycle_end = COALESCE(EXCLUDED.cycle_end, "BillingSubs".cycle_end)
+        RETURNING *
+        ''',
+        (uid, plan["id"], quantity, paygate_status, paygate_sub_id, cycle_start, cycle_end)
+    )
+    return cur.fetchone()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    init_db()
+    init_db_schema()
     yield
 
 
 app = FastAPI(lifespan=lifespan)
 
 
-@app.post("/api/v1/subscribe/{plan_id}")
-def subscribe(plan_id: int, uid: int = Header(alias="X-User-Uid")):
-    try:
-        with psycopg.connect(DB_URL) as conn:
-            with conn.cursor(row_factory=dict_row) as cur:
-                cur.execute(
-                    '''
-                    SELECT id, billing_cycle, monthly_quota__s3_cents
-                    FROM "BillingPlans"
-                    WHERE id = %s
-                    ''',
-                    (plan_id,)
-                )
-                plan = cur.fetchone()
-                if plan is None:
-                    raise HTTPException(status_code=404, detail="Plan not found")
+class PlanRequest(BaseModel):
+    success_url: str | None = None
+    cancel_url: str | None = None
+    auto_renew: bool
+    quantity: int
 
-                cur.execute(
-                    '''
-                    INSERT INTO "BillingSubs" (
-                        uid,
-                        plan_id,
-                        cycle_start,
-                        cycle_end
-                    )
-                    VALUES (
-                        %s,
-                        %s,
-                        now(),
-                        CASE %s
-                            WHEN 'monthly' THEN now() + INTERVAL '1 month'
-                            WHEN 'yearly' THEN now() + INTERVAL '1 year'
-                        END
-                    )
-                    RETURNING id, uid, plan_id, cycle_start, cycle_end
-                    ''',
-                    (uid, plan["id"], plan["billing_cycle"])
-                )
-                sub = cur.fetchone()
-                usage = roll_usage_period(
-                    cur,
-                    uid,
-                    sub["id"],
-                    sub["cycle_start"],
-                    plan["monthly_quota__s3_cents"],
-                )
-            conn.commit()
-    except psycopg.errors.UniqueViolation:
-        raise HTTPException(status_code=409, detail="User already has a subscription")
 
+def _handle_downgrade_to_free(billing_ctx):
+    # let user keep paid features until the cycle ends
+    stripe.Subscription.modify(
+        billing_ctx["current_paygate_sub_id"],
+        cancel_at_period_end=True
+    )
     return {
-        "uid": uid,
-        "subscription": sub,
-        "usage": usage,
+        "code": "DOWNGRADE_SCHEDULED"
     }
 
 
-@app.post("/api/v1/change-plan/{target_plan_id}")
-def change_plan(target_plan_id: int, uid: int = Header(alias="X-User-Uid")):
+def _handle_free_plan_setup(cur, uid, billing_ctx):
+    sub = upsert_subscription(
+        cur, uid, billing_ctx, quantity=1, cycle_start=None, cycle_end=None
+    )
+    usage = upsert_usage_period(
+        cur, uid, sub["id"], sub["cycle_start"], sub["cycle_end"]
+    )
+    assign_usage_s3_quota(cur, usage, billing_ctx["monthly_quota__s3_cents"])
+    return {
+        "code": "PLAN_UPDATED",
+        "subscription": sub,
+    }
+
+
+def _handle_stripe_modification(cur, uid, billing_ctx, payload):
+    subscription = stripe.Subscription.retrieve(billing_ctx["current_paygate_sub_id"])
+    item_id = subscription["items"]["data"][0]["id"]
+    
+    # No checkout page needed — Stripe uses the saved payment method from the
+    # original checkout.
+    # - Upgrade: Stripe prorates the difference and auto-charges the saved
+    #   payment method immediately.
+    # - Downgrade: Stripe creates a credit balance on the customer, applied
+    #   to the next invoice automatically.
+    #
+    # Card failures (expired, declined) don't raise here — Stripe modifies
+    # the subscription but the invoice fails asynchronously, setting status
+    # to past_due. This is handled by the webhook, not here.
+    subscription = stripe.Subscription.modify(
+        billing_ctx["current_paygate_sub_id"],
+        items=[{
+            "id": item_id, 
+            "price": billing_ctx["paygate_price_id_recurring"],
+            "quantity": payload.quantity
+        }],
+        cancel_at_period_end=not payload.auto_renew,
+        proration_behavior="always_invoice"
+    )
+    
+    # Proration keeps the exact same billing cycle. period_start stays the
+    # same and the current usage period is kept open with an upgraded S3 quota.
+    # Stripe only starts a new billing cycle in rare cases like changing
+    # monthly to yearly. In these cases, close_usage_periods_before safely
+    # seals the old usage period.
+    period_start = datetime.fromtimestamp(
+        int(subscription["current_period_start"]),
+        tz=timezone.utc
+    )
+    period_end = datetime.fromtimestamp(
+        int(subscription["current_period_end"]),
+        tz=timezone.utc
+    )
+    close_usage_periods_before(cur, uid, billing_ctx["sub_id"], period_start)
+
+    sub = upsert_subscription(
+        cur, uid, billing_ctx,
+        quantity=payload.quantity,
+        paygate_status=subscription["status"],
+        paygate_sub_id=subscription["id"],
+        cycle_start=period_start,
+        cycle_end=period_end
+    )
+    usage = upsert_usage_period(
+        cur, uid, sub["id"], sub["cycle_start"], sub["cycle_end"]
+    )
+    assign_usage_s3_quota(cur, usage, billing_ctx["monthly_quota__s3_cents"])
+
+    return {
+        "code": "PLAN_UPDATED",
+        "subscription": sub,
+    }
+
+
+def _handle_stripe_checkout(uid, billing_ctx, payload):
+    checkout_params = {
+        "mode": "subscription" if payload.auto_renew else "payment",
+        "line_items": [
+            {
+                "price": (
+                    billing_ctx["paygate_price_id_recurring"]
+                    if payload.auto_renew
+                    else billing_ctx["paygate_price_id_onetime"]
+                ),
+                "quantity": payload.quantity,
+            }
+        ],
+        "success_url": payload.success_url,
+        "cancel_url": payload.cancel_url,
+        # Session metadata: used by checkout.session.completed webhook
+        "metadata": {
+            "uid": str(uid),
+            "plan_id": str(billing_ctx["id"]),
+            "quantity": str(payload.quantity)
+        },
+    }
+    if payload.auto_renew:
+        # Subscription metadata: used by subscription.updated/deleted webhooks
+        checkout_params["subscription_data"] = {
+            "metadata": {
+                "uid": str(uid),
+            }
+        }
+    else:
+        checkout_params["customer_creation"] = "always"
+
+    session = stripe.checkout.Session.create(**checkout_params)
+    return {
+        "code": "CHECKOUT_REQUIRED",
+        "checkout_session_id": session["id"],
+        "checkout_url": session["url"],
+        "subscription": None
+    }
+
+
+@app.post("/api/v1/subscription/plan/{plan_id}")
+def set_subscription_plan(
+    plan_id: int,
+    payload: PlanRequest,
+    uid: int = Header(alias="X-User-Uid")
+):
+
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                '''
+                SELECT 
+                    plan.*,
+                    sub.id AS sub_id,
+                    sub.id IS NOT NULL AS has_sub,
+                    sub.plan_id AS current_plan_id,
+                    sub.quantity AS current_quantity,
+                    sub.paygate_sub_id AS current_paygate_sub_id
+                FROM "BillingPlans" plan
+                LEFT JOIN "BillingSubs" sub ON sub.uid = %s
+                WHERE plan.id = %s
+                ''',
+                (uid, plan_id)
+            )
+            billing_ctx = cur.fetchone()
+            
+            if billing_ctx is None:
+                raise HTTPException(status_code=404, detail="PLAN_NOT_FOUND")
+
+            # No ALREADY_ON_THIS_PLAN guard — changes to plan_id, quantity,
+            # or auto_renew all flow through the same path. Stripe handles
+            # idempotency (same price + same quantity = $0 proration).
+            if billing_ctx["price_cents"] == 0:
+                # Target is $0 Plan
+                if billing_ctx["current_paygate_sub_id"] is not None:
+                    return _handle_downgrade_to_free(billing_ctx)
+                else:
+                    result = _handle_free_plan_setup(cur, uid, billing_ctx)
+                    conn.commit()
+                    return result
+            else:
+                # Target is Paid Plan
+                if billing_ctx["current_paygate_sub_id"] is not None:
+                    result = _handle_stripe_modification(cur, uid, billing_ctx, payload)
+                    conn.commit()
+                    return result
+                else:
+                    if not payload.success_url or not payload.cancel_url:
+                        raise HTTPException(
+                            status_code=400,
+                            detail="MISSING_CHECKOUT_URLS"
+                        )
+                    return _handle_stripe_checkout(uid, billing_ctx, payload)
+
+
+def sync_stripe_subscription(cur, subscription, uid=None):
+    price_id = subscription["items"]["data"][0]["price"]["id"]
+    quantity = subscription["items"]["data"][0]["quantity"]
+    status = subscription["status"]
+    sub_id = subscription["id"]
+
+    period_start = datetime.fromtimestamp(int(subscription["current_period_start"]), tz=timezone.utc)
+    period_end = datetime.fromtimestamp(int(subscription["current_period_end"]), tz=timezone.utc)
+
+    cur.execute('SELECT * FROM "BillingPlans" WHERE paygate_price_id_recurring = %s', (price_id,))
+    plan = cur.fetchone()
+
+    if not plan:
+        return False
+
+    if uid is None:
+        metadata = subscription.get("metadata") or {}
+        uid_str = metadata.get("uid")
+        if uid_str:
+            uid = int(uid_str)
+        else:
+            cur.execute('SELECT uid FROM "BillingSubs" WHERE paygate_sub_id = %s', (sub_id,))
+            row = cur.fetchone()
+            if row:
+                uid = row["uid"]
+            else:
+                return False
+
+    sub = upsert_subscription(
+        cur, uid, plan, quantity=quantity,
+        paygate_status=status,
+        paygate_sub_id=sub_id,
+        cycle_start=period_start,
+        cycle_end=period_end
+    )
+    
+    close_usage_periods_before(cur, uid, sub["id"], period_start)
+
+    if status in PAYGATE_ACCESS_STATUSES:
+        usage = upsert_usage_period(cur, uid, sub["id"], sub["cycle_start"], sub["cycle_end"])
+        assign_usage_s3_quota(cur, usage, plan["monthly_quota__s3_cents"])
+        
+    return True
+
+
+def handle_stripe_checkout_completed(cur, session):
+    metadata = session.get("metadata") or {}
+    uid_str = metadata.get("uid")
+    if not uid_str:
+        return False
+    uid = int(uid_str)
+    
+    if session.get("mode") == "payment":
+        plan_id_str = metadata.get("plan_id")
+        quantity_str = metadata.get("quantity")
+        if not plan_id_str or not quantity_str:
+            return False
+            
+        plan_id = int(plan_id_str)
+        quantity = int(quantity_str)
+        
+        cur.execute('SELECT * FROM "BillingPlans" WHERE id = %s', (plan_id,))
+        plan = cur.fetchone()
+        if not plan:
+            return False
+            
+        now = datetime.now(tz=timezone.utc)
+        sub = upsert_subscription(
+            cur, uid, plan, quantity=quantity, 
+            paygate_status="active",
+            paygate_sub_id=session.get("payment_intent"),
+            cycle_start=now,
+            cycle_end=now + timedelta(days=30)
+        )
+        usage = upsert_usage_period(cur, uid, sub["id"], sub["cycle_start"], sub["cycle_end"])
+        assign_usage_s3_quota(cur, usage, plan["monthly_quota__s3_cents"])
+        return True
+        
+    elif session.get("mode") == "subscription":
+        subscription_id = session.get("subscription")
+        if not subscription_id:
+            return False
+        subscription = stripe.Subscription.retrieve(subscription_id)
+        return sync_stripe_subscription(cur, subscription, uid=uid)
+        
+    return False
+
+
+def dispatch_stripe_event(cur, event):
+    event_type = event.get("type")
+    data_object = (event.get("data") or {}).get("object") or {}
+
+    if event_type == "checkout.session.completed":
+        return handle_stripe_checkout_completed(cur, data_object)
+    elif event_type in ("customer.subscription.updated", "customer.subscription.deleted"):
+        return sync_stripe_subscription(cur, data_object)
+    elif event_type == "invoice.paid":
+        subscription_id = data_object.get("subscription")
+        if subscription_id:
+            subscription = stripe.Subscription.retrieve(subscription_id)
+            return sync_stripe_subscription(cur, subscription)
+            
+    return False
+
+
+@app.post("/api/v1/paygate/webhook")
+async def paygate_webhook(request: Request):
+    payload = await request.body()
+    try:
+        event = stripe.Webhook.construct_event(
+            payload,
+            request.headers.get("Stripe-Signature"),
+            STRIPE_WEBHOOK_SECRET,
+        )
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            handled = dispatch_stripe_event(cur, event)
+            if handled:
+                conn.commit()
+
+    return {"received": True, "handled": handled}
+
+
+@app.get("/api/v1/quota/vps/{uid}")
+def get_vps_quota(uid: int):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
                 '''
                 SELECT
-                    s.id AS sub_id,
-                    s.plan_id AS current_plan_id,
-                    p.price_cents AS current_price_cents,
-                    to_jsonb(t) AS target_plan
+                    p.active_usage_bar__vps_unit AS vps_unit
                 FROM "BillingSubs" s
                 JOIN "BillingPlans" p ON p.id = s.plan_id
-                LEFT JOIN "BillingPlans" t ON t.id = %s
+                LEFT JOIN "BillingUsage" u
+                  ON u.sub_id = s.id
+                 AND u.month_start <= now()
+                 AND u.month_end > now()
+                 AND u.period_closed_at IS NULL
                 WHERE s.uid = %s
-                FOR UPDATE OF s
+                  AND s.paygate_status = ANY(%s)
+                  AND (
+                      u.id IS NULL
+                      OR p.monthly_quota__trial_hours IS NULL
+                      OR u.used_quota__trial_hours < p.monthly_quota__trial_hours
+                  )
                 ''',
-                (target_plan_id, uid)
+                (uid, list(PAYGATE_ACCESS_STATUSES))
             )
-            sub = cur.fetchone()
-            if sub is None:
-                raise HTTPException(status_code=404, detail="No subscription found for this user")
+            row = cur.fetchone()
 
-            target_plan = sub["target_plan"]
-            if target_plan is None:
-                raise HTTPException(status_code=404, detail="Plan not found")
+    if row is None:
+        raise HTTPException(status_code=403, detail="No available trial quota")
 
-            if target_plan["price_cents"] < sub["current_price_cents"]:
-                subscription = update_subscription_plan(
-                    cur, sub["sub_id"],
-                    "pending_plan_id = %s",
-                    (target_plan["id"],),
-                )
-                response = {
-                    "uid": uid,
-                    "change": "pending_downgrade",
-                    "subscription": subscription,
-                }
-            else:
-                subscription = update_subscription_plan(
-                    cur, sub["sub_id"],
-                    "plan_id = %s, pending_plan_id = NULL",
-                    (target_plan["id"],),
-                )
-                usage = update_subscription_usage(cur, uid, sub["sub_id"], target_plan)
-                response = {
-                    "uid": uid,
-                    "change": "immediate_upgrade",
-                    "subscription": subscription,
-                    "usage": usage,
-                }
-
-            conn.commit()
-
-    return response
+    return row
 
 
-@app.get("/api/v1/billing-info")
-def get_billing_info(uid: int = Header(alias="X-User-Uid")):
+@app.get("/api/v1/quota/storage/{uid}")
+def get_storage_quota(uid: int):
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                '''
+                SELECT
+                    p.monthly_quota__s3_cents AS quota_cents,
+                    COALESCE(u.used_quota__s3_cents, 0) AS used_cents,
+                    GREATEST(
+                        p.monthly_quota__s3_cents - COALESCE(u.used_quota__s3_cents, 0),
+                        0
+                    ) AS remaining_cents
+                FROM "BillingSubs" s
+                JOIN "BillingPlans" p ON p.id = s.plan_id
+                LEFT JOIN "BillingUsage" u
+                  ON u.sub_id = s.id
+                 AND u.month_start <= now()
+                 AND u.month_end > now()
+                 AND u.period_closed_at IS NULL
+                WHERE s.uid = %s
+                  AND s.paygate_status = ANY(%s)
+                ''',
+                (uid, list(PAYGATE_ACCESS_STATUSES))
+            )
+            row = cur.fetchone()
+
+    if row is None:
+        raise HTTPException(status_code=403, detail="No available storage quota")
+
+    return row
+
+
+@app.get("/api/v1/subscription")
+def get_subscription(uid: int = Header(alias="X-User-Uid")):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
@@ -307,11 +637,9 @@ def get_billing_info(uid: int = Header(alias="X-User-Uid")):
                     s.uid AS uid,
                     to_jsonb(s) AS subscription,
                     to_jsonb(p) AS plan,
-                    to_jsonb(pp) AS pending_plan,
                     to_jsonb(u) AS current_usage
                 FROM "BillingSubs" s
                 JOIN "BillingPlans" p ON p.id = s.plan_id
-                LEFT JOIN "BillingPlans" pp ON pp.id = s.pending_plan_id
                 LEFT JOIN "BillingUsage" u
                   ON u.sub_id = s.id
                  AND u.month_start <= now()
@@ -329,43 +657,19 @@ def get_billing_info(uid: int = Header(alias="X-User-Uid")):
             "subscription": None
         }
 
-    return row
+    auto_renew = False
+    paygate_sub_id = row["subscription"].get("paygate_sub_id")
+    
+    if paygate_sub_id:
+        try:
+            stripe_sub = stripe.Subscription.retrieve(paygate_sub_id)
+            auto_renew = not stripe_sub.get("cancel_at_period_end", True)
+        except stripe.error.StripeError:
+            auto_renew = False
 
-
-@app.get("/api/v1/vps-quota/{uid}")
-def get_vps_quota(uid: int):
-    with psycopg.connect(DB_URL) as conn:
-        with conn.cursor(row_factory=dict_row) as cur:
-            # LEFT JOIN keeps the subscription row even when there is no current
-            # BillingUsage row. That can happen briefly while the rollover worker
-            # is creating the new month. In that case u.id is NULL, and the WHERE
-            # clause below allows the user optimistically instead of failing them.
-            cur.execute(
-                '''
-                SELECT
-                    p.active_usage_bar__vps_unit AS vps_unit
-                FROM "BillingSubs" s
-                JOIN "BillingPlans" p ON p.id = s.plan_id
-                LEFT JOIN "BillingUsage" u
-                  ON u.sub_id = s.id
-                 AND u.month_start <= now()
-                 AND u.month_end > now()
-                 AND u.period_closed_at IS NULL
-                WHERE s.uid = %s
-                  AND (
-                      u.id IS NULL
-                      OR u.used_quota__trial_hours < p.monthly_quota__trial_hours
-                  )
-                ''',
-                (uid,)
-            )
-            row = cur.fetchone()
-
-    if row is None:
-        raise HTTPException(status_code=403, detail="No available trial quota")
-
+    row["auto_renew"] = auto_renew
     return row
 
 
 if __name__ == "__main__":
-    uvicorn.run("main:app", host="0.0.0.0", port=8000)
+    uvicorn.run("main_rewrite:app", host="0.0.0.0", port=8000)
