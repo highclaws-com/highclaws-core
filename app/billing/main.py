@@ -41,6 +41,7 @@ def init_db_schema():
                         CHECK (active_usage_bar__vps_unit >= 0)
                     )
                 ''')
+
                 cur.execute('''
                     CREATE TABLE IF NOT EXISTS "BillingSubs" (
                         id SERIAL PRIMARY KEY,
@@ -66,6 +67,7 @@ def init_db_schema():
                         CHECK (cycle_end > cycle_start)
                     )
                 ''')
+
                 cur.execute('''
                     CREATE TABLE IF NOT EXISTS "BillingUsage" (
                         id SERIAL PRIMARY KEY,
@@ -82,9 +84,63 @@ def init_db_schema():
                         CHECK (used_quota__s3_cents >= 0)
                     )
                 ''')
+
+                seed_billing_plans_from_stripe(cur)
+
     except Exception as e:
         print(f"Failed to initialize database tables: {e}")
         raise
+
+
+def seed_billing_plans_from_stripe(cur):
+    try:
+        products = stripe.Product.list(active=True)
+        for product in products.data:
+            metadata = product.metadata
+
+            # Only active (non-archived) Stripe prices are used for seeding!
+            # This avoids users picking up old plans that we do not want to offer.
+            prices = stripe.Price.list(product=product.id, active=True)
+            recurring_price = None
+            onetime_price = None
+
+            for p in prices.data:
+                if p.type == 'recurring':
+                    recurring_price = p
+                elif p.type == 'one_time':
+                    onetime_price = p
+
+            if not recurring_price or not onetime_price:
+                print(f"Skipping product {product.name}: missing recurring or one_time price.")
+                continue
+
+            price_cents = recurring_price.unit_amount
+
+            trial_hours = metadata.get("monthly_quota__trial_hours")
+            trial_hours = int(trial_hours) if trial_hours else None
+
+            s3_cents = int(metadata.get("monthly_quota__s3_cents", 0))
+            vps_unit = int(metadata.get("active_usage_bar__vps_unit", 0))
+
+            cur.execute('''
+                INSERT INTO "BillingPlans" (
+                    name, paygate_price_id_recurring, paygate_price_id_onetime,
+                    price_cents, monthly_quota__trial_hours, monthly_quota__s3_cents,
+                    active_usage_bar__vps_unit
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                -- ON CONFLICT DO NOTHING enforces immutable billing plans.
+                -- If you want to change quotas/pricing, create a NEW product on Stripe.
+                -- Do NOT silently rewrite historical DB rows, which would break legacy users.
+                ON CONFLICT DO NOTHING
+            ''', (
+                product.name, recurring_price.id, onetime_price.id,
+                price_cents, trial_hours, s3_cents, vps_unit
+            ))
+        print("Successfully seeded billing plans from Stripe.")
+
+    except Exception as e:
+        print(f"Failed to seed billing plans from Stripe: {e}")
 
 
 def refresh_open_s3_usage_batch(limit=100):
@@ -130,7 +186,7 @@ def refresh_open_s3_usage_batch(limit=100):
 def assign_usage_s3_quota(cur, usage, monthly_quota__s3_cents):
     if usage["period_closed_at"] is not None:
         return usage
-    
+
     publish_s3_quota_file(
         usage["uid"],
         usage["sub_id"],
@@ -285,7 +341,7 @@ def _handle_free_plan_setup(cur, uid, billing_ctx):
 def _handle_stripe_modification(cur, uid, billing_ctx, payload):
     subscription = stripe.Subscription.retrieve(billing_ctx["current_paygate_sub_id"])
     item_id = subscription["items"]["data"][0]["id"]
-    
+
     # No checkout page needed — Stripe uses the saved payment method from the
     # original checkout.
     # - Upgrade: Stripe prorates the difference and auto-charges the saved
@@ -299,14 +355,14 @@ def _handle_stripe_modification(cur, uid, billing_ctx, payload):
     subscription = stripe.Subscription.modify(
         billing_ctx["current_paygate_sub_id"],
         items=[{
-            "id": item_id, 
+            "id": item_id,
             "price": billing_ctx["paygate_price_id_recurring"],
             "quantity": payload.quantity
         }],
         cancel_at_period_end=not payload.auto_renew,
         proration_behavior="always_invoice"
     )
-    
+
     # Proration keeps the exact same billing cycle. period_start stays the
     # same and the current usage period is kept open with an upgraded S3 quota.
     # Stripe only starts a new billing cycle in rare cases like changing
@@ -395,7 +451,7 @@ def post_subscription_plan(
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
                 '''
-                SELECT 
+                SELECT
                     plan.*,
                     sub.id AS sub_id,
                     sub.id IS NOT NULL AS has_sub,
@@ -409,7 +465,7 @@ def post_subscription_plan(
                 (uid, plan_id)
             )
             billing_ctx = cur.fetchone()
-            
+
             if billing_ctx is None:
                 raise HTTPException(status_code=404, detail="PLAN_NOT_FOUND")
 
@@ -484,7 +540,7 @@ def sync_stripe_subscription(cur, subscription, uid=None):
             cur, uid, sub["id"], sub["cycle_start"], sub["cycle_end"]
         )
         assign_usage_s3_quota(cur, usage, plan["monthly_quota__s3_cents"])
-        
+
     return True
 
 
@@ -494,25 +550,25 @@ def handle_stripe_checkout_completed(cur, session):
     if not uid_str:
         return False
     uid = int(uid_str)
-    
+
     if session.get("mode") == "payment":
         plan_id_str = metadata.get("plan_id")
         quantity_str = metadata.get("quantity")
         if not plan_id_str or not quantity_str:
             return False
-            
+
         plan_id = int(plan_id_str)
         quantity = int(quantity_str)
-        
+
         cur.execute('SELECT * FROM "BillingPlans" WHERE id = %s', (plan_id,))
         plan = cur.fetchone()
         if not plan:
             return False
-            
+
         now = datetime.now(tz=timezone.utc)
         sub = upsert_subscription(
             cur, uid, plan,
-            quantity=quantity, 
+            quantity=quantity,
             paygate_status="active",
             paygate_sub_id=None,
             cycle_start=now,
@@ -523,14 +579,14 @@ def handle_stripe_checkout_completed(cur, session):
         )
         assign_usage_s3_quota(cur, usage, plan["monthly_quota__s3_cents"])
         return True
-        
+
     elif session.get("mode") == "subscription":
         subscription_id = session.get("subscription")
         if not subscription_id:
             return False
         subscription = stripe.Subscription.retrieve(subscription_id)
         return sync_stripe_subscription(cur, subscription, uid=uid)
-        
+
     return False
 
 
@@ -565,7 +621,7 @@ def dispatch_stripe_event(cur, event):
         if subscription_id:
             subscription = stripe.Subscription.retrieve(subscription_id)
             return sync_stripe_subscription(cur, subscription)
-            
+
     return False
 
 
