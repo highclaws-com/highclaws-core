@@ -1,0 +1,38 @@
+# Billing
+
+FastAPI billing service for Stripe-backed plans, subscriptions, usage periods, and quota checks.
+
+## Important Environment Variables
+
+- `DB_URL`: Postgres connection string.
+- `S3_ENDPOINT`: S3-compatible endpoint URL.
+- `AWS_ACCESS_KEY_ID`: S3 access key.
+- `AWS_SECRET_ACCESS_KEY`: S3 secret key.
+- `STRIPE_SECRET_KEY`: Stripe secret key.
+- `STRIPE_WEBHOOK_SECRET`: Stripe webhook signing secret.
+- `STRIPE_METADATA_TRIAL_HOURS_QUOTA_KEY`: Stripe product metadata key for trial-hours quota.
+- `STRIPE_METADATA_S3_CENTS_QUOTA_KEY`: Stripe product metadata key for S3 cents quota.
+- `STRIPE_METADATA_VPS_UNIT_QUOTA_KEY`: Stripe product metadata key for VPS unit quota.
+
+## Main APIs
+
+- `POST /api/v1/subscription/plan/{plan_id}`: select, upgrade, downgrade, or checkout a plan.
+- `POST /api/v1/paygate/webhook`: Stripe webhook endpoint.
+- `GET /api/v1/subscription`: current subscription, plan, usage, and cached Stripe subscription.
+- `GET /api/v1/quota/vps/{uid}`: total VPS units available for a user.
+- `GET /api/v1/quota/storage/{uid}`: total S3 quota cents and current usage for a user.
+
+## Stripe Setup
+1. Create a Stripe sandbox for testing, or directly set the production account up.
+2. Settings -> Business -> business-details tab -> ensure business website is ready for review
+3. Settings -> Payments -> payment-methods tab -> enable [cards, Alipay, Apple Pay, Google Pay]
+4. Product catalog -> Add a product (Plan rows are immutable, you need to change pricing or quotas by creating a new product in the future):
+  * Free Trial, one-off, 0$
+  * One Month Trial, one-off, flat rate, 5.99 USD per unit
+  * Sandbox Go, unit label "sandbox", recurring monthly, 5.99 USD per unit
+  * Under Sandbox Go, add another pricing: recurring yearly, 60 USD per unit
+5. Developers -> Webhook -> add the following events:
+  * `checkout.session.completed`
+  * `customer.subscription.updated`
+  * `customer.subscription.deleted`
+  * `invoice.paid`
