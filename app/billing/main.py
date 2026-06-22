@@ -17,6 +17,15 @@ DB_URL = os.environ["DB_URL"]
 stripe.api_key = os.environ["STRIPE_SECRET_KEY"]
 STRIPE_WEBHOOK_SECRET = os.environ["STRIPE_WEBHOOK_SECRET"]
 LIKELY_ACTIVE_STATUSES = ("active", "trialing", "past_due")
+STRIPE_METADATA_TRIAL_HOURS_QUOTA_KEY = os.environ.get(
+    "STRIPE_METADATA_TRIAL_HOURS_QUOTA_KEY", "monthly_quota__trial_hours"
+)
+STRIPE_METADATA_S3_CENTS_QUOTA_KEY = os.environ.get(
+    "STRIPE_METADATA_S3_CENTS_QUOTA_KEY", "monthly_quota__s3_cents"
+)
+STRIPE_METADATA_VPS_UNIT_QUOTA_KEY = os.environ.get(
+    "STRIPE_METADATA_VPS_UNIT_QUOTA_KEY", "active_usage_bar__vps_unit"
+)
 
 
 def init_db_schema():
@@ -118,11 +127,11 @@ def seed_billing_plans_from_stripe(cur):
 
             price_cents = recurring_price.unit_amount
 
-            trial_hours = metadata.get("monthly_quota__trial_hours")
+            trial_hours = metadata.get(STRIPE_METADATA_TRIAL_HOURS_QUOTA_KEY)
             trial_hours = int(trial_hours) if trial_hours else None
 
-            s3_cents = int(metadata.get("monthly_quota__s3_cents", 0))
-            vps_unit = int(metadata.get("active_usage_bar__vps_unit", 0))
+            s3_cents = int(metadata.get(STRIPE_METADATA_S3_CENTS_QUOTA_KEY, 0))
+            vps_unit = int(metadata.get(STRIPE_METADATA_VPS_UNIT_QUOTA_KEY, 0))
 
             cur.execute('''
                 INSERT INTO "BillingPlans" (
