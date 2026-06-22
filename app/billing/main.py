@@ -250,9 +250,9 @@ def close_usage_periods_before(cur, uid, sub_id, period_start):
         FROM "BillingUsage"
         WHERE uid = %s
           AND sub_id = %s
-          AND month_end <= %s
+          AND month_start < %s
           AND period_closed_at IS NULL
-        ORDER BY month_end
+        ORDER BY month_start
         FOR UPDATE
         ''',
         (uid, sub_id, period_start)
@@ -262,17 +262,18 @@ def close_usage_periods_before(cur, uid, sub_id, period_start):
     closed = []
     for row in rows:
         used_quota__s3_cents = query_s3_usage_cents(
-            uid, sub_id, row["month_start"], row["month_end"],
+            uid, sub_id, row["month_start"], period_start,
         )
         cur.execute(
             '''
             UPDATE "BillingUsage"
             SET used_quota__s3_cents = %s,
+                month_end = %s,
                 period_closed_at = now()
             WHERE id = %s
             RETURNING *
             ''',
-            (used_quota__s3_cents, row["id"])
+            (used_quota__s3_cents, period_start, row["id"])
         )
         closed.append(cur.fetchone())
 
@@ -513,18 +514,18 @@ def _handle_stripe_modification(cur, uid, billing_ctx, payload, customer_id):
             print(f"Failed to cancel subscription for proration: {e}")
 
         # Create one-off invoice and pay it synchronously. Stripe deducts balance natively.
-        return _handle_direct_charge(uid, billing_ctx, payload, customer_id)
+        return _handle_direct_charge(cur, uid, billing_ctx, payload, customer_id)
 
     return {
         "code": "PLAN_UPDATED",
     }
 
 
-def _handle_direct_charge(uid, billing_ctx, payload, customer_id):
+def _handle_direct_charge(cur, uid, billing_ctx, payload, customer_id):
     """ Executes a direct Stripe API charge bypassing checkout """
     try:
         if payload.auto_renew:
-            stripe.Subscription.create(
+            sub = stripe.Subscription.create(
                 customer=customer_id,
                 items=[{
                     "price": billing_ctx["paygate_price_id_recurring"],
@@ -532,6 +533,7 @@ def _handle_direct_charge(uid, billing_ctx, payload, customer_id):
                 }],
                 metadata={"uid": str(uid)}
             )
+            sync_stripe_subscription(cur, sub, uid=uid)
         else:
             stripe.InvoiceItem.create(
                 customer=customer_id,
@@ -543,7 +545,8 @@ def _handle_direct_charge(uid, billing_ctx, payload, customer_id):
                 auto_advance=True,
                 metadata={"uid": str(uid), "plan_id": str(billing_ctx["id"]), "is_onetime": "true"}
             )
-            stripe.Invoice.pay(invoice.id)
+            paid_invoice = stripe.Invoice.pay(invoice.id)
+            sync_onetime_invoice(cur, paid_invoice)
 
         return {"code": "PLAN_UPDATED"}
     except (stripe.error.CardError, stripe.error.InvalidRequestError):
@@ -704,7 +707,7 @@ def post_subscription_plan(
                         )
                     # Proceed with direct charge using the newly funded balance
                     if customer_id:
-                        return _handle_direct_charge(uid, billing_ctx, payload, customer_id)
+                        return _handle_direct_charge(cur, uid, billing_ctx, payload, customer_id)
 
                 if not payload.success_url or not payload.cancel_url:
                     raise HTTPException(
