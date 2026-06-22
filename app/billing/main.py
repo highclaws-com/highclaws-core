@@ -53,34 +53,46 @@ def init_db_schema():
                 ''')
 
                 cur.execute('''
-                    CREATE TABLE IF NOT EXISTS "BillingSubs" (
+                    CREATE TABLE IF NOT EXISTS "BillingIntents" (
+                        id SERIAL PRIMARY KEY,
+                        uid INTEGER NOT NULL,
+                        kind TEXT NOT NULL,
+                        status TEXT NOT NULL DEFAULT 'open',
+                        target_plan_id INTEGER NOT NULL REFERENCES "BillingPlans" (id),
+                        target_quantity INTEGER NOT NULL,
+                        target_auto_renew BOOLEAN NOT NULL,
+                        expected_paygate_sub_id TEXT,
+                        checkout_session_id TEXT UNIQUE,
+                        paygate_cache JSONB,
+                        created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+                        expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+                        completed_at TIMESTAMP WITH TIME ZONE,
+                        CHECK (target_quantity >= 1),
+                        CHECK (status IN ('open', 'pending', 'completed', 'canceled', 'expired'))
+                    )
+                ''')
+
+                cur.execute('''
+                    CREATE TABLE IF NOT EXISTS "BillingEntitlements" (
                         id SERIAL PRIMARY KEY,
                         uid INTEGER NOT NULL,
                         plan_id INTEGER NOT NULL REFERENCES "BillingPlans" (id),
                         quantity INTEGER NOT NULL DEFAULT 1,
+                        source TEXT NOT NULL,
+                        source_id TEXT NOT NULL,
+                        status TEXT NOT NULL DEFAULT 'active',
                         paygate_customer_id TEXT,
-                        paygate_status TEXT NOT NULL DEFAULT 'incomplete',
-                        paygate_sub_id TEXT UNIQUE,
+                        paygate_status TEXT,
+                        paygate_sub_id TEXT,
                         paygate_cache JSONB,
-                        cycle_start TIMESTAMP WITH TIME ZONE NOT NULL,
-                        cycle_end TIMESTAMP WITH TIME ZONE NOT NULL,
-                        pending_plan_id INTEGER REFERENCES "BillingPlans" (id),
-                        pending_quantity INTEGER,
-                        pending_auto_renew BOOLEAN,
-                        UNIQUE (uid),
+                        starts_at TIMESTAMP WITH TIME ZONE NOT NULL,
+                        ends_at TIMESTAMP WITH TIME ZONE NOT NULL,
+                        created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+                        UNIQUE (source, source_id),
                         CHECK (quantity >= 1),
-                        CHECK (pending_quantity IS NULL OR pending_quantity >= 1),
-                        CHECK (paygate_status IN (
-                            'incomplete',
-                            'incomplete_expired',
-                            'trialing',
-                            'active',
-                            'past_due',
-                            'canceled',
-                            'unpaid',
-                            'paused'
-                        )),
-                        CHECK (cycle_end > cycle_start)
+                        CHECK (source IN ('free', 'stripe_subscription', 'stripe_onetime')),
+                        CHECK (status IN ('active', 'expired', 'canceled')),
+                        CHECK (ends_at > starts_at)
                     )
                 ''')
 
@@ -88,7 +100,7 @@ def init_db_schema():
                     CREATE TABLE IF NOT EXISTS "BillingUsage" (
                         id SERIAL PRIMARY KEY,
                         uid INTEGER NOT NULL,
-                        sub_id INTEGER NOT NULL REFERENCES "BillingSubs" (id),
+                        sub_id INTEGER NOT NULL REFERENCES "BillingEntitlements" (id),
                         month_start TIMESTAMP WITH TIME ZONE NOT NULL,
                         month_end TIMESTAMP WITH TIME ZONE NOT NULL,
                         period_closed_at TIMESTAMP WITH TIME ZONE,
@@ -284,60 +296,225 @@ def close_usage_periods_before(cur, uid, sub_id, period_start):
     return closed
 
 
-def upsert_subscription(
-    cur, uid, plan,
-    quantity=1,
-    paygate_status='active',
-    paygate_sub_id=None,
-    paygate_customer_id=None,
-    paygate_cache=None,
-    cycle_start=None,
-    cycle_end=None
+def get_customer_id(cur, uid):
+    cur.execute(
+        '''
+        SELECT paygate_customer_id
+        FROM "BillingEntitlements"
+        WHERE uid = %s
+          AND paygate_customer_id IS NOT NULL
+        ORDER BY created_at DESC, id DESC
+        LIMIT 1
+        ''',
+        (uid,)
+    )
+    row = cur.fetchone()
+    return row["paygate_customer_id"] if row else None
+
+
+def get_current_entitlement(cur, uid, for_update=False):
+    cur.execute(
+        f'''
+        SELECT ent.*, plan.price_cents
+        FROM "BillingEntitlements" ent
+        JOIN "BillingPlans" plan ON plan.id = ent.plan_id
+        WHERE ent.uid = %s
+          AND ent.status = 'active'
+          AND ent.starts_at <= now()
+          AND (ent.source = 'free' OR ent.ends_at > now())
+        ORDER BY ent.starts_at DESC, ent.id DESC
+        LIMIT 1
+        {'FOR UPDATE OF ent' if for_update else ''}
+        ''',
+        (uid,)
+    )
+    return cur.fetchone()
+
+
+def create_intent(
+    cur, uid, kind, plan, quantity, auto_renew,
+    expected_paygate_sub_id=None, status="open", expires_at=None
 ):
     cur.execute(
         '''
-        INSERT INTO "BillingSubs" (
-            uid, plan_id, quantity, paygate_status, paygate_sub_id,
-            paygate_customer_id, paygate_cache, cycle_start, cycle_end
+        UPDATE "BillingIntents"
+        SET status = 'canceled'
+        WHERE uid = %s
+          AND status IN ('open', 'pending')
+        ''',
+        (uid,)
+    )
+    cur.execute(
+        '''
+        INSERT INTO "BillingIntents" (
+            uid, kind, status, target_plan_id, target_quantity,
+            target_auto_renew, expected_paygate_sub_id, expires_at
         )
-        VALUES (
-            %s, %s, %s, %s, %s, %s, %s,
-            COALESCE(%s, now()),
-            COALESCE(%s, now() + INTERVAL '1 month')
-        )
-        ON CONFLICT (uid) DO UPDATE
-        SET plan_id = EXCLUDED.plan_id,
-            quantity = EXCLUDED.quantity,
-            paygate_status = EXCLUDED.paygate_status,
-            paygate_sub_id = EXCLUDED.paygate_sub_id,
-            paygate_customer_id = COALESCE(
-                EXCLUDED.paygate_customer_id,
-                "BillingSubs".paygate_customer_id
-            ),
-            paygate_cache = EXCLUDED.paygate_cache,
-            cycle_start = COALESCE(EXCLUDED.cycle_start, "BillingSubs".cycle_start),
-            cycle_end = COALESCE(EXCLUDED.cycle_end, "BillingSubs".cycle_end),
-            pending_plan_id = NULL,
-            pending_quantity = NULL,
-            pending_auto_renew = NULL
+        VALUES (%s, %s, %s, %s, %s, %s, %s, COALESCE(%s, now() + INTERVAL '1 hour'))
         RETURNING *
         ''',
         (
-            uid, plan["id"], quantity, paygate_status, paygate_sub_id, paygate_customer_id,
-            Jsonb(paygate_cache) if paygate_cache is not None else None,
-            cycle_start, cycle_end
+            uid, kind, status, plan["id"], quantity, auto_renew,
+            expected_paygate_sub_id, expires_at
         )
     )
     return cur.fetchone()
 
 
-def sync_stripe_subscription(cur, subscription, uid=None):
-    """ This function is idempotent """
+def load_intent(cur, intent_id, for_update=False):
+    cur.execute(
+        f'''
+        SELECT intent.*
+        FROM "BillingIntents" intent
+        WHERE intent.id = %s
+        {'FOR UPDATE OF intent' if for_update else ''}
+        ''',
+        (intent_id,)
+    )
+    return cur.fetchone()
+
+
+def complete_intent(cur, intent_id, paygate_cache=None):
+    cur.execute(
+        '''
+        UPDATE "BillingIntents"
+        SET status = 'completed',
+            completed_at = now(),
+            paygate_cache = COALESCE(%s, paygate_cache)
+        WHERE id = %s
+        ''',
+        (Jsonb(paygate_cache) if paygate_cache is not None else None, intent_id)
+    )
+
+
+def cancel_intent(cur, intent_id, paygate_cache=None):
+    cur.execute(
+        '''
+        UPDATE "BillingIntents"
+        SET status = 'canceled',
+            paygate_cache = COALESCE(%s, paygate_cache)
+        WHERE id = %s
+        ''',
+        (Jsonb(paygate_cache) if paygate_cache is not None else None, intent_id)
+    )
+
+
+def upsert_entitlement(
+    cur, uid, plan, quantity, source, source_id,
+    starts_at, ends_at,
+    status="active",
+    paygate_customer_id=None,
+    paygate_status=None,
+    paygate_sub_id=None,
+    paygate_cache=None,
+):
+    cur.execute(
+        '''
+        INSERT INTO "BillingEntitlements" (
+            uid, plan_id, quantity, source, source_id, status,
+            paygate_customer_id, paygate_status, paygate_sub_id,
+            paygate_cache, starts_at, ends_at
+        )
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        ON CONFLICT (source, source_id) DO UPDATE
+        SET uid = EXCLUDED.uid,
+            plan_id = EXCLUDED.plan_id,
+            quantity = EXCLUDED.quantity,
+            status = EXCLUDED.status,
+            paygate_customer_id = COALESCE(
+                EXCLUDED.paygate_customer_id,
+                "BillingEntitlements".paygate_customer_id
+            ),
+            paygate_status = EXCLUDED.paygate_status,
+            paygate_sub_id = EXCLUDED.paygate_sub_id,
+            paygate_cache = EXCLUDED.paygate_cache,
+            starts_at = EXCLUDED.starts_at,
+            ends_at = EXCLUDED.ends_at
+        RETURNING *
+        ''',
+        (
+            uid, plan["id"], quantity, source, source_id, status,
+            paygate_customer_id, paygate_status, paygate_sub_id,
+            Jsonb(paygate_cache) if paygate_cache is not None else None,
+            starts_at, ends_at
+        )
+    )
+    entitlement = cur.fetchone()
+
+    if status == "active":
+        cur.execute(
+            '''
+            SELECT id
+            FROM "BillingEntitlements"
+            WHERE uid = %s
+              AND id <> %s
+              AND status = 'active'
+            FOR UPDATE
+            ''',
+            (uid, entitlement["id"])
+        )
+        for old in cur.fetchall():
+            close_usage_periods_before(cur, uid, old["id"], starts_at)
+        cur.execute(
+            '''
+            UPDATE "BillingEntitlements"
+            SET status = 'expired'
+            WHERE uid = %s
+              AND id <> %s
+              AND status = 'active'
+            ''',
+            (uid, entitlement["id"])
+        )
+        usage = upsert_usage_period(cur, uid, entitlement["id"], starts_at, ends_at)
+        assign_usage_s3_quota(
+            cur, usage,
+            plan["monthly_quota__s3_cents"] * entitlement["quantity"]
+        )
+
+    return entitlement
+
+
+def sync_stripe_subscription(cur, subscription, uid=None, intent=None):
     price_id = subscription["items"]["data"][0]["price"]["id"]
     quantity = subscription["items"]["data"][0]["quantity"]
     status = subscription["status"]
     sub_id = subscription["id"]
     customer_id = subscription["customer"]
+
+    cur.execute(
+        'SELECT * FROM "BillingPlans" WHERE paygate_price_id_recurring = %s',
+        (price_id,)
+    )
+    plan = cur.fetchone()
+    if not plan:
+        return False
+
+    cur.execute(
+        '''
+        SELECT *
+        FROM "BillingEntitlements"
+        WHERE source = 'stripe_subscription'
+          AND source_id = %s
+        FOR UPDATE
+        ''',
+        (sub_id,)
+    )
+    existing = cur.fetchone()
+
+    metadata = subscription.get("metadata") or {}
+    intent_id = metadata.get("intent_id")
+    if intent is None and intent_id:
+        intent = load_intent(cur, int(intent_id), for_update=True)
+
+    if uid is None:
+        if existing:
+            uid = existing["uid"]
+        elif intent and intent["status"] == "open":
+            uid = intent["uid"]
+        elif metadata.get("uid"):
+            uid = int(metadata["uid"])
+        else:
+            return False
 
     period_start = datetime.fromtimestamp(
         int(subscription["current_period_start"]), tz=timezone.utc
@@ -346,66 +523,52 @@ def sync_stripe_subscription(cur, subscription, uid=None):
         int(subscription["current_period_end"]), tz=timezone.utc
     )
 
-    cur.execute(
-        'SELECT * FROM "BillingPlans" WHERE paygate_price_id_recurring = %s',
-        (price_id,)
-    )
-    plan = cur.fetchone()
+    if status not in LIKELY_ACTIVE_STATUSES:
+        if existing:
+            cur.execute(
+                '''
+                UPDATE "BillingEntitlements"
+                SET status = 'canceled',
+                    paygate_status = %s,
+                    paygate_cache = %s,
+                    ends_at = %s
+                WHERE id = %s
+                ''',
+                (
+                    status,
+                    Jsonb(subscription._to_dict_recursive() if hasattr(subscription, "_to_dict_recursive") else dict(subscription)),
+                    period_end,
+                    existing["id"]
+                )
+            )
 
-    if not plan:
+        if intent and intent["status"] == "open" and intent["kind"] == "sub_to_free":
+            cur.execute('SELECT * FROM "BillingPlans" WHERE id = %s', (intent["target_plan_id"],))
+            free_plan = cur.fetchone()
+            now = datetime.now(timezone.utc)
+            upsert_entitlement(
+                cur, intent["uid"], free_plan, 1, "free", f"free:{intent['uid']}",
+                now, now + timedelta(days=30)
+            )
+            complete_intent(cur, intent["id"], subscription._to_dict_recursive() if hasattr(subscription, "_to_dict_recursive") else dict(subscription))
+        return True
+
+    if not existing and (not intent or intent["status"] != "open"):
         return False
-
-    if uid is None:
-        metadata = subscription.get("metadata") or {}
-        uid_str = metadata.get("uid")
-        if not uid_str:
-            return False
-        uid = int(uid_str)
-
-    cur.execute(
-        'SELECT paygate_sub_id FROM "BillingSubs" WHERE uid = %s',
-        (uid,)
-    )
-    existing_sub = cur.fetchone()
-    if existing_sub and existing_sub["paygate_sub_id"] not in (None, sub_id):
-        return True
-    if (
-        existing_sub
-        and existing_sub["paygate_sub_id"] is None
-        and status not in LIKELY_ACTIVE_STATUSES
-    ):
+    if existing and existing["status"] != "active" and (not intent or intent["status"] != "open"):
         return True
 
-    sub = upsert_subscription(
-        cur, uid, plan,
-        quantity=quantity,
+    upsert_entitlement(
+        cur, uid, plan, quantity,
+        "stripe_subscription", sub_id,
+        period_start, period_end,
+        paygate_customer_id=customer_id,
         paygate_status=status,
         paygate_sub_id=sub_id,
-        paygate_customer_id=customer_id,
-        paygate_cache=(
-            subscription._to_dict_recursive()
-            if hasattr(subscription, "_to_dict_recursive")
-            else dict(subscription)
-        ),
-        cycle_start=period_start,
-        cycle_end=period_end
+        paygate_cache=subscription._to_dict_recursive() if hasattr(subscription, "_to_dict_recursive") else dict(subscription)
     )
-    # Proration keeps the exact same billing cycle. period_start stays the
-    # same and the current usage period is kept open with an upgraded S3 quota.
-    # Stripe only starts a new billing cycle in rare cases like changing
-    # monthly to yearly. In these cases, close_usage_periods_before safely
-    # seals the old usage period.
-    close_usage_periods_before(cur, uid, sub["id"], period_start)
-
-    if status in LIKELY_ACTIVE_STATUSES:
-        usage = upsert_usage_period(
-            cur, uid, sub["id"], sub["cycle_start"], sub["cycle_end"]
-        )
-        assign_usage_s3_quota(
-            cur, usage,
-            plan["monthly_quota__s3_cents"] * sub["quantity"]
-        )
-
+    if intent and intent["status"] == "open":
+        complete_intent(cur, intent["id"], subscription._to_dict_recursive() if hasattr(subscription, "_to_dict_recursive") else dict(subscription))
     return True
 
 
@@ -425,107 +588,57 @@ class PlanRequest(BaseModel):
     quantity: int = Field(ge=1)
 
 
-def _handle_free_plan_setup(cur, uid, billing_ctx):
-    # Trial limits are strictly per-account, so they are not multiplied by quantity.
-    # Free plans omit the quantity argument, defaulting to quantity = 1.
-    sub = upsert_subscription(cur, uid, billing_ctx)
-    usage = upsert_usage_period(
-        cur, uid, sub["id"], sub["cycle_start"], sub["cycle_end"]
-    )
-    assign_usage_s3_quota(
-        cur, usage,
-        billing_ctx["monthly_quota__s3_cents"] * sub["quantity"]
-    )
-    return {
-        "code": "PLAN_UPDATED",
-        "subscription": sub,
-    }
-
-
-def _handle_stripe_modification(cur, uid, billing_ctx, payload, customer_id):
-    if payload.auto_renew:
-        subscription = stripe.Subscription.retrieve(billing_ctx["current_paygate_sub_id"])
-        item_id = subscription["items"]["data"][0]["id"]
-
-        # No checkout page needed — Stripe uses the saved payment method from the original checkout.
-        # - Upgrade: Stripe prorates the difference and auto-charges the
-        #   saved payment method immediately.
-        # - Downgrade: Stripe creates a credit balance on the customer,
-        #   applied to the next invoice automatically.
-        subscription = stripe.Subscription.modify(
-            billing_ctx["current_paygate_sub_id"],
-            items=[{
-                "id": item_id,
-                "price": billing_ctx["paygate_price_id_recurring"],
-                "quantity": payload.quantity
-            }],
-            proration_behavior="always_invoice",
-            metadata={"uid": str(uid)}
-        )
-        sync_stripe_subscription(cur, subscription, uid=uid)
-    else:
-        return _handle_stripe_checkout(
-            uid,
-            billing_ctx,
-            payload,
-            customer_id,
-            replace_paygate_sub_id=billing_ctx["current_paygate_sub_id"]
-        )
-
-    return {
-        "code": "PLAN_UPDATED",
-    }
-
-def _handle_stripe_checkout(
-    uid,
-    billing_ctx,
-    payload,
-    customer_id=None,
-    replace_paygate_sub_id=None
-):
+def create_checkout_for_intent(cur, intent, plan, payload, customer_id=None):
     checkout_params = {
-        "mode": "subscription" if payload.auto_renew else "payment",
+        "mode": "subscription" if intent["target_auto_renew"] else "payment",
         "line_items": [
             {
                 "price": (
-                    billing_ctx["paygate_price_id_recurring"]
-                    if payload.auto_renew
-                    else billing_ctx["paygate_price_id_onetime"]
+                    plan["paygate_price_id_recurring"]
+                    if intent["target_auto_renew"]
+                    else plan["paygate_price_id_onetime"]
                 ),
-                "quantity": payload.quantity,
+                "quantity": intent["target_quantity"],
             }
         ],
         "success_url": payload.success_url,
         "cancel_url": payload.cancel_url,
-        # Session metadata: used by checkout.session.completed webhook
         "metadata": {
-            "uid": str(uid),
-            "plan_id": str(billing_ctx["id"]),
-            "quantity": str(payload.quantity)
+            "intent_id": str(intent["id"]),
+            "uid": str(intent["uid"]),
         },
     }
 
-    if replace_paygate_sub_id:
-        checkout_params["metadata"]["replace_paygate_sub_id"] = replace_paygate_sub_id
-
     if customer_id:
         checkout_params["customer"] = customer_id
-    elif not payload.auto_renew:
+    elif not intent["target_auto_renew"]:
         checkout_params["customer_creation"] = "always"
 
-    if payload.auto_renew:
-        # Subscription metadata: used by subscription.updated/deleted webhooks
+    if intent["target_auto_renew"]:
         checkout_params["subscription_data"] = {
             "metadata": {
-                "uid": str(uid),
+                "uid": str(intent["uid"]),
+                "intent_id": str(intent["id"]),
             }
         }
     else:
-        checkout_params["metadata"]["is_onetime"] = "true"
         checkout_params["saved_payment_method_options"] = {"payment_link": "optional"}
         checkout_params["payment_intent_data"] = {"setup_future_usage": "off_session"}
 
     session = stripe.checkout.Session.create(**checkout_params)
+    cur.execute(
+        '''
+        UPDATE "BillingIntents"
+        SET checkout_session_id = %s,
+            paygate_cache = %s
+        WHERE id = %s
+        ''',
+        (
+            session["id"],
+            Jsonb(session._to_dict_recursive() if hasattr(session, "_to_dict_recursive") else dict(session)),
+            intent["id"]
+        )
+    )
     return {
         "code": "CHECKOUT_REQUIRED",
         "checkout_session_id": session["id"],
@@ -534,23 +647,15 @@ def _handle_stripe_checkout(
     }
 
 
-def schedule_pending_plan(cur, uid, billing_ctx, payload):
-    cur.execute(
-        '''
-        UPDATE "BillingSubs"
-        SET pending_plan_id = %s,
-            pending_quantity = %s,
-            pending_auto_renew = %s
-        WHERE uid = %s
-        RETURNING *
-        ''',
-        (billing_ctx["id"], payload.quantity, payload.auto_renew, uid)
+def setup_free_entitlement(cur, uid, plan):
+    now = datetime.now(timezone.utc)
+    entitlement = upsert_entitlement(
+        cur, uid, plan, 1, "free", f"free:{uid}",
+        now, now + timedelta(days=30)
     )
-    sub = cur.fetchone()
     return {
-        "code": "PLAN_CHANGE_DEFERRED",
-        "starts_at": sub["cycle_end"],
-        "subscription": sub,
+        "code": "PLAN_UPDATED",
+        "subscription": entitlement,
     }
 
 
@@ -562,162 +667,183 @@ def post_subscription_plan(
 ):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
-            cur.execute(
-                '''
-                SELECT
-                    plan.*,
-                    sub.id AS sub_id,
-                    sub.id IS NOT NULL AS has_sub,
-                    sub.plan_id AS current_plan_id,
-                    sub.quantity AS current_quantity,
-                    sub.paygate_status AS paygate_status,
-                    sub.paygate_sub_id AS current_paygate_sub_id,
-                    sub.paygate_customer_id AS paygate_customer_id,
-                    sub.cycle_start AS cycle_start,
-                    sub.cycle_end AS cycle_end,
-                    sub.pending_plan_id AS pending_plan_id,
-                    sub.pending_quantity AS pending_quantity,
-                    sub.pending_auto_renew AS pending_auto_renew
-                FROM "BillingPlans" plan
-                LEFT JOIN "BillingSubs" sub ON sub.uid = %s
-                WHERE plan.id = %s
-                ''',
-                (uid, plan_id)
-            )
-            billing_ctx = cur.fetchone()
+            cur.execute('SELECT * FROM "BillingPlans" WHERE id = %s', (plan_id,))
+            plan = cur.fetchone()
 
-            if billing_ctx is None:
+            if plan is None:
                 raise HTTPException(status_code=404, detail="PLAN_NOT_FOUND")
 
-            if billing_ctx["price_cents"] == 0:
-                # Target is $0 Plan
-                if billing_ctx["current_paygate_sub_id"] is not None:
-                    subscription = stripe.Subscription.retrieve(
-                        billing_ctx["current_paygate_sub_id"]
+            current = get_current_entitlement(cur, uid, for_update=True)
+            customer_id = (
+                current["paygate_customer_id"]
+                if current and current["paygate_customer_id"]
+                else get_customer_id(cur, uid)
+            )
+
+            if plan["price_cents"] == 0:
+                if current and current["source"] == "stripe_subscription":
+                    intent = create_intent(
+                        cur, uid, "sub_to_free", plan, 1, False,
+                        expected_paygate_sub_id=current["paygate_sub_id"]
                     )
+                    conn.commit()
+                    subscription = stripe.Subscription.retrieve(current["paygate_sub_id"])
                     if subscription["status"] != "canceled":
-                        stripe.Subscription.delete(
-                            billing_ctx["current_paygate_sub_id"]
-                        )
-                    result = _handle_free_plan_setup(cur, uid, billing_ctx)
-                    conn.commit()
-                    return result
+                        stripe.Subscription.delete(current["paygate_sub_id"])
+                    result = setup_free_entitlement(cur, uid, plan)
+                    complete_intent(cur, intent["id"], subscription._to_dict_recursive() if hasattr(subscription, "_to_dict_recursive") else dict(subscription))
                 else:
-                    result = _handle_free_plan_setup(cur, uid, billing_ctx)
-                    conn.commit()
-                    return result
+                    result = setup_free_entitlement(cur, uid, plan)
+                conn.commit()
+                return result
 
-            # Target is Paid Plan
-            customer_id = billing_ctx["paygate_customer_id"]
-
-            if billing_ctx["current_paygate_sub_id"] is not None:
-                # User is on an active Stripe Subscription
+            if current and current["source"] == "stripe_subscription":
                 if not payload.auto_renew and (not payload.success_url or not payload.cancel_url):
                     raise HTTPException(
                         status_code=400,
                         detail="MISSING_CHECKOUT_URLS"
                     )
-                result = _handle_stripe_modification(cur, uid, billing_ctx, payload, customer_id)
+
+                if payload.auto_renew:
+                    intent = create_intent(
+                        cur, uid, "sub_to_sub", plan, payload.quantity, True,
+                        expected_paygate_sub_id=current["paygate_sub_id"]
+                    )
+                    conn.commit()
+                    subscription = stripe.Subscription.retrieve(current["paygate_sub_id"])
+                    item_id = subscription["items"]["data"][0]["id"]
+                    subscription = stripe.Subscription.modify(
+                        current["paygate_sub_id"],
+                        items=[{
+                            "id": item_id,
+                            "price": plan["paygate_price_id_recurring"],
+                            "quantity": payload.quantity
+                        }],
+                        proration_behavior="always_invoice",
+                        payment_behavior="error_if_incomplete",
+                        metadata={"uid": str(uid), "intent_id": str(intent["id"])}
+                    )
+                    sync_stripe_subscription(cur, subscription, uid=uid, intent=intent)
+                    complete_intent(cur, intent["id"], subscription._to_dict_recursive() if hasattr(subscription, "_to_dict_recursive") else dict(subscription))
+                    result = {"code": "PLAN_UPDATED"}
+                else:
+                    intent = create_intent(
+                        cur, uid, "sub_to_onetime", plan, payload.quantity, False,
+                        expected_paygate_sub_id=current["paygate_sub_id"]
+                    )
+                    conn.commit()
+                    result = create_checkout_for_intent(cur, intent, plan, payload, customer_id)
                 conn.commit()
                 return result
-            else:
-                now = datetime.now(timezone.utc)
-                active_onetime = (
-                    billing_ctx["has_sub"]
-                    and billing_ctx["paygate_status"] in LIKELY_ACTIVE_STATUSES
-                    and billing_ctx["cycle_end"] > now
-                )
-                if (
-                    active_onetime
-                    and payload.auto_renew
-                ):
-                    result = schedule_pending_plan(cur, uid, billing_ctx, payload)
-                    conn.commit()
-                    return result
 
-                if not payload.success_url or not payload.cancel_url:
-                    raise HTTPException(
-                        status_code=400,
-                        detail="MISSING_CHECKOUT_URLS"
-                    )
-                return _handle_stripe_checkout(uid, billing_ctx, payload, customer_id)
+            if current and current["source"] == "stripe_onetime" and payload.auto_renew:
+                intent = create_intent(
+                    cur, uid, "onetime_to_sub", plan, payload.quantity, True,
+                    status="pending",
+                    expires_at=current["ends_at"] + timedelta(days=1)
+                )
+                conn.commit()
+                return {
+                    "code": "PLAN_CHANGE_DEFERRED",
+                    "starts_at": current["ends_at"],
+                    "intent": intent,
+                }
+
+            if not payload.success_url or not payload.cancel_url:
+                raise HTTPException(
+                    status_code=400,
+                    detail="MISSING_CHECKOUT_URLS"
+                )
+            intent = create_intent(
+                cur, uid,
+                "new_sub" if payload.auto_renew else "new_onetime",
+                plan, payload.quantity, payload.auto_renew
+            )
+            conn.commit()
+            result = create_checkout_for_intent(cur, intent, plan, payload, customer_id)
+            conn.commit()
+            return result
 
 
 def handle_stripe_checkout_completed(cur, session):
     metadata = session.get("metadata") or {}
-    uid_str = metadata.get("uid")
-    if not uid_str:
+    intent_id = metadata.get("intent_id")
+    if not intent_id:
         return False
-    uid = int(uid_str)
+    intent = load_intent(cur, int(intent_id), for_update=True)
+    if not intent:
+        return False
+    if intent["status"] != "open":
+        return True
+    if intent["expires_at"] <= datetime.now(timezone.utc):
+        cancel_intent(cur, intent["id"], session._to_dict_recursive() if hasattr(session, "_to_dict_recursive") else dict(session))
+        return True
+    if intent["checkout_session_id"] is None:
+        cur.execute(
+            'UPDATE "BillingIntents" SET checkout_session_id = %s WHERE id = %s',
+            (session.get("id"), intent["id"])
+        )
+    elif intent["checkout_session_id"] != session.get("id"):
+        cancel_intent(cur, intent["id"], session._to_dict_recursive() if hasattr(session, "_to_dict_recursive") else dict(session))
+        return True
+
+    cur.execute('SELECT * FROM "BillingPlans" WHERE id = %s', (intent["target_plan_id"],))
+    plan = cur.fetchone()
+    if not plan:
+        cancel_intent(cur, intent["id"], session._to_dict_recursive() if hasattr(session, "_to_dict_recursive") else dict(session))
+        return True
 
     customer_id = session.get("customer")
 
     if session.get("mode") == "payment":
-        plan_id_str = metadata.get("plan_id")
-        quantity_str = metadata.get("quantity")
-        if not plan_id_str or not quantity_str:
-            return False
+        if session.get("payment_status") != "paid":
+            cancel_intent(cur, intent["id"], session._to_dict_recursive() if hasattr(session, "_to_dict_recursive") else dict(session))
+            return True
 
-        plan_id = int(plan_id_str)
-        quantity = int(quantity_str)
-
-        cur.execute('SELECT * FROM "BillingPlans" WHERE id = %s', (plan_id,))
-        plan = cur.fetchone()
-        if not plan:
-            return False
-
-        replace_paygate_sub_id = metadata.get("replace_paygate_sub_id")
-        if replace_paygate_sub_id:
-            cur.execute(
-                '''
-                SELECT paygate_sub_id
-                FROM "BillingSubs"
-                WHERE uid = %s
-                FOR UPDATE
-                ''',
-                (uid,)
-            )
-            current_sub = cur.fetchone()
-            if current_sub and current_sub["paygate_sub_id"] == replace_paygate_sub_id:
-                subscription = stripe.Subscription.retrieve(replace_paygate_sub_id)
-                if subscription["status"] != "canceled":
-                    stripe.Subscription.delete(replace_paygate_sub_id)
+        current = get_current_entitlement(cur, intent["uid"], for_update=True)
+        if intent["expected_paygate_sub_id"]:
+            if (
+                not current
+                or current["source"] != "stripe_subscription"
+                or current["paygate_sub_id"] != intent["expected_paygate_sub_id"]
+            ):
+                cancel_intent(cur, intent["id"], session._to_dict_recursive() if hasattr(session, "_to_dict_recursive") else dict(session))
+                return True
+            subscription = stripe.Subscription.retrieve(intent["expected_paygate_sub_id"])
+            if subscription["status"] != "canceled":
+                stripe.Subscription.delete(intent["expected_paygate_sub_id"])
+        elif current and current["source"] == "stripe_subscription":
+            cancel_intent(cur, intent["id"], session._to_dict_recursive() if hasattr(session, "_to_dict_recursive") else dict(session))
+            return True
 
         created = session.get("created")
-        now = (
+        starts_at = (
             datetime.fromtimestamp(int(created), tz=timezone.utc)
             if created
-            else datetime.now(tz=timezone.utc)
+            else datetime.now(timezone.utc)
         )
-        sub = upsert_subscription(
-            cur, uid, plan,
-            quantity=quantity,
-            paygate_status="active",
-            paygate_sub_id=None,
+        upsert_entitlement(
+            cur, intent["uid"], plan,
+            intent["target_quantity"],
+            "stripe_onetime", session["id"],
+            starts_at, starts_at + timedelta(days=30),
             paygate_customer_id=customer_id,
-            paygate_cache=(
-                session._to_dict_recursive()
-                if hasattr(session, "_to_dict_recursive")
-                else dict(session)
-            ),
-            cycle_start=now,
-            cycle_end=now + timedelta(days=30)
+            paygate_status=session.get("payment_status"),
+            paygate_cache=session._to_dict_recursive() if hasattr(session, "_to_dict_recursive") else dict(session)
         )
-        usage = upsert_usage_period(
-            cur, uid, sub["id"], sub["cycle_start"], sub["cycle_end"]
-        )
-        assign_usage_s3_quota(
-            cur, usage,
-            plan["monthly_quota__s3_cents"] * sub["quantity"]
-        )
+        complete_intent(cur, intent["id"], session._to_dict_recursive() if hasattr(session, "_to_dict_recursive") else dict(session))
         return True
 
     elif session.get("mode") == "subscription":
         subscription_id = session.get("subscription")
-        if not subscription_id:
-            return False
+        if not subscription_id or not intent["target_auto_renew"]:
+            cancel_intent(cur, intent["id"], session._to_dict_recursive() if hasattr(session, "_to_dict_recursive") else dict(session))
+            return True
         subscription = stripe.Subscription.retrieve(subscription_id)
-        return sync_stripe_subscription(cur, subscription, uid=uid)
+        handled = sync_stripe_subscription(cur, subscription, uid=intent["uid"], intent=intent)
+        if handled:
+            complete_intent(cur, intent["id"], session._to_dict_recursive() if hasattr(session, "_to_dict_recursive") else dict(session))
+        return handled
 
     return False
 
@@ -728,7 +854,7 @@ def dispatch_stripe_event(cur, event):
     1. checkout.session.completed: Initial subscription creation and one-time payments.
     2. customer.subscription.updated: Upgrades, downgrades, renewals, past_due, etc.
     3. customer.subscription.deleted: Full cancellations.
-    4. invoice.paid: Successful recurring payments (syncs new cycle_start/cycle_end).
+    4. invoice.paid: Successful recurring payments (syncs the subscription period).
 
     Note on Payment Failures:
     - Recurring failures trigger `customer.subscription.updated` with status `past_due`.
@@ -780,19 +906,27 @@ async def paygate_webhook(request: Request):
     return {"received": True, "handled": handled}
 
 
-def build_subscription_query(select_clause, where_clause=""):
+def build_subscription_query(select_clause, extra_conditions=""):
     return f'''
         SELECT
             {select_clause}
-        FROM "BillingSubs" sub
+        FROM (
+            SELECT *
+            FROM "BillingEntitlements"
+            WHERE uid = %s
+              AND status = 'active'
+              AND starts_at <= now()
+              AND (source = 'free' OR ends_at > now())
+            ORDER BY starts_at DESC, id DESC
+            LIMIT 1
+        ) sub
         JOIN "BillingPlans" plan ON plan.id = sub.plan_id
         LEFT JOIN "BillingUsage" usage
           ON usage.sub_id = sub.id
          AND usage.month_start <= now()
          AND usage.month_end > now()
          AND usage.period_closed_at IS NULL
-        WHERE sub.uid = %s
-        {where_clause}
+        {extra_conditions}
     '''
 
 
@@ -806,8 +940,11 @@ def get_vps_quota(uid: int):
                         plan.active_usage_bar__vps_unit * sub.quantity AS total_vps_units,
                         sub.quantity AS quantity
                     ''',
-                    where_clause='''
-                      AND sub.paygate_status = ANY(%s)
+                    extra_conditions='''
+                      WHERE (
+                          sub.source != 'stripe_subscription'
+                          OR sub.paygate_status = ANY(%s)
+                      )
                       -- Enforce trial limits:
                       -- 1. Grace fallback if usage row not yet created
                       -- 2. Unlimited if plan has no trial limit
@@ -840,7 +977,12 @@ def get_storage_quota(uid: int):
                         COALESCE(usage.used_quota__s3_cents, 0) AS used_s3_cents,
                         sub.quantity AS quantity
                     ''',
-                    where_clause="  AND sub.paygate_status = ANY(%s)"
+                    extra_conditions='''
+                      WHERE (
+                          sub.source != 'stripe_subscription'
+                          OR sub.paygate_status = ANY(%s)
+                      )
+                    '''
                 ),
                 (uid, list(LIKELY_ACTIVE_STATUSES))
             )
