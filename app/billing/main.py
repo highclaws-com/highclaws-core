@@ -600,10 +600,10 @@ def _handle_stripe_checkout(uid, billing_ctx, payload, customer_id=None):
     }
 
 
-def calculate_unused_cents(sub_row, now):
+def calculate_unused_cents(sub_row, current_price_cents, now):
     if not sub_row:
         return 0
-    if sub_row["price_cents"] == 0 or sub_row["paygate_status"] not in LIKELY_ACTIVE_STATUSES:
+    if current_price_cents == 0 or sub_row["paygate_status"] not in LIKELY_ACTIVE_STATUSES:
         return 0
 
     cycle_start = sub_row["cycle_start"]
@@ -619,7 +619,7 @@ def calculate_unused_cents(sub_row, now):
         return 0
 
     unused_cents = int(
-        (sub_row["price_cents"] * sub_row["current_quantity"] * remaining_seconds)
+        (current_price_cents * sub_row["current_quantity"] * remaining_seconds)
         // total_seconds
     )
     return max(0, unused_cents)
@@ -681,8 +681,15 @@ def post_subscription_plan(
                     and billing_ctx["paygate_status"] in LIKELY_ACTIVE_STATUSES
                 ):
                     # Scenario 1: Transitioning FROM a One-Time Plan
+                    cur.execute(
+                        'SELECT price_cents FROM "BillingPlans" WHERE id = %s',
+                        (billing_ctx['current_plan_id'],)
+                    )
+                    current_plan_row = cur.fetchone()
+                    current_price_cents = current_plan_row["price_cents"] if current_plan_row else 0
+
                     now = datetime.now(timezone.utc)
-                    unused_cents = calculate_unused_cents(billing_ctx, now)
+                    unused_cents = calculate_unused_cents(billing_ctx, current_price_cents, now)
                     if unused_cents > 0 and customer_id:
                         stripe.Customer.create_balance_transaction(
                             customer_id,
@@ -692,6 +699,7 @@ def post_subscription_plan(
                             idempotency_key=(
                                 f"unused-credit-{billing_ctx['sub_id']}"
                                 f"-{billing_ctx['id']}"
+                                f"-{int(billing_ctx['cycle_start'].timestamp())}"
                             )
                         )
                     # Proceed with direct charge using the newly funded balance
