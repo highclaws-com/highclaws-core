@@ -58,6 +58,7 @@ def init_db_schema():
                         uid INTEGER NOT NULL,
                         plan_id INTEGER NOT NULL REFERENCES "BillingPlans" (id),
                         quantity INTEGER NOT NULL DEFAULT 1,
+                        paygate_customer_id TEXT,
                         paygate_status TEXT NOT NULL DEFAULT 'incomplete',
                         paygate_sub_id TEXT UNIQUE,
                         paygate_cache JSONB,
@@ -283,6 +284,7 @@ def upsert_subscription(
     quantity=1,
     paygate_status='active',
     paygate_sub_id=None,
+    paygate_customer_id=None,
     paygate_cache=None,
     cycle_start=None,
     cycle_end=None
@@ -291,10 +293,10 @@ def upsert_subscription(
         '''
         INSERT INTO "BillingSubs" (
             uid, plan_id, quantity, paygate_status, paygate_sub_id,
-            paygate_cache, cycle_start, cycle_end
+            paygate_customer_id, paygate_cache, cycle_start, cycle_end
         )
         VALUES (
-            %s, %s, %s, %s, %s, %s,
+            %s, %s, %s, %s, %s, %s, %s,
             COALESCE(%s, now()),
             COALESCE(%s, now() + INTERVAL '1 month')
         )
@@ -303,13 +305,17 @@ def upsert_subscription(
             quantity = EXCLUDED.quantity,
             paygate_status = EXCLUDED.paygate_status,
             paygate_sub_id = EXCLUDED.paygate_sub_id,
+            paygate_customer_id = COALESCE(
+                EXCLUDED.paygate_customer_id,
+                "BillingSubs".paygate_customer_id
+            ),
             paygate_cache = EXCLUDED.paygate_cache,
             cycle_start = COALESCE(EXCLUDED.cycle_start, "BillingSubs".cycle_start),
             cycle_end = COALESCE(EXCLUDED.cycle_end, "BillingSubs".cycle_end)
         RETURNING *
         ''',
         (
-            uid, plan["id"], quantity, paygate_status, paygate_sub_id,
+            uid, plan["id"], quantity, paygate_status, paygate_sub_id, paygate_customer_id,
             Jsonb(paygate_cache) if paygate_cache is not None else None,
             cycle_start, cycle_end
         )
@@ -323,6 +329,7 @@ def sync_stripe_subscription(cur, subscription, uid=None):
     quantity = subscription["items"]["data"][0]["quantity"]
     status = subscription["status"]
     sub_id = subscription["id"]
+    customer_id = subscription["customer"]
 
     period_start = datetime.fromtimestamp(
         int(subscription["current_period_start"]), tz=timezone.utc
@@ -352,7 +359,12 @@ def sync_stripe_subscription(cur, subscription, uid=None):
         quantity=quantity,
         paygate_status=status,
         paygate_sub_id=sub_id,
-        paygate_cache=subscription._to_dict_recursive(),
+        paygate_customer_id=customer_id,
+        paygate_cache=(
+            subscription._to_dict_recursive()
+            if hasattr(subscription, "_to_dict_recursive")
+            else dict(subscription)
+        ),
         cycle_start=period_start,
         cycle_end=period_end
     )
@@ -372,6 +384,54 @@ def sync_stripe_subscription(cur, subscription, uid=None):
             plan["monthly_quota__s3_cents"] * sub["quantity"]
         )
 
+    return True
+
+
+def sync_onetime_invoice(cur, invoice):
+    """ Syncs a successful one-time payment into the DB natively """
+    metadata = invoice.get("metadata") or {}
+    uid = metadata.get("uid")
+    plan_id = metadata.get("plan_id")
+    customer_id = invoice.get("customer")
+
+    if not uid or not plan_id:
+        return False
+
+    uid = int(uid)
+    plan_id = int(plan_id)
+
+    # extract quantity
+    quantity = 1
+    if invoice.get("lines") and invoice["lines"].get("data"):
+        for line in invoice["lines"]["data"]:
+            if line.get("price") and line["price"]["id"]:
+                quantity = line["quantity"]
+                break
+
+    cur.execute('SELECT * FROM "BillingPlans" WHERE id = %s', (plan_id,))
+    plan = cur.fetchone()
+    if not plan:
+        return False
+
+    now = datetime.now(timezone.utc)
+    sub = upsert_subscription(
+        cur, uid, plan,
+        quantity=quantity,
+        paygate_status="active",
+        paygate_sub_id=None,
+        paygate_customer_id=customer_id,
+        paygate_cache=(
+            invoice._to_dict_recursive()
+            if hasattr(invoice, "_to_dict_recursive")
+            else dict(invoice)
+        ),
+        cycle_start=now,
+        cycle_end=now + timedelta(days=30)
+    )
+
+    close_usage_periods_before(cur, uid, sub["id"], now)
+    usage = upsert_usage_period(cur, uid, sub["id"], sub["cycle_start"], sub["cycle_end"])
+    assign_usage_s3_quota(cur, usage, plan["monthly_quota__s3_cents"] * sub["quantity"])
     return True
 
 
@@ -419,39 +479,79 @@ def _handle_free_plan_setup(cur, uid, billing_ctx):
     }
 
 
-def _handle_stripe_modification(cur, uid, billing_ctx, payload):
-    subscription = stripe.Subscription.retrieve(billing_ctx["current_paygate_sub_id"])
-    item_id = subscription["items"]["data"][0]["id"]
+def _handle_stripe_modification(cur, uid, billing_ctx, payload, customer_id):
+    if payload.auto_renew:
+        # Scenario 3: Sub -> Sub
+        subscription = stripe.Subscription.retrieve(billing_ctx["current_paygate_sub_id"])
+        item_id = subscription["items"]["data"][0]["id"]
 
-    # No checkout page needed — Stripe uses the saved payment method from the
-    # original checkout.
-    # - Upgrade: Stripe prorates the difference and auto-charges the saved
-    #   payment method immediately.
-    # - Downgrade: Stripe creates a credit balance on the customer, applied
-    #   to the next invoice automatically.
-    #
-    # Card failures (expired, declined) don't raise here — Stripe modifies
-    # the subscription but the invoice fails asynchronously, setting status
-    # to past_due. This is handled by the webhook, not here.
-    subscription = stripe.Subscription.modify(
-        billing_ctx["current_paygate_sub_id"],
-        items=[{
-            "id": item_id,
-            "price": billing_ctx["paygate_price_id_recurring"],
-            "quantity": payload.quantity
-        }],
-        cancel_at_period_end=not payload.auto_renew,
-        proration_behavior="always_invoice"
-    )
+        # No checkout page needed — Stripe uses the saved payment method from the original checkout.
+        # - Upgrade: Stripe prorates the difference and auto-charges the
+        #   saved payment method immediately.
+        # - Downgrade: Stripe creates a credit balance on the customer,
+        #   applied to the next invoice automatically.
+        subscription = stripe.Subscription.modify(
+            billing_ctx["current_paygate_sub_id"],
+            items=[{
+                "id": item_id,
+                "price": billing_ctx["paygate_price_id_recurring"],
+                "quantity": payload.quantity
+            }],
+            proration_behavior="always_invoice",
+            metadata={"uid": str(uid)}
+        )
+        sync_stripe_subscription(cur, subscription, uid=uid)
+    else:
+        # Scenario 2: Sub -> One-time
+        # Cancel current subscription and refund prorated value to Customer Balance
+        try:
+            stripe.Subscription.delete(
+                billing_ctx["current_paygate_sub_id"],
+                proration_behavior="create_prorations"
+            )
+        except Exception as e:
+            print(f"Failed to cancel subscription for proration: {e}")
 
-    sync_stripe_subscription(cur, subscription, uid=uid)
+        # Create one-off invoice and pay it synchronously. Stripe deducts balance natively.
+        return _handle_direct_charge(uid, billing_ctx, payload, customer_id)
 
     return {
         "code": "PLAN_UPDATED",
     }
 
 
-def _handle_stripe_checkout(uid, billing_ctx, payload):
+def _handle_direct_charge(uid, billing_ctx, payload, customer_id):
+    """ Executes a direct Stripe API charge bypassing checkout """
+    try:
+        if payload.auto_renew:
+            stripe.Subscription.create(
+                customer=customer_id,
+                items=[{
+                    "price": billing_ctx["paygate_price_id_recurring"],
+                    "quantity": payload.quantity
+                }],
+                metadata={"uid": str(uid)}
+            )
+        else:
+            stripe.InvoiceItem.create(
+                customer=customer_id,
+                price=billing_ctx["paygate_price_id_onetime"],
+                quantity=payload.quantity
+            )
+            invoice = stripe.Invoice.create(
+                customer=customer_id,
+                auto_advance=True,
+                metadata={"uid": str(uid), "plan_id": str(billing_ctx["id"]), "is_onetime": "true"}
+            )
+            stripe.Invoice.pay(invoice.id)
+
+        return {"code": "PLAN_UPDATED"}
+    except (stripe.error.CardError, stripe.error.InvalidRequestError):
+        # Fallback to checkout session if payment method fails or is missing
+        return _handle_stripe_checkout(uid, billing_ctx, payload, customer_id)
+
+
+def _handle_stripe_checkout(uid, billing_ctx, payload, customer_id=None):
     checkout_params = {
         "mode": "subscription" if payload.auto_renew else "payment",
         "line_items": [
@@ -473,6 +573,12 @@ def _handle_stripe_checkout(uid, billing_ctx, payload):
             "quantity": str(payload.quantity)
         },
     }
+
+    if customer_id:
+        checkout_params["customer"] = customer_id
+    else:
+        checkout_params["customer_creation"] = "always"
+
     if payload.auto_renew:
         # Subscription metadata: used by subscription.updated/deleted webhooks
         checkout_params["subscription_data"] = {
@@ -481,7 +587,9 @@ def _handle_stripe_checkout(uid, billing_ctx, payload):
             }
         }
     else:
-        checkout_params["customer_creation"] = "always"
+        checkout_params["metadata"]["is_onetime"] = "true"
+        checkout_params["saved_payment_method_options"] = {"payment_link": "optional"}
+        checkout_params["payment_intent_data"] = {"setup_future_usage": "off_session"}
 
     session = stripe.checkout.Session.create(**checkout_params)
     return {
@@ -492,13 +600,37 @@ def _handle_stripe_checkout(uid, billing_ctx, payload):
     }
 
 
+def calculate_unused_cents(sub_row, now):
+    if not sub_row:
+        return 0
+    if sub_row["price_cents"] == 0 or sub_row["paygate_status"] not in LIKELY_ACTIVE_STATUSES:
+        return 0
+
+    cycle_start = sub_row["cycle_start"]
+    cycle_end = sub_row["cycle_end"]
+
+    if now >= cycle_end:
+        return 0
+
+    remaining_seconds = (cycle_end - now).total_seconds()
+    total_seconds = (cycle_end - cycle_start).total_seconds()
+
+    if total_seconds <= 0:
+        return 0
+
+    unused_cents = int(
+        (sub_row["price_cents"] * sub_row["current_quantity"] * remaining_seconds)
+        // total_seconds
+    )
+    return max(0, unused_cents)
+
+
 @app.post("/api/v1/subscription/plan/{plan_id}")
 def post_subscription_plan(
     plan_id: int,
     payload: PlanRequest,
     uid: int = Header(alias="X-User-Uid")
 ):
-
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
@@ -509,7 +641,11 @@ def post_subscription_plan(
                     sub.id IS NOT NULL AS has_sub,
                     sub.plan_id AS current_plan_id,
                     sub.quantity AS current_quantity,
-                    sub.paygate_sub_id AS current_paygate_sub_id
+                    sub.paygate_status AS paygate_status,
+                    sub.paygate_sub_id AS current_paygate_sub_id,
+                    sub.paygate_customer_id AS paygate_customer_id,
+                    sub.cycle_start AS cycle_start,
+                    sub.cycle_end AS cycle_end
                 FROM "BillingPlans" plan
                 LEFT JOIN "BillingSubs" sub ON sub.uid = %s
                 WHERE plan.id = %s
@@ -521,9 +657,6 @@ def post_subscription_plan(
             if billing_ctx is None:
                 raise HTTPException(status_code=404, detail="PLAN_NOT_FOUND")
 
-            # No ALREADY_ON_THIS_PLAN guard — changes to plan_id, quantity,
-            # or auto_renew all flow through the same path. Stripe handles
-            # idempotency (same price + same quantity = $0 proration).
             if billing_ctx["price_cents"] == 0:
                 # Target is $0 Plan
                 if billing_ctx["current_paygate_sub_id"] is not None:
@@ -532,19 +665,45 @@ def post_subscription_plan(
                     result = _handle_free_plan_setup(cur, uid, billing_ctx)
                     conn.commit()
                     return result
+
+            # Target is Paid Plan
+            customer_id = billing_ctx["paygate_customer_id"]
+
+            if billing_ctx["current_paygate_sub_id"] is not None:
+                # User is on an active Stripe Subscription
+                result = _handle_stripe_modification(cur, uid, billing_ctx, payload, customer_id)
+                conn.commit()
+                return result
             else:
-                # Target is Paid Plan
-                if billing_ctx["current_paygate_sub_id"] is not None:
-                    result = _handle_stripe_modification(cur, uid, billing_ctx, payload)
-                    conn.commit()
-                    return result
-                else:
-                    if not payload.success_url or not payload.cancel_url:
-                        raise HTTPException(
-                            status_code=400,
-                            detail="MISSING_CHECKOUT_URLS"
+                # User has NO subscription. They might be on a One-Time plan!
+                if (
+                    billing_ctx["has_sub"]
+                    and billing_ctx["paygate_status"] in LIKELY_ACTIVE_STATUSES
+                ):
+                    # Scenario 1: Transitioning FROM a One-Time Plan
+                    now = datetime.now(timezone.utc)
+                    unused_cents = calculate_unused_cents(billing_ctx, now)
+                    if unused_cents > 0 and customer_id:
+                        stripe.Customer.create_balance_transaction(
+                            customer_id,
+                            amount=-unused_cents,
+                            currency="usd",
+                            description="Refund unused one-time plan value",
+                            idempotency_key=(
+                                f"unused-credit-{billing_ctx['sub_id']}"
+                                f"-{billing_ctx['id']}"
+                            )
                         )
-                    return _handle_stripe_checkout(uid, billing_ctx, payload)
+                    # Proceed with direct charge using the newly funded balance
+                    if customer_id:
+                        return _handle_direct_charge(uid, billing_ctx, payload, customer_id)
+
+                if not payload.success_url or not payload.cancel_url:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="MISSING_CHECKOUT_URLS"
+                    )
+                return _handle_stripe_checkout(uid, billing_ctx, payload, customer_id)
 
 
 def handle_stripe_checkout_completed(cur, session):
@@ -553,6 +712,8 @@ def handle_stripe_checkout_completed(cur, session):
     if not uid_str:
         return False
     uid = int(uid_str)
+
+    customer_id = session.get("customer")
 
     if session.get("mode") == "payment":
         plan_id_str = metadata.get("plan_id")
@@ -574,6 +735,7 @@ def handle_stripe_checkout_completed(cur, session):
             quantity=quantity,
             paygate_status="active",
             paygate_sub_id=None,
+            paygate_customer_id=customer_id,
             cycle_start=now,
             cycle_end=now + timedelta(days=30)
         )
@@ -623,6 +785,10 @@ def dispatch_stripe_event(cur, event):
     ):
         return sync_stripe_subscription(cur, data_object)
     elif event_type == "invoice.paid":
+        metadata = data_object.get("metadata") or {}
+        if metadata.get("is_onetime") == "true":
+            return sync_onetime_invoice(cur, data_object)
+
         subscription_id = data_object.get("subscription")
         if subscription_id:
             subscription = stripe.Subscription.retrieve(subscription_id)
