@@ -308,6 +308,61 @@ def upsert_subscription(
     return cur.fetchone()
 
 
+def sync_stripe_subscription(cur, subscription, uid=None):
+    """ This function is idempotent """
+    price_id = subscription["items"]["data"][0]["price"]["id"]
+    quantity = subscription["items"]["data"][0]["quantity"]
+    status = subscription["status"]
+    sub_id = subscription["id"]
+
+    period_start = datetime.fromtimestamp(
+        int(subscription["current_period_start"]), tz=timezone.utc
+    )
+    period_end = datetime.fromtimestamp(
+        int(subscription["current_period_end"]), tz=timezone.utc
+    )
+
+    cur.execute(
+        'SELECT * FROM "BillingPlans" WHERE paygate_price_id_recurring = %s',
+        (price_id,)
+    )
+    plan = cur.fetchone()
+
+    if not plan:
+        return False
+
+    if uid is None:
+        metadata = subscription.get("metadata") or {}
+        uid_str = metadata.get("uid")
+        if not uid_str:
+            return False
+        uid = int(uid_str)
+
+    sub = upsert_subscription(
+        cur, uid, plan,
+        quantity=quantity,
+        paygate_status=status,
+        paygate_sub_id=sub_id,
+        paygate_cache=subscription._to_dict_recursive(),
+        cycle_start=period_start,
+        cycle_end=period_end
+    )
+    # Proration keeps the exact same billing cycle. period_start stays the
+    # same and the current usage period is kept open with an upgraded S3 quota.
+    # Stripe only starts a new billing cycle in rare cases like changing
+    # monthly to yearly. In these cases, close_usage_periods_before safely
+    # seals the old usage period.
+    close_usage_periods_before(cur, uid, sub["id"], period_start)
+
+    if status in LIKELY_ACTIVE_STATUSES:
+        usage = upsert_usage_period(
+            cur, uid, sub["id"], sub["cycle_start"], sub["cycle_end"]
+        )
+        assign_usage_s3_quota(cur, usage, plan["monthly_quota__s3_cents"])
+
+    return True
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db_schema()
@@ -473,61 +528,6 @@ def post_subscription_plan(
                             detail="MISSING_CHECKOUT_URLS"
                         )
                     return _handle_stripe_checkout(uid, billing_ctx, payload)
-
-
-def sync_stripe_subscription(cur, subscription, uid=None):
-    """ This function is idempotent """
-    price_id = subscription["items"]["data"][0]["price"]["id"]
-    quantity = subscription["items"]["data"][0]["quantity"]
-    status = subscription["status"]
-    sub_id = subscription["id"]
-
-    period_start = datetime.fromtimestamp(
-        int(subscription["current_period_start"]), tz=timezone.utc
-    )
-    period_end = datetime.fromtimestamp(
-        int(subscription["current_period_end"]), tz=timezone.utc
-    )
-
-    cur.execute(
-        'SELECT * FROM "BillingPlans" WHERE paygate_price_id_recurring = %s',
-        (price_id,)
-    )
-    plan = cur.fetchone()
-
-    if not plan:
-        return False
-
-    if uid is None:
-        metadata = subscription.get("metadata") or {}
-        uid_str = metadata.get("uid")
-        if not uid_str:
-            return False
-        uid = int(uid_str)
-
-    sub = upsert_subscription(
-        cur, uid, plan,
-        quantity=quantity,
-        paygate_status=status,
-        paygate_sub_id=sub_id,
-        paygate_cache=subscription._to_dict_recursive(),
-        cycle_start=period_start,
-        cycle_end=period_end
-    )
-    # Proration keeps the exact same billing cycle. period_start stays the
-    # same and the current usage period is kept open with an upgraded S3 quota.
-    # Stripe only starts a new billing cycle in rare cases like changing
-    # monthly to yearly. In these cases, close_usage_periods_before safely
-    # seals the old usage period.
-    close_usage_periods_before(cur, uid, sub["id"], period_start)
-
-    if status in LIKELY_ACTIVE_STATUSES:
-        usage = upsert_usage_period(
-            cur, uid, sub["id"], sub["cycle_start"], sub["cycle_end"]
-        )
-        assign_usage_s3_quota(cur, usage, plan["monthly_quota__s3_cents"])
-
-    return True
 
 
 def handle_stripe_checkout_completed(cur, session):
