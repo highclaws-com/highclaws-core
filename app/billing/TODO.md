@@ -5,11 +5,6 @@
 - Bootstrap every user with a free-plan `BillingSubs` row.
 - Seed free and paid plans deterministically.
 
-## Payment Provider
-
-- Add payment provider callback/webhook handlers.
-- Make webhook processing idempotent.
-- Store enough provider identifiers/events to safely retry and audit callbacks.
 
 ## Quota Enforcement
 
