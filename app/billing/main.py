@@ -5,9 +5,10 @@ from datetime import datetime, timezone, timedelta
 import stripe
 import uvicorn
 from fastapi import FastAPI, Header, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 import psycopg
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 
 from s3 import publish_s3_quota_file, query_s3_usage_cents
 
@@ -50,6 +51,7 @@ def init_db_schema():
                         quantity INTEGER NOT NULL DEFAULT 1,
                         paygate_status TEXT NOT NULL DEFAULT 'incomplete',
                         paygate_sub_id TEXT UNIQUE,
+                        paygate_cache JSONB,
                         cycle_start TIMESTAMP WITH TIME ZONE NOT NULL,
                         cycle_end TIMESTAMP WITH TIME ZONE NOT NULL,
                         UNIQUE (uid),
@@ -272,16 +274,18 @@ def upsert_subscription(
     quantity=1,
     paygate_status='active',
     paygate_sub_id=None,
+    paygate_cache=None,
     cycle_start=None,
     cycle_end=None
 ):
     cur.execute(
         '''
         INSERT INTO "BillingSubs" (
-            uid, plan_id, quantity, paygate_status, paygate_sub_id, cycle_start, cycle_end
+            uid, plan_id, quantity, paygate_status, paygate_sub_id,
+            paygate_cache, cycle_start, cycle_end
         )
         VALUES (
-            %s, %s, %s, %s, %s,
+            %s, %s, %s, %s, %s, %s,
             COALESCE(%s, now()),
             COALESCE(%s, now() + INTERVAL '1 month')
         )
@@ -290,11 +294,16 @@ def upsert_subscription(
             quantity = EXCLUDED.quantity,
             paygate_status = EXCLUDED.paygate_status,
             paygate_sub_id = EXCLUDED.paygate_sub_id,
+            paygate_cache = EXCLUDED.paygate_cache,
             cycle_start = COALESCE(EXCLUDED.cycle_start, "BillingSubs".cycle_start),
             cycle_end = COALESCE(EXCLUDED.cycle_end, "BillingSubs".cycle_end)
         RETURNING *
         ''',
-        (uid, plan["id"], quantity, paygate_status, paygate_sub_id, cycle_start, cycle_end)
+        (
+            uid, plan["id"], quantity, paygate_status, paygate_sub_id,
+            Jsonb(paygate_cache) if paygate_cache is not None else None,
+            cycle_start, cycle_end
+        )
     )
     return cur.fetchone()
 
@@ -312,7 +321,7 @@ class PlanRequest(BaseModel):
     success_url: str | None = None
     cancel_url: str | None = None
     auto_renew: bool
-    quantity: int
+    quantity: int = Field(ge=1)
 
 
 def _handle_downgrade_to_free(billing_ctx):
@@ -363,39 +372,10 @@ def _handle_stripe_modification(cur, uid, billing_ctx, payload):
         proration_behavior="always_invoice"
     )
 
-    # Proration keeps the exact same billing cycle. period_start stays the
-    # same and the current usage period is kept open with an upgraded S3 quota.
-    # Stripe only starts a new billing cycle in rare cases like changing
-    # monthly to yearly. In these cases, close_usage_periods_before safely
-    # seals the old usage period.
-    period_start = datetime.fromtimestamp(
-        int(subscription["current_period_start"]),
-        tz=timezone.utc
-    )
-    period_end = datetime.fromtimestamp(
-        int(subscription["current_period_end"]),
-        tz=timezone.utc
-    )
-
-    sub = upsert_subscription(
-        cur, uid, billing_ctx,
-        quantity=payload.quantity,
-        paygate_status=subscription["status"],
-        paygate_sub_id=subscription["id"],
-        cycle_start=period_start,
-        cycle_end=period_end
-    )
-    close_usage_periods_before(cur, uid, billing_ctx["sub_id"], period_start)
-
-    if subscription["status"] in LIKELY_ACTIVE_STATUSES:
-        usage = upsert_usage_period(
-            cur, uid, sub["id"], sub["cycle_start"], sub["cycle_end"]
-        )
-        assign_usage_s3_quota(cur, usage, billing_ctx["monthly_quota__s3_cents"])
+    sync_stripe_subscription(cur, subscription, uid=uid)
 
     return {
         "code": "PLAN_UPDATED",
-        "subscription": sub,
     }
 
 
@@ -530,9 +510,15 @@ def sync_stripe_subscription(cur, subscription, uid=None):
         quantity=quantity,
         paygate_status=status,
         paygate_sub_id=sub_id,
+        paygate_cache=subscription._to_dict_recursive(),
         cycle_start=period_start,
         cycle_end=period_end
     )
+    # Proration keeps the exact same billing cycle. period_start stays the
+    # same and the current usage period is kept open with an upgraded S3 quota.
+    # Stripe only starts a new billing cycle in rare cases like changing
+    # monthly to yearly. In these cases, close_usage_periods_before safely
+    # seals the old usage period.
     close_usage_periods_before(cur, uid, sub["id"], period_start)
 
     if status in LIKELY_ACTIVE_STATUSES:
@@ -723,9 +709,10 @@ def get_subscription(uid: int = Header(alias="X-User-Uid")):
             cur.execute(
                 build_subscription_query(
                     select_clause='''
-                        to_jsonb(sub) AS subscription,
+                        to_jsonb(sub) - 'paygate_cache' AS subscription,
                         to_jsonb(plan) AS plan,
-                        to_jsonb(usage) AS current_usage
+                        to_jsonb(usage) AS current_usage,
+                        sub.paygate_cache AS paygate_subscription
                     '''
                 ),
                 (uid,)
@@ -733,17 +720,15 @@ def get_subscription(uid: int = Header(alias="X-User-Uid")):
             row = cur.fetchone()
 
     if row is None:
-        row = {"subscription": None}
-
-    try:
-        row["paygate_subscription"] = stripe.Subscription.retrieve(
-            row["subscription"]["paygate_sub_id"]
-        )
-    except Exception:
-        row["paygate_subscription"] = None
+        return {
+            "subscription": None,
+            "plan": None,
+            "current_usage": None,
+            "paygate_subscription": None,
+        }
 
     return row
 
 
 if __name__ == "__main__":
-    uvicorn.run("main_rewrite:app", host="0.0.0.0", port=8000)
+    uvicorn.run("main:app", host="0.0.0.0", port=8000)

@@ -1,6 +1,7 @@
 mnt/
 secrets/
 __pycache__/
+.venv/
 *.swp
 *.env
 
