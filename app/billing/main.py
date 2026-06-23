@@ -166,24 +166,24 @@ app.mount("/test", StaticFiles(directory="test"), name="test")
 
 
 def handle_checkout_complete(cur, session):
-    print(f"Checkout complete for session: {session.get('id')}")
+    print(f"Checkout complete for session: {session.id}")
 
-    mode = session.get("mode")
-    customer_id = session.get("customer")
-    metadata = session.get("metadata", {})
-    uid = metadata.get("uid")
+    mode = getattr(session, "mode", None)
+    customer_id = getattr(session, "customer", None)
+    metadata = getattr(session, "metadata", {}) or {}
+    uid = getattr(metadata, "uid", None) if metadata else None
 
     if mode == "payment":
         # It's a one-time payment (e.g. for a trial)
-        plan_id = metadata.get("plan_id")
-        amount_total = session.get("amount_total", 0)
+        plan_id = getattr(metadata, "plan_id", None) if metadata else None
+        amount_total = getattr(session, "amount_total", 0)
 
         if plan_id and amount_total > 0:
             # Look up the purchased plan
             cur.execute('SELECT * FROM "BillingPlans" WHERE id = %s', (plan_id,))
             plan = cur.fetchone()
             if not plan:
-                print(f"Error: Plan {plan_id} not found in database for session {session.get('id')}")
+                print(f"Error: Plan {plan_id} not found in database for session {session.id}")
                 return False
 
             # Find the recurring counterpart for this one-time plan
@@ -198,12 +198,12 @@ def handle_checkout_complete(cur, session):
             stripe.Customer.create_balance_transaction(
                 customer_id,
                 amount=-amount_total,
-                currency=session.get("currency", "usd"),
+                currency=getattr(session, "currency", "usd"),
                 description="Credit from one-time trial payment"
             )
 
             # 2. Subscribe them to the recurring plan with cancel_at_period_end=True
-            quantity = int(metadata.get("quantity", 1))
+            quantity = int(getattr(metadata, "quantity", 1) if metadata else 1)
             subscription = stripe.Subscription.create(
                 customer=customer_id,
                 items=[{"price": recurring_price_id, "quantity": quantity}],
@@ -215,7 +215,7 @@ def handle_checkout_complete(cur, session):
 
     elif mode == "subscription":
         # Standard recurring subscription checkout
-        subscription_id = session.get("subscription")
+        subscription_id = getattr(session, "subscription", None)
         # TODO: Sync the subscription to your DB (BillingSubs)
         pass
 
@@ -223,8 +223,8 @@ def handle_checkout_complete(cur, session):
 
 
 def dispatch_stripe_event(cur, event):
-    event_type = event.get("type")
-    data_object = (event.get("data") or {}).get("object") or {}
+    event_type = getattr(event, "type", None)
+    data_object = getattr(getattr(event, "data", None), "object", {})
 
     print(f"Dispatching Stripe Event: {event_type}")
 
@@ -265,7 +265,7 @@ async def paygate_webhook(request: Request):
             if handled:
                 conn.commit()
             else:
-                print(f"WARNING: Stripe event {event.get('type')} was not handled!")
+                print(f"WARNING: Stripe event {getattr(event, 'type')} not handled!")
 
     return {"received": True, "handled": handled}
 
