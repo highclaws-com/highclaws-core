@@ -17,6 +17,7 @@ DB_URL = os.environ["DB_URL"]
 stripe.api_key = os.environ["STRIPE_SECRET_KEY"]
 STRIPE_WEBHOOK_SECRET = os.environ["STRIPE_WEBHOOK_SECRET"]
 LIKELY_ACTIVE_STATUSES = ("active", "trialing", "past_due")
+BILLING_ADVISORY_LOCK_NAMESPACE = 714281
 STRIPE_METADATA_TRIAL_HOURS_QUOTA_KEY = os.environ.get(
     "STRIPE_METADATA_TRIAL_HOURS_QUOTA_KEY", "monthly_quota__trial_hours"
 )
@@ -337,6 +338,18 @@ def create_intent(
 ):
     cur.execute(
         '''
+        SELECT checkout_session_id
+        FROM "BillingIntents"
+        WHERE uid = %s
+          AND status IN ('open', 'pending')
+          AND checkout_session_id IS NOT NULL
+        FOR UPDATE
+        ''',
+        (uid,)
+    )
+    old_checkout_session_ids = [row["checkout_session_id"] for row in cur.fetchall()]
+    cur.execute(
+        '''
         UPDATE "BillingIntents"
         SET status = 'canceled'
         WHERE uid = %s
@@ -344,6 +357,12 @@ def create_intent(
         ''',
         (uid,)
     )
+    for checkout_session_id in old_checkout_session_ids:
+        try:
+            stripe.checkout.Session.expire(checkout_session_id)
+        except stripe.error.InvalidRequestError:
+            pass
+
     cur.execute(
         '''
         INSERT INTO "BillingIntents" (
@@ -442,34 +461,40 @@ def upsert_entitlement(
     entitlement = cur.fetchone()
 
     if status == "active":
-        cur.execute(
-            '''
-            SELECT id
-            FROM "BillingEntitlements"
-            WHERE uid = %s
-              AND id <> %s
-              AND status = 'active'
-            FOR UPDATE
-            ''',
-            (uid, entitlement["id"])
-        )
-        for old in cur.fetchall():
-            close_usage_periods_before(cur, uid, old["id"], starts_at)
-        cur.execute(
-            '''
-            UPDATE "BillingEntitlements"
-            SET status = 'expired'
-            WHERE uid = %s
-              AND id <> %s
-              AND status = 'active'
-            ''',
-            (uid, entitlement["id"])
-        )
         usage = upsert_usage_period(cur, uid, entitlement["id"], starts_at, ends_at)
         assign_usage_s3_quota(
             cur, usage,
             plan["monthly_quota__s3_cents"] * entitlement["quantity"]
         )
+
+        if starts_at <= datetime.now(timezone.utc):
+            cur.execute(
+                '''
+                SELECT id
+                FROM "BillingEntitlements"
+                WHERE uid = %s
+                  AND id <> %s
+                  AND status = 'active'
+                  AND starts_at <= %s
+                  AND (source = 'free' OR ends_at > %s)
+                FOR UPDATE
+                ''',
+                (uid, entitlement["id"], starts_at, starts_at)
+            )
+            for old in cur.fetchall():
+                close_usage_periods_before(cur, uid, old["id"], starts_at)
+            cur.execute(
+                '''
+                UPDATE "BillingEntitlements"
+                SET status = 'expired'
+                WHERE uid = %s
+                  AND id <> %s
+                  AND status = 'active'
+                  AND starts_at <= %s
+                  AND (source = 'free' OR ends_at > %s)
+                ''',
+                (uid, entitlement["id"], starts_at, starts_at)
+            )
 
     return entitlement
 
@@ -515,6 +540,8 @@ def sync_stripe_subscription(cur, subscription, uid=None, intent=None):
             uid = int(metadata["uid"])
         else:
             return False
+
+    cur.execute('SELECT pg_advisory_xact_lock(%s, %s)', (BILLING_ADVISORY_LOCK_NAMESPACE, uid))
 
     period_start = datetime.fromtimestamp(
         int(subscription["current_period_start"]), tz=timezone.utc
@@ -625,7 +652,10 @@ def create_checkout_for_intent(cur, intent, plan, payload, customer_id=None):
         checkout_params["saved_payment_method_options"] = {"payment_link": "optional"}
         checkout_params["payment_intent_data"] = {"setup_future_usage": "off_session"}
 
-    session = stripe.checkout.Session.create(**checkout_params)
+    session = stripe.checkout.Session.create(
+        **checkout_params,
+        idempotency_key=f"billing-intent-{intent['id']}-checkout"
+    )
     cur.execute(
         '''
         UPDATE "BillingIntents"
@@ -659,6 +689,106 @@ def setup_free_entitlement(cur, uid, plan):
     }
 
 
+def refund_checkout_payment(session, reason):
+    payment_intent = session.get("payment_intent")
+    if not payment_intent:
+        return False
+
+    stripe.Refund.create(
+        payment_intent=payment_intent,
+        metadata={
+            "checkout_session_id": session["id"],
+            "reason": reason,
+        },
+        idempotency_key=f"billing-checkout-{session['id']}-refund"
+    )
+    return True
+
+
+def cancel_and_refund_checkout_subscription(session, intent):
+    subscription_id = session.get("subscription")
+    if not subscription_id:
+        return False
+
+    subscription = stripe.Subscription.retrieve(subscription_id)
+    if subscription["status"] != "canceled":
+        stripe.Subscription.delete(
+            subscription_id,
+            idempotency_key=f"billing-intent-{intent['id']}-cancel-stale-sub"
+        )
+
+    latest_invoice_id = subscription.get("latest_invoice")
+    if latest_invoice_id:
+        invoice = stripe.Invoice.retrieve(latest_invoice_id)
+        payment_intent = invoice.get("payment_intent")
+        if payment_intent:
+            stripe.Refund.create(
+                payment_intent=payment_intent,
+                metadata={
+                    "checkout_session_id": session["id"],
+                    "subscription_id": subscription_id,
+                    "reason": "stale_subscription_checkout",
+                },
+                idempotency_key=f"billing-checkout-{session['id']}-subscription-refund"
+            )
+
+    return True
+
+
+def apply_paid_onetime_checkout(cur, intent, plan, session):
+    current = get_current_entitlement(cur, intent["uid"], for_update=True)
+    session_cache = session._to_dict_recursive() if hasattr(session, "_to_dict_recursive") else dict(session)
+
+    if intent["expected_paygate_sub_id"]:
+        if (
+            not current
+            or current["source"] != "stripe_subscription"
+            or current["paygate_sub_id"] != intent["expected_paygate_sub_id"]
+        ):
+            refund_checkout_payment(session, "stale_sub_to_onetime_checkout")
+            cancel_intent(cur, intent["id"], session_cache)
+            return True
+
+        subscription = stripe.Subscription.retrieve(intent["expected_paygate_sub_id"])
+        if subscription["status"] != "canceled":
+            stripe.Subscription.delete(
+                intent["expected_paygate_sub_id"],
+                idempotency_key=f"billing-intent-{intent['id']}-cancel-sub"
+            )
+        starts_at = datetime.now(timezone.utc)
+    elif current and current["source"] == "stripe_subscription":
+        refund_checkout_payment(session, "onetime_checkout_conflicts_with_subscription")
+        cancel_intent(cur, intent["id"], session_cache)
+        return True
+    else:
+        now = datetime.now(timezone.utc)
+        cur.execute(
+            '''
+            SELECT max(ends_at) AS latest_onetime_end
+            FROM "BillingEntitlements"
+            WHERE uid = %s
+              AND source = 'stripe_onetime'
+              AND status = 'active'
+              AND ends_at > %s
+            ''',
+            (intent["uid"], now)
+        )
+        latest_onetime = cur.fetchone()
+        starts_at = latest_onetime["latest_onetime_end"] or now
+
+    upsert_entitlement(
+        cur, intent["uid"], plan,
+        intent["target_quantity"],
+        "stripe_onetime", session["id"],
+        starts_at, starts_at + timedelta(days=30),
+        paygate_customer_id=session.get("customer"),
+        paygate_status=session.get("payment_status"),
+        paygate_cache=session_cache
+    )
+    complete_intent(cur, intent["id"], session_cache)
+    return True
+
+
 @app.post("/api/v1/subscription/plan/{plan_id}")
 def post_subscription_plan(
     plan_id: int,
@@ -667,6 +797,7 @@ def post_subscription_plan(
 ):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute('SELECT pg_advisory_xact_lock(%s, %s)', (BILLING_ADVISORY_LOCK_NAMESPACE, uid))
             cur.execute('SELECT * FROM "BillingPlans" WHERE id = %s', (plan_id,))
             plan = cur.fetchone()
 
@@ -689,7 +820,10 @@ def post_subscription_plan(
                     conn.commit()
                     subscription = stripe.Subscription.retrieve(current["paygate_sub_id"])
                     if subscription["status"] != "canceled":
-                        stripe.Subscription.delete(current["paygate_sub_id"])
+                        stripe.Subscription.delete(
+                            current["paygate_sub_id"],
+                            idempotency_key=f"billing-intent-{intent['id']}-cancel-sub"
+                        )
                     result = setup_free_entitlement(cur, uid, plan)
                     complete_intent(cur, intent["id"], subscription._to_dict_recursive() if hasattr(subscription, "_to_dict_recursive") else dict(subscription))
                 else:
@@ -721,7 +855,8 @@ def post_subscription_plan(
                         }],
                         proration_behavior="always_invoice",
                         payment_behavior="error_if_incomplete",
-                        metadata={"uid": str(uid), "intent_id": str(intent["id"])}
+                        metadata={"uid": str(uid), "intent_id": str(intent["id"])},
+                        idempotency_key=f"billing-intent-{intent['id']}-modify-sub"
                     )
                     sync_stripe_subscription(cur, subscription, uid=uid, intent=intent)
                     complete_intent(cur, intent["id"], subscription._to_dict_recursive() if hasattr(subscription, "_to_dict_recursive") else dict(subscription))
@@ -773,76 +908,59 @@ def handle_stripe_checkout_completed(cur, session):
     intent = load_intent(cur, int(intent_id), for_update=True)
     if not intent:
         return False
-    if intent["status"] != "open":
-        return True
-    if intent["expires_at"] <= datetime.now(timezone.utc):
-        cancel_intent(cur, intent["id"], session._to_dict_recursive() if hasattr(session, "_to_dict_recursive") else dict(session))
-        return True
+    cur.execute(
+        'SELECT pg_advisory_xact_lock(%s, %s)',
+        (BILLING_ADVISORY_LOCK_NAMESPACE, intent["uid"])
+    )
+
+    session_cache = session._to_dict_recursive() if hasattr(session, "_to_dict_recursive") else dict(session)
     if intent["checkout_session_id"] is None:
         cur.execute(
             'UPDATE "BillingIntents" SET checkout_session_id = %s WHERE id = %s',
             (session.get("id"), intent["id"])
         )
     elif intent["checkout_session_id"] != session.get("id"):
-        cancel_intent(cur, intent["id"], session._to_dict_recursive() if hasattr(session, "_to_dict_recursive") else dict(session))
+        if session.get("mode") == "payment" and session.get("payment_status") == "paid":
+            refund_checkout_payment(session, "checkout_session_mismatch")
+        elif session.get("mode") == "subscription":
+            cancel_and_refund_checkout_subscription(session, intent)
+        cancel_intent(cur, intent["id"], session_cache)
         return True
 
     cur.execute('SELECT * FROM "BillingPlans" WHERE id = %s', (intent["target_plan_id"],))
     plan = cur.fetchone()
     if not plan:
-        cancel_intent(cur, intent["id"], session._to_dict_recursive() if hasattr(session, "_to_dict_recursive") else dict(session))
+        if session.get("mode") == "payment" and session.get("payment_status") == "paid":
+            refund_checkout_payment(session, "missing_plan")
+        elif session.get("mode") == "subscription":
+            cancel_and_refund_checkout_subscription(session, intent)
+        cancel_intent(cur, intent["id"], session_cache)
         return True
 
-    customer_id = session.get("customer")
+    if intent["status"] != "open" or intent["expires_at"] <= datetime.now(timezone.utc):
+        if session.get("mode") == "payment" and session.get("payment_status") == "paid":
+            return apply_paid_onetime_checkout(cur, intent, plan, session)
+        if session.get("mode") == "subscription":
+            cancel_and_refund_checkout_subscription(session, intent)
+        cancel_intent(cur, intent["id"], session_cache)
+        return True
 
     if session.get("mode") == "payment":
         if session.get("payment_status") != "paid":
-            cancel_intent(cur, intent["id"], session._to_dict_recursive() if hasattr(session, "_to_dict_recursive") else dict(session))
+            cancel_intent(cur, intent["id"], session_cache)
             return True
-
-        current = get_current_entitlement(cur, intent["uid"], for_update=True)
-        if intent["expected_paygate_sub_id"]:
-            if (
-                not current
-                or current["source"] != "stripe_subscription"
-                or current["paygate_sub_id"] != intent["expected_paygate_sub_id"]
-            ):
-                cancel_intent(cur, intent["id"], session._to_dict_recursive() if hasattr(session, "_to_dict_recursive") else dict(session))
-                return True
-            subscription = stripe.Subscription.retrieve(intent["expected_paygate_sub_id"])
-            if subscription["status"] != "canceled":
-                stripe.Subscription.delete(intent["expected_paygate_sub_id"])
-        elif current and current["source"] == "stripe_subscription":
-            cancel_intent(cur, intent["id"], session._to_dict_recursive() if hasattr(session, "_to_dict_recursive") else dict(session))
-            return True
-
-        created = session.get("created")
-        starts_at = (
-            datetime.fromtimestamp(int(created), tz=timezone.utc)
-            if created
-            else datetime.now(timezone.utc)
-        )
-        upsert_entitlement(
-            cur, intent["uid"], plan,
-            intent["target_quantity"],
-            "stripe_onetime", session["id"],
-            starts_at, starts_at + timedelta(days=30),
-            paygate_customer_id=customer_id,
-            paygate_status=session.get("payment_status"),
-            paygate_cache=session._to_dict_recursive() if hasattr(session, "_to_dict_recursive") else dict(session)
-        )
-        complete_intent(cur, intent["id"], session._to_dict_recursive() if hasattr(session, "_to_dict_recursive") else dict(session))
-        return True
+        return apply_paid_onetime_checkout(cur, intent, plan, session)
 
     elif session.get("mode") == "subscription":
         subscription_id = session.get("subscription")
         if not subscription_id or not intent["target_auto_renew"]:
-            cancel_intent(cur, intent["id"], session._to_dict_recursive() if hasattr(session, "_to_dict_recursive") else dict(session))
+            cancel_and_refund_checkout_subscription(session, intent)
+            cancel_intent(cur, intent["id"], session_cache)
             return True
         subscription = stripe.Subscription.retrieve(subscription_id)
         handled = sync_stripe_subscription(cur, subscription, uid=intent["uid"], intent=intent)
         if handled:
-            complete_intent(cur, intent["id"], session._to_dict_recursive() if hasattr(session, "_to_dict_recursive") else dict(session))
+            complete_intent(cur, intent["id"], session_cache)
         return handled
 
     return False
@@ -851,10 +969,12 @@ def handle_stripe_checkout_completed(cur, session):
 def dispatch_stripe_event(cur, event):
     """
     Dispatches Stripe webhook events. The webhook should be configured to listen to:
-    1. checkout.session.completed: Initial subscription creation and one-time payments.
-    2. customer.subscription.updated: Upgrades, downgrades, renewals, past_due, etc.
-    3. customer.subscription.deleted: Full cancellations.
-    4. invoice.paid: Successful recurring payments (syncs the subscription period).
+    1. checkout.session.completed: Initial subscription creation and paid card payments.
+    2. checkout.session.async_payment_succeeded: Delayed one-time payment success.
+    3. checkout.session.async_payment_failed: Delayed one-time payment failure.
+    4. customer.subscription.updated: Upgrades, downgrades, renewals, past_due, etc.
+    5. customer.subscription.deleted: Full cancellations.
+    6. invoice.paid: Successful recurring payments (syncs the subscription period).
 
     Note on Payment Failures:
     - Recurring failures trigger `customer.subscription.updated` with status `past_due`.
@@ -867,8 +987,22 @@ def dispatch_stripe_event(cur, event):
 
     print(f"Dispatching Stripe Event: {event_type}")
 
-    if event_type == "checkout.session.completed":
+    if event_type in ("checkout.session.completed", "checkout.session.async_payment_succeeded"):
         return handle_stripe_checkout_completed(cur, data_object)
+    elif event_type == "checkout.session.async_payment_failed":
+        metadata = data_object.get("metadata") or {}
+        intent_id = metadata.get("intent_id")
+        if not intent_id:
+            return False
+        intent = load_intent(cur, int(intent_id), for_update=True)
+        if not intent:
+            return False
+        cancel_intent(
+            cur,
+            intent["id"],
+            data_object._to_dict_recursive() if hasattr(data_object, "_to_dict_recursive") else dict(data_object)
+        )
+        return True
     elif event_type in (
         "customer.subscription.updated",
         "customer.subscription.deleted"
