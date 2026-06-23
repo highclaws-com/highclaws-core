@@ -528,7 +528,7 @@ def cancel_subscription(
 
 
 class SubscriptionModifyRequest(BaseModel):
-    quantity: int = Field(ge=1)
+    quantity: int | None = Field(default=None, ge=1)
     return_url: str
     locale: str | None = None
 
@@ -553,7 +553,7 @@ def modify_subscription(
                 )
 
             cur.execute('''
-                SELECT paygate_sub_id, paygate_status, paygate_customer_id
+                SELECT paygate_sub_id, paygate_status, paygate_customer_id, quantity
                 FROM "BillingSubs"
                 WHERE uid = %s
             ''', (uid,))
@@ -575,6 +575,8 @@ def modify_subscription(
                 subscription = stripe.Subscription.retrieve(existing_sub["paygate_sub_id"])
                 sub_item_id = subscription.items.data[0].id
 
+                quantity = payload.quantity or existing_sub["quantity"]
+
                 portal_kwargs = {
                     "customer": existing_sub["paygate_customer_id"],
                     "return_url": payload.return_url,
@@ -585,7 +587,7 @@ def modify_subscription(
                             "items": [{
                                 "id": sub_item_id,
                                 "price": new_plan["paygate_price_id"],
-                                "quantity": payload.quantity,
+                                "quantity": quantity,
                             }]
                         }
                     }
