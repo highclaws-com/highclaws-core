@@ -1,0 +1,34 @@
+services:
+
+  test_billing:
+    build:
+      context: .
+    volumes:
+      - .:/app
+    environment:
+      PYTHONUNBUFFERED: 1
+      DB_URL: postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET}
+      STRIPE_METADATA_TRIAL_HOURS_QUOTA_KEY: ${STRIPE_METADATA_TRIAL_HOURS_QUOTA_KEY}
+      STRIPE_METADATA_S3_CENTS_QUOTA_KEY: ${STRIPE_METADATA_S3_CENTS_QUOTA_KEY}
+      STRIPE_METADATA_VPS_UNIT_QUOTA_KEY: ${STRIPE_METADATA_VPS_UNIT_QUOTA_KEY}
+    ports:
+      - "8000:8000"
+    restart: on-failure
+    networks:
+      - g_proxy_net
+
+
+  caddy:
+    image: caddy:2-alpine
+    depends_on:
+      - test_billing
+    ports:
+      - "8443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+
+networks:
+  g_proxy_net:
+    external: true
