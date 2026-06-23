@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Checkout Portal</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+  </head>
+  <body>
+    <h1>Checkout Portal</h1>
+    <p>Loading checkout result...</p>
+    <a href="/test/checkout.html">Return to Demo</a>
+
+    <script>
+      window.addEventListener("load", () => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const status = urlParams.get("status");
+
+        if (status === "success") {
+          alert("Payment Successful! Your subscription or payment has been processed.");
+          document.querySelector("p").innerText = "Payment completed successfully.";
+        } else if (status === "cancel") {
+          alert("Checkout Cancelled.");
+          document.querySelector("p").innerText = "You have cancelled the checkout process.";
+        } else {
+          document.querySelector("p").innerText = "Unknown status.";
+        }
+      });
+    </script>
+  </body>
+</html>

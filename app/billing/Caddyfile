@@ -1,4 +1,4 @@
 https://localhost {
     tls internal
-    reverse_proxy app:8000
+    reverse_proxy test_billing:8000
 }

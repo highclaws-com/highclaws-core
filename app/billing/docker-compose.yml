@@ -19,7 +19,6 @@ services:
     networks:
       - g_proxy_net
 
-
   caddy:
     image: caddy:2-alpine
     depends_on:
@@ -28,6 +27,8 @@ services:
       - "8443:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    networks:
+      - g_proxy_net
 
 networks:
   g_proxy_net:

@@ -45,3 +45,5 @@ FastAPI billing service for Stripe-backed plans, subscriptions, usage periods, a
 ```sh
 docker compose restart test_billing && docker compose logs -ft test_billing
 ```
+
+and visit `https://localhost:8443/test/checkout.html`

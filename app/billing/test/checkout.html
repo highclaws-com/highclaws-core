@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Checkout Demo</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+  </head>
+  <body>
+    <fieldset id="checkout-options">
+      <legend>Checkout Plan</legend>
+      <label>
+        Plan ID
+        <input id="plan-id" type="number" value="1" />
+      </label>
+      <br><br>
+      <label>
+        Quantity
+        <input id="quantity" type="number" value="1" />
+      </label>
+      <br><br>
+      <label>
+        User UID (X-User-Uid Header)
+        <input id="uid" type="number" value="123" />
+      </label>
+      <br><br>
+      <label>
+        Email (Optional Pre-fill)
+        <input id="email" type="email" value="demo@example.com" />
+      </label>
+      <br><br>
+      <button id="start-checkout" type="button">Go to Checkout</button>
+    </fieldset>
+
+    <script>
+      document.getElementById("start-checkout").addEventListener("click", async () => {
+        const planId = document.getElementById("plan-id").value;
+        const quantity = parseInt(document.getElementById("quantity").value, 10);
+        const uid = document.getElementById("uid").value;
+        const email = document.getElementById("email").value;
+        
+        const currentUrl = new URL(window.location.href);
+        const successUrl = `${currentUrl.origin}/test/portal.html?status=success`;
+        const cancelUrl = `${currentUrl.origin}/test/portal.html?status=cancel`;
+
+        try {
+          const response = await fetch(`/api/v1/checkout/${planId}`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-User-Uid": uid
+            },
+            body: JSON.stringify({
+              success_url: successUrl,
+              cancel_url: cancelUrl,
+              quantity: quantity,
+              email: email ? email : undefined
+            })
+          });
+
+          const data = await response.json();
+          if (response.ok && data.checkout_url) {
+            window.location.href = data.checkout_url;
+          } else {
+            alert("Error: " + JSON.stringify(data));
+          }
+        } catch (e) {
+          alert("Network error: " + e.message);
+        }
+      });
+    </script>
+  </body>
+</html>
