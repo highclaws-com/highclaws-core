@@ -1,7 +1,7 @@
 import os
 import time
 
-from main import refresh_open_s3_usage_batch
+from quota import quota_refresh_s3_usage_batched
 
 
 REFRESH_INTERVAL_SECONDS = int(os.environ.get("BILLING_S3_USAGE_REFRESH_INTERVAL_SECONDS", "60"))
@@ -12,7 +12,7 @@ def main():
     print("billing S3 usage refresh worker started", flush=True)
 
     while True:
-        rows = refresh_open_s3_usage_batch(REFRESH_BATCH_LIMIT)
+        rows = quota_refresh_s3_usage_batched(REFRESH_BATCH_LIMIT)
         count = len(rows)
         if count:
             print(f"refreshed S3 usage for {count} billing periods", flush=True)

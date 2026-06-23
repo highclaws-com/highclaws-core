@@ -1,12 +1,6 @@
-"""
-Draft billing rewrite.
-
-Move code here gradually from main.py. Keep each step small enough to review.
-"""
-
 import os
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 import psycopg
 import stripe
@@ -16,7 +10,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
-from s3 import publish_s3_quota_file, query_s3_usage_cents
+from quota import quota_assign_user_s3_budget, quota_rolling
 
 
 DB_URL = os.environ["DB_URL"]
@@ -197,11 +191,22 @@ def upsert_subscription(
             cycle_end = EXCLUDED.cycle_end,
             paygate_auto_renew = EXCLUDED.paygate_auto_renew,
             paygate_cache = COALESCE(EXCLUDED.paygate_cache, "BillingSubs".paygate_cache)
+        RETURNING id
     ''', (
         uid, plan_id, quantity, paygate_status,
-        paygate_customer_id, paygate_sub_id,
-        cycle_start, cycle_end, paygate_auto_renew, paygate_cache
+        paygate_customer_id, paygate_sub_id, cycle_start, cycle_end,
+        paygate_auto_renew, Jsonb(paygate_cache) if paygate_cache is not None else None
     ))
+    sub_id = cur.fetchone()["id"]
+
+    cur.execute('SELECT monthly_quota__s3_cents FROM "BillingPlans" WHERE id = %s', (plan_id,))
+    plan = cur.fetchone()
+
+    usage = quota_rolling(cur, uid, sub_id, cycle_start, cycle_end)
+
+    monthly_quota = plan["monthly_quota__s3_cents"] or 0
+    total_quota_s3_cents = monthly_quota * quantity
+    quota_assign_user_s3_budget(cur, usage, total_quota_s3_cents)
 
 
 def handle_onetime_payment_checkout(cur, session):
@@ -264,52 +269,36 @@ def handle_subscription_checkout(cur, session):
 
 
 def handle_subscription_rolling(cur, subscription):
+    cur.execute('SELECT uid, plan_id, quantity FROM "BillingSubs" WHERE paygate_sub_id = %s', (subscription.id,))
+    existing = cur.fetchone()
+
+    if not existing:
+        return True
+
     sub_item = subscription.items.data[0]
     cycle_start = datetime.fromtimestamp(sub_item.current_period_start, tz=timezone.utc)
     cycle_end = datetime.fromtimestamp(sub_item.current_period_end, tz=timezone.utc)
 
-    paygate_price_id = sub_item.price.id
-    quantity = sub_item.quantity
-
-    cur.execute('SELECT id FROM "BillingPlans" WHERE paygate_price_id = %s', (paygate_price_id,))
+    cur.execute('SELECT id FROM "BillingPlans" WHERE paygate_price_id = %s', (sub_item.price.id,))
     plan_row = cur.fetchone()
 
     if plan_row:
-        cur.execute('''
-            UPDATE "BillingSubs" SET
-                plan_id = %s,
-                quantity = %s,
-                paygate_status = %s,
-                cycle_start = %s,
-                cycle_end = %s,
-                paygate_auto_renew = %s,
-                paygate_cache = %s::jsonb
-            WHERE paygate_sub_id = %s
-        ''', (
-            plan_row["id"], quantity, subscription.status, cycle_start,
-            cycle_end, not subscription.cancel_at_period_end,
-            str(subscription), subscription.id
-        ))
-        print(
-            f"Updated subscription {subscription.id} to plan "
-            f"{plan_row['id']} with status {subscription.status}"
-        )
+        plan_id = plan_row["id"]
+        quantity = sub_item.quantity
     else:
-        cur.execute('''
-            UPDATE "BillingSubs" SET
-                paygate_status = %s,
-                cycle_start = %s,
-                cycle_end = %s,
-                paygate_auto_renew = %s,
-                paygate_cache = %s::jsonb
-            WHERE paygate_sub_id = %s
-        ''', (
-            subscription.status, cycle_start, cycle_end,
-            not subscription.cancel_at_period_end, str(subscription),
-            subscription.id
-        ))
-        print(f"Updated subscription {subscription.id} status to {subscription.status}")
+        plan_id = existing["plan_id"]
+        quantity = existing["quantity"]
 
+    upsert_subscription(
+        cur, existing["uid"], plan_id, quantity, subscription.status,
+        subscription.customer, subscription.id, cycle_start, cycle_end,
+        not subscription.cancel_at_period_end, str(subscription)
+    )
+
+    print(
+        f"Updated subscription {subscription.id} status to {subscription.status} "
+        f"(plan_id: {plan_id}, quantity: {quantity})"
+    )
     return True
 
 
@@ -419,16 +408,30 @@ def get_subscription(uid: int = Header(alias="X-User-Uid")):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute('''
-                SELECT plan_id, quantity, paygate_status, cycle_start,
-                       cycle_end, paygate_balance_cents, paygate_auto_renew,
-                       paygate_cache
-                FROM "BillingSubs"
-                WHERE uid = %s
+                SELECT
+                    to_jsonb(sub) - 'paygate_cache' AS subscription,
+                    to_jsonb(plan) AS plan,
+                    to_jsonb(usage) AS current_usage,
+                    sub.paygate_cache AS paygate_subscription
+                FROM "BillingSubs" sub
+                LEFT JOIN "BillingPlans" plan ON sub.plan_id = plan.id
+                LEFT JOIN "BillingUsage" usage ON usage.sub_id = sub.id
+                    AND usage.period_closed_at IS NULL
+                    AND usage.month_start <= now()
+                    AND usage.month_end > now()
+                WHERE sub.uid = %s
             ''', (uid,))
-            sub = cur.fetchone()
-            if not sub:
-                raise HTTPException(status_code=404, detail="Subscription not found")
-            return sub
+            row = cur.fetchone()
+
+            if row is None:
+                return {
+                    "subscription": None,
+                    "plan": None,
+                    "current_usage": None,
+                    "paygate_subscription": None,
+                }
+
+            return row
 
 
 class CheckoutRequest(BaseModel):
