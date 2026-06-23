@@ -32,11 +32,16 @@ FastAPI billing service for Stripe-backed plans, subscriptions, usage periods, a
   * Sandbox Go, unit label "sandbox", recurring monthly, 5.99 USD per unit
   * Under Sandbox Go, add another pricing: recurring yearly, 60 USD per unit
 5. For each product, add quota to the metadata:
+  * `quota_hours: 4` (free trial)
   * `capacity_vps_units: 1`
-  * `quota_hours: 4`
   * `quota_s3_cents: 100`
 6. Developers -> Webhook -> add the following events:
   * `checkout.session.completed`
   * `customer.subscription.updated`
   * `customer.subscription.deleted`
   * `invoice.paid`
+
+## Test
+```sh
+docker compose restart test_billing && docker compose logs -ft test_billing
+```
