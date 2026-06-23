@@ -43,7 +43,8 @@ FastAPI billing service for Stripe-backed plans, subscriptions, usage periods, a
 
 ## Test
 ```sh
-docker compose restart test_billing && docker compose logs -ft test_billing
+export STRIPE_WEBHOOK_SECRET=whsec_xxx
+docker compose up --build
 ```
 
 and visit `https://localhost:8443/test/checkout.html`
@@ -52,5 +53,8 @@ To test webhook events:
 ```sh
 stripe_cli="docker run --net host -v /tmp/stripe-temp-config:/root/.config -it stripe/stripe-cli:latest"
 $stripe_cli login
-$stripe_cli listen --skip-verify --forward-to http://localhost:8443/api/v1/paygate/webhook
+$stripe_cli listen --skip-verify --forward-to https://localhost:8443/api/v1/paygate/webhook -e \
+  checkout.session.completed,customer.subscription.updated,customer.subscription.deleted,invoice.paid
+# run docker compose with updated STRIPE_WEBHOOK_SECRET and manually checkout or use CLI to trigger:
+$stripe_cli trigger checkout.session.completed
 ```
