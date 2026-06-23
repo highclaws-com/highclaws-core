@@ -22,10 +22,7 @@ from s3 import publish_s3_quota_file, query_s3_usage_cents
 DB_URL = os.environ["DB_URL"]
 stripe.api_key = os.environ["STRIPE_SECRET_KEY"]
 STRIPE_WEBHOOK_SECRET = os.environ["STRIPE_WEBHOOK_SECRET"]
-
 LIKELY_ACTIVE_STATUSES = ("active", "trialing", "past_due")
-BILLING_LOCK_NAMESPACE = 714281
-
 STRIPE_METADATA_TRIAL_HOURS_QUOTA_KEY = os.environ.get(
     "STRIPE_METADATA_TRIAL_HOURS_QUOTA_KEY", "monthly_quota__trial_hours"
 )
@@ -35,9 +32,6 @@ STRIPE_METADATA_S3_CENTS_QUOTA_KEY = os.environ.get(
 STRIPE_METADATA_VPS_UNIT_QUOTA_KEY = os.environ.get(
     "STRIPE_METADATA_VPS_UNIT_QUOTA_KEY", "active_usage_bar__vps_unit"
 )
-
-
-app = FastAPI()
 
 
 def seed_billing_plans_from_stripe(cur):
@@ -55,17 +49,19 @@ def seed_billing_plans_from_stripe(cur):
                 print('[seed plan]', product.name, price.unit_amount, price.type)
                 if price.type not in ("recurring", "one_time"):
                     continue
+                billing_cycle = price.recurring.interval if price.recurring else None
                 cur.execute('''
                     INSERT INTO "BillingPlans" (
                         name, paygate_price_id, auto_renew, price_cents,
+                        billing_cycle,
                         monthly_quota__trial_hours, monthly_quota__s3_cents,
                         active_usage_bar__vps_unit
                     )
-                    VALUES (%s, %s, %s, %s, %s, %s, %s)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                     ON CONFLICT DO NOTHING
                 ''', (
                     product.name, price.id, price.type == "recurring",
-                    price.unit_amount, trial_hours, s3_cents, vps_unit
+                    price.unit_amount, billing_cycle, trial_hours, s3_cents, vps_unit
                 ))
         print("Successfully seeded billing plans from Stripe.")
 
@@ -86,6 +82,7 @@ def init_db_schema():
                         paygate_price_id TEXT NOT NULL UNIQUE,
                         auto_renew BOOLEAN NOT NULL,
                         price_cents INTEGER NOT NULL,
+                        billing_cycle TEXT,
                         monthly_quota__trial_hours INTEGER DEFAULT NULL,
                         monthly_quota__s3_cents INTEGER NOT NULL,
                         active_usage_bar__vps_unit INTEGER NOT NULL,
@@ -150,6 +147,14 @@ def init_db_schema():
         raise
 
 
-if __name__ == "__main__":
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     init_db_schema()
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
+
+
+if __name__ == "__main__":
     uvicorn.run("main:app", host="0.0.0.0", port=8000)
