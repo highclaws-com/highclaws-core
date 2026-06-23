@@ -13,9 +13,13 @@
     <hr>
     <h3>Manage Subscription</h3>
     <label>
-      User UID <input id="uid" type="number" value="123" />
+      User UID (X-User-Uid)
+      <input id="uid" type="number" value="123" />
     </label>
     <br><br>
+    <button id="fetch-sub">Load Subscription Data</button>
+    <pre id="sub-data" style="background: #f4f4f4; padding: 10px;">No data loaded</pre>
+    <br>
     <label>
       <input id="immediate" type="checkbox" />
       Cancel Immediately (prorated credit)
@@ -36,6 +40,22 @@
           document.querySelector("p").innerText = "You have cancelled the checkout process.";
         } else {
           document.querySelector("p").innerText = "No status provided. You can manage your subscription below.";
+        }
+      });
+
+      document.getElementById("fetch-sub").addEventListener("click", async () => {
+        const uid = document.getElementById("uid").value;
+        document.getElementById("sub-data").innerText = "Loading...";
+        try {
+          const response = await fetch("/api/v1/subscription", {
+            headers: {
+              "X-User-Uid": uid
+            }
+          });
+          const data = await response.json();
+          document.getElementById("sub-data").innerText = JSON.stringify(data, null, 2);
+        } catch (e) {
+          document.getElementById("sub-data").innerText = "Network error: " + e.message;
         }
       });
 

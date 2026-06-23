@@ -58,7 +58,7 @@ def seed_billing_plans_from_stripe(cur):
                 billing_cycle = price.recurring.interval if price.recurring else None
                 cur.execute(f'''
                     INSERT INTO "BillingPlans" (
-                        name, paygate_price_id, auto_renew, price_cents,
+                        name, paygate_price_id, recurring, price_cents,
                         billing_cycle, {",".join(DB_ENTITLEMENT_FIELDS)}
                     )
                     VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
@@ -84,7 +84,7 @@ def init_db_schema():
                         id SERIAL PRIMARY KEY,
                         name TEXT NOT NULL,
                         paygate_price_id TEXT NOT NULL UNIQUE,
-                        auto_renew BOOLEAN NOT NULL,
+                        recurring BOOLEAN NOT NULL,
                         price_cents INTEGER NOT NULL,
                         billing_cycle TEXT,
                         monthly_quota__trial_hours INTEGER DEFAULT NULL,
@@ -110,6 +110,8 @@ def init_db_schema():
                         paygate_customer_id TEXT,
                         paygate_sub_id TEXT UNIQUE,
                         paygate_cache JSONB,
+                        paygate_balance_cents INTEGER NOT NULL DEFAULT 0,
+                        paygate_auto_renew BOOLEAN NOT NULL DEFAULT TRUE,
                         cycle_start TIMESTAMP WITH TIME ZONE NOT NULL,
                         cycle_end TIMESTAMP WITH TIME ZONE NOT NULL,
                         UNIQUE (uid),
@@ -154,7 +156,7 @@ def init_db_schema():
 
 def equivalent_recurring_plan(cur, plan_id):
     conditions = [
-        "recurring.auto_renew = TRUE",
+        "recurring.recurring = TRUE",
         "recurring.price_cents = one_time.price_cents"
     ]
 
@@ -176,14 +178,15 @@ def equivalent_recurring_plan(cur, plan_id):
 
 def upsert_subscription(
     cur, uid, plan_id, quantity, paygate_status,
-    paygate_customer_id, paygate_sub_id, cycle_start, cycle_end
+    paygate_customer_id, paygate_sub_id, cycle_start, cycle_end,
+    paygate_auto_renew, paygate_cache
 ):
     cur.execute('''
         INSERT INTO "BillingSubs" (
             uid, plan_id, quantity, paygate_status,
             paygate_customer_id, paygate_sub_id,
-            cycle_start, cycle_end
-        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            cycle_start, cycle_end, paygate_auto_renew, paygate_cache
+        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
         ON CONFLICT (uid) DO UPDATE SET
             plan_id = EXCLUDED.plan_id,
             quantity = EXCLUDED.quantity,
@@ -191,11 +194,13 @@ def upsert_subscription(
             paygate_customer_id = EXCLUDED.paygate_customer_id,
             paygate_sub_id = EXCLUDED.paygate_sub_id,
             cycle_start = EXCLUDED.cycle_start,
-            cycle_end = EXCLUDED.cycle_end
+            cycle_end = EXCLUDED.cycle_end,
+            paygate_auto_renew = EXCLUDED.paygate_auto_renew,
+            paygate_cache = COALESCE(EXCLUDED.paygate_cache, "BillingSubs".paygate_cache)
     ''', (
         uid, plan_id, quantity, paygate_status,
         paygate_customer_id, paygate_sub_id,
-        cycle_start, cycle_end
+        cycle_start, cycle_end, paygate_auto_renew, paygate_cache
     ))
 
 
@@ -227,7 +232,8 @@ def handle_onetime_payment_checkout(cur, session):
     upsert_subscription(
         cur, session.metadata.uid, recurring_plan["id"], quantity,
         subscription.status, session.customer, subscription.id,
-        cycle_start, cycle_end
+        cycle_start, cycle_end, not subscription.cancel_at_period_end,
+        str(subscription)
     )
     print(f"Saved one-time payment subscription {subscription.id} to database.")
     return True
@@ -244,7 +250,8 @@ def handle_subscription_checkout(cur, session):
     upsert_subscription(
         cur, session.metadata.uid, session.metadata.plan_id, quantity,
         subscription.status, session.customer, subscription.id,
-        cycle_start, cycle_end
+        cycle_start, cycle_end, not subscription.cancel_at_period_end,
+        str(subscription)
     )
     print(f"Saved recurring subscription {subscription.id} to database.")
     return True
@@ -268,18 +275,33 @@ def handle_subscription_rolling(cur, subscription):
                 quantity = %s,
                 paygate_status = %s,
                 cycle_start = %s,
-                cycle_end = %s
+                cycle_end = %s,
+                paygate_auto_renew = %s,
+                paygate_cache = %s::jsonb
             WHERE paygate_sub_id = %s
-        ''', (plan_row["id"], quantity, subscription.status, cycle_start, cycle_end, subscription.id))
-        print(f"Updated subscription {subscription.id} to plan {plan_row['id']} with status {subscription.status}")
+        ''', (
+            plan_row["id"], quantity, subscription.status, cycle_start,
+            cycle_end, not subscription.cancel_at_period_end,
+            str(subscription), subscription.id
+        ))
+        print(
+            f"Updated subscription {subscription.id} to plan "
+            f"{plan_row['id']} with status {subscription.status}"
+        )
     else:
         cur.execute('''
             UPDATE "BillingSubs" SET
                 paygate_status = %s,
                 cycle_start = %s,
-                cycle_end = %s
+                cycle_end = %s,
+                paygate_auto_renew = %s,
+                paygate_cache = %s::jsonb
             WHERE paygate_sub_id = %s
-        ''', (subscription.status, cycle_start, cycle_end, subscription.id))
+        ''', (
+            subscription.status, cycle_start, cycle_end,
+            not subscription.cancel_at_period_end, str(subscription),
+            subscription.id
+        ))
         print(f"Updated subscription {subscription.id} status to {subscription.status}")
 
     return True
@@ -302,6 +324,15 @@ def dispatch_stripe_event(cur, event):
 
     elif event_type in ("customer.subscription.updated", "customer.subscription.deleted"):
         handled = handle_subscription_rolling(cur, data_object)
+
+    elif event_type == "customer.updated":
+        customer = data_object
+        balance = getattr(customer, 'balance', 0)
+        cur.execute('''
+            UPDATE "BillingSubs" SET paygate_balance_cents = %s
+            WHERE paygate_customer_id = %s
+        ''', (balance, customer.id))
+        handled = True
 
     return handled
 
@@ -334,6 +365,23 @@ async def paygate_webhook(request: Request):
                 conn.commit()
             else:
                 print(f"WARNING: Stripe event {event.type} not handled!")
+
+
+@app.get("/api/v1/subscription")
+def get_subscription(uid: int = Header(alias="X-User-Uid")):
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute('''
+                SELECT plan_id, quantity, paygate_status, cycle_start,
+                       cycle_end, paygate_balance_cents, paygate_auto_renew,
+                       paygate_cache
+                FROM "BillingSubs"
+                WHERE uid = %s
+            ''', (uid,))
+            sub = cur.fetchone()
+            if not sub:
+                raise HTTPException(status_code=404, detail="Subscription not found")
+            return sub
 
 
 class CheckoutRequest(BaseModel):
@@ -390,7 +438,7 @@ def checkout_plan(
                 session_kwargs["customer_email"] = payload.email
 
             # Create the checkout session
-            if plan["auto_renew"]:
+            if plan["recurring"]:
                 # Standard recurring subscription
                 # (Stripe automatically creates a customer for subscriptions)
                 session_kwargs["mode"] = "subscription"
@@ -483,7 +531,7 @@ def modify_subscription(
             if not new_plan:
                 raise HTTPException(status_code=404, detail="Plan not found")
 
-            if not new_plan["auto_renew"]:
+            if not new_plan["recurring"]:
                 raise HTTPException(
                     status_code=400,
                     detail="Cannot modify subscription to a one-time payment plan"

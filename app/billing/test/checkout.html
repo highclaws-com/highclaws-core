@@ -41,7 +41,7 @@
       <button id="start-modify" type="button">Modify Plan</button>
     </fieldset>
     <br>
-    <a href="result.html">Go to Result Page</a>
+    <a href="subscription.html">Go to Subscription Page</a>
 
     <script>
       document.getElementById("start-checkout").addEventListener("click", async () => {
@@ -53,7 +53,7 @@
         const locale = localeValue === "auto" ? undefined : localeValue;
 
         const currentUrl = new URL(window.location.href);
-        const successUrl = `${currentUrl.origin}/test/result.html?status=success`;
+        const successUrl = `${currentUrl.origin}/test/subscription.html?status=success`;
         // Send them right back to the form if they click the back arrow in Stripe
         const cancelUrl = currentUrl.href;
 

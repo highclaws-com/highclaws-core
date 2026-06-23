@@ -39,6 +39,7 @@ FastAPI billing service for Stripe-backed plans, subscriptions, usage periods, a
   * `checkout.session.completed`
   * `customer.subscription.updated`
   * `customer.subscription.deleted`
+  * `customer.updated`
 7. Settings -> Billing -> Customer portal
   * Enable next generation portal experience
   * In Subscription: allow customer to switch plans, and to change quantity; and select plans
@@ -57,7 +58,7 @@ To test webhook events:
 stripe_cli="docker run --net host -v /tmp/stripe-temp-config:/root/.config -it stripe/stripe-cli:latest"
 $stripe_cli login
 $stripe_cli listen --skip-verify --forward-to https://localhost:8443/api/v1/paygate/webhook -e \
-  checkout.session.completed,customer.subscription.updated,customer.subscription.deleted,invoice.paid
+  checkout.session.completed,customer.subscription.updated,customer.subscription.deleted,customer.updated
 # run docker compose with updated STRIPE_WEBHOOK_SECRET and manually checkout or use CLI to trigger:
 $stripe_cli trigger checkout.session.completed
 ```
