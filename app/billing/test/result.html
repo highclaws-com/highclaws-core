@@ -6,9 +6,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
   </head>
   <body>
-    <h1>Checkout Portal</h1>
+    <h1>Checkout Result</h1>
     <p>Loading checkout result...</p>
-    <a href="/test/checkout.html">Return to Demo</a>
+    <a href="checkout.html">Return to Checkout</a>
+
+    <hr>
+    <h3>Manage Subscription</h3>
+    <label>
+      User UID <input id="uid" type="number" value="123" />
+    </label>
+    <br><br>
+    <label>
+      <input id="immediate" type="checkbox" />
+      Cancel Immediately (prorated credit)
+    </label>
+    <br><br>
+    <button id="cancel-sub" style="color: red;">Cancel Subscription</button>
 
     <script>
       window.addEventListener("load", () => {
@@ -22,7 +35,34 @@
           alert("Checkout Cancelled.");
           document.querySelector("p").innerText = "You have cancelled the checkout process.";
         } else {
-          document.querySelector("p").innerText = "Unknown status.";
+          document.querySelector("p").innerText = "No status provided. You can manage your subscription below.";
+        }
+      });
+
+      document.getElementById("cancel-sub").addEventListener("click", async () => {
+        const uid = document.getElementById("uid").value;
+        const immediate = document.getElementById("immediate").checked;
+
+        if (!confirm("Are you sure you want to cancel the subscription?")) return;
+
+        try {
+          const response = await fetch("/api/v1/subscription", {
+            method: "DELETE",
+            headers: {
+              "Content-Type": "application/json",
+              "X-User-Uid": uid
+            },
+            body: JSON.stringify({ immediate: immediate })
+          });
+
+          const data = await response.json();
+          if (response.ok) {
+            alert("Cancelled successfully: \n" + JSON.stringify(data, null, 2));
+          } else {
+            alert("Error: \n" + JSON.stringify(data, null, 2));
+          }
+        } catch (e) {
+          alert("Network error: " + e.message);
         }
       });
     </script>

@@ -414,6 +414,56 @@ def checkout_plan(
             return {"checkout_url": session.url}
 
 
+class CancelSubscriptionRequest(BaseModel):
+    immediate: bool = False
+
+
+@app.delete("/api/v1/subscription")
+def cancel_subscription(
+    payload: CancelSubscriptionRequest,
+    uid: int = Header(alias="X-User-Uid")
+):
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute('SELECT paygate_sub_id, paygate_status FROM "BillingSubs" WHERE uid = %s', (uid,))
+            existing_sub = cur.fetchone()
+
+            if not existing_sub or not existing_sub["paygate_sub_id"]:
+                raise HTTPException(
+                    status_code=404,
+                    detail="No active subscription found to cancel"
+                )
+
+            if existing_sub["paygate_status"] not in LIKELY_ACTIVE_STATUSES:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Cannot cancel a subscription in {existing_sub['paygate_status']} state"
+                )
+
+            try:
+                if payload.immediate:
+                    # Cancel immediately and issue a prorated credit to the customer balance
+                    updated_sub = stripe.Subscription.delete(
+                        existing_sub["paygate_sub_id"],
+                        prorate=True
+                    )
+                else:
+                    # Cancel gracefully at the end of the current billing cycle
+                    updated_sub = stripe.Subscription.modify(
+                        existing_sub["paygate_sub_id"],
+                        cancel_at_period_end=True
+                    )
+            except Exception as e:
+                raise HTTPException(status_code=400, detail=str(e))
+
+            return {
+                "status": "success",
+                "subscription_id": updated_sub.id,
+                "cancel_at_period_end": updated_sub.cancel_at_period_end,
+                "status_after_cancel": updated_sub.status
+            }
+
+
 class SubscriptionModifyRequest(BaseModel):
     quantity: int = Field(ge=1)
     return_url: str
