@@ -382,6 +382,38 @@ def get_plans():
             return {"plans": plans}
 
 
+@app.get("/api/v1/invoices")
+def get_invoices(uid: int = Header(alias="X-User-Uid")):
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute('''
+                SELECT paygate_customer_id
+                FROM "BillingSubs"
+                WHERE uid = %s
+            ''', (uid,))
+            sub = cur.fetchone()
+
+            if not sub or not sub["paygate_customer_id"]:
+                return {"invoices": []}
+
+            try:
+                invoices = stripe.Invoice.list(customer=sub["paygate_customer_id"], limit=100)
+                simplified = []
+                for inv in invoices.data:
+                    simplified.append({
+                        "id": inv.id,
+                        "amount_paid": inv.amount_paid,
+                        "currency": inv.currency,
+                        "status": inv.status,
+                        "created": inv.created,
+                        "hosted_invoice_url": inv.hosted_invoice_url,
+                        "invoice_pdf": inv.invoice_pdf
+                    })
+                return {"invoices": simplified}
+            except Exception as e:
+                raise HTTPException(status_code=400, detail=str(e))
+
+
 @app.get("/api/v1/subscription")
 def get_subscription(uid: int = Header(alias="X-User-Uid")):
     with psycopg.connect(DB_URL) as conn:

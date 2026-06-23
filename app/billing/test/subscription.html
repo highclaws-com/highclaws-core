@@ -26,6 +26,13 @@
     </label>
     <br><br>
     <button id="cancel-sub" style="color: red;">Cancel Subscription</button>
+    <br>
+
+    <hr>
+    <h3>Invoice History</h3>
+    <button id="fetch-invoices">Load Invoices</button>
+    <pre id="invoices-data" style="background: #f4f4f4; padding: 10px;">No data loaded</pre>
+    <br>
 
     <script>
       window.addEventListener("load", () => {
@@ -56,6 +63,22 @@
           document.getElementById("sub-data").innerText = JSON.stringify(data, null, 2);
         } catch (e) {
           document.getElementById("sub-data").innerText = "Network error: " + e.message;
+        }
+      });
+
+      document.getElementById("fetch-invoices").addEventListener("click", async () => {
+        const uid = document.getElementById("uid").value;
+        document.getElementById("invoices-data").innerText = "Loading...";
+        try {
+          const response = await fetch("/api/v1/invoices", {
+            headers: {
+              "X-User-Uid": uid
+            }
+          });
+          const data = await response.json();
+          document.getElementById("invoices-data").innerText = JSON.stringify(data, null, 2);
+        } catch (e) {
+          document.getElementById("invoices-data").innerText = "Network error: " + e.message;
         }
       });
 
