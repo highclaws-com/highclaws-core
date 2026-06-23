@@ -41,9 +41,21 @@
       <button id="start-modify" type="button">Modify Plan</button>
     </fieldset>
     <br>
+    <pre id="plans-data" style="background: #f4f4f4; padding: 10px;">Loading plans...</pre>
+    <br>
     <a href="subscription.html">Go to Subscription Page</a>
 
     <script>
+      window.addEventListener("load", async () => {
+        try {
+          const res = await fetch("/api/v1/plans");
+          const data = await res.json();
+          document.getElementById("plans-data").innerText = JSON.stringify(data, null, 2);
+        } catch (e) {
+          document.getElementById("plans-data").innerText = "Error loading plans: " + e.message;
+        }
+      });
+
       document.getElementById("start-checkout").addEventListener("click", async () => {
         const planId = document.getElementById("plan-id").value;
         const quantity = parseInt(document.getElementById("quantity").value, 10);

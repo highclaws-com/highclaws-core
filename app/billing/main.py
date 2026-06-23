@@ -206,15 +206,21 @@ def upsert_subscription(
 
 def handle_onetime_payment_checkout(cur, session):
     recurring_plan = equivalent_recurring_plan(cur, session.metadata.plan_id)
+    if not recurring_plan:
+        raise ValueError(
+            f"No equivalent recurring plan found for one-time plan {session.metadata.plan_id}. "
+        )
+
     recurring_price_id = recurring_plan["paygate_price_id"]
 
-    stripe.Customer.create_balance_transaction(
-        session.customer,
-        amount=-session.amount_total,
-        currency=session.currency,
-        description="Credit from one-time trial payment",
-        idempotency_key=f"{session.id}_balance_txn"
-    )
+    if session.amount_total > 0:
+        stripe.Customer.create_balance_transaction(
+            session.customer,
+            amount=-session.amount_total,
+            currency=session.currency,
+            description="Credit from one-time trial payment",
+            idempotency_key=f"{session.id}_balance_txn"
+        )
 
     quantity = int(session.metadata.quantity)
     subscription = stripe.Subscription.create(
@@ -365,6 +371,15 @@ async def paygate_webhook(request: Request):
                 conn.commit()
             else:
                 print(f"WARNING: Stripe event {event.type} not handled!")
+
+
+@app.get("/api/v1/plans")
+def get_plans():
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute('SELECT * FROM "BillingPlans" ORDER BY id ASC')
+            plans = cur.fetchall()
+            return {"plans": plans}
 
 
 @app.get("/api/v1/subscription")
