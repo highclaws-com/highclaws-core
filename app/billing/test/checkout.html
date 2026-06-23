@@ -28,7 +28,17 @@
         <input id="email" type="email" value="demo@example.com" />
       </label>
       <br><br>
+      <label>
+        Language (Locale)
+        <select id="locale">
+          <option value="auto">Auto-detect</option>
+          <option value="en">English (en)</option>
+          <option value="zh">Chinese (zh)</option>
+        </select>
+      </label>
+      <br><br>
       <button id="start-checkout" type="button">Go to Checkout</button>
+      <button id="start-modify" type="button">Modify Plan</button>
     </fieldset>
 
     <script>
@@ -37,9 +47,11 @@
         const quantity = parseInt(document.getElementById("quantity").value, 10);
         const uid = document.getElementById("uid").value;
         const email = document.getElementById("email").value.trim();
-        
+        const localeValue = document.getElementById("locale").value;
+        const locale = localeValue === "auto" ? undefined : localeValue;
+
         const currentUrl = new URL(window.location.href);
-        const successUrl = `${currentUrl.origin}/test/portal.html?status=success`;
+        const successUrl = `${currentUrl.origin}/test/result.html?status=success`;
         // Send them right back to the form if they click the back arrow in Stripe
         const cancelUrl = currentUrl.href;
 
@@ -54,13 +66,48 @@
               success_url: successUrl,
               cancel_url: cancelUrl,
               quantity: quantity,
-              email: email ? email : undefined
+              email: email ? email : undefined,
+              locale: locale
             })
           });
 
           const data = await response.json();
           if (response.ok && data.checkout_url) {
             window.location.href = data.checkout_url;
+          } else {
+            alert("Error: " + JSON.stringify(data));
+          }
+        } catch (e) {
+          alert("Network error: " + e.message);
+        }
+      });
+      document.getElementById("start-modify").addEventListener("click", async () => {
+        const planId = document.getElementById("plan-id").value;
+        const quantity = parseInt(document.getElementById("quantity").value, 10);
+        const uid = document.getElementById("uid").value;
+        const localeValue = document.getElementById("locale").value;
+        const locale = localeValue === "auto" ? undefined : localeValue;
+
+        const currentUrl = new URL(window.location.href);
+        const returnUrl = currentUrl.href;
+
+        try {
+          const response = await fetch(`/api/v1/subscription/${planId}`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-User-Uid": uid
+            },
+            body: JSON.stringify({
+              quantity: quantity,
+              return_url: returnUrl,
+              locale: locale
+            })
+          });
+
+          const data = await response.json();
+          if (response.ok && data.portal_url) {
+            window.location.href = data.portal_url;
           } else {
             alert("Error: " + JSON.stringify(data));
           }

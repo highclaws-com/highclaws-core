@@ -39,6 +39,10 @@ FastAPI billing service for Stripe-backed plans, subscriptions, usage periods, a
   * `checkout.session.completed`
   * `customer.subscription.updated`
   * `customer.subscription.deleted`
+7. Settings -> Billing -> Customer portal
+  * Enable next generation portal experience
+  * In Subscription: allow customer to switch plans, and to change quantity; and select plans
+  * at the same page, When customers change plans or quantities: "Prorate charges and credits"
 
 ## Test
 ```sh

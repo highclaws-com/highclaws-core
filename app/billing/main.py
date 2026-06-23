@@ -174,7 +174,7 @@ def equivalent_recurring_plan(cur, plan_id):
     return cur.fetchone()
 
 
-def upsert_billing_sub(
+def upsert_subscription(
     cur, uid, plan_id, quantity, paygate_status,
     paygate_customer_id, paygate_sub_id, cycle_start, cycle_end
 ):
@@ -223,8 +223,8 @@ def handle_onetime_payment_checkout(cur, session):
     sub_item = subscription.items.data[0]
     cycle_start = datetime.fromtimestamp(sub_item.current_period_start, tz=timezone.utc)
     cycle_end = datetime.fromtimestamp(sub_item.current_period_end, tz=timezone.utc)
-    
-    upsert_billing_sub(
+
+    upsert_subscription(
         cur, session.metadata.uid, recurring_plan["id"], quantity,
         subscription.status, session.customer, subscription.id,
         cycle_start, cycle_end
@@ -241,7 +241,7 @@ def handle_subscription_checkout(cur, session):
     cycle_start = datetime.fromtimestamp(sub_item.current_period_start, tz=timezone.utc)
     cycle_end = datetime.fromtimestamp(sub_item.current_period_end, tz=timezone.utc)
 
-    upsert_billing_sub(
+    upsert_subscription(
         cur, session.metadata.uid, session.metadata.plan_id, quantity,
         subscription.status, session.customer, subscription.id,
         cycle_start, cycle_end
@@ -254,15 +254,34 @@ def handle_subscription_rolling(cur, subscription):
     sub_item = subscription.items.data[0]
     cycle_start = datetime.fromtimestamp(sub_item.current_period_start, tz=timezone.utc)
     cycle_end = datetime.fromtimestamp(sub_item.current_period_end, tz=timezone.utc)
-    
-    cur.execute('''
-        UPDATE "BillingSubs" SET
-            paygate_status = %s,
-            cycle_start = %s,
-            cycle_end = %s
-        WHERE paygate_sub_id = %s
-    ''', (subscription.status, cycle_start, cycle_end, subscription.id))
-    print(f"Updated subscription {subscription.id} status to {subscription.status}")
+
+    paygate_price_id = sub_item.price.id
+    quantity = sub_item.quantity
+
+    cur.execute('SELECT id FROM "BillingPlans" WHERE paygate_price_id = %s', (paygate_price_id,))
+    plan_row = cur.fetchone()
+
+    if plan_row:
+        cur.execute('''
+            UPDATE "BillingSubs" SET
+                plan_id = %s,
+                quantity = %s,
+                paygate_status = %s,
+                cycle_start = %s,
+                cycle_end = %s
+            WHERE paygate_sub_id = %s
+        ''', (plan_row["id"], quantity, subscription.status, cycle_start, cycle_end, subscription.id))
+        print(f"Updated subscription {subscription.id} to plan {plan_row['id']} with status {subscription.status}")
+    else:
+        cur.execute('''
+            UPDATE "BillingSubs" SET
+                paygate_status = %s,
+                cycle_start = %s,
+                cycle_end = %s
+            WHERE paygate_sub_id = %s
+        ''', (subscription.status, cycle_start, cycle_end, subscription.id))
+        print(f"Updated subscription {subscription.id} status to {subscription.status}")
+
     return True
 
 
@@ -322,6 +341,7 @@ class CheckoutRequest(BaseModel):
     cancel_url: str
     quantity: int = Field(ge=1)
     email: str | None = None
+    locale: str | None = None
 
 
 @app.post("/api/v1/checkout/{plan_id}")
@@ -350,13 +370,13 @@ def checkout_plan(
 
             # Check if we already have a customer_id saved for this user from a past subscription
             cur.execute('''
-                SELECT paygate_customer_id, paygate_status 
-                FROM "BillingSubs" 
+                SELECT paygate_customer_id, paygate_status
+                FROM "BillingSubs"
                 WHERE uid = %s
             ''', (uid,))
             existing_sub = cur.fetchone()
 
-            if existing_sub and existing_sub["paygate_status"] in ('active', 'trialing', 'past_due'):
+            if existing_sub and existing_sub["paygate_status"] in LIKELY_ACTIVE_STATUSES:
                 raise HTTPException(
                     status_code=400,
                     detail="User already has an active subscription"
@@ -387,8 +407,85 @@ def checkout_plan(
                 }
             ]
 
+            if payload.locale:
+                session_kwargs["locale"] = payload.locale
+
             session = stripe.checkout.Session.create(**session_kwargs)
             return {"checkout_url": session.url}
+
+
+class SubscriptionModifyRequest(BaseModel):
+    quantity: int = Field(ge=1)
+    return_url: str
+    locale: str | None = None
+
+
+@app.post("/api/v1/subscription/{new_plan_id}")
+def modify_subscription(
+    new_plan_id: int,
+    payload: SubscriptionModifyRequest,
+    uid: int = Header(alias="X-User-Uid")
+):
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute('SELECT * FROM "BillingPlans" WHERE id = %s', (new_plan_id,))
+            new_plan = cur.fetchone()
+            if not new_plan:
+                raise HTTPException(status_code=404, detail="Plan not found")
+
+            if not new_plan["auto_renew"]:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Cannot modify subscription to a one-time payment plan"
+                )
+
+            cur.execute('''
+                SELECT paygate_sub_id, paygate_status, paygate_customer_id
+                FROM "BillingSubs"
+                WHERE uid = %s
+            ''', (uid,))
+            existing_sub = cur.fetchone()
+
+            if not existing_sub or not existing_sub["paygate_sub_id"]:
+                raise HTTPException(
+                    status_code=404,
+                    detail="No active subscription found to modify"
+                )
+
+            if existing_sub["paygate_status"] not in LIKELY_ACTIVE_STATUSES:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Cannot modify an inactive subscription"
+                )
+
+            try:
+                subscription = stripe.Subscription.retrieve(existing_sub["paygate_sub_id"])
+                sub_item_id = subscription.items.data[0].id
+
+                portal_kwargs = {
+                    "customer": existing_sub["paygate_customer_id"],
+                    "return_url": payload.return_url,
+                    "flow_data": {
+                        "type": "subscription_update_confirm",
+                        "subscription_update_confirm": {
+                            "subscription": subscription.id,
+                            "items": [{
+                                "id": sub_item_id,
+                                "price": new_plan["paygate_price_id"],
+                                "quantity": payload.quantity,
+                            }]
+                        }
+                    }
+                }
+
+                if payload.locale:
+                    portal_kwargs["locale"] = payload.locale
+
+                portal_session = stripe.billing_portal.Session.create(**portal_kwargs)
+            except Exception as e:
+                raise HTTPException(status_code=400, detail=str(e))
+
+            return {"portal_url": portal_session.url}
 
 
 if __name__ == "__main__":
