@@ -36,11 +36,12 @@
         const planId = document.getElementById("plan-id").value;
         const quantity = parseInt(document.getElementById("quantity").value, 10);
         const uid = document.getElementById("uid").value;
-        const email = document.getElementById("email").value;
+        const email = document.getElementById("email").value.trim();
         
         const currentUrl = new URL(window.location.href);
         const successUrl = `${currentUrl.origin}/test/portal.html?status=success`;
-        const cancelUrl = `${currentUrl.origin}/test/portal.html?status=cancel`;
+        // Send them right back to the form if they click the back arrow in Stripe
+        const cancelUrl = currentUrl.href;
 
         try {
           const response = await fetch(`/api/v1/checkout/${planId}`, {

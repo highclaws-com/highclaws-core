@@ -47,3 +47,10 @@ docker compose restart test_billing && docker compose logs -ft test_billing
 ```
 
 and visit `https://localhost:8443/test/checkout.html`
+
+To test webhook events:
+```sh
+stripe_cli="docker run --net host -v /tmp/stripe-temp-config:/root/.config -it stripe/stripe-cli:latest"
+$stripe_cli login
+$stripe_cli listen --skip-verify --forward-to http://localhost:8443/api/v1/paygate/webhook
+```
