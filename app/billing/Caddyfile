@@ -1,4 +1,13 @@
 https://localhost {
     tls internal
-    reverse_proxy test_billing:8000
+
+    handle /test/* {
+        file_server {
+            root /srv
+        }
+    }
+
+    handle {
+        reverse_proxy test_billing:8000
+    }
 }

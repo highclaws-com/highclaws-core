@@ -25,6 +25,7 @@ services:
       - "8443:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./test:/srv/test:ro
     networks:
       - g_proxy_net
 

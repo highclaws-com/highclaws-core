@@ -39,7 +39,6 @@ FastAPI billing service for Stripe-backed plans, subscriptions, usage periods, a
   * `checkout.session.completed`
   * `customer.subscription.updated`
   * `customer.subscription.deleted`
-  * `invoice.paid`
 
 ## Test
 ```sh

@@ -12,7 +12,6 @@ import psycopg
 import stripe
 import uvicorn
 from fastapi import FastAPI, Header, HTTPException, Request
-from fastapi.staticfiles import StaticFiles
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
@@ -153,6 +152,141 @@ def init_db_schema():
         raise
 
 
+def equivalent_recurring_plan(cur, plan_id):
+    conditions = [
+        "recurring.auto_renew = TRUE",
+        "recurring.price_cents = one_time.price_cents"
+    ]
+
+    for field in DB_ENTITLEMENT_FIELDS:
+        # IS NOT DISTINCT FROM safely handles NULL = NULL comparisons in Postgres
+        conditions.append(f"recurring.{field} IS NOT DISTINCT FROM one_time.{field}")
+
+    query = f'''
+        SELECT recurring.*
+        FROM "BillingPlans" one_time
+        JOIN "BillingPlans" recurring
+          ON {" AND ".join(conditions)}
+        WHERE one_time.id = %s
+        LIMIT 1
+    '''
+    cur.execute(query, (plan_id,))
+    return cur.fetchone()
+
+
+def upsert_billing_sub(
+    cur, uid, plan_id, quantity, paygate_status,
+    paygate_customer_id, paygate_sub_id, cycle_start, cycle_end
+):
+    cur.execute('''
+        INSERT INTO "BillingSubs" (
+            uid, plan_id, quantity, paygate_status,
+            paygate_customer_id, paygate_sub_id,
+            cycle_start, cycle_end
+        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+        ON CONFLICT (uid) DO UPDATE SET
+            plan_id = EXCLUDED.plan_id,
+            quantity = EXCLUDED.quantity,
+            paygate_status = EXCLUDED.paygate_status,
+            paygate_customer_id = EXCLUDED.paygate_customer_id,
+            paygate_sub_id = EXCLUDED.paygate_sub_id,
+            cycle_start = EXCLUDED.cycle_start,
+            cycle_end = EXCLUDED.cycle_end
+    ''', (
+        uid, plan_id, quantity, paygate_status,
+        paygate_customer_id, paygate_sub_id,
+        cycle_start, cycle_end
+    ))
+
+
+def handle_onetime_payment_checkout(cur, session):
+    recurring_plan = equivalent_recurring_plan(cur, session.metadata.plan_id)
+    recurring_price_id = recurring_plan["paygate_price_id"]
+
+    stripe.Customer.create_balance_transaction(
+        session.customer,
+        amount=-session.amount_total,
+        currency=session.currency,
+        description="Credit from one-time trial payment",
+        idempotency_key=f"{session.id}_balance_txn"
+    )
+
+    quantity = int(session.metadata.quantity)
+    subscription = stripe.Subscription.create(
+        customer=session.customer,
+        items=[{"price": recurring_price_id, "quantity": quantity}],
+        cancel_at_period_end=True,
+        idempotency_key=f"{session.id}_subscription"
+    )
+    print(f"Created Stripe subscription {subscription.id} for one-time payment.")
+
+    sub_item = subscription.items.data[0]
+    cycle_start = datetime.fromtimestamp(sub_item.current_period_start, tz=timezone.utc)
+    cycle_end = datetime.fromtimestamp(sub_item.current_period_end, tz=timezone.utc)
+    
+    upsert_billing_sub(
+        cur, session.metadata.uid, recurring_plan["id"], quantity,
+        subscription.status, session.customer, subscription.id,
+        cycle_start, cycle_end
+    )
+    print(f"Saved one-time payment subscription {subscription.id} to database.")
+    return True
+
+
+def handle_subscription_checkout(cur, session):
+    subscription = stripe.Subscription.retrieve(session.subscription)
+    quantity = int(session.metadata.quantity)
+
+    sub_item = subscription.items.data[0]
+    cycle_start = datetime.fromtimestamp(sub_item.current_period_start, tz=timezone.utc)
+    cycle_end = datetime.fromtimestamp(sub_item.current_period_end, tz=timezone.utc)
+
+    upsert_billing_sub(
+        cur, session.metadata.uid, session.metadata.plan_id, quantity,
+        subscription.status, session.customer, subscription.id,
+        cycle_start, cycle_end
+    )
+    print(f"Saved recurring subscription {subscription.id} to database.")
+    return True
+
+
+def handle_subscription_rolling(cur, subscription):
+    sub_item = subscription.items.data[0]
+    cycle_start = datetime.fromtimestamp(sub_item.current_period_start, tz=timezone.utc)
+    cycle_end = datetime.fromtimestamp(sub_item.current_period_end, tz=timezone.utc)
+    
+    cur.execute('''
+        UPDATE "BillingSubs" SET
+            paygate_status = %s,
+            cycle_start = %s,
+            cycle_end = %s
+        WHERE paygate_sub_id = %s
+    ''', (subscription.status, cycle_start, cycle_end, subscription.id))
+    print(f"Updated subscription {subscription.id} status to {subscription.status}")
+    return True
+
+
+def dispatch_stripe_event(cur, event):
+    event_type = event.type
+    data_object = event.data.object
+
+    print(f"[Dispatching Stripe Event] {event_type}")
+
+    handled = False
+    if event_type == "checkout.session.completed":
+        session = data_object
+        print(f"Checkout complete for session: {session.id}")
+        if session.mode == "payment":
+            handled = handle_onetime_payment_checkout(cur, session)
+        elif session.mode == "subscription":
+            handled = handle_subscription_checkout(cur, session)
+
+    elif event_type in ("customer.subscription.updated", "customer.subscription.deleted"):
+        handled = handle_subscription_rolling(cur, data_object)
+
+    return handled
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db_schema()
@@ -160,91 +294,6 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
-
-# Mount the test directory to serve our static demo files
-app.mount("/test", StaticFiles(directory="test"), name="test")
-
-
-def handle_checkout_complete(cur, session):
-    print(f"Checkout complete for session: {session.id}")
-
-    mode = getattr(session, "mode", None)
-    customer_id = getattr(session, "customer", None)
-    metadata = getattr(session, "metadata", {}) or {}
-    uid = getattr(metadata, "uid", None) if metadata else None
-
-    if mode == "payment":
-        # It's a one-time payment (e.g. for a trial)
-        plan_id = getattr(metadata, "plan_id", None) if metadata else None
-        amount_total = getattr(session, "amount_total", 0)
-
-        if plan_id and amount_total > 0:
-            # Look up the purchased plan
-            cur.execute('SELECT * FROM "BillingPlans" WHERE id = %s', (plan_id,))
-            plan = cur.fetchone()
-            if not plan:
-                print(f"Error: Plan {plan_id} not found in database for session {session.id}")
-                return False
-
-            # Find the recurring counterpart for this one-time plan
-            recurring_plan = equivalent_recurring_plan(cur, plan)
-            if not recurring_plan:
-                print(f"Error: Missing recurring counterpart for plan {plan_id}")
-                return False
-
-            recurring_price_id = recurring_plan["paygate_price_id"]
-
-            # 1. Top up the customer balance (negative amount = credit)
-            stripe.Customer.create_balance_transaction(
-                customer_id,
-                amount=-amount_total,
-                currency=getattr(session, "currency", "usd"),
-                description="Credit from one-time trial payment"
-            )
-
-            # 2. Subscribe them to the recurring plan with cancel_at_period_end=True
-            quantity = int(getattr(metadata, "quantity", 1) if metadata else 1)
-            subscription = stripe.Subscription.create(
-                customer=customer_id,
-                items=[{"price": recurring_price_id, "quantity": quantity}],
-                cancel_at_period_end=True
-            )
-            print(f"Created Stripe subscription {subscription.id} for one-time payment.")
-
-            # TODO: Sync the new subscription to your DB (BillingSubs)
-
-    elif mode == "subscription":
-        # Standard recurring subscription checkout
-        subscription_id = getattr(session, "subscription", None)
-        # TODO: Sync the subscription to your DB (BillingSubs)
-        pass
-
-    return True
-
-
-def dispatch_stripe_event(cur, event):
-    event_type = getattr(event, "type", None)
-    data_object = getattr(getattr(event, "data", None), "object", {})
-
-    print(f"Dispatching Stripe Event: {event_type}")
-
-    handled = False
-    if event_type == "checkout.session.completed":
-        handled = handle_checkout_complete(cur, data_object)
-    elif event_type in (
-        "customer.subscription.updated",
-        "customer.subscription.deleted"
-    ):
-        #handled = sync_stripe_subscription(cur, data_object)
-        pass
-    elif event_type == "invoice.paid":
-        pass
-        #subscription_id = data_object.get("subscription")
-        #if subscription_id:
-        #    subscription = stripe.Subscription.retrieve(subscription_id)
-        #    handled = sync_stripe_subscription(cur, subscription)
-
-    return handled
 
 
 @app.post("/api/v1/paygate/webhook")
@@ -265,41 +314,20 @@ async def paygate_webhook(request: Request):
             if handled:
                 conn.commit()
             else:
-                print(f"WARNING: Stripe event {getattr(event, 'type')} not handled!")
-
-    return {"received": True, "handled": handled}
+                print(f"WARNING: Stripe event {event.type} not handled!")
 
 
-class PlanRequest(BaseModel):
+class CheckoutRequest(BaseModel):
     success_url: str
     cancel_url: str
     quantity: int = Field(ge=1)
     email: str | None = None
 
 
-def equivalent_recurring_plan(cur, plan):
-    conditions = ["auto_renew = TRUE", "price_cents = %s"]
-    values = [plan["price_cents"]]
-
-    for field in DB_ENTITLEMENT_FIELDS:
-        # IS NOT DISTINCT FROM safely handles NULL = NULL comparisons in Postgres
-        conditions.append(f"{field} IS NOT DISTINCT FROM %s")
-        values.append(plan[field])
-
-    query = f'''
-        SELECT paygate_price_id
-        FROM "BillingPlans"
-        WHERE {" AND ".join(conditions)}
-        LIMIT 1
-    '''
-    cur.execute(query, tuple(values))
-    return cur.fetchone()
-
-
 @app.post("/api/v1/checkout/{plan_id}")
 def checkout_plan(
     plan_id: int,
-    payload: PlanRequest,
+    payload: CheckoutRequest,
     uid: int = Header(alias="X-User-Uid")
 ):
     with psycopg.connect(DB_URL) as conn:
@@ -321,8 +349,19 @@ def checkout_plan(
             }
 
             # Check if we already have a customer_id saved for this user from a past subscription
-            cur.execute('SELECT paygate_customer_id FROM "BillingSubs" WHERE uid = %s', (uid,))
+            cur.execute('''
+                SELECT paygate_customer_id, paygate_status 
+                FROM "BillingSubs" 
+                WHERE uid = %s
+            ''', (uid,))
             existing_sub = cur.fetchone()
+
+            if existing_sub and existing_sub["paygate_status"] in ('active', 'trialing', 'past_due'):
+                raise HTTPException(
+                    status_code=400,
+                    detail="User already has an active subscription"
+                )
+
             if existing_sub and existing_sub["paygate_customer_id"]:
                 session_kwargs["customer"] = existing_sub["paygate_customer_id"]
             elif payload.email:
@@ -330,28 +369,24 @@ def checkout_plan(
                 # (Stripe throws an error if you pass BOTH customer and customer_email)
                 session_kwargs["customer_email"] = payload.email
 
+            # Create the checkout session
             if plan["auto_renew"]:
                 # Standard recurring subscription
                 # (Stripe automatically creates a customer for subscriptions)
                 session_kwargs["mode"] = "subscription"
-                session_kwargs["line_items"] = [
-                    {
-                        "price": plan["paygate_price_id"],
-                        "quantity": payload.quantity
-                    }
-                ]
             else:
                 # One-time payment
                 session_kwargs["mode"] = "payment"
-                session_kwargs["customer_creation"] = "always"
-                session_kwargs["line_items"] = [
-                    {
-                        "price": plan["paygate_price_id"],
-                        "quantity": payload.quantity
-                    }
-                ]
+                if "customer" not in session_kwargs:
+                    session_kwargs["customer_creation"] = "always"
 
-            # Create the checkout session
+            session_kwargs["line_items"] = [
+                {
+                    "price": plan["paygate_price_id"],
+                    "quantity": payload.quantity
+                }
+            ]
+
             session = stripe.checkout.Session.create(**session_kwargs)
             return {"checkout_url": session.url}
 
