@@ -232,6 +232,10 @@ def upsert_subscription(cur, uid, plan_id, quantity, subscription):
 
     monthly_quota = plan["monthly_quota__s3_cents"] or 0
     total_quota_s3_cents = monthly_quota * quantity
+
+    # Commit DB early to ensure payment state is saved even if S3 assignment fails
+    cur.connection.commit()
+
     quota_assign_user_s3_budget(cur, usage, total_quota_s3_cents)
 
 
@@ -324,17 +328,17 @@ def dispatch_stripe_event(cur, event):
 
     print(f"[Dispatching Stripe Event] {event_type}")
 
-    handled = False
+    event_processed = False
     if event_type == "checkout.session.completed":
         session = data_object
         print(f"Checkout complete for session: {session.id}")
         if session.mode == "payment":
-            handled = handle_onetime_payment_checkout(cur, session)
+            event_processed = handle_onetime_payment_checkout(cur, session)
         elif session.mode == "subscription":
-            handled = handle_subscription_checkout(cur, session)
+            event_processed = handle_subscription_checkout(cur, session)
 
     elif event_type in ("customer.subscription.updated", "customer.subscription.deleted"):
-        handled = handle_subscription_rolling(cur, data_object)
+        event_processed = handle_subscription_rolling(cur, data_object)
 
     elif event_type == "customer.updated":
         customer = data_object
@@ -343,9 +347,9 @@ def dispatch_stripe_event(cur, event):
             UPDATE "BillingSubs" SET paygate_balance_cents = %s
             WHERE paygate_customer_id = %s
         ''', (balance, customer.id))
-        handled = True
+        event_processed = True
 
-    return handled
+    return event_processed
 
 
 @asynccontextmanager
@@ -371,8 +375,8 @@ async def paygate_webhook(request: Request):
 
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
-            handled = dispatch_stripe_event(cur, event)
-            if handled:
+            event_processed = dispatch_stripe_event(cur, event)
+            if event_processed:
                 conn.commit()
             else:
                 print(f"WARNING: Stripe event {event.type} not handled!")
