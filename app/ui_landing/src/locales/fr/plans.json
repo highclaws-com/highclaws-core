@@ -1,0 +1,61 @@
+[
+  {
+    "id": "free-trial",
+    "tag": "Gratuit",
+    "highlight": true,
+    "name": "Essai",
+    "price": "0 €",
+    "period": "",
+    "features": [
+      "Toutes les fonctionnalités Standard incluses",
+      "4 heures d'essai par mois"
+    ],
+    "buttonLabel": "Essayer gratuitement"
+  },
+  {
+    "id": "standard",
+    "tag": "POPULAIRE",
+    "highlight": true,
+    "name": "Standard",
+    "price": "5,99 €",
+    "period": " / mois / bac à sable",
+    "features": [
+      "Bac à sable toujours en ligne avec 25 Go de stockage et 4 Go de RAM",
+      "Modèles d'IA gratuits limités inclus",
+      "Connectez votre propre fournisseur de modèles : Codex, OpenRouter, Zen, Hermes, Mimo, etc.",
+      "Navigateur avec interface pour aider l'IA à se connecter à n'importe quel site",
+      "Connexion à vos interfaces habituelles : Telegram, Discord, Slack, Feishu, WeChat et Line",
+      "Tâches planifiées avec visualisation de l'exécution et des processus de réflexion pour une fiabilité accrue",
+      "Sauvegardes régulières. Support des protocoles Rsync et WebDAV pour synchroniser facilement vers tout appareil",
+      "Sauvegarde automatique et suspension de l'abonnement si inactif plus d'un mois"
+    ],
+    "buttonLabel": "S'abonner"
+  },
+  {
+    "id": "one-month-trial",
+    "tag": "",
+    "highlight": false,
+    "name": "Essai d'un mois",
+    "price": "5,99 €",
+    "period": " 1 mois / bac à sable",
+    "features": [
+      "Toutes les fonctionnalités Standard incluses",
+      "Expérience complète pendant un mois",
+      "Sauvegarde automatique à la fin de l'essai"
+    ],
+    "buttonLabel": "Essayer un mois"
+  },
+  {
+    "id": "yearly",
+    "tag": "LE PLUS ÉCONOMIQUE",
+    "highlight": false,
+    "name": "Annuel",
+    "price": "60 €",
+    "period": " / an / bac à sable",
+    "features": [
+      "Toutes les fonctionnalités Standard incluses",
+      "Excellent rapport qualité-prix"
+    ],
+    "buttonLabel": "S'abonner à l'année"
+  }
+]

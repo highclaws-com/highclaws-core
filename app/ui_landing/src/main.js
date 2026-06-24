@@ -14,22 +14,29 @@ import zhTranslation from './locales/zh/translation.json'
 import frTranslation from './locales/fr/translation.json'
 import jaTranslation from './locales/ja/translation.json'
 
-i18next
-  .use(LanguageDetector)
-  .init({
-    fallbackLng: 'en',
-    resources: {
-      en: { translation: enTranslation },
-      zh: { translation: zhTranslation },
-      fr: { translation: frTranslation },
-      ja: { translation: jaTranslation },
-    },
-    detection: {
-      order: ['querystring', 'cookie', 'localStorage', 'navigator'],
-      lookupQuerystring: 'lang',
-      caches: ['localStorage', 'cookie'],
-    },
-  })
+import enPlans from './locales/en/plans.json'
+import zhPlans from './locales/zh/plans.json'
+import frPlans from './locales/fr/plans.json'
+import jaPlans from './locales/ja/plans.json'
+
+  i18next
+    .use(LanguageDetector)
+    .init({
+      fallbackLng: 'en',
+      returnNull: true,
+      returnEmptyString: true,
+      resources: {
+        en: { translation: enTranslation, plans: { items: enPlans } },
+        zh: { translation: zhTranslation, plans: { items: zhPlans } },
+        fr: { translation: frTranslation, plans: { items: frPlans } },
+        ja: { translation: jaTranslation, plans: { items: jaPlans } },
+      },
+      detection: {
+        order: ['querystring', 'cookie', 'localStorage', 'navigator'],
+        lookupQuerystring: 'lang',
+        caches: ['localStorage', 'cookie'],
+      },
+    })
 
 const HighClawsThemePreset = definePreset(Nora, {
   semantic: {

@@ -1,0 +1,61 @@
+[
+  {
+    "id": "free-trial",
+    "tag": "Free",
+    "highlight": true,
+    "name": "Trial",
+    "price": "$0",
+    "period": "",
+    "features": [
+      "Includes all Standard features",
+      "4 hours trial per month"
+    ],
+    "buttonLabel": "Try for free"
+  },
+  {
+    "id": "standard",
+    "tag": "POPULAR",
+    "highlight": true,
+    "name": "Standard",
+    "price": "$5.99",
+    "period": " / mo / sandbox",
+    "features": [
+      "Always-online sandbox with 25GB Storage + 4GB RAM",
+      "Limited free AI models provided",
+      "Bring your own model provider: Codex, OpenRouter, Zen, Hermes, Mimo, and more",
+      "Headed browser to help AI log into any website",
+      "Connect to familiar interfaces like Telegram, Discord, Slack, Feishu, WeChat, and Line",
+      "Scheduled tasks with visual execution and thought processes to easily improve reliability",
+      "Regular backups. Supports Rsync and WebDAV to easily sync files to any device",
+      "Automatically back up and pause subscription if inactive for over a month"
+    ],
+    "buttonLabel": "Subscribe Now"
+  },
+  {
+    "id": "one-month-trial",
+    "tag": "",
+    "highlight": false,
+    "name": "One-Month Trial",
+    "price": "$5.99",
+    "period": " 1 month / sandbox",
+    "features": [
+      "Includes all Standard features",
+      "Full experience for one month",
+      "Automatic backup when trial ends"
+    ],
+    "buttonLabel": "Try for one month"
+  },
+  {
+    "id": "yearly",
+    "tag": "BEST VALUE",
+    "highlight": false,
+    "name": "Yearly",
+    "price": "$60",
+    "period": " / yr / sandbox",
+    "features": [
+      "Includes all Standard features",
+      "Highest cost performance"
+    ],
+    "buttonLabel": "Subscribe Yearly"
+  }
+]

@@ -1,0 +1,61 @@
+[
+  {
+    "id": "free-trial",
+    "tag": "無料",
+    "highlight": true,
+    "name": "お試し",
+    "price": "$0",
+    "period": "",
+    "features": [
+      "Standard機能すべてを含む",
+      "毎月4時間のお試し"
+    ],
+    "buttonLabel": "無料で試す"
+  },
+  {
+    "id": "standard",
+    "tag": "一番人気",
+    "highlight": true,
+    "name": "Standard",
+    "price": "$5.99",
+    "period": " / 月 / サンドボックス",
+    "features": [
+      "25GBストレージ + 4GBメモリ、常にオンラインのサンドボックス",
+      "無料のAIモデルを数量限定で提供",
+      "お好みのモデルプロバイダを接続可能：Codex、OpenRouter、Zen、Hermes、Mimo など",
+      "AIがあらゆるウェブサイトにログインできるヘッド付きブラウザ",
+      "Telegram、Discord、Slack、Feishu、WeChat、Lineなど使い慣れたインターフェースに接続",
+      "実行・思考プロセスの可視化とスケジュール設定で、信頼性を簡単に向上",
+      "定期バックアップ。RsyncとWebDAVをサポートし、どのデバイスにも簡単にファイル同期",
+      "1ヶ月以上非アクティブの場合、自動バックアップしてサブスクリプションを停止"
+    ],
+    "buttonLabel": "今すぐ登録"
+  },
+  {
+    "id": "one-month-trial",
+    "tag": "",
+    "highlight": false,
+    "name": "1ヶ月お試し",
+    "price": "$5.99",
+    "period": " 1ヶ月 / サンドボックス",
+    "features": [
+      "Standard機能すべてを含む",
+      "1ヶ月間のフル体験",
+      "お試し終了時に自動バックアップ"
+    ],
+    "buttonLabel": "1ヶ月試す"
+  },
+  {
+    "id": "yearly",
+    "tag": "一番お得",
+    "highlight": false,
+    "name": "年間サブスク",
+    "price": "$60",
+    "period": " / 年 / サンドボックス",
+    "features": [
+      "Standard機能すべてを含む",
+      "圧倒的なコストパフォーマンス"
+    ],
+    "buttonLabel": "年間サブスクを登録"
+  }
+]

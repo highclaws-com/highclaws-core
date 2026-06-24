@@ -160,91 +160,22 @@
         <p class="text-surface-500 mb-16 text-sm">* {{ t('pricing_desc_footnote') }}</p>
         
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 text-left">
-          <!-- Plan 1 -->
-          <Card @click="selectPlan('starter')" :class="[
-            'bg-surface-800 flex flex-col h-full hover:-translate-y-2 transition-all duration-300 cursor-pointer border-2',
-            highlightPlan === 'starter' ? (isDark ? '!border-cyan-500 !shadow-[0_0_30px_rgba(6,182,212,0.8)] scale-105 z-10' : '!border-cyan-600 !shadow-[0_0_30px_rgba(14,116,144,0.6)] scale-105 z-10') : 'border-surface-700'
-          ]">
-            <template #title>
-              <div class="text-xl font-medium text-surface-400">Starter</div>
-              <div class="text-4xl font-bold mt-2">$0<span class="text-lg text-surface-500 font-normal">/mo</span></div>
-            </template>
-            <template #content>
-              <ul class="flex flex-col gap-3 mt-4 text-surface-300 mb-8 flex-grow">
-                <li><i class="pi pi-check text-cyan-500 mr-2" /> 1 Sandbox</li>
-                <li><i class="pi pi-check text-cyan-500 mr-2" /> 5GB Storage</li>
-                <li><i class="pi pi-check text-cyan-500 mr-2" /> Community Support</li>
-              </ul>
-            </template>
-            <template #footer>
-              <Button label="Get Started" outlined class="w-full mt-auto" />
-            </template>
-          </Card>
-
-          <!-- Plan 2 -->
-          <Card @click="selectPlan('pro')" :class="[
+          <Card v-for="plan in t('plans:items', { returnObjects: true })" :key="plan.id" @click="selectPlan(plan.id)" :class="[
             'bg-surface-800 flex flex-col h-full hover:-translate-y-2 transition-all duration-300 relative overflow-hidden cursor-pointer border-2',
-            highlightPlan === 'pro' ? (isDark ? '!border-cyan-500 !shadow-[0_0_30px_rgba(6,182,212,0.8)] scale-105 z-10' : '!border-cyan-600 !shadow-[0_0_30px_rgba(14,116,144,0.6)] scale-105 z-10') : 'border-cyan-800'
+            highlightPlan === plan.id ? (isDark ? '!border-cyan-500 !shadow-[0_0_30px_rgba(6,182,212,0.8)] scale-105 z-10' : '!border-cyan-600 !shadow-[0_0_30px_rgba(14,116,144,0.6)] scale-105 z-10') : (plan.highlight ? 'border-cyan-800' : 'border-surface-700')
           ]">
             <template #title>
-              <div class="absolute top-0 right-0 bg-cyan-500 text-surface-900 text-xs font-bold px-3 py-1 rounded-bl-lg">POPULAR</div>
-              <div class="text-xl font-medium text-cyan-500">Pro</div>
-              <div class="text-4xl font-bold mt-2">$19<span class="text-lg text-surface-500 font-normal">/mo</span></div>
+              <div v-if="plan.tag" class="absolute top-0 right-0 bg-cyan-500 text-surface-900 text-xs font-bold px-3 py-1 rounded-bl-lg uppercase">{{ plan.tag }}</div>
+              <div class="text-xl font-medium" :class="plan.highlight ? 'text-cyan-500' : 'text-surface-400'">{{ plan.name }}</div>
+              <div class="text-4xl font-bold mt-2">{{ plan.price }}<span v-if="plan.period" class="text-lg text-surface-500 font-normal">{{ plan.period }}</span></div>
             </template>
             <template #content>
-              <ul class="flex flex-col gap-3 mt-4 text-surface-300 mb-8 flex-grow">
-                <li><i class="pi pi-check text-cyan-500 mr-2" /> 5 Sandboxes</li>
-                <li><i class="pi pi-check text-cyan-500 mr-2" /> 50GB Storage</li>
-                <li><i class="pi pi-check text-cyan-500 mr-2" /> Priority Support</li>
-                <li><i class="pi pi-check text-cyan-500 mr-2" /> AI Browser Access</li>
+              <ul class="flex flex-col gap-3 mt-4 text-surface-300 mb-8 flex-grow text-sm">
+                <li v-for="feat in plan.features" :key="feat"><i class="pi pi-check text-cyan-500 mr-2" /> {{ feat }}</li>
               </ul>
             </template>
             <template #footer>
-              <Button label="Subscribe Now" class="w-full mt-auto" />
-            </template>
-          </Card>
-
-          <!-- Plan 3 -->
-          <Card @click="selectPlan('team')" :class="[
-            'bg-surface-800 flex flex-col h-full hover:-translate-y-2 transition-all duration-300 cursor-pointer border-2',
-            highlightPlan === 'team' ? (isDark ? '!border-cyan-500 !shadow-[0_0_30px_rgba(6,182,212,0.8)] scale-105 z-10' : '!border-cyan-600 !shadow-[0_0_30px_rgba(14,116,144,0.6)] scale-105 z-10') : 'border-surface-700'
-          ]">
-            <template #title>
-              <div class="text-xl font-medium text-surface-400">Team</div>
-              <div class="text-4xl font-bold mt-2">$49<span class="text-lg text-surface-500 font-normal">/mo</span></div>
-            </template>
-            <template #content>
-              <ul class="flex flex-col gap-3 mt-4 text-surface-300 mb-8 flex-grow">
-                <li><i class="pi pi-check text-cyan-500 mr-2" /> Unlimited Sandboxes</li>
-                <li><i class="pi pi-check text-cyan-500 mr-2" /> 500GB Storage</li>
-                <li><i class="pi pi-check text-cyan-500 mr-2" /> 24/7 Support</li>
-                <li><i class="pi pi-check text-cyan-500 mr-2" /> Advanced AI Agents</li>
-              </ul>
-            </template>
-            <template #footer>
-              <Button label="Subscribe Now" outlined class="w-full mt-auto" />
-            </template>
-          </Card>
-
-          <!-- Plan 4 -->
-          <Card @click="selectPlan('enterprise')" :class="[
-            'bg-surface-800 flex flex-col h-full hover:-translate-y-2 transition-all duration-300 cursor-pointer border-2',
-            highlightPlan === 'enterprise' ? (isDark ? '!border-cyan-500 !shadow-[0_0_30px_rgba(6,182,212,0.8)] scale-105 z-10' : '!border-cyan-600 !shadow-[0_0_30px_rgba(14,116,144,0.6)] scale-105 z-10') : 'border-surface-700'
-          ]">
-            <template #title>
-              <div class="text-xl font-medium text-surface-400">Enterprise</div>
-              <div class="text-4xl font-bold mt-2">Custom</div>
-            </template>
-            <template #content>
-              <ul class="flex flex-col gap-3 mt-4 text-surface-300 mb-8 flex-grow">
-                <li><i class="pi pi-check text-cyan-500 mr-2" /> Dedicated Instances</li>
-                <li><i class="pi pi-check text-cyan-500 mr-2" /> Custom Storage</li>
-                <li><i class="pi pi-check text-cyan-500 mr-2" /> SLA Guarantees</li>
-                <li><i class="pi pi-check text-cyan-500 mr-2" /> SSO Integration</li>
-              </ul>
-            </template>
-            <template #footer>
-              <Button label="Contact Sales" outlined class="w-full mt-auto" />
+              <Button :label="plan.buttonLabel" :outlined="!plan.highlight" class="w-full mt-auto" />
             </template>
           </Card>
         </div>
