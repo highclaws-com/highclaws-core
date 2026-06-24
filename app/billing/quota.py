@@ -3,7 +3,7 @@ import psycopg
 from psycopg.rows import dict_row
 from s3 import query_s3_usage_cents, publish_s3_quota_file
 
-DB_URL = os.environ.get("DB_URL", "postgresql://tk:tk@localhost:5432/highclaws")
+DB_URL = os.environ["DB_URL"]
 
 
 def quota_refresh_s3_usage_batched(limit=100):
