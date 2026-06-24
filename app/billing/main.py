@@ -216,7 +216,7 @@ def upsert_subscription(cur, uid, plan_id, quantity, subscription):
             cycle_start = EXCLUDED.cycle_start,
             cycle_end = EXCLUDED.cycle_end,
             paygate_auto_renew = EXCLUDED.paygate_auto_renew,
-            paygate_cache = COALESCE(EXCLUDED.paygate_cache, "BillingSubs".paygate_cache)
+            paygate_cache = EXCLUDED.paygate_cache
         RETURNING id
     ''', (
         uid, plan_id, quantity, paygate_status,
