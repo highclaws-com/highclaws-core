@@ -67,7 +67,7 @@ def quota_close_usage_before(cur, uid, sub_id, period_start):
         FROM "BillingUsage"
         WHERE uid = %s
           AND sub_id = %s
-          AND month_end <= %s
+          AND month_start < %s
           AND period_closed_at IS NULL
         ORDER BY month_end
         FOR UPDATE
