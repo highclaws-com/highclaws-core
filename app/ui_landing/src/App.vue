@@ -245,7 +245,7 @@ const scrollToPricing = () => {
 }
 
 const scrollToFreePlan = () => {
-  selectPlan('starter')
+  selectPlan('free-trial')
   scrollToPricing()
 }
 
