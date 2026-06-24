@@ -39,11 +39,18 @@ def seed_billing_plans_from_stripe(cur):
         products = stripe.Product.list(active=True)
         for product in products.data:
             metadata = product.metadata
-            trial_hours = getattr(metadata, STRIPE_METADATA_TRIAL_HOURS_QUOTA_KEY, None)
+            trial_hours = getattr(
+                metadata, STRIPE_METADATA_TRIAL_HOURS_QUOTA_KEY, None
+            )
             trial_hours = int(trial_hours) if trial_hours else None
             s3_cents = int(getattr(metadata, STRIPE_METADATA_S3_CENTS_QUOTA_KEY, 0))
             vps_unit = int(getattr(metadata, STRIPE_METADATA_VPS_UNIT_QUOTA_KEY, 0))
-            print('[quota]', f'trial_hours={trial_hours}, s3_cents=${s3_cents}, vps_unit={vps_unit}')
+            print(
+                '[quota]',
+                f'trial_hours={trial_hours}, '
+                f's3_cents=${s3_cents}, '
+                f'vps_unit={vps_unit}'
+            )
 
             for price in stripe.Price.list(product=product.id, active=True).data:
                 print('[seed plan]', product.name, price.unit_amount, price.type)
@@ -139,6 +146,16 @@ def init_db_schema():
                         CHECK (used_quota__trial_hours >= 0),
                         CHECK (used_quota__s3_cents >= 0)
                     )
+                ''')
+
+                cur.execute('''
+                    CREATE INDEX IF NOT EXISTS "idx_BillingSubs_paygate_customer_id"
+                    ON "BillingSubs" (paygate_customer_id)
+                ''')
+                cur.execute('''
+                    CREATE INDEX IF NOT EXISTS "idx_BillingUsage_open_periods"
+                    ON "BillingUsage" (month_start)
+                    WHERE period_closed_at IS NULL
                 ''')
 
                 seed_billing_plans_from_stripe(cur)
@@ -269,7 +286,10 @@ def handle_subscription_checkout(cur, session):
 
 
 def handle_subscription_rolling(cur, subscription):
-    cur.execute('SELECT uid, plan_id, quantity FROM "BillingSubs" WHERE paygate_sub_id = %s', (subscription.id,))
+    cur.execute(
+        'SELECT uid, plan_id, quantity FROM "BillingSubs" WHERE paygate_sub_id = %s',
+        (subscription.id,)
+    )
     existing = cur.fetchone()
 
     if not existing:
@@ -279,7 +299,10 @@ def handle_subscription_rolling(cur, subscription):
     cycle_start = datetime.fromtimestamp(sub_item.current_period_start, tz=timezone.utc)
     cycle_end = datetime.fromtimestamp(sub_item.current_period_end, tz=timezone.utc)
 
-    cur.execute('SELECT id FROM "BillingPlans" WHERE paygate_price_id = %s', (sub_item.price.id,))
+    cur.execute(
+        'SELECT id FROM "BillingPlans" WHERE paygate_price_id = %s',
+        (sub_item.price.id,)
+    )
     plan_row = cur.fetchone()
 
     if plan_row:
