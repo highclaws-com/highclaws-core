@@ -322,6 +322,16 @@ def handle_subscription_rolling(cur, subscription):
     return True
 
 
+def handle_customer_updated(cur, customer):
+    balance = getattr(customer, 'balance', 0)
+    cur.execute('''
+        UPDATE "BillingSubs" SET paygate_balance_cents = %s
+        WHERE paygate_customer_id = %s
+    ''', (balance, customer.id))
+    print(f"Updated customer {customer.id} balance to {balance}")
+    return True
+
+
 def dispatch_stripe_event(cur, event):
     event_type = event.type
     data_object = event.data.object
@@ -341,13 +351,7 @@ def dispatch_stripe_event(cur, event):
         event_processed = handle_subscription_rolling(cur, data_object)
 
     elif event_type == "customer.updated":
-        customer = data_object
-        balance = getattr(customer, 'balance', 0)
-        cur.execute('''
-            UPDATE "BillingSubs" SET paygate_balance_cents = %s
-            WHERE paygate_customer_id = %s
-        ''', (balance, customer.id))
-        event_processed = True
+        event_processed = handle_customer_updated(cur, data_object)
 
     return event_processed
 
