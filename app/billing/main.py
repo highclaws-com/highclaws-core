@@ -434,6 +434,62 @@ def get_subscription(uid: int = Header(alias="X-User-Uid")):
             return row
 
 
+@app.get("/api/v1/quota/vps/{uid}")
+def get_vps_quota(uid: int):
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute('''
+                SELECT
+                    plan.active_usage_bar__vps_unit * sub.quantity AS total_vps_units,
+                    sub.quantity AS quantity
+                FROM "BillingSubs" sub
+                JOIN "BillingPlans" plan ON sub.plan_id = plan.id
+                LEFT JOIN "BillingUsage" usage ON usage.sub_id = sub.id
+                    AND usage.period_closed_at IS NULL
+                    AND usage.month_start <= now()
+                    AND usage.month_end > now()
+                WHERE sub.uid = %s
+                  AND sub.paygate_status = ANY(%s)
+                  AND (
+                      usage.id IS NULL
+                      OR plan.monthly_quota__trial_hours IS NULL
+                      OR usage.used_quota__trial_hours < plan.monthly_quota__trial_hours
+                  )
+            ''', (uid, list(LIKELY_ACTIVE_STATUSES)))
+            row = cur.fetchone()
+
+    if row is None:
+        raise HTTPException(status_code=403, detail="No available trial quota")
+
+    return row
+
+
+@app.get("/api/v1/quota/storage/{uid}")
+def get_storage_quota(uid: int):
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute('''
+                SELECT
+                    plan.monthly_quota__s3_cents * sub.quantity AS total_quota_s3_cents,
+                    COALESCE(usage.used_quota__s3_cents, 0) AS used_s3_cents,
+                    sub.quantity AS quantity
+                FROM "BillingSubs" sub
+                JOIN "BillingPlans" plan ON sub.plan_id = plan.id
+                LEFT JOIN "BillingUsage" usage ON usage.sub_id = sub.id
+                    AND usage.period_closed_at IS NULL
+                    AND usage.month_start <= now()
+                    AND usage.month_end > now()
+                WHERE sub.uid = %s
+                  AND sub.paygate_status = ANY(%s)
+            ''', (uid, list(LIKELY_ACTIVE_STATUSES)))
+            row = cur.fetchone()
+
+    if row is None:
+        raise HTTPException(status_code=403, detail="No available storage quota")
+
+    return row
+
+
 class CheckoutRequest(BaseModel):
     success_url: str
     cancel_url: str

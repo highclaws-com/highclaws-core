@@ -5,6 +5,7 @@ from s3 import query_s3_usage_cents, publish_s3_quota_file
 
 DB_URL = os.environ.get("DB_URL", "postgresql://tk:tk@localhost:5432/highclaws")
 
+
 def quota_refresh_s3_usage_batched(limit=100):
     """ To be called by background worker(s) """
     with psycopg.connect(DB_URL) as conn:
@@ -43,6 +44,7 @@ def quota_refresh_s3_usage_batched(limit=100):
 
             conn.commit()
             return refreshed
+
 
 def quota_assign_user_s3_budget(cur, usage, total_quota_s3_cents):
     if usage["period_closed_at"] is not None:
@@ -117,6 +119,7 @@ def quota_upsert_usage(
         usage = cur.fetchone()
 
     return usage
+
 
 def quota_rolling(cur, uid, sub_id, cycle_start, cycle_end):
     quota_close_usage_before(cur, uid, sub_id, cycle_start)
