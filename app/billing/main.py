@@ -433,8 +433,8 @@ def get_subscription(uid: int = Header(alias="X-User-Uid")):
                 LEFT JOIN "BillingPlans" plan ON sub.plan_id = plan.id
                 LEFT JOIN "BillingUsage" usage ON usage.sub_id = sub.id
                     AND usage.period_closed_at IS NULL
-                    AND usage.month_start <= now()
                 WHERE sub.uid = %s
+                ORDER BY usage.month_start DESC NULLS LAST
             ''', (uid,))
             row = cur.fetchone()
 
@@ -461,8 +461,6 @@ def get_vps_quota(uid: int):
                 JOIN "BillingPlans" plan ON sub.plan_id = plan.id
                 LEFT JOIN "BillingUsage" usage ON usage.sub_id = sub.id
                     AND usage.period_closed_at IS NULL
-                    AND usage.month_start <= now()
-                    AND usage.month_end > now()
                 WHERE sub.uid = %s
                   AND sub.paygate_status = ANY(%s)
                   AND (
@@ -470,6 +468,7 @@ def get_vps_quota(uid: int):
                       OR plan.monthly_quota__trial_hours IS NULL
                       OR usage.used_quota__trial_hours < plan.monthly_quota__trial_hours
                   )
+                ORDER BY usage.month_start DESC NULLS LAST
             ''', (uid, list(LIKELY_ACTIVE_STATUSES)))
             row = cur.fetchone()
 
@@ -492,10 +491,9 @@ def get_storage_quota(uid: int):
                 JOIN "BillingPlans" plan ON sub.plan_id = plan.id
                 LEFT JOIN "BillingUsage" usage ON usage.sub_id = sub.id
                     AND usage.period_closed_at IS NULL
-                    AND usage.month_start <= now()
-                    AND usage.month_end > now()
                 WHERE sub.uid = %s
                   AND sub.paygate_status = ANY(%s)
+                ORDER BY usage.month_start DESC NULLS LAST
             ''', (uid, list(LIKELY_ACTIVE_STATUSES)))
             row = cur.fetchone()
 
