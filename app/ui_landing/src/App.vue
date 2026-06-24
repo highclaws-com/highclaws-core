@@ -42,11 +42,11 @@
         <h1 class="text-5xl md:text-7xl font-extrabold tracking-tight mb-6 max-w-4xl">
           {{ t('hero_title_prefix') }}<span class="text-cyan-500">{{ t('hero_title_highlight') }}</span>{{ t('hero_title_suffix') }}
         </h1>
-        <p class="text-xl md:text-2xl text-surface-400 mb-10 max-w-2xl">
+        <p class="text-xl md:text-2xl text-surface-400 mb-10 max-w-2xl whitespace-pre-line">
           {{ t('hero_desc') }}
         </p>
-        <Button :label="t('start_free')" size="large" class="text-lg px-8 py-4" @click="scrollToFreePlan" />
-        <img :src="isScrolled ? landingImg2 : landingImg1" alt="Landing Graphic" class="h-64 md:h-80 w-auto object-contain mb-8 transition-all duration-300" />
+        <Button :label="t('start_free')" size="large" class="text-lg px-8 py-4" @click="scrollToFreePlan" @mouseenter="isHoveringStart = true" @mouseleave="isHoveringStart = false" />
+        <img :src="(isScrolled || isHoveringStart) ? landingImg2 : landingImg1" alt="Landing Graphic" class="h-64 md:h-80 w-auto object-contain mb-8 transition-all duration-300" />
       </section>
 
       <!-- Interleaving Scroll Sections -->
@@ -162,7 +162,7 @@
           <!-- Plan 1 -->
           <Card @click="selectPlan('starter')" :class="[
             'bg-surface-800 flex flex-col h-full hover:-translate-y-2 transition-all duration-300 cursor-pointer border-2',
-            highlightPlan === 'starter' ? '!border-cyan-500 !shadow-[0_0_30px_rgba(6,182,212,0.8)] scale-105 z-10' : 'border-surface-700'
+            highlightPlan === 'starter' ? (isDark ? '!border-cyan-500 !shadow-[0_0_30px_rgba(6,182,212,0.8)] scale-105 z-10' : '!border-cyan-600 !shadow-[0_0_30px_rgba(14,116,144,0.6)] scale-105 z-10') : 'border-surface-700'
           ]">
             <template #title>
               <div class="text-xl font-medium text-surface-400">Starter</div>
@@ -183,7 +183,7 @@
           <!-- Plan 2 -->
           <Card @click="selectPlan('pro')" :class="[
             'bg-surface-800 flex flex-col h-full hover:-translate-y-2 transition-all duration-300 relative overflow-hidden cursor-pointer border-2',
-            highlightPlan === 'pro' ? '!border-cyan-500 !shadow-[0_0_30px_rgba(6,182,212,0.8)] scale-105 z-10' : 'border-cyan-800'
+            highlightPlan === 'pro' ? (isDark ? '!border-cyan-500 !shadow-[0_0_30px_rgba(6,182,212,0.8)] scale-105 z-10' : '!border-cyan-600 !shadow-[0_0_30px_rgba(14,116,144,0.6)] scale-105 z-10') : 'border-cyan-800'
           ]">
             <template #title>
               <div class="absolute top-0 right-0 bg-cyan-500 text-surface-900 text-xs font-bold px-3 py-1 rounded-bl-lg">POPULAR</div>
@@ -206,7 +206,7 @@
           <!-- Plan 3 -->
           <Card @click="selectPlan('team')" :class="[
             'bg-surface-800 flex flex-col h-full hover:-translate-y-2 transition-all duration-300 cursor-pointer border-2',
-            highlightPlan === 'team' ? '!border-cyan-500 !shadow-[0_0_30px_rgba(6,182,212,0.8)] scale-105 z-10' : 'border-surface-700'
+            highlightPlan === 'team' ? (isDark ? '!border-cyan-500 !shadow-[0_0_30px_rgba(6,182,212,0.8)] scale-105 z-10' : '!border-cyan-600 !shadow-[0_0_30px_rgba(14,116,144,0.6)] scale-105 z-10') : 'border-surface-700'
           ]">
             <template #title>
               <div class="text-xl font-medium text-surface-400">Team</div>
@@ -228,7 +228,7 @@
           <!-- Plan 4 -->
           <Card @click="selectPlan('enterprise')" :class="[
             'bg-surface-800 flex flex-col h-full hover:-translate-y-2 transition-all duration-300 cursor-pointer border-2',
-            highlightPlan === 'enterprise' ? '!border-cyan-500 !shadow-[0_0_30px_rgba(6,182,212,0.8)] scale-105 z-10' : 'border-surface-700'
+            highlightPlan === 'enterprise' ? (isDark ? '!border-cyan-500 !shadow-[0_0_30px_rgba(6,182,212,0.8)] scale-105 z-10' : '!border-cyan-600 !shadow-[0_0_30px_rgba(14,116,144,0.6)] scale-105 z-10') : 'border-surface-700'
           ]">
             <template #title>
               <div class="text-xl font-medium text-surface-400">Enterprise</div>
@@ -291,6 +291,7 @@ const isDark = ref(true)
 const langMenu = ref()
 const highlightPlan = ref(null)
 const currentSectionKey = ref('hero_title')
+const isHoveringStart = ref(false)
 let observer = null
 
 const langItems = [
