@@ -1,0 +1,18 @@
+{
+  "app_title": "highclaws.com",
+  "features": "機能",
+  "pricing": "料金",
+  "login_register": "ログイン",
+  "get_started": "はじめる",
+  "hero_title": "あなたの日常的な <span class=\"text-cyan-500\">AI アシスタント</span>",
+  "hero_desc": "AIを搭載した安全で隔離された環境。摩擦なしで構築、テスト、デプロイ。",
+  "start_free": "無料トライアル",
+  "storage_title": "無限のストレージスペース",
+  "storage_desc": "容量が不足することはありません。動的にスケーリングするストレージを使用して、すべてのモデル、データセット、プロジェクトファイルを安全に保存します。",
+  "browser_title": "組み込み AI ブラウザ",
+  "browser_desc": "AIエージェントを搭載したヘッドレスブラウザを使用して、サンドボックス内で直接Webをナビゲートし、データをスクレイピングし、Webアプリをテストします。",
+  "efficiency_title": "最大限の効率",
+  "efficiency_desc": "より少ないコストでより多くのことを。最適化されたインフラストラクチャにより、速度を妥協することなく、使用した分だけお支払いいただけます。",
+  "pricing_title": "シンプルで透明な料金体系",
+  "pricing_desc": "AIサンドボックスのニーズに最適なプランをお選びください。"
+}

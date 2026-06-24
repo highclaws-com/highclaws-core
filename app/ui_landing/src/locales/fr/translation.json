@@ -1,0 +1,18 @@
+{
+  "app_title": "highclaws.com",
+  "features": "Fonctionnalités",
+  "pricing": "Tarification",
+  "login_register": "Connexion",
+  "get_started": "Commencer",
+  "hero_title": "Votre <span class=\"text-cyan-500\">Assistant IA</span> Quotidien",
+  "hero_desc": "Un environnement sécurisé et isolé, propulsé par l'IA. Créez, testez et déployez sans aucune friction.",
+  "start_free": "Essai gratuit",
+  "storage_title": "Espace de stockage infini",
+  "storage_desc": "Ne manquez jamais de place. Stockez en toute sécurité tous vos modèles, ensembles de données et fichiers de projet avec un stockage à mise à l'échelle dynamique.",
+  "browser_title": "Navigateur IA intégré",
+  "browser_desc": "Naviguez sur le web, extrayez des données et testez des applications web directement dans votre bac à sable à l'aide de notre navigateur sans interface propulsé par des agents IA.",
+  "efficiency_title": "Efficacité maximale",
+  "efficiency_desc": "Faites plus avec moins. Notre infrastructure optimisée garantit que vous ne payez que ce que vous utilisez, sans compromis sur la vitesse.",
+  "pricing_title": "Tarification simple et transparente",
+  "pricing_desc": "Choisissez le plan parfait pour vos besoins en matière de bac à sable IA."
+}

@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+body {
+  margin: 0;
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  background-color: var(--p-sky-300);
+  color: var(--p-surface-900);
+}
+
+.p-dark body {
+  background-image: url("./assets/stars.png");
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-attachment: fixed;
+  background-color: var(--p-blue-950);
+  color: var(--p-surface-0);
+}
+
+html {
+  scroll-behavior: smooth;
+}

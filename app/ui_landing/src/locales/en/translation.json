@@ -1,0 +1,18 @@
+{
+  "app_title": "highclaws.com",
+  "features": "Features",
+  "pricing": "Pricing",
+  "login_register": "Log In",
+  "get_started": "Get Started",
+  "hero_title": "Your Daily <span class=\"text-cyan-500\">AI Assistant</span>",
+  "hero_desc": "A secure, isolated environment powered by AI. Build, test, and deploy with zero friction.",
+  "start_free": "Free Trial",
+  "storage_title": "Infinite Storage Space",
+  "storage_desc": "Never run out of room. Securely store all your models, datasets, and project files with dynamically scaling storage.",
+  "browser_title": "Built-in AI Browser",
+  "browser_desc": "Navigate the web, scrape data, and test web apps directly inside your sandbox using our headless browser powered by AI agents.",
+  "efficiency_title": "Maximum Efficiency",
+  "efficiency_desc": "Get more done for less. Our optimized infrastructure ensures you only pay for what you use, without compromising on speed.",
+  "pricing_title": "Simple, transparent pricing",
+  "pricing_desc": "Choose the perfect plan for your AI Sandbox needs."
+}
