@@ -39,7 +39,9 @@
     <main class="main-content pt-32 w-full">
       <!-- Hero Section -->
       <section id="hero" class="flex flex-col items-center justify-center text-center px-4 py-20 min-h-[60vh]">
-        <h1 class="text-5xl md:text-7xl font-extrabold tracking-tight mb-6 max-w-4xl" v-html="t('hero_title')"></h1>
+        <h1 class="text-5xl md:text-7xl font-extrabold tracking-tight mb-6 max-w-4xl">
+          {{ t('hero_title_prefix') }}<span class="text-cyan-500">{{ t('hero_title_highlight') }}</span>{{ t('hero_title_suffix') }}
+        </h1>
         <p class="text-xl md:text-2xl text-surface-400 mb-10 max-w-2xl">
           {{ t('hero_desc') }}
         </p>
@@ -71,17 +73,13 @@
             <Card class="bg-surface-800 border-surface-700">
               <template #title>High-Performance SSDs</template>
               <template #content>
-                <DeferredContent>
-                  <img src="https://placehold.co/800x500/1e293b/38bdf8?text=Storage+Metrics" class="rounded-xl w-full" alt="Storage" />
-                </DeferredContent>
+                <img src="https://placehold.co/800x500/1e293b/38bdf8?text=Storage+Metrics" class="rounded-xl w-full aspect-[8/5]" alt="Storage" loading="lazy" />
               </template>
             </Card>
             <Card class="bg-surface-800 border-surface-700">
               <template #title>Automated Backups</template>
               <template #content>
-                <DeferredContent>
-                  <img src="https://placehold.co/800x500/1e293b/38bdf8?text=Backup+Timeline" class="rounded-xl w-full" alt="Backups" />
-                </DeferredContent>
+                <img src="https://placehold.co/800x500/1e293b/38bdf8?text=Backup+Timeline" class="rounded-xl w-full aspect-[8/5]" alt="Backups" loading="lazy" />
               </template>
             </Card>
           </div>
@@ -108,17 +106,13 @@
             <Card class="bg-surface-800 border-surface-700">
               <template #title>Headless Execution</template>
               <template #content>
-                <DeferredContent>
-                  <img src="https://placehold.co/800x500/1e293b/38bdf8?text=Browser+DOM+Tree" class="rounded-xl w-full" alt="Browser execution" />
-                </DeferredContent>
+                <img src="https://placehold.co/800x500/1e293b/38bdf8?text=Browser+DOM+Tree" class="rounded-xl w-full aspect-[8/5]" alt="Browser execution" loading="lazy" />
               </template>
             </Card>
             <Card class="bg-surface-800 border-surface-700">
               <template #title>Agentic Web Scraping</template>
               <template #content>
-                <DeferredContent>
-                  <img src="https://placehold.co/800x500/1e293b/38bdf8?text=Web+Scraping+Agent" class="rounded-xl w-full" alt="Web Scraping" />
-                </DeferredContent>
+                <img src="https://placehold.co/800x500/1e293b/38bdf8?text=Web+Scraping+Agent" class="rounded-xl w-full aspect-[8/5]" alt="Web Scraping" loading="lazy" />
               </template>
             </Card>
           </div>
@@ -145,17 +139,13 @@
             <Card class="bg-surface-800 border-surface-700">
               <template #title>Cost Savings</template>
               <template #content>
-                <DeferredContent>
-                  <img src="https://placehold.co/800x500/1e293b/38bdf8?text=Cost+Reduction+Chart" class="rounded-xl w-full" alt="Cost Savings" />
-                </DeferredContent>
+                <img src="https://placehold.co/800x500/1e293b/38bdf8?text=Cost+Reduction+Chart" class="rounded-xl w-full aspect-[8/5]" alt="Cost Savings" loading="lazy" />
               </template>
             </Card>
             <Card class="bg-surface-800 border-surface-700">
               <template #title>Resource Scaling</template>
               <template #content>
-                <DeferredContent>
-                  <img src="https://placehold.co/800x500/1e293b/38bdf8?text=Auto-Scaling+Graph" class="rounded-xl w-full" alt="Scaling" />
-                </DeferredContent>
+                <img src="https://placehold.co/800x500/1e293b/38bdf8?text=Auto-Scaling+Graph" class="rounded-xl w-full aspect-[8/5]" alt="Scaling" loading="lazy" />
               </template>
             </Card>
           </div>
@@ -279,7 +269,7 @@ import Button from 'primevue/button'
 import Card from 'primevue/card'
 import Menu from 'primevue/menu'
 import Fieldset from 'primevue/fieldset'
-import DeferredContent from 'primevue/deferredcontent'
+
 
 import projectLogo from '@/assets/highclaws-icon.png'
 import landingImg1 from '@/assets/landing-1.png'
@@ -288,9 +278,11 @@ import landingImg2 from '@/assets/landing-2.png'
 const { t } = useTranslation()
 
 watchEffect(() => {
-  const rawTitle = t('hero_title')
-  if (rawTitle) {
-    document.title = 'High Claws - ' + rawTitle.replace(/<[^>]*>?/gm, '')
+  const prefix = t('hero_title_prefix') || ''
+  const highlight = t('hero_title_highlight') || ''
+  const suffix = t('hero_title_suffix') || ''
+  if (prefix || highlight || suffix) {
+    document.title = 'High Claws - ' + prefix + highlight + suffix
   }
 })
 
