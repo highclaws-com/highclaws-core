@@ -39,12 +39,12 @@
     <main class="main-content pt-32 w-full">
       <!-- Hero Section -->
       <section id="hero" class="flex flex-col items-center justify-center text-center px-4 py-20 min-h-[60vh]">
-        <img :src="isScrolled ? landingImg2 : landingImg1" alt="Landing Graphic" class="h-64 md:h-80 w-auto object-contain mb-8 transition-all duration-300" />
         <h1 class="text-5xl md:text-7xl font-extrabold tracking-tight mb-6 max-w-4xl" v-html="t('hero_title')"></h1>
         <p class="text-xl md:text-2xl text-surface-400 mb-10 max-w-2xl">
           {{ t('hero_desc') }}
         </p>
         <Button :label="t('start_free')" size="large" class="text-lg px-8 py-4" @click="scrollToFreePlan" />
+        <img :src="isScrolled ? landingImg2 : landingImg1" alt="Landing Graphic" class="h-64 md:h-80 w-auto object-contain mb-8 transition-all duration-300" />
       </section>
 
       <!-- Interleaving Scroll Sections -->
