@@ -156,7 +156,8 @@
       <!-- Pricing Section -->
       <section id="pricing" class="w-full max-w-7xl mx-auto px-4 py-24 text-center">
         <h2 class="text-4xl font-bold mb-4">{{ t('pricing_title') }}</h2>
-        <p class="text-surface-400 mb-16 text-lg">{{ t('pricing_desc') }}</p>
+        <p class="text-surface-400 mb-2 text-lg" v-html="t('pricing_desc')"></p>
+        <p class="text-surface-500 mb-16 text-sm">* {{ t('pricing_desc_footnote') }}</p>
         
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 text-left">
           <!-- Plan 1 -->
@@ -252,7 +253,7 @@
       <!-- Footer -->
       <footer class="w-full py-12 border-t border-surface-800 mt-20 text-center">
         <div class="flex items-center justify-center gap-3">
-          <img :src="projectLogo" alt="Logo" class="w-6 h-6 object-contain drop-shadow-[0_0_8px_rgba(6,182,212,0.8)]" />
+          <img :src="projectLogo" alt="Logo" class="w-6 h-6 object-contain" />
           <span class="font-bold">{{ t('app_title') }}</span>
         </div>
       </footer>
