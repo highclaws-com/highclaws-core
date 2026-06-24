@@ -277,6 +277,22 @@ services:
     networks:
       - gateway_net
 
+  ui_landing:
+    image: ui_landing:latest
+    build:
+      context: ./app/ui_landing
+      dockerfile: Dockerfile
+    volumes:
+      - ./assets/apple-touch-icon.png:/app/dist/apple-touch-icon.png:ro
+      - ./assets/favicon-32x32.png:/app/dist/favicon-32x32.png:ro
+      - ./assets/favicon-16x16.png:/app/dist/favicon-16x16.png:ro
+    deploy:
+      labels:
+        gateway.route: _root_
+        gateway.port: 8080
+    networks:
+      - gateway_net
+
   ui_login:
     image: ui_login:latest
     build:
