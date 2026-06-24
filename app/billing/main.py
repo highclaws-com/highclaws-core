@@ -187,11 +187,20 @@ def equivalent_recurring_plan(cur, plan_id):
     return cur.fetchone()
 
 
-def upsert_subscription(
-    cur, uid, plan_id, quantity, paygate_status,
-    paygate_customer_id, paygate_sub_id, cycle_start, cycle_end,
-    paygate_auto_renew, paygate_cache
-):
+def upsert_subscription(cur, uid, plan_id, quantity, subscription):
+    sub_item = subscription.items.data[0]
+    cycle_start = datetime.fromtimestamp(
+        sub_item.current_period_start, tz=timezone.utc
+    )
+    cycle_end = datetime.fromtimestamp(
+        sub_item.current_period_end, tz=timezone.utc
+    )
+
+    paygate_status = subscription.status
+    paygate_customer_id = subscription.customer
+    paygate_sub_id = subscription.id
+    paygate_auto_renew = not subscription.cancel_at_period_end
+    paygate_cache = str(subscription)
     cur.execute('''
         INSERT INTO "BillingSubs" (
             uid, plan_id, quantity, paygate_status,
@@ -253,33 +262,23 @@ def handle_onetime_payment_checkout(cur, session):
     )
     print(f"Created Stripe subscription {subscription.id} for one-time payment.")
 
-    sub_item = subscription.items.data[0]
-    cycle_start = datetime.fromtimestamp(sub_item.current_period_start, tz=timezone.utc)
-    cycle_end = datetime.fromtimestamp(sub_item.current_period_end, tz=timezone.utc)
-
     upsert_subscription(
         cur, session.metadata.uid, recurring_plan["id"], quantity,
-        subscription.status, session.customer, subscription.id,
-        cycle_start, cycle_end, not subscription.cancel_at_period_end,
-        str(subscription)
+        subscription
     )
     print(f"Saved one-time payment subscription {subscription.id} to database.")
     return True
 
 
 def handle_subscription_checkout(cur, session):
+    # Stripe automatically creates the subscription during checkout.
+    # We just need to retrieve it to pull the active status and cycle dates.
     subscription = stripe.Subscription.retrieve(session.subscription)
     quantity = int(session.metadata.quantity)
 
-    sub_item = subscription.items.data[0]
-    cycle_start = datetime.fromtimestamp(sub_item.current_period_start, tz=timezone.utc)
-    cycle_end = datetime.fromtimestamp(sub_item.current_period_end, tz=timezone.utc)
-
     upsert_subscription(
         cur, session.metadata.uid, session.metadata.plan_id, quantity,
-        subscription.status, session.customer, subscription.id,
-        cycle_start, cycle_end, not subscription.cancel_at_period_end,
-        str(subscription)
+        subscription
     )
     print(f"Saved recurring subscription {subscription.id} to database.")
     return True
@@ -296,8 +295,6 @@ def handle_subscription_rolling(cur, subscription):
         return True
 
     sub_item = subscription.items.data[0]
-    cycle_start = datetime.fromtimestamp(sub_item.current_period_start, tz=timezone.utc)
-    cycle_end = datetime.fromtimestamp(sub_item.current_period_end, tz=timezone.utc)
 
     cur.execute(
         'SELECT id FROM "BillingPlans" WHERE paygate_price_id = %s',
@@ -312,11 +309,7 @@ def handle_subscription_rolling(cur, subscription):
         plan_id = existing["plan_id"]
         quantity = existing["quantity"]
 
-    upsert_subscription(
-        cur, existing["uid"], plan_id, quantity, subscription.status,
-        subscription.customer, subscription.id, cycle_start, cycle_end,
-        not subscription.cancel_at_period_end, str(subscription)
-    )
+    upsert_subscription(cur, existing["uid"], plan_id, quantity, subscription)
 
     print(
         f"Updated subscription {subscription.id} status to {subscription.status} "
