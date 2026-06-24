@@ -51,8 +51,7 @@ def query_s3_usage_cents(uid, sub_id, month_start, month_end):
     )
 
     start_ts = month_start.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    end_ts = month_end.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    stats_key = f"user{uid}/sub-{sub_id}_{start_ts}_{end_ts}-stats.json"
+    stats_key = f"user{uid}/sub-{sub_id}_{start_ts}-stats.json"
 
     try:
         resp = s3_client.get_object(Bucket=USAGE_BUCKET_NAME, Key=stats_key)
