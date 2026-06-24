@@ -434,7 +434,6 @@ def get_subscription(uid: int = Header(alias="X-User-Uid")):
                 LEFT JOIN "BillingUsage" usage ON usage.sub_id = sub.id
                     AND usage.period_closed_at IS NULL
                     AND usage.month_start <= now()
-                    AND usage.month_end > now()
                 WHERE sub.uid = %s
             ''', (uid,))
             row = cur.fetchone()
