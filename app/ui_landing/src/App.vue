@@ -281,9 +281,9 @@ import Menu from 'primevue/menu'
 import Fieldset from 'primevue/fieldset'
 import DeferredContent from 'primevue/deferredcontent'
 
-import projectLogo from './assets/highclaws-icon.png'
-import landingImg1 from './assets/landing-1.png'
-import landingImg2 from './assets/landing-2.png'
+import projectLogo from '@/assets/highclaws-icon.png'
+import landingImg1 from '@/assets/landing-1.png'
+import landingImg2 from '@/assets/landing-2.png'
 
 const { t } = useTranslation()
 
