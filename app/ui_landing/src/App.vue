@@ -15,7 +15,7 @@
             <span class="font-black text-xl ml-0 text-orange-600">Claws</span>
             <sup class="text-[0.65rem] font-bold text-surface-400 ml-1 uppercase tracking-wider">Beta</sup>
           </div>
-          <span v-else class="font-bold text-xl text-orange-600">{{ t(currentSectionKey) }}</span>
+          <span v-else class="reflected-section-title font-bold text-xl text-orange-600">{{ t(currentSectionKey) }}</span>
         </div>
       </template>
       <template #center>
@@ -595,6 +595,15 @@ onUnmounted(() => {
   background: transparent !important;
   border: none !important;
   backdrop-filter: blur(12px);
+}
+
+.reflected-section-title {
+  color: #ea580c;
+  letter-spacing: 0.01em;
+  padding: 0 0.08em;
+  background: linear-gradient(to top, rgb(234 88 12 / 0.16) 0 42%, transparent 42% 100%);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 :deep(.p-card) {
