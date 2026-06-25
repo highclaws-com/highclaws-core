@@ -104,6 +104,24 @@
                 </div>
               </template>
             </Card>
+            <Card>
+              <template #title>{{ t('free_models_title') }}</template>
+              <template #content>
+                <!-- Mac-style Window Frame -->
+                <div class="rounded-xl overflow-hidden border shadow-2xl mt-4 transition-transform duration-300 hover:scale-[1.02]" :class="isDark ? 'border-surface-700 bg-surface-900' : 'border-surface-300 bg-surface-100'">
+                  <!-- Title Bar -->
+                  <div class="flex items-center gap-2 px-4 py-3 border-b" :class="isDark ? 'bg-surface-800/80 border-surface-700' : 'bg-surface-200/80 border-surface-300'">
+                    <div class="w-3 h-3 rounded-full bg-red-400 shadow-sm"></div>
+                    <div class="w-3 h-3 rounded-full bg-yellow-400 shadow-sm"></div>
+                    <div class="w-3 h-3 rounded-full bg-green-400 shadow-sm"></div>
+                  </div>
+                  <!-- Screen Content -->
+                  <div class="flex justify-center bg-[#18181b] p-4 md:p-6">
+                    <img :src="freeModelsImg" class="w-full aspect-[8/5] object-contain rounded-sm" alt="Free Models" loading="lazy" />
+                  </div>
+                </div>
+              </template>
+            </Card>
           </div>
         </div>
 
@@ -238,6 +256,7 @@ import projectLogo from '@/assets/highclaws-icon.png'
 import landingImg1 from '@/assets/landing-1.png'
 import landingImg2 from '@/assets/landing-2.png'
 import sandboxConsoleImg from '@/assets/screenshot-sandbox-console.png'
+import freeModelsImg from '@/assets/screenshot-free-models.png'
 
 const { t } = useTranslation()
 

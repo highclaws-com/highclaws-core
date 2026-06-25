@@ -13,10 +13,12 @@
   "value_desc": [
     "Un bac à sable cloud dédié de 4 Go de RAM rivalisant avec les configurations locales, permettant à l'IA d'accéder à un navigateur complet, d'accomplir plus de tâches et de vous servir 24/7 ;",
     "25 Go de stockage local CoW rapide, combinés à une recherche vectorielle hybride, des sauvegardes cloud complètes automatisées et des protocoles de synchronisation ouverts puissants (Rsync et WebDAV). Cela permet à votre assistant IA d'exécuter des tâches en parallèle rapidement, d'accumuler et de rechercher des fichiers locaux, de sauvegarder vos mémoires en toute sécurité et de se synchroniser facilement entre les appareils et les régions ;",
+    "Fournit des modèles gratuits limités et permet d'utiliser vos propres modèles (Bring Your Own Key). Le bac à sable de HighClaws garantit la sécurité de vos clés grâce à une isolation au niveau du conteneur ;",
     "Tout en proposant des prix bien inférieurs à la moyenne du marché, rendant l'assistant IA véritablement accessible."
   ],
   "cost_comparison_title": "Comparaison des coûts mensuels (En ligne 24/7)",
   "sandbox_features_title": "Fonctionnalités Riches du Bac à Sable, Plus de Valeur sans Frais Supplémentaires",
+  "free_models_title": "Modèles Gratuits, Prêts à l'Emploi",
   "browser_title": "Navigateur IA intégré",
   "browser_desc": "Naviguez sur le web, extrayez des données et testez des applications web directement dans votre bac à sable à l'aide de notre navigateur sans interface propulsé par des agents IA.",
   "efficiency_title": "Efficacité maximale",

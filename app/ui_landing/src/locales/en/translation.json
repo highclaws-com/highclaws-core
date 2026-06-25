@@ -13,10 +13,12 @@
   "value_desc": [
     "A 4 GiB memory dedicated cloud sandbox rivaling local setups, allowing AI to access a full browser, complete more tasks, and serve you 24/7;",
     "25 GiB of fast local CoW storage, combined with hybrid vector search, automated full cloud backups, and powerful open sync protocols (Rsync & WebDAV). This allows your AI assistant to execute parallel tasks quickly, accumulate and search local files, securely save memories, and effortlessly sync across devices and regions;",
+    "Provides limited free AI models and supports bringing your own models (Bring Your Own Key). HighClaws' sandbox isolates keys at the container level, ensuring your keys are secure;",
     "All while offering prices far below the market average, making your AI assistant truly accessible."
   ],
   "cost_comparison_title": "Monthly Cost Comparison (24/7 Online)",
   "sandbox_features_title": "Rich Sandbox Features, No Compromise on Value",
+  "free_models_title": "Free Models, Ready Out of the Box",
   "browser_title": "Built-in AI Browser",
   "browser_desc": "Navigate the web, scrape data, and test web apps directly inside your sandbox using our headless browser powered by AI agents.",
   "efficiency_title": "Maximum Efficiency",
