@@ -325,7 +325,7 @@
               <AccordionContent>
                 <div class="flex items-start gap-3">
                   <span class="flex items-center justify-center w-7 h-7 rounded-md bg-orange-600 text-white font-black text-sm flex-shrink-0 mt-0.5 shadow-sm">A</span>
-                  <p class="m-0 text-surface-400 dark:text-surface-500 leading-relaxed text-sm font-normal whitespace-pre-wrap flex-1">{{ item.a }}</p>
+                  <p class="m-0 text-surface-400 dark:text-surface-500 leading-relaxed text-sm font-normal whitespace-pre-wrap flex-1" v-html="item.a"></p>
                 </div>
               </AccordionContent>
             </AccordionPanel>
