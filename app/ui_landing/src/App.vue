@@ -285,7 +285,7 @@ const chartData = computed(() => {
     labels: ['Daytona', 'Dedalus Machines', 'ClawSimple', 'Amazon Quick', 'Clawly', 'MyClaw', 'MiniMax', 'KimiClaw', 'GenSpark', 'MiMo Claw', 'HighClaws'],
     datasets: [
       {
-        label: 'Monthly Price ($)',
+        label: '$',
         data: [72.5, 65.32, 25, 20, 19, 16.6, 16, 15, 9.99, 6, 5.99],
         backgroundColor: [
           '#f43f5e', // Competitors
@@ -317,6 +317,13 @@ const chartOptions = computed(() => {
     plugins: {
       legend: {
         display: false
+      },
+      tooltip: {
+        callbacks: {
+          label: (context) => {
+            return `$ ${context.parsed.y}`
+          }
+        }
       }
     },
     scales: {
