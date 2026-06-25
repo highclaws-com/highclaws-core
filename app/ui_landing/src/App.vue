@@ -51,8 +51,11 @@
         <p class="text-xl md:text-2xl text-surface-400 mb-10 max-w-2xl whitespace-pre-line">
           {{ t('hero_desc') }}
         </p>
-        <Button :label="t('start_free')" size="large" class="text-lg px-8 py-4" @click="scrollToFreePlan" @mouseenter="isHoveringStart = true" @mouseleave="isHoveringStart = false" />
-        <img :src="(isScrolled || isHoveringStart) ? landingImg2 : landingImg1" alt="Landing Graphic" class="h-64 md:h-80 w-auto object-contain mb-8 transition-all duration-300" />
+        <div class="flex items-center justify-center gap-4 z-20">
+          <Button :label="t('start_free')" size="large" class="text-lg px-8 py-4 shadow-lg" @click="scrollToFreePlan" @mouseenter="isHoveringStart = true" @mouseleave="isHoveringStart = false" />
+          <Button :label="t('login_register')" severity="secondary" outlined size="large" class="text-lg px-8 py-4 shadow-lg bg-surface-0 dark:bg-surface-900 border-surface-200 dark:border-surface-700" @click.prevent />
+        </div>
+        <img :src="(isScrolled || isHoveringStart) ? landingImg2 : landingImg1" alt="Landing Graphic" class="h-64 md:h-80 w-auto object-contain mt-8 mb-8 transition-all duration-300" />
       </section>
 
       <!-- Interleaving Scroll Sections -->
@@ -90,7 +93,7 @@
               <template #title>{{ t('sandbox_features_title') }}</template>
               <template #content>
                 <!-- Mac-style Window Frame -->
-                <div class="rounded-xl overflow-hidden border shadow-2xl mt-4 transition-transform duration-300 hover:scale-[1.02]" :class="isDark ? 'border-surface-700 bg-surface-900' : 'border-surface-300 bg-surface-100'">
+                <div class="rounded-xl overflow-hidden border shadow-2xl mt-4" :class="isDark ? 'border-surface-700 bg-surface-900' : 'border-surface-300 bg-surface-100'">
                   <!-- Title Bar -->
                   <div class="flex items-center gap-2 px-4 py-3 border-b" :class="isDark ? 'bg-surface-800/80 border-surface-700' : 'bg-surface-200/80 border-surface-300'">
                     <div class="w-3 h-3 rounded-full bg-red-400 shadow-sm"></div>
@@ -108,7 +111,7 @@
               <template #title>{{ t('free_models_title') }}</template>
               <template #content>
                 <!-- Mac-style Window Frame -->
-                <div class="rounded-xl overflow-hidden border shadow-2xl mt-4 transition-transform duration-300 hover:scale-[1.02]" :class="isDark ? 'border-surface-700 bg-surface-900' : 'border-surface-300 bg-surface-100'">
+                <div class="rounded-xl overflow-hidden border shadow-2xl mt-4" :class="isDark ? 'border-surface-700 bg-surface-900' : 'border-surface-300 bg-surface-100'">
                   <!-- Title Bar -->
                   <div class="flex items-center gap-2 px-4 py-3 border-b" :class="isDark ? 'bg-surface-800/80 border-surface-700' : 'bg-surface-200/80 border-surface-300'">
                     <div class="w-3 h-3 rounded-full bg-red-400 shadow-sm"></div>
