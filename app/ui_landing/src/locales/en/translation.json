@@ -26,6 +26,13 @@
   "cronjob_list_img_title": "Scheduled task list and execution process inspection",
   "scheduled_backup_img_title": "Scheduled full backup of all files",
   "supporting_im_img_title": "Chat with your AI assistant using familiar messaging apps",
+  "qa_title": "Frequently Asked Questions",
+  "qa_items": [
+    {
+      "q": "Compared to web-based products like ChatGPT or Deepseek, what are the advantages of HighClaws?",
+      "a": "Web-based AI chat is very practical but lacks the ability to complete long-running tasks and invoke more tools. HighClaws and similar AI assistant tools can continuously run tasks for 8 hours, invoking thousands of commands and tools to help achieve your set goals. Since current chat-type web applications must timeshare processing for a massive number of requests, it is technically difficult to dedicate an AI assistant solely to serve you. HighClaws provides a dedicated space for you and your AI assistant for 24/7 online service or concurrent task execution, while offering features like a built-in browser, file space, chat integration, and scheduled reminders to help you handle more workflows."
+    }
+  ],
   "browser_desc": [
     "Empowered by the Agent Browser tool, allowing AI to smoothly operate the web browser with support for multi-agent parallel execution and tab isolation",
     "Built-in full web browser with real-time sharing, helping your AI assistant log into any website",

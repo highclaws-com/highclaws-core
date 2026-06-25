@@ -26,6 +26,13 @@
   "cronjob_list_img_title": "Liste des tâches planifiées et inspection du processus d'exécution",
   "scheduled_backup_img_title": "Sauvegarde complète planifiée de tous les fichiers",
   "supporting_im_img_title": "Discutez avec votre assistant IA via vos applications de messagerie habituelles",
+  "qa_title": "Foire Aux Questions",
+  "qa_items": [
+    {
+      "q": "Comparé aux produits web comme ChatGPT ou Deepseek, quels sont les avantages de HighClaws ?",
+      "a": "Le chat IA basé sur le web est très pratique mais manque de la capacité d'accomplir des tâches de longue durée et d'invoquer davantage d'outils. HighClaws et les outils d'assistance IA similaires peuvent exécuter des tâches en continu pendant 8 heures, invoquant des milliers de commandes et d'outils pour aider à atteindre les objectifs que vous avez fixés. Étant donné que les applications web de type chat actuelles doivent partager le temps de traitement pour un grand nombre de requêtes, il est techniquement difficile de dédier un assistant IA uniquement pour vous servir. HighClaws offre un espace dédié pour vous et votre assistant IA pour un service en ligne 24h/24 ou l'exécution de tâches simultanées, tout en offrant des fonctionnalités telles qu'un navigateur intégré, un espace de fichiers, une intégration de chat et des rappels planifiés pour vous aider à gérer plus de flux de travail."
+    }
+  ],
   "browser_desc": [
     "Propulsé par l'outil Agent Browser, permettant à l'IA d'utiliser le navigateur web de manière fluide avec prise en charge de l'exécution parallèle multi-agents et de l'isolation des onglets",
     "Navigateur web complet intégré avec partage en temps réel, aidant votre assistant IA à se connecter à n'importe quel site web",

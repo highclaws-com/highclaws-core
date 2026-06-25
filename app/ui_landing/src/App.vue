@@ -273,6 +273,23 @@
 
       </section>
 
+      <!-- Q&A Section -->
+      <section id="qa" class="py-20 max-w-5xl mx-auto px-4">
+        <h2 class="text-3xl md:text-4xl font-black text-center tracking-tight text-surface-900 dark:text-surface-0 mb-12">{{ t('qa_title') }}</h2>
+        <div class="card">
+          <Accordion value="0">
+            <AccordionPanel v-for="(item, index) in Array.isArray(t('qa_items', { returnObjects: true })) ? t('qa_items', { returnObjects: true }) : []" :key="index" :value="index.toString()">
+              <AccordionHeader><span class="font-bold text-lg">{{ item.q }}</span></AccordionHeader>
+              <AccordionContent>
+                <p class="m-0 text-surface-600 dark:text-surface-300 leading-relaxed text-lg">
+                  {{ item.a }}
+                </p>
+              </AccordionContent>
+            </AccordionPanel>
+          </Accordion>
+        </div>
+      </section>
+
       <!-- Pricing Section -->
       <section id="pricing" class="w-full max-w-7xl mx-auto px-4 py-24 text-center">
         <h2 class="text-4xl font-bold mb-4">{{ t('pricing_title') }}</h2>
@@ -331,6 +348,10 @@ import Menu from 'primevue/menu'
 import Fieldset from 'primevue/fieldset'
 import Chart from 'primevue/chart'
 import Carousel from 'primevue/carousel'
+import Accordion from 'primevue/accordion'
+import AccordionPanel from 'primevue/accordionpanel'
+import AccordionHeader from 'primevue/accordionheader'
+import AccordionContent from 'primevue/accordioncontent'
 
 
 import projectLogo from '@/assets/highclaws-icon.png'
