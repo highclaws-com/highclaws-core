@@ -58,34 +58,48 @@
       <!-- Interleaving Scroll Sections -->
       <section id="features" class="w-full max-w-7xl mx-auto px-4 py-20 flex flex-col gap-32">
 
-        <!-- Section 1: Storage Space -->
+        <!-- Section 1: Ultimate Cost-Effectiveness -->
         <div class="flex flex-col md:flex-row-reverse gap-10 xl:gap-20">
           <div class="relative z-20 w-full md:w-2/5">
             <div class="md:sticky md:top-32 flex flex-col w-full items-center md:items-start gap-6 py-8">
               <Fieldset>
                 <template #legend>
                   <div class="flex items-center gap-2 px-2">
-                    <i class="pi pi-database text-[var(--p-primary-color)] text-2xl" />
-                    <span class="font-bold text-xl">{{ t('storage_title') }}</span>
+                    <i class="pi pi-money-bill text-[var(--p-primary-color)] text-2xl" />
+                    <span class="font-bold text-xl">{{ t('value_title') }}</span>
                   </div>
                 </template>
                 <p class="m-0 text-surface-400 text-lg text-center md:text-left">
-                  {{ t('storage_desc') }}
+                  {{ t('value_desc') }}
                 </p>
               </Fieldset>
             </div>
           </div>
           <div class="relative z-10 flex flex-col w-full md:w-3/5 gap-8">
-            <Card class="bg-surface-800 border-surface-700">
-              <template #title>High-Performance SSDs</template>
+            <Card>
+              <template #title>{{ t('cost_comparison_title') }}</template>
               <template #content>
-                <img src="https://placehold.co/800x500/1e293b/38bdf8?text=Storage+Metrics" class="rounded-xl w-full aspect-[8/5]" alt="Storage" loading="lazy" />
+                <div class="w-full aspect-[8/5] pt-4">
+                  <Chart type="bar" :data="chartData" :options="chartOptions" class="h-full w-full" />
+                </div>
               </template>
             </Card>
-            <Card class="bg-surface-800 border-surface-700">
-              <template #title>Automated Backups</template>
+            <Card>
+              <template #title>{{ t('sandbox_features_title') }}</template>
               <template #content>
-                <img src="https://placehold.co/800x500/1e293b/38bdf8?text=Backup+Timeline" class="rounded-xl w-full aspect-[8/5]" alt="Backups" loading="lazy" />
+                <!-- Mac-style Window Frame -->
+                <div class="rounded-xl overflow-hidden border shadow-2xl mt-4 transition-transform duration-300 hover:scale-[1.02]" :class="isDark ? 'border-surface-700 bg-surface-900' : 'border-surface-300 bg-surface-100'">
+                  <!-- Title Bar -->
+                  <div class="flex items-center gap-2 px-4 py-3 border-b" :class="isDark ? 'bg-surface-800/80 border-surface-700' : 'bg-surface-200/80 border-surface-300'">
+                    <div class="w-3 h-3 rounded-full bg-red-400 shadow-sm"></div>
+                    <div class="w-3 h-3 rounded-full bg-yellow-400 shadow-sm"></div>
+                    <div class="w-3 h-3 rounded-full bg-green-400 shadow-sm"></div>
+                  </div>
+                  <!-- Screen Content -->
+                  <div class="flex justify-center bg-[#18181b] p-4 md:p-6">
+                    <img :src="sandboxConsoleImg" class="w-full object-cover rounded-sm" alt="Sandbox Console" loading="lazy" />
+                  </div>
+                </div>
               </template>
             </Card>
           </div>
@@ -215,11 +229,13 @@ import Button from 'primevue/button'
 import Card from 'primevue/card'
 import Menu from 'primevue/menu'
 import Fieldset from 'primevue/fieldset'
+import Chart from 'primevue/chart'
 
 
 import projectLogo from '@/assets/highclaws-icon.png'
 import landingImg1 from '@/assets/landing-1.png'
 import landingImg2 from '@/assets/landing-2.png'
+import sandboxConsoleImg from '@/assets/screenshot-sandbox-console.png'
 
 const { t } = useTranslation()
 
@@ -239,6 +255,66 @@ const highlightPlan = ref(null)
 const currentSectionKey = ref('hero_title')
 const isHoveringStart = ref(false)
 let observer = null
+
+const chartData = computed(() => {
+  return {
+    labels: ['Daytona', 'ClawSimple', 'Amazon Quick', 'Clawly', 'MyClaw', 'MiniMax', 'KimiClaw', 'GenSpark', 'MiMo Claw', 'HighClaws'],
+    datasets: [
+      {
+        label: 'Monthly Price ($)',
+        data: [72.5, 25, 20, 19, 16.6, 16, 15, 9.99, 6, 5.99],
+        backgroundColor: [
+          '#f43f5e', // Competitors
+          '#f43f5e',
+          '#f43f5e',
+          '#f43f5e',
+          '#f43f5e',
+          '#f43f5e',
+          '#f43f5e',
+          '#f43f5e',
+          '#f43f5e',
+          '#0ea5e9'  // HighClaws
+        ],
+        borderWidth: 0,
+        borderRadius: 4
+      }
+    ]
+  }
+})
+
+const chartOptions = computed(() => {
+  const textColor = isDark.value ? '#ffffff' : '#000000'
+  const gridColor = isDark.value ? '#334155' : '#e2e8f0'
+
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        display: false
+      }
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        grid: {
+          color: gridColor
+        },
+        ticks: {
+          color: textColor
+        }
+      },
+      x: {
+        grid: {
+          display: false
+        },
+        ticks: {
+          color: textColor
+        }
+      }
+    }
+  }
+})
 
 const langItems = [
   { label: 'English', command: () => i18next.changeLanguage('en') },
