@@ -24,6 +24,8 @@
   "file_browser_img_title": "云端文件浏览器，通过开放协议同步到不同设备",
   "file_viewer_img_title": "浏览各种文件格式，不再来回上传下载文件",
   "cronjob_list_img_title": "定时任务列表和运行过程检查",
+  "scheduled_backup_img_title": "定时全量备份所有文件",
+  "supporting_im_img_title": "使用熟悉的聊天软件和 AI 助手对话",
   "browser_desc": [
     "强大的 Agent Browser 工具让 AI 流畅操作 Web 浏览器，支持多 Agent 并行和浏览器标签页隔离",
     "内置完整 Web 浏览器与实时共享，帮助你的 AI 助手登录任何网站",
@@ -31,8 +33,11 @@
     "内置文件浏览器界面和强大的语义混合搜索，支持 PDF、Markdown、图片、视频和 Office 等格式，让文件分享和记忆检索变得非常容易",
     "完整的定时任务列表，展现任务运行和思考过程，轻松提高定时可靠性"
   ],
-  "efficiency_title": "最高效率",
-  "efficiency_desc": "花更少的钱做更多的事。我们优化的基础设施确保你只需按使用量付费，而不影响速度。",
+  "efficiency_title": "保持安心，不再无从下手",
+  "efficiency_desc": [
+    "自动定时备份所有文件和 AI 助手记忆，即使沙箱删除也能立即恢复",
+    "默认使用你最熟悉的通讯软件和 AI 交流聊天，让和 AI 合作变得不再充满学习负担"
+  ],
   "pricing_title": "超值价格",
   "pricing_desc": "免费开始、单次付费体验一整月、随时订阅随时取消，任你选择。<strong>零心里负担。</strong>*",
   "pricing_desc_footnote": "一个月不活跃，我们可以帮你及时停止扣费！"

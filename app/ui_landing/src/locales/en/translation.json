@@ -24,6 +24,8 @@
   "file_browser_img_title": "Cloud file browser, syncing across devices via open protocols",
   "file_viewer_img_title": "Browse various file formats without repeatedly uploading and downloading",
   "cronjob_list_img_title": "Scheduled task list and execution process inspection",
+  "scheduled_backup_img_title": "Scheduled full backup of all files",
+  "supporting_im_img_title": "Chat with your AI assistant using familiar messaging apps",
   "browser_desc": [
     "Empowered by the Agent Browser tool, allowing AI to smoothly operate the web browser with support for multi-agent parallel execution and tab isolation",
     "Built-in full web browser with real-time sharing, helping your AI assistant log into any website",
@@ -31,8 +33,11 @@
     "Features a built-in file browser and powerful hybrid semantic search. Supports PDF, Markdown, images, video, and Office documents, making knowledge retrieval incredibly easy",
     "Comprehensive scheduled task list displaying execution and thought processes to easily improve reliability"
   ],
-  "efficiency_title": "Maximum Efficiency",
-  "efficiency_desc": "Get more done for less. Our optimized infrastructure ensures you only pay for what you use, without compromising on speed.",
+  "efficiency_title": "Peace of mind, no more steep learning curves",
+  "efficiency_desc": [
+    "Automated backups for all files and AI assistant memories, ensuring instant recovery even if the sandbox is deleted",
+    "Communicate with AI through your favorite messaging apps by default, removing the learning curve of collaborating with AI"
+  ],
   "pricing_title": "Unbeatable Prices",
   "pricing_desc": "Start for free, try a full month with a one-time payment, then subscribe and cancel anytime. <strong>Zero pressure.</strong>*",
   "pricing_desc_footnote": "Inactive for a month? We can help you pause billing in time!"

@@ -237,27 +237,33 @@
               <Fieldset>
                 <template #legend>
                   <div class="flex items-center gap-2 px-2">
-                    <i class="pi pi-bolt text-[var(--p-primary-color)] text-2xl" />
+                    <i class="pi pi-face-smile text-[var(--p-primary-color)] text-2xl" />
                     <span class="font-bold text-xl">{{ t('efficiency_title') }}</span>
                   </div>
                 </template>
-                <p class="m-0 text-surface-400 text-lg text-center md:text-left">
-                  {{ t('efficiency_desc') }}
-                </p>
+                <ul class="m-0 pl-6 text-surface-400 text-lg text-left list-disc flex flex-col gap-3">
+                  <li v-for="(item, index) in t('efficiency_desc', { returnObjects: true })" :key="index">
+                    {{ item }}
+                  </li>
+                </ul>
               </Fieldset>
             </div>
           </div>
           <div class="relative z-10 flex flex-col w-full md:w-3/5 gap-8">
-            <Card class="bg-surface-800 border-surface-700">
-              <template #title>Cost Savings</template>
+            <Card>
+              <template #title>{{ t('scheduled_backup_img_title') }}</template>
               <template #content>
-                <img src="https://placehold.co/800x500/1e293b/38bdf8?text=Cost+Reduction+Chart" class="rounded-xl w-full aspect-[8/5]" alt="Cost Savings" loading="lazy" />
+                <div class="mt-4 flex justify-center w-full">
+                  <img :src="scheduledBackupImg" class="w-full aspect-[4/3] object-contain" alt="Scheduled Backup" loading="lazy" />
+                </div>
               </template>
             </Card>
-            <Card class="bg-surface-800 border-surface-700">
-              <template #title>Resource Scaling</template>
+            <Card>
+              <template #title>{{ t('supporting_im_img_title') }}</template>
               <template #content>
-                <img src="https://placehold.co/800x500/1e293b/38bdf8?text=Auto-Scaling+Graph" class="rounded-xl w-full aspect-[8/5]" alt="Scaling" loading="lazy" />
+                <div class="mt-4 flex justify-center w-full">
+                  <img :src="supportingImImg" class="w-full object-contain" alt="Supported IMs" loading="lazy" />
+                </div>
               </template>
             </Card>
           </div>
@@ -335,6 +341,8 @@ import fileBrowserImg from '@/assets/screenshot-file-browser.png'
 import fileViewerImg from '@/assets/screenshot-file-viewer.png'
 import cronjobListImg from '@/assets/screenshot-cronjob-list.png'
 import cronjobLogImg from '@/assets/screenshot-cronjob-log.png'
+import scheduledBackupImg from '@/assets/picture-scheduled-backup.png'
+import supportingImImg from '@/assets/picture-supporting-many-im.png'
 
 const { t } = useTranslation()
 
