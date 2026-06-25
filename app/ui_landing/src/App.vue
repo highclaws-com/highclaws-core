@@ -81,50 +81,52 @@
             </div>
           </div>
           <div class="relative z-10 flex flex-col w-full md:w-3/5 gap-8">
-            <Card>
-              <template #title>{{ t('cost_comparison_title') }}</template>
-              <template #content>
-                <div class="w-full aspect-[8/5] pt-4">
-                  <Chart type="bar" :data="chartData" :options="chartOptions" class="h-full w-full" />
+            <div class="relative w-full mt-6 group">
+              <div class="absolute -top-3 -right-4 md:-right-8 z-20 bg-yellow-200 text-yellow-900 dark:bg-yellow-600 dark:text-yellow-50 px-3 py-1 shadow-md transform rotate-[8deg] font-bold text-sm opacity-90 group-hover:opacity-100 transition-opacity pointer-events-none">
+                {{ t('cost_comparison_title') }}
+              </div>
+              <div class="w-full aspect-[8/5] pt-8 pb-4 px-4 bg-surface-0 dark:bg-surface-800 rounded-xl border border-surface-200 dark:border-surface-700 shadow-sm">
+                <Chart type="bar" :data="chartData" :options="chartOptions" class="h-full w-full" />
+              </div>
+            </div>
+
+            <div class="relative w-full mt-6 group">
+              <div class="absolute -top-3 -right-4 md:-right-8 z-20 bg-yellow-200 text-yellow-900 dark:bg-yellow-600 dark:text-yellow-50 px-3 py-1 shadow-md transform rotate-[8deg] font-bold text-sm opacity-90 group-hover:opacity-100 transition-opacity pointer-events-none">
+                {{ t('sandbox_features_title') }}
+              </div>
+              <!-- Mac-style Window Frame -->
+              <div class="rounded-xl overflow-hidden border shadow-2xl" :class="isDark ? 'border-surface-700 bg-surface-900' : 'border-surface-300 bg-surface-100'">
+                <!-- Title Bar -->
+                <div class="flex items-center gap-2 px-4 py-3 border-b" :class="isDark ? 'bg-surface-800/80 border-surface-700' : 'bg-surface-200/80 border-surface-300'">
+                  <div class="w-3 h-3 rounded-full bg-red-400 shadow-sm"></div>
+                  <div class="w-3 h-3 rounded-full bg-yellow-400 shadow-sm"></div>
+                  <div class="w-3 h-3 rounded-full bg-green-400 shadow-sm"></div>
                 </div>
-              </template>
-            </Card>
-            <Card>
-              <template #title>{{ t('sandbox_features_title') }}</template>
-              <template #content>
-                <!-- Mac-style Window Frame -->
-                <div class="rounded-xl overflow-hidden border shadow-2xl mt-4" :class="isDark ? 'border-surface-700 bg-surface-900' : 'border-surface-300 bg-surface-100'">
-                  <!-- Title Bar -->
-                  <div class="flex items-center gap-2 px-4 py-3 border-b" :class="isDark ? 'bg-surface-800/80 border-surface-700' : 'bg-surface-200/80 border-surface-300'">
-                    <div class="w-3 h-3 rounded-full bg-red-400 shadow-sm"></div>
-                    <div class="w-3 h-3 rounded-full bg-yellow-400 shadow-sm"></div>
-                    <div class="w-3 h-3 rounded-full bg-green-400 shadow-sm"></div>
-                  </div>
-                  <!-- Screen Content -->
-                  <div class="flex justify-center bg-[#18181b] p-4 md:p-6">
-                    <img :src="sandboxConsoleImg" class="w-full object-cover rounded-sm" alt="Sandbox Console" loading="lazy" />
-                  </div>
+                <!-- Screen Content -->
+                <div class="flex justify-center bg-[#18181b] p-4 md:p-6">
+                  <img :src="sandboxConsoleImg" class="w-full object-cover rounded-sm" alt="Sandbox Console" loading="lazy" />
                 </div>
-              </template>
-            </Card>
-            <Card>
-              <template #title>{{ t('free_models_title') }}</template>
-              <template #content>
-                <!-- Mac-style Window Frame -->
-                <div class="rounded-xl overflow-hidden border shadow-2xl mt-4" :class="isDark ? 'border-surface-700 bg-surface-900' : 'border-surface-300 bg-surface-100'">
-                  <!-- Title Bar -->
-                  <div class="flex items-center gap-2 px-4 py-3 border-b" :class="isDark ? 'bg-surface-800/80 border-surface-700' : 'bg-surface-200/80 border-surface-300'">
-                    <div class="w-3 h-3 rounded-full bg-red-400 shadow-sm"></div>
-                    <div class="w-3 h-3 rounded-full bg-yellow-400 shadow-sm"></div>
-                    <div class="w-3 h-3 rounded-full bg-green-400 shadow-sm"></div>
-                  </div>
-                  <!-- Screen Content -->
-                  <div class="flex justify-center bg-[#18181b] p-4 md:p-6">
-                    <img :src="freeModelsImg" class="w-full aspect-[8/5] object-contain rounded-sm" alt="Free Models" loading="lazy" />
-                  </div>
+              </div>
+            </div>
+
+            <div class="relative w-full mt-6 group">
+              <div class="absolute -top-3 -right-4 md:-right-8 z-20 bg-yellow-200 text-yellow-900 dark:bg-yellow-600 dark:text-yellow-50 px-3 py-1 shadow-md transform rotate-[8deg] font-bold text-sm opacity-90 group-hover:opacity-100 transition-opacity pointer-events-none">
+                {{ t('free_models_title') }}
+              </div>
+              <!-- Mac-style Window Frame -->
+              <div class="rounded-xl overflow-hidden border shadow-2xl" :class="isDark ? 'border-surface-700 bg-surface-900' : 'border-surface-300 bg-surface-100'">
+                <!-- Title Bar -->
+                <div class="flex items-center gap-2 px-4 py-3 border-b" :class="isDark ? 'bg-surface-800/80 border-surface-700' : 'bg-surface-200/80 border-surface-300'">
+                  <div class="w-3 h-3 rounded-full bg-red-400 shadow-sm"></div>
+                  <div class="w-3 h-3 rounded-full bg-yellow-400 shadow-sm"></div>
+                  <div class="w-3 h-3 rounded-full bg-green-400 shadow-sm"></div>
                 </div>
-              </template>
-            </Card>
+                <!-- Screen Content -->
+                <div class="flex justify-center bg-[#18181b] p-4 md:p-6">
+                  <img :src="freeModelsImg" class="w-full aspect-[8/5] object-contain rounded-sm" alt="Free Models" loading="lazy" />
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -146,87 +148,87 @@
             </div>
           </div>
           <div class="relative z-10 flex flex-col w-full md:w-3/5 gap-8">
-            <Card>
-              <template #title>{{ t('browser_img_title') }}</template>
-              <template #content>
-                <!-- Mac-style Window Frame -->
-                <div class="rounded-xl overflow-hidden border shadow-2xl mt-4" :class="isDark ? 'border-surface-700 bg-surface-900' : 'border-surface-300 bg-surface-100'">
-                  <!-- Title Bar -->
-                  <div class="flex items-center gap-2 px-4 py-3 border-b" :class="isDark ? 'bg-surface-800/80 border-surface-700' : 'bg-surface-200/80 border-surface-300'">
-                    <div class="w-3 h-3 rounded-full bg-red-400 shadow-sm"></div>
-                    <div class="w-3 h-3 rounded-full bg-yellow-400 shadow-sm"></div>
-                    <div class="w-3 h-3 rounded-full bg-green-400 shadow-sm"></div>
-                  </div>
-                  <!-- Screen Content -->
-                  <div class="flex justify-center bg-[#18181b] p-4 md:p-6">
-                    <img :src="webBrowserImg" class="w-full object-cover rounded-sm" alt="Web Browser" loading="lazy" />
-                  </div>
+            <div class="relative w-full mt-6 group">
+              <div class="absolute -top-3 -right-4 md:-right-8 z-20 bg-yellow-200 text-yellow-900 dark:bg-yellow-600 dark:text-yellow-50 px-3 py-1 shadow-md transform rotate-[8deg] font-bold text-sm opacity-90 group-hover:opacity-100 transition-opacity pointer-events-none">
+                {{ t('browser_img_title') }}
+              </div>
+              <!-- Mac-style Window Frame -->
+              <div class="rounded-xl overflow-hidden border shadow-2xl" :class="isDark ? 'border-surface-700 bg-surface-900' : 'border-surface-300 bg-surface-100'">
+                <!-- Title Bar -->
+                <div class="flex items-center gap-2 px-4 py-3 border-b" :class="isDark ? 'bg-surface-800/80 border-surface-700' : 'bg-surface-200/80 border-surface-300'">
+                  <div class="w-3 h-3 rounded-full bg-red-400 shadow-sm"></div>
+                  <div class="w-3 h-3 rounded-full bg-yellow-400 shadow-sm"></div>
+                  <div class="w-3 h-3 rounded-full bg-green-400 shadow-sm"></div>
                 </div>
-              </template>
-            </Card>
+                <!-- Screen Content -->
+                <div class="flex justify-center bg-[#18181b] p-4 md:p-6">
+                  <img :src="webBrowserImg" class="w-full object-cover rounded-sm" alt="Web Browser" loading="lazy" />
+                </div>
+              </div>
+            </div>
 
-            <Card>
-              <template #title>{{ t('file_browser_img_title') }}</template>
-              <template #content>
-                <!-- Mac-style Window Frame -->
-                <div class="rounded-xl overflow-hidden border shadow-2xl mt-4" :class="isDark ? 'border-surface-700 bg-surface-900' : 'border-surface-300 bg-surface-100'">
-                  <!-- Title Bar -->
-                  <div class="flex items-center gap-2 px-4 py-3 border-b" :class="isDark ? 'bg-surface-800/80 border-surface-700' : 'bg-surface-200/80 border-surface-300'">
-                    <div class="w-3 h-3 rounded-full bg-red-400 shadow-sm"></div>
-                    <div class="w-3 h-3 rounded-full bg-yellow-400 shadow-sm"></div>
-                    <div class="w-3 h-3 rounded-full bg-green-400 shadow-sm"></div>
-                  </div>
-                  <!-- Screen Content -->
-                  <div class="flex justify-center bg-[#18181b] p-4 md:p-6">
-                    <img :src="fileBrowserImg" class="w-full object-cover rounded-sm" alt="File Browser" loading="lazy" />
-                  </div>
+            <div class="relative w-full mt-6 group">
+              <div class="absolute -top-3 -right-4 md:-right-8 z-20 bg-yellow-200 text-yellow-900 dark:bg-yellow-600 dark:text-yellow-50 px-3 py-1 shadow-md transform rotate-[8deg] font-bold text-sm opacity-90 group-hover:opacity-100 transition-opacity pointer-events-none">
+                {{ t('file_browser_img_title') }}
+              </div>
+              <!-- Mac-style Window Frame -->
+              <div class="rounded-xl overflow-hidden border shadow-2xl" :class="isDark ? 'border-surface-700 bg-surface-900' : 'border-surface-300 bg-surface-100'">
+                <!-- Title Bar -->
+                <div class="flex items-center gap-2 px-4 py-3 border-b" :class="isDark ? 'bg-surface-800/80 border-surface-700' : 'bg-surface-200/80 border-surface-300'">
+                  <div class="w-3 h-3 rounded-full bg-red-400 shadow-sm"></div>
+                  <div class="w-3 h-3 rounded-full bg-yellow-400 shadow-sm"></div>
+                  <div class="w-3 h-3 rounded-full bg-green-400 shadow-sm"></div>
                 </div>
-              </template>
-            </Card>
+                <!-- Screen Content -->
+                <div class="flex justify-center bg-[#18181b] p-4 md:p-6">
+                  <img :src="fileBrowserImg" class="w-full object-cover rounded-sm" alt="File Browser" loading="lazy" />
+                </div>
+              </div>
+            </div>
 
-            <Card>
-              <template #title>{{ t('file_viewer_img_title') }}</template>
-              <template #content>
-                <!-- Mac-style Window Frame -->
-                <div class="rounded-xl overflow-hidden border shadow-2xl mt-4" :class="isDark ? 'border-surface-700 bg-surface-900' : 'border-surface-300 bg-surface-100'">
-                  <!-- Title Bar -->
-                  <div class="flex items-center gap-2 px-4 py-3 border-b" :class="isDark ? 'bg-surface-800/80 border-surface-700' : 'bg-surface-200/80 border-surface-300'">
-                    <div class="w-3 h-3 rounded-full bg-red-400 shadow-sm"></div>
-                    <div class="w-3 h-3 rounded-full bg-yellow-400 shadow-sm"></div>
-                    <div class="w-3 h-3 rounded-full bg-green-400 shadow-sm"></div>
-                  </div>
-                  <!-- Screen Content -->
-                  <div class="flex justify-center bg-[#18181b] p-4 md:p-6">
-                    <img :src="fileViewerImg" class="w-full object-cover rounded-sm" alt="File Viewer" loading="lazy" />
-                  </div>
+            <div class="relative w-full mt-6 group">
+              <div class="absolute -top-3 -right-4 md:-right-8 z-20 bg-yellow-200 text-yellow-900 dark:bg-yellow-600 dark:text-yellow-50 px-3 py-1 shadow-md transform rotate-[8deg] font-bold text-sm opacity-90 group-hover:opacity-100 transition-opacity pointer-events-none">
+                {{ t('file_viewer_img_title') }}
+              </div>
+              <!-- Mac-style Window Frame -->
+              <div class="rounded-xl overflow-hidden border shadow-2xl" :class="isDark ? 'border-surface-700 bg-surface-900' : 'border-surface-300 bg-surface-100'">
+                <!-- Title Bar -->
+                <div class="flex items-center gap-2 px-4 py-3 border-b" :class="isDark ? 'bg-surface-800/80 border-surface-700' : 'bg-surface-200/80 border-surface-300'">
+                  <div class="w-3 h-3 rounded-full bg-red-400 shadow-sm"></div>
+                  <div class="w-3 h-3 rounded-full bg-yellow-400 shadow-sm"></div>
+                  <div class="w-3 h-3 rounded-full bg-green-400 shadow-sm"></div>
                 </div>
-              </template>
-            </Card>
+                <!-- Screen Content -->
+                <div class="flex justify-center bg-[#18181b] p-4 md:p-6">
+                  <img :src="fileViewerImg" class="w-full object-cover rounded-sm" alt="File Viewer" loading="lazy" />
+                </div>
+              </div>
+            </div>
 
-            <Card>
-              <template #title>{{ t('cronjob_list_img_title') }}</template>
-              <template #content>
-                <!-- Mac-style Window Frame -->
-                <div class="rounded-xl overflow-hidden border shadow-2xl mt-4" :class="isDark ? 'border-surface-700 bg-surface-900' : 'border-surface-300 bg-surface-100'">
-                  <!-- Title Bar -->
-                  <div class="flex items-center gap-2 px-4 py-3 border-b" :class="isDark ? 'bg-surface-800/80 border-surface-700' : 'bg-surface-200/80 border-surface-300'">
-                    <div class="w-3 h-3 rounded-full bg-red-400 shadow-sm"></div>
-                    <div class="w-3 h-3 rounded-full bg-yellow-400 shadow-sm"></div>
-                    <div class="w-3 h-3 rounded-full bg-green-400 shadow-sm"></div>
-                  </div>
-                  <!-- Screen Content -->
-                  <div class="flex justify-center bg-[#18181b] w-full">
-                    <Carousel :value="cronjobImages" :numVisible="1" :numScroll="1" circular :autoplayInterval="3000" class="w-full">
-                      <template #item="slotProps">
-                        <div class="flex justify-center w-full">
-                          <img :src="slotProps.data" class="w-full aspect-[8/5] object-contain rounded-sm" alt="Cronjob Screenshot" loading="lazy" />
-                        </div>
-                      </template>
-                    </Carousel>
-                  </div>
+            <div class="relative w-full mt-6 group">
+              <div class="absolute -top-3 -right-4 md:-right-8 z-20 bg-yellow-200 text-yellow-900 dark:bg-yellow-600 dark:text-yellow-50 px-3 py-1 shadow-md transform rotate-[8deg] font-bold text-sm opacity-90 group-hover:opacity-100 transition-opacity pointer-events-none">
+                {{ t('cronjob_list_img_title') }}
+              </div>
+              <!-- Mac-style Window Frame -->
+              <div class="rounded-xl overflow-hidden border shadow-2xl" :class="isDark ? 'border-surface-700 bg-surface-900' : 'border-surface-300 bg-surface-100'">
+                <!-- Title Bar -->
+                <div class="flex items-center gap-2 px-4 py-3 border-b" :class="isDark ? 'bg-surface-800/80 border-surface-700' : 'bg-surface-200/80 border-surface-300'">
+                  <div class="w-3 h-3 rounded-full bg-red-400 shadow-sm"></div>
+                  <div class="w-3 h-3 rounded-full bg-yellow-400 shadow-sm"></div>
+                  <div class="w-3 h-3 rounded-full bg-green-400 shadow-sm"></div>
                 </div>
-              </template>
-            </Card>
+                <!-- Screen Content -->
+                <div class="flex justify-center bg-[#18181b] w-full">
+                  <Carousel :value="cronjobImages" :numVisible="1" :numScroll="1" circular :autoplayInterval="3000" class="w-full">
+                    <template #item="slotProps">
+                      <div class="flex justify-center w-full">
+                        <img :src="slotProps.data" class="w-full aspect-[8/5] object-contain rounded-sm" alt="Cronjob Screenshot" loading="lazy" />
+                      </div>
+                    </template>
+                  </Carousel>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -250,22 +252,23 @@
             </div>
           </div>
           <div class="relative z-10 flex flex-col w-full md:w-3/5 gap-8">
-            <Card>
-              <template #title>{{ t('scheduled_backup_img_title') }}</template>
-              <template #content>
-                <div class="mt-4 flex justify-center w-full">
-                  <img :src="scheduledBackupImg" class="w-full aspect-[4/3] object-contain" alt="Scheduled Backup" loading="lazy" />
-                </div>
-              </template>
-            </Card>
-            <Card>
-              <template #title>{{ t('supporting_im_img_title') }}</template>
-              <template #content>
-                <div class="mt-4 flex justify-center w-full">
-                  <img :src="supportingImImg" class="w-full object-contain" alt="Supported IMs" loading="lazy" />
-                </div>
-              </template>
-            </Card>
+            <div class="relative w-1/2 mx-auto mt-6 group">
+              <div class="absolute -top-3 -right-4 md:-right-8 z-20 bg-yellow-200 text-yellow-900 dark:bg-yellow-600 dark:text-yellow-50 px-3 py-1 shadow-md transform rotate-[8deg] font-bold text-sm opacity-90 group-hover:opacity-100 transition-opacity pointer-events-none">
+                {{ t('scheduled_backup_img_title') }}
+              </div>
+              <div class="w-full">
+                <img :src="scheduledBackupImg" class="w-full h-auto border border-surface-200 dark:border-surface-700 shadow-[0_8px_30px_rgb(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.4)] rounded-sm" alt="Scheduled Backup" loading="lazy" />
+              </div>
+            </div>
+
+            <div class="relative w-1/2 mx-auto mt-6 group">
+              <div class="absolute -top-3 -right-4 md:-right-8 z-20 bg-yellow-200 text-yellow-900 dark:bg-yellow-600 dark:text-yellow-50 px-3 py-1 shadow-md transform rotate-[8deg] font-bold text-sm opacity-90 group-hover:opacity-100 transition-opacity pointer-events-none">
+                {{ t('supporting_im_img_title') }}
+              </div>
+              <div class="w-full">
+                <img :src="supportingImImg" class="w-full h-auto border border-surface-200 dark:border-surface-700 shadow-[0_8px_30px_rgb(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.4)] rounded-sm" alt="Supported IMs" loading="lazy" />
+              </div>
+            </div>
           </div>
         </div>
 
