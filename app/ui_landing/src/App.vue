@@ -164,7 +164,7 @@
             :class="[
               'rounded-2xl flex flex-col h-full hover:-translate-y-2 transition-all duration-300 relative overflow-hidden cursor-pointer',
               isDark ? 'bg-surface-800' : 'bg-surface-0',
-              highlightPlan === plan.id ? 'scale-105 z-10 !border-cyan-500' : ''
+              highlightPlan === plan.id ? 'scale-105 z-10 !border-2 !border-cyan-500' : ''
             ]"
           >
             <template #title>
