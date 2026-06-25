@@ -232,10 +232,10 @@
           </div>
         </div>
 
-        <!-- Section 3: Low Pricing & Efficiency -->
-        <div class="flex flex-col md:flex-row-reverse gap-10 xl:gap-20">
-          <div class="relative z-20 w-full md:w-2/5">
-            <div class="md:sticky md:top-32 flex flex-col w-full items-center md:items-start gap-6 py-8">
+        <!-- Section 3: Efficiency -->
+        <div class="flex flex-col md:flex-row items-center gap-8 md:gap-12 pt-16">
+          <div class="w-full md:w-1/3 flex flex-col gap-6">
+            <div class="prose dark:prose-invert max-w-none">
               <Fieldset>
                 <template #legend>
                   <div class="flex items-center gap-2 px-2">
@@ -243,31 +243,30 @@
                     <span class="font-bold text-xl">{{ t('efficiency_title') }}</span>
                   </div>
                 </template>
-                <ul class="m-0 pl-6 text-surface-400 text-lg text-left list-disc flex flex-col gap-3">
-                  <li v-for="(item, index) in t('efficiency_desc', { returnObjects: true })" :key="index">
+                <ul class="m-0 p-0 pl-4 list-disc text-surface-600 dark:text-surface-300 leading-relaxed space-y-2">
+                  <li v-for="(item, index) in Array.isArray(t('efficiency_desc', { returnObjects: true })) ? t('efficiency_desc', { returnObjects: true }) : []" :key="index">
                     {{ item }}
                   </li>
                 </ul>
               </Fieldset>
             </div>
           </div>
-          <div class="relative z-10 flex flex-col w-full md:w-3/5 gap-8">
-            <div class="relative w-1/2 mx-auto mt-6 group">
-              <div class="absolute -top-3 -right-4 md:-right-8 z-20 bg-yellow-200 text-yellow-900 dark:bg-yellow-600 dark:text-yellow-50 px-3 py-1 shadow-md transform rotate-[8deg] font-bold text-sm opacity-90 group-hover:opacity-100 transition-opacity pointer-events-none">
-                {{ t('scheduled_backup_img_title') }}
-              </div>
-              <div class="w-full">
-                <img :src="scheduledBackupImg" class="w-full h-auto border border-surface-200 dark:border-surface-700 shadow-[0_8px_30px_rgb(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.4)] rounded-sm" alt="Scheduled Backup" loading="lazy" />
-              </div>
-            </div>
 
-            <div class="relative w-1/2 mx-auto mt-6 group">
-              <div class="absolute -top-3 -right-4 md:-right-8 z-20 bg-yellow-200 text-yellow-900 dark:bg-yellow-600 dark:text-yellow-50 px-3 py-1 shadow-md transform rotate-[8deg] font-bold text-sm opacity-90 group-hover:opacity-100 transition-opacity pointer-events-none">
-                {{ t('supporting_im_img_title') }}
-              </div>
-              <div class="w-full">
-                <img :src="supportingImImg" class="w-full h-auto border border-surface-200 dark:border-surface-700 shadow-[0_8px_30px_rgb(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.4)] rounded-sm" alt="Supported IMs" loading="lazy" />
-              </div>
+          <div class="relative w-full md:w-1/3 mt-6 md:mt-0 group z-10">
+            <div class="absolute -top-3 -right-4 md:-right-8 z-20 bg-yellow-200 text-yellow-900 dark:bg-yellow-600 dark:text-yellow-50 px-3 py-1 shadow-md transform rotate-[8deg] font-bold text-sm opacity-90 group-hover:opacity-100 transition-opacity pointer-events-none">
+              {{ t('scheduled_backup_img_title') }}
+            </div>
+            <div class="w-full">
+              <img :src="scheduledBackupImg" class="w-full h-auto border border-surface-200 dark:border-surface-700 shadow-[0_8px_30px_rgb(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.4)] rounded-sm" alt="Scheduled Backup" loading="lazy" />
+            </div>
+          </div>
+
+          <div class="relative w-full md:w-1/3 mt-6 md:mt-0 group z-10">
+            <div class="absolute -top-3 -right-4 md:-right-8 z-20 bg-yellow-200 text-yellow-900 dark:bg-yellow-600 dark:text-yellow-50 px-3 py-1 shadow-md transform rotate-[8deg] font-bold text-sm opacity-90 group-hover:opacity-100 transition-opacity pointer-events-none">
+              {{ t('supporting_im_img_title') }}
+            </div>
+            <div class="w-full">
+              <img :src="supportingImImg" class="w-full h-auto border border-surface-200 dark:border-surface-700 shadow-[0_8px_30px_rgb(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.4)] rounded-sm" alt="Supported IMs" loading="lazy" />
             </div>
           </div>
         </div>
