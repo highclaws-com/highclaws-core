@@ -20,13 +20,14 @@
     "price": "$5.99",
     "period": " / month / sandbox",
     "features": [
-      "Always-online sandbox with 25GB Storage + 4GB RAM",
+      "25GB Storage + 4GB RAM always-online sandbox",
       "Limited free AI models provided",
       "Bring your own model provider: Codex, OpenRouter, Zen, Hermes, Mimo, and more",
-      "Headed browser to help AI log into any website",
-      "Connect to familiar interfaces like Telegram, Discord, Slack, Feishu, WeChat, and Line",
-      "Scheduled tasks with visual execution and thought processes to easily improve reliability",
-      "Regular backups. Supports Rsync and WebDAV to easily sync files to any device",
+      "Headed browser with real-time sharing",
+      "Cloud file browser with Rsync and WebDAV sync protocol support",
+      "Scheduled tasks and visual list with execution logs",
+      "Automatic regular backup of files and AI assistant memories",
+      "Connect to Telegram, Discord, Slack, Feishu, WeChat, Line, etc.",
       "Automatically back up and pause subscription if inactive for over a month"
     ],
     "buttonLabel": "Subscribe Now"

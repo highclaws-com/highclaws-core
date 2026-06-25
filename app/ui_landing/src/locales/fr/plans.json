@@ -20,13 +20,14 @@
     "price": "5,99 €",
     "period": " / mois / bac à sable",
     "features": [
-      "Bac à sable toujours en ligne avec 25 Go de stockage et 4 Go de RAM",
-      "Modèles d'IA gratuits limités inclus",
-      "Connectez votre propre fournisseur de modèles : Codex, OpenRouter, Zen, Hermes, Mimo, etc.",
-      "Navigateur avec interface pour aider l'IA à se connecter à n'importe quel site",
-      "Connexion à vos interfaces habituelles : Telegram, Discord, Slack, Feishu, WeChat et Line",
-      "Tâches planifiées avec visualisation de l'exécution et des processus de réflexion pour une fiabilité accrue",
-      "Sauvegardes régulières. Support des protocoles Rsync et WebDAV pour synchroniser facilement vers tout appareil",
+      "Bac à sable toujours en ligne avec 25 Go de stockage + 4 Go de RAM",
+      "Modèles d'IA gratuits limités fournis",
+      "Connectez votre fournisseur de modèles : Codex, OpenRouter, Zen, Hermes, Mimo, etc.",
+      "Navigateur avec interface et partage en temps réel",
+      "Explorateur de fichiers cloud avec support de synchronisation Rsync et WebDAV",
+      "Tâches planifiées et liste visuelle avec journaux d'exécution",
+      "Sauvegarde automatique régulière des fichiers et mémoires de l'assistant IA",
+      "Connexion à Telegram, Discord, Slack, Feishu, WeChat, Line, etc.",
       "Sauvegarde automatique et suspension de l'abonnement si inactif plus d'un mois"
     ],
     "buttonLabel": "S'abonner"

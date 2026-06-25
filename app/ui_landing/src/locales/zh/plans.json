@@ -22,11 +22,12 @@
     "features": [
       "25G 存储 + 4G 内存 沙箱随时在线",
       "提供限量免费 AI 模型",
-      "支持接入你的模型提供商: Codex, OpenRouter, Zen, Hermes, Mimo 等等",
-      "有头浏览器，帮助 AI 登录任何网站",
-      "接入 Telegram, Discord, Slack, 飞书，微信, Line 等你熟悉的界面",
-      "定时任务和可视化运行和思考过程，轻松提高定时可靠性",
-      "定期备份。支持 Rsync 和 WebDAV 协议，方便同步文件到任何设备",
+      "接入你的模型提供商: 支持 Codex, OpenRouter, Zen, Hermes, Mimo 等等",
+      "有头浏览器，支持实时共享",
+      "云端文件浏览，支持 Rsync 和 WebDAV 同步协议",
+      "定时任务和可视化列表，支持查看运行日志",
+      "自动定期备份文件以及 AI 助手记忆",
+      "接入 Telegram, Discord, Slack, 飞书，微信, Line 等",
       "超过一个月不活跃，自动备份并停止订阅"
     ],
     "buttonLabel": "立即订阅"
