@@ -9,7 +9,12 @@
     >
       <template #start>
         <div class="title-block flex items-center gap-3">
-          <span :class="['font-bold text-xl transition-all duration-300', isDark ? 'text-white' : 'text-surface-900']" v-html="currentSectionKey === 'hero_title' ? 'High Claws' : t(currentSectionKey)"></span>
+          <img :src="projectLogo" alt="Logo" class="w-6 h-6 object-contain" />
+          <div v-if="currentSectionKey === 'hero_title'" class="flex items-center">
+            <span class="text-xl text-[var(--p-primary-color)]">High</span>
+            <span class="font-black text-xl ml-0 text-orange-600">Claws</span>
+          </div>
+          <span v-else class="font-bold text-xl text-[var(--p-text-color)]">{{ t(currentSectionKey) }}</span>
         </div>
       </template>
       <template #center>
