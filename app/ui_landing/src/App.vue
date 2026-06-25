@@ -139,23 +139,67 @@
                     <span class="font-bold text-xl">{{ t('browser_title') }}</span>
                   </div>
                 </template>
-                <p class="m-0 text-surface-400 text-lg text-center md:text-left">
-                  {{ t('browser_desc') }}
-                </p>
+                <ul class="m-0 pl-6 text-surface-400 text-lg text-left list-disc flex flex-col gap-3">
+                  <li v-for="(item, index) in t('browser_desc', { returnObjects: true })" :key="index" v-html="item"></li>
+                </ul>
               </Fieldset>
             </div>
           </div>
           <div class="relative z-10 flex flex-col w-full md:w-3/5 gap-8">
-            <Card class="bg-surface-800 border-surface-700">
-              <template #title>Headless Execution</template>
+            <Card>
+              <template #title>{{ t('browser_img_title') }}</template>
               <template #content>
-                <img src="https://placehold.co/800x500/1e293b/38bdf8?text=Browser+DOM+Tree" class="rounded-xl w-full aspect-[8/5]" alt="Browser execution" loading="lazy" />
+                <!-- Mac-style Window Frame -->
+                <div class="rounded-xl overflow-hidden border shadow-2xl mt-4" :class="isDark ? 'border-surface-700 bg-surface-900' : 'border-surface-300 bg-surface-100'">
+                  <!-- Title Bar -->
+                  <div class="flex items-center gap-2 px-4 py-3 border-b" :class="isDark ? 'bg-surface-800/80 border-surface-700' : 'bg-surface-200/80 border-surface-300'">
+                    <div class="w-3 h-3 rounded-full bg-red-400 shadow-sm"></div>
+                    <div class="w-3 h-3 rounded-full bg-yellow-400 shadow-sm"></div>
+                    <div class="w-3 h-3 rounded-full bg-green-400 shadow-sm"></div>
+                  </div>
+                  <!-- Screen Content -->
+                  <div class="flex justify-center bg-[#18181b] p-4 md:p-6">
+                    <img :src="webBrowserImg" class="w-full object-cover rounded-sm" alt="Web Browser" loading="lazy" />
+                  </div>
+                </div>
               </template>
             </Card>
-            <Card class="bg-surface-800 border-surface-700">
-              <template #title>Agentic Web Scraping</template>
+
+            <Card>
+              <template #title>{{ t('file_browser_img_title') }}</template>
               <template #content>
-                <img src="https://placehold.co/800x500/1e293b/38bdf8?text=Web+Scraping+Agent" class="rounded-xl w-full aspect-[8/5]" alt="Web Scraping" loading="lazy" />
+                <!-- Mac-style Window Frame -->
+                <div class="rounded-xl overflow-hidden border shadow-2xl mt-4" :class="isDark ? 'border-surface-700 bg-surface-900' : 'border-surface-300 bg-surface-100'">
+                  <!-- Title Bar -->
+                  <div class="flex items-center gap-2 px-4 py-3 border-b" :class="isDark ? 'bg-surface-800/80 border-surface-700' : 'bg-surface-200/80 border-surface-300'">
+                    <div class="w-3 h-3 rounded-full bg-red-400 shadow-sm"></div>
+                    <div class="w-3 h-3 rounded-full bg-yellow-400 shadow-sm"></div>
+                    <div class="w-3 h-3 rounded-full bg-green-400 shadow-sm"></div>
+                  </div>
+                  <!-- Screen Content -->
+                  <div class="flex justify-center bg-[#18181b] p-4 md:p-6">
+                    <img :src="fileBrowserImg" class="w-full object-cover rounded-sm" alt="File Browser" loading="lazy" />
+                  </div>
+                </div>
+              </template>
+            </Card>
+
+            <Card>
+              <template #title>{{ t('file_viewer_img_title') }}</template>
+              <template #content>
+                <!-- Mac-style Window Frame -->
+                <div class="rounded-xl overflow-hidden border shadow-2xl mt-4" :class="isDark ? 'border-surface-700 bg-surface-900' : 'border-surface-300 bg-surface-100'">
+                  <!-- Title Bar -->
+                  <div class="flex items-center gap-2 px-4 py-3 border-b" :class="isDark ? 'bg-surface-800/80 border-surface-700' : 'bg-surface-200/80 border-surface-300'">
+                    <div class="w-3 h-3 rounded-full bg-red-400 shadow-sm"></div>
+                    <div class="w-3 h-3 rounded-full bg-yellow-400 shadow-sm"></div>
+                    <div class="w-3 h-3 rounded-full bg-green-400 shadow-sm"></div>
+                  </div>
+                  <!-- Screen Content -->
+                  <div class="flex justify-center bg-[#18181b] p-4 md:p-6">
+                    <img :src="fileViewerImg" class="w-full object-cover rounded-sm" alt="File Viewer" loading="lazy" />
+                  </div>
+                </div>
               </template>
             </Card>
           </div>
@@ -260,6 +304,9 @@ import landingImg1 from '@/assets/landing-1.png'
 import landingImg2 from '@/assets/landing-2.png'
 import sandboxConsoleImg from '@/assets/screenshot-sandbox-console.png'
 import freeModelsImg from '@/assets/screenshot-free-models.png'
+import webBrowserImg from '@/assets/screenshot-web-browser.png'
+import fileBrowserImg from '@/assets/screenshot-file-browser.png'
+import fileViewerImg from '@/assets/screenshot-file-viewer.png'
 
 const { t } = useTranslation()
 

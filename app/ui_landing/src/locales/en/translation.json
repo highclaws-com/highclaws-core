@@ -11,16 +11,25 @@
   "start_free": "Free Trial",
   "value_title": "Ultimate Cost-Effectiveness",
   "value_desc": [
-    "A 4 GiB memory dedicated cloud sandbox rivaling local setups, allowing AI to access a full browser, complete more tasks, and serve you 24/7;",
-    "25 GiB of fast local CoW storage, combined with hybrid vector search, automated full cloud backups, and powerful open sync protocols (Rsync & WebDAV). This allows your AI assistant to execute parallel tasks quickly, accumulate and search local files, securely save memories, and effortlessly sync across devices and regions;",
-    "Provides limited free AI models and supports bringing your own models (Bring Your Own Key). HighClaws' sandbox isolates keys at the container level, ensuring your keys are secure;",
-    "All while offering prices far below the market average, making your AI assistant truly accessible."
+    "A 4 GiB memory dedicated cloud sandbox rivaling local setups, allowing AI to complete complex tasks and serve you 24/7",
+    "25 GiB local CoW file system and SSD storage, ensuring your AI assistant isn't slowed down by file reads and writes",
+    "Provides limited free AI models ready out of the box. It also supports bringing your own models (Bring Your Own Key), and we provide container-level sandbox isolation to ensure your keys are secure",
+    "All while offering prices far below the market average, making your AI assistant truly accessible"
   ],
   "cost_comparison_title": "Monthly Cost Comparison (24/7 Online)",
-  "sandbox_features_title": "Rich Sandbox Features, No Compromise on Value",
+  "sandbox_features_title": "Powerful Sandbox Configuration, No Compromise on Value",
   "free_models_title": "Free Models, Ready Out of the Box",
-  "browser_title": "Built-in AI Browser",
-  "browser_desc": "Navigate the web, scrape data, and test web apps directly inside your sandbox using our headless browser powered by AI agents.",
+  "browser_title": "Simple interaction, easy sharing",
+  "browser_img_title": "Share the browser with your AI assistant in real-time",
+  "file_browser_img_title": "Cloud file browser, syncing across devices via open protocols",
+  "file_viewer_img_title": "Browse various file formats without repeatedly uploading and downloading",
+  "browser_desc": [
+    "Empowered by the Agent Browser tool, allowing AI to smoothly operate the web browser with support for multi-agent parallel execution and tab isolation",
+    "Built-in full web browser with real-time sharing, helping your AI assistant log into any website",
+    "Supports robust file sync protocols (Rsync and WebDAV) with native access for Mac and Windows, easily syncing files across devices",
+    "Features a built-in file browser and powerful hybrid semantic search. Supports PDF, Markdown, images, video, and Office documents, making knowledge retrieval incredibly easy",
+    "Comprehensive scheduled task list displaying execution and thought processes to easily improve reliability"
+  ],
   "efficiency_title": "Maximum Efficiency",
   "efficiency_desc": "Get more done for less. Our optimized infrastructure ensures you only pay for what you use, without compromising on speed.",
   "pricing_title": "Unbeatable Prices",

@@ -11,16 +11,25 @@
   "start_free": "Essai gratuit",
   "value_title": "Un Rapport Qualité-Prix Inégalé",
   "value_desc": [
-    "Un bac à sable cloud dédié de 4 Go de RAM rivalisant avec les configurations locales, permettant à l'IA d'accéder à un navigateur complet, d'accomplir plus de tâches et de vous servir 24/7 ;",
-    "25 Go de stockage local CoW rapide, combinés à une recherche vectorielle hybride, des sauvegardes cloud complètes automatisées et des protocoles de synchronisation ouverts puissants (Rsync et WebDAV). Cela permet à votre assistant IA d'exécuter des tâches en parallèle rapidement, d'accumuler et de rechercher des fichiers locaux, de sauvegarder vos mémoires en toute sécurité et de se synchroniser facilement entre les appareils et les régions ;",
-    "Fournit des modèles gratuits limités et permet d'utiliser vos propres modèles (Bring Your Own Key). Le bac à sable de HighClaws garantit la sécurité de vos clés grâce à une isolation au niveau du conteneur ;",
-    "Tout en proposant des prix bien inférieurs à la moyenne du marché, rendant l'assistant IA véritablement accessible."
+    "Un bac à sable cloud dédié de 4 Go de RAM rivalisant avec les configurations locales, permettant à l'IA d'accomplir des tâches complexes 24/7",
+    "Système de fichiers CoW local de 25 Go et stockage SSD, garantissant que votre assistant IA ne soit pas ralenti par la lecture et l'écriture de fichiers",
+    "Fournit des modèles d'IA gratuits limités prêts à l'emploi. Il permet également d'utiliser vos propres modèles (Bring Your Own Key), et nous offrons une isolation du bac à sable au niveau du conteneur pour garantir la sécurité de vos clés",
+    "Tout en proposant des prix bien inférieurs à la moyenne du marché, rendant l'assistant IA véritablement accessible"
   ],
   "cost_comparison_title": "Comparaison des coûts mensuels (En ligne 24/7)",
-  "sandbox_features_title": "Fonctionnalités Riches du Bac à Sable, Plus de Valeur sans Frais Supplémentaires",
+  "sandbox_features_title": "Configuration puissante du bac à sable, Plus de valeur sans frais supplémentaires",
   "free_models_title": "Modèles Gratuits, Prêts à l'Emploi",
-  "browser_title": "Navigateur IA intégré",
-  "browser_desc": "Naviguez sur le web, extrayez des données et testez des applications web directement dans votre bac à sable à l'aide de notre navigateur sans interface propulsé par des agents IA.",
+  "browser_title": "Interaction simple, partage facile",
+  "browser_img_title": "Partagez le navigateur avec votre assistant IA en temps réel",
+  "file_browser_img_title": "Explorateur de fichiers cloud, synchronisation sur différents appareils via des protocoles ouverts",
+  "file_viewer_img_title": "Parcourez divers formats de fichiers sans avoir à télécharger et téléverser continuellement",
+  "browser_desc": [
+    "Propulsé par l'outil Agent Browser, permettant à l'IA d'utiliser le navigateur web de manière fluide avec prise en charge de l'exécution parallèle multi-agents et de l'isolation des onglets",
+    "Navigateur web complet intégré avec partage en temps réel, aidant votre assistant IA à se connecter à n'importe quel site web",
+    "Prend en charge les protocoles de synchronisation puissants (Rsync et WebDAV) avec accès natif pour Mac et Windows, pour synchroniser facilement vos fichiers",
+    "Explorateur de fichiers intégré et puissante recherche sémantique hybride. Prend en charge les PDF, Markdown, images, vidéos et documents Office pour une recherche simplifiée",
+    "Liste complète des tâches planifiées affichant l'exécution et les processus de réflexion pour améliorer facilement la fiabilité"
+  ],
   "efficiency_title": "Efficacité maximale",
   "efficiency_desc": "Faites plus avec moins. Notre infrastructure optimisée garantit que vous ne payez que ce que vous utilisez, sans compromis sur la vitesse.",
   "pricing_title": "Prix imbattables",
