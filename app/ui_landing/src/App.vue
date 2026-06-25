@@ -202,6 +202,31 @@
                 </div>
               </template>
             </Card>
+
+            <Card>
+              <template #title>{{ t('cronjob_list_img_title') }}</template>
+              <template #content>
+                <!-- Mac-style Window Frame -->
+                <div class="rounded-xl overflow-hidden border shadow-2xl mt-4" :class="isDark ? 'border-surface-700 bg-surface-900' : 'border-surface-300 bg-surface-100'">
+                  <!-- Title Bar -->
+                  <div class="flex items-center gap-2 px-4 py-3 border-b" :class="isDark ? 'bg-surface-800/80 border-surface-700' : 'bg-surface-200/80 border-surface-300'">
+                    <div class="w-3 h-3 rounded-full bg-red-400 shadow-sm"></div>
+                    <div class="w-3 h-3 rounded-full bg-yellow-400 shadow-sm"></div>
+                    <div class="w-3 h-3 rounded-full bg-green-400 shadow-sm"></div>
+                  </div>
+                  <!-- Screen Content -->
+                  <div class="flex justify-center bg-[#18181b] w-full">
+                    <Carousel :value="cronjobImages" :numVisible="1" :numScroll="1" circular :autoplayInterval="3000" class="w-full">
+                      <template #item="slotProps">
+                        <div class="flex justify-center w-full">
+                          <img :src="slotProps.data" class="w-full aspect-[8/5] object-contain rounded-sm" alt="Cronjob Screenshot" loading="lazy" />
+                        </div>
+                      </template>
+                    </Carousel>
+                  </div>
+                </div>
+              </template>
+            </Card>
           </div>
         </div>
 
@@ -297,6 +322,7 @@ import Card from 'primevue/card'
 import Menu from 'primevue/menu'
 import Fieldset from 'primevue/fieldset'
 import Chart from 'primevue/chart'
+import Carousel from 'primevue/carousel'
 
 
 import projectLogo from '@/assets/highclaws-icon.png'
@@ -307,8 +333,15 @@ import freeModelsImg from '@/assets/screenshot-free-models.png'
 import webBrowserImg from '@/assets/screenshot-web-browser.png'
 import fileBrowserImg from '@/assets/screenshot-file-browser.png'
 import fileViewerImg from '@/assets/screenshot-file-viewer.png'
+import cronjobListImg from '@/assets/screenshot-cronjob-list.png'
+import cronjobLogImg from '@/assets/screenshot-cronjob-log.png'
 
 const { t } = useTranslation()
+
+const cronjobImages = ref([
+  cronjobListImg,
+  cronjobLogImg
+])
 
 watchEffect(() => {
   const prefix = t('hero_title_prefix') || ''

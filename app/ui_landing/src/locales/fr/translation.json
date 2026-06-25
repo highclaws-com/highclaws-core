@@ -23,6 +23,7 @@
   "browser_img_title": "Partagez le navigateur avec votre assistant IA en temps réel",
   "file_browser_img_title": "Explorateur de fichiers cloud, synchronisation sur différents appareils via des protocoles ouverts",
   "file_viewer_img_title": "Parcourez divers formats de fichiers sans avoir à télécharger et téléverser continuellement",
+  "cronjob_list_img_title": "Liste des tâches planifiées et inspection du processus d'exécution",
   "browser_desc": [
     "Propulsé par l'outil Agent Browser, permettant à l'IA d'utiliser le navigateur web de manière fluide avec prise en charge de l'exécution parallèle multi-agents et de l'isolation des onglets",
     "Navigateur web complet intégré avec partage en temps réel, aidant votre assistant IA à se connecter à n'importe quel site web",

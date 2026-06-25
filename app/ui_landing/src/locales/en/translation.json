@@ -23,6 +23,7 @@
   "browser_img_title": "Share the browser with your AI assistant in real-time",
   "file_browser_img_title": "Cloud file browser, syncing across devices via open protocols",
   "file_viewer_img_title": "Browse various file formats without repeatedly uploading and downloading",
+  "cronjob_list_img_title": "Scheduled task list and execution process inspection",
   "browser_desc": [
     "Empowered by the Agent Browser tool, allowing AI to smoothly operate the web browser with support for multi-agent parallel execution and tab isolation",
     "Built-in full web browser with real-time sharing, helping your AI assistant log into any website",

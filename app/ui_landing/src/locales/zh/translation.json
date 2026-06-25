@@ -23,6 +23,7 @@
   "browser_img_title": "和 AI 助手实时共享浏览器",
   "file_browser_img_title": "云端文件浏览器，通过开放协议同步到不同设备",
   "file_viewer_img_title": "浏览各种文件格式，不再来回上传下载文件",
+  "cronjob_list_img_title": "定时任务列表和运行过程检查",
   "browser_desc": [
     "强大的 Agent Browser 工具让 AI 流畅操作 Web 浏览器，支持多 Agent 并行和浏览器标签页隔离",
     "内置完整 Web 浏览器与实时共享，帮助你的 AI 助手登录任何网站",
