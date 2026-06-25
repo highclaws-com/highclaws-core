@@ -13,6 +13,7 @@
           <div v-if="currentSectionKey === 'hero_title'" class="flex items-center">
             <span class="text-xl text-[var(--p-primary-color)]">High</span>
             <span class="font-black text-xl ml-0 text-orange-600">Claws</span>
+            <sup class="text-[0.65rem] font-bold text-surface-400 ml-1 uppercase tracking-wider">Beta</sup>
           </div>
           <span v-else class="font-bold text-xl text-[var(--p-text-color)]">{{ t(currentSectionKey) }}</span>
         </div>
