@@ -10,7 +10,11 @@
   "hero_desc": "À bas prix, en ligne 24/7. Configuration et sauvegarde faciles.\nUne interface sans distraction, connectée à votre messagerie habituelle.",
   "start_free": "Essai gratuit",
   "value_title": "Un Rapport Qualité-Prix Inégalé",
-  "value_desc": "Fournit un bac à sable cloud dédié de 4 Go de RAM, permettant à votre IA d'accomplir plus de tâches et de rester en ligne 24/7 ! 25 Go de stockage local rapide vous permettent de collaborer directement avec votre assistant IA sur un seul lecteur cloud. Tout en proposant des prix inférieurs à la moyenne du marché pour rendre l'assistant IA véritablement accessible.",
+  "value_desc": [
+    "Un bac à sable cloud dédié de 4 Go de RAM rivalisant avec les configurations locales, permettant à l'IA d'accéder à un navigateur complet, d'accomplir plus de tâches et de vous servir 24/7 ;",
+    "25 Go de stockage local CoW rapide, combinés à une recherche vectorielle hybride, des sauvegardes cloud complètes automatisées et des protocoles de synchronisation ouverts puissants (Rsync et WebDAV). Cela permet à votre assistant IA d'exécuter des tâches en parallèle rapidement, d'accumuler et de rechercher des fichiers locaux, de sauvegarder vos mémoires en toute sécurité et de se synchroniser facilement entre les appareils et les régions ;",
+    "Tout en proposant des prix bien inférieurs à la moyenne du marché, rendant l'assistant IA véritablement accessible."
+  ],
   "cost_comparison_title": "Comparaison des coûts mensuels (En ligne 24/7)",
   "sandbox_features_title": "Fonctionnalités Riches du Bac à Sable, Plus de Valeur sans Frais Supplémentaires",
   "browser_title": "Navigateur IA intégré",

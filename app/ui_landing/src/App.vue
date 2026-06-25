@@ -65,13 +65,15 @@
               <Fieldset>
                 <template #legend>
                   <div class="flex items-center gap-2 px-2">
-                    <i class="pi pi-money-bill text-[var(--p-primary-color)] text-2xl" />
+                    <i class="pi pi-crown text-[var(--p-primary-color)] text-2xl" />
                     <span class="font-bold text-xl">{{ t('value_title') }}</span>
                   </div>
                 </template>
-                <p class="m-0 text-surface-400 text-lg text-center md:text-left">
-                  {{ t('value_desc') }}
-                </p>
+                <ul class="m-0 pl-6 text-surface-400 text-lg text-left list-disc flex flex-col gap-3">
+                  <li v-for="(item, index) in t('value_desc', { returnObjects: true })" :key="index">
+                    {{ item }}
+                  </li>
+                </ul>
               </Fieldset>
             </div>
           </div>
