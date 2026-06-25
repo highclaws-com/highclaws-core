@@ -15,14 +15,15 @@
             <span class="font-black text-xl ml-0 text-orange-600">Claws</span>
             <sup class="text-[0.65rem] font-bold text-surface-400 ml-1 uppercase tracking-wider">Beta</sup>
           </div>
-          <span v-else class="font-bold text-xl text-[var(--p-text-color)]">{{ t(currentSectionKey) }}</span>
+          <span v-else class="font-bold text-xl text-orange-600">{{ t(currentSectionKey) }}</span>
         </div>
       </template>
       <template #center>
         <div class="hidden md:flex items-center gap-8 absolute left-1/2 -translate-x-1/2">
           <a href="#" @click.prevent :class="['transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]', isDark ? 'text-white' : 'text-surface-900']">{{ t('login_register') }}</a>
-          <a href="#features" @click.prevent="scrollToSection('features')" :class="['transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]', isDark ? 'text-white' : 'text-surface-900']">{{ t('features') }}</a>
-          <a href="#" @click.prevent="scrollToPricing" :class="['transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]', isDark ? 'text-white' : 'text-surface-900']">{{ t('pricing') }}</a>
+          <a href="#features" @click.prevent="scrollToSection('features')" :class="['transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]', isDark ? 'text-white' : 'text-surface-900']">{{ t('nav_features') }}</a>
+          <a href="#" @click.prevent="scrollToPricing" :class="['transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]', isDark ? 'text-white' : 'text-surface-900']">{{ t('nav_pricing') }}</a>
+          <a href="#" @click.prevent="scrollToQA" :class="['transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]', isDark ? 'text-white' : 'text-surface-900']">{{ t('nav_qa') }}</a>
         </div>
       </template>
       <template #end>
@@ -273,23 +274,6 @@
 
       </section>
 
-      <!-- Q&A Section -->
-      <section id="qa" class="py-20 max-w-5xl mx-auto px-4">
-        <h2 class="text-3xl md:text-4xl font-black text-center tracking-tight text-surface-900 dark:text-surface-0 mb-12">{{ t('qa_title') }}</h2>
-        <div class="card">
-          <Accordion value="0">
-            <AccordionPanel v-for="(item, index) in Array.isArray(t('qa_items', { returnObjects: true })) ? t('qa_items', { returnObjects: true }) : []" :key="index" :value="index.toString()">
-              <AccordionHeader><span class="font-bold text-lg">{{ item.q }}</span></AccordionHeader>
-              <AccordionContent>
-                <p class="m-0 text-surface-600 dark:text-surface-300 leading-relaxed text-lg">
-                  {{ item.a }}
-                </p>
-              </AccordionContent>
-            </AccordionPanel>
-          </Accordion>
-        </div>
-      </section>
-
       <!-- Pricing Section -->
       <section id="pricing" class="w-full max-w-7xl mx-auto px-4 py-24 text-center">
         <h2 class="text-4xl font-bold mb-4">{{ t('pricing_title') }}</h2>
@@ -323,6 +307,29 @@
               <Button :label="plan.buttonLabel" :outlined="!plan.highlight" rounded class="w-full mt-auto font-bold" />
             </template>
           </Card>
+        </div>
+      </section>
+
+      <!-- Q&A Section -->
+      <section id="qa" class="py-20 max-w-5xl mx-auto px-4">
+        <h2 class="text-3xl md:text-4xl font-black text-center tracking-tight text-surface-900 dark:text-surface-0 mb-12">{{ t('qa_title') }}</h2>
+        <div class="card">
+          <Accordion multiple :value="[]">
+            <AccordionPanel v-for="(item, index) in Array.isArray(t('qa_items', { returnObjects: true })) ? t('qa_items', { returnObjects: true }) : []" :key="index" :value="index.toString()">
+              <AccordionHeader>
+                <div class="flex items-start gap-3">
+                  <span class="flex items-center justify-center w-7 h-7 rounded-md bg-[var(--p-primary-color)] text-white font-black text-sm flex-shrink-0 mt-0.5 shadow-sm">Q</span>
+                  <span class="font-bold text-lg">{{ item.q }}</span>
+                </div>
+              </AccordionHeader>
+              <AccordionContent>
+                <div class="flex items-start gap-3">
+                  <span class="flex items-center justify-center w-7 h-7 rounded-md bg-orange-600 text-white font-black text-sm flex-shrink-0 mt-0.5 shadow-sm">A</span>
+                  <p class="m-0 text-surface-400 dark:text-surface-500 leading-relaxed text-sm font-normal whitespace-pre-wrap flex-1">{{ item.a }}</p>
+                </div>
+              </AccordionContent>
+            </AccordionPanel>
+          </Accordion>
         </div>
       </section>
 
@@ -399,16 +406,16 @@ const chartData = computed(() => {
         label: '$',
         data: [72.5, 65.32, 25, 20, 19, 16.6, 16, 15, 9.99, 6, 5.99],
         backgroundColor: [
-          '#f43f5e', // Competitors
-          '#f43f5e',
-          '#f43f5e',
-          '#f43f5e',
-          '#f43f5e',
-          '#f43f5e',
-          '#f43f5e',
-          '#f43f5e',
-          '#f43f5e',
-          '#f43f5e',
+          '#ea580c', // Competitors
+          '#ea580c',
+          '#ea580c',
+          '#ea580c',
+          '#ea580c',
+          '#ea580c',
+          '#ea580c',
+          '#ea580c',
+          '#ea580c',
+          '#ea580c',
           '#0ea5e9'  // HighClaws
         ],
         borderWidth: 0,
@@ -477,6 +484,10 @@ const scrollToPricing = () => {
   scrollToSection('pricing')
 }
 
+const scrollToQA = () => {
+  scrollToSection('qa')
+}
+
 const scrollToFreePlan = () => {
   selectPlan('free-trial')
   scrollToPricing()
@@ -521,8 +532,9 @@ onMounted(() => {
     entries.forEach(entry => {
       if (entry.isIntersecting) {
         if (entry.target.id === 'hero') currentSectionKey.value = 'hero_title'
-        else if (entry.target.id === 'features') currentSectionKey.value = 'features'
-        else if (entry.target.id === 'pricing') currentSectionKey.value = 'pricing'
+        else if (entry.target.id === 'features') currentSectionKey.value = 'nav_features'
+        else if (entry.target.id === 'qa') currentSectionKey.value = 'nav_qa'
+        else if (entry.target.id === 'pricing') currentSectionKey.value = 'nav_pricing'
       }
     })
   }, { rootMargin: '-40% 0px -40% 0px' })

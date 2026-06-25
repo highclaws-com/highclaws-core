@@ -1,7 +1,8 @@
 {
   "app_title": "highclaws.com",
-  "features": "Fonctionnalités",
-  "pricing": "Tarification",
+  "nav_features": "Fonctionnalités",
+  "nav_pricing": "Tarification",
+  "nav_qa": "FAQ",
   "login_register": "S'inscrire / Se connecter",
   "get_started": "Commencer",
   "hero_title_prefix": "Votre ",
@@ -31,6 +32,10 @@
     {
       "q": "Comparé aux produits web comme ChatGPT ou Deepseek, quels sont les avantages de HighClaws ?",
       "a": "Le chat IA basé sur le web est très pratique mais manque de la capacité d'accomplir des tâches de longue durée et d'invoquer davantage d'outils. HighClaws et les outils d'assistance IA similaires peuvent exécuter des tâches en continu pendant 8 heures, invoquant des milliers de commandes et d'outils pour aider à atteindre les objectifs que vous avez fixés. Étant donné que les applications web de type chat actuelles doivent partager le temps de traitement pour un grand nombre de requêtes, il est techniquement difficile de dédier un assistant IA uniquement pour vous servir. HighClaws offre un espace dédié pour vous et votre assistant IA pour un service en ligne 24h/24 ou l'exécution de tâches simultanées, tout en offrant des fonctionnalités telles qu'un navigateur intégré, un espace de fichiers, une intégration de chat et des rappels planifiés pour vous aider à gérer plus de flux de travail."
+    },
+    {
+      "q": "Comparé aux produits d'IA qui aident à écrire du code, pourquoi choisir HighClaws ?",
+      "a": "L'IA d'aujourd'hui est déjà assez polyvalente. Les produits d'agents de codage sur le marché, tels que Claude Code, Codex et Google Antigravity, sont basés sur des modèles extrêmement puissants et possèdent de fortes capacités de raisonnement. Cependant, pour les tâches quotidiennes et le développement logiciel ou web non complexe, nous pensons que de nombreux modèles disponibles répondent déjà aux exigences et offrent un meilleur rapport qualité-prix. Nous pouvons aider les utilisateurs à trouver et à fournir des modèles gratuits pour répondre aux besoins en IA du grand public avec une efficacité maximale. De plus, l'utilisation de modèles puissants implique généralement un certain surcoût et une dépendance vis-à-vis d'un fournisseur. Par exemple, l'appel de logiciels tiers avec les modèles Claude et Gemini est soumis à des exigences très strictes, et sans dépenses supplémentaires, les utilisateurs peuvent facilement se retrouver liés à un seul produit.\n\nSurtout, les produits d'IA de codage nécessitent un certain niveau d'expertise technique de la part des utilisateurs, impliquant souvent des configurations complexes et des opérations en ligne de commande. HighClaws est conçu pour les utilisateurs non techniques, offrant une interface épurée tout en intégrant toutes les fonctionnalités essentielles d'un assistant IA. Pour les utilisateurs exigeant des capacités de modèle élevées, nous prenons également en charge l'intégration de jetons Codex."
     }
   ],
   "browser_desc": [
