@@ -20,9 +20,9 @@
       </template>
       <template #center>
         <div class="hidden md:flex items-center gap-8 absolute left-1/2 -translate-x-1/2">
-          <a href="#" @click.prevent :class="['transition-colors font-medium whitespace-nowrap hover:text-cyan-500', isDark ? 'text-white' : 'text-surface-900']">{{ t('login_register') }}</a>
-          <a href="#features" @click.prevent="scrollToSection('features')" :class="['transition-colors font-medium whitespace-nowrap hover:text-cyan-500', isDark ? 'text-white' : 'text-surface-900']">{{ t('features') }}</a>
-          <a href="#" @click.prevent="scrollToPricing" :class="['transition-colors font-medium whitespace-nowrap hover:text-cyan-500', isDark ? 'text-white' : 'text-surface-900']">{{ t('pricing') }}</a>
+          <a href="#" @click.prevent :class="['transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]', isDark ? 'text-white' : 'text-surface-900']">{{ t('login_register') }}</a>
+          <a href="#features" @click.prevent="scrollToSection('features')" :class="['transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]', isDark ? 'text-white' : 'text-surface-900']">{{ t('features') }}</a>
+          <a href="#" @click.prevent="scrollToPricing" :class="['transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]', isDark ? 'text-white' : 'text-surface-900']">{{ t('pricing') }}</a>
         </div>
       </template>
       <template #end>
@@ -46,7 +46,7 @@
       <!-- Hero Section -->
       <section id="hero" class="flex flex-col items-center justify-center text-center px-4 py-20 min-h-[60vh]">
         <h1 class="text-5xl md:text-7xl font-extrabold tracking-tight mb-6 max-w-4xl">
-          {{ t('hero_title_prefix') }}<span class="text-cyan-500">{{ t('hero_title_highlight') }}</span>{{ t('hero_title_suffix') }}
+          {{ t('hero_title_prefix') }}<span class="text-[var(--p-primary-color)]">{{ t('hero_title_highlight') }}</span>{{ t('hero_title_suffix') }}
         </h1>
         <p class="text-xl md:text-2xl text-surface-400 mb-10 max-w-2xl whitespace-pre-line">
           {{ t('hero_desc') }}
@@ -65,7 +65,7 @@
               <Fieldset>
                 <template #legend>
                   <div class="flex items-center gap-2 px-2">
-                    <i class="pi pi-database text-cyan-500 text-2xl" />
+                    <i class="pi pi-database text-[var(--p-primary-color)] text-2xl" />
                     <span class="font-bold text-xl">{{ t('storage_title') }}</span>
                   </div>
                 </template>
@@ -98,7 +98,7 @@
               <Fieldset>
                 <template #legend>
                   <div class="flex items-center gap-2 px-2">
-                    <i class="pi pi-globe text-cyan-500 text-2xl" />
+                    <i class="pi pi-globe text-[var(--p-primary-color)] text-2xl" />
                     <span class="font-bold text-xl">{{ t('browser_title') }}</span>
                   </div>
                 </template>
@@ -131,7 +131,7 @@
               <Fieldset>
                 <template #legend>
                   <div class="flex items-center gap-2 px-2">
-                    <i class="pi pi-bolt text-cyan-500 text-2xl" />
+                    <i class="pi pi-bolt text-[var(--p-primary-color)] text-2xl" />
                     <span class="font-bold text-xl">{{ t('efficiency_title') }}</span>
                   </div>
                 </template>
@@ -175,7 +175,7 @@
           >
             <template #title>
               <div v-if="plan.tag" class="absolute top-0 right-0 bg-cyan-500 text-surface-900 text-xs font-bold px-3 py-1 rounded-bl-lg uppercase">{{ plan.tag }}</div>
-              <div class="text-xl font-bold" :class="plan.highlight ? 'text-cyan-500' : (isDark ? 'text-surface-300' : 'text-surface-600')">{{ plan.name }}</div>
+              <div class="text-xl font-bold" :class="plan.highlight ? 'text-[var(--p-primary-color)]' : (isDark ? 'text-surface-300' : 'text-surface-600')">{{ plan.name }}</div>
               <div :class="['text-4xl font-extrabold mt-2', isDark ? 'text-white' : 'text-surface-900']">
                 {{ plan.price }}<span v-if="plan.period" :class="['text-lg font-medium ml-1', isDark ? 'text-surface-500' : 'text-surface-400']">{{ plan.period }}</span>
               </div>
@@ -183,7 +183,7 @@
             <template #content>
               <ul :class="['flex flex-col gap-2 mt-4 mb-8 flex-grow text-xs', isDark ? 'text-surface-300' : 'text-surface-700']">
                 <li v-for="feat in plan.features" :key="feat" class="flex items-start gap-2">
-                  <i class="pi pi-check text-cyan-500 mt-0.5 font-bold" />
+                  <i class="pi pi-check text-[var(--p-primary-color)] mt-0.5 font-bold" />
                   <span class="font-medium leading-snug">{{ feat }}</span>
                 </li>
               </ul>
