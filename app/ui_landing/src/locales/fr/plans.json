@@ -37,7 +37,7 @@
     "highlight": false,
     "name": "Essai d'un mois",
     "price": "5,99 €",
-    "period": " 1 mois / bac à sable",
+    "period": " / mois / bac à sable",
     "features": [
       "Toutes les fonctionnalités Standard incluses",
       "Expérience complète pendant un mois",
@@ -51,7 +51,7 @@
     "highlight": false,
     "name": "Annuel",
     "price": "60 €",
-    "period": " / an / bac à sable",
+    "period": " / année / bac à sable",
     "features": [
       "Toutes les fonctionnalités Standard incluses",
       "Excellent rapport qualité-prix"

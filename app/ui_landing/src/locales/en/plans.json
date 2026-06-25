@@ -18,7 +18,7 @@
     "highlight": true,
     "name": "Standard",
     "price": "$5.99",
-    "period": " / mo / sandbox",
+    "period": " / month / sandbox",
     "features": [
       "Always-online sandbox with 25GB Storage + 4GB RAM",
       "Limited free AI models provided",
@@ -37,7 +37,7 @@
     "highlight": false,
     "name": "One-Month Trial",
     "price": "$5.99",
-    "period": " 1 month / sandbox",
+    "period": " / month / sandbox",
     "features": [
       "Includes all Standard features",
       "Full experience for one month",
@@ -51,7 +51,7 @@
     "highlight": false,
     "name": "Yearly",
     "price": "$60",
-    "period": " / yr / sandbox",
+    "period": " / year / sandbox",
     "features": [
       "Includes all Standard features",
       "Highest cost performance"
