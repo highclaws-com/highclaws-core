@@ -51,7 +51,7 @@
 
       <!-- Interleaving Scroll Sections -->
       <section id="features" class="w-full max-w-7xl mx-auto px-4 py-20 flex flex-col gap-32">
-        
+
         <!-- Section 1: Storage Space -->
         <div class="flex flex-col md:flex-row-reverse gap-10 xl:gap-20">
           <div class="relative z-20 w-full md:w-2/5">
@@ -158,24 +158,32 @@
         <h2 class="text-4xl font-bold mb-4">{{ t('pricing_title') }}</h2>
         <p class="text-surface-400 mb-2 text-lg" v-html="t('pricing_desc')"></p>
         <p class="text-surface-500 mb-16 text-sm">* {{ t('pricing_desc_footnote') }}</p>
-        
+
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 text-left">
-          <Card v-for="plan in t('plans:items', { returnObjects: true })" :key="plan.id" @click="selectPlan(plan.id)" :class="[
-            'bg-surface-800 flex flex-col h-full hover:-translate-y-2 transition-all duration-300 relative overflow-hidden cursor-pointer border-2',
-            highlightPlan === plan.id ? (isDark ? '!border-cyan-500 !shadow-[0_0_30px_rgba(6,182,212,0.8)] scale-105 z-10' : '!border-cyan-600 !shadow-[0_0_30px_rgba(14,116,144,0.6)] scale-105 z-10') : (plan.highlight ? 'border-cyan-800' : 'border-surface-700')
-          ]">
+          <Card v-for="plan in t('plans:items', { returnObjects: true })" :key="plan.id" @click="selectPlan(plan.id)"
+            :class="[
+              'rounded-2xl flex flex-col h-full hover:-translate-y-2 transition-all duration-300 relative overflow-hidden cursor-pointer',
+              isDark ? 'bg-surface-800' : 'bg-surface-0',
+              highlightPlan === plan.id ? 'scale-105 z-10 !border-cyan-500' : ''
+            ]"
+          >
             <template #title>
               <div v-if="plan.tag" class="absolute top-0 right-0 bg-cyan-500 text-surface-900 text-xs font-bold px-3 py-1 rounded-bl-lg uppercase">{{ plan.tag }}</div>
-              <div class="text-xl font-medium" :class="plan.highlight ? 'text-cyan-500' : 'text-surface-400'">{{ plan.name }}</div>
-              <div class="text-4xl font-bold mt-2">{{ plan.price }}<span v-if="plan.period" class="text-lg text-surface-500 font-normal">{{ plan.period }}</span></div>
+              <div class="text-xl font-bold" :class="plan.highlight ? 'text-cyan-500' : (isDark ? 'text-surface-300' : 'text-surface-600')">{{ plan.name }}</div>
+              <div :class="['text-4xl font-extrabold mt-2', isDark ? 'text-white' : 'text-surface-900']">
+                {{ plan.price }}<span v-if="plan.period" :class="['text-lg font-medium ml-1', isDark ? 'text-surface-500' : 'text-surface-400']">{{ plan.period }}</span>
+              </div>
             </template>
             <template #content>
-              <ul class="flex flex-col gap-3 mt-4 text-surface-300 mb-8 flex-grow text-sm">
-                <li v-for="feat in plan.features" :key="feat"><i class="pi pi-check text-cyan-500 mr-2" /> {{ feat }}</li>
+              <ul :class="['flex flex-col gap-2 mt-4 mb-8 flex-grow text-xs', isDark ? 'text-surface-300' : 'text-surface-700']">
+                <li v-for="feat in plan.features" :key="feat" class="flex items-start gap-2">
+                  <i class="pi pi-check text-cyan-500 mt-0.5 font-bold" />
+                  <span class="font-medium leading-snug">{{ feat }}</span>
+                </li>
               </ul>
             </template>
             <template #footer>
-              <Button :label="plan.buttonLabel" :outlined="!plan.highlight" class="w-full mt-auto" />
+              <Button :label="plan.buttonLabel" :outlined="!plan.highlight" rounded class="w-full mt-auto font-bold" />
             </template>
           </Card>
         </div>
@@ -282,7 +290,7 @@ const handleScroll = () => {
 
 onMounted(() => {
   window.addEventListener('scroll', handleScroll)
-  
+
   // Set up section observer
   observer = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
@@ -295,7 +303,7 @@ onMounted(() => {
   }, { rootMargin: '-40% 0px -40% 0px' })
 
   document.querySelectorAll('section[id]').forEach(sec => observer.observe(sec))
-  
+
   // Check URI params for plan highlighting
   const search = window.location.search
   const match = search.match(/[?&]plan=([^&]+)/)
@@ -305,7 +313,7 @@ onMounted(() => {
       scrollToPricing()
     }, 100)
   }
-  
+
   // Initialize theme
   const savedTheme = localStorage.getItem('theme')
   isDark.value = savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)
