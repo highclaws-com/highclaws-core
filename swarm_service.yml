@@ -283,12 +283,13 @@ services:
       context: ./app/ui_landing
       dockerfile: Dockerfile
     volumes:
-      - ./assets/apple-touch-icon.png:/app/dist/apple-touch-icon.png:ro
-      - ./assets/favicon-32x32.png:/app/dist/favicon-32x32.png:ro
-      - ./assets/favicon-16x16.png:/app/dist/favicon-16x16.png:ro
+      - ./assets/apple-touch-icon.png:/app/dist/assets/apple-touch-icon.png:ro
+      - ./assets/favicon-32x32.png:/app/dist/assets/favicon-32x32.png:ro
+      - ./assets/favicon-16x16.png:/app/dist/assets/favicon-16x16.png:ro
     deploy:
       labels:
-        gateway.route: _root_
+        gateway.route: _only_root_, assets
+        gateway.preserve_uri: 'true'
         gateway.port: 8080
     networks:
       - gateway_net
