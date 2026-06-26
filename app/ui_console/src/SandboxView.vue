@@ -260,15 +260,6 @@
                       :invalid="!!createForm.error" @update:modelValue="validateName"
                       :placeholder="$t('enter_sandbox_name')"
                       autofocus @keydown.enter.prevent.stop="onDialogConfirmClick(createForm)"/>
-            <div class="flex flex-col gap-1">
-              <label for="sandbox_timezone" class="font-semibold">{{ $t('timezone') }}</label>
-              <small class="text-surface-400 dark:text-surface-500 text-xs">{{ $t('timezone_note') }}</small>
-            </div>
-            <Select id="sandbox_timezone" v-model="createForm.timezone" :options="supportedTimezones" filter class="w-full" />
-            <div v-if="createForm.orphanBkts.length > 0" class="flex flex-col gap-1">
-              <label for="orphan_bkt_select" class="font-semibold">{{ $t('attach_orphan_bkt') }}</label>
-              <Select id="orphan_bkt_select" v-model="createForm.orphanBktProvisionId" :options="createForm.orphanBkts" optionLabel="name" optionValue="provision_id" :placeholder="$t('select_orphan_bkt')" class="w-full" showClear />
-            </div>
             <label for="free_model_select" class="font-semibold">{{ $t('select_initial_model') }}</label>
             <Select id="free_model_select" v-model="createForm.selectedInitialModel" :options="createForm.initialAvailableModels" optionLabel="name" :placeholder="$t('select_initial_model_note')" :emptyMessage="$t('no_available_options')" class="w-full">
               <template #value="slotProps">
@@ -303,6 +294,30 @@
               </template>
             </Select>
             <small v-if="createForm.selectedInitialModel?.isFree" class="text-surface-500 dark:text-surface-400">{{ $t('free_model_notice') }}</small>
+            <div v-if="createForm.orphanBkts.length > 0" class="flex flex-col gap-1">
+              <label for="orphan_bkt_select" class="font-semibold">{{ $t('attach_orphan_bkt') }}</label>
+              <Select
+                id="orphan_bkt_select"
+                v-model="createForm.orphanBktProvisionId"
+                :options="createForm.orphanBkts"
+                optionLabel="name"
+                optionValue="provision_id"
+                :placeholder="$t('select_orphan_bkt')"
+                class="w-full"
+                showClear
+              />
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="sandbox_timezone" class="font-semibold">{{ $t('timezone') }}</label>
+              <small class="text-surface-400 dark:text-surface-500 text-xs">{{ $t('timezone_note') }}</small>
+            </div>
+            <Select
+              id="sandbox_timezone"
+              v-model="createForm.timezone"
+              :options="supportedTimezones"
+              filter
+              class="w-full"
+            />
           </template>
           <template v-else-if="createForm.subject === 'connect_im'">
             <label for="connect_im_select" class="font-semibold">{{ $t('select_connector') }}</label>
