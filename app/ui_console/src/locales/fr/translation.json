@@ -306,7 +306,7 @@
   "success_persona_prompt_updated": "Prompt de persona mis à jour.",
   "timezone": "Fuseau horaire",
   "set_timezone": "Définir le fuseau horaire",
-  "timezone_note": "Détermine l'heure de référence des tâches planifiées",
+  "timezone_note": "Détermine l'heure de référence lorsque l'IA vous aide à configurer des tâches planifiées",
   "select_timezone": "Sélectionnez votre fuseau horaire",
   "err_fetch_timezone": "Échec de la récupération du fuseau horaire, veuillez réessayer plus tard.",
   "err_update_timezone_failed": "Échec de la mise à jour du fuseau horaire, veuillez réessayer plus tard.",

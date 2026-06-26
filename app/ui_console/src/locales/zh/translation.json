@@ -306,7 +306,7 @@
   "success_persona_prompt_updated": "人设提示已更新。",
   "timezone": "时区",
   "set_timezone": "设置时区",
-  "timezone_note": "决定定时任务的参考时间",
+  "timezone_note": "决定 AI 在帮助您设置定时任务时的参考时间",
   "select_timezone": "选择你的时区",
   "err_fetch_timezone": "获取时区失败，请稍后再试。",
   "err_update_timezone_failed": "更新时区失败，请稍后再试。",
