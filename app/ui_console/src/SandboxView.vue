@@ -624,7 +624,7 @@ const withPreferredSettings = (url) => {
 }
 
 const isTutorial = (name) => {
-  return i18next.t('tutorial:name') === name
+  return i18next.languages.some((lng) => i18next.t('tutorial:name', { lng }) === name)
 }
 
 const formatTimeAgo = (date) => {
