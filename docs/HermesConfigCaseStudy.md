@@ -10,8 +10,8 @@ This case study details the configuration and propagation mechanisms used to app
 
 ## Why Three Pathways?
 
-1. **Via Bootstrap Environment Variable Injection (For New Nodes):** 
-   When spinning up a completely new virtual machine, we inject the timezone variable via `cloud-init`. This is the most efficient and robust method for new infrastructure. It ensures that when the `sandbox_mgr` boots up for the very first time, the timezone is already present in the environment, avoiding the need for a secondary network call or a delayed restart of the `sandbox_env` service.
+1. **Via Bootstrap Environment Variable Injection (For New Nodes):**
+   When spinning up a completely new virtual machine, we inject the timezone variable via `cloud-init`. This is the most efficient and robust method for new infrastructure. It ensures that when `sandbox_mgr` boots for the first time, the timezone is already present in its environment as `SANDBOX_INIT_TIME_ZONE`, so `sandbox_mgr` can write the value into Hermes' mounted `config.yaml` without a secondary network call.
 
 2. **Via Relay Function on Prebuilt Nodes:** 
    When a user claims a "prebuilt" node, the VM is already running, meaning the `cloud-init` phase has passed. Therefore, the central gateway (`rq_provision`) must trigger a configuration update immediately after assigning the node. It does this by enqueueing a `sandbox_timezone_relay` job. 
@@ -37,8 +37,15 @@ Inject the timezone variable for both the `gce.sandbox_low_tier1` and `selfhost.
         ["__sandbox_init_time_zone__",  "val = EX.get('timezone', '')"],
 ```
 
+### `sandbox_server.yml`
+Pass the rendered variable from Compose into `sandbox_mgr`:
+```yaml
+    environment:
+      - SANDBOX_INIT_TIME_ZONE=${SANDBOX_INIT_TIME_ZONE}
+```
+
 ### `app/sandbox_mgr/main.py` (Boot-time consumption)
-In the `__main__` execution block, read the injected environment variable and apply it. This ensures `sandbox_env` reads the correct timezone on its initial boot:
+In the `__main__` execution block, read the injected environment variable and apply it to Hermes' mounted `config.yaml`:
 ```python
     init_tz = os.environ.get("SANDBOX_INIT_TIME_ZONE")
     if init_tz:
@@ -66,7 +73,7 @@ def sandbox_timezone_relay(provision_id: str, timezone_str: str, host: str, **_v
 ### `app/rq_provision/main.py` (`sandbox_provision_start`)
 Modify the main provisioning orchestrator to handle the `timezone` parameter:
 1. Accept the `timezone: str | None = Query(default=None)` parameter.
-2. **For new nodes (uid == 1 or no prebuilt node found):** Pass `timezone=timezone` down into the `task_provision_vps_node` kwargs to be picked up by `cloud-init`.
+2. **For fresh non-prebuilt user nodes:** Pass `timezone=timezone` down into the `task_provision_vps_node` kwargs to be picked up by `cloud-init`.
 3. **For prebuilt nodes:** If `timezone` is provided, enqueue a new `sandbox_timezone_relay` job that depends on the `proxy_job`.
 4. **Job Chaining:** If `init_model_rids` is also provided during a prebuilt claim, make the resulting `init_job` depend on the `timezone_job` instead of the `proxy_job`. This ensures the container restarts sequentially and avoids race conditions.
 
@@ -75,8 +82,16 @@ Modify the main provisioning orchestrator to handle the `timezone` parameter:
 ## 3. Pathway 3: Direct Runtime API (`sandbox_mgr`)
 
 ### `app/sandbox_mgr/file_config.py`
-Add the core utility function to safely modify the `timezone` parameter within `hermes/config.yaml`:
+Add utility functions to read and safely modify the `timezone` parameter within `hermes/config.yaml`:
 ```python
+def get_hermes_timezone() -> dict:
+    with open(HERMES_CONFIG_PATH, "r") as f:
+        yaml_data = yaml.safe_load(f) or {}
+
+    timezone_str = yaml_data.get("timezone") or ""
+    return {"timezone": timezone_str}
+
+
 def update_hermes_timezone(timezone_str: str):
     with open(HERMES_CONFIG_PATH, "r") as f:
         yaml_data = yaml.safe_load(f)
@@ -91,10 +106,15 @@ def update_hermes_timezone(timezone_str: str):
 ```
 
 ### `app/sandbox_mgr/main.py`
-Provide the exact endpoint that both the `sandbox_timezone_relay` (Pathway 2) and the direct client UI (Pathway 3) will call to execute the change:
+Provide endpoints to read the current timezone and to update it. The POST endpoint is what both the `sandbox_timezone_relay` (Pathway 2) and the direct client UI (Pathway 3) call to execute the change:
 ```python
 class TimezonePayload(BaseModel):
     timezone: str = ""
+
+
+@app.get("/api/v1/reload/timezone")
+def get_timezone():
+    return get_hermes_timezone()
 
 @app.post("/api/v1/reload/timezone")
 def reload_timezone(payload: TimezonePayload):

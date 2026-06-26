@@ -148,6 +148,12 @@ It uses:
 - `SANDBOX_PROVISION_ID`
 - `SANDBOX_PROVISION_API_CALLBK_PREFIX`
 - `SANDBOX_INIT_MODEL_RIDS`
+- `SANDBOX_INIT_TIME_ZONE`
+- `SANDBOX_INIT_LOCALE`
+
+Before the readiness callback, `sandbox_mgr` initializes local sandbox state such
+as disks, the localized tutorial disk, and Hermes' mounted `config.yaml` timezone
+from these injected environment values.
 
 For admin prebuilds, it renames the sandbox to `__prebuilt__`.
 
