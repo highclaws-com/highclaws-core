@@ -460,7 +460,6 @@
             :options="supportedTimezones"
             :placeholder="$t('select_timezone')"
             filter
-            showClear
             class="w-full"
             :disabled="timezoneDialog.loading"
           />
@@ -1608,7 +1607,7 @@ const activeActionItems = computed(() => {
           timezoneDialog.apiParams = () => ({
             method: 'post',
             url: `${provisionApiPrefix}sandbox/timezone/${node.data.provision_id}`,
-            data: { timezone: timezoneDialog.timezone || '' }
+            data: { timezone: timezoneDialog.timezone }
           })
           timezoneDialog.click_off_toast = reloadJobToast({
             successKey: 'success_timezone_updated',
@@ -2102,7 +2101,8 @@ const timezoneDialog = reactive({
 const isTimezoneInvalid = computed(() => (
   timezoneDialog.loading ||
   timezoneDialog.error ||
-  (timezoneDialog.timezone || null) === (timezoneDialog.remoteTimezone || null)
+  !timezoneDialog.timezone ||
+  timezoneDialog.timezone === timezoneDialog.remoteTimezone
 ))
 
 const parseErrorDetail = (err, fallbackKey) => {

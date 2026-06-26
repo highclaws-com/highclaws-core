@@ -77,7 +77,7 @@ class PersonaPromptPayload(BaseModel):
 
 
 class TimezonePayload(BaseModel):
-    timezone: str = Field(default="", max_length=128)
+    timezone: str = Field(min_length=1, max_length=128)
 
 
 @app.post("/api/v1/job/{tier}/{name}")
@@ -545,6 +545,10 @@ def update_sandbox_timezone(
     payload: TimezonePayload,
     uid: int = Header(alias="X-User-Uid")
 ):
+    timezone = payload.timezone.strip()
+    if not timezone:
+        raise HTTPException(status_code=400, detail="Timezone is required")
+
     proxy = require_sandbox_proxy(uid, provision_id)
 
     redis_conn, redis_queue = get_redis_connection()
@@ -554,7 +558,7 @@ def update_sandbox_timezone(
         redis_queue, "SandboxReload", uid, provision_id,
         partial(
             sandbox_timezone_relay, provision_id,
-            payload.timezone, proxy['host']
+            timezone, proxy['host']
         )
     )
     return {
