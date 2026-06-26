@@ -76,6 +76,10 @@ class PersonaPromptPayload(BaseModel):
     save_prompt: bool = False
 
 
+class TimezonePayload(BaseModel):
+    timezone: str = Field(default="", max_length=128)
+
+
 @app.post("/api/v1/job/{tier}/{name}")
 def sandbox_provision_start(
     tier: str,
@@ -533,6 +537,30 @@ def update_sandbox_persona_prompt(
         with urllib.request.urlopen(req, timeout=5) as response:
             result["prompt_preset"] = json.loads(response.read().decode('utf-8'))
     return result
+
+
+@app.post("/api/v1/sandbox/timezone/{provision_id}")
+def update_sandbox_timezone(
+    provision_id: str,
+    payload: TimezonePayload,
+    uid: int = Header(alias="X-User-Uid")
+):
+    proxy = require_sandbox_proxy(uid, provision_id)
+
+    redis_conn, redis_queue = get_redis_connection()
+    check_and_guard_workload(redis_conn, redis_queue)
+
+    reload_job = run_provision(
+        redis_queue, "SandboxReload", uid, provision_id,
+        partial(
+            sandbox_timezone_relay, provision_id,
+            payload.timezone, proxy['host']
+        )
+    )
+    return {
+        "message": "Timezone reload enqueued",
+        "reload_job_id": reload_job.id,
+    }
 
 
 @app.get("/api/v1/progress/{addr}")

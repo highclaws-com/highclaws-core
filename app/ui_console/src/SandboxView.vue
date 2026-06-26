@@ -447,6 +447,36 @@
         </template>
       </Dialog>
 
+      <!-- Timezone Dialog -->
+      <Dialog v-model:visible="timezoneDialog.visible" modal :header="$t('timezone')" :style="{ width: '32rem', maxWidth: '90vw' }">
+        <div class="flex flex-col gap-4">
+          <div class="flex flex-col gap-1">
+            <label for="sandbox_timezone_update" class="font-semibold">{{ $t('timezone') }}</label>
+            <small class="text-surface-400 dark:text-surface-500 text-xs">{{ $t('timezone_note') }}</small>
+          </div>
+          <Select
+            id="sandbox_timezone_update"
+            v-model="timezoneDialog.timezone"
+            :options="supportedTimezones"
+            :placeholder="$t('select_timezone')"
+            filter
+            showClear
+            class="w-full"
+            :disabled="timezoneDialog.loading"
+          />
+          <Message v-if="timezoneDialog.error" size="small" severity="error" variant="simple">
+            {{ timezoneDialog.error }}
+          </Message>
+        </div>
+        <template #footer>
+          <div class="flex justify-center gap-4">
+            <Button type="button" :label="$t('cancel')" severity="secondary" @click="timezoneDialog.visible = false" :disabled="timezoneDialog.loading"></Button>
+            <Button type="button" :label="$t('confirm')" @click="onDialogConfirmClick(timezoneDialog)"
+              :disabled="isTimezoneInvalid" :loading="timezoneDialog.loading"></Button>
+          </div>
+        </template>
+      </Dialog>
+
       <!-- Confirm Dialog -->
       <Dialog v-model:visible="confirmDialog.visible" modal :header="$t(confirmDialog.headerKey)" :style="{ width: '32rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
@@ -688,6 +718,7 @@ const mockNodes = [
     key: '0',
     data: { type: 'sandbox', name: 'very-long-sandbox-name-up-to-32c', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 3, created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectorProviderNames: [] },
     children: [
+      { key: '0-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-0', hostUrl: 'https://example.com', provider: 'openrouter', model_name: 'gpt-4o', requests_total: 42, prompt_tokens_total: 123456, completion_tokens_total: 7890, total_tokens_used: 131346 }, children: [] },
       { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', tabCount: 2, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'], tabIds: ['mock-google', 'mock-github'] } },
       { key: '0-1-disk', data: { type: 'worktree', name: 'thirty-two-chars-long-worktree-1', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString(), usage_bytes: 1024 * 1024 * 150, usage_others: 1024 * 1024 * 250 } },
       { key: '0-2-db', data: { type: 'database', name: 'foo', status: 'ready', hostUrl: 'https://example.com', tableCount: 2, tables: ['users', 'sessions'], created_at: new Date(Date.now() - 1000 * 60 * 60).toISOString(), username: 'user_e3f2', password: 'mockpassword123', db_host: 'db', db_port: 5432 } }
@@ -1565,6 +1596,43 @@ const activeActionItems = computed(() => {
           }
         }
       },
+      {
+        key: 'timezone',
+        label: t('set_timezone'),
+        icon: 'pi pi-clock',
+        command: async () => {
+          timezoneDialog.hostUrl = node.data.hostUrl
+          timezoneDialog.timezone = null
+          timezoneDialog.remoteTimezone = null
+          timezoneDialog.error = null
+          timezoneDialog.loading = true
+          timezoneDialog.visible = true
+          timezoneDialog.apiParams = () => ({
+            method: 'post',
+            url: `${provisionApiPrefix}sandbox/timezone/${node.data.provision_id}`,
+            data: { timezone: timezoneDialog.timezone || '' }
+          })
+          timezoneDialog.click_off_toast = reloadJobToast({
+            successKey: 'success_timezone_updated',
+            errorKey: 'err_update_timezone_failed'
+          })
+
+          try {
+            const res = await axios.get(`${node.data.hostUrl}/mgr/api/v1/reload/timezone`, {
+              headers: { 'Accept': 'application/json' },
+              timeout: 5000,
+              withCredentials: true
+            })
+            timezoneDialog.timezone = res.data.timezone || null
+            timezoneDialog.remoteTimezone = res.data.timezone || null
+          } catch (e) {
+            console.error(e)
+            timezoneDialog.error = parseErrorDetail(e, 'err_fetch_timezone')
+          } finally {
+            timezoneDialog.loading = false
+          }
+        }
+      },
       { key: 'sep', separator: true },
       {
         key: 'disconnect_ai_model',
@@ -2019,6 +2087,24 @@ const isPersonaPromptInvalid = computed(() => (
   !personaDialog.prompt.trim() ||
   personaPromptStats.value.overLimit ||
   personaDialog.prompt.trim() === personaDialog.remotePrompt.trim()
+))
+
+const timezoneDialog = reactive({
+  visible: false,
+  hostUrl: '',
+  timezone: null,
+  remoteTimezone: null,
+  apiParams: {},
+  loading: false,
+  error: null,
+  errorKey: 'err_update_timezone_failed',
+  click_off_toast: null
+})
+
+const isTimezoneInvalid = computed(() => (
+  timezoneDialog.loading ||
+  timezoneDialog.error ||
+  (timezoneDialog.timezone || null) === (timezoneDialog.remoteTimezone || null)
 ))
 
 const parseErrorDetail = (err, fallbackKey) => {
