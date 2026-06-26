@@ -66,6 +66,7 @@ import enTranslation from './locales/en/translation.json'
 import zhTranslation from './locales/zh/translation.json'
 import frTranslation from './locales/fr/translation.json'
 import jaTranslation from './locales/ja/translation.json'
+import tutorialTranslation from '../tutorial/translate.json'
 
 const routes = [
   { path: '/', redirect: '/sandbox' },
@@ -85,10 +86,10 @@ i18next
   .init({
     fallbackLng: 'en',
     resources: {
-      en: { translation: enTranslation },
-      zh: { translation: zhTranslation },
-      fr: { translation: frTranslation },
-      ja: { translation: jaTranslation }
+      en: { translation: enTranslation, tutorial: { name: tutorialTranslation.en } },
+      zh: { translation: zhTranslation, tutorial: { name: tutorialTranslation.zh } },
+      fr: { translation: frTranslation, tutorial: { name: tutorialTranslation.fr } },
+      ja: { translation: jaTranslation, tutorial: { name: tutorialTranslation.ja } }
     },
     detection: {
       order: ['querystring', 'cookie', 'localStorage', 'navigator'],

@@ -317,6 +317,5 @@
   "success_trigger_backup": "已成功触发备份",
   "err_trigger_backup": "触发备份失败，请稍后再试",
   "orphan_storage": "文件备份",
-  "orphan_storage_available": "可用",
-  "tutorial": "快速上手"
+  "orphan_storage_available": "可用"
 }

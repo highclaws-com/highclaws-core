@@ -37,3 +37,7 @@
 [submodule "app/sandbox_bkup"]
 	path = app/sandbox_bkup
 	url = git@github.com:highclaws-com/service-sandbox-bkup.git
+[submodule "app/ui_console/tutorial"]
+	path = app/ui_console/tutorial
+	url = git@github.com:highclaws-com/tutorial.git
+	branch = deploy

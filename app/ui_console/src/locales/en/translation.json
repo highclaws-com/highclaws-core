@@ -317,6 +317,5 @@
   "success_trigger_backup": "Backup triggered successfully",
   "err_trigger_backup": "Failed to trigger backup, please try again later",
   "orphan_storage": "File Backup",
-  "orphan_storage_available": "Available",
-  "tutorial": "tutorial"
+  "orphan_storage_available": "Available"
 }

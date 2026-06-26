@@ -317,6 +317,5 @@
   "success_trigger_backup": "バックアップが正常にトリガーされました",
   "err_trigger_backup": "バックアップのトリガーに失敗しました。後でもう一度お試しください",
   "orphan_storage": "ファイルバックアップ",
-  "orphan_storage_available": "利用可能",
-  "tutorial": "チュートリアル"
+  "orphan_storage_available": "利用可能"
 }
