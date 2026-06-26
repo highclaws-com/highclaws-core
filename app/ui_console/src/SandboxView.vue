@@ -448,8 +448,8 @@
       </Dialog>
 
       <!-- Timezone Dialog -->
-      <Dialog v-model:visible="timezoneDialog.visible" modal :header="$t('timezone')" :style="{ width: '32rem', maxWidth: '90vw' }">
-        <div class="flex flex-col gap-4">
+      <Dialog v-model:visible="timezoneDialog.visible" modal :header="$t('set_timezone')" :style="{ width: '28rem', maxWidth: '90vw' }">
+        <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <div class="flex flex-col gap-1">
             <label for="sandbox_timezone_update" class="font-semibold">{{ $t('timezone') }}</label>
             <small class="text-surface-400 dark:text-surface-500 text-xs">{{ $t('timezone_note') }}</small>
@@ -468,13 +468,11 @@
             {{ timezoneDialog.error }}
           </Message>
         </div>
-        <template #footer>
-          <div class="flex justify-center gap-4">
-            <Button type="button" :label="$t('cancel')" severity="secondary" @click="timezoneDialog.visible = false" :disabled="timezoneDialog.loading"></Button>
-            <Button type="button" :label="$t('confirm')" @click="onDialogConfirmClick(timezoneDialog)"
-              :disabled="isTimezoneInvalid" :loading="timezoneDialog.loading"></Button>
-          </div>
-        </template>
+        <div class="flex" style="gap: 2rem; justify-content: center;">
+          <Button type="button" :label="$t('cancel')" severity="secondary" @click="timezoneDialog.visible = false" :disabled="timezoneDialog.loading"></Button>
+          <Button type="button" :label="$t('confirm')" @click="onDialogConfirmClick(timezoneDialog)"
+            :disabled="isTimezoneInvalid" :loading="timezoneDialog.loading"></Button>
+        </div>
       </Dialog>
 
       <!-- Confirm Dialog -->
