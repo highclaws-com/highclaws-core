@@ -1630,7 +1630,7 @@ const activeActionItems = computed(() => {
           })
 
           try {
-            const res = await axios.get(`${node.data.hostUrl}/mgr/api/v1/reload/timezone`, {
+            const res = await axios.get(`${node.data.hostUrl}/mgr/api/v1/timezone`, {
               headers: { 'Accept': 'application/json' },
               timeout: 5000,
               withCredentials: true
