@@ -147,12 +147,15 @@ def schedule_free_tier_reconcile(uid, quota):
         return None
 
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
-        active_units = _active_units(cur, uid) or VPS_UNIT
+        active_units = _active_units(cur, uid)
+
+    if not active_units:
+        return None
 
     _, queue = get_redis_connection(BILLING_QUEUE)
     return queue.enqueue_in(
         timedelta(hours=remaining / active_units),
-        "billing_enforcer.reconcile_user_vps",
+        reconcile_user_vps,
         uid,
     )
 
@@ -176,8 +179,11 @@ def _teardown_vps(teardown_fn, provision):
             headers={"Accept": "application/json", "Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            pass
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                pass
+        except Exception as e:
+            print(f"VPS billing usage report failed for uid={provision['user_uid']}: {type(e).__name__}: {e}", flush=True)
 
     return result
 
