@@ -404,7 +404,7 @@ services:
     deploy:
       labels:
         gateway.route: billing
-        gateway.protect: '["/api/v1"]'
+        gateway.protect: '["/api"]'
         gateway.internal: '["/internal"]'
         gateway.port: 8000
     networks:
