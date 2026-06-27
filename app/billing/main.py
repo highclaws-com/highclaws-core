@@ -460,8 +460,8 @@ def get_subscription(uid: int = Header(alias="X-User-Uid")):
             return row
 
 
-@app.get("/api/v1/quota/vps/{uid}")
-def get_vps_quota(uid: int):
+@app.get("/api/v1/quota/vps")
+def get_vps_quota(uid: int = Header(alias="X-User-Uid")):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute('''
@@ -484,13 +484,13 @@ def get_vps_quota(uid: int):
             row = cur.fetchone()
 
     if row is None:
-        raise HTTPException(status_code=403, detail="No available trial quota")
+        raise HTTPException(status_code=403, detail="No available VPS quota")
 
     return row
 
 
-@app.get("/api/v1/quota/storage/{uid}")
-def get_storage_quota(uid: int):
+@app.get("/api/v1/quota/storage")
+def get_storage_quota(uid: int = Header(alias="X-User-Uid")):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute('''
