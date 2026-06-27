@@ -20,6 +20,24 @@ services:
     networks:
       - g_proxy_net
 
+  test_billing_worker:
+    build:
+      context: .
+    command: ["python", "worker.py"]
+    volumes:
+      - .:/app
+    environment:
+      PYTHONUNBUFFERED: 1
+      DB_URL: postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
+      S3_ENDPOINT: http://wireguard-server:8333
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+    depends_on:
+      - test_billing
+    restart: on-failure
+    networks:
+      - g_proxy_net
+
   caddy:
     image: caddy:2-alpine
     depends_on:
