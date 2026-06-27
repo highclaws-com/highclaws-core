@@ -77,6 +77,13 @@ def sandbox_provision_start(
     recover_provision_id: str | None = Query(default=None),
     uid: int = Header(alias="X-User-Uid")):
 
+    quota = None
+    if uid != 1:
+        try:
+            quota = billing_enforcer.require_vps_quota(uid)
+        except UserFacingError as e:
+            raise HTTPException(status_code=403, detail={"code": e.code, "message": str(e)})
+
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)
 
@@ -107,13 +114,6 @@ def sandbox_provision_start(
             status_code=500,
             detail=f"Unsupported VPS provider: {vps_provider}"
         )
-
-    quota = None
-    if uid != 1:
-        try:
-            quota = billing_enforcer.require_vps_quota(uid)
-        except UserFacingError as e:
-            raise HTTPException(status_code=403, detail={"code": e.code, "message": str(e)})
 
     bkt_key = None
     claimed_bkt = []
@@ -154,13 +154,17 @@ def sandbox_provision_start(
     else:
         try:
             free_node = billing_enforcer.claim_prebuilt_node(
-                uid, name, bool(init_model_rows), quota
+                uid, name, "Sandbox", provision_tables[:-1],
+                require_ready_magic_name=bool(init_model_rows), quota=quota
             ) if not bkt_key else None  # attaching always provisions fresh
         except UserFacingError as e:
             raise HTTPException(status_code=403, detail={"code": e.code, "message": str(e)})
         if free_node is None:
             try:
-                sandbox_rid = billing_enforcer.reserve_sandbox(uid, provision_id, name, node_id, quota)
+                sandbox_rid = billing_enforcer.reserve_sandbox(
+                    uid, provision_id, "Sandbox",
+                    dict(name=name, node_id=node_id), quota
+                )
             except UserFacingError as e:
                 raise HTTPException(status_code=403, detail={"code": e.code, "message": str(e)})
 
@@ -228,7 +232,6 @@ def sandbox_provision_start(
                     dep_jobs=[last_job]
                 )
 
-    if quota:
         billing_enforcer.schedule_free_tier_reconcile(uid, quota)
 
     return {
@@ -348,7 +351,7 @@ def sandbox_orphan_bkt_delete(
     rid = provision.get('bkt_rid')
     kwargs = provision.get('bkt_result') or {}
     teardown_fn = partial(
-        task_teardown_s3_bucket,
+        provision_tables_teardown_fn_table["ProvisionBkt"],
         **kwargs
     )
     job = soft_delete_provision_records(redis_queue, "ProvisionBkt", rid, teardown_fn)

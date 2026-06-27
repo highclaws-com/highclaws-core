@@ -487,30 +487,28 @@ def get_vps_quota(uid: int = Header(alias="X-User-Uid")):
             ''', (uid, list(LIKELY_ACTIVE_STATUSES)))
             row = cur.fetchone()
 
-    if row is None:
+    if row is None or row["active_usage_bar__vps_unit"] * row["quantity"] <= 0:
         raise HTTPException(status_code=403, detail="No available VPS quota")
 
-    used_trial_hours = row["used_quota__trial_hours"] or 0
     monthly_trial_hours = row["monthly_quota__trial_hours"]
+    used_trial_hours = row["used_quota__trial_hours"] or 0
+    remaining_trial_hours = (
+        max(monthly_trial_hours - used_trial_hours, 0)
+        if monthly_trial_hours is not None else None
+    )
 
-    row["allowed"] = True
-    row["total_vps_units"] = row.pop("active_usage_bar__vps_unit") * row["quantity"]
-    if row["total_vps_units"] <= 0:
-        raise HTTPException(status_code=403, detail="No available VPS quota")
-    row["used_trial_hours"] = used_trial_hours
-    row["remaining_trial_hours"] = None
-    if monthly_trial_hours is not None:
-        row["remaining_trial_hours"] = max(monthly_trial_hours - used_trial_hours, 0)
-    row["is_free_tier"] = row["price_cents"] == 0
+    row.update({
+        "total_vps_units": row.pop("active_usage_bar__vps_unit") * row["quantity"],
+        "used_trial_hours": used_trial_hours,
+        "remaining_trial_hours": remaining_trial_hours,
+        "is_free_tier": row["price_cents"] == 0
+    })
 
     return row
 
 
 class TrialUsageRequest(BaseModel):
     uid: int
-    provision_id: str
-    started_at: datetime
-    ended_at: datetime
     used_trial_hours: int = Field(ge=0)
 
 
@@ -519,30 +517,23 @@ def report_trial_usage(payload: TrialUsageRequest):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute('''
-                SELECT usage.id, plan.price_cents
-                FROM "BillingUsage" usage
-                JOIN "BillingSubs" sub ON usage.sub_id = sub.id
-                JOIN "BillingPlans" plan ON sub.plan_id = plan.id
-                WHERE usage.uid = %s
-                  AND usage.period_closed_at IS NULL
-                  AND sub.paygate_status = ANY(%s)
-                ORDER BY usage.month_start DESC
-                LIMIT 1
-            ''', (payload.uid, list(LIKELY_ACTIVE_STATUSES)))
-            row = cur.fetchone()
-
-            if row is None or row["price_cents"] != 0:
-                return {"ok": True, "reported": False}
-
-            cur.execute('''
                 UPDATE "BillingUsage"
                 SET used_quota__trial_hours = used_quota__trial_hours + %s
-                WHERE id = %s
+                WHERE id = (
+                    SELECT usage.id
+                    FROM "BillingUsage" usage
+                    JOIN "BillingSubs" sub ON usage.sub_id = sub.id
+                    WHERE usage.uid = %s
+                      AND usage.period_closed_at IS NULL
+                      AND sub.paygate_status = ANY(%s)
+                    ORDER BY usage.month_start DESC
+                    LIMIT 1
+                )
                 RETURNING used_quota__trial_hours
-            ''', (payload.used_trial_hours, row["id"]))
+            ''', (payload.used_trial_hours, payload.uid, list(LIKELY_ACTIVE_STATUSES)))
             usage = cur.fetchone()
 
-    return {"ok": True, "reported": True, "used_trial_hours": usage["used_quota__trial_hours"]}
+    return {"used_trial_hours": usage["used_quota__trial_hours"] if usage else 0}
 
 
 @app.get("/api/v1/quota/storage")

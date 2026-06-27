@@ -7,6 +7,7 @@ from datetime import datetime, timezone, timedelta
 from functools import partial
 
 import psycopg
+from psycopg import sql
 from psycopg.rows import dict_row
 
 from task_utils import (
@@ -17,7 +18,6 @@ from task_utils import (
     check_and_guard_workload,
     db_url,
     get_redis_connection,
-    get_redis_queue,
     hard_delete_provision_records,
     provision_summary,
     soft_delete_provision_records,
@@ -56,18 +56,14 @@ def get_vps_quota(uid):
         return _billing_request("/api/v1/quota/vps", uid=uid)
     except urllib.error.HTTPError as e:
         if e.code in (401, 402, 403, 404):
-            return {
-                "allowed": False,
-                "total_vps_units": 0,
-                "reason": e.read().decode("utf-8", errors="replace"),
-            }
+            return None
         raise
 
 
 def require_vps_quota(uid):
     quota = get_vps_quota(uid)
-    if not quota.get("allowed"):
-        raise UserFacingError("vps_quota_denied", quota.get("reason", "No available VPS quota"))
+    if not quota:
+        raise UserFacingError("vps_quota_denied", "No available VPS quota")
     return quota
 
 
@@ -89,41 +85,70 @@ def _guard_units(cur, uid, quota):
         raise UserFacingError("vps_quota_exceeded", "VPS quota exceeded")
 
 
-def reserve_sandbox(uid, provision_id, name, node_id, quota):
+def reserve_sandbox(uid, provision_id, table, custom_fields, quota):
+    all_fields = {
+        "user_uid": uid,
+        "provision_id": provision_id,
+        "init_timestamp": datetime.now(timezone.utc),
+        "last_timestamp": None,
+        "status": 'started',
+        "vps_unit": VPS_UNIT,
+        **custom_fields
+    }
+
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         _guard_units(cur, uid, quota)
-        cur.execute('''
-            INSERT INTO "Sandbox"
-                (user_uid, provision_id, init_timestamp, last_timestamp, status, name, node_id, vps_unit)
-            VALUES (%s, %s, %s, NULL, 'started', %s, %s, %s)
-            RETURNING id
-        ''', (uid, provision_id, datetime.now(timezone.utc), name, node_id, VPS_UNIT))
+
+        columns = sql.SQL(', ').join(map(sql.Identifier, all_fields.keys()))
+        values = sql.SQL(', ').join(sql.Placeholder() * len(all_fields))
+        query = sql.SQL('INSERT INTO {} ({}) VALUES ({}) RETURNING id').format(
+            sql.Identifier(table), columns, values
+        )
+
+        cur.execute(query, list(all_fields.values()))
         return cur.fetchone()[0]
 
 
-def claim_prebuilt_node(uid, name, require_ready_magic_name, quota):
-    magic = "AND def.name = '__prebuilt__'" if require_ready_magic_name else ""
+def claim_prebuilt_node(user_uid: int, name: str, def_table: str, tables: list[str],
+                        require_ready_magic_name: bool = False, quota: dict = None):
+    joins = "\n".join([
+        f'JOIN "{tab}" ON def.provision_id = "{tab}".provision_id'
+        for tab in tables
+    ])
+    conditions = "\n".join([
+        f'AND "{tab}".status = \'success\''
+        for tab in tables
+    ])
+
+    if require_ready_magic_name:
+        magic_condition = "AND def.name = '__prebuilt__'"
+    else:
+        magic_condition = ""
+
+    query = f"""
+        UPDATE "{def_table}"
+        SET user_uid = %s, name = %s, init_timestamp = %s, vps_unit = %s
+        WHERE id = (
+            SELECT def.id
+            FROM "{def_table}" def
+            {joins}
+            WHERE def.user_uid = 1
+            {conditions}
+            {magic_condition}
+            ORDER BY def.init_timestamp ASC
+            FOR UPDATE SKIP LOCKED
+            LIMIT 1
+        )
+        RETURNING *
+    """
     with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
-        _guard_units(cur, uid, quota)
-        cur.execute(f'''
-            UPDATE "Sandbox"
-            SET user_uid = %s, name = %s, init_timestamp = %s, vps_unit = %s
-            WHERE id = (
-                SELECT def.id
-                FROM "Sandbox" def
-                JOIN "ProvisionVPS" vps ON def.provision_id = vps.provision_id
-                JOIN "ProvisionBkt" bkt ON def.provision_id = bkt.provision_id
-                WHERE def.user_uid = 1
-                  AND vps.status = 'success'
-                  AND bkt.status = 'success'
-                  {magic}
-                ORDER BY def.init_timestamp ASC
-                FOR UPDATE SKIP LOCKED
-                LIMIT 1
-            )
-            RETURNING *
-        ''', (uid, name, datetime.now(timezone.utc), VPS_UNIT))
-        return cur.fetchone()
+        _guard_units(cur, user_uid, quota)
+        cur.execute(query, [user_uid, name, datetime.now(timezone.utc), VPS_UNIT])
+        row = cur.fetchone()
+        if not row:
+            return None
+        conn.commit()
+        return row
 
 
 def schedule_free_tier_reconcile(uid, quota):
@@ -134,7 +159,7 @@ def schedule_free_tier_reconcile(uid, quota):
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         active_units = _active_units(cur, uid) or VPS_UNIT
 
-    _, queue = get_redis_queue(BILLING_QUEUE)
+    _, queue = get_redis_connection(BILLING_QUEUE)
     return queue.enqueue_in(
         timedelta(hours=remaining / active_units),
         "billing_enforcer.reconcile_user_vps",
@@ -155,9 +180,6 @@ def _report_trial_usage(provision, ended_at):
         method="POST",
         payload={
             "uid": provision["user_uid"],
-            "provision_id": provision["provision_id"],
-            "started_at": provision["init_timestamp"],
-            "ended_at": ended_at,
             "used_trial_hours": hours,
         },
     )
@@ -217,6 +239,7 @@ def reconcile_user_vps(uid):
         return {"deleted": 0, "reason": "no_active_vps"}
 
     quota = get_vps_quota(uid)
+
     running_units = sum(row["vps_unit"] for row in rows)
     now = datetime.now(timezone.utc)
     current_hours = sum(
@@ -224,24 +247,28 @@ def reconcile_user_vps(uid):
         for row in rows
     )
 
-    over_trial = (
-        quota.get("is_free_tier")
-        and quota.get("monthly_quota__trial_hours") is not None
-        and (quota.get("used_trial_hours") or 0) + current_hours >= quota["monthly_quota__trial_hours"]
-    )
-    if not quota.get("allowed") or over_trial:
+    if quota is None:
         to_delete = rows
-        reason = "trial_hours_exceeded" if over_trial else "billing_denied"
-    elif running_units > int(quota["total_vps_units"]):
-        to_delete = []
-        for row in rows:
-            to_delete.append(row)
-            running_units -= row["vps_unit"]
-            if running_units <= int(quota["total_vps_units"]):
-                break
-        reason = "vps_units_exceeded"
+        reason = "billing_denied"
     else:
-        return {"deleted": 0, "reason": "within_quota"}
+        over_trial = (
+            quota.get("is_free_tier")
+            and quota.get("remaining_trial_hours") is not None
+            and current_hours >= quota["remaining_trial_hours"]
+        )
+        if over_trial:
+            to_delete = rows
+            reason = "trial_hours_exceeded"
+        elif running_units > int(quota["total_vps_units"]):
+            to_delete = []
+            for row in rows:
+                to_delete.append(row)
+                running_units -= row["vps_unit"]
+                if running_units <= int(quota["total_vps_units"]):
+                    break
+            reason = "vps_units_exceeded"
+        else:
+            return {"deleted": 0, "reason": "within_quota"}
 
     deleted = 0
     for row in to_delete:
@@ -255,7 +282,7 @@ def reconcile_user_vps(uid):
 
 
 def billing_enforcer_once():
-    _, queue = get_redis_queue(BILLING_QUEUE)
+    _, queue = get_redis_connection(BILLING_QUEUE)
     results = []
 
     for uid in active_users():
@@ -269,7 +296,7 @@ def billing_enforcer_once():
 
 
 def main():
-    _, queue = get_redis_queue(BILLING_QUEUE)
+    _, queue = get_redis_connection(BILLING_QUEUE)
     queue.enqueue(billing_enforcer_once)
     print("VPS billing enforcer scheduler started", flush=True)
     os.execvp("rq", ["rq", "worker", BILLING_QUEUE, "--with-scheduler"])
