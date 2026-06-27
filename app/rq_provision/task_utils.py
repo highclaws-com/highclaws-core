@@ -3,11 +3,14 @@ import json
 import base64
 import secrets
 import subprocess
+import traceback
 import configparser
 from functools import partial
 from datetime import datetime, timezone, timedelta
 from collections import defaultdict
 
+import psycopg
+from psycopg import sql
 from fastapi import HTTPException
 from redis import Redis
 from rq import get_current_job
@@ -17,30 +20,6 @@ from rq.exceptions import NoSuchJobError
 
 provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
 reload_tables = ['SandboxExclusiveKey', 'SandboxReload']
-
-from task_provision_s3       import task_teardown_s3_bucket
-from task_provision_gce      import task_teardown_gce_node
-from task_provision_selfhost import task_teardown_selfhost_node
-from task_provision_proxy    import task_teardown_mtls_proxy
-
-def task_teardown_vps_node(provider, **kwargs):
-    if provider == "selfhost":
-        return task_teardown_selfhost_node(**kwargs)
-    elif provider == "gce":
-        return task_teardown_gce_node(**kwargs)
-    else:
-        raise NotImplementedError(f"Unsupported VPS provider: {provider}")
-
-provision_tables_teardown_fn_table = dict(
-    ProvisionBkt=task_teardown_s3_bucket,
-    ProvisionVPS=task_teardown_vps_node,
-    ProvisionProxy=task_teardown_mtls_proxy,
-)
-
-import psycopg
-from psycopg import sql
-import traceback
-
 
 ##############
 # Shorthands
@@ -976,3 +955,25 @@ def sandbox_locale_relay(provision_id: str, locale_str: str, host: str, **_vars)
     host = host or _vars['dep_result']['ProvisionProxy']['host']
     url = f"https://{host}/mgr/api/v1/reload/locale"
     return relay_sandbox_mgr_request(uid, url, 'POST', {"locale": locale_str})
+
+
+from task_provision_s3       import task_teardown_s3_bucket
+from task_provision_gce      import task_teardown_gce_node
+from task_provision_selfhost import task_teardown_selfhost_node
+from task_provision_proxy    import task_teardown_mtls_proxy
+
+
+def task_teardown_vps_node(provider, **kwargs):
+    if provider == "selfhost":
+        return task_teardown_selfhost_node(**kwargs)
+    elif provider == "gce":
+        return task_teardown_gce_node(**kwargs)
+    else:
+        raise NotImplementedError(f"Unsupported VPS provider: {provider}")
+
+
+provision_tables_teardown_fn_table = dict(
+    ProvisionBkt=task_teardown_s3_bucket,
+    ProvisionVPS=task_teardown_vps_node,
+    ProvisionProxy=task_teardown_mtls_proxy,
+)
