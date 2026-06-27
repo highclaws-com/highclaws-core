@@ -359,6 +359,7 @@ def dispatch_stripe_event(cur, event):
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    print(f"S3 usage bucket: {create_usage_bucket_if_missing()}")
     init_db_schema()
     yield
 
@@ -717,5 +718,4 @@ def modify_subscription(
 
 
 if __name__ == "__main__":
-    print(f"S3 usage bucket: {create_usage_bucket_if_missing()}")
     uvicorn.run("main:app", host="0.0.0.0", port=8000)
