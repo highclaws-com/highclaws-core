@@ -151,9 +151,6 @@ def _report_trial_usage(provision, ended_at):
         method="POST",
         payload={
             "uid": provision["user_uid"],
-            "provision_id": provision["provision_id"],
-            "started_at": provision["init_timestamp"],
-            "ended_at": ended_at,
             "used_trial_hours": hours,
         },
     )

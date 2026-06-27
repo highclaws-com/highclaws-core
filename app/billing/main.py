@@ -509,9 +509,6 @@ def get_vps_quota(uid: int = Header(alias="X-User-Uid")):
 
 class TrialUsageRequest(BaseModel):
     uid: int
-    provision_id: str
-    started_at: datetime
-    ended_at: datetime
     used_trial_hours: int = Field(ge=0)
 
 
