@@ -15,6 +15,28 @@ from rq import Queue, Worker
 from rq.job import Job, Dependency
 from rq.exceptions import NoSuchJobError
 
+provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
+reload_tables = ['SandboxExclusiveKey', 'SandboxReload']
+
+from task_provision_s3       import task_teardown_s3_bucket
+from task_provision_gce      import task_teardown_gce_node
+from task_provision_selfhost import task_teardown_selfhost_node
+from task_provision_proxy    import task_teardown_mtls_proxy
+
+def task_teardown_vps_node(provider, **kwargs):
+    if provider == "selfhost":
+        return task_teardown_selfhost_node(**kwargs)
+    elif provider == "gce":
+        return task_teardown_gce_node(**kwargs)
+    else:
+        raise NotImplementedError(f"Unsupported VPS provider: {provider}")
+
+provision_tables_teardown_fn_table = dict(
+    ProvisionBkt=task_teardown_s3_bucket,
+    ProvisionVPS=task_teardown_vps_node,
+    ProvisionProxy=task_teardown_mtls_proxy,
+)
+
 import psycopg
 from psycopg import sql
 import traceback

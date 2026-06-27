@@ -10,6 +10,9 @@ import psycopg
 from psycopg.rows import dict_row
 
 from task_utils import (
+    provision_tables,
+    reload_tables,
+    provision_tables_teardown_fn_table,
     UserFacingError,
     check_and_guard_workload,
     db_url,
@@ -162,10 +165,7 @@ def _report_trial_usage(provision, ended_at):
 
 def _teardown_vps(teardown_fn, provision):
     result = teardown_fn()
-    try:
-        _report_trial_usage(provision, datetime.now(timezone.utc))
-    except Exception as e:
-        print(f"trial usage report failed: {type(e).__name__}: {e}", flush=True)
+    _report_trial_usage(provision, datetime.now(timezone.utc))
     return result
 
 
@@ -206,7 +206,6 @@ def active_users():
 
 
 def reconcile_user_vps(uid):
-    from main import provision_tables, provision_tables_teardown_fn_table, reload_tables
 
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)

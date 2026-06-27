@@ -11,6 +11,9 @@ from rq.exceptions import NoSuchJobError
 
 import billing_enforcer
 from task_utils import (
+    provision_tables,
+    reload_tables,
+    provision_tables_teardown_fn_table,
     db_create_tables_if_not_exists,
     db_update_field,
     certs_cli_bootstrap,
@@ -39,33 +42,18 @@ from task_utils import (
     db_get_orphan_bkts,
     db_claim_orphan_bkt,
 )
-from task_provision_s3       import task_provision_s3_bucket, task_attach_s3_bucket, task_teardown_s3_bucket
-from task_provision_gce      import task_provision_gce_node, task_teardown_gce_node
-from task_provision_selfhost import task_provision_selfhost_node, task_teardown_selfhost_node
-from task_provision_proxy    import task_provision_mtls_proxy, task_teardown_mtls_proxy
+from task_provision_s3       import task_provision_s3_bucket, task_attach_s3_bucket
+from task_provision_gce      import task_provision_gce_node
+from task_provision_selfhost import task_provision_selfhost_node
+from task_provision_proxy    import task_provision_mtls_proxy
 
 
 app = FastAPI()
 spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
-provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
 
 
-def task_teardown_vps_node(provider, **kwargs):
-    if provider == "selfhost":
-        return task_teardown_selfhost_node(**kwargs)
-    elif provider == "gce":
-        return task_teardown_gce_node(**kwargs)
-    else:
-        raise NotImplementedError(f"Unsupported VPS provider: {provider}")
 
 
-provision_tables_teardown_fn_table = dict(
-    ProvisionBkt=task_teardown_s3_bucket,
-    ProvisionVPS=task_teardown_vps_node,
-    ProvisionProxy=task_teardown_mtls_proxy,
-)
-
-reload_tables = ['SandboxExclusiveKey', 'SandboxReload']
 INIT_DISK_NAME = os.environ['SANDBOX_INIT_DISK_NAME']
 connectors_api_url = os.getenv('CONNECTORS_API_URL')
 
