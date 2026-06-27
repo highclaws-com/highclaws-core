@@ -1,9 +1,7 @@
 import json
-import math
 import os
 import urllib.request
-from datetime import datetime, timezone, timedelta
-from functools import partial
+from datetime import timedelta
 
 import psycopg
 
@@ -22,7 +20,7 @@ BILLING_QUEUE = "billing_enforcer"
 BILLING_JOB_ID = "billing_enforcer"
 LOCK_CLASS = 71001
 DEAD_STATUSES = ("deleted", "deleting", "failure")
-DEAD_SQL = "('deleted', 'deleting', 'failure')"
+dead_status_sql = "(" + ", ".join(f"'{status}'" for status in DEAD_STATUSES) + ")"
 POLL_SECONDS = int(os.getenv("VPS_BILLING_ENFORCER_POLL_SECONDS", "60"))
 
 ################################################################################
@@ -40,7 +38,7 @@ def _get_vps_quota(uid):
 
 def require_non_zero_vps_quota(uid):
     quota = _get_vps_quota(uid)
-    if int(quota["total_vps_units"]) <= 0:
+    if quota["total_vps_units"] <= 0:
         raise UserFacingError("vps_quota_denied", "No available VPS quota")
     return quota
 
@@ -51,67 +49,27 @@ def _active_units(cur, uid):
         FROM "Sandbox" def
         LEFT JOIN "ProvisionVPS" vps ON def.provision_id = vps.provision_id
         WHERE def.user_uid = %s
-          AND def.status NOT IN {DEAD_SQL}
-          AND (vps.id IS NULL OR vps.status NOT IN {DEAD_SQL})
+          AND def.status NOT IN {dead_status_sql}
+          AND (vps.id IS NULL OR vps.status NOT IN {dead_status_sql})
     ''', (uid,))
     return cur.fetchone()[0]
 
 
 def guard_units(cur, uid, quota, vps_unit):
     cur.execute("SELECT pg_advisory_xact_lock(%s, %s)", (LOCK_CLASS, uid))
-    if _active_units(cur, uid) + vps_unit > int(quota["total_vps_units"]):
+    if _active_units(cur, uid) + vps_unit > quota["total_vps_units"]:
         raise UserFacingError("vps_quota_exceeded", "VPS quota exceeded")
 
 
-def schedule_trial_reconcile(uid, quota):
-    remaining = quota.get("remaining_trial_hours")
-    if remaining is None or remaining <= 0:
-        return None
-
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
-        active_units = _active_units(cur, uid)
-
-    if not active_units:
-        return None
-
-    _, queue = get_redis_connection(BILLING_QUEUE)
-    return queue.enqueue_in(
-        timedelta(hours=remaining / active_units),
-        _reconcile_user_vps,
-        uid,
+def start_trial(uid):
+    req = urllib.request.Request(
+        f"{os.environ['BILLING_API_URL'].rstrip('/')}/internal/vps-trial-start",
+        data=json.dumps({"uid": uid}).encode("utf-8"),
+        headers={"Accept": "application/json", "Content-Type": "application/json"},
+        method="POST",
     )
-
-
-def _teardown_vps(teardown_fn, provision):
-    result = teardown_fn()
-
-    if provision["user_uid"] != 1:
-        ended_at = datetime.now(timezone.utc)
-        hours = math.ceil(
-            max(0, (ended_at - provision["init_timestamp"]).total_seconds()) / 3600
-            * provision["vps_unit"]
-        )
-        payload = {
-            "uid": provision["user_uid"],
-            "used_trial_hours": hours,
-        }
-        req = urllib.request.Request(
-            f"{os.environ['BILLING_API_URL'].rstrip('/')}/internal/trial-usage",
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Accept": "application/json", "Content-Type": "application/json"},
-            method="POST",
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                pass
-        except Exception as e:
-            print(f"VPS billing usage report failed for uid={provision['user_uid']}: {type(e).__name__}: {e}", flush=True)
-
-    return result
-
-
-def hook_vps_teardown(teardown_fn, provision):
-    return partial(_teardown_vps, teardown_fn, provision)
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        pass
 
 ################################################################################
 # 2. those used by worker
@@ -124,8 +82,8 @@ def _active_users():
             FROM "Sandbox" def
             JOIN "ProvisionVPS" vps ON def.provision_id = vps.provision_id
             WHERE def.user_uid != 1
-              AND def.status NOT IN {DEAD_SQL}
-              AND vps.status NOT IN {DEAD_SQL}
+              AND def.status NOT IN {dead_status_sql}
+              AND vps.status NOT IN {dead_status_sql}
         ''')
         return [row[0] for row in cur.fetchall()]
 
@@ -142,29 +100,23 @@ def _reconcile_user_vps(uid):
         return {"deleted": 0, "reason": "no_active_vps"}
 
     quota = _get_vps_quota(uid)
-
     running_units = sum(row["vps_unit"] for row in rows)
-    now = datetime.now(timezone.utc)
-    current_hours = sum(
-        max(0, (now - row["init_timestamp"]).total_seconds()) / 3600 * row["vps_unit"]
-        for row in rows
-    )
 
-    if int(quota["total_vps_units"]) <= 0:
+    if quota["total_vps_units"] <= 0:
         to_delete = rows
         reason = "billing_denied"
     else:
         remaining = quota.get("remaining_trial_hours")
-        over_trial = remaining is not None and current_hours >= remaining
+        over_trial = remaining is not None and remaining <= 0
         if over_trial:
             to_delete = rows
             reason = "trial_hours_exceeded"
-        elif running_units > int(quota["total_vps_units"]):
+        elif running_units > quota["total_vps_units"]:
             to_delete = []
             for row in rows:
                 to_delete.append(row)
                 running_units -= row["vps_unit"]
-                if running_units <= int(quota["total_vps_units"]):
+                if running_units <= quota["total_vps_units"]:
                     break
             reason = "vps_units_exceeded"
         else:
@@ -173,7 +125,7 @@ def _reconcile_user_vps(uid):
     deleted = 0
     for row in to_delete:
         try:
-            enqueue_delete(redis_queue, row, preserve_bkt=True, hook_vps_teardown=hook_vps_teardown)
+            enqueue_delete(redis_queue, row, preserve_bkt=True)
             deleted += 1
         except Exception as e:
             print(f"delete enqueue failed for {row['provision_id']}: {type(e).__name__}: {e}", flush=True)

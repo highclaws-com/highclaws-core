@@ -451,7 +451,7 @@ provision_tables_teardown_fn_table = dict(
 )
 
 
-def enqueue_delete(redis_queue, provision, preserve_bkt=False, hook_vps_teardown=None):
+def enqueue_delete(redis_queue, provision, preserve_bkt=False):
     job_ids = dict()
     dep_jobs = list()
     for tab in provision_tables:
@@ -465,8 +465,6 @@ def enqueue_delete(redis_queue, provision, preserve_bkt=False, hook_vps_teardown
         )
         if tab == "ProvisionBkt" and preserve_bkt:
             continue
-        elif tab == "ProvisionVPS" and hook_vps_teardown:
-            teardown_fn = hook_vps_teardown(teardown_fn, provision)
 
         job = soft_delete_provision_records(redis_queue, tab, rid, teardown_fn)
         job_ids[tab] = job.id
