@@ -18,7 +18,6 @@ from task_utils import (
     check_and_guard_workload,
     db_url,
     get_redis_connection,
-    get_redis_queue,
     hard_delete_provision_records,
     provision_summary,
     soft_delete_provision_records,
@@ -160,7 +159,7 @@ def schedule_free_tier_reconcile(uid, quota):
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         active_units = _active_units(cur, uid) or VPS_UNIT
 
-    _, queue = get_redis_queue(BILLING_QUEUE)
+    _, queue = get_redis_connection(BILLING_QUEUE)
     return queue.enqueue_in(
         timedelta(hours=remaining / active_units),
         "billing_enforcer.reconcile_user_vps",
@@ -283,7 +282,7 @@ def reconcile_user_vps(uid):
 
 
 def billing_enforcer_once():
-    _, queue = get_redis_queue(BILLING_QUEUE)
+    _, queue = get_redis_connection(BILLING_QUEUE)
     results = []
 
     for uid in active_users():
@@ -297,7 +296,7 @@ def billing_enforcer_once():
 
 
 def main():
-    _, queue = get_redis_queue(BILLING_QUEUE)
+    _, queue = get_redis_connection(BILLING_QUEUE)
     queue.enqueue(billing_enforcer_once)
     print("VPS billing enforcer scheduler started", flush=True)
     os.execvp("rq", ["rq", "worker", BILLING_QUEUE, "--with-scheduler"])

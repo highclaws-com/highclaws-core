@@ -104,13 +104,7 @@ max_broker_job_ttl =    int(os.getenv('BROKER_JOB_TTL', '86400')) # 1 day
 redis_url = os.getenv('REDIS_URL', 'redis://localhost:6379')
 
 
-def get_redis_connection():
-    redis_conn = Redis.from_url(redis_url)
-    redis_queue = Queue('default', connection=redis_conn, is_async=True)
-    return redis_conn, redis_queue
-
-
-def get_redis_queue(name):
+def get_redis_connection(name="default"):
     redis_conn = Redis.from_url(redis_url)
     redis_queue = Queue(name, connection=redis_conn, is_async=True)
     return redis_conn, redis_queue
