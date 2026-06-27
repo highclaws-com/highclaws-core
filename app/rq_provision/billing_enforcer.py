@@ -55,7 +55,7 @@ def get_vps_quota(uid):
     try:
         return _billing_request("/api/v1/quota/vps", uid=uid)
     except urllib.error.HTTPError as e:
-        if e.code in (401, 402, 403, 404):
+        if 400 <= e.code < 500:
             return None
         raise
 
@@ -281,7 +281,7 @@ def reconcile_user_vps(uid):
     return {"deleted": deleted, "reason": reason}
 
 
-def billing_enforcer_once():
+def billing_enforcer_repeat():
     _, queue = get_redis_connection(BILLING_QUEUE)
     results = []
 
@@ -291,13 +291,13 @@ def billing_enforcer_once():
         except Exception as e:
             print(f"VPS billing reconcile failed for uid={uid}: {type(e).__name__}: {e}", flush=True)
 
-    queue.enqueue_in(timedelta(seconds=POLL_SECONDS), billing_enforcer_once)
+    queue.enqueue_in(timedelta(seconds=POLL_SECONDS), billing_enforcer_repeat)
     return results
 
 
 def main():
     _, queue = get_redis_connection(BILLING_QUEUE)
-    queue.enqueue(billing_enforcer_once)
+    queue.enqueue(billing_enforcer_repeat)
     print("VPS billing enforcer scheduler started", flush=True)
     os.execvp("rq", ["rq", "worker", BILLING_QUEUE, "--with-scheduler"])
 
