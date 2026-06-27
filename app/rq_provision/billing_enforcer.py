@@ -42,17 +42,16 @@ def get_vps_quota(uid):
     )
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
-            body = resp.read().decode("utf-8")
-            return json.loads(body) if body else {}
+            return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
-        if 400 <= e.code < 500:
+        if e.code == 403:
             return None
         raise
 
 
 def require_vps_quota(uid):
     quota = get_vps_quota(uid)
-    if not quota:
+    if quota is None:
         raise UserFacingError("vps_quota_denied", "No available VPS quota")
     return quota
 
@@ -247,7 +246,7 @@ def reconcile_user_vps(uid):
         for row in rows
     )
 
-    if not quota:
+    if quota is None:
         to_delete = rows
         reason = "billing_denied"
     else:
