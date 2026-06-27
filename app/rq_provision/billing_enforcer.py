@@ -52,7 +52,7 @@ def _get_vps_quota(uid):
 
 def require_vps_quota(uid):
     quota = _get_vps_quota(uid)
-    if quota is None:
+    if quota is None or int(quota["total_vps_units"]) <= 0:
         raise UserFacingError("vps_quota_denied", "No available VPS quota")
     return quota
 
