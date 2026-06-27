@@ -62,3 +62,9 @@ $stripe_cli listen --skip-verify --forward-to https://localhost:8443/api/v1/payg
 # run docker compose with updated STRIPE_WEBHOOK_SECRET and manually checkout or use CLI to trigger:
 $stripe_cli trigger checkout.session.completed
 ```
+
+To test querying quota (the only APIs not covered by html tests):
+```sh
+curl -k https://localhost:8443/api/v1/quota/vps
+curl -k https://localhost:8443/api/v1/quota/storage
+```
