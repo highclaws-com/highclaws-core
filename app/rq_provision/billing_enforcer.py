@@ -11,19 +11,13 @@ from task_utils import (
     UserFacingError,
     check_and_guard_workload,
     db_url,
+    enqueue_delete,
     get_redis_connection,
-    hard_delete_provision_records,
+    provision_tables,
     provision_summary,
-    soft_delete_provision_records,
 )
-from task_provision_s3       import task_teardown_s3_bucket
-from task_provision_gce      import task_teardown_gce_node
-from task_provision_selfhost import task_teardown_selfhost_node
-from task_provision_proxy    import task_teardown_mtls_proxy
 
 
-provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
-reload_tables = ['SandboxExclusiveKey', 'SandboxReload']
 BILLING_QUEUE = "billing_enforcer"
 BILLING_JOB_ID = "billing_enforcer"
 LOCK_CLASS = 71001
@@ -116,47 +110,8 @@ def _teardown_vps(teardown_fn, provision):
     return result
 
 
-def wrap_vps_teardown(teardown_fn, provision):
+def hook_vps_teardown(teardown_fn, provision):
     return partial(_teardown_vps, teardown_fn, provision)
-
-
-def task_teardown_vps_node(provider, **kwargs):
-    if provider == "selfhost":
-        return task_teardown_selfhost_node(**kwargs)
-    elif provider == "gce":
-        return task_teardown_gce_node(**kwargs)
-    else:
-        raise NotImplementedError(f"Unsupported VPS provider: {provider}")
-
-
-provision_tables_teardown_fn_table = dict(
-    ProvisionBkt=task_teardown_s3_bucket,
-    ProvisionVPS=task_teardown_vps_node,
-    ProvisionProxy=task_teardown_mtls_proxy,
-)
-
-
-def _enqueue_delete(redis_queue, provision, preserve_bkt=False):
-    jobs = {}
-    deps = []
-    for tab in provision_tables:
-        rid = provision.get(f"{tab}_rid")
-        if rid is None or (tab == "ProvisionBkt" and preserve_bkt):
-            continue
-
-        teardown_fn = partial(provision_tables_teardown_fn_table[tab], **(provision.get(f"{tab}_result") or {}))
-        if tab == "ProvisionVPS":
-            teardown_fn = wrap_vps_teardown(teardown_fn, provision)
-
-        job = soft_delete_provision_records(redis_queue, tab, rid, teardown_fn)
-        jobs[tab] = job.id
-        deps.append(job)
-
-    for tab in reload_tables:
-        hard_delete_provision_records(tab, provision["user_uid"], provision["provision_id"])
-
-    job = soft_delete_provision_records(redis_queue, "Sandbox", provision["id"], None, deps)
-    return job, jobs
 
 ################################################################################
 # 2. those used by worker
@@ -218,7 +173,7 @@ def _reconcile_user_vps(uid):
     deleted = 0
     for row in to_delete:
         try:
-            _enqueue_delete(redis_queue, row)
+            enqueue_delete(redis_queue, row, hook_vps_teardown=hook_vps_teardown)
             deleted += 1
         except Exception as e:
             print(f"delete enqueue failed for {row['provision_id']}: {type(e).__name__}: {e}", flush=True)

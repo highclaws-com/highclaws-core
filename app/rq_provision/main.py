@@ -22,11 +22,12 @@ from task_utils import (
     get_redis_connection,
     run_provision,
     run_bare_task,
+    enqueue_delete,
+    provision_tables,
     provision_summary,
     claim_prebuilt_node,
     assign_available,
     soft_delete_provision_records,
-    hard_delete_provision_records,
     db_get_sandbox_reload_ref_rids,
     db_guard_free_or_user_connectors,
     UserFacingError,
@@ -42,32 +43,13 @@ from task_utils import (
     db_claim_orphan_bkt,
 )
 from task_provision_s3       import task_provision_s3_bucket, task_attach_s3_bucket, task_teardown_s3_bucket
-from task_provision_gce      import task_provision_gce_node, task_teardown_gce_node
-from task_provision_selfhost import task_provision_selfhost_node, task_teardown_selfhost_node
-from task_provision_proxy    import task_provision_mtls_proxy, task_teardown_mtls_proxy
+from task_provision_gce      import task_provision_gce_node
+from task_provision_selfhost import task_provision_selfhost_node
+from task_provision_proxy    import task_provision_mtls_proxy
 
 
 app = FastAPI()
 spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
-provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
-
-
-def task_teardown_vps_node(provider, **kwargs):
-    if provider == "selfhost":
-        return task_teardown_selfhost_node(**kwargs)
-    elif provider == "gce":
-        return task_teardown_gce_node(**kwargs)
-    else:
-        raise NotImplementedError(f"Unsupported VPS provider: {provider}")
-
-
-provision_tables_teardown_fn_table = dict(
-    ProvisionBkt=task_teardown_s3_bucket,
-    ProvisionVPS=task_teardown_vps_node,
-    ProvisionProxy=task_teardown_mtls_proxy,
-)
-
-reload_tables = ['SandboxExclusiveKey', 'SandboxReload']
 INIT_DISK_NAME = os.environ['SANDBOX_INIT_DISK_NAME']
 connectors_api_url = os.getenv('CONNECTORS_API_URL')
 
@@ -338,34 +320,9 @@ def sandbox_provision_delete(
 
     provision = res[0]
 
-    job_ids = dict()
-    dep_jobs = list()
-    for tab in provision_tables:
-        rid = provision.get(f'{tab}_rid')
-        if rid is None:
-            continue
-
-        if tab == "ProvisionBkt" and preserve_bkt:
-            continue
-
-        kwargs = provision.get(f'{tab}_result') or {}
-        teardown_fn = partial(
-            provision_tables_teardown_fn_table[tab],
-            **kwargs
-        )
-        if tab == "ProvisionVPS":
-            teardown_fn = billing_enforcer.wrap_vps_teardown(teardown_fn, provision)
-        job = soft_delete_provision_records(redis_queue, tab, rid, teardown_fn)
-        job_ids[tab] = job.id
-        dep_jobs.append(job)
-
-    # Delete associated other tables
-    for tab in reload_tables:
-        hard_delete_provision_records(tab, uid, provision_id)
-
-    # Delete the Sandbox table
-    job = soft_delete_provision_records(
-        redis_queue, "Sandbox", provision.get('id'), None, dep_jobs
+    job, job_ids = enqueue_delete(
+        redis_queue, provision, preserve_bkt=preserve_bkt,
+        hook_vps_teardown=billing_enforcer.hook_vps_teardown
     )
 
     return {
