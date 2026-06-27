@@ -11,9 +11,6 @@ from rq.exceptions import NoSuchJobError
 
 import billing_enforcer
 from task_utils import (
-    provision_tables,
-    reload_tables,
-    provision_tables_teardown_fn_table,
     db_create_tables_if_not_exists,
     db_update_field,
     certs_cli_bootstrap,
@@ -26,8 +23,10 @@ from task_utils import (
     run_provision,
     run_bare_task,
     provision_summary,
+    claim_prebuilt_node,
     assign_available,
     soft_delete_provision_records,
+    hard_delete_provision_records,
     db_get_sandbox_reload_ref_rids,
     db_guard_free_or_user_connectors,
     UserFacingError,
@@ -42,18 +41,33 @@ from task_utils import (
     db_get_orphan_bkts,
     db_claim_orphan_bkt,
 )
-from task_provision_s3       import task_provision_s3_bucket, task_attach_s3_bucket
-from task_provision_gce      import task_provision_gce_node
-from task_provision_selfhost import task_provision_selfhost_node
-from task_provision_proxy    import task_provision_mtls_proxy
+from task_provision_s3       import task_provision_s3_bucket, task_attach_s3_bucket, task_teardown_s3_bucket
+from task_provision_gce      import task_provision_gce_node, task_teardown_gce_node
+from task_provision_selfhost import task_provision_selfhost_node, task_teardown_selfhost_node
+from task_provision_proxy    import task_provision_mtls_proxy, task_teardown_mtls_proxy
 
 
 app = FastAPI()
 spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
+provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
 
 
+def task_teardown_vps_node(provider, **kwargs):
+    if provider == "selfhost":
+        return task_teardown_selfhost_node(**kwargs)
+    elif provider == "gce":
+        return task_teardown_gce_node(**kwargs)
+    else:
+        raise NotImplementedError(f"Unsupported VPS provider: {provider}")
 
 
+provision_tables_teardown_fn_table = dict(
+    ProvisionBkt=task_teardown_s3_bucket,
+    ProvisionVPS=task_teardown_vps_node,
+    ProvisionProxy=task_teardown_mtls_proxy,
+)
+
+reload_tables = ['SandboxExclusiveKey', 'SandboxReload']
 INIT_DISK_NAME = os.environ['SANDBOX_INIT_DISK_NAME']
 connectors_api_url = os.getenv('CONNECTORS_API_URL')
 
@@ -140,7 +154,7 @@ def sandbox_provision_start(
 
     if uid == 1:
         def_job = run_provision(redis_queue, "Sandbox", uid, provision_id,
-                                dict(name=name, node_id=node_id, vps_unit=billing_enforcer.VPS_UNIT))
+                                dict(name=name, node_id=node_id))
         if bkt_key:
             bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
                                     partial(task_attach_s3_bucket, bkt_key, tier, s3_provider),
@@ -153,23 +167,24 @@ def sandbox_provision_start(
                                 dep_jobs=[bkt_job], release_claimed_on_failure=claimed_bkt)
     else:
         try:
-            free_node = billing_enforcer.claim_prebuilt_node(
+            free_node = claim_prebuilt_node(
                 uid, name, "Sandbox", provision_tables[:-1],
-                require_ready_magic_name=bool(init_model_rows), quota=quota
+                require_ready_magic_name=bool(init_model_rows),
+                in_transaction=lambda cur: billing_enforcer.guard_units(cur, uid, quota)
             ) if not bkt_key else None  # attaching always provisions fresh
         except UserFacingError as e:
             raise HTTPException(status_code=403, detail={"code": e.code, "message": str(e)})
         if free_node is None:
             try:
-                sandbox_rid = billing_enforcer.reserve_sandbox(
-                    uid, provision_id, "Sandbox",
-                    dict(name=name, node_id=node_id), quota
+                def_job = run_provision(
+                    redis_queue, "Sandbox", uid, provision_id,
+                    dict(name=name, node_id=node_id),
+                    in_transaction=lambda cur: billing_enforcer.guard_units(cur, uid, quota)
                 )
             except UserFacingError as e:
+                for tab, rid in claimed_bkt:
+                    db_update_field(tab, rid, {"status": "success"}, allows_user=uid)
                 raise HTTPException(status_code=403, detail={"code": e.code, "message": str(e)})
-
-            def_job = run_provision(redis_queue, "Sandbox", uid, provision_id,
-                                    {}, existing_rid=sandbox_rid)
             if bkt_key:
                 bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
                                         partial(task_attach_s3_bucket, bkt_key, tier, s3_provider),
@@ -317,9 +332,34 @@ def sandbox_provision_delete(
 
     provision = res[0]
 
-    job, job_ids = billing_enforcer.enqueue_delete(
-        redis_queue, provision, provision_tables,
-        provision_tables_teardown_fn_table, reload_tables, preserve_bkt
+    job_ids = dict()
+    dep_jobs = list()
+    for tab in provision_tables:
+        rid = provision.get(f'{tab}_rid')
+        if rid is None:
+            continue
+
+        if tab == "ProvisionBkt" and preserve_bkt:
+            continue
+
+        kwargs = provision.get(f'{tab}_result') or {}
+        teardown_fn = partial(
+            provision_tables_teardown_fn_table[tab],
+            **kwargs
+        )
+        if tab == "ProvisionVPS":
+            teardown_fn = billing_enforcer.wrap_vps_teardown(teardown_fn, provision)
+        job = soft_delete_provision_records(redis_queue, tab, rid, teardown_fn)
+        job_ids[tab] = job.id
+        dep_jobs.append(job)
+
+    # Delete associated other tables
+    for tab in reload_tables:
+        hard_delete_provision_records(tab, uid, provision_id)
+
+    # Delete the Sandbox table
+    job = soft_delete_provision_records(
+        redis_queue, "Sandbox", provision.get('id'), None, dep_jobs
     )
 
     return {
@@ -351,7 +391,7 @@ def sandbox_orphan_bkt_delete(
     rid = provision.get('bkt_rid')
     kwargs = provision.get('bkt_result') or {}
     teardown_fn = partial(
-        provision_tables_teardown_fn_table["ProvisionBkt"],
+        task_teardown_s3_bucket,
         **kwargs
     )
     job = soft_delete_provision_records(redis_queue, "ProvisionBkt", rid, teardown_fn)

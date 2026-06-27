@@ -6,13 +6,8 @@ from datetime import datetime, timezone, timedelta
 from functools import partial
 
 import psycopg
-from psycopg import sql
-from psycopg.rows import dict_row
 
 from task_utils import (
-    provision_tables,
-    reload_tables,
-    provision_tables_teardown_fn_table,
     UserFacingError,
     check_and_guard_workload,
     db_url,
@@ -21,9 +16,15 @@ from task_utils import (
     provision_summary,
     soft_delete_provision_records,
 )
+from task_provision_s3       import task_teardown_s3_bucket
+from task_provision_gce      import task_teardown_gce_node
+from task_provision_selfhost import task_teardown_selfhost_node
+from task_provision_proxy    import task_teardown_mtls_proxy
 
 
 VPS_UNIT = 1
+provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
+reload_tables = ['SandboxExclusiveKey', 'SandboxReload']
 BILLING_QUEUE = "billing_enforcer"
 BILLING_JOB_ID = "billing_enforcer"
 LOCK_CLASS = 71001
@@ -63,76 +64,10 @@ def _active_units(cur, uid):
     return cur.fetchone()[0]
 
 
-def _guard_units(cur, uid, quota):
+def guard_units(cur, uid, quota):
     cur.execute("SELECT pg_advisory_xact_lock(%s, %s)", (LOCK_CLASS, uid))
     if _active_units(cur, uid) + VPS_UNIT > int(quota["total_vps_units"]):
         raise UserFacingError("vps_quota_exceeded", "VPS quota exceeded")
-
-
-def reserve_sandbox(uid, provision_id, table, custom_fields, quota):
-    all_fields = {
-        "user_uid": uid,
-        "provision_id": provision_id,
-        "init_timestamp": datetime.now(timezone.utc),
-        "last_timestamp": None,
-        "status": 'started',
-        "vps_unit": VPS_UNIT,
-        **custom_fields
-    }
-
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
-        _guard_units(cur, uid, quota)
-
-        columns = sql.SQL(', ').join(map(sql.Identifier, all_fields.keys()))
-        values = sql.SQL(', ').join(sql.Placeholder() * len(all_fields))
-        query = sql.SQL('INSERT INTO {} ({}) VALUES ({}) RETURNING id').format(
-            sql.Identifier(table), columns, values
-        )
-
-        cur.execute(query, list(all_fields.values()))
-        return cur.fetchone()[0]
-
-
-def claim_prebuilt_node(user_uid: int, name: str, def_table: str, tables: list[str],
-                        require_ready_magic_name: bool = False, quota: dict = None):
-    joins = "\n".join([
-        f'JOIN "{tab}" ON def.provision_id = "{tab}".provision_id'
-        for tab in tables
-    ])
-    conditions = "\n".join([
-        f'AND "{tab}".status = \'success\''
-        for tab in tables
-    ])
-
-    if require_ready_magic_name:
-        magic_condition = "AND def.name = '__prebuilt__'"
-    else:
-        magic_condition = ""
-
-    query = f"""
-        UPDATE "{def_table}"
-        SET user_uid = %s, name = %s, init_timestamp = %s, vps_unit = %s
-        WHERE id = (
-            SELECT def.id
-            FROM "{def_table}" def
-            {joins}
-            WHERE def.user_uid = 1
-            {conditions}
-            {magic_condition}
-            ORDER BY def.init_timestamp ASC
-            FOR UPDATE SKIP LOCKED
-            LIMIT 1
-        )
-        RETURNING *
-    """
-    with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
-        _guard_units(cur, user_uid, quota)
-        cur.execute(query, [user_uid, name, datetime.now(timezone.utc), VPS_UNIT])
-        row = cur.fetchone()
-        if not row:
-            return None
-        conn.commit()
-        return row
 
 
 def schedule_free_tier_reconcile(uid, quota):
@@ -182,7 +117,27 @@ def _teardown_vps(teardown_fn, provision):
     return result
 
 
-def enqueue_delete(redis_queue, provision, provision_tables, teardown_fns, reload_tables, preserve_bkt=False):
+def wrap_vps_teardown(teardown_fn, provision):
+    return partial(_teardown_vps, teardown_fn, provision)
+
+
+def task_teardown_vps_node(provider, **kwargs):
+    if provider == "selfhost":
+        return task_teardown_selfhost_node(**kwargs)
+    elif provider == "gce":
+        return task_teardown_gce_node(**kwargs)
+    else:
+        raise NotImplementedError(f"Unsupported VPS provider: {provider}")
+
+
+provision_tables_teardown_fn_table = dict(
+    ProvisionBkt=task_teardown_s3_bucket,
+    ProvisionVPS=task_teardown_vps_node,
+    ProvisionProxy=task_teardown_mtls_proxy,
+)
+
+
+def _enqueue_delete(redis_queue, provision, preserve_bkt=False):
     jobs = {}
     deps = []
     for tab in provision_tables:
@@ -190,9 +145,9 @@ def enqueue_delete(redis_queue, provision, provision_tables, teardown_fns, reloa
         if rid is None or (tab == "ProvisionBkt" and preserve_bkt):
             continue
 
-        teardown_fn = partial(teardown_fns[tab], **(provision.get(f"{tab}_result") or {}))
+        teardown_fn = partial(provision_tables_teardown_fn_table[tab], **(provision.get(f"{tab}_result") or {}))
         if tab == "ProvisionVPS":
-            teardown_fn = partial(_teardown_vps, teardown_fn, provision)
+            teardown_fn = wrap_vps_teardown(teardown_fn, provision)
 
         job = soft_delete_provision_records(redis_queue, tab, rid, teardown_fn)
         jobs[tab] = job.id
@@ -267,7 +222,7 @@ def _reconcile_user_vps(uid):
     deleted = 0
     for row in to_delete:
         try:
-            enqueue_delete(redis_queue, row, provision_tables, provision_tables_teardown_fn_table, reload_tables)
+            _enqueue_delete(redis_queue, row)
             deleted += 1
         except Exception as e:
             print(f"delete enqueue failed for {row['provision_id']}: {type(e).__name__}: {e}", flush=True)
