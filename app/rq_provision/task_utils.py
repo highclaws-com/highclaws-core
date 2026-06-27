@@ -111,6 +111,12 @@ def get_redis_connection():
     return redis_conn, redis_queue
 
 
+def get_redis_queue(name):
+    redis_conn = Redis.from_url(redis_url)
+    redis_queue = Queue(name, connection=redis_conn, is_async=True)
+    return redis_conn, redis_queue
+
+
 def check_and_guard_workload(redis_conn, redis_queue):
     workers = Worker.all(connection=redis_conn)
     total_workers = len(workers)
@@ -298,11 +304,14 @@ def task_with_db_mark_failure(job, connection, type, value, tb):
 
 
 def run_provision(redis_queue, table, user_uid, provision_id, prov_func_or_fields,
-                  dep_jobs=None, artificial_fail=False, release_claimed_on_failure=None):
+                  dep_jobs=None, artificial_fail=False, release_claimed_on_failure=None,
+                  existing_rid=None):
     if dep_jobs is None:
         dep_jobs = []
 
-    if provision_id is not None:
+    if existing_rid is not None:
+        rid = existing_rid
+    elif provision_id is not None:
         rid = db_add_provision_record(table, user_uid, provision_id)
     else:
         rid = None
