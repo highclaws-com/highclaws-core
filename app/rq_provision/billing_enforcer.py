@@ -31,29 +31,19 @@ DEAD_STATUSES = ("deleted", "deleting", "failure")
 DEAD_SQL = "('deleted', 'deleting', 'failure')"
 POLL_SECONDS = int(os.getenv("VPS_BILLING_ENFORCER_POLL_SECONDS", "60"))
 
-
-def _billing_request(path, method="GET", payload=None, uid=None):
-    data = None if payload is None else json.dumps(payload, default=str).encode("utf-8")
-    headers = {"Accept": "application/json"}
-    if data is not None:
-        headers["Content-Type"] = "application/json"
-    if uid is not None:
-        headers["X-User-Uid"] = str(uid)
-
-    req = urllib.request.Request(
-        f"{os.environ['BILLING_API_URL'].rstrip('/')}{path}",
-        data=data,
-        headers=headers,
-        method=method,
-    )
-    with urllib.request.urlopen(req, timeout=10) as resp:
-        body = resp.read().decode("utf-8")
-        return json.loads(body) if body else {}
-
+################################################################################
+# 1. those used by main.py
+################################################################################
 
 def get_vps_quota(uid):
+    req = urllib.request.Request(
+        f"{os.environ['BILLING_API_URL'].rstrip('/')}/api/v1/quota/vps",
+        headers={"Accept": "application/json", "X-User-Uid": str(uid)},
+    )
     try:
-        return _billing_request("/api/v1/quota/vps", uid=uid)
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            body = resp.read().decode("utf-8")
+            return json.loads(body) if body else {}
     except urllib.error.HTTPError as e:
         if 400 <= e.code < 500:
             return None
@@ -167,27 +157,28 @@ def schedule_free_tier_reconcile(uid, quota):
     )
 
 
-def _report_trial_usage(provision, ended_at):
-    if provision["user_uid"] == 1:
-        return None
-
-    hours = math.ceil(
-        max(0, (ended_at - provision["init_timestamp"]).total_seconds()) / 3600
-        * provision["vps_unit"]
-    )
-    return _billing_request(
-        "/internal/trial-usage",
-        method="POST",
-        payload={
-            "uid": provision["user_uid"],
-            "used_trial_hours": hours,
-        },
-    )
-
-
 def _teardown_vps(teardown_fn, provision):
     result = teardown_fn()
-    _report_trial_usage(provision, datetime.now(timezone.utc))
+
+    if provision["user_uid"] != 1:
+        ended_at = datetime.now(timezone.utc)
+        hours = math.ceil(
+            max(0, (ended_at - provision["init_timestamp"]).total_seconds()) / 3600
+            * provision["vps_unit"]
+        )
+        payload = {
+            "uid": provision["user_uid"],
+            "used_trial_hours": hours,
+        }
+        req = urllib.request.Request(
+            f"{os.environ['BILLING_API_URL'].rstrip('/')}/internal/trial-usage",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Accept": "application/json", "Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            pass
+
     return result
 
 
@@ -213,6 +204,9 @@ def enqueue_delete(redis_queue, provision, provision_tables, teardown_fns, reloa
     job = soft_delete_provision_records(redis_queue, "Sandbox", provision["id"], None, deps)
     return job, jobs
 
+################################################################################
+# 2. those used by worker
+################################################################################
 
 def active_users():
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
