@@ -487,8 +487,14 @@ def get_vps_quota(uid: int = Header(alias="X-User-Uid")):
             ''', (uid, list(LIKELY_ACTIVE_STATUSES)))
             row = cur.fetchone()
 
-    if row is None or row["active_usage_bar__vps_unit"] * row["quantity"] <= 0:
-        raise HTTPException(status_code=403, detail="No available VPS quota")
+    if row is None:
+        return {
+            "total_vps_units": 0,
+            "used_trial_hours": 0,
+            "remaining_trial_hours": None,
+            "is_free_tier": True,
+            "quantity": 0,
+        }
 
     monthly_trial_hours = row["monthly_quota__trial_hours"]
     used_trial_hours = row["used_quota__trial_hours"] or 0
@@ -556,7 +562,11 @@ def get_storage_quota(uid: int = Header(alias="X-User-Uid")):
             row = cur.fetchone()
 
     if row is None:
-        raise HTTPException(status_code=403, detail="No available storage quota")
+        return {
+            "total_quota_s3_cents": 0,
+            "used_s3_cents": 0,
+            "quantity": 0,
+        }
 
     return row
 

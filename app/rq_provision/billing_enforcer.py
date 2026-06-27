@@ -1,7 +1,6 @@
 import json
 import math
 import os
-import urllib.error
 import urllib.request
 from datetime import datetime, timezone, timedelta
 from functools import partial
@@ -41,18 +40,13 @@ def _get_vps_quota(uid):
         f"{os.environ['BILLING_API_URL'].rstrip('/')}/api/v1/quota/vps",
         headers={"Accept": "application/json", "X-User-Uid": str(uid)},
     )
-    try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            return json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        if e.code == 403:
-            return None
-        raise
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        return json.loads(resp.read().decode("utf-8"))
 
 
 def require_vps_quota(uid):
     quota = _get_vps_quota(uid)
-    if quota is None or int(quota["total_vps_units"]) <= 0:
+    if int(quota["total_vps_units"]) <= 0:
         raise UserFacingError("vps_quota_denied", "No available VPS quota")
     return quota
 
@@ -247,7 +241,7 @@ def _reconcile_user_vps(uid):
         for row in rows
     )
 
-    if quota is None:
+    if int(quota["total_vps_units"]) <= 0:
         to_delete = rows
         reason = "billing_denied"
     else:
