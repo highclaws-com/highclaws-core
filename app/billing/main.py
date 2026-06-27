@@ -492,7 +492,7 @@ def get_vps_quota(uid: int = Header(alias="X-User-Uid")):
             "total_vps_units": 0,
             "used_trial_hours": 0,
             "remaining_trial_hours": None,
-            "is_free_tier": True,
+            "is_free_tier": False,
             "quantity": 0,
         }
 
