@@ -533,7 +533,8 @@ def db_claim_orphan_bkt(user_uid: int, provision_id: str):
         return cur.fetchone()
 
 
-def claim_prebuilt_node(user_uid: int, name: str, def_table: str, tables: list[str],
+def claim_prebuilt_node(user_uid: int, name: str, vps_unit: int,
+                        def_table: str, tables: list[str],
                         require_ready_magic_name: bool = False, in_transaction=None):
     joins = "\n".join([
         f'JOIN "{tab}" ON def.provision_id = "{tab}".provision_id'
@@ -559,6 +560,7 @@ def claim_prebuilt_node(user_uid: int, name: str, def_table: str, tables: list[s
             WHERE def.user_uid = 1
             {conditions}
             {magic_condition}
+            AND def.vps_unit = %s
             ORDER BY def.init_timestamp ASC
             FOR UPDATE SKIP LOCKED
             LIMIT 1
@@ -569,7 +571,7 @@ def claim_prebuilt_node(user_uid: int, name: str, def_table: str, tables: list[s
         with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
             if in_transaction:
                 in_transaction(cur)
-            cur.execute(query, [user_uid, name, datetime.now(timezone.utc)])
+            cur.execute(query, [user_uid, name, datetime.now(timezone.utc), vps_unit])
             row = cur.fetchone()
             if not row:
                 return None

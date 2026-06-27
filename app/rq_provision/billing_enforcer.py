@@ -22,7 +22,6 @@ from task_provision_selfhost import task_teardown_selfhost_node
 from task_provision_proxy    import task_teardown_mtls_proxy
 
 
-VPS_UNIT = 1
 provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
 reload_tables = ['SandboxExclusiveKey', 'SandboxReload']
 BILLING_QUEUE = "billing_enforcer"
@@ -45,7 +44,7 @@ def _get_vps_quota(uid):
         return json.loads(resp.read().decode("utf-8"))
 
 
-def require_vps_quota(uid):
+def require_non_zero_vps_quota(uid):
     quota = _get_vps_quota(uid)
     if int(quota["total_vps_units"]) <= 0:
         raise UserFacingError("vps_quota_denied", "No available VPS quota")
@@ -64,9 +63,9 @@ def _active_units(cur, uid):
     return cur.fetchone()[0]
 
 
-def guard_units(cur, uid, quota):
+def guard_units(cur, uid, quota, vps_unit):
     cur.execute("SELECT pg_advisory_xact_lock(%s, %s)", (LOCK_CLASS, uid))
-    if _active_units(cur, uid) + VPS_UNIT > int(quota["total_vps_units"]):
+    if _active_units(cur, uid) + vps_unit > int(quota["total_vps_units"]):
         raise UserFacingError("vps_quota_exceeded", "VPS quota exceeded")
 
 

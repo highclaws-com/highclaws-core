@@ -91,13 +91,6 @@ def sandbox_provision_start(
     recover_provision_id: str | None = Query(default=None),
     uid: int = Header(alias="X-User-Uid")):
 
-    quota = None
-    if uid != 1:
-        try:
-            quota = billing_enforcer.require_vps_quota(uid)
-        except UserFacingError as e:
-            raise HTTPException(status_code=403, detail={"code": e.code, "message": str(e)})
-
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)
 
@@ -118,6 +111,19 @@ def sandbox_provision_start(
     provider_specs = parse_spec_configs(spec_cfg_path, "provider")
     vps_provider = provider_specs["vps"]
     s3_provider = provider_specs["s3"]
+    try:
+        vps_unit = int(parse_spec_configs(spec_cfg_path, f"{vps_provider}.{tier}")["vps_unit"])
+        if vps_unit != 1:
+            raise ValueError(f"Unsupported VPS unit: {vps_unit}")
+    except Exception:
+        raise HTTPException(status_code=400, detail=f"Unsupported VPS tier: {tier}")
+
+    quota = None
+    if uid != 1:
+        try:
+            quota = billing_enforcer.require_non_zero_vps_quota(uid)
+        except UserFacingError as e:
+            raise HTTPException(status_code=403, detail={"code": e.code, "message": str(e)})
 
     if vps_provider == "gce":
         task_provision_vps_node = task_provision_gce_node
@@ -168,9 +174,9 @@ def sandbox_provision_start(
     else:
         try:
             free_node = claim_prebuilt_node(
-                uid, name, "Sandbox", provision_tables[:-1],
+                uid, name, vps_unit, "Sandbox", provision_tables[:-1],
                 require_ready_magic_name=bool(init_model_rows),
-                in_transaction=lambda cur: billing_enforcer.guard_units(cur, uid, quota)
+                in_transaction=lambda cur: billing_enforcer.guard_units(cur, uid, quota, vps_unit)
             ) if not bkt_key else None  # attaching always provisions fresh
         except UserFacingError as e:
             raise HTTPException(status_code=403, detail={"code": e.code, "message": str(e)})
@@ -178,8 +184,8 @@ def sandbox_provision_start(
             try:
                 def_job = run_provision(
                     redis_queue, "Sandbox", uid, provision_id,
-                    dict(name=name, node_id=node_id),
-                    in_transaction=lambda cur: billing_enforcer.guard_units(cur, uid, quota)
+                    dict(name=name, node_id=node_id, vps_unit=vps_unit),
+                    in_transaction=lambda cur: billing_enforcer.guard_units(cur, uid, quota, vps_unit)
                 )
             except UserFacingError as e:
                 for tab, rid in claimed_bkt:
