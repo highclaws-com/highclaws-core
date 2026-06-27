@@ -517,30 +517,23 @@ def report_trial_usage(payload: TrialUsageRequest):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute('''
-                SELECT usage.id, plan.price_cents
-                FROM "BillingUsage" usage
-                JOIN "BillingSubs" sub ON usage.sub_id = sub.id
-                JOIN "BillingPlans" plan ON sub.plan_id = plan.id
-                WHERE usage.uid = %s
-                  AND usage.period_closed_at IS NULL
-                  AND sub.paygate_status = ANY(%s)
-                ORDER BY usage.month_start DESC
-                LIMIT 1
-            ''', (payload.uid, list(LIKELY_ACTIVE_STATUSES)))
-            row = cur.fetchone()
-
-            if row is None or row["price_cents"] != 0:
-                return {"ok": True, "reported": False}
-
-            cur.execute('''
                 UPDATE "BillingUsage"
                 SET used_quota__trial_hours = used_quota__trial_hours + %s
-                WHERE id = %s
+                WHERE id = (
+                    SELECT usage.id
+                    FROM "BillingUsage" usage
+                    JOIN "BillingSubs" sub ON usage.sub_id = sub.id
+                    WHERE usage.uid = %s
+                      AND usage.period_closed_at IS NULL
+                      AND sub.paygate_status = ANY(%s)
+                    ORDER BY usage.month_start DESC
+                    LIMIT 1
+                )
                 RETURNING used_quota__trial_hours
-            ''', (payload.used_trial_hours, row["id"]))
+            ''', (payload.used_trial_hours, payload.uid, list(LIKELY_ACTIVE_STATUSES)))
             usage = cur.fetchone()
 
-    return {"ok": True, "reported": True, "used_trial_hours": usage["used_quota__trial_hours"]}
+    return {"used_trial_hours": usage["used_quota__trial_hours"] if usage else 0}
 
 
 @app.get("/api/v1/quota/storage")
