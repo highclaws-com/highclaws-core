@@ -161,7 +161,10 @@ def sandbox_provision_start(
             raise HTTPException(status_code=403, detail={"code": e.code, "message": str(e)})
         if free_node is None:
             try:
-                sandbox_rid = billing_enforcer.reserve_sandbox(uid, provision_id, name, node_id, quota)
+                sandbox_rid = billing_enforcer.reserve_sandbox(
+                    uid, provision_id, "Sandbox",
+                    dict(name=name, node_id=node_id), quota
+                )
             except UserFacingError as e:
                 raise HTTPException(status_code=403, detail={"code": e.code, "message": str(e)})
 

@@ -7,6 +7,7 @@ from datetime import datetime, timezone, timedelta
 from functools import partial
 
 import psycopg
+from psycopg import sql
 from psycopg.rows import dict_row
 
 from task_utils import (
@@ -85,15 +86,27 @@ def _guard_units(cur, uid, quota):
         raise UserFacingError("vps_quota_exceeded", "VPS quota exceeded")
 
 
-def reserve_sandbox(uid, provision_id, name, node_id, quota):
+def reserve_sandbox(uid, provision_id, table, custom_fields, quota):
+    all_fields = {
+        "user_uid": uid,
+        "provision_id": provision_id,
+        "init_timestamp": datetime.now(timezone.utc),
+        "last_timestamp": None,
+        "status": 'started',
+        "vps_unit": VPS_UNIT,
+        **custom_fields
+    }
+
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         _guard_units(cur, uid, quota)
-        cur.execute('''
-            INSERT INTO "Sandbox"
-                (user_uid, provision_id, init_timestamp, last_timestamp, status, name, node_id, vps_unit)
-            VALUES (%s, %s, %s, NULL, 'started', %s, %s, %s)
-            RETURNING id
-        ''', (uid, provision_id, datetime.now(timezone.utc), name, node_id, VPS_UNIT))
+
+        columns = sql.SQL(', ').join(map(sql.Identifier, all_fields.keys()))
+        values = sql.SQL(', ').join(sql.Placeholder() * len(all_fields))
+        query = sql.SQL('INSERT INTO {} ({}) VALUES ({}) RETURNING id').format(
+            sql.Identifier(table), columns, values
+        )
+
+        cur.execute(query, list(all_fields.values()))
         return cur.fetchone()[0]
 
 
