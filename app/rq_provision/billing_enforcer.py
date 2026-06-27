@@ -226,7 +226,7 @@ def reconcile_user_vps(uid):
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)
 
-    rows = provision_summary(uid, "Sandbox", provision_tables, result_src=provision_tables, limit=1000)
+    rows = provision_summary(uid, "Sandbox", provision_tables, result_src=provision_tables, limit=100)
     rows = [r for r in rows if r["status"] not in DEAD_STATUSES]
     rows = [r for r in rows if r.get("ProvisionVPS_status") not in DEAD_STATUSES]
     if not rows:
@@ -241,7 +241,7 @@ def reconcile_user_vps(uid):
         for row in rows
     )
 
-    if quota is None:
+    if not quota:
         to_delete = rows
         reason = "billing_denied"
     else:
@@ -278,20 +278,26 @@ def reconcile_user_vps(uid):
 def billing_enforcer_repeat():
     _, queue = get_redis_connection(BILLING_QUEUE)
     results = []
+    users = []
 
-    for uid in active_users():
+    try:
+        users = active_users()
+    except Exception as e:
+        print(f"VPS billing active_users query failed: {type(e).__name__}: {e}", flush=True)
+
+    for uid in users:
         try:
             results.append({"uid": uid, **reconcile_user_vps(uid)})
         except Exception as e:
             print(f"VPS billing reconcile failed for uid={uid}: {type(e).__name__}: {e}", flush=True)
 
-    queue.enqueue_in(timedelta(seconds=POLL_SECONDS), billing_enforcer_repeat)
+    queue.enqueue_in(timedelta(seconds=POLL_SECONDS), billing_enforcer_repeat, job_id="billing_enforcer")
     return results
 
 
 def main():
     _, queue = get_redis_connection(BILLING_QUEUE)
-    queue.enqueue(billing_enforcer_repeat)
+    queue.enqueue(billing_enforcer_repeat, job_id="billing_enforcer")
     print("VPS billing enforcer scheduler started", flush=True)
     os.execvp("rq", ["rq", "worker", BILLING_QUEUE, "--with-scheduler"])
 
