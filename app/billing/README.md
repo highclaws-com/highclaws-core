@@ -27,23 +27,23 @@ FastAPI billing service for Stripe-backed plans, subscriptions, usage periods, a
 2. Settings -> Business -> business-details tab -> ensure business website is ready for review
 3. Settings -> Payments -> payment-methods tab -> enable [cards, Alipay, Apple Pay, Google Pay]
 4. Product catalog -> Add a product (Plan rows are immutable, you need to change pricing or quotas by creating a new product in the future):
-  * Free Trial, one-off, 0$ (For easy program: add a monthly pseudo plan here as well)
-  * One Month Trial, one-off, flat rate, 5.99 USD per unit
-  * Sandbox Go, unit label "sandbox", recurring monthly, 5.99 USD per unit
-  * Under Sandbox Go, add another pricing: recurring yearly, 60 USD per unit
+    * Free Trial, one-off, 0$ (For easy program: add a monthly pseudo plan here as well)
+    * One Month Trial, one-off, flat rate, 5.99 USD per unit
+    * Sandbox Go, unit label "sandbox", recurring monthly, 5.99 USD per unit
+    * Under Sandbox Go, add another pricing: recurring yearly, 60 USD per unit
 5. For each product, add quota to the metadata:
-  * `quota_hours: 4` (free trial)
-  * `capacity_vps_units: 1`
-  * `quota_s3_cents: 100`
+    * `quota_hours: 4` (free trial)
+    * `capacity_vps_units: 1`
+    * `quota_s3_cents: 100`
 6. Developers -> Webhook -> add the following events:
-  * `checkout.session.completed`
-  * `customer.subscription.updated`
-  * `customer.subscription.deleted`
-  * `customer.updated`
+    * `checkout.session.completed`
+    * `customer.subscription.updated`
+    * `customer.subscription.deleted`
+    * `customer.updated`
 7. Settings -> Billing -> Customer portal
-  * Enable next generation portal experience
-  * In Subscription: allow customer to switch plans, and to change quantity; and select plans
-  * at the same page, When customers change plans or quantities: "Prorate charges and credits"
+    * Enable next generation portal experience
+    * In Subscription: allow customer to switch plans, and to change quantity; and select plans
+    * at the same page, When customers change plans or quantities: "Prorate charges and credits"
 
 ## Test
 ```sh
@@ -67,4 +67,10 @@ To test querying quota (the only APIs not covered by html tests):
 ```sh
 curl -k https://localhost:8443/api/v1/quota/vps
 curl -k https://localhost:8443/api/v1/quota/storage
+```
+
+To mock S3 usage:
+```sh
+docker exec -it billing-test_billing-1 \
+    python quota.py --uid 123 --used-s3-cents 99
 ```
