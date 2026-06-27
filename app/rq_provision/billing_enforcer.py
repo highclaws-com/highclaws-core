@@ -56,18 +56,14 @@ def get_vps_quota(uid):
         return _billing_request("/api/v1/quota/vps", uid=uid)
     except urllib.error.HTTPError as e:
         if e.code in (401, 402, 403, 404):
-            return {
-                "allowed": False,
-                "total_vps_units": 0,
-                "reason": e.read().decode("utf-8", errors="replace"),
-            }
+            return None
         raise
 
 
 def require_vps_quota(uid):
     quota = get_vps_quota(uid)
-    if not quota.get("allowed"):
-        raise UserFacingError("vps_quota_denied", quota.get("reason", "No available VPS quota"))
+    if not quota:
+        raise UserFacingError("vps_quota_denied", "No available VPS quota")
     return quota
 
 
@@ -217,6 +213,7 @@ def reconcile_user_vps(uid):
         return {"deleted": 0, "reason": "no_active_vps"}
 
     quota = get_vps_quota(uid)
+
     running_units = sum(row["vps_unit"] for row in rows)
     now = datetime.now(timezone.utc)
     current_hours = sum(
@@ -224,24 +221,28 @@ def reconcile_user_vps(uid):
         for row in rows
     )
 
-    over_trial = (
-        quota.get("is_free_tier")
-        and quota.get("monthly_quota__trial_hours") is not None
-        and (quota.get("used_trial_hours") or 0) + current_hours >= quota["monthly_quota__trial_hours"]
-    )
-    if not quota.get("allowed") or over_trial:
+    if quota is None:
         to_delete = rows
-        reason = "trial_hours_exceeded" if over_trial else "billing_denied"
-    elif running_units > int(quota["total_vps_units"]):
-        to_delete = []
-        for row in rows:
-            to_delete.append(row)
-            running_units -= row["vps_unit"]
-            if running_units <= int(quota["total_vps_units"]):
-                break
-        reason = "vps_units_exceeded"
+        reason = "billing_denied"
     else:
-        return {"deleted": 0, "reason": "within_quota"}
+        over_trial = (
+            quota.get("is_free_tier")
+            and quota.get("remaining_trial_hours") is not None
+            and current_hours >= quota["remaining_trial_hours"]
+        )
+        if over_trial:
+            to_delete = rows
+            reason = "trial_hours_exceeded"
+        elif running_units > int(quota["total_vps_units"]):
+            to_delete = []
+            for row in rows:
+                to_delete.append(row)
+                running_units -= row["vps_unit"]
+                if running_units <= int(quota["total_vps_units"]):
+                    break
+            reason = "vps_units_exceeded"
+        else:
+            return {"deleted": 0, "reason": "within_quota"}
 
     deleted = 0
     for row in to_delete:

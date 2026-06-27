@@ -487,21 +487,22 @@ def get_vps_quota(uid: int = Header(alias="X-User-Uid")):
             ''', (uid, list(LIKELY_ACTIVE_STATUSES)))
             row = cur.fetchone()
 
-    if row is None:
+    if row is None or row["active_usage_bar__vps_unit"] * row["quantity"] <= 0:
         raise HTTPException(status_code=403, detail="No available VPS quota")
 
-    used_trial_hours = row["used_quota__trial_hours"] or 0
     monthly_trial_hours = row["monthly_quota__trial_hours"]
+    used_trial_hours = row["used_quota__trial_hours"] or 0
+    remaining_trial_hours = (
+        max(monthly_trial_hours - used_trial_hours, 0)
+        if monthly_trial_hours is not None else None
+    )
 
-    row["allowed"] = True
-    row["total_vps_units"] = row.pop("active_usage_bar__vps_unit") * row["quantity"]
-    if row["total_vps_units"] <= 0:
-        raise HTTPException(status_code=403, detail="No available VPS quota")
-    row["used_trial_hours"] = used_trial_hours
-    row["remaining_trial_hours"] = None
-    if monthly_trial_hours is not None:
-        row["remaining_trial_hours"] = max(monthly_trial_hours - used_trial_hours, 0)
-    row["is_free_tier"] = row["price_cents"] == 0
+    row.update({
+        "total_vps_units": row.pop("active_usage_bar__vps_unit") * row["quantity"],
+        "used_trial_hours": used_trial_hours,
+        "remaining_trial_hours": remaining_trial_hours,
+        "is_free_tier": row["price_cents"] == 0
+    })
 
     return row
 
