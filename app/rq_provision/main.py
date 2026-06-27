@@ -348,7 +348,7 @@ def sandbox_orphan_bkt_delete(
     rid = provision.get('bkt_rid')
     kwargs = provision.get('bkt_result') or {}
     teardown_fn = partial(
-        task_teardown_s3_bucket,
+        provision_tables_teardown_fn_table["ProvisionBkt"],
         **kwargs
     )
     job = soft_delete_provision_records(redis_queue, "ProvisionBkt", rid, teardown_fn)

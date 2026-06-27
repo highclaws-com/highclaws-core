@@ -7,7 +7,6 @@ import traceback
 import configparser
 from functools import partial
 from datetime import datetime, timezone, timedelta
-from collections import defaultdict
 
 import psycopg
 from psycopg import sql
@@ -16,7 +15,6 @@ from redis import Redis
 from rq import get_current_job
 from rq import Queue, Worker
 from rq.job import Job, Dependency
-from rq.exceptions import NoSuchJobError
 
 provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
 reload_tables = ['SandboxExclusiveKey', 'SandboxReload']
@@ -540,51 +538,6 @@ def db_claim_orphan_bkt(user_uid: int, provision_id: str):
         return cur.fetchone()
 
 
-def claim_prebuilt_node(user_uid: int, name: str, def_table: str, tables: list[str],
-                        require_ready_magic_name: bool = False):
-    joins = "\n".join([
-        f'JOIN "{tab}" ON def.provision_id = "{tab}".provision_id'
-        for tab in tables
-    ])
-    conditions = "\n".join([
-        f'AND "{tab}".status = \'success\''
-        for tab in tables
-    ])
-
-    if require_ready_magic_name:
-        magic_condition = "AND def.name = '__prebuilt__'"
-    else:
-        magic_condition = ""
-
-    query = f"""
-        UPDATE "{def_table}"
-        SET user_uid = %s, name = %s, init_timestamp = %s
-        WHERE id = (
-            SELECT def.id
-            FROM "{def_table}" def
-            {joins}
-            WHERE def.user_uid = 1
-            {conditions}
-            {magic_condition}
-            ORDER BY def.init_timestamp ASC
-            FOR UPDATE SKIP LOCKED
-            LIMIT 1
-        )
-        RETURNING *
-    """
-    try:
-        with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
-            cur.execute(query, [user_uid, name, datetime.now(timezone.utc)])
-            row = cur.fetchone()
-            if not row:
-                return None
-            conn.commit()
-            return row
-    except Exception as e:
-        print(f"claim_prebuilt_node failed: {e}")
-        return None
-
-
 def assign_available(provision_id, meta=None, dep_result=None):
     table = meta['table']
 
@@ -650,7 +603,6 @@ import urllib.request
 import urllib.error
 import urllib.parse
 import jwt as pyjwt
-from jwt.exceptions import InvalidTokenError
 
 jwt_secret_url = os.getenv('JWT_SECRET_URL')
 
