@@ -12,6 +12,31 @@ AWS_SECRET_ACCESS_KEY = os.environ.get("AWS_SECRET_ACCESS_KEY")
 USAGE_BUCKET_NAME = os.environ.get("USAGE_BUCKET_NAME", "sandbox-usage")
 
 
+def create_usage_bucket_if_missing():
+    s3_client = boto3.client(
+        "s3",
+        endpoint_url=S3_ENDPOINT,
+        aws_access_key_id=AWS_ACCESS_KEY_ID,
+        aws_secret_access_key=AWS_SECRET_ACCESS_KEY,
+    )
+
+    status = {"ok": False, "bucket": USAGE_BUCKET_NAME, "newly_created": False}
+    try:
+        s3_client.create_bucket(Bucket=USAGE_BUCKET_NAME)
+        status["ok"] = True
+        status["newly_created"] = True
+    except Exception as e:
+        if isinstance(e, botocore.exceptions.ClientError) and e.response["Error"]["Code"] in (
+            "BucketAlreadyOwnedByYou",
+            "BucketAlreadyExists",
+        ):
+            status["ok"] = True
+        else:
+            status["error"] = f"{type(e).__name__}: {e}"
+
+    return status
+
+
 def publish_s3_quota_file(uid, sub_id, month_start, month_end, monthly_quota__s3_cents):
     s3_client = boto3.client(
         "s3",

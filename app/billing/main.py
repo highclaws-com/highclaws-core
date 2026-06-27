@@ -11,6 +11,7 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
 from quota import quota_assign_user_s3_budget, quota_rolling
+from s3 import create_usage_bucket_if_missing
 
 
 DB_URL = os.environ["DB_URL"]
@@ -716,4 +717,5 @@ def modify_subscription(
 
 
 if __name__ == "__main__":
+    print(f"S3 usage bucket: {create_usage_bucket_if_missing()}")
     uvicorn.run("main:app", host="0.0.0.0", port=8000)
