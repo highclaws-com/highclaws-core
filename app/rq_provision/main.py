@@ -232,7 +232,6 @@ def sandbox_provision_start(
                     dep_jobs=[last_job]
                 )
 
-    if quota:
         billing_enforcer.schedule_free_tier_reconcile(uid, quota)
 
     return {
