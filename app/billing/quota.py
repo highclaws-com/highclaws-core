@@ -2,6 +2,7 @@ import os
 import psycopg
 from psycopg.rows import dict_row
 from s3 import query_s3_usage_cents, publish_s3_quota_file
+from s3 import mock_s3_usage as mock_s3_usage_file
 
 DB_URL = os.environ["DB_URL"]
 
@@ -124,3 +125,43 @@ def quota_upsert_usage(
 def quota_rolling(cur, uid, sub_id, cycle_start, cycle_end):
     quota_close_usage_before(cur, uid, sub_id, cycle_start)
     return quota_upsert_usage(cur, uid, sub_id, cycle_start, cycle_end)
+
+
+def mock_s3_usage(uid, used_s3_cents):
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                '''
+                SELECT uid, sub_id, month_start
+                FROM "BillingUsage"
+                WHERE uid = %s
+                  AND period_closed_at IS NULL
+                  AND month_start <= now()
+                  AND month_end > now()
+                ORDER BY month_start DESC
+                LIMIT 1
+                ''',
+                (uid,)
+            )
+            usage = cur.fetchone()
+
+    if usage is None:
+        raise ValueError(f"No active billing usage found for uid {uid}")
+
+    return mock_s3_usage_file(
+        usage["uid"],
+        usage["sub_id"],
+        usage["month_start"],
+        used_s3_cents,
+    )
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--uid", type=int, required=True)
+    parser.add_argument("--used-s3-cents", type=int, required=True)
+    args = parser.parse_args()
+
+    print(mock_s3_usage(uid=args.uid, used_s3_cents=args.used_s3_cents))

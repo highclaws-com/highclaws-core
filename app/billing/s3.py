@@ -88,3 +88,24 @@ def query_s3_usage_cents(uid, sub_id, month_start, month_end):
 
     # Cost is computed by sandbox_bkup which has the actual metrics.
     return stats.get("used_s3_cents", 0)
+
+
+def mock_s3_usage(uid, sub_id, month_start, used_s3_cents):
+    s3_client = boto3.client(
+        "s3",
+        endpoint_url=S3_ENDPOINT,
+        aws_access_key_id=AWS_ACCESS_KEY_ID,
+        aws_secret_access_key=AWS_SECRET_ACCESS_KEY,
+    )
+
+    start_ts = month_start.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stats_key = f"user{uid}/sub-{sub_id}_{start_ts}-stats.json"
+    stats = {"used_s3_cents": used_s3_cents}
+
+    s3_client.put_object(
+        Bucket=USAGE_BUCKET_NAME,
+        Key=stats_key,
+        Body=json.dumps(stats, indent=2)
+    )
+
+    return stats_key
