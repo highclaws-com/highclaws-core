@@ -35,7 +35,7 @@ POLL_SECONDS = int(os.getenv("VPS_BILLING_ENFORCER_POLL_SECONDS", "60"))
 # 1. those used by main.py
 ################################################################################
 
-def get_vps_quota(uid):
+def _get_vps_quota(uid):
     req = urllib.request.Request(
         f"{os.environ['BILLING_API_URL'].rstrip('/')}/api/v1/quota/vps",
         headers={"Accept": "application/json", "X-User-Uid": str(uid)},
@@ -50,7 +50,7 @@ def get_vps_quota(uid):
 
 
 def require_vps_quota(uid):
-    quota = get_vps_quota(uid)
+    quota = _get_vps_quota(uid)
     if quota is None:
         raise UserFacingError("vps_quota_denied", "No available VPS quota")
     return quota
@@ -154,7 +154,7 @@ def schedule_free_tier_reconcile(uid, quota):
     _, queue = get_redis_connection(BILLING_QUEUE)
     return queue.enqueue_in(
         timedelta(hours=remaining / active_units),
-        reconcile_user_vps,
+        _reconcile_user_vps,
         uid,
     )
 
@@ -213,7 +213,7 @@ def enqueue_delete(redis_queue, provision, provision_tables, teardown_fns, reloa
 # 2. those used by worker
 ################################################################################
 
-def active_users():
+def _active_users():
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         cur.execute(f'''
             SELECT DISTINCT def.user_uid
@@ -226,7 +226,7 @@ def active_users():
         return [row[0] for row in cur.fetchall()]
 
 
-def reconcile_user_vps(uid):
+def _reconcile_user_vps(uid):
 
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)
@@ -237,7 +237,7 @@ def reconcile_user_vps(uid):
     if not rows:
         return {"deleted": 0, "reason": "no_active_vps"}
 
-    quota = get_vps_quota(uid)
+    quota = _get_vps_quota(uid)
 
     running_units = sum(row["vps_unit"] for row in rows)
     now = datetime.now(timezone.utc)
@@ -280,29 +280,29 @@ def reconcile_user_vps(uid):
     return {"deleted": deleted, "reason": reason}
 
 
-def billing_enforcer_repeat():
+def _billing_enforcer_repeat():
     _, queue = get_redis_connection(BILLING_QUEUE)
     results = []
     users = []
 
     try:
-        users = active_users()
+        users = _active_users()
     except Exception as e:
         print(f"VPS billing active_users query failed: {type(e).__name__}: {e}", flush=True)
 
     for uid in users:
         try:
-            results.append({"uid": uid, **reconcile_user_vps(uid)})
+            results.append({"uid": uid, **_reconcile_user_vps(uid)})
         except Exception as e:
             print(f"VPS billing reconcile failed for uid={uid}: {type(e).__name__}: {e}", flush=True)
 
-    queue.enqueue_in(timedelta(seconds=POLL_SECONDS), billing_enforcer_repeat, job_id="billing_enforcer")
+    queue.enqueue_in(timedelta(seconds=POLL_SECONDS), _billing_enforcer_repeat, job_id=BILLING_QUEUE)
     return results
 
 
 def main():
     _, queue = get_redis_connection(BILLING_QUEUE)
-    queue.enqueue(billing_enforcer_repeat, job_id="billing_enforcer")
+    queue.enqueue(_billing_enforcer_repeat, job_id=BILLING_QUEUE)
     print("VPS billing enforcer scheduler started", flush=True)
     os.execvp("rq", ["rq", "worker", BILLING_QUEUE, "--with-scheduler"])
 
