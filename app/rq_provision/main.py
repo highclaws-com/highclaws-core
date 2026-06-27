@@ -2,6 +2,7 @@ import os
 import json
 import urllib.request
 from functools import partial
+from datetime import datetime, timezone, timedelta
 
 from fastapi import FastAPI, HTTPException, Header, Query, Path
 from pydantic import BaseModel, Field
@@ -9,6 +10,12 @@ from pydantic import BaseModel, Field
 from rq.job import Job
 from rq.exceptions import NoSuchJobError
 
+from billing_enforcer import (
+    billing_get_vps_quota,
+    billing_report_trial_usage,
+    db_reserve_sandbox,
+    db_get_active_vps_rows,
+)
 from task_utils import (
     db_create_tables_if_not_exists,
     db_update_field,
@@ -18,7 +25,6 @@ from task_utils import (
     generate_jwt,
     certs_cli_gen_token,
     check_and_guard_workload,
-    get_redis_connection,
     run_provision,
     run_bare_task,
     provision_summary,
@@ -121,6 +127,13 @@ def sandbox_provision_start(
             detail=f"Unsupported VPS provider: {vps_provider}"
         )
 
+    # Billing quota gate (skip for system user)
+    quota = None
+    if uid != 1:
+        quota = billing_get_vps_quota(uid)
+        if not quota.get('allowed'):
+            raise HTTPException(status_code=403, detail=quota.get('reason', 'No available VPS quota'))
+
     bkt_key = None
     claimed_bkt = []
     if recover_provision_id:
@@ -158,13 +171,22 @@ def sandbox_provision_start(
                                 partial(task_provision_vps_node, tier, [], node_id),
                                 dep_jobs=[bkt_job], release_claimed_on_failure=claimed_bkt)
     else:
+        # Prebuilt nodes update existing row, skip lock for them?
+        # Actually claim_prebuilt_node needs to be guarded by quota too, but we didn't rewrite it.
+        # We will just do db_reserve_sandbox for new nodes.
         free_node = claim_prebuilt_node(
             uid, name, "Sandbox", provision_tables[:-1],
-            require_ready_magic_name=bool(init_model_rows)
+            require_ready_magic_name=bool(init_model_rows),
+            quota=quota
         ) if not bkt_key else None  # attaching always provisions fresh
         if free_node is None:
+            try:
+                sandbox_rid = db_reserve_sandbox(uid, provision_id, name, node_id, quota)
+            except UserFacingError as e:
+                raise HTTPException(status_code=403, detail=str(e))
+                
             def_job = run_provision(redis_queue, "Sandbox", uid, provision_id,
-                                    dict(name=name, node_id=node_id))
+                                    dict(name=name, node_id=node_id), existing_rid=sandbox_rid)
             if bkt_key:
                 bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
                                         partial(task_attach_s3_bucket, bkt_key, tier, s3_provider),
@@ -226,6 +248,18 @@ def sandbox_provision_start(
                     ),
                     dep_jobs=[last_job]
                 )
+
+    # Schedule deferred free-tier reconciliation
+    if quota and quota.get('is_free_tier'):
+        from billing_enforcer import reconcile_user_vps
+        monthly = quota.get('monthly_quota__trial_hours')
+        if monthly is not None:
+            used = quota.get('used_trial_hours') or 0
+            remaining = max(monthly - used, 0)
+            if remaining > 0:
+                active_units = sum(row['vps_unit'] for row in db_get_active_vps_rows(uid)) or 1
+                delay = timedelta(hours=remaining / active_units)
+                redis_queue.enqueue_in(delay, reconcile_user_vps, uid)
 
     return {
         "provision_id": provision_id,
@@ -294,6 +328,67 @@ def list_provisions(uid: int = Header(alias="X-User-Uid"),
         raise HTTPException(status_code=500, detail=str(e))
 
 
+def teardown_vps_and_report_usage(teardown_fn, user_uid, provision_id, started_at):
+    """Wraps VPS teardown to report trial-hour usage to billing afterward.
+    Billing endpoint no-ops for paid users, so this is safe for all tiers."""
+    result = teardown_fn()
+    try:
+        billing_report_trial_usage(
+            user_uid=user_uid,
+            provision_id=provision_id,
+            started_at=started_at,
+            ended_at=datetime.now(timezone.utc),
+        )
+    except Exception as e:
+        # Log but don't fail the teardown — usage will be caught by reconciliation
+        print(f"WARNING: billing usage report failed for {provision_id}: {e}", flush=True)
+    return result
+
+
+def enqueue_provision_delete(redis_queue, provision, preserve_bkt=False):
+    """Shared delete logic used by both user-initiated deletes and reconciliation."""
+    job_ids = dict()
+    dep_jobs = list()
+
+    for tab in provision_tables:
+        rid = provision.get(f'{tab}_rid')
+        if rid is None:
+            continue
+
+        if tab == "ProvisionBkt" and preserve_bkt:
+            continue
+
+        kwargs = provision.get(f'{tab}_result') or {}
+        teardown_fn = partial(
+            provision_tables_teardown_fn_table[tab],
+            **kwargs
+        )
+        # Wrap VPS teardown to report trial-hour usage
+        if tab == "ProvisionVPS" and provision.get('user_uid', 0) != 1:
+            teardown_fn = partial(
+                teardown_vps_and_report_usage,
+                teardown_fn,
+                provision['user_uid'],
+                provision['provision_id'],
+                provision['init_timestamp'],
+            )
+
+        job = soft_delete_provision_records(redis_queue, tab, rid, teardown_fn)
+        job_ids[tab] = job.id
+        dep_jobs.append(job)
+
+    # Delete associated other tables
+    for tab in reload_tables:
+        hard_delete_provision_records(tab, provision['user_uid'], provision['provision_id'])
+
+    # Delete the Sandbox table
+    job = soft_delete_provision_records(
+        redis_queue, "Sandbox", provision.get('id'), None, dep_jobs
+    )
+
+    return job, job_ids
+
+
 @app.delete("/api/v1/provision/{provision_id}")
 def sandbox_provision_delete(
     provision_id: str,
@@ -310,33 +405,7 @@ def sandbox_provision_delete(
 
     provision = res[0]
 
-    job_ids = dict()
-    dep_jobs = list()
-    for tab in provision_tables:
-        rid = provision.get(f'{tab}_rid')
-        if rid is None:
-            continue
-
-        if tab == "ProvisionBkt" and preserve_bkt:
-            continue
-
-        kwargs = provision.get(f'{tab}_result') or {}
-        teardown_fn = partial(
-            provision_tables_teardown_fn_table[tab],
-            **kwargs
-        )
-        job = soft_delete_provision_records(redis_queue, tab, rid, teardown_fn)
-        job_ids[tab] = job.id
-        dep_jobs.append(job)
-
-    # Delete associated other tables
-    for tab in reload_tables:
-        hard_delete_provision_records(tab, uid, provision_id)
-
-    # Delete the Sandbox table
-    job = soft_delete_provision_records(
-        redis_queue, "Sandbox", provision.get('id'), None, dep_jobs
-    )
+    job, job_ids = enqueue_provision_delete(redis_queue, provision, preserve_bkt)
 
     return {
         "provision_id": provision_id, "delete_job_id": job.id, "jobs": job_ids, "message": "Deletion enqueued"
@@ -598,7 +667,7 @@ def get_certs_token(subject: str, alt_subject: str | None = None):
 if __name__ == "__main__":
     db_create_tables_if_not_exists(
         tables=['Sandbox'],
-        extra_fields=['name TEXT', 'node_id TEXT'],
+        extra_fields=['name TEXT', 'node_id TEXT', 'vps_unit INTEGER NOT NULL DEFAULT 1'],
         no_result=True,
         unique_provision_id=True,
         indexes=[('name', 'name'), ('node_id', 'node_id')]

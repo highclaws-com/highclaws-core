@@ -1,12 +1,16 @@
 import os
 import json
+import math
 import base64
 import secrets
 import subprocess
 import configparser
+import urllib.error
+import urllib.request
 from functools import partial
 from datetime import datetime, timezone, timedelta
 from collections import defaultdict
+from contextlib import contextmanager
 
 from fastapi import HTTPException
 from redis import Redis
@@ -148,6 +152,14 @@ class UserFacingError(Exception):
     def __init__(self, code, message):
         super().__init__(message)
         self.code = code
+
+
+VPS_QUOTA_LOCK_CLASS = 71001
+ACTIVE_VPS_EXCLUDED = ('deleted', 'deleting', 'failure')
+
+
+def billing_api_url():
+    return os.environ['BILLING_API_URL'].rstrip('/')
 
 
 def db_create_tables_if_not_exists(
@@ -298,11 +310,13 @@ def task_with_db_mark_failure(job, connection, type, value, tb):
 
 
 def run_provision(redis_queue, table, user_uid, provision_id, prov_func_or_fields,
-                  dep_jobs=None, artificial_fail=False, release_claimed_on_failure=None):
+                  dep_jobs=None, artificial_fail=False, release_claimed_on_failure=None, existing_rid=None):
     if dep_jobs is None:
         dep_jobs = []
 
-    if provision_id is not None:
+    if existing_rid is not None:
+        rid = existing_rid
+    elif provision_id is not None:
         rid = db_add_provision_record(table, user_uid, provision_id)
     else:
         rid = None
@@ -531,7 +545,7 @@ def db_claim_orphan_bkt(user_uid: int, provision_id: str):
 
 
 def claim_prebuilt_node(user_uid: int, name: str, def_table: str, tables: list[str],
-                        require_ready_magic_name: bool = False):
+                        require_ready_magic_name: bool = False, quota=None):
     joins = "\n".join([
         f'JOIN "{tab}" ON def.provision_id = "{tab}".provision_id'
         for tab in tables

@@ -368,7 +368,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 
 
-@app.post("/api/v1/paygate/webhook")
+@app.post("/webhook/paygate")
 async def paygate_webhook(request: Request):
     payload = await request.body()
     try:
@@ -467,26 +467,94 @@ def get_vps_quota(uid: int = Header(alias="X-User-Uid")):
             cur.execute('''
                 SELECT
                     plan.active_usage_bar__vps_unit * sub.quantity AS total_vps_units,
-                    sub.quantity AS quantity
+                    usage.used_quota__trial_hours AS used_trial_hours,
+                    plan.monthly_quota__trial_hours,
+                    sub.quantity AS quantity,
+                    sub.paygate_status,
+                    plan.price_cents
                 FROM "BillingSubs" sub
                 JOIN "BillingPlans" plan ON sub.plan_id = plan.id
                 LEFT JOIN "BillingUsage" usage ON usage.sub_id = sub.id
                     AND usage.period_closed_at IS NULL
                 WHERE sub.uid = %s
                   AND sub.paygate_status = ANY(%s)
-                  AND (
-                      usage.id IS NULL
-                      OR plan.monthly_quota__trial_hours IS NULL
-                      OR usage.used_quota__trial_hours < plan.monthly_quota__trial_hours
-                  )
                 ORDER BY usage.month_start DESC NULLS LAST
             ''', (uid, list(LIKELY_ACTIVE_STATUSES)))
+            rows = cur.fetchall()
+
+    if not rows:
+        raise HTTPException(status_code=403, detail="No active subscription found")
+
+    valid_row = None
+    reject_reason = "No available VPS quota"
+
+    for row in rows:
+        if row['total_vps_units'] <= 0:
+            reject_reason = "Plan does not include VPS access"
+            continue
+
+        if row['price_cents'] == 0 and row['monthly_quota__trial_hours'] is not None:
+            used = row['used_trial_hours'] or 0
+            if used >= row['monthly_quota__trial_hours']:
+                reject_reason = "Free trial hours exceeded"
+                continue
+
+        valid_row = row
+        break
+
+    if not valid_row:
+        raise HTTPException(status_code=403, detail=reject_reason)
+
+    valid_row["is_free_tier"] = valid_row["price_cents"] == 0
+    valid_row["uid"] = uid
+    valid_row["allowed"] = True
+    valid_row["reason"] = None
+    return valid_row
+
+
+class TrialUsageRequest(BaseModel):
+    uid: int
+    provision_id: str
+    started_at: datetime
+    ended_at: datetime
+    used_trial_hours: int = Field(ge=0)
+
+
+@app.post("/internal/trial-usage")
+def report_trial_usage(payload: TrialUsageRequest):
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute('''
+                SELECT
+                    usage.id AS usage_id,
+                    plan.price_cents
+                FROM "BillingUsage" usage
+                JOIN "BillingSubs" sub ON usage.sub_id = sub.id
+                JOIN "BillingPlans" plan ON sub.plan_id = plan.id
+                WHERE usage.uid = %s
+                  AND usage.period_closed_at IS NULL
+                  AND sub.paygate_status = ANY(%s)
+                ORDER BY usage.month_start DESC
+                LIMIT 1
+            ''', (payload.uid, list(LIKELY_ACTIVE_STATUSES)))
             row = cur.fetchone()
 
-    if row is None:
-        raise HTTPException(status_code=403, detail="No available VPS quota")
+            if row is None or row["price_cents"] != 0:
+                return {"ok": True, "reported": False}
 
-    return row
+            cur.execute('''
+                UPDATE "BillingUsage"
+                SET used_quota__trial_hours = used_quota__trial_hours + %s
+                WHERE id = %s
+                RETURNING used_quota__trial_hours
+            ''', (payload.used_trial_hours, row["usage_id"]))
+            usage = cur.fetchone()
+
+    return {
+        "ok": True,
+        "reported": True,
+        "used_trial_hours": usage["used_quota__trial_hours"],
+    }
 
 
 @app.get("/api/v1/quota/storage")
