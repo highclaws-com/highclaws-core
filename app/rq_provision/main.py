@@ -119,16 +119,6 @@ def sandbox_provision_start(
 
     bkt_key = None
     claimed_bkt = []
-    if recover_provision_id:
-        res = db_claim_orphan_bkt(uid, recover_provision_id)
-        if not res:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Source provision not found or not an orphan: {recover_provision_id}"
-        )
-        bkt_key = res['bkt_result']['bucket_key']
-        claimed_bkt.append(("ProvisionBkt", res['bkt_rid']))
-
     provision_id = new_uuid(16)
     def_job = None
     bkt_job = None
@@ -139,6 +129,16 @@ def sandbox_provision_start(
     timezone_job = None
     locale_job = None
     node_id = new_uuid(4)
+
+    if recover_provision_id:
+        res = db_claim_orphan_bkt(uid, recover_provision_id)
+        if not res:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Source provision not found or not an orphan: {recover_provision_id}"
+        )
+        bkt_key = res['bkt_result']['bucket_key']
+        claimed_bkt.append(("ProvisionBkt", res['bkt_rid']))
 
     if uid == 1:
         def_job = run_provision(redis_queue, "Sandbox", uid, provision_id,
