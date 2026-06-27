@@ -469,7 +469,6 @@ def get_vps_quota(uid: int = Header(alias="X-User-Uid")):
                     plan.active_usage_bar__vps_unit,
                     usage.used_quota__trial_hours,
                     plan.monthly_quota__trial_hours,
-                    plan.price_cents,
                     sub.paygate_status,
                     sub.quantity AS quantity
                 FROM "BillingSubs" sub
@@ -492,7 +491,6 @@ def get_vps_quota(uid: int = Header(alias="X-User-Uid")):
             "total_vps_units": 0,
             "used_trial_hours": 0,
             "remaining_trial_hours": None,
-            "is_free_tier": False,
             "quantity": 0,
         }
 
@@ -507,7 +505,6 @@ def get_vps_quota(uid: int = Header(alias="X-User-Uid")):
         "total_vps_units": row.pop("active_usage_bar__vps_unit") * row["quantity"],
         "used_trial_hours": used_trial_hours,
         "remaining_trial_hours": remaining_trial_hours,
-        "is_free_tier": row["price_cents"] == 0
     })
 
     return row

@@ -70,9 +70,9 @@ def guard_units(cur, uid, quota):
         raise UserFacingError("vps_quota_exceeded", "VPS quota exceeded")
 
 
-def schedule_free_tier_reconcile(uid, quota):
+def schedule_trial_reconcile(uid, quota):
     remaining = quota.get("remaining_trial_hours")
-    if not quota.get("is_free_tier") or not remaining:
+    if remaining is None or remaining <= 0:
         return None
 
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
@@ -200,11 +200,8 @@ def _reconcile_user_vps(uid):
         to_delete = rows
         reason = "billing_denied"
     else:
-        over_trial = (
-            quota.get("is_free_tier")
-            and quota.get("remaining_trial_hours") is not None
-            and current_hours >= quota["remaining_trial_hours"]
-        )
+        remaining = quota.get("remaining_trial_hours")
+        over_trial = remaining is not None and current_hours >= remaining
         if over_trial:
             to_delete = rows
             reason = "trial_hours_exceeded"

@@ -247,7 +247,7 @@ def sandbox_provision_start(
                     dep_jobs=[last_job]
                 )
 
-        billing_enforcer.schedule_free_tier_reconcile(uid, quota)
+        billing_enforcer.schedule_trial_reconcile(uid, quota)
 
     return {
         "provision_id": provision_id,
