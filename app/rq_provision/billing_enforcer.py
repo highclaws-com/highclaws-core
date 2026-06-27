@@ -97,29 +97,46 @@ def reserve_sandbox(uid, provision_id, name, node_id, quota):
         return cur.fetchone()[0]
 
 
-def claim_prebuilt_node(uid, name, require_ready_magic_name, quota):
-    magic = "AND def.name = '__prebuilt__'" if require_ready_magic_name else ""
+def claim_prebuilt_node(user_uid: int, name: str, def_table: str, tables: list[str],
+                        require_ready_magic_name: bool = False, quota: dict = None):
+    joins = "\n".join([
+        f'JOIN "{tab}" ON def.provision_id = "{tab}".provision_id'
+        for tab in tables
+    ])
+    conditions = "\n".join([
+        f'AND "{tab}".status = \'success\''
+        for tab in tables
+    ])
+
+    if require_ready_magic_name:
+        magic_condition = "AND def.name = '__prebuilt__'"
+    else:
+        magic_condition = ""
+
+    query = f"""
+        UPDATE "{def_table}"
+        SET user_uid = %s, name = %s, init_timestamp = %s, vps_unit = %s
+        WHERE id = (
+            SELECT def.id
+            FROM "{def_table}" def
+            {joins}
+            WHERE def.user_uid = 1
+            {conditions}
+            {magic_condition}
+            ORDER BY def.init_timestamp ASC
+            FOR UPDATE SKIP LOCKED
+            LIMIT 1
+        )
+        RETURNING *
+    """
     with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
-        _guard_units(cur, uid, quota)
-        cur.execute(f'''
-            UPDATE "Sandbox"
-            SET user_uid = %s, name = %s, init_timestamp = %s, vps_unit = %s
-            WHERE id = (
-                SELECT def.id
-                FROM "Sandbox" def
-                JOIN "ProvisionVPS" vps ON def.provision_id = vps.provision_id
-                JOIN "ProvisionBkt" bkt ON def.provision_id = bkt.provision_id
-                WHERE def.user_uid = 1
-                  AND vps.status = 'success'
-                  AND bkt.status = 'success'
-                  {magic}
-                ORDER BY def.init_timestamp ASC
-                FOR UPDATE SKIP LOCKED
-                LIMIT 1
-            )
-            RETURNING *
-        ''', (uid, name, datetime.now(timezone.utc), VPS_UNIT))
-        return cur.fetchone()
+        _guard_units(cur, user_uid, quota)
+        cur.execute(query, [user_uid, name, datetime.now(timezone.utc), VPS_UNIT])
+        row = cur.fetchone()
+        if not row:
+            return None
+        conn.commit()
+        return row
 
 
 def schedule_free_tier_reconcile(uid, quota):

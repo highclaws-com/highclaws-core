@@ -154,7 +154,8 @@ def sandbox_provision_start(
     else:
         try:
             free_node = billing_enforcer.claim_prebuilt_node(
-                uid, name, bool(init_model_rows), quota
+                uid, name, "Sandbox", provision_tables[:-1],
+                require_ready_magic_name=bool(init_model_rows), quota=quota
             ) if not bkt_key else None  # attaching always provisions fresh
         except UserFacingError as e:
             raise HTTPException(status_code=403, detail={"code": e.code, "message": str(e)})
