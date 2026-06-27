@@ -77,6 +77,13 @@ def sandbox_provision_start(
     recover_provision_id: str | None = Query(default=None),
     uid: int = Header(alias="X-User-Uid")):
 
+    quota = None
+    if uid != 1:
+        try:
+            quota = billing_enforcer.require_vps_quota(uid)
+        except UserFacingError as e:
+            raise HTTPException(status_code=403, detail={"code": e.code, "message": str(e)})
+
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)
 
@@ -107,13 +114,6 @@ def sandbox_provision_start(
             status_code=500,
             detail=f"Unsupported VPS provider: {vps_provider}"
         )
-
-    quota = None
-    if uid != 1:
-        try:
-            quota = billing_enforcer.require_vps_quota(uid)
-        except UserFacingError as e:
-            raise HTTPException(status_code=403, detail={"code": e.code, "message": str(e)})
 
     bkt_key = None
     claimed_bkt = []
