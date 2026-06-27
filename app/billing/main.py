@@ -1,4 +1,5 @@
 import os
+import json
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
@@ -201,7 +202,7 @@ def upsert_subscription(cur, uid, plan_id, quantity, subscription):
     paygate_customer_id = subscription.customer
     paygate_sub_id = subscription.id
     paygate_auto_renew = not subscription.cancel_at_period_end
-    paygate_cache = str(subscription)
+    paygate_cache = json.loads(json.dumps(subscription._to_dict_recursive(), default=str))
     cur.execute('''
         INSERT INTO "BillingSubs" (
             uid, plan_id, quantity, paygate_status,
