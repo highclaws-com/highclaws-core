@@ -26,6 +26,7 @@ from task_utils import (
 
 VPS_UNIT = 1
 BILLING_QUEUE = "billing_enforcer"
+BILLING_JOB_ID = "billing_enforcer"
 LOCK_CLASS = 71001
 DEAD_STATUSES = ("deleted", "deleting", "failure")
 DEAD_SQL = "('deleted', 'deleting', 'failure')"
@@ -296,13 +297,13 @@ def _billing_enforcer_repeat():
         except Exception as e:
             print(f"VPS billing reconcile failed for uid={uid}: {type(e).__name__}: {e}", flush=True)
 
-    queue.enqueue_in(timedelta(seconds=POLL_SECONDS), _billing_enforcer_repeat, job_id=BILLING_QUEUE)
+    queue.enqueue_in(timedelta(seconds=POLL_SECONDS), _billing_enforcer_repeat, job_id=BILLING_JOB_ID)
     return results
 
 
 def main():
     _, queue = get_redis_connection(BILLING_QUEUE)
-    queue.enqueue(_billing_enforcer_repeat, job_id=BILLING_QUEUE)
+    queue.enqueue(_billing_enforcer_repeat, job_id=BILLING_JOB_ID)
     print("VPS billing enforcer scheduler started", flush=True)
     os.execvp("rq", ["rq", "worker", BILLING_QUEUE, "--with-scheduler"])
 
