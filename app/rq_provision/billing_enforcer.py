@@ -173,7 +173,7 @@ def _reconcile_user_vps(uid):
     deleted = 0
     for row in to_delete:
         try:
-            enqueue_delete(redis_queue, row, hook_vps_teardown=hook_vps_teardown)
+            enqueue_delete(redis_queue, row, preserve_bkt=True, hook_vps_teardown=hook_vps_teardown)
             deleted += 1
         except Exception as e:
             print(f"delete enqueue failed for {row['provision_id']}: {type(e).__name__}: {e}", flush=True)

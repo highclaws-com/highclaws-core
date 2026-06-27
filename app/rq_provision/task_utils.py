@@ -459,15 +459,15 @@ def enqueue_delete(redis_queue, provision, preserve_bkt=False, hook_vps_teardown
         if rid is None:
             continue
 
-        if tab == "ProvisionBkt" and preserve_bkt:
-            continue
-
         teardown_fn = partial(
             provision_tables_teardown_fn_table[tab],
             **(provision.get(f'{tab}_result') or {})
         )
-        if tab == "ProvisionVPS" and hook_vps_teardown:
+        if tab == "ProvisionBkt" and preserve_bkt:
+            continue
+        elif tab == "ProvisionVPS" and hook_vps_teardown:
             teardown_fn = hook_vps_teardown(teardown_fn, provision)
+
         job = soft_delete_provision_records(redis_queue, tab, rid, teardown_fn)
         job_ids[tab] = job.id
         dep_jobs.append(job)
