@@ -618,9 +618,7 @@ const planButtonSeverity = (planName) => {
 
 const confirmDialogTitle = computed(() => {
   if (confirmDialog.value.intent === 'cancel') return t('cancel_plan_title')
-  return selectedDialogPlan.value
-    ? `${t('subscribe_or_pay')} ${selectedDialogPlan.value.name}`
-    : t('subscribe_or_pay')
+  return selectedDialogPlan.value ? `${selectedDialogPlan.value.name}` : t('subscribe_or_pay')
 })
 
 const confirmDialogPrompt = computed(() => {
