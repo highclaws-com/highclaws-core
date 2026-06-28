@@ -368,11 +368,11 @@
         v-model:visible="confirmDialog.visible"
         modal
         :header="confirmDialogTitle"
-        :style="{ width: '32rem', maxWidth: '90vw' }"
+        :style="{ width: '20rem', maxWidth: '90vw' }"
       >
         <div
           class="flex flex-col gap-4"
-          style="margin-top: 1.5rem; margin-bottom: 2.5rem;"
+          style="margin-top: 1rem; margin-bottom: 1.5rem;"
         >
           <span v-if="confirmDialogPrompt" style="word-break: break-word; line-height: 1.6;">
             {{ confirmDialogPrompt }}
@@ -385,16 +385,22 @@
             {{ confirmDialogNote }}
           </p>
           <div v-if="confirmDialog.intent !== 'cancel'" class="flex flex-col gap-2">
-            <label class="text-sm font-semibold">{{ t('quantity_input_title') }}</label>
-            <Select
-              v-model="confirmDialog.quantity"
-              :options="quantityOptions"
-              class="w-24"
-            />
+            <div v-if="selectedDialogPlan" class="text-sm">
+              <span class="text-surface-500 dark:text-surface-400">{{ t('selected_plan') }}</span>
+              <span class="font-semibold ml-2">{{ selectedDialogPlan.name }}</span>
+            </div>
+            <template v-if="confirmDialog.planName !== 'free-trial'">
+              <label class="text-sm font-semibold">{{ t('quantity_input_title') }}</label>
+              <Select
+                v-model="confirmDialog.quantity"
+                :options="quantityOptions"
+                class="w-24"
+              />
+            </template>
           </div>
           <p v-if="confirmDialog.error" class="m-0 text-red-500 text-sm">{{ confirmDialog.error }}</p>
         </div>
-        <div class="flex" style="gap: 2rem; justify-content: center;">
+        <div class="flex" style="gap: 1rem; justify-content: center;">
           <Button
             type="button"
             :label="t('reconsider')"
@@ -631,6 +637,12 @@ const confirmDialogNote = computed(() => {
 const confirmDialogConfirmLabel = computed(() => {
   if (confirmDialog.value.intent === 'cancel') return t('cancel_plan_confirm')
   return t('continue')
+})
+
+const selectedDialogPlan = computed(() => {
+  const plans = t('plans:items', { returnObjects: true })
+  if (!Array.isArray(plans)) return null
+  return plans.find((plan) => plan.id === confirmDialog.value.planName) || null
 })
 
 const handlePlanButtonClick = (planName) => {

@@ -88,6 +88,7 @@
   "cancel_plan_confirm": "确认取消",
   "cancel_plan_success": "已取消。您当前所有功能仍可以使用至有效期结束。",
   "quantity_input_title": "请选择最大支持的沙箱数量",
+  "selected_plan": "套餐",
   "continue": "继续",
   "reconsider": "再考虑",
   "error": "错误",

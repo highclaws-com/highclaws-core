@@ -86,6 +86,7 @@
   "cancel_plan_confirm": "Cancel",
   "cancel_plan_success": "Canceled. You can keep using all current features until your access expires.",
   "quantity_input_title": "Select the maximum number of supported sandboxes",
+  "selected_plan": "Plan",
   "continue": "Continue",
   "reconsider": "Think Again",
   "error": "Error",

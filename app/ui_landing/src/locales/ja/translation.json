@@ -88,6 +88,7 @@
   "cancel_plan_confirm": "キャンセルを確定",
   "cancel_plan_success": "キャンセルを受け付けました。有効期限までは現在のすべての機能をご利用いただけます。",
   "quantity_input_title": "対応するサンドボックスの最大数を選択してください",
+  "selected_plan": "プラン",
   "continue": "続行",
   "reconsider": "もう一度考える",
   "error": "エラー",
