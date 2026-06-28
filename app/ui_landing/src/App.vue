@@ -385,10 +385,6 @@
             {{ confirmDialogNote }}
           </p>
           <div v-if="confirmDialog.intent !== 'cancel'" class="flex flex-col gap-2">
-            <div v-if="selectedDialogPlan" class="text-sm">
-              <span class="text-surface-500 dark:text-surface-400">{{ t('selected_plan') }}</span>
-              <span class="font-semibold ml-2">{{ selectedDialogPlan.name }}</span>
-            </div>
             <template v-if="confirmDialog.planName !== 'free-trial'">
               <label class="text-sm font-semibold">{{ t('quantity_input_title') }}</label>
               <Select
@@ -622,7 +618,9 @@ const planButtonSeverity = (planName) => {
 
 const confirmDialogTitle = computed(() => {
   if (confirmDialog.value.intent === 'cancel') return t('cancel_plan_title')
-  return t('subscribe_or_pay')
+  return selectedDialogPlan.value
+    ? `${t('subscribe_or_pay')} ${selectedDialogPlan.value.name}`
+    : t('subscribe_or_pay')
 })
 
 const confirmDialogPrompt = computed(() => {
@@ -646,6 +644,12 @@ const selectedDialogPlan = computed(() => {
 })
 
 const handlePlanButtonClick = (planName) => {
+  if (planName === 'free-trial') {
+    /* directly checkout without confirming quantity here */
+    checkoutOrChangePlan(planName, 1)
+    return
+  }
+
   confirmDialog.value.error = null
   if (currentPlanId.value === null) {
     confirmDialog.value.intent = 'checkout'
