@@ -322,11 +322,11 @@
             <template #footer>
               <Button
                 :label="planButtonLabel(plan)"
-                :outlined="!plan.highlight"
+                :outlined="isPlanDisabled(plan.id) || !plan.highlight"
                 :severity="planButtonSeverity(plan.id)"
                 rounded
                 class="w-full mt-auto font-bold"
-                :disabled="isFreePlanDisabled(plan.id)"
+                :disabled="isPlanDisabled(plan.id)"
                 @click="handlePlanButtonClick(plan.id)"
               />
             </template>
@@ -493,6 +493,8 @@ const highlightPlan = ref(null)
 const currentPlanId = ref(null)
 const isCurrentPlanAutoRenew = ref(null)
 const isRecurringPlan = ref(null)
+const billingPlans = ref([])
+const currentBillingPlan = computed(() => billingPlans.value.find((plan) => Number(plan.id) === currentPlanId.value) || null)
 const isResumable = computed(() => !isCurrentPlanAutoRenew.value && isRecurringPlan.value)
 const currentSectionKey = ref('hero_title')
 const isHoveringStart = ref(false)
@@ -602,12 +604,26 @@ const isCurrentPlan = (planName) => {
   return currentPlanId.value === planIdFor(planName)
 }
 
+const billingPlanFor = (planName) => {
+  const planId = planIdFor(planName)
+  return billingPlans.value.find((plan) => Number(plan.id) === planId) || null
+}
+
 const isFreePlanDisabled = (planName) => {
-  return planName === 'free-trial' && currentPlanId.value !== null && !isCurrentPlan(planName)
+  const plan = billingPlanFor(planName)
+  return plan?.price_cents === 0 && currentPlanId.value !== null && !isCurrentPlan(planName)
+}
+
+const isOneTimePlanDisabled = (planName) => {
+  const plan = billingPlanFor(planName)
+  return plan?.recurring === false && currentBillingPlan.value?.price_cents > 0 && !isCurrentPlan(planName)
+}
+
+const isPlanDisabled = (planName) => {
+  return isFreePlanDisabled(planName) || isOneTimePlanDisabled(planName)
 }
 
 const planButtonLabel = (plan) => {
-  if (isFreePlanDisabled(plan.id)) return plan.buttonLabel
   if (isCurrentPlan(plan.id)) {
     if (isResumable.value) {
       return t('resume_plan_button')
@@ -618,7 +634,7 @@ const planButtonLabel = (plan) => {
 }
 
 const planButtonSeverity = (planName) => {
-  if (isFreePlanDisabled(planName)) return undefined
+  if (isPlanDisabled(planName)) return 'secondary'
   if (isCurrentPlan(planName)) {
     if (isResumable.value) return 'success'
     return 'danger'
@@ -707,6 +723,26 @@ const fetchUserSubscription = async () => {
       isCurrentPlanAutoRenew.value = null
       isRecurringPlan.value = null
     }
+  } catch (e) {
+    console.error(e)
+  }
+}
+
+const fetchBillingPlans = async () => {
+  try {
+    const response = await fetch('/billing/api/v1/plans', {
+      headers: {
+        "Accept": "application/json"
+      }
+    })
+
+    if (!response.ok) {
+      console.error('Failed to load billing plans', await response.text())
+      return
+    }
+
+    const data = await response.json()
+    billingPlans.value = Array.isArray(data.plans) ? data.plans : []
   } catch (e) {
     console.error(e)
   }
@@ -867,6 +903,7 @@ const handleScroll = () => {
 
 onMounted(() => {
   window.addEventListener('scroll', handleScroll)
+  fetchBillingPlans()
   fetchUserSubscription()
 
   // Set up section observer
