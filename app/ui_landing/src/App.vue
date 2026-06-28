@@ -821,9 +821,6 @@ const checkoutOrChangePlan = async (
     return
   }
 
-  const currentUrl = new URL(window.location.href)
-  currentUrl.searchParams.set('plan', cardId)
-
   const addFromStripeParam = (urlStr) => {
     const url = new URL(urlStr)
     url.searchParams.set('from_stripe', '1')
@@ -912,15 +909,6 @@ const scrollToFreePlan = () => {
 
 const selectPlan = (planName) => {
   highlightPlan.value = planName
-  let search = window.location.search
-  if (search.indexOf('plan=') > -1) {
-    search = search.replace(/plan=[^&]*/, 'plan=' + planName)
-  } else {
-    search += (search.length > 0 ? '&' : '?') + 'plan=' + planName
-  }
-  if (window.history && window.history.pushState) {
-    window.history.pushState({}, '', window.location.pathname + search)
-  }
 }
 
 const onLangClick = (event) => {
@@ -950,6 +938,7 @@ onMounted(async () => {
     isSyncingStripe.value = true
     await fetchUserSubscription(5)
     isSyncingStripe.value = false
+    scrollToSection('pricing')
 
     // Remove the param from the URL so it doesn't trigger again on reload
     const newUrl = new URL(window.location.href)
@@ -972,19 +961,6 @@ onMounted(async () => {
   }, { rootMargin: '-40% 0px -40% 0px' })
 
   document.querySelectorAll('section[id]').forEach(sec => observer.observe(sec))
-
-  // Check URI params for plan highlighting
-  const search = window.location.search
-  const match = search.match(/[?&]plan=([^&]+)/)
-  if (match && match[1]) {
-    highlightPlan.value = match[1]
-    const doScroll = () => setTimeout(() => scrollToSection('pricing'), 3000)
-    if (document.readyState === 'complete') {
-      doScroll()
-    } else {
-      window.addEventListener('load', doScroll)
-    }
-  }
 
   // Initialize theme
   const savedTheme = localStorage.getItem('theme')
