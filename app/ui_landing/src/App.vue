@@ -531,48 +531,22 @@ const checkout = async (planId) => {
   const cancelUrl = currentUrl.href
 
   try {
-    // Check if the user is logged in and has an existing subscription
-    const subRes = await fetch(`/billing/api/v1/subscription`, {
+    const response = await fetch(`/billing/api/v1/plan/${numericPlanId}`, {
+      method: "POST",
       headers: {
-        "Accept": "application/json"
-      }
+        "Accept": "application/json",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        success_url: successUrl,
+        cancel_url: cancelUrl,
+        quantity: 1
+      })
     })
 
-    if (subRes.status === 401 || subRes.status === 403) {
+    if (response.status === 401 || response.status === 403) {
       window.location.href = `/u/login?next=${encodeURIComponent(currentUrl.href)}`
       return
-    }
-
-    const subData = await subRes.json()
-    const hasSubscription = subData && subData.subscription !== null
-
-    let response;
-
-    if (hasSubscription) {
-      // Modify existing subscription via customer portal
-      response = await fetch(`/billing/api/v1/subscription/${numericPlanId}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          quantity: 1,
-          return_url: cancelUrl
-        })
-      })
-    } else {
-      // Create new checkout session
-      response = await fetch(`/billing/api/v1/checkout/${numericPlanId}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          success_url: successUrl,
-          cancel_url: cancelUrl,
-          quantity: 1
-        })
-      })
     }
 
     const data = await response.json()

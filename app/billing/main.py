@@ -572,7 +572,6 @@ class CheckoutRequest(BaseModel):
     locale: str | None = None
 
 
-@app.post("/api/v1/checkout/{plan_id}")
 def checkout_plan(
     plan_id: int,
     payload: CheckoutRequest,
@@ -698,7 +697,6 @@ class SubscriptionModifyRequest(BaseModel):
     locale: str | None = None
 
 
-@app.post("/api/v1/subscription/{new_plan_id}")
 def modify_subscription(
     new_plan_id: int,
     payload: SubscriptionModifyRequest,
@@ -766,6 +764,52 @@ def modify_subscription(
                 raise HTTPException(status_code=400, detail=str(e))
 
             return {"portal_url": portal_session.url}
+
+
+class PlanSwitchRequest(BaseModel):
+    success_url: str
+    cancel_url: str
+    quantity: int = Field(ge=1)
+    email: str | None = None
+    locale: str | None = None
+
+
+@app.post("/api/v1/plan/{plan_id}")
+def switch_plan(
+    plan_id: int,
+    payload: PlanSwitchRequest,
+    uid: int = Header(alias="X-User-Uid")
+):
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute('''
+                SELECT paygate_status
+                FROM "BillingSubs"
+                WHERE uid = %s
+            ''', (uid,))
+            existing_sub = cur.fetchone()
+
+            has_active_sub = (
+                existing_sub
+                and existing_sub["paygate_status"] in LIKELY_ACTIVE_STATUSES
+            )
+
+    if has_active_sub:
+        mod_payload = SubscriptionModifyRequest(
+            quantity=payload.quantity,
+            return_url=payload.cancel_url,
+            locale=payload.locale
+        )
+        return modify_subscription(plan_id, mod_payload, uid)
+    else:
+        checkout_payload = CheckoutRequest(
+            success_url=payload.success_url,
+            cancel_url=payload.cancel_url,
+            quantity=payload.quantity,
+            email=payload.email,
+            locale=payload.locale
+        )
+        return checkout_plan(plan_id, checkout_payload, uid)
 
 
 if __name__ == "__main__":

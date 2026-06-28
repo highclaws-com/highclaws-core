@@ -37,8 +37,7 @@
         </select>
       </label>
       <br><br>
-      <button id="start-checkout" type="button">Go to Checkout</button>
-      <button id="start-modify" type="button">Modify Plan</button>
+      <button id="start-plan-switch" type="button">Purchase / Switch Plan</button>
     </fieldset>
     <br>
     <pre id="plans-data" style="background: #f4f4f4; padding: 10px;">Loading plans...</pre>
@@ -56,7 +55,7 @@
         }
       });
 
-      document.getElementById("start-checkout").addEventListener("click", async () => {
+      document.getElementById("start-plan-switch").addEventListener("click", async () => {
         const planId = document.getElementById("plan-id").value;
         const quantity = parseInt(document.getElementById("quantity").value, 10);
         const uid = document.getElementById("uid").value;
@@ -66,11 +65,10 @@
 
         const currentUrl = new URL(window.location.href);
         const successUrl = `${currentUrl.origin}/test/subscription.html?status=success`;
-        // Send them right back to the form if they click the back arrow in Stripe
         const cancelUrl = currentUrl.href;
 
         try {
-          const response = await fetch(`/api/v1/checkout/${planId}`, {
+          const response = await fetch(`/api/v1/plan/${planId}`, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -86,42 +84,12 @@
           });
 
           const data = await response.json();
-          if (response.ok && data.checkout_url) {
-            window.location.href = data.checkout_url;
-          } else {
-            alert("Error: " + JSON.stringify(data));
-          }
-        } catch (e) {
-          alert("Network error: " + e.message);
-        }
-      });
-      document.getElementById("start-modify").addEventListener("click", async () => {
-        const planId = document.getElementById("plan-id").value;
-        const quantity = parseInt(document.getElementById("quantity").value, 10);
-        const uid = document.getElementById("uid").value;
-        const localeValue = document.getElementById("locale").value;
-        const locale = localeValue === "auto" ? undefined : localeValue;
-
-        const currentUrl = new URL(window.location.href);
-        const returnUrl = currentUrl.href;
-
-        try {
-          const response = await fetch(`/api/v1/subscription/${planId}`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "X-User-Uid": uid
-            },
-            body: JSON.stringify({
-              quantity: quantity,
-              return_url: returnUrl,
-              locale: locale
-            })
-          });
-
-          const data = await response.json();
-          if (response.ok && data.portal_url) {
-            window.location.href = data.portal_url;
+          if (response.ok) {
+            if (data.checkout_url) {
+              window.location.href = data.checkout_url;
+            } else if (data.portal_url) {
+              window.location.href = data.portal_url;
+            }
           } else {
             alert("Error: " + JSON.stringify(data));
           }
