@@ -712,6 +712,8 @@ def modify_subscription(
                 raise HTTPException(status_code=404, detail="Plan not found")
 
             if not new_plan["recurring"]:
+                # Stripe Customer Portal API does not allow us to pass
+                # cancel_at_period_end=True into the portal session.
                 raise HTTPException(
                     status_code=400,
                     detail="Cannot modify subscription to a one-time payment plan"
@@ -746,6 +748,7 @@ def modify_subscription(
                 is_same_qty = subscription.items.data[0].quantity == quantity
 
                 if is_same_price and is_same_qty:
+                    # Same plan and quantity: resume auto-renew without opening Portal.
                     if subscription.cancel_at_period_end:
                         stripe.Subscription.modify(
                             subscription.id,
@@ -753,30 +756,40 @@ def modify_subscription(
                         )
                     return {"portal_url": payload.return_url}
 
-                portal_kwargs = {
-                    "customer": existing_sub["paygate_customer_id"],
-                    "return_url": payload.return_url,
-                    "flow_data": {
-                        "type": "subscription_update_confirm",
-                        "subscription_update_confirm": {
-                            "subscription": subscription.id,
-                            "items": [{
-                                "id": sub_item_id,
-                                "price": new_plan["paygate_price_id"],
-                                "quantity": quantity,
-                            }]
+                else:
+                    # Different plan or quantity: resume first, then let Portal
+                    # collect confirmation for the subscription update.
+                    # (Portal plan updates do not clear a scheduled cancellation for us)
+                    if subscription.cancel_at_period_end:
+                        stripe.Subscription.modify(
+                            subscription.id,
+                            cancel_at_period_end=False
+                        )
+
+                    portal_kwargs = {
+                        "customer": existing_sub["paygate_customer_id"],
+                        "return_url": payload.return_url,
+                        "flow_data": {
+                            "type": "subscription_update_confirm",
+                            "subscription_update_confirm": {
+                                "subscription": subscription.id,
+                                "items": [{
+                                    "id": sub_item_id,
+                                    "price": new_plan["paygate_price_id"],
+                                    "quantity": quantity,
+                                }]
+                            }
                         }
                     }
-                }
 
-                if payload.locale:
-                    portal_kwargs["locale"] = payload.locale
+                    if payload.locale:
+                        portal_kwargs["locale"] = payload.locale
 
-                portal_session = stripe.billing_portal.Session.create(**portal_kwargs)
+                    portal_session = stripe.billing_portal.Session.create(**portal_kwargs)
+                    return {"portal_url": portal_session.url}
+
             except Exception as e:
                 raise HTTPException(status_code=400, detail=str(e))
-
-            return {"portal_url": portal_session.url}
 
 
 class PlanSwitchRequest(BaseModel):
