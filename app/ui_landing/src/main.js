@@ -38,6 +38,8 @@ import jaPlans from './locales/ja/plans.json'
       },
     })
 
+import ToastService from 'primevue/toastservice'
+
 const HighClawsThemePreset = definePreset(Nora, {
   semantic: {
     primary: {
@@ -69,4 +71,5 @@ createApp(App)
       options: { darkModeSelector: '.p-dark' },
     },
   })
+  .use(ToastService)
   .mount('#app')

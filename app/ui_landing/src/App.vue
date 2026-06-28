@@ -346,6 +346,7 @@
           <span class="font-bold">{{ t('app_title') }}</span>
         </div>
       </footer>
+      <Toast />
     </main>
   </div>
 </template>
@@ -365,6 +366,8 @@ import Accordion from 'primevue/accordion'
 import AccordionPanel from 'primevue/accordionpanel'
 import AccordionHeader from 'primevue/accordionheader'
 import AccordionContent from 'primevue/accordioncontent'
+import Toast from 'primevue/toast'
+import { useToast } from 'primevue/usetoast'
 
 
 import projectLogo from '@/assets/highclaws-icon.png'
@@ -381,6 +384,7 @@ import scheduledBackupImg from '@/assets/picture-scheduled-backup.png'
 import supportingImImg from '@/assets/picture-supporting-many-im.png'
 
 const { t } = useTranslation()
+const toast = useToast()
 
 const cronjobImages = ref([
   cronjobListImg,
@@ -496,7 +500,7 @@ const planConfig = ref({
 const checkout = async (planId) => {
   const numericPlanId = planConfig.value[planId]
   if (!numericPlanId) {
-    alert("Configuration for this plan is missing!")
+    toast.add({ severity: 'error', summary: t('error', 'Error'), detail: t('config_missing', 'Configuration for this plan is missing!'), life: 5000 })
     return
   }
 
@@ -553,10 +557,11 @@ const checkout = async (planId) => {
         window.location.href = data.checkout_url
       }
     } else {
-      alert("Error: " + JSON.stringify(data))
+      let detailMsg = typeof data.detail === 'string' ? data.detail : JSON.stringify(data)
+      toast.add({ severity: 'error', summary: t('error', 'Error'), detail: detailMsg, life: 5000 })
     }
   } catch (e) {
-    alert("Network error: " + e.message)
+    toast.add({ severity: 'error', summary: t('error', 'Error'), detail: e.message, life: 5000 })
   }
 }
 
