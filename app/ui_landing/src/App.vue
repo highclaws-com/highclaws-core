@@ -786,14 +786,26 @@ const onDialogConfirmClicked = () => {
   } else {
     const cardId = confirmDialog.value.cardId
     const quantity = confirmDialog.value.quantity
-    confirmDialog.value.visible = false
-    checkoutOrChangePlan(cardId, quantity)
+    confirmDialog.value.loading = true
+    confirmDialog.value.error = null
+    checkoutOrChangePlan(
+      cardId,
+      quantity,
+      (msg) => confirmDialog.value.error = msg,
+      () => confirmDialog.value.loading = false
+    )
   }
 }
 
-const checkoutOrChangePlan = async (cardId, quantity) => {
+const checkoutOrChangePlan = async (
+  cardId,
+  quantity,
+  onError = null,
+  onFinally = null
+) => {
   const planId = billingPlanIdForCard(cardId)
   if (!planId) {
+    if (onFinally) onFinally()
     toast.add({
       severity: 'error',
       summary: t('error'),
@@ -838,6 +850,7 @@ const checkoutOrChangePlan = async (cardId, quantity) => {
     } else {
       let detailMsg = typeof data.detail === 'string' ? data.detail : JSON.stringify(data)
       console.error(detailMsg)
+      if (onError) onError(t('error_request_failed'))
       toast.add({
         severity: 'error',
         summary: t('error'),
@@ -847,12 +860,15 @@ const checkoutOrChangePlan = async (cardId, quantity) => {
     }
   } catch (e) {
     console.error(e)
+    if (onError) onError(t('error_network'))
     toast.add({
       severity: 'error',
       summary: t('error'),
       detail: t('error_network'),
       life: 5000
     })
+  } finally {
+    if (onFinally) onFinally()
   }
 }
 
