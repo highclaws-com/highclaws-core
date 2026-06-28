@@ -83,7 +83,7 @@
   "subscribe_or_pay": "S'abonner ou payer",
   "cancel_plan_title": "Annuler le plan",
   "cancel_plan_prompt": "Annuler votre abonnement ou paiement actuel ?",
-  "cancel_plan_note": "Vous pourrez continuer à utiliser toutes vos fonctionnalités actuelles jusqu'à la fin de votre accès.",
+  "cancel_plan_note": "Après l'annulation, toutes les fonctionnalités restent disponibles jusqu'à la fin de votre accès.",
   "cancel_plan_confirm": "Confirmer l'annulation",
   "cancel_plan_success": "Annulation prise en compte. Vous pourrez continuer à utiliser toutes vos fonctionnalités actuelles jusqu'à la fin de votre accès.",
   "quantity_input_title": "Sélectionnez le nombre maximum de sandboxes parallèles que vous souhaitez exécuter.",

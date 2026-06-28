@@ -85,7 +85,7 @@
   "subscribe_or_pay": "サブスクリプションまたはお支払い",
   "cancel_plan_title": "プランをキャンセル",
   "cancel_plan_prompt": "現在のサブスクリプションまたはお支払いをキャンセルしますか？",
-  "cancel_plan_note": "キャンセル後も、有効期限までは現在のすべての機能をご利用いただけます。",
+  "cancel_plan_note": "キャンセル後、有効期限まですべての機能をご利用いただけます。",
   "cancel_plan_confirm": "キャンセルを確定",
   "cancel_plan_success": "キャンセルを受け付けました。有効期限までは現在のすべての機能をご利用いただけます。",
   "quantity_input_title": "実行したい並列サンドボックスの最大数を選択してください。",
