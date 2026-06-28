@@ -141,7 +141,7 @@ def init_db_schema():
                         month_start TIMESTAMP WITH TIME ZONE NOT NULL,
                         month_end TIMESTAMP WITH TIME ZONE NOT NULL,
                         period_closed_at TIMESTAMP WITH TIME ZONE,
-                        trial_started_at TIMESTAMP WITH TIME ZONE,
+                        month_trial_started_at TIMESTAMP WITH TIME ZONE,
                         used_quota__s3_cents INTEGER NOT NULL DEFAULT 0,
                         UNIQUE (sub_id, month_start),
                         CHECK (month_end > month_start),
@@ -466,56 +466,35 @@ def get_vps_quota(uid: int = Header(alias="X-User-Uid")):
             cur.execute('''
                 SELECT
                     plan.active_usage_bar__vps_unit,
-                    usage.trial_started_at,
-                    plan.monthly_quota__trial_hours,
                     sub.paygate_status,
                     sub.quantity AS quantity
                 FROM "BillingSubs" sub
                 JOIN "BillingPlans" plan ON sub.plan_id = plan.id
-                LEFT JOIN "BillingUsage" usage ON usage.sub_id = sub.id
-                    AND usage.period_closed_at IS NULL
                 WHERE sub.uid = %s
                   AND sub.paygate_status = ANY(%s)
-                ORDER BY usage.month_start DESC NULLS LAST
             ''', (uid, list(LIKELY_ACTIVE_STATUSES)))
             row = cur.fetchone()
 
     if row is None:
         return {
             "total_vps_units": 0,
-            "used_trial_hours": 0,
-            "remaining_trial_hours": None,
             "quantity": 0,
         }
 
-    monthly_trial_hours = row["monthly_quota__trial_hours"]
-    used_trial_hours = 0
-    if monthly_trial_hours is not None and row["trial_started_at"] is not None:
-        used_trial_hours = (datetime.now(timezone.utc) - row["trial_started_at"]).total_seconds() / 3600
-    remaining_trial_hours = (
-        max(monthly_trial_hours - used_trial_hours, 0)
-        if monthly_trial_hours is not None else None
-    )
-
-    total_vps_units = row.pop("active_usage_bar__vps_unit") * row["quantity"]
-    if remaining_trial_hours is not None and remaining_trial_hours <= 0:
-        total_vps_units = 0
-
     row.update({
-        "total_vps_units": total_vps_units,
-        "used_trial_hours": used_trial_hours,
-        "remaining_trial_hours": remaining_trial_hours,
+        "total_vps_units": row.pop("active_usage_bar__vps_unit") * row["quantity"],
     })
 
     return row
 
 
-@app.get("/api/v1/quota/vps/trial-start")
-def get_vps_trial_start(uid: int = Header(alias="X-User-Uid")):
+@app.get("/api/v1/quota/vps/month-trial")
+def get_vps_month_trial(uid: int = Header(alias="X-User-Uid")):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute('''
-                SELECT usage.trial_started_at
+                SELECT usage.month_trial_started_at,
+                       plan.monthly_quota__trial_hours
                 FROM "BillingSubs" sub
                 JOIN "BillingPlans" plan ON sub.plan_id = plan.id
                 LEFT JOIN "BillingUsage" usage ON usage.sub_id = sub.id
@@ -528,21 +507,20 @@ def get_vps_trial_start(uid: int = Header(alias="X-User-Uid")):
             ''', (uid, list(LIKELY_ACTIVE_STATUSES)))
             row = cur.fetchone()
 
-    return {"trial_started_at": row["trial_started_at"] if row else None}
+    return {
+        "month_trial_started_at": row["month_trial_started_at"] if row else None,
+        "monthly_trial_hours": row["monthly_quota__trial_hours"] if row else None,
+    }
 
 
-class VPSTrialStartRequest(BaseModel):
-    uid: int
-
-
-@app.post("/internal/vps-trial-start")
-def vps_trial_start(payload: VPSTrialStartRequest):
+@app.post("/internal/vps-trial-start/{uid}")
+def vps_trial_start(uid: int):
     now = datetime.now(timezone.utc)
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute('''
                 UPDATE "BillingUsage" usage
-                SET trial_started_at = COALESCE(usage.trial_started_at, %s)
+                SET month_trial_started_at = COALESCE(usage.month_trial_started_at, %s)
                 FROM "BillingSubs" sub
                 JOIN "BillingPlans" plan ON sub.plan_id = plan.id
                 WHERE usage.sub_id = sub.id
@@ -550,8 +528,8 @@ def vps_trial_start(payload: VPSTrialStartRequest):
                   AND usage.period_closed_at IS NULL
                   AND sub.paygate_status = ANY(%s)
                   AND plan.monthly_quota__trial_hours IS NOT NULL
-                RETURNING usage.trial_started_at
-            ''', (now, payload.uid, list(LIKELY_ACTIVE_STATUSES)))
+                RETURNING usage.month_trial_started_at
+            ''', (now, uid, list(LIKELY_ACTIVE_STATUSES)))
             row = cur.fetchone()
 
     return {"ok": row is not None}

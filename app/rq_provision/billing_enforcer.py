@@ -1,7 +1,7 @@
 import json
 import os
 import urllib.request
-from datetime import timedelta
+from datetime import datetime, timezone, timedelta
 
 import psycopg
 
@@ -9,9 +9,7 @@ from task_utils import (
     UserFacingError,
     check_and_guard_workload,
     db_url,
-    enqueue_delete,
     get_redis_connection,
-    provision_tables,
     provision_summary,
 )
 
@@ -22,11 +20,12 @@ LOCK_CLASS = 71001
 DEAD_STATUSES = ("deleted", "deleting", "failure")
 dead_status_sql = "(" + ", ".join(f"'{status}'" for status in DEAD_STATUSES) + ")"
 POLL_SECONDS = int(os.getenv("VPS_BILLING_ENFORCER_POLL_SECONDS", "60"))
+provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
+
 
 ################################################################################
-# 1. those used by main.py
+# 0. common internal functions
 ################################################################################
-
 def _get_vps_quota(uid):
     req = urllib.request.Request(
         f"{os.environ['BILLING_API_URL'].rstrip('/')}/api/v1/quota/vps",
@@ -36,14 +35,44 @@ def _get_vps_quota(uid):
         return json.loads(resp.read().decode("utf-8"))
 
 
-def require_non_zero_vps_quota(uid):
+def _trial_exhausted(uid):
+    req = urllib.request.Request(
+        f"{os.environ['BILLING_API_URL'].rstrip('/')}/api/v1/quota/vps/month-trial",
+        headers={"Accept": "application/json", "X-User-Uid": str(uid)},
+    )
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        trial = json.loads(resp.read().decode("utf-8"))
+
+    if trial["monthly_trial_hours"] is None or trial["month_trial_started_at"] is None:
+        return False
+    started_at = datetime.fromisoformat(trial["month_trial_started_at"])
+    used_hours = (datetime.now(timezone.utc) - started_at).total_seconds() / 3600
+    return used_hours >= trial["monthly_trial_hours"]
+
+
+################################################################################
+# 1. those used by main.py
+################################################################################
+def require_avail_vps_quota(uid):
     quota = _get_vps_quota(uid)
-    if quota["total_vps_units"] <= 0:
+    if quota["total_vps_units"] <= 0 or _trial_exhausted(uid):
         raise UserFacingError("vps_quota_denied", "No available VPS quota")
     return quota
 
 
-def _active_units(cur, uid):
+def start_trial(uid):
+    req = urllib.request.Request(
+        f"{os.environ['BILLING_API_URL'].rstrip('/')}/internal/vps-trial-start/{uid}",
+        data=b"",
+        headers={"Accept": "application/json", "Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        pass
+
+
+def guard_units(cur, uid, quota, vps_unit):
+    cur.execute("SELECT pg_advisory_xact_lock(%s, %s)", (LOCK_CLASS, uid))
     cur.execute(f'''
         SELECT COALESCE(SUM(def.vps_unit), 0)
         FROM "Sandbox" def
@@ -52,40 +81,16 @@ def _active_units(cur, uid):
           AND def.status NOT IN {dead_status_sql}
           AND (vps.id IS NULL OR vps.status NOT IN {dead_status_sql})
     ''', (uid,))
-    return cur.fetchone()[0]
-
-
-def guard_units(cur, uid, quota, vps_unit):
-    cur.execute("SELECT pg_advisory_xact_lock(%s, %s)", (LOCK_CLASS, uid))
-    if _active_units(cur, uid) + vps_unit > quota["total_vps_units"]:
+    active_units = cur.fetchone()[0]
+    if active_units + vps_unit > quota["total_vps_units"]:
         raise UserFacingError("vps_quota_exceeded", "VPS quota exceeded")
-
-
-def start_trial(uid):
-    req = urllib.request.Request(
-        f"{os.environ['BILLING_API_URL'].rstrip('/')}/internal/vps-trial-start",
-        data=json.dumps({"uid": uid}).encode("utf-8"),
-        headers={"Accept": "application/json", "Content-Type": "application/json"},
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=10) as resp:
-        pass
 
 ################################################################################
 # 2. those used by worker
 ################################################################################
-
-def _active_users():
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
-        cur.execute(f'''
-            SELECT DISTINCT def.user_uid
-            FROM "Sandbox" def
-            JOIN "ProvisionVPS" vps ON def.provision_id = vps.provision_id
-            WHERE def.user_uid != 1
-              AND def.status NOT IN {dead_status_sql}
-              AND vps.status NOT IN {dead_status_sql}
-        ''')
-        return [row[0] for row in cur.fetchall()]
+def _delete_provision(uid, provision_id):
+    from main import sandbox_provision_delete
+    return sandbox_provision_delete(provision_id, preserve_bkt=True, uid=uid)
 
 
 def _reconcile_user_vps(uid):
@@ -99,33 +104,25 @@ def _reconcile_user_vps(uid):
     if not rows:
         return {"deleted": 0, "reason": "no_active_vps"}
 
-    quota = _get_vps_quota(uid)
-    running_units = sum(row["vps_unit"] for row in rows)
-
-    if quota["total_vps_units"] <= 0:
+    if _trial_exhausted(uid):
         to_delete = rows
-        reason = "billing_denied"
+        reason = "trial_hours_exceeded"
     else:
-        remaining = quota.get("remaining_trial_hours")
-        over_trial = remaining is not None and remaining <= 0
-        if over_trial:
-            to_delete = rows
-            reason = "trial_hours_exceeded"
-        elif running_units > quota["total_vps_units"]:
-            to_delete = []
-            for row in rows:
-                to_delete.append(row)
-                running_units -= row["vps_unit"]
-                if running_units <= quota["total_vps_units"]:
-                    break
+        to_delete = []
+        reason = "within_quota"
+
+        quota = _get_vps_quota(uid)
+        running_units = sum(row["vps_unit"] for row in rows)
+        while running_units > quota["total_vps_units"]:
+            row = rows.pop(0)
+            to_delete.append(row)
+            running_units -= row["vps_unit"]
             reason = "vps_units_exceeded"
-        else:
-            return {"deleted": 0, "reason": "within_quota"}
 
     deleted = 0
     for row in to_delete:
         try:
-            enqueue_delete(redis_queue, row, preserve_bkt=True)
+            _delete_provision(uid, row["provision_id"])
             deleted += 1
         except Exception as e:
             print(f"delete enqueue failed for {row['provision_id']}: {type(e).__name__}: {e}", flush=True)
@@ -139,7 +136,16 @@ def _billing_enforcer_repeat():
     users = []
 
     try:
-        users = _active_users()
+        with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+            cur.execute(f'''
+                SELECT DISTINCT def.user_uid
+                FROM "Sandbox" def
+                JOIN "ProvisionVPS" vps ON def.provision_id = vps.provision_id
+                WHERE def.user_uid != 1
+                  AND def.status NOT IN {dead_status_sql}
+                  AND vps.status NOT IN {dead_status_sql}
+            ''')
+            users = [row[0] for row in cur.fetchall()]
     except Exception as e:
         print(f"VPS billing active_users query failed: {type(e).__name__}: {e}", flush=True)
 

@@ -121,9 +121,8 @@ def sandbox_provision_start(
     quota = None
     if uid != 1:
         try:
-            quota = billing_enforcer.require_non_zero_vps_quota(uid)
-            if quota["remaining_trial_hours"] is not None:
-                billing_enforcer.start_trial(uid)
+            quota = billing_enforcer.require_avail_vps_quota(uid)
+            billing_enforcer.start_trial(uid)
         except UserFacingError as e:
             raise HTTPException(status_code=403, detail={"code": e.code, "message": str(e)})
 
@@ -254,6 +253,7 @@ def sandbox_provision_start(
                     ),
                     dep_jobs=[last_job]
                 )
+
     return {
         "provision_id": provision_id,
         "def_job_id": def_job.id if def_job else None,

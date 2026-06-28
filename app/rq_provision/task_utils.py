@@ -417,69 +417,6 @@ def hard_delete_provision_records(table, user_uid, provision_id):
 
 
 #######################
-# Deletion Interface
-#######################
-provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
-reload_tables = ['SandboxExclusiveKey', 'SandboxReload']
-
-
-def task_teardown_s3_bucket(*args, **kwargs):
-    from task_provision_s3 import task_teardown_s3_bucket as fn
-    return fn(*args, **kwargs)
-
-
-def task_teardown_vps_node(provider, **kwargs):
-    if provider == "selfhost":
-        from task_provision_selfhost import task_teardown_selfhost_node
-        return task_teardown_selfhost_node(**kwargs)
-    elif provider == "gce":
-        from task_provision_gce import task_teardown_gce_node
-        return task_teardown_gce_node(**kwargs)
-    else:
-        raise NotImplementedError(f"Unsupported VPS provider: {provider}")
-
-
-def task_teardown_mtls_proxy(*args, **kwargs):
-    from task_provision_proxy import task_teardown_mtls_proxy as fn
-    return fn(*args, **kwargs)
-
-
-provision_tables_teardown_fn_table = dict(
-    ProvisionBkt=task_teardown_s3_bucket,
-    ProvisionVPS=task_teardown_vps_node,
-    ProvisionProxy=task_teardown_mtls_proxy,
-)
-
-
-def enqueue_delete(redis_queue, provision, preserve_bkt=False):
-    job_ids = dict()
-    dep_jobs = list()
-    for tab in provision_tables:
-        rid = provision.get(f'{tab}_rid')
-        if rid is None:
-            continue
-
-        teardown_fn = partial(
-            provision_tables_teardown_fn_table[tab],
-            **(provision.get(f'{tab}_result') or {})
-        )
-        if tab == "ProvisionBkt" and preserve_bkt:
-            continue
-
-        job = soft_delete_provision_records(redis_queue, tab, rid, teardown_fn)
-        job_ids[tab] = job.id
-        dep_jobs.append(job)
-
-    for tab in reload_tables:
-        hard_delete_provision_records(tab, provision["user_uid"], provision["provision_id"])
-
-    job = soft_delete_provision_records(
-        redis_queue, "Sandbox", provision.get('id'), None, dep_jobs
-    )
-    return job, job_ids
-
-
-#######################
 # Provision Interface
 #######################
 def provision_summary(user_uid, def_table, tables,
