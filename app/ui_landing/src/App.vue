@@ -926,25 +926,34 @@ const toggleTheme = () => {
   localStorage.setItem('theme', isDark.value ? 'dark' : 'light')
 }
 
-const handleScroll = () => {
+const setIsScrolled = () => {
   isScrolled.value = window.scrollY > 50
 }
 
+const syncAfterStripeReturn = async () => {
+  isSyncingStripe.value = true
+  scrollToSection('pricing')
+
+  try {
+    await fetchUserSubscription(5)
+  } finally {
+    isSyncingStripe.value = false
+  }
+}
+
 onMounted(async () => {
-  window.addEventListener('scroll', handleScroll)
+  window.addEventListener('scroll', setIsScrolled)
   fetchBillingPlans()
 
   const urlParams = new URLSearchParams(window.location.search)
   if (urlParams.has('from_stripe')) {
-    isSyncingStripe.value = true
-    await fetchUserSubscription(5)
-    isSyncingStripe.value = false
-    scrollToSection('pricing')
+    syncAfterStripeReturn()
 
     // Remove the param from the URL so it doesn't trigger again on reload
     const cleanupUrl = new URL(window.location.href)
     cleanupUrl.searchParams.delete('from_stripe')
     window.history.replaceState({}, '', cleanupUrl.href)
+
   } else {
     fetchUserSubscription()
   }
@@ -970,7 +979,7 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
-  window.removeEventListener('scroll', handleScroll)
+  window.removeEventListener('scroll', setIsScrolled)
   if (observer) observer.disconnect()
 })
 </script>
