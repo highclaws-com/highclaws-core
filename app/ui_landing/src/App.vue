@@ -22,8 +22,8 @@
         <div class="hidden md:flex items-center gap-8 absolute left-1/2 -translate-x-1/2">
           <a href="#" @click.prevent :class="['transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]', isDark ? 'text-white' : 'text-surface-900']">{{ t('login_register') }}</a>
           <a href="#features" @click.prevent="scrollToSection('features')" :class="['transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]', isDark ? 'text-white' : 'text-surface-900']">{{ t('nav_features') }}</a>
-          <a href="#" @click.prevent="scrollToPricing" :class="['transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]', isDark ? 'text-white' : 'text-surface-900']">{{ t('nav_pricing') }}</a>
-          <a href="#" @click.prevent="scrollToQA" :class="['transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]', isDark ? 'text-white' : 'text-surface-900']">{{ t('nav_qa') }}</a>
+          <a href="#" @click.prevent="scrollToSection('pricing')" :class="['transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]', isDark ? 'text-white' : 'text-surface-900']">{{ t('nav_pricing') }}</a>
+          <a href="#" @click.prevent="scrollToSection('qa')" :class="['transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]', isDark ? 'text-white' : 'text-surface-900']">{{ t('nav_qa') }}</a>
         </div>
       </template>
       <template #end>
@@ -500,11 +500,11 @@ const langItems = [
   { label: '日本語', command: () => i18next.changeLanguage('ja') },
 ]
 
-const scrollToSection = (id) => {
+const scrollToSection = (id, behavior = 'smooth') => {
   const el = document.getElementById(id)
-  if (el && el.scrollIntoView) {
-    el.scrollIntoView({ behavior: 'smooth' })
-  }
+  const toolbarHeight = document.querySelector('.fixed-toolbar').offsetHeight
+  const top = el.getBoundingClientRect().top + window.scrollY - toolbarHeight
+  window.scrollTo({ top, behavior })
 }
 
 const planConfig = ref({
@@ -599,17 +599,9 @@ const checkout = async (planId) => {
   }
 }
 
-const scrollToPricing = () => {
-  scrollToSection('pricing')
-}
-
-const scrollToQA = () => {
-  scrollToSection('qa')
-}
-
 const scrollToFreePlan = () => {
   selectPlan('free-trial')
-  scrollToPricing()
+  scrollToSection('pricing')
 }
 
 const selectPlan = (planId) => {
@@ -665,9 +657,7 @@ onMounted(() => {
   const match = search.match(/[?&]plan=([^&]+)/)
   if (match && match[1]) {
     highlightPlan.value = match[1]
-    setTimeout(() => {
-      scrollToPricing()
-    }, 100)
+    requestAnimationFrame(() => scrollToSection('pricing'))
   }
 
   // Initialize theme
