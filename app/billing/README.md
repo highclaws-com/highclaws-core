@@ -17,7 +17,7 @@ FastAPI billing service for Stripe-backed plans, subscriptions, usage periods, a
 ## Main APIs
 
 - `POST /api/v1/subscription/plan/{plan_id}`: select, upgrade, downgrade, or checkout a plan.
-- `POST /api/v1/paygate/webhook`: Stripe webhook endpoint.
+- `POST /webhook/stripe`: Stripe webhook endpoint.
 - `GET /api/v1/subscription`: current subscription, plan, usage, and cached Stripe subscription.
 - `GET /api/v1/quota/vps/{uid}`: total VPS units available for a user.
 - `GET /api/v1/quota/storage/{uid}`: total S3 quota cents and current usage for a user.
@@ -57,7 +57,7 @@ To test webhook events:
 ```sh
 stripe_cli="docker run --net host -v /tmp/stripe-temp-config:/root/.config -it stripe/stripe-cli:latest"
 $stripe_cli login
-$stripe_cli listen --skip-verify --forward-to https://localhost:8443/api/v1/paygate/webhook -e \
+$stripe_cli listen --skip-verify --forward-to https://localhost:8443/webhook/stripe -e \
   checkout.session.completed,customer.subscription.updated,customer.subscription.deleted,customer.updated
 # run docker compose with updated STRIPE_WEBHOOK_SECRET and manually checkout or use CLI to trigger:
 $stripe_cli trigger checkout.session.completed

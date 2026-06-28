@@ -409,6 +409,7 @@ services:
     deploy:
       labels:
         gateway.route: billing
+        # Keep /billing/webhook/stripe public for Stripe callbacks.
         gateway.protect: '["/api"]'
         gateway.internal: '["/internal"]'
         gateway.port: 8000

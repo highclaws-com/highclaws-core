@@ -367,7 +367,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 
 
-@app.post("/api/v1/paygate/webhook")
+@app.post("/webhook/stripe")
 async def paygate_webhook(request: Request):
     payload = await request.body()
     try:
