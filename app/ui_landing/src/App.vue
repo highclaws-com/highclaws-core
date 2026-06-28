@@ -352,7 +352,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watchEffect } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watchEffect, watch } from 'vue'
 import { useTranslation } from 'i18next-vue'
 import i18next from 'i18next'
 import Toolbar from 'primevue/toolbar'
@@ -368,7 +368,7 @@ import AccordionHeader from 'primevue/accordionheader'
 import AccordionContent from 'primevue/accordioncontent'
 import Toast from 'primevue/toast'
 import { useToast } from 'primevue/usetoast'
-
+import { usePrimeVue } from 'primevue/config'
 
 import projectLogo from '@/assets/highclaws-icon.png'
 import landingImg1 from '@/assets/landing-1.png'
@@ -385,6 +385,7 @@ import supportingImImg from '@/assets/picture-supporting-many-im.png'
 
 const { t } = useTranslation()
 const toast = useToast()
+const primevue = usePrimeVue()
 
 const cronjobImages = ref([
   cronjobListImg,
@@ -399,6 +400,22 @@ watchEffect(() => {
     document.title = 'High Claws - ' + prefix + highlight + suffix
   }
 })
+
+watch(() => i18next.language, () => {
+  if (i18next.exists('primevue', { returnObjects: true })) {
+    const pvLocale = t('primevue', { returnObjects: true })
+    if (pvLocale && typeof pvLocale === 'object') {
+      primevue.config.locale = {
+        ...primevue.config.locale,
+        ...pvLocale,
+        aria: {
+          ...primevue.config.locale?.aria,
+          ...pvLocale.aria
+        }
+      }
+    }
+  }
+}, { immediate: true })
 
 const isScrolled = ref(false)
 const isDark = ref(true)
@@ -500,7 +517,12 @@ const planConfig = ref({
 const checkout = async (planId) => {
   const numericPlanId = planConfig.value[planId]
   if (!numericPlanId) {
-    toast.add({ severity: 'error', summary: t('error', 'Error'), detail: t('config_missing', 'Configuration for this plan is missing!'), life: 5000 })
+    toast.add({
+      severity: 'error',
+      summary: t('error'),
+      detail: t('error_config_missing'),
+      life: 5000
+    })
     return
   }
 
@@ -558,10 +580,22 @@ const checkout = async (planId) => {
       }
     } else {
       let detailMsg = typeof data.detail === 'string' ? data.detail : JSON.stringify(data)
-      toast.add({ severity: 'error', summary: t('error', 'Error'), detail: detailMsg, life: 5000 })
+      console.error(detailMsg)
+      toast.add({
+        severity: 'error',
+        summary: t('error'),
+        detail: t('error_request_failed'),
+        life: 5000
+      })
     }
   } catch (e) {
-    toast.add({ severity: 'error', summary: t('error', 'Error'), detail: e.message, life: 5000 })
+    console.error(e)
+    toast.add({
+      severity: 'error',
+      summary: t('error'),
+      detail: t('error_network'),
+      life: 5000
+    })
   }
 }
 

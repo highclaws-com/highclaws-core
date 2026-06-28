@@ -78,5 +78,9 @@
   ],
   "pricing_title": "超值价格",
   "pricing_desc": "免费开始、单次付费体验一整月、随时订阅随时取消，任你选择。<strong>零心里负担。</strong>*",
-  "pricing_desc_footnote": "一个月不活跃，我们可以帮你及时停止扣费！"
+  "pricing_desc_footnote": "一个月不活跃，我们可以帮你及时停止扣费！",
+  "error": "错误",
+  "error_config_missing": "此计划未配置，请稍后再试。",
+  "error_network": "网络错误，请稍后再试。",
+  "error_request_failed": "请求失败，请稍后再试。"
 }

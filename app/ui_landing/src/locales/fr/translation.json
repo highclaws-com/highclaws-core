@@ -76,5 +76,9 @@
   ],
   "pricing_title": "Prix imbattables",
   "pricing_desc": "Commencez gratuitement, essayez un mois complet avec un paiement unique, puis abonnez-vous et annulez à tout moment. <strong>Zéro pression.</strong>*",
-  "pricing_desc_footnote": "Inactif pendant un mois ? Nous pouvons vous aider à suspendre la facturation à temps !"
+  "pricing_desc_footnote": "Inactif pendant un mois ? Nous pouvons vous aider à suspendre la facturation à temps !",
+  "error": "Erreur",
+  "error_config_missing": "Configuration pour ce plan manquante, veuillez réessayer plus tard.",
+  "error_network": "Erreur réseau, veuillez réessayer plus tard.",
+  "error_request_failed": "Échec de la requête, veuillez réessayer plus tard."
 }

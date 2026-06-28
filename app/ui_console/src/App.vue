@@ -81,7 +81,14 @@ watch(() => i18next.language, () => {
   if (i18next.exists('primevue', { returnObjects: true })) {
     const pvLocale = t('primevue', { returnObjects: true })
     if (pvLocale && typeof pvLocale === 'object') {
-      primevue.config.locale = { ...primevue.config.locale, ...pvLocale, aria: { ...primevue.config.locale?.aria, ...pvLocale.aria } }
+      primevue.config.locale = {
+        ...primevue.config.locale,
+        ...pvLocale,
+        aria: {
+          ...primevue.config.locale?.aria,
+          ...pvLocale.aria
+        }
+      }
     }
   }
 }, { immediate: true })
