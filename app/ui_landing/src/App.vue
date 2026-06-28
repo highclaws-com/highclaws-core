@@ -21,7 +21,7 @@
       <template #center>
         <div class="hidden md:flex items-center gap-8 absolute left-1/2 -translate-x-1/2">
           <a
-            v-if="currentPlanId === null"
+            v-if="billing.currentPlan === null"
             href="#"
             @click.prevent
             :class="[
@@ -63,7 +63,7 @@
         <div class="flex items-center justify-center gap-4 z-20">
           <Button :label="t('start_free')" size="large" class="text-lg px-8 py-4 shadow-lg" @click="scrollToFreePlan" @mouseenter="isHoveringStart = true" @mouseleave="isHoveringStart = false" />
           <Button
-            v-if="currentPlanId === null"
+            v-if="billing.currentPlan === null"
             :label="t('login_register')"
             severity="secondary"
             outlined
@@ -297,23 +297,23 @@
         <p class="text-surface-500 mb-16 text-sm">* {{ t('pricing_desc_footnote') }}</p>
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 text-left">
-          <Card v-for="plan in t('plans:items', { returnObjects: true })" :key="plan.id" @click="selectPlan(plan.id)"
+          <Card v-for="card in pricingCards" :key="card.id" @click="selectPlan(card.id)"
             :class="[
               'rounded-2xl flex flex-col h-full hover:-translate-y-2 transition-all duration-300 relative overflow-hidden cursor-pointer',
               isDark ? 'bg-surface-800' : 'bg-surface-0',
-              highlightPlan === plan.id ? 'scale-105 z-10 !border-2 !border-cyan-500' : ''
+              highlightPlan === card.id ? 'scale-105 z-10 !border-2 !border-cyan-500' : ''
             ]"
           >
             <template #title>
-              <div v-if="plan.tag" class="absolute top-0 right-0 bg-cyan-500 text-surface-900 text-xs font-bold px-3 py-1 rounded-bl-lg uppercase">{{ plan.tag }}</div>
-              <div class="text-xl font-bold" :class="plan.highlight ? 'text-[var(--p-primary-color)]' : (isDark ? 'text-surface-300' : 'text-surface-600')">{{ plan.name }}</div>
+              <div v-if="card.tag" class="absolute top-0 right-0 bg-cyan-500 text-surface-900 text-xs font-bold px-3 py-1 rounded-bl-lg uppercase">{{ card.tag }}</div>
+              <div class="text-xl font-bold" :class="card.highlight ? 'text-[var(--p-primary-color)]' : (isDark ? 'text-surface-300' : 'text-surface-600')">{{ card.name }}</div>
               <div :class="['text-4xl font-extrabold mt-2', isDark ? 'text-white' : 'text-surface-900']">
-                {{ plan.price }}<span v-if="plan.period" :class="['text-lg font-medium ml-1', isDark ? 'text-surface-500' : 'text-surface-400']">{{ plan.period }}</span>
+                {{ card.price }}<span v-if="card.period" :class="['text-lg font-medium ml-1', isDark ? 'text-surface-500' : 'text-surface-400']">{{ card.period }}</span>
               </div>
             </template>
             <template #content>
               <ul :class="['flex flex-col gap-2 mt-4 mb-8 flex-grow text-xs', isDark ? 'text-surface-300' : 'text-surface-700']">
-                <li v-for="feat in plan.features" :key="feat" class="flex items-start gap-2">
+                <li v-for="feat in card.features" :key="feat" class="flex items-start gap-2">
                   <i class="pi pi-check text-[var(--p-primary-color)] mt-0.5 font-bold" />
                   <span class="font-medium leading-snug">{{ feat }}</span>
                 </li>
@@ -321,13 +321,13 @@
             </template>
             <template #footer>
               <Button
-                :label="planButtonLabel(plan)"
-                :outlined="isPlanDisabled(plan.id) || !plan.highlight"
-                :severity="planButtonSeverity(plan.id)"
+                :label="card.buttonLabel"
+                :outlined="card.outlined"
+                :severity="card.severity"
                 rounded
                 class="w-full mt-auto font-bold"
-                :disabled="isPlanDisabled(plan.id)"
-                @click="handlePlanButtonClick(plan.id)"
+                :disabled="card.disabled"
+                @click="handleCardBtnClicked(card.id)"
               />
             </template>
           </Card>
@@ -385,7 +385,7 @@
             {{ confirmDialogNote }}
           </p>
           <div v-if="confirmDialog.intent !== 'cancel'" class="flex flex-col gap-2">
-            <template v-if="confirmDialog.planName !== 'free-trial'">
+            <template v-if="pricingCardFor(confirmDialog.cardId)?.requiresQuantity">
               <label class="text-sm font-semibold">{{ t('quantity_input_title') }}</label>
               <Select
                 v-model="confirmDialog.quantity"
@@ -456,11 +456,6 @@ const { t } = useTranslation()
 const toast = useToast()
 const primevue = usePrimeVue()
 
-const cronjobImages = ref([
-  cronjobListImg,
-  cronjobLogImg
-])
-
 watchEffect(() => {
   const prefix = t('hero_title_prefix') || ''
   const highlight = t('hero_title_highlight') || ''
@@ -486,27 +481,14 @@ watch(() => i18next.language, () => {
   }
 }, { immediate: true })
 
-const isScrolled = ref(false)
-const isDark = ref(true)
-const langMenu = ref()
-const highlightPlan = ref(null)
-const currentPlanId = ref(null)
-const isCurrentPlanAutoRenew = ref(null)
-const isRecurringPlan = ref(null)
-const billingPlans = ref([])
-const currentBillingPlan = computed(() => billingPlans.value.find((plan) => Number(plan.id) === currentPlanId.value) || null)
-const isResumable = computed(() => !isCurrentPlanAutoRenew.value && isRecurringPlan.value)
-const currentSectionKey = ref('hero_title')
-const isHoveringStart = ref(false)
-const confirmDialog = ref({
-  visible: false,
-  loading: false,
-  error: null,
-  intent: null,
-  planName: null,
-  quantity: 1
-})
-let observer = null
+/* --------------------------------------------------------------------------
+ * Media / charts
+ * -------------------------------------------------------------------------- */
+
+const cronjobImages = ref([
+  cronjobListImg,
+  cronjobLogImg
+])
 
 const chartData = computed(() => {
   return {
@@ -583,69 +565,138 @@ const langItems = [
   { label: '日本語', command: () => i18next.changeLanguage('ja') },
 ]
 
-const scrollToSection = (id, behavior = 'smooth') => {
-  const el = document.getElementById(id)
-  const toolbarHeight = document.querySelector('.fixed-toolbar').offsetHeight
-  const top = el.getBoundingClientRect().top + window.scrollY - toolbarHeight
-  window.scrollTo({ top, behavior })
-}
+/* --------------------------------------------------------------------------
+ * Billing / pricing
+ * -------------------------------------------------------------------------- */
 
-const planIdFor = (planName) => Number({
+const billingPlanIdForCard = (cardId) => Number({
   'free-trial': import.meta.env.VITE_PLAN_ID_FREE_TRIAL,
   'standard': import.meta.env.VITE_PLAN_ID_STANDARD,
   'one-month-trial': import.meta.env.VITE_PLAN_ID_ONE_MONTH_TRIAL,
   'yearly': import.meta.env.VITE_PLAN_ID_YEARLY
-}[planName])
+}[cardId])
 
-const activeSubscriptionStatuses = ['active', 'trialing', 'past_due']
 const quantityOptions = [1, 2, 3]
 
-const isCurrentPlan = (planName) => {
-  return currentPlanId.value === planIdFor(planName)
-}
+const billing = ref({
+  currentPlan: null,
+  planRows: []
+})
 
-const billingPlanFor = (planName) => {
-  const planId = planIdFor(planName)
-  return billingPlans.value.find((plan) => Number(plan.id) === planId) || null
-}
+const fetchBillingPlans = async () => {
+  try {
+    const response = await fetch('/billing/api/v1/plans', {
+      headers: {
+        "Accept": "application/json"
+      }
+    })
 
-const isFreePlanDisabled = (planName) => {
-  const plan = billingPlanFor(planName)
-  return plan?.price_cents === 0 && currentPlanId.value !== null && !isCurrentPlan(planName)
-}
-
-const isOneTimePlanDisabled = (planName) => {
-  const plan = billingPlanFor(planName)
-  return plan?.recurring === false && currentBillingPlan.value?.price_cents > 0 && !isCurrentPlan(planName)
-}
-
-const isPlanDisabled = (planName) => {
-  return isFreePlanDisabled(planName) || isOneTimePlanDisabled(planName)
-}
-
-const planButtonLabel = (plan) => {
-  if (isCurrentPlan(plan.id)) {
-    if (isResumable.value) {
-      return t('resume_plan_button')
+    if (!response.ok) {
+      console.error('Failed to load billing plans', await response.text())
+      return
     }
-    return t('cancel_plan_button')
+
+    const data = await response.json()
+    billing.value.planRows = Array.isArray(data.plans) ? data.plans : []
+  } catch (e) {
+    console.error(e)
   }
-  return plan.buttonLabel
 }
 
-const planButtonSeverity = (planName) => {
-  if (isPlanDisabled(planName)) return 'secondary'
-  if (isCurrentPlan(planName)) {
-    if (isResumable.value) return 'success'
-    return 'danger'
+const fetchUserSubscription = async () => {
+  try {
+    const response = await fetch('/billing/api/v1/subscription', {
+      headers: {
+        "Accept": "application/json"
+      }
+    })
+
+    if (response.status === 401 || response.status === 403) {
+      billing.value.currentPlan = null
+      return
+    }
+
+    if (!response.ok) {
+      console.error('Failed to load subscription', await response.text())
+      return
+    }
+
+    const data = await response.json()
+    billing.value.currentPlan = data.subscription
+  } catch (e) {
+    console.error(e)
   }
-  if (currentPlanId.value !== null) return 'warn'
-  return undefined
 }
+
+const billingPlanRowById = (billingPlanId) => {
+  return billing.value.planRows.find((plan) => Number(plan.id) === billingPlanId) || null
+}
+
+const pricingCardFor = (cardId) => {
+  return pricingCards.value.find((card) => card.id === cardId) || null
+}
+
+const pricingCards = computed(() => {
+  const cards = t('plans:items', { returnObjects: true })
+  if (!Array.isArray(cards)) return []
+  if (billing.value.planRows.length === 0) return []
+
+  const activeBillingPlanId = billing.value.currentPlan ? Number(billing.value.currentPlan.plan_id) : null
+  const activeBillingPlan = billingPlanRowById(activeBillingPlanId)
+  const isResumable = billing.value.currentPlan !== null && !billing.value.currentPlan.paygate_auto_renew && activeBillingPlan.recurring === true
+
+  return cards.map((card) => {
+    const billingPlanId = billingPlanIdForCard(card.id)
+    const billingPlan = billingPlanRowById(billingPlanId)
+    const isCurrent = activeBillingPlanId === billingPlanId
+    const disabled = !isCurrent && activeBillingPlanId !== null && (
+      billingPlan.price_cents === 0 ||
+      (billingPlan.recurring === false && activeBillingPlan.price_cents > 0)
+    )
+
+    const cardIsResumable = isCurrent && isResumable
+    let buttonLabel = null
+    let severity = null
+    if (disabled) {
+      buttonLabel = card.buttonLabel
+      severity = 'secondary'
+    } else if (isCurrent) {
+      buttonLabel = cardIsResumable ? t('resume_plan_button') : t('cancel_plan_button')
+      severity = cardIsResumable ? 'success' : 'danger'
+    } else if (activeBillingPlanId !== null) {
+      buttonLabel = card.buttonLabel
+      severity = 'warn'
+    } else {
+      buttonLabel = card.buttonLabel
+    }
+
+    return {
+      ...card,
+      billingPlan,
+      isCurrent,
+      disabled,
+      buttonLabel,
+      severity,
+      isResumable: cardIsResumable,
+      outlined: disabled || !card.highlight,
+      requiresQuantity: billingPlan.price_cents !== 0
+    }
+  })
+})
+
+const confirmDialog = ref({
+  visible: false,
+  loading: false,
+  error: null,
+  intent: null,
+  cardId: null,
+  quantity: 1
+})
 
 const confirmDialogTitle = computed(() => {
   if (confirmDialog.value.intent === 'cancel') return t('cancel_plan_title')
-  return selectedDialogPlan.value ? `${selectedDialogPlan.value.name}` : t('subscribe_or_pay')
+  const card = pricingCardFor(confirmDialog.value.cardId)
+  return card ? card.name : t('subscribe_or_pay')
 })
 
 const confirmDialogPrompt = computed(() => {
@@ -662,89 +713,29 @@ const confirmDialogConfirmLabel = computed(() => {
   return t('continue')
 })
 
-const selectedDialogPlan = computed(() => {
-  const plans = t('plans:items', { returnObjects: true })
-  if (!Array.isArray(plans)) return null
-  return plans.find((plan) => plan.id === confirmDialog.value.planName) || null
-})
+const handleCardBtnClicked = (cardId) => {
+  const card = pricingCardFor(cardId)
+  if (card.disabled) return
 
-const handlePlanButtonClick = (planName) => {
-  if (planName === 'free-trial') {
-    /* directly checkout without confirming quantity here */
-    checkoutOrChangePlan(planName, 1)
+  if (card.isCurrent && !card.isResumable) {
+    confirmDialog.value.error = null
+    confirmDialog.value.intent = 'cancel'
+    confirmDialog.value.cardId = cardId
+    confirmDialog.value.quantity = 1
+    confirmDialog.value.visible = true
     return
-  }
 
-  confirmDialog.value.error = null
-  if (currentPlanId.value === null) {
-    confirmDialog.value.intent = 'checkout'
   } else {
-    if (isCurrentPlan(planName)) {
-      if (isResumable.value) {
-        confirmDialog.value.intent = 'modify'
-      } else {
-        confirmDialog.value.intent = 'cancel'
-      }
-    } else {
-      confirmDialog.value.intent = 'modify'
-    }
-  }
-  confirmDialog.value.planName = planName
-  confirmDialog.value.quantity = 1
-  confirmDialog.value.visible = true
-}
-
-const fetchUserSubscription = async () => {
-  try {
-    const response = await fetch('/billing/api/v1/subscription', {
-      headers: {
-        "Accept": "application/json"
-      }
-    })
-
-    if (response.status === 401 || response.status === 403) {
-      currentPlanId.value = null
+    if (!card.requiresQuantity) {
+      checkoutOrChangePlan(cardId, 1)
       return
     }
 
-    if (!response.ok) {
-      console.error('Failed to load subscription', await response.text())
-      return
-    }
-
-    const data = await response.json()
-    const subscription = data.subscription
-    if (subscription && activeSubscriptionStatuses.includes(subscription.paygate_status)) {
-      currentPlanId.value = Number(subscription.plan_id)
-      isCurrentPlanAutoRenew.value = subscription.paygate_auto_renew
-      isRecurringPlan.value = data.plan && data.plan.recurring !== undefined ? data.plan.recurring : null
-    } else {
-      currentPlanId.value = null
-      isCurrentPlanAutoRenew.value = null
-      isRecurringPlan.value = null
-    }
-  } catch (e) {
-    console.error(e)
-  }
-}
-
-const fetchBillingPlans = async () => {
-  try {
-    const response = await fetch('/billing/api/v1/plans', {
-      headers: {
-        "Accept": "application/json"
-      }
-    })
-
-    if (!response.ok) {
-      console.error('Failed to load billing plans', await response.text())
-      return
-    }
-
-    const data = await response.json()
-    billingPlans.value = Array.isArray(data.plans) ? data.plans : []
-  } catch (e) {
-    console.error(e)
+    confirmDialog.value.error = null
+    confirmDialog.value.intent = billing.value.currentPlan === null ? 'checkout' : 'modify'
+    confirmDialog.value.cardId = cardId
+    confirmDialog.value.quantity = 1
+    confirmDialog.value.visible = true
   }
 }
 
@@ -793,15 +784,15 @@ const onDialogConfirmClicked = () => {
   if (confirmDialog.value.intent === 'cancel') {
     cancelCurrentSubscription()
   } else {
-    const planName = confirmDialog.value.planName
+    const cardId = confirmDialog.value.cardId
     const quantity = confirmDialog.value.quantity
     confirmDialog.value.visible = false
-    checkoutOrChangePlan(planName, quantity)
+    checkoutOrChangePlan(cardId, quantity)
   }
 }
 
-const checkoutOrChangePlan = async (planName, quantity) => {
-  const planId = planIdFor(planName)
+const checkoutOrChangePlan = async (cardId, quantity) => {
+  const planId = billingPlanIdForCard(cardId)
   if (!planId) {
     toast.add({
       severity: 'error',
@@ -813,7 +804,7 @@ const checkoutOrChangePlan = async (planName, quantity) => {
   }
 
   const currentUrl = new URL(window.location.href)
-  currentUrl.searchParams.set('plan', planName)
+  currentUrl.searchParams.set('plan', cardId)
   const successUrl = `${currentUrl.origin}/console`
   const cancelUrl = currentUrl.href
 
@@ -863,6 +854,25 @@ const checkoutOrChangePlan = async (planName, quantity) => {
       life: 5000
     })
   }
+}
+
+/* --------------------------------------------------------------------------
+ * Navigation / theme
+ * -------------------------------------------------------------------------- */
+
+const isScrolled = ref(false)
+const isDark = ref(true)
+const langMenu = ref()
+const highlightPlan = ref(null)
+const currentSectionKey = ref('hero_title')
+const isHoveringStart = ref(false)
+let observer = null
+
+const scrollToSection = (id, behavior = 'smooth') => {
+  const el = document.getElementById(id)
+  const toolbarHeight = document.querySelector('.fixed-toolbar').offsetHeight
+  const top = el.getBoundingClientRect().top + window.scrollY - toolbarHeight
+  window.scrollTo({ top, behavior })
 }
 
 const scrollToFreePlan = () => {
