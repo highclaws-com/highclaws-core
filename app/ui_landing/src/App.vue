@@ -493,6 +493,7 @@ const highlightPlan = ref(null)
 const currentPlanId = ref(null)
 const isCurrentPlanAutoRenew = ref(null)
 const isRecurringPlan = ref(null)
+const isResumable = computed(() => !isCurrentPlanAutoRenew.value && isRecurringPlan.value)
 const currentSectionKey = ref('hero_title')
 const isHoveringStart = ref(false)
 const confirmDialog = ref({
@@ -608,7 +609,7 @@ const isFreePlanDisabled = (planName) => {
 const planButtonLabel = (plan) => {
   if (isFreePlanDisabled(plan.id)) return plan.buttonLabel
   if (isCurrentPlan(plan.id)) {
-    if (!isCurrentPlanAutoRenew.value && isRecurringPlan.value) {
+    if (isResumable.value) {
       return t('resume_plan_button')
     }
     return t('cancel_plan_button')
@@ -619,7 +620,7 @@ const planButtonLabel = (plan) => {
 const planButtonSeverity = (planName) => {
   if (isFreePlanDisabled(planName)) return undefined
   if (isCurrentPlan(planName)) {
-    if (!isCurrentPlanAutoRenew.value && isRecurringPlan.value) return 'success'
+    if (isResumable.value) return 'success'
     return 'danger'
   }
   if (currentPlanId.value !== null) return 'warn'
@@ -662,7 +663,15 @@ const handlePlanButtonClick = (planName) => {
   if (currentPlanId.value === null) {
     confirmDialog.value.intent = 'checkout'
   } else {
-    confirmDialog.value.intent = isCurrentPlan(planName) ? 'cancel' : 'modify'
+    if (isCurrentPlan(planName)) {
+      if (isResumable.value) {
+        confirmDialog.value.intent = 'modify'
+      } else {
+        confirmDialog.value.intent = 'cancel'
+      }
+    } else {
+      confirmDialog.value.intent = 'modify'
+    }
   }
   confirmDialog.value.planName = planName
   confirmDialog.value.quantity = 1
