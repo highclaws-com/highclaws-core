@@ -374,7 +374,7 @@
           class="flex flex-col gap-4"
           style="margin-top: 1.5rem; margin-bottom: 2.5rem;"
         >
-          <span style="word-break: break-word; line-height: 1.6;">
+          <span v-if="confirmDialogPrompt" style="word-break: break-word; line-height: 1.6;">
             {{ confirmDialogPrompt }}
           </span>
           <p
@@ -385,11 +385,11 @@
             {{ confirmDialogNote }}
           </p>
           <div v-if="confirmDialog.intent !== 'cancel'" class="flex flex-col gap-2">
-            <label class="text-sm font-semibold">{{ t('quantity') }}</label>
+            <label class="text-sm font-semibold">{{ t('quantity_input_title') }}</label>
             <Select
               v-model="confirmDialog.quantity"
               :options="quantityOptions"
-              class="w-full"
+              class="w-24"
             />
           </div>
           <p v-if="confirmDialog.error" class="m-0 text-red-500 text-sm">{{ confirmDialog.error }}</p>
@@ -616,14 +616,12 @@ const planButtonSeverity = (planName) => {
 
 const confirmDialogTitle = computed(() => {
   if (confirmDialog.value.intent === 'cancel') return t('cancel_plan_title')
-  if (confirmDialog.value.intent === 'modify') return t('modify_plan_title')
-  return t('checkout_plan_title')
+  return t('subscribe_or_pay')
 })
 
 const confirmDialogPrompt = computed(() => {
   if (confirmDialog.value.intent === 'cancel') return t('cancel_plan_prompt')
-  if (confirmDialog.value.intent === 'modify') return t('modify_plan_prompt')
-  return t('checkout_plan_prompt')
+  return null
 })
 
 const confirmDialogNote = computed(() => {
@@ -632,8 +630,7 @@ const confirmDialogNote = computed(() => {
 
 const confirmDialogConfirmLabel = computed(() => {
   if (confirmDialog.value.intent === 'cancel') return t('cancel_plan_confirm')
-  if (confirmDialog.value.intent === 'modify') return t('modify_plan_confirm')
-  return t('checkout_plan_confirm')
+  return t('continue')
 })
 
 const handlePlanButtonClick = (planName) => {
