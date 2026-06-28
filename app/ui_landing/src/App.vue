@@ -459,6 +459,8 @@ const { t } = useTranslation()
 const toast = useToast()
 const primevue = usePrimeVue()
 
+const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
+
 watchEffect(() => {
   const prefix = t('hero_title_prefix') || ''
   const highlight = t('hero_title_highlight') || ''
@@ -572,12 +574,26 @@ const langItems = [
  * Billing / pricing
  * -------------------------------------------------------------------------- */
 
-const billingPlanIdForCard = (cardId) => Number({
-  'free-trial': import.meta.env.VITE_PLAN_ID_FREE_TRIAL,
-  'standard': import.meta.env.VITE_PLAN_ID_STANDARD,
-  'one-month-trial': import.meta.env.VITE_PLAN_ID_ONE_MONTH_TRIAL,
-  'yearly': import.meta.env.VITE_PLAN_ID_YEARLY
-}[cardId])
+const mockPlanRows = [
+  { id: 1, price_cents: 0, recurring: false },
+  { id: 2, price_cents: 599, recurring: true },
+  { id: 3, price_cents: 599, recurring: false },
+  { id: 4, price_cents: 6000, recurring: true }
+]
+
+const mockSubscription = {
+  plan_id: 2,
+  paygate_auto_renew: true
+}
+
+const billingPlanIdForCard = isLayoutDebug
+  ? (cardId) => ({ 'free-trial': 1, 'standard': 2, 'one-month-trial': 3, 'yearly': 4 }[cardId])
+  : (cardId) => Number({
+    'free-trial': import.meta.env.VITE_PLAN_ID_FREE_TRIAL,
+    'standard': import.meta.env.VITE_PLAN_ID_STANDARD,
+    'one-month-trial': import.meta.env.VITE_PLAN_ID_ONE_MONTH_TRIAL,
+    'yearly': import.meta.env.VITE_PLAN_ID_YEARLY
+  }[cardId])
 
 const quantityOptions = [1, 2, 3]
 
@@ -587,6 +603,10 @@ const billing = ref({
 })
 
 const fetchBillingPlans = async () => {
+  if (isLayoutDebug) {
+    billing.value.planRows = mockPlanRows
+    return
+  }
   try {
     const response = await fetch('/billing/api/v1/plans', {
       headers: {
@@ -607,6 +627,10 @@ const fetchBillingPlans = async () => {
 }
 
 const fetchUserSubscription = async (retries = 0) => {
+  if (isLayoutDebug) {
+    billing.value.currentPlan = mockSubscription
+    return
+  }
   try {
     const response = await fetch('/billing/api/v1/subscription', {
       headers: {
