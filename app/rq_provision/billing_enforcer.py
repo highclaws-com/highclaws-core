@@ -155,13 +155,17 @@ def _billing_enforcer_repeat():
         except Exception as e:
             print(f"VPS billing reconcile failed for uid={uid}: {type(e).__name__}: {e}", flush=True)
 
-    queue.enqueue_in(timedelta(seconds=POLL_SECONDS), _billing_enforcer_repeat, job_id=BILLING_JOB_ID)
+    queue.enqueue_in(
+        timedelta(seconds=POLL_SECONDS),
+        "billing_enforcer._billing_enforcer_repeat",
+        job_id=BILLING_JOB_ID
+    )
     return results
 
 
 def main():
     _, queue = get_redis_connection(BILLING_QUEUE)
-    queue.enqueue(_billing_enforcer_repeat, job_id=BILLING_JOB_ID)
+    queue.enqueue("billing_enforcer._billing_enforcer_repeat", job_id=BILLING_JOB_ID)
     print("VPS billing enforcer scheduler started", flush=True)
     os.execvp("rq", ["rq", "worker", BILLING_QUEUE, "--with-scheduler"])
 
