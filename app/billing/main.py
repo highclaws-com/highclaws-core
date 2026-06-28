@@ -301,6 +301,8 @@ def handle_subscription_rolling(cur, subscription):
 
     sub_item = subscription.items.data[0]
 
+    # Stripe is the source of truth after Checkout/Portal changes. Map the
+    # current Stripe price back to our local BillingPlans row before saving.
     cur.execute(
         'SELECT id FROM "BillingPlans" WHERE paygate_price_id = %s',
         (sub_item.price.id,)
@@ -311,8 +313,26 @@ def handle_subscription_rolling(cur, subscription):
         plan_id = plan_row["id"]
         quantity = sub_item.quantity
     else:
+        # Unknown/off-catalog Stripe prices should not erase our local plan
+        # selection; still refresh status, period dates, and Stripe cache below.
         plan_id = existing["plan_id"]
         quantity = existing["quantity"]
+
+    # subscription.updated fires for many reasons, including cancel-at-period-end.
+    # Only a confirmed plan/quantity change should resume auto-renew.
+    plan_or_quantity_changed = (
+        plan_id != existing["plan_id"] or quantity != existing["quantity"]
+    )
+    if (
+        plan_or_quantity_changed
+        and subscription.cancel_at_period_end
+    ):
+        # A Portal update is only confirmed once Stripe emits this webhook.
+        # Resume here so abandoned Portal sessions do not re-enable auto-renew.
+        subscription = stripe.Subscription.modify(
+            subscription.id,
+            cancel_at_period_end=False
+        )
 
     upsert_subscription(cur, existing["uid"], plan_id, quantity, subscription)
 
@@ -757,15 +777,8 @@ def modify_subscription(
                     return {"portal_url": payload.return_url}
 
                 else:
-                    # Different plan or quantity: resume first, then let Portal
-                    # collect confirmation for the subscription update.
-                    # (Portal plan updates do not clear a scheduled cancellation for us)
-                    if subscription.cancel_at_period_end:
-                        stripe.Subscription.modify(
-                            subscription.id,
-                            cancel_at_period_end=False
-                        )
-
+                    # Different plan or quantity: let Portal collect confirmation.
+                    # The webhook resumes auto-renew after Stripe confirms the update.
                     portal_kwargs = {
                         "customer": existing_sub["paygate_customer_id"],
                         "return_url": payload.return_url,
