@@ -327,7 +327,7 @@
                 rounded
                 class="w-full mt-auto font-bold"
                 :disabled="isFreePlanDisabled(plan.id)"
-                @click.stop="handlePlanButtonClick(plan.id)"
+                @click="handlePlanButtonClick(plan.id)"
               />
             </template>
           </Card>
