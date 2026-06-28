@@ -597,17 +597,19 @@ def checkout_plan(
 
             # Check if we already have a customer_id saved for this user from a past subscription
             cur.execute('''
-                SELECT paygate_customer_id, paygate_status
-                FROM "BillingSubs"
-                WHERE uid = %s
+                SELECT sub.paygate_customer_id, sub.paygate_status, plan.price_cents
+                FROM "BillingSubs" sub
+                LEFT JOIN "BillingPlans" plan ON sub.plan_id = plan.id
+                WHERE sub.uid = %s
             ''', (uid,))
             existing_sub = cur.fetchone()
 
             if existing_sub and existing_sub["paygate_status"] in LIKELY_ACTIVE_STATUSES:
-                raise HTTPException(
-                    status_code=400,
-                    detail="User already has an active subscription"
-                )
+                if existing_sub.get("price_cents", 0) > 0:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="User already has an active subscription"
+                    )
 
             if existing_sub and existing_sub["paygate_customer_id"]:
                 session_kwargs["customer"] = existing_sub["paygate_customer_id"]
@@ -783,9 +785,10 @@ def switch_plan(
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute('''
-                SELECT paygate_status
-                FROM "BillingSubs"
-                WHERE uid = %s
+                SELECT sub.paygate_status, plan.price_cents
+                FROM "BillingSubs" sub
+                LEFT JOIN "BillingPlans" plan ON sub.plan_id = plan.id
+                WHERE sub.uid = %s
             ''', (uid,))
             existing_sub = cur.fetchone()
 
@@ -794,7 +797,7 @@ def switch_plan(
                 and existing_sub["paygate_status"] in LIKELY_ACTIVE_STATUSES
             )
 
-    if has_active_sub:
+    if has_active_sub and existing_sub.get("price_cents", 0) > 0:
         mod_payload = SubscriptionModifyRequest(
             quantity=payload.quantity,
             return_url=payload.cancel_url,
