@@ -827,6 +827,7 @@ const checkoutOrChangePlan = async (
     return url.href
   }
 
+  const currentUrl = new URL(window.location.href)
   const successUrl = addFromStripeParam(`${currentUrl.origin}/console`)
   const cancelUrl = addFromStripeParam(currentUrl.href)
 
@@ -941,9 +942,9 @@ onMounted(async () => {
     scrollToSection('pricing')
 
     // Remove the param from the URL so it doesn't trigger again on reload
-    const newUrl = new URL(window.location.href)
-    newUrl.searchParams.delete('from_stripe')
-    window.history.replaceState({}, '', newUrl.href)
+    const cleanupUrl = new URL(window.location.href)
+    cleanupUrl.searchParams.delete('from_stripe')
+    window.history.replaceState({}, '', cleanupUrl.href)
   } else {
     fetchUserSubscription()
   }
