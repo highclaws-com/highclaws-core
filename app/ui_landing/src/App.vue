@@ -20,7 +20,15 @@
       </template>
       <template #center>
         <div class="hidden md:flex items-center gap-8 absolute left-1/2 -translate-x-1/2">
-          <a href="#" @click.prevent :class="['transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]', isDark ? 'text-white' : 'text-surface-900']">{{ t('login_register') }}</a>
+          <a
+            v-if="currentPlanId === null"
+            href="#"
+            @click.prevent
+            :class="[
+              'transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]',
+              isDark ? 'text-white' : 'text-surface-900'
+            ]"
+          >{{ t('login_register') }}</a>
           <a href="#features" @click.prevent="scrollToSection('features')" :class="['transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]', isDark ? 'text-white' : 'text-surface-900']">{{ t('nav_features') }}</a>
           <a href="#" @click.prevent="scrollToSection('pricing')" :class="['transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]', isDark ? 'text-white' : 'text-surface-900']">{{ t('nav_pricing') }}</a>
           <a href="#" @click.prevent="scrollToSection('qa')" :class="['transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]', isDark ? 'text-white' : 'text-surface-900']">{{ t('nav_qa') }}</a>
@@ -54,7 +62,15 @@
         </p>
         <div class="flex items-center justify-center gap-4 z-20">
           <Button :label="t('start_free')" size="large" class="text-lg px-8 py-4 shadow-lg" @click="scrollToFreePlan" @mouseenter="isHoveringStart = true" @mouseleave="isHoveringStart = false" />
-          <Button :label="t('login_register')" severity="secondary" outlined size="large" class="text-lg px-8 py-4 shadow-lg bg-surface-0 dark:bg-surface-900 border-surface-200 dark:border-surface-700" @click.prevent />
+          <Button
+            v-if="currentPlanId === null"
+            :label="t('login_register')"
+            severity="secondary"
+            outlined
+            size="large"
+            class="text-lg px-8 py-4 shadow-lg bg-surface-0 dark:bg-surface-900 border-surface-200 dark:border-surface-700"
+            @click.prevent
+          />
         </div>
         <img :src="(isScrolled || isHoveringStart) ? landingImg2 : landingImg1" alt="Landing Graphic" class="h-64 md:h-80 w-auto object-contain mt-8 mb-8 transition-all duration-300" />
       </section>
@@ -305,11 +321,13 @@
             </template>
             <template #footer>
               <Button
-                :label="plan.buttonLabel"
+                :label="planButtonLabel(plan)"
                 :outlined="!plan.highlight"
+                :severity="planButtonSeverity(plan.id)"
                 rounded
                 class="w-full mt-auto font-bold"
-                @click.stop="checkout(plan.id)"
+                :disabled="isFreePlanDisabled(plan.id)"
+                @click.stop="handlePlanButtonClick(plan.id)"
               />
             </template>
           </Card>
@@ -346,6 +364,53 @@
           <span class="font-bold">{{ t('app_title') }}</span>
         </div>
       </footer>
+      <Dialog
+        v-model:visible="confirmDialog.visible"
+        modal
+        :header="confirmDialogTitle"
+        :style="{ width: '32rem', maxWidth: '90vw' }"
+      >
+        <div
+          class="flex flex-col gap-4"
+          style="margin-top: 1.5rem; margin-bottom: 2.5rem;"
+        >
+          <span style="word-break: break-word; line-height: 1.6;">
+            {{ confirmDialogPrompt }}
+          </span>
+          <p
+            v-if="confirmDialogNote"
+            class="m-0 text-sm text-surface-500 dark:text-surface-400"
+            style="word-break: break-word; line-height: 1.5;"
+          >
+            {{ confirmDialogNote }}
+          </p>
+          <div v-if="confirmDialog.intent !== 'cancel'" class="flex flex-col gap-2">
+            <label class="text-sm font-semibold">{{ t('quantity') }}</label>
+            <Select
+              v-model="confirmDialog.quantity"
+              :options="quantityOptions"
+              class="w-full"
+            />
+          </div>
+          <p v-if="confirmDialog.error" class="m-0 text-red-500 text-sm">{{ confirmDialog.error }}</p>
+        </div>
+        <div class="flex" style="gap: 2rem; justify-content: center;">
+          <Button
+            type="button"
+            :label="t('reconsider')"
+            severity="secondary"
+            @click="confirmDialog.visible = false"
+            :disabled="confirmDialog.loading"
+          />
+          <Button
+            type="button"
+            :label="confirmDialogConfirmLabel"
+            :loading="confirmDialog.loading"
+            @click="onDialogConfirmClicked"
+            autofocus
+          />
+        </div>
+      </Dialog>
       <Toast />
     </main>
   </div>
@@ -366,6 +431,8 @@ import Accordion from 'primevue/accordion'
 import AccordionPanel from 'primevue/accordionpanel'
 import AccordionHeader from 'primevue/accordionheader'
 import AccordionContent from 'primevue/accordioncontent'
+import Dialog from 'primevue/dialog'
+import Select from 'primevue/select'
 import Toast from 'primevue/toast'
 import { useToast } from 'primevue/usetoast'
 import { usePrimeVue } from 'primevue/config'
@@ -421,8 +488,17 @@ const isScrolled = ref(false)
 const isDark = ref(true)
 const langMenu = ref()
 const highlightPlan = ref(null)
+const currentPlanId = ref(null)
 const currentSectionKey = ref('hero_title')
 const isHoveringStart = ref(false)
+const confirmDialog = ref({
+  visible: false,
+  loading: false,
+  error: null,
+  intent: null,
+  planName: null,
+  quantity: 1
+})
 let observer = null
 
 const chartData = computed(() => {
@@ -507,16 +583,156 @@ const scrollToSection = (id, behavior = 'smooth') => {
   window.scrollTo({ top, behavior })
 }
 
-const planConfig = ref({
-  'free-trial': import.meta.env.VITE_PLAN_ID_FREE_TRIAL || 5,
-  'standard': import.meta.env.VITE_PLAN_ID_STANDARD || 2,
-  'one-month-trial': import.meta.env.VITE_PLAN_ID_ONE_MONTH_TRIAL || 3,
-  'yearly': import.meta.env.VITE_PLAN_ID_YEARLY || 1
+const planIdFor = (planName) => Number({
+  'free-trial': import.meta.env.VITE_PLAN_ID_FREE_TRIAL,
+  'standard': import.meta.env.VITE_PLAN_ID_STANDARD,
+  'one-month-trial': import.meta.env.VITE_PLAN_ID_ONE_MONTH_TRIAL,
+  'yearly': import.meta.env.VITE_PLAN_ID_YEARLY
+}[planName])
+
+const activeSubscriptionStatuses = ['active', 'trialing', 'past_due']
+const quantityOptions = [1, 2, 3]
+
+const isCurrentPlan = (planName) => {
+  return currentPlanId.value === planIdFor(planName)
+}
+
+const isFreePlanDisabled = (planName) => {
+  return planName === 'free-trial' && currentPlanId.value !== null && !isCurrentPlan(planName)
+}
+
+const planButtonLabel = (plan) => {
+  if (isFreePlanDisabled(plan.id)) return plan.buttonLabel
+  if (isCurrentPlan(plan.id)) return t('cancel_plan_button')
+  return plan.buttonLabel
+}
+
+const planButtonSeverity = (planName) => {
+  if (isFreePlanDisabled(planName)) return undefined
+  if (isCurrentPlan(planName)) return 'danger'
+  if (currentPlanId.value !== null) return 'warn'
+  return undefined
+}
+
+const confirmDialogTitle = computed(() => {
+  if (confirmDialog.value.intent === 'cancel') return t('cancel_plan_title')
+  if (confirmDialog.value.intent === 'modify') return t('modify_plan_title')
+  return t('checkout_plan_title')
 })
 
-const checkout = async (planId) => {
-  const numericPlanId = planConfig.value[planId]
-  if (!numericPlanId) {
+const confirmDialogPrompt = computed(() => {
+  if (confirmDialog.value.intent === 'cancel') return t('cancel_plan_prompt')
+  if (confirmDialog.value.intent === 'modify') return t('modify_plan_prompt')
+  return t('checkout_plan_prompt')
+})
+
+const confirmDialogNote = computed(() => {
+  return confirmDialog.value.intent === 'cancel' ? t('cancel_plan_note') : null
+})
+
+const confirmDialogConfirmLabel = computed(() => {
+  if (confirmDialog.value.intent === 'cancel') return t('cancel_plan_confirm')
+  if (confirmDialog.value.intent === 'modify') return t('modify_plan_confirm')
+  return t('checkout_plan_confirm')
+})
+
+const handlePlanButtonClick = (planName) => {
+  confirmDialog.value.error = null
+  if (currentPlanId.value === null) {
+    confirmDialog.value.intent = 'checkout'
+  } else {
+    confirmDialog.value.intent = isCurrentPlan(planName) ? 'cancel' : 'modify'
+  }
+  confirmDialog.value.planName = planName
+  confirmDialog.value.quantity = 1
+  confirmDialog.value.visible = true
+}
+
+const fetchUserSubscription = async () => {
+  try {
+    const response = await fetch('/billing/api/v1/subscription', {
+      headers: {
+        "Accept": "application/json"
+      }
+    })
+
+    if (response.status === 401 || response.status === 403) {
+      currentPlanId.value = null
+      return
+    }
+
+    if (!response.ok) {
+      console.error('Failed to load subscription', await response.text())
+      return
+    }
+
+    const data = await response.json()
+    const subscription = data.subscription
+    if (subscription && activeSubscriptionStatuses.includes(subscription.paygate_status)) {
+      currentPlanId.value = Number(subscription.plan_id)
+    } else {
+      currentPlanId.value = null
+    }
+  } catch (e) {
+    console.error(e)
+  }
+}
+
+const cancelCurrentSubscription = async () => {
+  confirmDialog.value.loading = true
+  confirmDialog.value.error = null
+
+  try {
+    const response = await fetch('/billing/api/v1/subscription', {
+      method: 'DELETE',
+      headers: {
+        "Accept": "application/json",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ immediate: false })
+    })
+
+    if (response.status === 401 || response.status === 403) {
+      window.location.href = `/u/login?next=${encodeURIComponent(window.location.href)}`
+      return
+    }
+
+    if (!response.ok) {
+      const data = await response.json()
+      confirmDialog.value.error = typeof data.detail === 'string' ? data.detail : t('error_request_failed')
+      return
+    }
+
+    confirmDialog.value.visible = false
+    toast.add({
+      severity: 'success',
+      summary: t('success'),
+      detail: t('cancel_plan_success'),
+      life: 5000
+    })
+    fetchUserSubscription()
+  } catch (e) {
+    console.error(e)
+    confirmDialog.value.error = t('error_network')
+  } finally {
+    confirmDialog.value.loading = false
+  }
+}
+
+const onDialogConfirmClicked = () => {
+  if (confirmDialog.value.intent === 'cancel') {
+    cancelCurrentSubscription()
+  } else {
+    const planName = confirmDialog.value.planName
+    const quantity = confirmDialog.value.quantity
+    confirmDialog.value.visible = false
+    checkoutOrChangePlan(planName, quantity)
+  }
+}
+
+const checkoutOrChangePlan = async (planName, quantity) => {
+  const planId = planIdFor(planName)
+  if (!planId) {
     toast.add({
       severity: 'error',
       summary: t('error'),
@@ -527,12 +743,12 @@ const checkout = async (planId) => {
   }
 
   const currentUrl = new URL(window.location.href)
-  currentUrl.searchParams.set('plan', planId)
+  currentUrl.searchParams.set('plan', planName)
   const successUrl = `${currentUrl.origin}/console`
   const cancelUrl = currentUrl.href
 
   try {
-    const response = await fetch(`/billing/api/v1/plan/${numericPlanId}`, {
+    const response = await fetch(`/billing/api/v1/plan/${planId}`, {
       method: "POST",
       headers: {
         "Accept": "application/json",
@@ -541,7 +757,7 @@ const checkout = async (planId) => {
       body: JSON.stringify({
         success_url: successUrl,
         cancel_url: cancelUrl,
-        quantity: 1
+        quantity
       })
     })
 
@@ -583,13 +799,13 @@ const scrollToFreePlan = () => {
   scrollToSection('pricing')
 }
 
-const selectPlan = (planId) => {
-  highlightPlan.value = planId
+const selectPlan = (planName) => {
+  highlightPlan.value = planName
   let search = window.location.search
   if (search.indexOf('plan=') > -1) {
-    search = search.replace(/plan=[^&]*/, 'plan=' + planId)
+    search = search.replace(/plan=[^&]*/, 'plan=' + planName)
   } else {
-    search += (search.length > 0 ? '&' : '?') + 'plan=' + planId
+    search += (search.length > 0 ? '&' : '?') + 'plan=' + planName
   }
   if (window.history && window.history.pushState) {
     window.history.pushState({}, '', window.location.pathname + search)
@@ -616,6 +832,7 @@ const handleScroll = () => {
 
 onMounted(() => {
   window.addEventListener('scroll', handleScroll)
+  fetchUserSubscription()
 
   // Set up section observer
   observer = new IntersectionObserver((entries) => {
