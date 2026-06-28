@@ -527,7 +527,8 @@ const checkout = async (planId) => {
   }
 
   const currentUrl = new URL(window.location.href)
-  const successUrl = `${currentUrl.origin}/u/`
+  currentUrl.searchParams.set('plan', planId)
+  const successUrl = `${currentUrl.origin}/console`
   const cancelUrl = currentUrl.href
 
   try {
