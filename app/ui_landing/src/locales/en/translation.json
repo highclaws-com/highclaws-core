@@ -92,5 +92,6 @@
   "error": "Error",
   "error_config_missing": "Configuration for this plan is missing, please try again later.",
   "error_network": "Network error, please try again later.",
-  "error_request_failed": "Request failed, please try again later."
+  "error_request_failed": "Request failed, please try again later.",
+  "reloading": "Reloading..."
 }

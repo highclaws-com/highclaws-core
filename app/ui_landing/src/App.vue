@@ -365,6 +365,8 @@
           <span class="font-bold">{{ t('app_title') }}</span>
         </div>
       </footer>
+
+      <!-- confirmDialog -->
       <Dialog
         v-model:visible="confirmDialog.visible"
         modal
@@ -663,7 +665,11 @@ const pricingCards = computed(() => {
     const cardIsResumable = isCurrent && isResumable
     let buttonLabel = null
     let severity = null
-    if (disabled) {
+    if (isSyncingStripe) {
+      severity = 'secondary'
+      buttonLabel = t('reloading')
+      disabled = true
+    } else if (disabled) {
       buttonLabel = card.buttonLabel
       severity = 'secondary'
     } else if (isCurrent) {
