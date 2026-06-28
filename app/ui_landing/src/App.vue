@@ -769,7 +769,7 @@ const checkoutOrChangePlan = async (planName, quantity) => {
         success_url: successUrl,
         cancel_url: cancelUrl,
         quantity,
-        locale: i18next.resolvedLanguage || (i18next.language || 'en').split('-')[0]
+        locale: i18next.resolvedLanguage
       })
     })
 
