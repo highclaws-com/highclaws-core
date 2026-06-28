@@ -491,6 +491,8 @@ const isDark = ref(true)
 const langMenu = ref()
 const highlightPlan = ref(null)
 const currentPlanId = ref(null)
+const isCurrentPlanAutoRenew = ref(null)
+const isRecurringPlan = ref(null)
 const currentSectionKey = ref('hero_title')
 const isHoveringStart = ref(false)
 const confirmDialog = ref({
@@ -605,13 +607,21 @@ const isFreePlanDisabled = (planName) => {
 
 const planButtonLabel = (plan) => {
   if (isFreePlanDisabled(plan.id)) return plan.buttonLabel
-  if (isCurrentPlan(plan.id)) return t('cancel_plan_button')
+  if (isCurrentPlan(plan.id)) {
+    if (!isCurrentPlanAutoRenew.value && isRecurringPlan.value) {
+      return t('resume_plan_button')
+    }
+    return t('cancel_plan_button')
+  }
   return plan.buttonLabel
 }
 
 const planButtonSeverity = (planName) => {
   if (isFreePlanDisabled(planName)) return undefined
-  if (isCurrentPlan(planName)) return 'danger'
+  if (isCurrentPlan(planName)) {
+    if (!isCurrentPlanAutoRenew.value && isRecurringPlan.value) return 'success'
+    return 'danger'
+  }
   if (currentPlanId.value !== null) return 'warn'
   return undefined
 }
@@ -681,8 +691,12 @@ const fetchUserSubscription = async () => {
     const subscription = data.subscription
     if (subscription && activeSubscriptionStatuses.includes(subscription.paygate_status)) {
       currentPlanId.value = Number(subscription.plan_id)
+      isCurrentPlanAutoRenew.value = subscription.paygate_auto_renew
+      isRecurringPlan.value = data.plan && data.plan.recurring !== undefined ? data.plan.recurring : null
     } else {
       currentPlanId.value = null
+      isCurrentPlanAutoRenew.value = null
+      isRecurringPlan.value = null
     }
   } catch (e) {
     console.error(e)
