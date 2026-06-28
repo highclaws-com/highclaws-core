@@ -742,6 +742,17 @@ def modify_subscription(
 
                 quantity = payload.quantity or existing_sub["quantity"]
 
+                is_same_price = subscription.items.data[0].price.id == new_plan["paygate_price_id"]
+                is_same_qty = subscription.items.data[0].quantity == quantity
+
+                if is_same_price and is_same_qty:
+                    if subscription.cancel_at_period_end:
+                        stripe.Subscription.modify(
+                            subscription.id,
+                            cancel_at_period_end=False
+                        )
+                    return {"portal_url": payload.return_url}
+
                 portal_kwargs = {
                     "customer": existing_sub["paygate_customer_id"],
                     "return_url": payload.return_url,
