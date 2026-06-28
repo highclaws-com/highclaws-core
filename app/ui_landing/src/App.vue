@@ -380,13 +380,11 @@
           <span v-if="confirmDialogPrompt" style="word-break: break-word; line-height: 1.6;">
             {{ confirmDialogPrompt }}
           </span>
-          <p
-            v-if="confirmDialogNote"
-            class="m-0 text-sm text-surface-500 dark:text-surface-400"
-            style="word-break: break-word; line-height: 1.5;"
-          >
-            {{ confirmDialogNote }}
-          </p>
+          <Message v-if="confirmDialogNote" size="small" icon="pi pi-info-circle">
+            <span class="text-xs">
+              {{ confirmDialogNote }}
+            </span>
+          </Message>
           <div v-if="confirmDialog.intent !== 'cancel'" class="flex flex-col gap-2">
             <template v-if="pricingCardFor(confirmDialog.cardId)?.requiresQuantity">
               <label class="text-sm font-semibold">{{ t('quantity_input_title') }}</label>
@@ -439,6 +437,7 @@ import AccordionContent from 'primevue/accordioncontent'
 import Dialog from 'primevue/dialog'
 import Select from 'primevue/select'
 import Toast from 'primevue/toast'
+import Message from 'primevue/message'
 import { useToast } from 'primevue/usetoast'
 import { usePrimeVue } from 'primevue/config'
 
