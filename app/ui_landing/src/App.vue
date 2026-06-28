@@ -387,10 +387,9 @@
           </div>
 
           <Message v-if="confirmDialogNote" size="small" :severity="confirmDialog.checkbox ? 'warn' : 'info'"
-            :icon="confirmDialog.checkbox ? 'pi pi-exclamation-triangle' : 'pi pi-info-circle'">
-            <span class="text-xs">
-              {{ confirmDialogNote }}
-            </span>
+            :icon="confirmDialog.checkbox ? 'pi pi-exclamation-triangle' : 'pi pi-info-circle'"
+            :pt="{ text: { style: 'line-height: 1; margin: 0;' } }">
+            <span class="text-xs"> {{ confirmDialogNote }} </span>
           </Message>
 
           <div v-if="confirmDialog.intent !== 'cancel'" class="flex flex-col gap-2">
