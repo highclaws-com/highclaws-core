@@ -667,6 +667,18 @@ class CancelSubscriptionRequest(BaseModel):
     immediate: bool = False
 
 
+def early_update_for_cancel_or_resume(cur, updated_sub):
+    """
+    Sync update database so that frontend doesn't need to poll while waiting for webhook
+    """
+    cur.execute('''
+        UPDATE "BillingSubs"
+        SET paygate_status = %s,
+            cancel_at_period_end = %s
+        WHERE paygate_sub_id = %s
+    ''', (updated_sub.status, updated_sub.cancel_at_period_end, updated_sub.id))
+
+
 @app.delete("/api/v1/subscription")
 def cancel_subscription(
     payload: CancelSubscriptionRequest,
@@ -702,6 +714,9 @@ def cancel_subscription(
                         existing_sub["paygate_sub_id"],
                         cancel_at_period_end=True
                     )
+
+                early_update_for_cancel_or_resume(cur, updated_sub)
+                conn.commit()
             except Exception as e:
                 raise HTTPException(status_code=400, detail=str(e))
 
@@ -770,10 +785,12 @@ def modify_subscription(
                 if is_same_price and is_same_qty:
                     # Same plan and quantity: resume auto-renew without opening Portal.
                     if subscription.cancel_at_period_end:
-                        stripe.Subscription.modify(
+                        updated_sub = stripe.Subscription.modify(
                             subscription.id,
                             cancel_at_period_end=False
                         )
+                        early_update_for_cancel_or_resume(cur, updated_sub)
+                        conn.commit()
                     return {"portal_url": payload.return_url}
 
                 else:

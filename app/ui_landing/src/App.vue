@@ -327,6 +327,7 @@
                 rounded
                 class="w-full mt-auto font-bold"
                 :disabled="card.disabled"
+                :loading="isSyncingStripe"
                 @click="handleCardBtnClicked(card.id)"
               />
             </template>
@@ -603,7 +604,7 @@ const fetchBillingPlans = async () => {
   }
 }
 
-const fetchUserSubscription = async () => {
+const fetchUserSubscription = async (retries = 0) => {
   try {
     const response = await fetch('/billing/api/v1/subscription', {
       headers: {
@@ -625,6 +626,11 @@ const fetchUserSubscription = async () => {
     billing.value.currentPlan = data.subscription
   } catch (e) {
     console.error(e)
+  }
+
+  if (retries > 0) {
+    await new Promise(resolve => setTimeout(resolve, 1000))
+    await fetchUserSubscription(retries - 1)
   }
 }
 
@@ -817,8 +823,15 @@ const checkoutOrChangePlan = async (
 
   const currentUrl = new URL(window.location.href)
   currentUrl.searchParams.set('plan', cardId)
-  const successUrl = `${currentUrl.origin}/console`
-  const cancelUrl = currentUrl.href
+
+  const addFromStripeParam = (urlStr) => {
+    const url = new URL(urlStr)
+    url.searchParams.set('from_stripe', '1')
+    return url.href
+  }
+
+  const successUrl = addFromStripeParam(`${currentUrl.origin}/console`)
+  const cancelUrl = addFromStripeParam(currentUrl.href)
 
   try {
     const response = await fetch(`/billing/api/v1/plan/${planId}`, {
@@ -878,6 +891,7 @@ const checkoutOrChangePlan = async (
 
 const isScrolled = ref(false)
 const isDark = ref(true)
+const isSyncingStripe = ref(false)
 const langMenu = ref()
 const highlightPlan = ref(null)
 const currentSectionKey = ref('hero_title')
@@ -927,10 +941,23 @@ const handleScroll = () => {
   isScrolled.value = window.scrollY > 50
 }
 
-onMounted(() => {
+onMounted(async () => {
   window.addEventListener('scroll', handleScroll)
   fetchBillingPlans()
-  fetchUserSubscription()
+
+  const urlParams = new URLSearchParams(window.location.search)
+  if (urlParams.has('from_stripe')) {
+    isSyncingStripe.value = true
+    await fetchUserSubscription(5)
+    isSyncingStripe.value = false
+
+    // Remove the param from the URL so it doesn't trigger again on reload
+    const newUrl = new URL(window.location.href)
+    newUrl.searchParams.delete('from_stripe')
+    window.history.replaceState({}, '', newUrl.href)
+  } else {
+    fetchUserSubscription()
+  }
 
   // Set up section observer
   observer = new IntersectionObserver((entries) => {
