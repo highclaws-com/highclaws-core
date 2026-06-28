@@ -9,6 +9,8 @@ COPY pyproject.toml .
 RUN uv pip compile pyproject.toml -o requirements.txt && \
     uv pip install --system -r requirements.txt
 
+COPY . .
+
 EXPOSE 8000
 
 CMD ["python", "main.py"]
