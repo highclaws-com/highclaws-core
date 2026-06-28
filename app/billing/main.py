@@ -674,9 +674,9 @@ def early_update_for_cancel_or_resume(cur, updated_sub):
     cur.execute('''
         UPDATE "BillingSubs"
         SET paygate_status = %s,
-            cancel_at_period_end = %s
+            paygate_auto_renew = %s
         WHERE paygate_sub_id = %s
-    ''', (updated_sub.status, updated_sub.cancel_at_period_end, updated_sub.id))
+    ''', (updated_sub.status, not updated_sub.cancel_at_period_end, updated_sub.id))
 
 
 @app.delete("/api/v1/subscription")
