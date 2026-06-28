@@ -380,11 +380,19 @@
           <span v-if="confirmDialogPrompt" style="word-break: break-word; line-height: 1.6;">
             {{ confirmDialogPrompt }}
           </span>
-          <Message v-if="confirmDialogNote" size="small" icon="pi pi-info-circle">
+
+          <div v-if="confirmDialog.intent === 'cancel'" class="flex items-center gap-2">
+            <Checkbox v-model="confirmDialog.checkbox" inputId="check_cancel_immediately" binary/>
+            <label for="check_cancel_immediately">{{ $t('cancel_immediately') }}</label>
+          </div>
+
+          <Message v-if="confirmDialogNote" size="small" :severity="confirmDialog.checkbox ? 'warn' : 'info'"
+            :icon="confirmDialog.checkbox ? 'pi pi-exclamation-triangle' : 'pi pi-info-circle'">
             <span class="text-xs">
               {{ confirmDialogNote }}
             </span>
           </Message>
+
           <div v-if="confirmDialog.intent !== 'cancel'" class="flex flex-col gap-2">
             <template v-if="pricingCardFor(confirmDialog.cardId)?.requiresQuantity">
               <label class="text-sm font-semibold">{{ t('quantity_input_title') }}</label>
@@ -395,6 +403,7 @@
               />
             </template>
           </div>
+
           <p v-if="confirmDialog.error" class="m-0 text-red-500 text-sm">{{ confirmDialog.error }}</p>
         </div>
         <div class="flex" style="gap: 1rem; justify-content: center;">
@@ -438,6 +447,7 @@ import Dialog from 'primevue/dialog'
 import Select from 'primevue/select'
 import Toast from 'primevue/toast'
 import Message from 'primevue/message'
+import Checkbox from 'primevue/checkbox'
 import { useToast } from 'primevue/usetoast'
 import { usePrimeVue } from 'primevue/config'
 
@@ -725,6 +735,7 @@ const confirmDialog = ref({
   error: null,
   intent: null,
   cardId: null,
+  checkbox: false,
   quantity: 1
 })
 
@@ -740,7 +751,15 @@ const confirmDialogPrompt = computed(() => {
 })
 
 const confirmDialogNote = computed(() => {
-  return confirmDialog.value.intent === 'cancel' ? t('cancel_plan_note') : null
+  if (confirmDialog.value.intent === 'cancel') {
+    if (confirmDialog.value.checkbox) {
+      return t('cancel_plan_warn')
+    } else {
+      return t('cancel_plan_note')
+    }
+  } else {
+    return null
+  }
 })
 
 const confirmDialogConfirmLabel = computed(() => {
@@ -755,6 +774,7 @@ const handleCardBtnClicked = (cardId) => {
   if (card.isCurrent && !card.isResumable) {
     confirmDialog.value.error = null
     confirmDialog.value.intent = 'cancel'
+    confirmDialog.value.checkbox = false
     confirmDialog.value.cardId = cardId
     confirmDialog.value.quantity = 1
     confirmDialog.value.visible = true
@@ -785,7 +805,7 @@ const cancelCurrentSubscription = async () => {
         "Accept": "application/json",
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ immediate: false })
+      body: JSON.stringify({ immediate: confirmDialog.value.checkbox })
     })
 
     if (response.status === 401 || response.status === 403) {

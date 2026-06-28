@@ -93,5 +93,7 @@
   "error_config_missing": "Configuration pour ce plan manquante, veuillez réessayer plus tard.",
   "error_network": "Erreur réseau, veuillez réessayer plus tard.",
   "error_request_failed": "Échec de la requête, veuillez réessayer plus tard.",
-  "reloading": "Rechargement..."
+  "reloading": "Rechargement...",
+  "cancel_immediately": "Forcer l'annulation",
+  "cancel_plan_warn": "L'annulation immédiate entraînera la perte de tous les avantages restants de la période en cours. Nous vous rembourserons le solde pour une utilisation lors de votre prochain abonnement."
 }

@@ -95,5 +95,7 @@
   "error_config_missing": "此套餐未配置，请稍后再试。",
   "error_network": "网络错误，请稍后再试。",
   "error_request_failed": "请求失败，请稍后再试。",
-  "reloading": "重新加载中..."
+  "reloading": "重新加载中...",
+  "cancel_immediately": "强制立即取消",
+  "cancel_plan_warn": "立即取消将放弃有效期剩下的所有权益，我们会以余额形式返还并提供你下次订阅使用。"
 }
