@@ -657,7 +657,7 @@ const pricingCards = computed(() => {
     const billingPlanId = billingPlanIdForCard(card.id)
     const billingPlan = billingPlanRowById(billingPlanId)
     const isCurrent = activeBillingPlanId === billingPlanId
-    const disabled = !isCurrent && activeBillingPlanId !== null && (
+    let disabled = !isCurrent && activeBillingPlanId !== null && (
       billingPlan.price_cents === 0 ||
       (billingPlan.recurring === false && activeBillingPlan.price_cents > 0)
     )
@@ -665,7 +665,7 @@ const pricingCards = computed(() => {
     const cardIsResumable = isCurrent && isResumable
     let buttonLabel = null
     let severity = null
-    if (isSyncingStripe) {
+    if (isSyncingStripe.value) {
       severity = 'secondary'
       buttonLabel = t('reloading')
       disabled = true
