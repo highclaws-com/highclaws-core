@@ -978,7 +978,7 @@ onMounted(async () => {
   const match = search.match(/[?&]plan=([^&]+)/)
   if (match && match[1]) {
     highlightPlan.value = match[1]
-    const doScroll = () => setTimeout(() => scrollToSection('pricing'), 100)
+    const doScroll = () => setTimeout(() => scrollToSection('pricing'), 3000)
     if (document.readyState === 'complete') {
       doScroll()
     } else {
