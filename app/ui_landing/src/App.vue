@@ -768,7 +768,8 @@ const checkoutOrChangePlan = async (planName, quantity) => {
       body: JSON.stringify({
         success_url: successUrl,
         cancel_url: cancelUrl,
-        quantity
+        quantity,
+        locale: i18next.resolvedLanguage || (i18next.language || 'en').split('-')[0]
       })
     })
 
@@ -864,7 +865,12 @@ onMounted(() => {
   const match = search.match(/[?&]plan=([^&]+)/)
   if (match && match[1]) {
     highlightPlan.value = match[1]
-    requestAnimationFrame(() => scrollToSection('pricing'))
+    const doScroll = () => setTimeout(() => scrollToSection('pricing'), 100)
+    if (document.readyState === 'complete') {
+      doScroll()
+    } else {
+      window.addEventListener('load', doScroll)
+    }
   }
 
   // Initialize theme
