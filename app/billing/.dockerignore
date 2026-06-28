@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+env/
+.env
+
+# Docker and local dev files
+Dockerfile
+docker-compose.yml
+.dockerignore
+.gitignore
+.git
+README.md
+Caddyfile
