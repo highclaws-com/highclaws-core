@@ -304,7 +304,13 @@
               </ul>
             </template>
             <template #footer>
-              <Button :label="plan.buttonLabel" :outlined="!plan.highlight" rounded class="w-full mt-auto font-bold" />
+              <Button
+                :label="plan.buttonLabel"
+                :outlined="!plan.highlight"
+                rounded
+                class="w-full mt-auto font-bold"
+                @click.stop="checkout(plan.id)"
+              />
             </template>
           </Card>
         </div>
@@ -477,6 +483,80 @@ const scrollToSection = (id) => {
   const el = document.getElementById(id)
   if (el && el.scrollIntoView) {
     el.scrollIntoView({ behavior: 'smooth' })
+  }
+}
+
+const planConfig = ref({
+  'free-trial': import.meta.env.VITE_PLAN_ID_FREE_TRIAL || 5,
+  'standard': import.meta.env.VITE_PLAN_ID_STANDARD || 2,
+  'one-month-trial': import.meta.env.VITE_PLAN_ID_ONE_MONTH_TRIAL || 3,
+  'yearly': import.meta.env.VITE_PLAN_ID_YEARLY || 1
+})
+
+const checkout = async (planId) => {
+  const numericPlanId = planConfig.value[planId]
+  if (!numericPlanId) {
+    alert("Configuration for this plan is missing!")
+    return
+  }
+
+  const currentUrl = new URL(window.location.href)
+  const successUrl = `${currentUrl.origin}/u/`
+  const cancelUrl = currentUrl.href
+
+  try {
+    // Check if the user is logged in and has an existing subscription
+    const subRes = await fetch(`/billing/api/v1/subscription`)
+
+    if (subRes.status === 401 || subRes.status === 403) {
+      window.location.href = `/u/login?next=${encodeURIComponent(currentUrl.href)}`
+      return
+    }
+
+    const subData = await subRes.json()
+    const hasSubscription = subData && subData.subscription !== null
+
+    let response;
+
+    if (hasSubscription) {
+      // Modify existing subscription via customer portal
+      response = await fetch(`/billing/api/v1/subscription/${numericPlanId}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          quantity: 1,
+          return_url: cancelUrl
+        })
+      })
+    } else {
+      // Create new checkout session
+      response = await fetch(`/billing/api/v1/checkout/${numericPlanId}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          success_url: successUrl,
+          cancel_url: cancelUrl,
+          quantity: 1
+        })
+      })
+    }
+
+    const data = await response.json()
+    if (response.ok) {
+      if (data.portal_url) {
+        window.location.href = data.portal_url
+      } else if (data.checkout_url) {
+        window.location.href = data.checkout_url
+      }
+    } else {
+      alert("Error: " + JSON.stringify(data))
+    }
+  } catch (e) {
+    alert("Network error: " + e.message)
   }
 }
 
