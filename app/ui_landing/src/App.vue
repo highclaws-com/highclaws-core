@@ -532,7 +532,11 @@ const checkout = async (planId) => {
 
   try {
     // Check if the user is logged in and has an existing subscription
-    const subRes = await fetch(`/billing/api/v1/subscription`)
+    const subRes = await fetch(`/billing/api/v1/subscription`, {
+      headers: {
+        "Accept": "application/json"
+      }
+    })
 
     if (subRes.status === 401 || subRes.status === 403) {
       window.location.href = `/u/login?next=${encodeURIComponent(currentUrl.href)}`
