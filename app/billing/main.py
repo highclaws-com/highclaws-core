@@ -442,7 +442,7 @@ async def paygate_webhook(request: Request):
                 print(f"WARNING: Stripe event {event.type} not handled!")
 
 
-@app.get("/api/v1/plans")
+@app.get("/public/plans")
 def get_plans():
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:

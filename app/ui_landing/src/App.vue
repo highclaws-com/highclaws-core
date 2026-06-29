@@ -21,7 +21,7 @@
       <template #center>
         <div class="hidden md:flex items-center gap-8 absolute left-1/2 -translate-x-1/2">
           <a
-            :href="LOGIN_URL"
+            :href="CONSOLE_URL"
             :class="[
               'transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]',
               isDark ? 'text-white' : 'text-surface-900'
@@ -62,7 +62,7 @@
           <Button :label="t('start_free')" size="large" class="text-lg px-8 py-4 shadow-lg" @click="scrollToFreePlan" @mouseenter="isHoveringStart = true" @mouseleave="isHoveringStart = false" />
           <Button
             as="a"
-            :href="LOGIN_URL"
+            :href="CONSOLE_URL"
             :label="t('login_register')"
             severity="secondary"
             outlined
@@ -449,8 +449,6 @@ import Checkbox from 'primevue/checkbox'
 import { useToast } from 'primevue/usetoast'
 import { usePrimeVue } from 'primevue/config'
 
-const LOGIN_URL = '/console'
-
 import projectLogo from '@/assets/highclaws-icon.png'
 import landingImg1 from '@/assets/landing-1.png'
 import landingImg2 from '@/assets/landing-2.png'
@@ -468,6 +466,8 @@ const { t } = useTranslation()
 const toast = useToast()
 const primevue = usePrimeVue()
 
+const LOGIN_URL = '/u/login?next=/'
+const CONSOLE_URL = '/console'
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 
 watchEffect(() => {
@@ -617,7 +617,7 @@ const fetchBillingPlans = async () => {
     return
   }
   try {
-    const response = await fetch('/billing/api/v1/plans', {
+    const response = await fetch('/billing/public/plans', {
       headers: {
         "Accept": "application/json"
       }
@@ -648,6 +648,9 @@ const fetchUserSubscription = async (retries = 0) => {
     })
 
     if (response.status === 401 || response.status === 403) {
+      // Do not redirect to LOGIN_URL here; this runs onMounted and would block
+      // unauthenticated visitors from viewing the public landing page.
+      // The actual redirect is deferred until they click a pricing card (handleCardBtnClicked).
       billing.value.currentPlan = null
       return
     }
@@ -827,7 +830,7 @@ const cancelCurrentSubscription = async () => {
     })
 
     if (response.status === 401 || response.status === 403) {
-      window.location.href = `/u/login?next=${encodeURIComponent(window.location.href)}`
+      window.location.href = LOGIN_URL
       return
     }
 
@@ -915,7 +918,7 @@ const checkoutOrChangePlan = async (
     })
 
     if (response.status === 401 || response.status === 403) {
-      window.location.href = `/u/login?next=${encodeURIComponent(currentUrl.href)}`
+      window.location.href = LOGIN_URL
       return
     }
 
