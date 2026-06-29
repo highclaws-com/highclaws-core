@@ -299,14 +299,14 @@
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 text-left">
           <Card v-for="card in pricingCards" :key="card.id" @click="selectPlan(card.id)"
             :class="[
-              'rounded-2xl flex flex-col h-full hover:-translate-y-2 transition-all duration-300 relative overflow-hidden cursor-pointer',
+              '!rounded-[1rem] flex flex-col h-full hover:-translate-y-2 transition-all duration-300 relative overflow-hidden cursor-pointer',
               isDark ? 'bg-surface-800' : 'bg-surface-0',
               highlightPlan === card.id ? 'scale-105 z-10 !border-2 !border-cyan-500' : ''
             ]"
           >
             <template #title>
               <div v-if="card.tag" class="absolute top-0 right-0 bg-cyan-500 text-surface-900 text-xs font-bold px-3 py-1 rounded-bl-lg uppercase">{{ card.tag }}</div>
-              <div class="text-xl font-bold" :class="card.highlight ? 'text-[var(--p-primary-color)]' : (isDark ? 'text-surface-300' : 'text-surface-600')">{{ card.name }}</div>
+              <div class="text-base font-bold" :class="card.highlight ? 'text-[var(--p-primary-color)]' : (isDark ? 'text-surface-300' : 'text-surface-600')">{{ card.name }}</div>
               <div :class="['text-4xl font-extrabold mt-2', isDark ? 'text-white' : 'text-surface-900']">
                 {{ card.price }}<span v-if="card.period" :class="['text-lg font-medium ml-1', isDark ? 'text-surface-500' : 'text-surface-400']">{{ card.period }}</span>
               </div>
