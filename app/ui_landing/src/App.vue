@@ -475,7 +475,7 @@ watchEffect(() => {
   const highlight = t('hero_title_highlight') || ''
   const suffix = t('hero_title_suffix') || ''
   if (prefix || highlight || suffix) {
-    document.title = 'High Claws - ' + prefix + highlight + suffix
+    document.title = 'HighClaws - ' + prefix + highlight + suffix
   }
 })
 
