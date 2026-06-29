@@ -179,8 +179,10 @@ def sandbox_provision_start(
                 require_ready_magic_name=bool(init_model_rows),
                 in_transaction=lambda cur: billing_enforcer.guard_units(cur, uid, quota, vps_unit)
             ) if not bkt_key else None  # attaching always provisions fresh
+
         except UserFacingError as e:
             raise HTTPException(status_code=403, detail={"code": e.code, "message": str(e)})
+
         if free_node is None:
             try:
                 def_job = run_provision(

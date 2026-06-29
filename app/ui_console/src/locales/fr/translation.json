@@ -322,5 +322,7 @@
   "success_trigger_backup": "Sauvegarde déclenchée avec succès",
   "err_trigger_backup": "Échec du déclenchement de la sauvegarde, veuillez réessayer plus tard",
   "orphan_storage": "Sauvegarde de fichiers",
-  "orphan_storage_available": "Disponible"
+  "orphan_storage_available": "Disponible",
+  "error_code_vps_quota_exceeded": "Votre quota de sandbox a été dépassé.",
+  "error_code_vps_quota_denied": "Vous n'avez souscrit à aucun plan ou vos heures d'essai mensuelles ont été épuisées."
 }

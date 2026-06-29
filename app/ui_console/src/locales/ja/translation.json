@@ -322,5 +322,7 @@
   "success_trigger_backup": "バックアップが正常にトリガーされました",
   "err_trigger_backup": "バックアップのトリガーに失敗しました。後でもう一度お試しください",
   "orphan_storage": "ファイルバックアップ",
-  "orphan_storage_available": "利用可能"
+  "orphan_storage_available": "利用可能",
+  "error_code_vps_quota_exceeded": "サンドボックスのクォータを超過しました。",
+  "error_code_vps_quota_denied": "プランに登録していないか、今月の試用時間を使い切りました。"
 }

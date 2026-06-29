@@ -322,5 +322,7 @@
   "success_trigger_backup": "已成功触发备份",
   "err_trigger_backup": "触发备份失败，请稍后再试",
   "orphan_storage": "文件备份",
-  "orphan_storage_available": "可用"
+  "orphan_storage_available": "可用",
+  "error_code_vps_quota_exceeded": "您的沙盒配额已满。",
+  "error_code_vps_quota_denied": "您尚未订阅任何套餐，或者本月试用时长已耗尽。"
 }
