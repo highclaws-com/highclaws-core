@@ -123,6 +123,7 @@ def init_db_schema():
                         id SERIAL PRIMARY KEY,
                         uid INTEGER NOT NULL,
                         plan_id INTEGER NOT NULL REFERENCES "BillingPlans" (id),
+                        intentional_plan_id INTEGER REFERENCES "BillingPlans" (id),
                         quantity INTEGER NOT NULL DEFAULT 1,
                         paygate_status TEXT NOT NULL DEFAULT 'incomplete',
                         paygate_customer_id TEXT,
@@ -203,7 +204,7 @@ def equivalent_recurring_plan(cur, plan_id):
     return cur.fetchone()
 
 
-def upsert_subscription(cur, uid, plan_id, quantity, subscription):
+def upsert_subscription(cur, uid, plan_id, intentional_plan_id, quantity, subscription):
     sub_item = subscription.items.data[0]
     cycle_start = datetime.fromtimestamp(
         sub_item.current_period_start, tz=timezone.utc
@@ -219,12 +220,13 @@ def upsert_subscription(cur, uid, plan_id, quantity, subscription):
     paygate_cache = json.loads(json.dumps(subscription._to_dict_recursive(), default=str))
     cur.execute('''
         INSERT INTO "BillingSubs" (
-            uid, plan_id, quantity, paygate_status,
+            uid, plan_id, intentional_plan_id, quantity, paygate_status,
             paygate_customer_id, paygate_sub_id,
             cycle_start, cycle_end, paygate_auto_renew, paygate_cache
-        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
+        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
         ON CONFLICT (uid) DO UPDATE SET
             plan_id = EXCLUDED.plan_id,
+            intentional_plan_id = EXCLUDED.intentional_plan_id,
             quantity = EXCLUDED.quantity,
             paygate_status = EXCLUDED.paygate_status,
             paygate_customer_id = EXCLUDED.paygate_customer_id,
@@ -235,7 +237,7 @@ def upsert_subscription(cur, uid, plan_id, quantity, subscription):
             paygate_cache = EXCLUDED.paygate_cache
         RETURNING id
     ''', (
-        uid, plan_id, quantity, paygate_status,
+        uid, plan_id, intentional_plan_id, quantity, paygate_status,
         paygate_customer_id, paygate_sub_id, cycle_start, cycle_end,
         paygate_auto_renew, Jsonb(paygate_cache) if paygate_cache is not None else None
     ))
@@ -283,8 +285,9 @@ def handle_onetime_payment_checkout(cur, session):
     print(f"Created Stripe subscription {subscription.id} for one-time payment.")
 
     upsert_subscription(
-        cur, session.metadata.uid, recurring_plan["id"], quantity,
-        subscription
+        cur, session.metadata.uid,
+        recurring_plan["id"], session.metadata.plan_id,
+        quantity, subscription
     )
     print(f"Saved one-time payment subscription {subscription.id} to database.")
     return True
@@ -297,8 +300,9 @@ def handle_subscription_checkout(cur, session):
     quantity = int(session.metadata.quantity)
 
     upsert_subscription(
-        cur, session.metadata.uid, session.metadata.plan_id, quantity,
-        subscription
+        cur, session.metadata.uid,
+        session.metadata.plan_id, session.metadata.plan_id,
+        quantity, subscription
     )
     print(f"Saved recurring subscription {subscription.id} to database.")
     return True
@@ -306,7 +310,7 @@ def handle_subscription_checkout(cur, session):
 
 def handle_subscription_rolling(cur, subscription):
     cur.execute(
-        'SELECT uid, plan_id, quantity FROM "BillingSubs" WHERE paygate_sub_id = %s',
+        'SELECT uid, plan_id, quantity, intentional_plan_id FROM "BillingSubs" WHERE paygate_sub_id = %s',
         (subscription.id,)
     )
     existing = cur.fetchone()
@@ -334,10 +338,13 @@ def handle_subscription_rolling(cur, subscription):
         quantity = existing["quantity"]
 
     # subscription.updated fires for many reasons, including cancel-at-period-end.
-    # Only a confirmed plan/quantity change should resume auto-renew.
+    # Note: If a user changes plan via our checkout, handle_subscription_checkout already
+    # updated the DB, so this will be False. This evaluates to True ONLY if the plan was
+    # changed outside our system's attention (e.g. via Stripe Customer Portal).
     plan_or_quantity_changed = (
         plan_id != existing["plan_id"] or quantity != existing["quantity"]
     )
+
     if (
         plan_or_quantity_changed
         and subscription.cancel_at_period_end
@@ -349,7 +356,19 @@ def handle_subscription_rolling(cur, subscription):
             cancel_at_period_end=False
         )
 
-    upsert_subscription(cur, existing["uid"], plan_id, quantity, subscription)
+    if plan_or_quantity_changed:
+        # Since Stripe Customer Portal only allows switching between recurring plans,
+        # any plan change here guarantees they are switching to a recurring tier.
+        # We explicitly track this new plan as the intentional plan to remain consistent.
+        intentional_plan_id = plan_id
+    else:
+        intentional_plan_id = existing["intentional_plan_id"]
+
+    upsert_subscription(
+        cur, existing["uid"],
+        plan_id, intentional_plan_id,
+        quantity, subscription
+    )
 
     print(
         f"Updated subscription {subscription.id} status to {subscription.status} "
