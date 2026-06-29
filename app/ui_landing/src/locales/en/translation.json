@@ -93,7 +93,7 @@
   "error_config_missing": "Configuration for this plan is missing, please try again later.",
   "error_network": "Network error, please try again later.",
   "error_request_failed": "Request failed, please try again later.",
-  "reloading": "Reloading...",
+  "reloading": "Loading...",
   "cancel_immediately": "Force cancel now",
   "cancel_plan_warn": "Immediate cancellation will forfeit all remaining benefits of the current period. We will refund the balance for use in your next subscription."
 }
