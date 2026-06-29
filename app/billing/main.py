@@ -825,6 +825,7 @@ def modify_subscription(
 class PlanSwitchRequest(BaseModel):
     success_url: str
     cancel_url: str
+    return_url: str
     quantity: int = Field(ge=1)
     email: str | None = None
     locale: str | None = None
@@ -854,7 +855,7 @@ def switch_plan(
     if has_active_sub and existing_sub.get("price_cents", 0) > 0:
         mod_payload = SubscriptionModifyRequest(
             quantity=payload.quantity,
-            return_url=payload.cancel_url,
+            return_url=payload.return_url,
             locale=payload.locale
         )
         return modify_subscription(plan_id, mod_payload, uid)
