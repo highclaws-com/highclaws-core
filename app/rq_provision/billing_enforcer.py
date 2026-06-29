@@ -35,9 +35,9 @@ def _get_vps_quota(uid):
         return json.loads(resp.read().decode("utf-8"))
 
 
-def _trial_exhausted(uid):
+def _free_trial_exhausted(uid):
     req = urllib.request.Request(
-        f"{os.environ['BILLING_API_URL'].rstrip('/')}/api/v1/quota/vps/trial-usage",
+        f"{os.environ['BILLING_API_URL'].rstrip('/')}/api/v1/quota/vps/free-trial-usage",
         headers={"Accept": "application/json", "X-User-Uid": str(uid)},
     )
     try:
@@ -45,7 +45,7 @@ def _trial_exhausted(uid):
             trial = json.loads(resp.read().decode("utf-8"))
         return bool(trial["trial_exhausted"])
     except Exception as e:
-        print(f"VPS trial check failed for uid={uid}: {type(e).__name__}: {e}", flush=True)
+        print(f"VPS free trial check failed for uid={uid}: {type(e).__name__}: {e}", flush=True)
         return True
 
 
@@ -65,7 +65,7 @@ def trial_heartbeat(uid):
 ################################################################################
 def require_avail_vps_quota(uid):
     quota = _get_vps_quota(uid)
-    if quota["total_vps_units"] <= 0 or _trial_exhausted(uid):
+    if quota["total_vps_units"] <= 0 or _free_trial_exhausted(uid):
         raise UserFacingError("vps_quota_denied", "No available VPS quota")
     return quota
 
@@ -103,7 +103,7 @@ def _reconcile_user_vps(uid):
     if not rows:
         return {"deleted": 0, "reason": "no_active_vps"}
 
-    if _trial_exhausted(uid):
+    if _free_trial_exhausted(uid):
         to_delete = rows
         reason = "trial_hours_exceeded"
     else:

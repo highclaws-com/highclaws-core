@@ -542,8 +542,8 @@ def get_vps_quota(uid: int = Header(alias="X-User-Uid")):
     return row
 
 
-@app.get("/api/v1/quota/vps/trial-usage")
-def get_vps_trial_usage(uid: int = Header(alias="X-User-Uid")):
+@app.get("/api/v1/quota/vps/free-trial-usage")
+def get_vps_free_trial_usage(uid: int = Header(alias="X-User-Uid")):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute('''
@@ -559,6 +559,7 @@ def get_vps_trial_usage(uid: int = Header(alias="X-User-Uid")):
                     AND usage.period_closed_at IS NULL
                 WHERE sub.uid = %s
                   AND sub.paygate_status = ANY(%s)
+                  AND plan.price_cents = 0
                   AND plan.monthly_quota__trial_hours IS NOT NULL
                 ORDER BY usage.month_start DESC NULLS LAST
                 LIMIT 1
@@ -591,6 +592,7 @@ def vps_trial_heartbeat(uid: int):
                   AND usage.uid = %s
                   AND usage.period_closed_at IS NULL
                   AND sub.paygate_status = ANY(%s)
+                  AND plan.price_cents = 0
                   AND plan.monthly_quota__trial_hours IS NOT NULL
                 RETURNING usage.month_trial_started_at
             ''', (now, uid, list(LIKELY_ACTIVE_STATUSES)))
