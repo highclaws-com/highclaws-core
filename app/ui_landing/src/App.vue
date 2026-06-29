@@ -790,7 +790,12 @@ const handleCardBtnClicked = (cardId) => {
 
   } else {
     if (!card.requiresQuantity) {
-      checkoutOrChangePlan(cardId, 1)
+      isSyncingStripe.value = true
+      checkoutOrChangePlan(
+        cardId, 1,
+        null, // No need for onError, the toast is shown automatically
+        () => { isSyncingStripe.value = false }
+      )
       return
     }
 
@@ -852,8 +857,7 @@ const onDialogConfirmClicked = () => {
     confirmDialog.value.loading = true
     confirmDialog.value.error = null
     checkoutOrChangePlan(
-      cardId,
-      quantity,
+      cardId, quantity,
       (msg) => confirmDialog.value.error = msg,
       () => confirmDialog.value.loading = false
     )
