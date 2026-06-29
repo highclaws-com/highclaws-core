@@ -59,13 +59,28 @@ def seed_billing_plans_from_stripe(cur):
                 if price.type not in ("recurring", "one_time"):
                     continue
                 billing_cycle = price.recurring.interval if price.recurring else None
+
+                updates = [
+                    "name = EXCLUDED.name",
+                    "recurring = EXCLUDED.recurring",
+                    "price_cents = EXCLUDED.price_cents",
+                    "billing_cycle = EXCLUDED.billing_cycle"
+                ] + [
+                    f"{f} = EXCLUDED.{f}" for f in DB_ENTITLEMENT_FIELDS
+                ]
+
                 cur.execute(f'''
                     INSERT INTO "BillingPlans" (
-                        name, paygate_price_id, recurring, price_cents,
-                        billing_cycle, {",".join(DB_ENTITLEMENT_FIELDS)}
+                        name,
+                        paygate_price_id,
+                        recurring,
+                        price_cents,
+                        billing_cycle,
+                        {",".join(DB_ENTITLEMENT_FIELDS)}
                     )
                     VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-                    ON CONFLICT DO NOTHING
+                    ON CONFLICT (paygate_price_id) DO UPDATE SET
+                        {", ".join(updates)}
                 ''', (
                     product.name, price.id, price.type == "recurring",
                     price.unit_amount, billing_cycle, trial_hours, s3_cents, vps_unit
