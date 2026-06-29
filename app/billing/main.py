@@ -123,7 +123,7 @@ def init_db_schema():
                         id SERIAL PRIMARY KEY,
                         uid INTEGER NOT NULL,
                         plan_id INTEGER NOT NULL REFERENCES "BillingPlans" (id),
-                        intentional_plan_id INTEGER REFERENCES "BillingPlans" (id),
+                        intentional_plan_id INTEGER NOT NULL REFERENCES "BillingPlans" (id),
                         quantity INTEGER NOT NULL DEFAULT 1,
                         paygate_status TEXT NOT NULL DEFAULT 'incomplete',
                         paygate_customer_id TEXT,
