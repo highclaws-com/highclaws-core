@@ -65,7 +65,7 @@
   "browser_desc": [
     "Propulsé par l'outil Agent Browser, permettant à l'IA d'utiliser le navigateur web de manière fluide avec prise en charge de l'exécution parallèle multi-agents et de l'isolation des onglets",
     "Navigateur web complet intégré avec partage en temps réel, aidant votre assistant IA à se connecter à n'importe quel site web",
-    "Prend en charge les protocoles de synchronisation puissants (Rsync et WebDAV) avec accès natif pour Mac et Windows, pour synchroniser facilement vos fichiers",
+    "Prend en charge les protocoles de synchronisation ouverts (Rsync et WebDAV) avec accès natif pour Mac et Windows, pour synchroniser facilement vos fichiers",
     "Explorateur de fichiers intégré et puissante recherche sémantique hybride. Prend en charge les PDF, Markdown, images, vidéos et documents Office pour une recherche simplifiée",
     "Liste complète des tâches planifiées affichant l'exécution et les processus de réflexion pour améliorer facilement la fiabilité"
   ],
