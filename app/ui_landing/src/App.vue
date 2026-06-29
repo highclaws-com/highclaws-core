@@ -382,7 +382,7 @@
           </span>
 
           <div v-if="confirmDialog.intent === 'cancel'" class="flex items-center gap-2">
-            <Checkbox v-model="confirmDialog.checkbox" inputId="check_cancel_immediately" binary/>
+            <Checkbox v-model="confirmDialog.checkbox" inputId="check_cancel_immediately" binary :disabled="confirmDialog.checkboxDisabled"/>
             <label for="check_cancel_immediately">{{ $t('cancel_immediately') }}</label>
           </div>
 
@@ -745,8 +745,9 @@ const confirmDialog = ref({
   error: null,
   intent: null,
   cardId: null,
+  quantity: 1,
   checkbox: false,
-  quantity: 1
+  checkboxDisabled: false
 })
 
 const confirmDialogTitle = computed(() => {
@@ -784,7 +785,8 @@ const handleCardBtnClicked = (cardId) => {
   if (card.isCurrent && !card.isResumable) {
     confirmDialog.value.error = null
     confirmDialog.value.intent = 'cancel'
-    confirmDialog.value.checkbox = false
+    confirmDialog.value.checkbox = card.cardPlan.recurring === false
+    confirmDialog.value.checkboxDisabled = card.cardPlan.recurring === false
     confirmDialog.value.cardId = cardId
     confirmDialog.value.quantity = 1
     confirmDialog.value.visible = true
