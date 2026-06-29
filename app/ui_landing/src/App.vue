@@ -668,6 +668,11 @@ const fetchUserSubscription = async (retries = 0) => {
   }
 }
 
+const hasPlanAndIsActive = computed(() => {
+  const activeStatuses = ['active', 'trialing', 'past_due']
+  return billing.value.currentPlan && activeStatuses.includes(billing.value.currentPlan.paygate_status)
+})
+
 const billingPlanRowById = (billingPlanId) => {
   return billing.value.planRows.find((plan) => Number(plan.id) === billingPlanId) || null
 }
@@ -681,17 +686,21 @@ const pricingCards = computed(() => {
   if (!Array.isArray(cards)) return []
   if (billing.value.planRows.length === 0) return []
 
-  const activeBillingPlanId = billing.value.currentPlan ? Number(billing.value.currentPlan.plan_id) : null
-  const activeBillingPlan = billingPlanRowById(activeBillingPlanId)
-  const isResumable = billing.value.currentPlan !== null && !billing.value.currentPlan.paygate_auto_renew && activeBillingPlan.recurring === true
+  const activePlanId = hasPlanAndIsActive.value ? Number(billing.value.currentPlan.plan_id) : null
+  const activePlan = billingPlanRowById(activePlanId)
+  const isResumable = (
+    hasPlanAndIsActive.value && /* current plan is valid */
+    !billing.value.currentPlan.paygate_auto_renew && /* is not auto renew */
+    activePlan?.recurring === true /* but it is a recurring plan */
+  )
 
   return cards.map((card) => {
-    const billingPlanId = billingPlanIdForCard(card.id)
-    const billingPlan = billingPlanRowById(billingPlanId)
-    const isCurrent = activeBillingPlanId === billingPlanId
-    let disabled = !isCurrent && activeBillingPlanId !== null && (
-      billingPlan.price_cents === 0 ||
-      (billingPlan.recurring === false && activeBillingPlan.price_cents > 0)
+    const cardPlanId = billingPlanIdForCard(card.id)
+    const cardPlan = billingPlanRowById(cardPlanId)
+    const isCurrent = activePlanId === cardPlanId
+    let disabled = !isCurrent && activePlanId !== null && (
+      cardPlan.price_cents === 0 ||
+      (cardPlan.recurring === false && activePlan.price_cents > 0)
     )
 
     const cardIsResumable = isCurrent && isResumable
@@ -707,7 +716,7 @@ const pricingCards = computed(() => {
     } else if (isCurrent) {
       buttonLabel = cardIsResumable ? t('resume_plan_button') : t('cancel_plan_button')
       severity = cardIsResumable ? 'success' : 'danger'
-    } else if (activeBillingPlanId !== null) {
+    } else if (activePlanId !== null) {
       buttonLabel = card.buttonLabel
       severity = 'warn'
     } else {
@@ -716,14 +725,14 @@ const pricingCards = computed(() => {
 
     return {
       ...card,
-      billingPlan,
+      cardPlan,
       isCurrent,
       disabled,
       buttonLabel,
       severity,
       isResumable: cardIsResumable,
       outlined: disabled || !card.highlight,
-      requiresQuantity: billingPlan.price_cents !== 0
+      requiresQuantity: cardPlan.price_cents !== 0
     }
   })
 })
@@ -786,7 +795,7 @@ const handleCardBtnClicked = (cardId) => {
     }
 
     confirmDialog.value.error = null
-    confirmDialog.value.intent = billing.value.currentPlan === null ? 'checkout' : 'modify'
+    confirmDialog.value.intent = hasPlanAndIsActive.value ? 'modify' : 'checkout'
     confirmDialog.value.cardId = cardId
     confirmDialog.value.quantity = 1
     confirmDialog.value.visible = true
