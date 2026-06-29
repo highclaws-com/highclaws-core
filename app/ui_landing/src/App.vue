@@ -686,7 +686,9 @@ const pricingCards = computed(() => {
   if (!Array.isArray(cards)) return []
   if (billing.value.planRows.length === 0) return []
 
-  const activePlanId = hasPlanAndIsActive.value ? Number(billing.value.currentPlan.plan_id) : null
+  const activePlanId = hasPlanAndIsActive.value
+    ? Number(billing.value.currentPlan.intentional_plan_id)
+    : null
   const activePlan = billingPlanRowById(activePlanId)
   const isResumable = (
     hasPlanAndIsActive.value && /* current plan is valid */
