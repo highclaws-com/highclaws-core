@@ -86,7 +86,7 @@
   "cancel_plan_note": "Après l'annulation, toutes les fonctionnalités restent disponibles jusqu'à la fin de votre accès.",
   "cancel_plan_confirm": "Confirmer l'annulation",
   "cancel_plan_success": "Annulation prise en compte. Vous pourrez continuer à utiliser toutes vos fonctionnalités actuelles jusqu'à la fin de votre accès.",
-  "quantity_input_title": "Sélectionnez le nombre maximum de sandboxes parallèles que vous souhaitez exécuter.",
+  "quantity_input_title": "Veuillez sélectionner le nombre maximum de sandboxes que vous souhaitez exécuter simultanément (cela correspond à la quantité à acheter).",
   "continue": "Continuer",
   "reconsider": "Réfléchir encore",
   "error": "Erreur",

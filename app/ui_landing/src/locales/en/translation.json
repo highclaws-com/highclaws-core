@@ -86,7 +86,7 @@
   "cancel_plan_note": "After cancellation, all features remain available until your access expires.",
   "cancel_plan_confirm": "Cancel",
   "cancel_plan_success": "Canceled. You can keep using all current features until your access expires.",
-  "quantity_input_title": "Select the maximum number of parallel sandboxes you would like to run.",
+  "quantity_input_title": "Please select the maximum number of sandboxes you want to run concurrently (this determines the quantity to purchase).",
   "continue": "Continue",
   "reconsider": "Think Again",
   "error": "Error",

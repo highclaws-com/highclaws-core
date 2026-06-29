@@ -61,7 +61,7 @@
     },
     {
       "q": "HighClaws 有什么支持和客服渠道？",
-      "a": "目前 HighClaws 还处于 BETA 阶段（面向外界的有限用户测试），还有很多后续正在计划的功能等待上线。即便如此，如果您对此产品有任何建议和反馈，包括产品支持，请前往 Github 论坛：<a href=\"https://github.com/orgs/highclaws-com/discussions\" target=\"_blank\" class=\"text-orange-600 hover:underline\">https://github.com/orgs/highclaws-com/discussions</a>。我们会马上建立私信渠道，包括反馈 email；后续如果用户量足够还会开通专门的板块或者 Discord 社区。目前请前往论坛发帖申请私信渠道。"
+      "a": "目前 HighClaws 还处于 BETA 阶段（面向外界的有限用户测试），还有很多后续正在计划的功能等待上线。即便如此，如果你对此产品有任何建议和反馈，包括产品支持，请前往 Github 论坛：<a href=\"https://github.com/orgs/highclaws-com/discussions\" target=\"_blank\" class=\"text-orange-600 hover:underline\">https://github.com/orgs/highclaws-com/discussions</a>。我们会马上建立私信渠道，包括反馈 email；后续如果用户量足够还会开通专门的板块或者 Discord 社区。目前请前往论坛发帖申请私信渠道。"
     }
   ],
   "browser_desc": [
@@ -87,8 +87,8 @@
   "cancel_plan_prompt": "要取消你当前的订阅或者付费吗？",
   "cancel_plan_note": "取消之后，所有功能仍然可以使用至有效期结束。",
   "cancel_plan_confirm": "确认取消",
-  "cancel_plan_success": "已取消。您当前所有功能仍可以使用至有效期结束。",
-  "quantity_input_title": "请选择您希望同时运行的最多沙箱数量。",
+  "cancel_plan_success": "已取消。你当前所有功能仍可以使用至有效期结束。",
+  "quantity_input_title": "请选择你希望同时运行的沙箱数量上限（即需要购买的沙箱数量）。",
   "continue": "继续",
   "reconsider": "再考虑",
   "error": "错误",

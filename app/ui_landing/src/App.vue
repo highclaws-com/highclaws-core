@@ -371,7 +371,7 @@
         v-model:visible="confirmDialog.visible"
         modal
         :header="confirmDialogTitle"
-        :style="{ width: '20rem', maxWidth: '90vw' }"
+        :style="{ width: '30rem', maxWidth: '90vw' }"
       >
         <div
           class="flex flex-col gap-4"
