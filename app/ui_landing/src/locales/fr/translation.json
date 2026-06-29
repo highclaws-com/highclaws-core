@@ -13,7 +13,7 @@
   "value_title": "Un Rapport Qualité-Prix Inégalé",
   "value_desc": [
     "Un bac à sable cloud dédié de 4 Go de RAM rivalisant avec les configurations locales, permettant à l'IA d'accomplir des tâches complexes 24/7",
-    "Système de fichiers CoW local de 25 Go et stockage SSD, garantissant que votre assistant IA ne soit pas ralenti par la lecture et l'écriture de fichiers",
+    "Worktrees CoW locaux de 25 Go et stockage SSD, garantissant que votre assistant IA ne soit pas ralenti par la lecture et l'écriture de fichiers",
     "Fournit des modèles d'IA gratuits limités prêts à l'emploi. Il permet également d'utiliser vos propres modèles (Bring Your Own Key), et nous offrons une isolation du bac à sable au niveau du conteneur pour garantir la sécurité de vos clés",
     "Tout en proposant des prix bien inférieurs à la moyenne du marché, rendant l'assistant IA véritablement accessible"
   ],

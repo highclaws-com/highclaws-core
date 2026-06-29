@@ -13,7 +13,7 @@
   "value_title": "Ultimate Cost-Effectiveness",
   "value_desc": [
     "A 4 GiB memory dedicated cloud sandbox rivaling local setups, allowing AI to complete complex tasks and serve you 24/7",
-    "25 GiB local CoW file system and SSD storage, ensuring your AI assistant isn't slowed down by file reads and writes",
+    "25 GiB local CoW worktrees and SSD storage, ensuring your AI assistant isn't slowed down by file reads and writes",
     "Provides limited free AI models ready out of the box. It also supports bringing your own models (Bring Your Own Key), and we provide container-level sandbox isolation to ensure your keys are secure",
     "All while offering prices far below the market average, making your AI assistant truly accessible"
   ],
