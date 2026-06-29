@@ -1,7 +1,7 @@
 import json
 import os
 import urllib.request
-from datetime import datetime, timezone, timedelta
+from datetime import timedelta
 
 import psycopg
 
@@ -24,7 +24,7 @@ provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
 
 
 ################################################################################
-# 0. common internal functions
+# 0. common functions
 ################################################################################
 def _get_vps_quota(uid):
     req = urllib.request.Request(
@@ -37,27 +37,16 @@ def _get_vps_quota(uid):
 
 def _trial_exhausted(uid):
     req = urllib.request.Request(
-        f"{os.environ['BILLING_API_URL'].rstrip('/')}/api/v1/quota/vps/month-trial",
+        f"{os.environ['BILLING_API_URL'].rstrip('/')}/api/v1/quota/vps/trial-usage",
         headers={"Accept": "application/json", "X-User-Uid": str(uid)},
     )
-    with urllib.request.urlopen(req, timeout=10) as resp:
-        trial = json.loads(resp.read().decode("utf-8"))
-
-    if trial["monthly_trial_hours"] is None or trial["month_trial_started_at"] is None:
-        return False
-    started_at = datetime.fromisoformat(trial["month_trial_started_at"])
-    used_hours = (datetime.now(timezone.utc) - started_at).total_seconds() / 3600
-    return used_hours >= trial["monthly_trial_hours"]
-
-
-################################################################################
-# 1. those used by main.py
-################################################################################
-def require_avail_vps_quota(uid):
-    quota = _get_vps_quota(uid)
-    if quota["total_vps_units"] <= 0 or _trial_exhausted(uid):
-        raise UserFacingError("vps_quota_denied", "No available VPS quota")
-    return quota
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            trial = json.loads(resp.read().decode("utf-8"))
+        return bool(trial["trial_exhausted"])
+    except Exception as e:
+        print(f"VPS trial check failed for uid={uid}: {type(e).__name__}: {e}", flush=True)
+        return True
 
 
 def trial_heartbeat(uid):
@@ -69,6 +58,16 @@ def trial_heartbeat(uid):
     )
     with urllib.request.urlopen(req, timeout=10) as resp:
         pass
+
+
+################################################################################
+# 1. those used by main.py
+################################################################################
+def require_avail_vps_quota(uid):
+    quota = _get_vps_quota(uid)
+    if quota["total_vps_units"] <= 0 or _trial_exhausted(uid):
+        raise UserFacingError("vps_quota_denied", "No available VPS quota")
+    return quota
 
 
 def guard_units(cur, uid, quota, vps_unit):

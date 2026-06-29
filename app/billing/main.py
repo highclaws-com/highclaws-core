@@ -542,13 +542,17 @@ def get_vps_quota(uid: int = Header(alias="X-User-Uid")):
     return row
 
 
-@app.get("/api/v1/quota/vps/month-trial")
-def get_vps_month_trial(uid: int = Header(alias="X-User-Uid")):
+@app.get("/api/v1/quota/vps/trial-usage")
+def get_vps_trial_usage(uid: int = Header(alias="X-User-Uid")):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute('''
                 SELECT usage.month_trial_started_at,
-                       plan.monthly_quota__trial_hours
+                       plan.monthly_quota__trial_hours * 3600 AS monthly_trial_seconds,
+                       CASE
+                         WHEN usage.month_trial_started_at IS NULL THEN 0
+                         ELSE EXTRACT(EPOCH FROM (now() - usage.month_trial_started_at))::bigint
+                       END AS trial_used_seconds
                 FROM "BillingSubs" sub
                 JOIN "BillingPlans" plan ON sub.plan_id = plan.id
                 LEFT JOIN "BillingUsage" usage ON usage.sub_id = sub.id
@@ -561,9 +565,15 @@ def get_vps_month_trial(uid: int = Header(alias="X-User-Uid")):
             ''', (uid, list(LIKELY_ACTIVE_STATUSES)))
             row = cur.fetchone()
 
+    month_trial_started_at = row["month_trial_started_at"] if row else None
+    monthly_trial_seconds = row["monthly_trial_seconds"] if row else None
+    trial_used_seconds = row["trial_used_seconds"] if row else 0
+    trial_exhausted = row is not None and trial_used_seconds >= monthly_trial_seconds
     return {
-        "month_trial_started_at": row["month_trial_started_at"] if row else None,
-        "monthly_trial_hours": row["monthly_quota__trial_hours"] if row else None,
+        "month_trial_started_at": month_trial_started_at,
+        "monthly_trial_seconds": monthly_trial_seconds,
+        "trial_used_seconds": trial_used_seconds,
+        "trial_exhausted": trial_exhausted,
     }
 
 
