@@ -60,6 +60,9 @@ def publish_s3_quota_file(uid, sub_id, month_start, month_end, monthly_quota__s3
 
     quota_key = f"user{uid}/quota.json"
 
+    print(f"[publish] {quota_key}", flush=True)
+    print(json.dumps(quota_data, indent=2), flush=True)
+
     s3_client.put_object(
         Bucket=USAGE_BUCKET_NAME,
         Key=quota_key,
@@ -77,10 +80,14 @@ def query_s3_usage_cents(uid, sub_id, month_start, month_end):
 
     start_ts = month_start.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     stats_key = f"user{uid}/sub-{sub_id}_{start_ts}-stats.json"
+    print(f"[fetch] {stats_key}", flush=True)
 
     try:
         resp = s3_client.get_object(Bucket=USAGE_BUCKET_NAME, Key=stats_key)
         stats = json.loads(resp["Body"].read().decode("utf-8"))
+
+        print(json.dumps(stats, indent=2), flush=True)
+
     except botocore.exceptions.ClientError as e:
         if e.response['Error']['Code'] == 'NoSuchKey':
             return 0
