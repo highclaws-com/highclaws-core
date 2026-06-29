@@ -60,9 +60,9 @@ def require_avail_vps_quota(uid):
     return quota
 
 
-def start_trial(uid):
+def trial_heartbeat(uid):
     req = urllib.request.Request(
-        f"{os.environ['BILLING_API_URL'].rstrip('/')}/internal/vps-trial-start/{uid}",
+        f"{os.environ['BILLING_API_URL'].rstrip('/')}/internal/vps/trial-heartbeat/{uid}",
         data=b"",
         headers={"Accept": "application/json", "Content-Type": "application/json"},
         method="POST",
@@ -151,6 +151,10 @@ def _billing_enforcer_repeat():
 
     for uid in users:
         try:
+            try:
+                trial_heartbeat(uid)
+            except Exception as e:
+                print(f"VPS trial heartbeat failed for uid={uid}: {type(e).__name__}: {e}", flush=True)
             results.append({"uid": uid, **_reconcile_user_vps(uid)})
         except Exception as e:
             print(f"VPS billing reconcile failed for uid={uid}: {type(e).__name__}: {e}", flush=True)

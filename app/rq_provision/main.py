@@ -122,7 +122,7 @@ def sandbox_provision_start(
     if uid != 1:
         try:
             quota = billing_enforcer.require_avail_vps_quota(uid)
-            billing_enforcer.start_trial(uid)
+            billing_enforcer.trial_heartbeat(uid)
         except UserFacingError as e:
             raise HTTPException(status_code=403, detail={"code": e.code, "message": str(e)})
 

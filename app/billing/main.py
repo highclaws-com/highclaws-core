@@ -567,8 +567,8 @@ def get_vps_month_trial(uid: int = Header(alias="X-User-Uid")):
     }
 
 
-@app.post("/internal/vps-trial-start/{uid}")
-def vps_trial_start(uid: int):
+@app.post("/internal/vps/trial-heartbeat/{uid}")
+def vps_trial_heartbeat(uid: int):
     now = datetime.now(timezone.utc)
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
