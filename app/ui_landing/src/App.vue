@@ -21,9 +21,7 @@
       <template #center>
         <div class="hidden md:flex items-center gap-8 absolute left-1/2 -translate-x-1/2">
           <a
-            v-if="billing.currentPlan === null"
-            href="#"
-            @click.prevent
+            :href="LOGIN_URL"
             :class="[
               'transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]',
               isDark ? 'text-white' : 'text-surface-900'
@@ -63,13 +61,14 @@
         <div class="flex items-center justify-center gap-4 z-20">
           <Button :label="t('start_free')" size="large" class="text-lg px-8 py-4 shadow-lg" @click="scrollToFreePlan" @mouseenter="isHoveringStart = true" @mouseleave="isHoveringStart = false" />
           <Button
-            v-if="billing.currentPlan === null"
+            as="a"
+            :href="LOGIN_URL"
             :label="t('login_register')"
             severity="secondary"
             outlined
             size="large"
-            class="text-lg px-8 py-4 shadow-lg bg-surface-0 dark:bg-surface-900 border-surface-200 dark:border-surface-700"
-            @click.prevent
+            class="text-lg px-8 py-4 shadow-lg no-underline"
+
           />
         </div>
         <img :src="(isScrolled || isHoveringStart) ? landingImg2 : landingImg1" alt="Landing Graphic" class="h-64 md:h-80 w-auto object-contain mt-8 mb-8 transition-all duration-300" />
@@ -449,6 +448,8 @@ import Message from 'primevue/message'
 import Checkbox from 'primevue/checkbox'
 import { useToast } from 'primevue/usetoast'
 import { usePrimeVue } from 'primevue/config'
+
+const LOGIN_URL = '/console'
 
 import projectLogo from '@/assets/highclaws-icon.png'
 import landingImg1 from '@/assets/landing-1.png'
