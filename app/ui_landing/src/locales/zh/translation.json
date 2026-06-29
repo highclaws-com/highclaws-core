@@ -87,7 +87,7 @@
   "cancel_plan_prompt": "要取消你当前的订阅或者付费吗？",
   "cancel_plan_note": "取消之后，所有功能仍然可以使用至有效期结束。",
   "cancel_plan_confirm": "确认取消",
-  "cancel_plan_success": "已取消。你当前所有功能仍可以使用至有效期结束。",
+  "cancel_plan_success": "订阅或购买的套餐已经成功取消",
   "quantity_input_title": "请选择你希望同时运行的沙箱数量上限（即需要购买的沙箱数量）。",
   "continue": "继续",
   "reconsider": "再考虑",
