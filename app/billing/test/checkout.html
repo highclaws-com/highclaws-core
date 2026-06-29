@@ -47,7 +47,7 @@
     <script>
       window.addEventListener("load", async () => {
         try {
-          const res = await fetch("/api/v1/plans");
+          const res = await fetch("/public/plans");
           const data = await res.json();
           document.getElementById("plans-data").innerText = JSON.stringify(data, null, 2);
         } catch (e) {
