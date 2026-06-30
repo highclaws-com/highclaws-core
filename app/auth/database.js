@@ -189,6 +189,15 @@ async function createOrMapUserWithOauth2(provider, sub, info) {
       created_at: now()
     });
 
+    if (info.email) {
+      await trx('AuthEmail').insert({
+        uid: user.uid,
+        email: info.email,
+        created_at: now(),
+        modified_at: now()
+      });
+    }
+
     await trx.commit();
     return [user.uid, true];
 
