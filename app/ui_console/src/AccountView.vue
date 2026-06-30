@@ -222,7 +222,7 @@ const isRefreshing = ref(false)
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 const provisionApiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
 
-const account = reactive({
+const mockAccount = {
   email: 'ada@example.com',
   avatarUrl: '',
   joinedAt: 'June 2026',
@@ -277,9 +277,34 @@ const account = reactive({
       invoice_pdf: 'https://pay.stripe.com/invoice/acct_1TlZnYLYXD799VGI/test_YWNjdF8xVGxabllMWVhENzk5VkdJLF9Vbjc5MlRSOWpER1cwYzhXUnF6WFk4a0UzOTBnQWp0LDE3MzMyMzIzMg0200bw3DPG44/pdf?s=ap'
     }
   ]
-})
+}
 
-const avatarInitLetter = computed(() => account.email.slice(0, 1).toUpperCase())
+const defaultAccount = {
+  email: '',
+  avatarUrl: '',
+  joinedAt: '-',
+  plan: '-',
+  planStatus: '-',
+  planNote: '',
+  credit: '',
+  showCredit: false,
+  backupUsed: 0,
+  backupTotal: 0,
+  backupUsageLabel: '',
+  trialUsedSeconds: 0,
+  trialTotalSeconds: 0,
+  trialUsageLabel: '',
+  showTrial: false,
+  vpsUsed: 0,
+  vpsQuota: 0,
+  vpsUsageLabel: '',
+  vpsUsageCaption: '',
+  invoices: []
+}
+
+const account = reactive(isLayoutDebug ? { ...mockAccount } : { ...defaultAccount })
+
+const avatarInitLetter = computed(() => account.email ? account.email.slice(0, 1).toUpperCase() : '')
 const percent = (used, total) => total > 0 ? Math.min(100, Math.round((used / total) * 100)) : 0
 const backupPercent = computed(() => percent(account.backupUsed, account.backupTotal))
 const trialPercent = computed(() => percent(account.trialUsedSeconds, account.trialTotalSeconds))
