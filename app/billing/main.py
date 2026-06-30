@@ -15,34 +15,37 @@ from quota import quota_assign_user_s3_budget, quota_rolling
 from s3 import create_usage_bucket_if_missing
 
 
-# Plan-switch edge-cases behavior checklist for current code:
+# Billing edge-cases behavior checklist for current code:
+#
+# Cancellation:
+# - Graceful: keep access until cycle_end; checkout remains blocked while active.
+# - Immediate: end access now; settle Stripe proration/customer balance before checkout.
+#
 # Cases:
-# a) one-time -> monthly, same quantity
-# b) one-time -> one-time, different quantity
-# c) one-time -> monthly, different quantity
-# d) monthly -> one-time, same quantity
-# e) monthly -> monthly, different quantity
-# f) monthly -> one-time, different quantity
-# g) monthly canceled
-# h) one-time canceled
-# i) monthly force canceled
-# j) one-time force canceled
+# a) monthly <-> one-time, any quantity
+# b) stay same intended plan, different quantity
+# c) graceful cancel
+# d) immediate cancel
+# e) monthly gracefully canceled -> one-time
+# f) monthly gracefully canceled -> same monthly, same quantity (resume)
+# g) monthly gracefully canceled -> different monthly or quantity
+# h) one-time gracefully canceled -> monthly
+# i) one-time gracefully canceled -> same one-time (resume)
+# j) one-time gracefully canceled -> different one-time or quantity
+# k) whatever immediately canceled -> any state
 #
 # Expected behavior:
-# a) Unsupported: switch_plan intended_plan_id guard returns unable_to_switch_unless_cancel.
-# b) Unsupported: modify_subscription non-recurring guard returns unable_to_modify_onetime_plan.
-# c) Unsupported: switch_plan intended_plan_id guard returns unable_to_switch_unless_cancel.
-# d) Unsupported: switch_plan intended_plan_id guard returns unable_to_switch_unless_cancel.
-# e) Supported: modify_subscription opens Stripe Portal; webhook keeps auto-renew.
-# f) Unsupported: switch_plan intended_plan_id guard returns unable_to_switch_unless_cancel.
-# g) Supported: cancel_subscription sets cancel_at_period_end=True.
-# h) Supported: cancel_subscription is effectively a no-op for already non-renewing backing subs.
-# i) Supported: cancel_subscription(immediate=True) deletes the Stripe subscription.
-# j) Supported: cancel_subscription(immediate=True) deletes the backing subscription.
-#
-# Switching policy: active paid users cannot change intended_plan_id. They must cancel first:
-# - Graceful: keep access until cycle_end; checkout remains blocked while active.
-# - Immediate: end access now; rely on Stripe proration/customer balance before checkout.
+# a) Unsupported: switch_plan returns unable_to_switch_unless_cancel.
+# b) Unsupported: switch_plan quantity guard returns unable_to_switch_unless_cancel.
+# c) Supported: cancel_subscription(immediate=False) sets cancel_at_period_end=True.
+# d) Supported: cancel_subscription(immediate=True) deletes the Stripe subscription.
+# e) Unsupported while active: switch_plan returns unable_to_switch_unless_cancel.
+# f) Supported: modify_subscription clears cancel_at_period_end and resumes auto-renew.
+# g) Unsupported: switch_plan returns unable_to_switch_unless_cancel.
+# h) Unsupported while active: switch_plan returns unable_to_switch_unless_cancel.
+# i) Unsupported: modify_subscription non-recurring guard returns unable_to_modify_onetime_plan.
+# j) Unsupported: switch_plan returns unable_to_switch_unless_cancel.
+# k) Supported: deleted subscriptions are inactive; checkout reuses customer so Stripe balance applies.
 
 DB_URL = os.environ["DB_URL"]
 DB_ENTITLEMENT_FIELDS=[
@@ -245,7 +248,10 @@ def upsert_subscription(cur, uid, plan_id, intended_plan_id, quantity, subscript
     paygate_status = subscription.status
     paygate_customer_id = subscription.customer
     paygate_sub_id = subscription.id
-    paygate_auto_renew = not subscription.cancel_at_period_end
+    paygate_auto_renew = (
+        paygate_status in LIKELY_ACTIVE_STATUSES
+        and not subscription.cancel_at_period_end
+    )
     paygate_cache = json.loads(json.dumps(subscription._to_dict_recursive(), default=str))
     cur.execute('''
         INSERT INTO "BillingSubs" (
@@ -349,7 +355,7 @@ def handle_subscription_rolling(cur, subscription):
 
     sub_item = subscription.items.data[0]
 
-    # Stripe is the source of truth after Checkout/Portal changes. Map the
+    # Stripe is the source of truth after Checkout/webhook changes. Map the
     # current Stripe price back to our local BillingPlans row before saving.
     cur.execute(
         'SELECT id FROM "BillingPlans" WHERE paygate_price_id = %s',
@@ -366,38 +372,11 @@ def handle_subscription_rolling(cur, subscription):
         plan_id = existing["plan_id"]
         quantity = existing["quantity"]
 
-    # subscription.updated fires for many reasons, including cancel-at-period-end.
-    # Note: If a user changes plan via our checkout, handle_subscription_checkout already
-    # updated the DB, so this will be False. This evaluates to True ONLY if the plan was
-    # changed outside our system's attention (e.g. via Stripe Customer Portal).
-    plan_or_quantity_changed = (
-        plan_id != existing["plan_id"] or quantity != existing["quantity"]
-    )
-
-    if (
-        plan_or_quantity_changed
-        and subscription.cancel_at_period_end
-    ):
-        # Case e) monthly -> graceful cancel -> monthly, different quantity.
-        # The quantity change did not create cancel_at_period_end=True; the
-        # earlier graceful cancel did. Once Portal confirms the quantity change,
-        # treat it as keeping the monthly plan and clear the graceful-cancel flag.
-        subscription = stripe.Subscription.modify(
-            subscription.id,
-            cancel_at_period_end=False
-        )
-
-    if plan_or_quantity_changed:
-        # Since Stripe Customer Portal only allows switching between recurring plans,
-        # any plan change here guarantees they are switching to a recurring tier.
-        # We explicitly track this new plan as the intended plan to remain consistent.
-        intended_plan_id = plan_id
-    else:
-        intended_plan_id = existing["intended_plan_id"]
-
+    # Keep webhooks boring: sync Stripe's actual subscription state, but do not
+    # reinterpret plan changes or clear a user's graceful-cancel decision here.
     upsert_subscription(
         cur, existing["uid"],
-        plan_id, intended_plan_id,
+        plan_id, existing["intended_plan_id"],
         quantity, subscription
     )
 
@@ -681,7 +660,7 @@ def checkout_plan(
             cur.execute('SELECT * FROM "BillingPlans" WHERE id = %s', (plan_id,))
             plan = cur.fetchone()
             if not plan:
-                raise HTTPException(status_code=404, detail="Plan not found")
+                raise HTTPException(status_code=404, detail="plan_not_found")
 
             # Setup the common checkout session parameters
             session_kwargs = {
@@ -707,7 +686,7 @@ def checkout_plan(
                 if existing_sub.get("price_cents", 0) > 0:
                     raise HTTPException(
                         status_code=400,
-                        detail="User already has an active subscription"
+                        detail="unable_to_switch_unless_cancel"
                     )
 
             if existing_sub and existing_sub["paygate_customer_id"]:
@@ -750,12 +729,16 @@ def early_update_for_cancel_or_resume(cur, updated_sub):
     """
     Sync update database so that frontend doesn't need to poll while waiting for webhook
     """
+    paygate_auto_renew = (
+        updated_sub.status in LIKELY_ACTIVE_STATUSES
+        and not updated_sub.cancel_at_period_end
+    )
     cur.execute('''
         UPDATE "BillingSubs"
         SET paygate_status = %s,
             paygate_auto_renew = %s
         WHERE paygate_sub_id = %s
-    ''', (updated_sub.status, not updated_sub.cancel_at_period_end, updated_sub.id))
+    ''', (updated_sub.status, paygate_auto_renew, updated_sub.id))
 
 
 @app.delete("/api/v1/subscription")
@@ -771,13 +754,13 @@ def cancel_subscription(
             if not existing_sub or not existing_sub["paygate_sub_id"]:
                 raise HTTPException(
                     status_code=404,
-                    detail="No active subscription found to cancel"
+                    detail="subscription_not_found"
                 )
 
             if existing_sub["paygate_status"] not in LIKELY_ACTIVE_STATUSES:
                 raise HTTPException(
                     status_code=400,
-                    detail=f"Cannot cancel a subscription in {existing_sub['paygate_status']} state"
+                    detail="unable_to_cancel_inactive_subscription"
                 )
 
             try:
@@ -785,7 +768,8 @@ def cancel_subscription(
                     # Cancel immediately and issue a prorated credit to the customer balance
                     updated_sub = stripe.Subscription.delete(
                         existing_sub["paygate_sub_id"],
-                        prorate=True
+                        prorate=True,
+                        invoice_now=True
                     )
                 else:
                     # Cancel gracefully at the end of the current billing cycle
@@ -809,8 +793,6 @@ def cancel_subscription(
 
 class SubscriptionModifyRequest(BaseModel):
     quantity: int | None = Field(default=None, ge=1)
-    return_url: str
-    locale: str | None = None
 
 
 def modify_subscription(
@@ -823,18 +805,16 @@ def modify_subscription(
             cur.execute('SELECT * FROM "BillingPlans" WHERE id = %s', (new_plan_id,))
             new_plan = cur.fetchone()
             if not new_plan:
-                raise HTTPException(status_code=404, detail="Plan not found")
+                raise HTTPException(status_code=404, detail="plan_not_found")
 
             if not new_plan["recurring"]:
-                # Stripe Customer Portal API does not allow us to pass
-                # cancel_at_period_end=True into the portal session.
                 raise HTTPException(
                     status_code=400,
                     detail="unable_to_modify_onetime_plan"
                 )
 
             cur.execute('''
-                SELECT paygate_sub_id, paygate_status, paygate_customer_id, quantity
+                SELECT paygate_sub_id, paygate_status, quantity
                 FROM "BillingSubs"
                 WHERE uid = %s
             ''', (uid,))
@@ -843,13 +823,13 @@ def modify_subscription(
             if not existing_sub or not existing_sub["paygate_sub_id"]:
                 raise HTTPException(
                     status_code=404,
-                    detail="No active subscription found to modify"
+                    detail="subscription_not_found"
                 )
 
             if existing_sub["paygate_status"] not in LIKELY_ACTIVE_STATUSES:
                 raise HTTPException(
                     status_code=400,
-                    detail=f"Cannot modify an inactive subscription"
+                    detail="unable_to_modify_inactive_subscription"
                 )
 
             try:
@@ -864,42 +844,24 @@ def modify_subscription(
                 is_same_price = paygate_sub.items.data[0].price.id == new_plan["paygate_price_id"]
                 is_same_qty = paygate_sub.items.data[0].quantity == new_quantity
 
-                if is_same_price and is_same_qty:
-                    # Same plan and quantity: resume auto-renew without opening Portal.
-                    if paygate_sub.cancel_at_period_end:
-                        updated_sub = stripe.Subscription.modify(
-                            paygate_sub.id,
-                            cancel_at_period_end=False
-                        )
-                        early_update_for_cancel_or_resume(cur, updated_sub)
-                        conn.commit()
-                    return {"portal_url": payload.return_url}
+                if not (is_same_price and is_same_qty):
+                    raise HTTPException(
+                        status_code=400,
+                        detail="unable_to_switch_unless_cancel"
+                    )
 
-                else:
-                    # Different plan or quantity: let Portal collect confirmation.
-                    # The webhook resumes auto-renew after Stripe confirms the update.
-                    portal_kwargs = {
-                        "customer": existing_sub["paygate_customer_id"],
-                        "return_url": payload.return_url,
-                        "flow_data": {
-                            "type": "subscription_update_confirm",
-                            "subscription_update_confirm": {
-                                "subscription": paygate_sub.id,
-                                "items": [{
-                                    "id": paygate_sub.items.data[0].id,
-                                    "price": new_plan["paygate_price_id"],
-                                    "quantity": new_quantity,
-                                }]
-                            }
-                        }
-                    }
+                # Same plan and quantity: resume auto-renew directly.
+                if paygate_sub.cancel_at_period_end:
+                    updated_sub = stripe.Subscription.modify(
+                        paygate_sub.id,
+                        cancel_at_period_end=False
+                    )
+                    early_update_for_cancel_or_resume(cur, updated_sub)
+                    conn.commit()
+                return {"status": "success", "paygate_auto_renew": True}
 
-                    if payload.locale:
-                        portal_kwargs["locale"] = payload.locale
-
-                    portal_session = stripe.billing_portal.Session.create(**portal_kwargs)
-                    return {"portal_url": portal_session.url}
-
+            except HTTPException:
+                raise
             except Exception as e:
                 raise HTTPException(status_code=400, detail=str(e))
 
@@ -907,7 +869,6 @@ def modify_subscription(
 class PlanSwitchRequest(BaseModel):
     success_url: str
     cancel_url: str
-    return_url: str
     quantity: int = Field(ge=1)
     email: str | None = None
     locale: str | None = None
@@ -923,12 +884,13 @@ def switch_plan(
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute('SELECT * FROM "BillingPlans" WHERE id = %s', (plan_id,))
             if not cur.fetchone():
-                raise HTTPException(status_code=404, detail="Plan not found")
+                raise HTTPException(status_code=404, detail="plan_not_found")
 
             cur.execute('''
                 SELECT
                     sub.paygate_status,
                     sub.intended_plan_id,
+                    sub.quantity,
                     plan.price_cents
                 FROM "BillingSubs" sub
                 LEFT JOIN "BillingPlans" plan ON sub.plan_id = plan.id
@@ -950,10 +912,14 @@ def switch_plan(
                 detail="unable_to_switch_unless_cancel"
             )
 
+        if payload.quantity != existing_sub["quantity"]:
+            raise HTTPException(
+                status_code=400,
+                detail="unable_to_switch_unless_cancel"
+            )
+
         mod_payload = SubscriptionModifyRequest(
-            quantity=payload.quantity,
-            return_url=payload.return_url,
-            locale=payload.locale
+            quantity=payload.quantity
         )
         return modify_subscription(plan_id, mod_payload, uid)
     else:
