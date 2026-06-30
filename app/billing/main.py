@@ -378,8 +378,10 @@ def handle_subscription_rolling(cur, subscription):
         plan_or_quantity_changed
         and subscription.cancel_at_period_end
     ):
-        # A Portal update is only confirmed once Stripe emits this webhook.
-        # Resume here so abandoned Portal sessions do not re-enable auto-renew.
+        # Case e) monthly -> graceful cancel -> monthly, different quantity.
+        # The quantity change did not create cancel_at_period_end=True; the
+        # earlier graceful cancel did. Once Portal confirms the quantity change,
+        # treat it as keeping the monthly plan and clear the graceful-cancel flag.
         subscription = stripe.Subscription.modify(
             subscription.id,
             cancel_at_period_end=False
