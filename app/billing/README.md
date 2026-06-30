@@ -57,19 +57,19 @@ Because the database does not enforce uniqueness for equivalent recurring plans,
     * One Month Trial, one-off, flat rate, 5.99 USD per unit
     * Sandbox Go, unit label "sandbox", recurring monthly, 5.99 USD per unit
     * Under Sandbox Go, add another pricing: recurring yearly, 60 USD per unit
-5. For each product, add quota to the metadata:
+5. For each product, add quota to the product metadata:
     * `monthly_quota__trial_hours: 4` (free trial)
     * `active_usage_bar__vps_unit: 1`
     * `monthly_quota__s3_cents: 100`
-6. Developers -> Webhook -> add the following events:
+6. For each price, set a stable `lookup_key`:
+    * one of `free_trial`, `standard`, `one_month_trial`, `yearly`
+7. Developers -> Webhook -> add the following events:
     * `checkout.session.completed`
+    * `checkout.session.async_payment_succeeded`
+    * `checkout.session.async_payment_failed`
     * `customer.subscription.updated`
     * `customer.subscription.deleted`
     * `customer.updated`
-7. Settings -> Billing -> Customer portal
-    * Enable next generation portal experience
-    * In Subscription: allow customer to switch plans, and to change quantity; and select plans
-    * at the same page, When customers change plans or quantities: "Prorate charges and credits"
 
 ## Test
 ```sh
