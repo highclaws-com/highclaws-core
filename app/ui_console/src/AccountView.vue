@@ -516,9 +516,13 @@ onMounted(() => {
 }
 
 .account-avatar {
-  background: var(--p-primary-color);
-  color: var(--p-primary-contrast-color);
+  background: var(--p-surface-100);
+  color: var(--p-text-color-secondary);
   flex: 0 0 auto;
+}
+
+.p-dark .account-avatar {
+  background: var(--p-surface-800);
 }
 
 .avatar-link {
