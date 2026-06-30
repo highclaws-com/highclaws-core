@@ -22,21 +22,21 @@ from s3 import create_usage_bucket_if_missing
 # - Immediate: end access now; settle Stripe proration/customer balance before checkout.
 #
 # Cases:
-# a) monthly <-> one-time, any quantity
-# b) stay same intended plan, different quantity
+# a) recurring <-> one-time, any quantity
+# b) recurring -> recurring, different plan or quantity
 # c) graceful cancel
 # d) immediate cancel
-# e) monthly gracefully canceled -> one-time
-# f) monthly gracefully canceled -> same monthly, same quantity (resume)
-# g) monthly gracefully canceled -> different monthly or quantity
-# h) one-time gracefully canceled -> monthly
+# e) recurring gracefully canceled -> one-time
+# f) recurring gracefully canceled -> same recurring, same quantity (resume)
+# g) recurring gracefully canceled -> different recurring or quantity
+# h) one-time gracefully canceled -> recurring
 # i) one-time gracefully canceled -> same one-time (resume)
 # j) one-time gracefully canceled -> different one-time or quantity
 # k) whatever immediately canceled -> any state
 #
 # Expected behavior:
 # a) Unsupported: switch_plan returns unable_to_switch_unless_cancel.
-# b) Unsupported: switch_plan quantity guard returns unable_to_switch_unless_cancel.
+# b) Supported: Stripe pending_update; entitlement changes only after payment.
 # c) Supported: cancel_subscription(immediate=False) sets cancel_at_period_end=True.
 # d) Supported: cancel_subscription(immediate=True) deletes the Stripe subscription.
 # e) Unsupported while active: switch_plan returns unable_to_switch_unless_cancel.
@@ -354,7 +354,17 @@ def handle_subscription_checkout(cur, session):
 
 def handle_subscription_rolling(cur, subscription):
     cur.execute(
-        'SELECT uid, plan_id, quantity, intended_plan_id FROM "BillingSubs" WHERE paygate_sub_id = %s',
+        '''
+            SELECT
+                sub.uid,
+                sub.plan_id,
+                sub.quantity,
+                sub.intended_plan_id,
+                intended.recurring AS intended_recurring
+            FROM "BillingSubs" sub
+            JOIN "BillingPlans" intended ON sub.intended_plan_id = intended.id
+            WHERE sub.paygate_sub_id = %s
+        ''',
         (subscription.id,)
     )
     existing = cur.fetchone()
@@ -382,10 +392,15 @@ def handle_subscription_rolling(cur, subscription):
         quantity = existing["quantity"]
 
     # Keep webhooks boring: sync Stripe's actual subscription state, but do not
-    # reinterpret plan changes or clear a user's graceful-cancel decision here.
+    # clear a user's graceful-cancel decision here. If a paid recurring change
+    # has been applied by Stripe, keep the user-facing intended plan in sync.
+    intended_plan_id = existing["intended_plan_id"]
+    if existing["intended_recurring"] and plan_id != existing["plan_id"]:
+        intended_plan_id = plan_id
+
     upsert_subscription(
         cur, existing["uid"],
-        plan_id, existing["intended_plan_id"],
+        plan_id, intended_plan_id,
         quantity, subscription
     )
 
@@ -873,21 +888,59 @@ def modify_subscription(
                 is_same_price = paygate_sub.items.data[0].price.id == new_plan["paygate_price_id"]
                 is_same_qty = paygate_sub.items.data[0].quantity == new_quantity
 
-                if not (is_same_price and is_same_qty):
+                if paygate_sub.cancel_at_period_end and not (is_same_price and is_same_qty):
                     raise HTTPException(
                         status_code=400,
                         detail="unable_to_switch_unless_cancel"
                     )
 
                 # Same plan and quantity: resume auto-renew directly.
-                if paygate_sub.cancel_at_period_end:
-                    updated_sub = stripe.Subscription.modify(
-                        paygate_sub.id,
-                        cancel_at_period_end=False
-                    )
-                    early_update_for_cancel_or_resume(cur, updated_sub)
-                    conn.commit()
-                return {"status": "success", "paygate_auto_renew": True}
+                if is_same_price and is_same_qty:
+                    if paygate_sub.cancel_at_period_end:
+                        updated_sub = stripe.Subscription.modify(
+                            paygate_sub.id,
+                            cancel_at_period_end=False
+                        )
+                        early_update_for_cancel_or_resume(cur, updated_sub)
+                        conn.commit()
+                    return {"status": "success", "paygate_auto_renew": True}
+
+                # Recurring -> recurring change: Stripe keeps the old subscription
+                # active as a pending_update until the proration invoice is paid.
+                updated_sub = stripe.Subscription.modify(
+                    paygate_sub.id,
+                    items=[{
+                        "id": paygate_sub.items.data[0].id,
+                        "price": new_plan["paygate_price_id"],
+                        "quantity": new_quantity,
+                    }],
+                    payment_behavior="pending_if_incomplete",
+                    proration_behavior="always_invoice",
+                    expand=["latest_invoice.payment_intent"]
+                )
+
+                updated_item = updated_sub.items.data[0]
+                update_applied = (
+                    updated_item.price.id == new_plan["paygate_price_id"]
+                    and updated_item.quantity == new_quantity
+                )
+
+                if update_applied:
+                    upsert_subscription(cur, uid, new_plan_id, new_plan_id, new_quantity, updated_sub)
+                    return {"status": "success", "paygate_auto_renew": True}
+
+                latest_invoice = getattr(updated_sub, "latest_invoice", None)
+                payment_intent = getattr(latest_invoice, "payment_intent", None)
+                client_secret = getattr(payment_intent, "client_secret", None)
+
+                if client_secret:
+                    return {
+                        "status": "payment_required",
+                        "client_secret": client_secret,
+                        "payment_intent_status": getattr(payment_intent, "status", None),
+                    }
+
+                return {"status": "pending"}
 
             except HTTPException:
                 raise
@@ -912,7 +965,8 @@ def switch_plan(
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute('SELECT * FROM "BillingPlans" WHERE id = %s', (plan_id,))
-            if not cur.fetchone():
+            target_plan = cur.fetchone()
+            if not target_plan:
                 raise HTTPException(status_code=404, detail="plan_not_found")
 
             cur.execute('''
@@ -920,9 +974,11 @@ def switch_plan(
                     sub.paygate_status,
                     sub.intended_plan_id,
                     sub.quantity,
-                    plan.price_cents
+                    plan.price_cents,
+                    intended.recurring AS intended_recurring
                 FROM "BillingSubs" sub
                 LEFT JOIN "BillingPlans" plan ON sub.plan_id = plan.id
+                LEFT JOIN "BillingPlans" intended ON sub.intended_plan_id = intended.id
                 WHERE sub.uid = %s
             ''', (uid,))
             existing_sub = cur.fetchone()
@@ -935,13 +991,15 @@ def switch_plan(
     has_active_paid_sub = has_active_sub and existing_sub.get("price_cents", 0) > 0
 
     if has_active_paid_sub:
-        if plan_id != existing_sub["intended_plan_id"]:
-            raise HTTPException(
-                status_code=400,
-                detail="unable_to_switch_unless_cancel"
-            )
-
-        if payload.quantity != existing_sub["quantity"]:
+        changing_plan_or_quantity = (
+            plan_id != existing_sub["intended_plan_id"]
+            or payload.quantity != existing_sub["quantity"]
+        )
+        recurring_to_recurring = (
+            existing_sub["intended_recurring"]
+            and target_plan["recurring"]
+        )
+        if changing_plan_or_quantity and not recurring_to_recurring:
             raise HTTPException(
                 status_code=400,
                 detail="unable_to_switch_unless_cancel"
