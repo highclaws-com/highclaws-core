@@ -123,7 +123,7 @@ def init_db_schema():
                         id SERIAL PRIMARY KEY,
                         uid INTEGER NOT NULL,
                         plan_id INTEGER NOT NULL REFERENCES "BillingPlans" (id),
-                        intentional_plan_id INTEGER NOT NULL REFERENCES "BillingPlans" (id),
+                        intended_plan_id INTEGER NOT NULL REFERENCES "BillingPlans" (id),
                         quantity INTEGER NOT NULL DEFAULT 1,
                         paygate_status TEXT NOT NULL DEFAULT 'incomplete',
                         paygate_customer_id TEXT,
@@ -204,7 +204,7 @@ def equivalent_recurring_plan(cur, plan_id):
     return cur.fetchone()
 
 
-def upsert_subscription(cur, uid, plan_id, intentional_plan_id, quantity, subscription):
+def upsert_subscription(cur, uid, plan_id, intended_plan_id, quantity, subscription):
     sub_item = subscription.items.data[0]
     cycle_start = datetime.fromtimestamp(
         sub_item.current_period_start, tz=timezone.utc
@@ -220,13 +220,13 @@ def upsert_subscription(cur, uid, plan_id, intentional_plan_id, quantity, subscr
     paygate_cache = json.loads(json.dumps(subscription._to_dict_recursive(), default=str))
     cur.execute('''
         INSERT INTO "BillingSubs" (
-            uid, plan_id, intentional_plan_id, quantity, paygate_status,
+            uid, plan_id, intended_plan_id, quantity, paygate_status,
             paygate_customer_id, paygate_sub_id,
             cycle_start, cycle_end, paygate_auto_renew, paygate_cache
         ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
         ON CONFLICT (uid) DO UPDATE SET
             plan_id = EXCLUDED.plan_id,
-            intentional_plan_id = EXCLUDED.intentional_plan_id,
+            intended_plan_id = EXCLUDED.intended_plan_id,
             quantity = EXCLUDED.quantity,
             paygate_status = EXCLUDED.paygate_status,
             paygate_customer_id = EXCLUDED.paygate_customer_id,
@@ -237,7 +237,7 @@ def upsert_subscription(cur, uid, plan_id, intentional_plan_id, quantity, subscr
             paygate_cache = EXCLUDED.paygate_cache
         RETURNING id
     ''', (
-        uid, plan_id, intentional_plan_id, quantity, paygate_status,
+        uid, plan_id, intended_plan_id, quantity, paygate_status,
         paygate_customer_id, paygate_sub_id, cycle_start, cycle_end,
         paygate_auto_renew, Jsonb(paygate_cache) if paygate_cache is not None else None
     ))
@@ -310,7 +310,7 @@ def handle_subscription_checkout(cur, session):
 
 def handle_subscription_rolling(cur, subscription):
     cur.execute(
-        'SELECT uid, plan_id, quantity, intentional_plan_id FROM "BillingSubs" WHERE paygate_sub_id = %s',
+        'SELECT uid, plan_id, quantity, intended_plan_id FROM "BillingSubs" WHERE paygate_sub_id = %s',
         (subscription.id,)
     )
     existing = cur.fetchone()
@@ -359,14 +359,14 @@ def handle_subscription_rolling(cur, subscription):
     if plan_or_quantity_changed:
         # Since Stripe Customer Portal only allows switching between recurring plans,
         # any plan change here guarantees they are switching to a recurring tier.
-        # We explicitly track this new plan as the intentional plan to remain consistent.
-        intentional_plan_id = plan_id
+        # We explicitly track this new plan as the intended plan to remain consistent.
+        intended_plan_id = plan_id
     else:
-        intentional_plan_id = existing["intentional_plan_id"]
+        intended_plan_id = existing["intended_plan_id"]
 
     upsert_subscription(
         cur, existing["uid"],
-        plan_id, intentional_plan_id,
+        plan_id, intended_plan_id,
         quantity, subscription
     )
 
@@ -803,7 +803,7 @@ def modify_subscription(
                 )
 
             cur.execute('''
-                SELECT paygate_sub_id, paygate_status, paygate_customer_id, quantity
+                SELECT paygate_sub_id, paygate_status, paygate_customer_id, quantity, intended_plan_id
                 FROM "BillingSubs"
                 WHERE uid = %s
             ''', (uid,))
@@ -822,22 +822,39 @@ def modify_subscription(
                 )
 
             try:
-                subscription = stripe.Subscription.retrieve(existing_sub["paygate_sub_id"])
-                sub_item_id = subscription.items.data[0].id
+                paygate_sub = stripe.Subscription.retrieve(existing_sub["paygate_sub_id"])
 
-                quantity = payload.quantity or existing_sub["quantity"]
+                new_quantity = (
+                    payload.quantity
+                    if payload.quantity is not None
+                    else existing_sub["quantity"]
+                )
 
-                is_same_price = subscription.items.data[0].price.id == new_plan["paygate_price_id"]
-                is_same_qty = subscription.items.data[0].quantity == quantity
+                is_same_price = paygate_sub.items.data[0].price.id == new_plan["paygate_price_id"]
+                is_same_qty = paygate_sub.items.data[0].quantity == new_quantity
 
                 if is_same_price and is_same_qty:
                     # Same plan and quantity: resume auto-renew without opening Portal.
-                    if subscription.cancel_at_period_end:
+                    db_changed = False
+                    if paygate_sub.cancel_at_period_end:
                         updated_sub = stripe.Subscription.modify(
-                            subscription.id,
+                            paygate_sub.id,
                             cancel_at_period_end=False
                         )
                         early_update_for_cancel_or_resume(cur, updated_sub)
+                        db_changed = True
+
+                    # One-time plans use an equivalent recurring Stripe price underneath;
+                    # resuming the same price should still update the user's intended plan.
+                    if new_plan_id != existing_sub["intended_plan_id"]:
+                        cur.execute('''
+                            UPDATE "BillingSubs"
+                            SET intended_plan_id = %s
+                            WHERE paygate_sub_id = %s
+                        ''', (new_plan_id, paygate_sub.id))
+                        db_changed = True
+
+                    if db_changed:
                         conn.commit()
                     return {"portal_url": payload.return_url}
 
@@ -850,11 +867,11 @@ def modify_subscription(
                         "flow_data": {
                             "type": "subscription_update_confirm",
                             "subscription_update_confirm": {
-                                "subscription": subscription.id,
+                                "subscription": paygate_sub.id,
                                 "items": [{
-                                    "id": sub_item_id,
+                                    "id": paygate_sub.items.data[0].id,
                                     "price": new_plan["paygate_price_id"],
-                                    "quantity": quantity,
+                                    "quantity": new_quantity,
                                 }]
                             }
                         }
