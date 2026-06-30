@@ -5,7 +5,7 @@
         <div class="account-layout">
           <section class="account-hero">
             <div class="identity-block">
-              <Avatar :label="avatarLabel" shape="circle" size="xlarge" class="account-avatar" />
+              <Avatar :image="account.avatarUrl" :label="avatarLabel" shape="circle" size="xlarge" class="account-avatar" />
               <div class="identity-copy">
                 <div class="identity-email">{{ account.email }}</div>
                 <div class="identity-meta">Joined {{ account.joinedAt }}</div>
@@ -13,7 +13,7 @@
             </div>
 
             <div class="hero-actions">
-              <Button label="Log Off" icon="pi pi-sign-out" severity="secondary" outlined class="log-off-button" />
+              <Button label="Log Off" icon="pi pi-sign-out" severity="secondary" outlined class="log-off-button" @click="logOff" />
               <Button
                 type="button"
                 icon="pi pi-ellipsis-v"
@@ -28,25 +28,29 @@
 
           <Popover ref="actionPopover">
             <div class="popover-menu">
-              <div class="popover-menu-item">
+              <div class="popover-menu-item" @click="changePlan">
                 <i class="pi pi-credit-card" />
                 <span>Change Plan</span>
               </div>
-              <div class="popover-menu-item">
+              <div class="popover-menu-item" @click="cancelPlan">
                 <i class="pi pi-ban" />
                 <span>Cancel Plan</span>
               </div>
               <div class="popover-separator" />
-              <div class="popover-menu-item">
+              <div class="popover-menu-item disabled">
                 <i class="pi pi-envelope" />
                 <span>Change Email</span>
               </div>
-              <div class="popover-menu-item">
+              <div class="popover-menu-item disabled">
                 <i class="pi pi-link" />
                 <span>Bind Account</span>
               </div>
+              <div class="popover-menu-item disabled">
+                <i class="pi pi-key" />
+                <span>Change Password</span>
+              </div>
               <div class="popover-separator" />
-              <div class="popover-menu-item danger">
+              <div class="popover-menu-item danger disabled">
                 <i class="pi pi-trash" />
                 <span>Delete Account</span>
               </div>
@@ -60,12 +64,12 @@
                 <span class="summary-value">{{ account.plan }}</span>
                 <Tag :value="account.planStatus" severity="success" rounded />
               </div>
-              <div class="usage-caption">Includes 4 monthly free trial hours</div>
+              <div class="usage-caption">{{ account.planNote }}</div>
             </div>
 
-            <div class="summary-tile">
+            <div v-if="account.showCredit" class="summary-tile">
               <span class="summary-label">Credit</span>
-              <span class="summary-value">{{ account.balance }}</span>
+              <span class="summary-value">{{ account.credit }}</span>
               <div class="usage-caption">Applied to future invoices</div>
             </div>
 
@@ -80,7 +84,7 @@
               <div class="usage-caption">{{ account.backupUsageLabel }}</div>
             </div>
 
-            <div class="usage-panel">
+            <div v-if="account.showTrial" class="usage-panel">
               <div class="panel-heading">
                 <div>
                   <h3>Free trial hours</h3>
@@ -112,6 +116,9 @@
             </div>
 
             <DataTable :value="account.invoices" class="w-full" stripedRows>
+              <template #empty>
+                <div class="invoice-empty">No invoices yet.</div>
+              </template>
               <Column header="Date" style="min-width: 130px">
                 <template #body="slotProps">
                   <span>{{ formatInvoiceDate(slotProps.data.created) }}</span>
@@ -172,7 +179,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 
 import Avatar from 'primevue/avatar'
 import Button from 'primevue/button'
@@ -186,19 +193,25 @@ import Tag from 'primevue/tag'
 
 const actionPopover = ref()
 const invoiceRows = 4
+const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
+const provisionApiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
 
 const account = reactive({
   email: 'ada@example.com',
+  avatarUrl: '',
   joinedAt: 'June 2026',
   plan: 'Free Trial',
   planStatus: 'Active',
-  balance: '$18.40',
+  planNote: 'Includes 4 monthly free trial hours',
+  credit: '$18.40',
+  showCredit: true,
   backupUsed: 42,
   backupTotal: 100,
   backupUsageLabel: 'Backups stop after the monthly quota is used up',
   trialUsedSeconds: 5.5 * 60 * 60,
   trialTotalSeconds: 24 * 60 * 60,
   trialUsageLabel: '5.5 of 24 hours used',
+  showTrial: true,
   vpsUsed: 1,
   vpsQuota: 2,
   vpsUsageLabel: '1 / 2',
@@ -241,14 +254,153 @@ const account = reactive({
 })
 
 const avatarLabel = computed(() => account.email.slice(0, 1).toUpperCase())
-const backupPercent = computed(() => Math.round((account.backupUsed / account.backupTotal) * 100))
-const trialPercent = computed(() => Math.round((account.trialUsedSeconds / account.trialTotalSeconds) * 100))
-const vpsPercent = computed(() => Math.round((account.vpsUsed / account.vpsQuota) * 100))
+const percent = (used, total) => total > 0 ? Math.min(100, Math.round((used / total) * 100)) : 0
+const backupPercent = computed(() => percent(account.backupUsed, account.backupTotal))
+const trialPercent = computed(() => percent(account.trialUsedSeconds, account.trialTotalSeconds))
+const vpsPercent = computed(() => percent(account.vpsUsed, account.vpsQuota))
 
 const openActionMenu = async (event) => {
   actionPopover.value.hide()
   await nextTick()
   actionPopover.value.show(event)
+}
+
+const fetchJson = async (url, options = {}) => {
+  const { headers, ...rest } = options
+  const response = await fetch(url, {
+    ...rest,
+    headers: { Accept: 'application/json', ...(headers || {}) }
+  })
+  if (!response.ok) throw new Error(`${url}: ${response.status}`)
+  return response.json()
+}
+
+const formatMoney = (cents, currency = 'USD') => new Intl.NumberFormat(undefined, {
+  style: 'currency',
+  currency
+}).format(cents / 100)
+
+const formatJoinedAt = (value) => new Date(value).toLocaleDateString(undefined, {
+  year: 'numeric',
+  month: 'long'
+})
+
+const formatHours = (seconds) => {
+  const hours = seconds / 3600
+  return Number.isInteger(hours) ? String(hours) : hours.toFixed(1)
+}
+
+const buildPlanNote = (plan) => {
+  if (!plan) return 'No active plan'
+  if (plan.monthly_quota__trial_hours) {
+    return `Includes ${plan.monthly_quota__trial_hours} monthly free trial hours`
+  }
+  if (plan.billing_cycle) {
+    return `${formatMoney(plan.price_cents)} per ${plan.billing_cycle}`
+  }
+  return `${formatMoney(plan.price_cents)} one-time plan`
+}
+
+const updateAvatar = async () => {
+  if (!account.email) {
+    account.avatarUrl = ''
+    return
+  }
+  const normalized = account.email.trim().toLowerCase()
+  const bytes = new TextEncoder().encode(normalized)
+  const digest = await crypto.subtle.digest('SHA-256', bytes)
+  const hash = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('')
+  account.avatarUrl = `https://www.gravatar.com/avatar/${hash}?d=identicon&s=96`
+}
+
+const loadProfile = async () => {
+  const profile = await fetchJson('/auth/profile')
+  account.email = profile.email || ''
+  account.joinedAt = profile.created_at ? formatJoinedAt(profile.created_at) : '-'
+  await updateAvatar()
+}
+
+const loadSubscription = async () => {
+  const data = await fetchJson('/billing/api/v1/subscription')
+  const plan = data.plan
+  const sub = data.subscription
+  account.plan = plan?.name || 'No active plan'
+  account.planStatus = sub?.paygate_status ? formatInvoiceStatus(sub.paygate_status) : 'Inactive'
+  account.planNote = buildPlanNote(plan)
+
+  const creditCents = Math.max(0, -(sub?.paygate_balance_cents || 0))
+  account.credit = formatMoney(creditCents)
+  account.showCredit = creditCents > 0
+}
+
+const loadStorageQuota = async () => {
+  const quota = await fetchJson('/billing/api/v1/quota/storage')
+  account.backupUsed = quota.used_s3_cents || 0
+  account.backupTotal = quota.total_quota_s3_cents || 0
+}
+
+const loadTrialUsage = async () => {
+  const trial = await fetchJson('/billing/api/v1/quota/vps/free-trial-usage')
+  account.showTrial = trial.monthly_trial_seconds !== null && trial.monthly_trial_seconds !== undefined
+  account.trialUsedSeconds = trial.trial_used_seconds || 0
+  account.trialTotalSeconds = trial.monthly_trial_seconds || 0
+  account.trialUsageLabel = account.showTrial
+    ? `${formatHours(account.trialUsedSeconds)} of ${formatHours(account.trialTotalSeconds)} hours used`
+    : ''
+}
+
+const loadVpsUsage = async () => {
+  const quota = await fetchJson('/billing/api/v1/quota/vps')
+  account.vpsQuota = quota.total_vps_units || 0
+  let used = 0
+  if (provisionApiPrefix) {
+    const provisions = await fetchJson(`${provisionApiPrefix}provisions?show_deleted=false&limit=100&page=0`)
+    used = (provisions.items || []).reduce((sum, item) => sum + (item.vps_unit || 1), 0)
+  }
+  account.vpsUsed = used
+  account.vpsUsageLabel = `${account.vpsUsed} / ${account.vpsQuota}`
+  account.vpsUsageCaption = `${account.vpsUsed} out of ${account.vpsQuota} parallel sandboxes used`
+}
+
+const loadInvoices = async () => {
+  const data = await fetchJson('/billing/api/v1/invoices')
+  account.invoices = Array.isArray(data.invoices) ? data.invoices : []
+}
+
+const loadAccount = async () => {
+  if (isLayoutDebug) {
+    await updateAvatar()
+    return
+  }
+
+  await Promise.all([
+    loadProfile(),
+    loadSubscription(),
+    loadStorageQuota(),
+    loadTrialUsage(),
+    loadVpsUsage(),
+    loadInvoices()
+  ])
+}
+
+const logOff = () => {
+  window.location.href = `/u/login?logout=true&next=${encodeURIComponent('/')}`
+}
+
+const changePlan = () => {
+  actionPopover.value.hide()
+  window.location.href = '/'
+}
+
+const cancelPlan = async () => {
+  actionPopover.value.hide()
+  if (isLayoutDebug) return
+  await fetchJson('/billing/api/v1/subscription', {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ immediate: false })
+  })
+  await loadSubscription()
 }
 
 const formatInvoiceDate = (created) => new Date(created * 1000).toLocaleDateString(undefined, {
@@ -278,6 +430,10 @@ const invoiceSeverity = (status) => {
   if (status === 'open') return 'warn'
   return 'secondary'
 }
+
+onMounted(() => {
+  loadAccount().catch((error) => console.error('Failed to load account', error))
+})
 </script>
 
 <style scoped>
@@ -478,6 +634,12 @@ const invoiceSeverity = (status) => {
   width: 100%;
 }
 
+.invoice-empty {
+  color: var(--p-text-color-secondary);
+  padding: 1rem;
+  text-align: center;
+}
+
 .popover-menu {
   display: flex;
   flex-direction: column;
@@ -501,8 +663,21 @@ const invoiceSeverity = (status) => {
   background: var(--p-surface-100);
 }
 
+.popover-menu-item.disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.popover-menu-item.disabled:hover {
+  background: transparent;
+}
+
 .p-dark .popover-menu-item:hover {
   background: var(--p-surface-700);
+}
+
+.p-dark .popover-menu-item.disabled:hover {
+  background: transparent;
 }
 
 .popover-menu-item.danger {
