@@ -332,7 +332,7 @@
   "delete_account": "Delete Account",
   "plan": "Plan",
   "credit": "Credit",
-  "credit_caption": "Applied to future invoices",
+  "credit_caption": "Applied to future payments",
   "backup_usage": "Backup usage",
   "free_trial_hours": "Free trial hours",
   "sandbox_units": "Sandbox units",

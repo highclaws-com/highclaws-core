@@ -332,7 +332,7 @@
   "delete_account": "Supprimer le compte",
   "plan": "Forfait",
   "credit": "Crédit",
-  "credit_caption": "Appliqué aux futures factures",
+  "credit_caption": "Appliqué aux futurs paiements",
   "backup_usage": "Utilisation de la sauvegarde",
   "free_trial_hours": "Heures d'essai gratuit",
   "sandbox_units": "Unités de sandbox",

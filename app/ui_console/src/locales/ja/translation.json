@@ -332,7 +332,7 @@
   "delete_account": "アカウント削除",
   "plan": "プラン",
   "credit": "残高",
-  "credit_caption": "今後の請求に適用",
+  "credit_caption": "今後の支払いに適用",
   "backup_usage": "バックアップ使用量",
   "free_trial_hours": "無料トライアル時間",
   "sandbox_units": "サンドボックス数",

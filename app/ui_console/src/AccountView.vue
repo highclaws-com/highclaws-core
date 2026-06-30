@@ -158,7 +158,7 @@
                   <div class="invoice-actions">
                     <Button
                       as="a"
-                      :href="slotProps.data.hosted_invoice_url || undefined"
+                      :href="localizedUrl(slotProps.data.hosted_invoice_url)"
                       target="_blank"
                       rel="noopener noreferrer"
                       icon="pi pi-external-link"
@@ -169,7 +169,7 @@
                     />
                     <Button
                       as="a"
-                      :href="slotProps.data.invoice_pdf || undefined"
+                      :href="slotProps.data.invoice_pdf"
                       target="_blank"
                       rel="noopener noreferrer"
                       icon="pi pi-file-pdf"
@@ -221,7 +221,7 @@ dayjs.extend(localizedFormat)
 
 const actionPopover = ref()
 const toast = useToast()
-const { t } = useTranslation()
+const { t, i18next } = useTranslation()
 const invoiceRows = 5
 
 const isRefreshing = ref(false)
@@ -468,6 +468,12 @@ const logOff = () => {
 const changePlan = () => {
   actionPopover.value.hide()
   window.location.href = '/'
+}
+
+const localizedUrl = (url) => {
+  if (!url) return url
+  const lang = i18next.language || 'en'
+  return url.includes('?') ? `${url}&locale=${lang}` : `${url}?locale=${lang}`
 }
 
 const formatInvoiceDate = (created) => dayjs(created * 1000).format('ll')
