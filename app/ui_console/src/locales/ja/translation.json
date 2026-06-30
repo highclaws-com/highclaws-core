@@ -360,5 +360,13 @@
   "plan_name_Standard": "スタンダード",
   "plan_name_One-Month Trial": "1ヶ月トライアル",
   "plan_name_Yearly": "年間プラン",
-  "joined_at_label": "参加日 "
+  "joined_at_label": "登録日 ",
+  "plan_status_canceled": "キャンセル済",
+  "plan_status_past_due": "未払い",
+  "plan_status_unpaid": "未払い",
+  "plan_status_trialing": "トライアル中",
+  "plan_status_incomplete": "未完了",
+  "plan_status_paused": "一時停止",
+  "invoice_status_draft": "下書き",
+  "invoice_status_uncollectible": "回収不能"
 }

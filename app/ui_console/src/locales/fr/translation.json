@@ -360,5 +360,13 @@
   "plan_name_Standard": "Standard",
   "plan_name_One-Month Trial": "Essai d'un Mois",
   "plan_name_Yearly": "Annuel",
-  "joined_at_label": "Inscrit en "
+  "joined_at_label": "Inscrit le ",
+  "plan_status_canceled": "Annulé",
+  "plan_status_past_due": "En retard",
+  "plan_status_unpaid": "Non payé",
+  "plan_status_trialing": "En essai",
+  "plan_status_incomplete": "Incomplet",
+  "plan_status_paused": "En pause",
+  "invoice_status_draft": "Brouillon",
+  "invoice_status_uncollectible": "Irrécouvrable"
 }

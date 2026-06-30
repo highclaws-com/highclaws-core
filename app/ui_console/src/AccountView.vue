@@ -350,8 +350,7 @@ const tPlan = (name) => {
 }
 const tPlanStatus = (status) => {
   if (!status || status === '-') return t('plan_status_inactive');
-  if (status === 'Active') return t('plan_status_active');
-  return status;
+  return t('plan_status_' + status.toLowerCase(), { defaultValue: status });
 }
 const planNote = computed(() => {
   if (!account.plan || account.plan === '-') return t('no_active_plan')

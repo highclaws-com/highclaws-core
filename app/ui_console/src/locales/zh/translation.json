@@ -343,7 +343,7 @@
   "invoice_amount": "金额",
   "invoice_status": "状态",
   "invoice_action_view": "明细",
-  "plan_status_active": "活跃",
+  "plan_status_active": "生效中",
   "plan_status_inactive": "未激活",
   "no_active_plan": "无活跃套餐",
   "plan_note_trial": "包含每月 {{hours}} 小时免费试用",
@@ -360,5 +360,13 @@
   "plan_name_Standard": "标准版",
   "plan_name_One-Month Trial": "单月体验",
   "plan_name_Yearly": "年度订阅",
-  "joined_at_label": "加入时间 "
+  "joined_at_label": "注册于 ",
+  "plan_status_canceled": "已取消",
+  "plan_status_past_due": "已逾期",
+  "plan_status_unpaid": "未支付",
+  "plan_status_trialing": "试用中",
+  "plan_status_incomplete": "未完成",
+  "plan_status_paused": "已暂停",
+  "invoice_status_draft": "草稿",
+  "invoice_status_uncollectible": "无法收款"
 }

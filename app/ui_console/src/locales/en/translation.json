@@ -360,5 +360,13 @@
   "plan_name_Standard": "Standard",
   "plan_name_One-Month Trial": "One-Month Trial",
   "plan_name_Yearly": "Yearly",
-  "joined_at_label": "Joined "
+  "joined_at_label": "Registered on ",
+  "plan_status_canceled": "Canceled",
+  "plan_status_past_due": "Past Due",
+  "plan_status_unpaid": "Unpaid",
+  "plan_status_trialing": "Trialing",
+  "plan_status_incomplete": "Incomplete",
+  "plan_status_paused": "Paused",
+  "invoice_status_draft": "Draft",
+  "invoice_status_uncollectible": "Uncollectible"
 }
