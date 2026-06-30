@@ -573,6 +573,9 @@ onMounted(() => {
 }
 
 .identity-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
   min-width: 0;
 }
 
