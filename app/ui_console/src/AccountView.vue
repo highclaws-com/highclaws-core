@@ -262,7 +262,7 @@ const mockAccount = {
     },
     {
       id: 'in_1TnXYtLYXD799VGIa33DSG7R',
-      amount_paid: 0,
+      amount_paid: 599,
       currency: 'usd',
       status: 'open',
       created: 1782710211,
@@ -273,7 +273,7 @@ const mockAccount = {
     },
     {
       id: 'in_1TnWvHLYXD799VGIZOWxndEu',
-      amount_paid: 0,
+      amount_paid: 6000,
       currency: 'usd',
       status: 'void',
       created: 1782707755,
@@ -382,11 +382,31 @@ const loadProfile = async () => {
   updateAvatar()
 }
 
+const getPlanKeyById = (planId) => {
+  const pId = Number(planId)
+  if (!pId) return null
+
+  const isDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
+  if (isDebug) {
+    if (pId === 1) return 'free-trial'
+    if (pId === 2) return 'standard'
+    if (pId === 3) return 'one-month-trial'
+    if (pId === 4) return 'yearly'
+  } else {
+    if (pId === Number(import.meta.env.VITE_PLAN_ID_FREE_TRIAL)) return 'free-trial'
+    if (pId === Number(import.meta.env.VITE_PLAN_ID_STANDARD)) return 'standard'
+    if (pId === Number(import.meta.env.VITE_PLAN_ID_ONE_MONTH_TRIAL)) return 'one-month-trial'
+    if (pId === Number(import.meta.env.VITE_PLAN_ID_YEARLY)) return 'yearly'
+  }
+  return null
+}
+
 const loadSubscription = async () => {
   const data = await fetchJson('/billing/api/v1/subscription')
   const plan = data.plan
   const sub = data.subscription
-  account.plan = plan?.name || '-'
+
+  account.plan = getPlanKeyById(sub?.intentional_plan_id)
   account.planStatus = sub?.paygate_status ? formatInvoiceStatus(sub.paygate_status) : '-'
   account.planTrialHours = plan?.monthly_quota__trial_hours
   account.planQuantity = sub?.quantity
