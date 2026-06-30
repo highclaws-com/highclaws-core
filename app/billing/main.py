@@ -45,7 +45,11 @@ from s3 import create_usage_bucket_if_missing
 # h) Unsupported while active: switch_plan returns unable_to_switch_unless_cancel.
 # i) Unsupported: modify_subscription non-recurring guard returns unable_to_modify_onetime_plan.
 # j) Unsupported: switch_plan returns unable_to_switch_unless_cancel.
-# k) Supported: deleted subscriptions are inactive; checkout reuses customer so Stripe balance applies.
+# k) Supported: checkout is allowed; balance applies only to recurring checkout invoices.
+#
+# Balance policy:
+# - Recurring checkout can consume Stripe customer balance.
+# - One-time payment checkout does not deduct existing Stripe balance immediately.
 
 DB_URL = os.environ["DB_URL"]
 DB_ENTITLEMENT_FIELDS=[
@@ -57,6 +61,7 @@ DB_ENTITLEMENT_FIELDS=[
 stripe.api_key = os.environ["STRIPE_SECRET_KEY"]
 STRIPE_WEBHOOK_SECRET = os.environ["STRIPE_WEBHOOK_SECRET"]
 LIKELY_ACTIVE_STATUSES = ("active", "trialing", "past_due")
+ENTITLED_STATUSES = ("active", "trialing")
 STRIPE_METADATA_TRIAL_HOURS_QUOTA_KEY = os.environ.get(
     "STRIPE_METADATA_TRIAL_HOURS_QUOTA_KEY", "monthly_quota__trial_hours"
 )
@@ -284,7 +289,11 @@ def upsert_subscription(cur, uid, plan_id, intended_plan_id, quantity, subscript
     usage = quota_rolling(cur, uid, sub_id, cycle_start, cycle_end)
 
     monthly_quota = plan["monthly_quota__s3_cents"] or 0
-    total_quota_s3_cents = monthly_quota * quantity
+    total_quota_s3_cents = (
+        monthly_quota * quantity
+        if paygate_status in ENTITLED_STATUSES
+        else 0
+    )
 
     # Commit DB early to ensure payment state is saved even if S3 assignment fails
     cur.connection.commit()
@@ -397,6 +406,10 @@ def handle_customer_updated(cur, customer):
     return True
 
 
+def checkout_session_paid(session):
+    return getattr(session, "payment_status", None) in ("paid", "no_payment_required")
+
+
 def dispatch_stripe_event(cur, event):
     event_type = event.type
     data_object = event.data.object
@@ -408,9 +421,25 @@ def dispatch_stripe_event(cur, event):
         session = data_object
         print(f"Checkout complete for session: {session.id}")
         if session.mode == "payment":
+            if checkout_session_paid(session):
+                event_processed = handle_onetime_payment_checkout(cur, session)
+            else:
+                print(f"Waiting for async payment settlement for session: {session.id}")
+                event_processed = True
+        elif session.mode == "subscription":
+            event_processed = handle_subscription_checkout(cur, session)
+
+    elif event_type == "checkout.session.async_payment_succeeded":
+        session = data_object
+        print(f"Checkout async payment succeeded for session: {session.id}")
+        if session.mode == "payment":
             event_processed = handle_onetime_payment_checkout(cur, session)
         elif session.mode == "subscription":
             event_processed = handle_subscription_checkout(cur, session)
+
+    elif event_type == "checkout.session.async_payment_failed":
+        print(f"Checkout async payment failed for session: {data_object.id}")
+        event_processed = True
 
     elif event_type in ("customer.subscription.updated", "customer.subscription.deleted"):
         event_processed = handle_subscription_rolling(cur, data_object)
@@ -538,7 +567,7 @@ def get_vps_quota(uid: int = Header(alias="X-User-Uid")):
                 JOIN "BillingPlans" plan ON sub.plan_id = plan.id
                 WHERE sub.uid = %s
                   AND sub.paygate_status = ANY(%s)
-            ''', (uid, list(LIKELY_ACTIVE_STATUSES)))
+            ''', (uid, list(ENTITLED_STATUSES)))
             row = cur.fetchone()
 
     if row is None:
@@ -575,7 +604,7 @@ def get_vps_free_trial_usage(uid: int = Header(alias="X-User-Uid")):
                   AND plan.monthly_quota__trial_hours IS NOT NULL
                 ORDER BY usage.month_start DESC NULLS LAST
                 LIMIT 1
-            ''', (uid, list(LIKELY_ACTIVE_STATUSES)))
+            ''', (uid, list(ENTITLED_STATUSES)))
             row = cur.fetchone()
 
     month_trial_started_at = row["month_trial_started_at"] if row else None
@@ -607,7 +636,7 @@ def vps_trial_heartbeat(uid: int):
                   AND plan.price_cents = 0
                   AND plan.monthly_quota__trial_hours IS NOT NULL
                 RETURNING usage.month_trial_started_at
-            ''', (now, uid, list(LIKELY_ACTIVE_STATUSES)))
+            ''', (now, uid, list(ENTITLED_STATUSES)))
             row = cur.fetchone()
 
     return {"ok": row is not None}
@@ -629,7 +658,7 @@ def get_storage_quota(uid: int = Header(alias="X-User-Uid")):
                 WHERE sub.uid = %s
                   AND sub.paygate_status = ANY(%s)
                 ORDER BY usage.month_start DESC NULLS LAST
-            ''', (uid, list(LIKELY_ACTIVE_STATUSES)))
+            ''', (uid, list(ENTITLED_STATUSES)))
             row = cur.fetchone()
 
     if row is None:
