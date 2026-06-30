@@ -32,11 +32,6 @@
                 <i class="pi pi-credit-card" />
                 <span>Change Plan</span>
               </div>
-              <div class="popover-menu-item" @click="cancelPlan">
-                <i class="pi pi-ban" />
-                <span>Cancel Plan</span>
-              </div>
-              <div class="popover-separator" />
               <div class="popover-menu-item disabled">
                 <i class="pi pi-envelope" />
                 <span>Change Email</span>
@@ -146,20 +141,26 @@
                 <template #body="slotProps">
                   <div class="invoice-actions">
                     <Button
+                      as="a"
+                      :href="slotProps.data.hosted_invoice_url || undefined"
+                      target="_blank"
+                      rel="noopener noreferrer"
                       icon="pi pi-external-link"
                       severity="secondary"
                       text
                       rounded
                       :disabled="!slotProps.data.hosted_invoice_url"
-                      @click="openInvoiceUrl(slotProps.data.hosted_invoice_url)"
                     />
                     <Button
+                      as="a"
+                      :href="slotProps.data.invoice_pdf || undefined"
+                      target="_blank"
+                      rel="noopener noreferrer"
                       icon="pi pi-file-pdf"
                       severity="secondary"
                       text
                       rounded
                       :disabled="!slotProps.data.invoice_pdf"
-                      @click="openInvoiceUrl(slotProps.data.invoice_pdf)"
                     />
                   </div>
                 </template>
@@ -179,6 +180,7 @@
 </template>
 
 <script setup>
+import SHA256 from 'crypto-js/sha256'
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 
 import Avatar from 'primevue/avatar'
@@ -301,23 +303,20 @@ const buildPlanNote = (plan) => {
   return `${formatMoney(plan.price_cents)} one-time plan`
 }
 
-const updateAvatar = async () => {
+const updateAvatar = () => {
   if (!account.email) {
     account.avatarUrl = ''
     return
   }
   const normalized = account.email.trim().toLowerCase()
-  const bytes = new TextEncoder().encode(normalized)
-  const digest = await crypto.subtle.digest('SHA-256', bytes)
-  const hash = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('')
-  account.avatarUrl = `https://www.gravatar.com/avatar/${hash}?d=identicon&s=96`
+  account.avatarUrl = `https://www.gravatar.com/avatar/${SHA256(normalized)}?d=identicon&s=96`
 }
 
 const loadProfile = async () => {
   const profile = await fetchJson('/auth/profile')
   account.email = profile.email || ''
   account.joinedAt = profile.created_at ? formatJoinedAt(profile.created_at) : '-'
-  await updateAvatar()
+  updateAvatar()
 }
 
 const loadSubscription = async () => {
@@ -369,7 +368,7 @@ const loadInvoices = async () => {
 
 const loadAccount = async () => {
   if (isLayoutDebug) {
-    await updateAvatar()
+    updateAvatar()
     return
   }
 
@@ -392,17 +391,6 @@ const changePlan = () => {
   window.location.href = '/'
 }
 
-const cancelPlan = async () => {
-  actionPopover.value.hide()
-  if (isLayoutDebug) return
-  await fetchJson('/billing/api/v1/subscription', {
-    method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ immediate: false })
-  })
-  await loadSubscription()
-}
-
 const formatInvoiceDate = (created) => new Date(created * 1000).toLocaleDateString(undefined, {
   year: 'numeric',
   month: 'short',
@@ -420,10 +408,6 @@ const formatInvoiceAmount = (invoice) => new Intl.NumberFormat(undefined, {
 }).format(invoice.amount_paid / 100)
 
 const formatInvoiceStatus = (status) => status.charAt(0).toUpperCase() + status.slice(1)
-
-const openInvoiceUrl = (url) => {
-  if (url) window.open(url, '_blank', 'noopener,noreferrer')
-}
 
 const invoiceSeverity = (status) => {
   if (status === 'paid') return 'success'

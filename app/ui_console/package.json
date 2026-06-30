@@ -13,6 +13,7 @@
     "@primeuix/themes": "^2.0.3",
     "@primevue/forms": "^4.5.4",
     "axios": "^1.6.8",
+    "crypto-js": "^4.0.0",
     "dayjs": "^1.11.20",
     "express": "^4.19.2",
     "i18next": "^23.10.1",
