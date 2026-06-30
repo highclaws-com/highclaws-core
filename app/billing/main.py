@@ -15,6 +15,35 @@ from quota import quota_assign_user_s3_budget, quota_rolling
 from s3 import create_usage_bucket_if_missing
 
 
+# Plan-switch edge-cases behavior checklist for current code:
+# Cases:
+# a) one-time -> monthly, same quantity
+# b) one-time -> one-time, different quantity
+# c) one-time -> monthly, different quantity
+# d) monthly -> one-time, same quantity
+# e) monthly -> monthly, different quantity
+# f) monthly -> one-time, different quantity
+# g) monthly canceled
+# h) one-time canceled
+# i) monthly force canceled
+# j) one-time force canceled
+#
+# Expected behavior:
+# a) Unsupported: switch_plan intended_plan_id guard returns unable_to_switch_unless_cancel.
+# b) Unsupported: modify_subscription non-recurring guard returns unable_to_modify_onetime_plan.
+# c) Unsupported: switch_plan intended_plan_id guard returns unable_to_switch_unless_cancel.
+# d) Unsupported: switch_plan intended_plan_id guard returns unable_to_switch_unless_cancel.
+# e) Supported: modify_subscription opens Stripe Portal; webhook keeps auto-renew.
+# f) Unsupported: switch_plan intended_plan_id guard returns unable_to_switch_unless_cancel.
+# g) Supported: cancel_subscription sets cancel_at_period_end=True.
+# h) Supported: cancel_subscription is effectively a no-op for already non-renewing backing subs.
+# i) Supported: cancel_subscription(immediate=True) deletes the Stripe subscription.
+# j) Supported: cancel_subscription(immediate=True) deletes the backing subscription.
+#
+# Switching policy: active paid users cannot change intended_plan_id. They must cancel first:
+# - Graceful: keep access until cycle_end; checkout remains blocked while active.
+# - Immediate: end access now; rely on Stripe proration/customer balance before checkout.
+
 DB_URL = os.environ["DB_URL"]
 DB_ENTITLEMENT_FIELDS=[
     "monthly_quota__trial_hours",
@@ -799,11 +828,11 @@ def modify_subscription(
                 # cancel_at_period_end=True into the portal session.
                 raise HTTPException(
                     status_code=400,
-                    detail="Cannot modify subscription to a one-time payment plan"
+                    detail="unable_to_modify_onetime_plan"
                 )
 
             cur.execute('''
-                SELECT paygate_sub_id, paygate_status, paygate_customer_id, quantity, intended_plan_id
+                SELECT paygate_sub_id, paygate_status, paygate_customer_id, quantity
                 FROM "BillingSubs"
                 WHERE uid = %s
             ''', (uid,))
@@ -835,26 +864,12 @@ def modify_subscription(
 
                 if is_same_price and is_same_qty:
                     # Same plan and quantity: resume auto-renew without opening Portal.
-                    db_changed = False
                     if paygate_sub.cancel_at_period_end:
                         updated_sub = stripe.Subscription.modify(
                             paygate_sub.id,
                             cancel_at_period_end=False
                         )
                         early_update_for_cancel_or_resume(cur, updated_sub)
-                        db_changed = True
-
-                    # One-time plans use an equivalent recurring Stripe price underneath;
-                    # resuming the same price should still update the user's intended plan.
-                    if new_plan_id != existing_sub["intended_plan_id"]:
-                        cur.execute('''
-                            UPDATE "BillingSubs"
-                            SET intended_plan_id = %s
-                            WHERE paygate_sub_id = %s
-                        ''', (new_plan_id, paygate_sub.id))
-                        db_changed = True
-
-                    if db_changed:
                         conn.commit()
                     return {"portal_url": payload.return_url}
 
@@ -904,8 +919,15 @@ def switch_plan(
 ):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute('SELECT * FROM "BillingPlans" WHERE id = %s', (plan_id,))
+            if not cur.fetchone():
+                raise HTTPException(status_code=404, detail="Plan not found")
+
             cur.execute('''
-                SELECT sub.paygate_status, plan.price_cents
+                SELECT
+                    sub.paygate_status,
+                    sub.intended_plan_id,
+                    plan.price_cents
                 FROM "BillingSubs" sub
                 LEFT JOIN "BillingPlans" plan ON sub.plan_id = plan.id
                 WHERE sub.uid = %s
@@ -917,7 +939,15 @@ def switch_plan(
                 and existing_sub["paygate_status"] in LIKELY_ACTIVE_STATUSES
             )
 
-    if has_active_sub and existing_sub.get("price_cents", 0) > 0:
+    has_active_paid_sub = has_active_sub and existing_sub.get("price_cents", 0) > 0
+
+    if has_active_paid_sub:
+        if plan_id != existing_sub["intended_plan_id"]:
+            raise HTTPException(
+                status_code=400,
+                detail="unable_to_switch_unless_cancel"
+            )
+
         mod_payload = SubscriptionModifyRequest(
             quantity=payload.quantity,
             return_url=payload.return_url,
