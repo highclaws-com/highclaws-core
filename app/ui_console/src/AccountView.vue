@@ -197,6 +197,8 @@
 
 <script setup>
 import SHA256 from 'crypto-js/sha256'
+import dayjs from 'dayjs'
+import relativeTime from 'dayjs/plugin/relativeTime'
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 
 import Avatar from 'primevue/avatar'
@@ -210,6 +212,8 @@ import ProgressBar from 'primevue/progressbar'
 import Tag from 'primevue/tag'
 import Toast from 'primevue/toast'
 import { useToast } from 'primevue/usetoast'
+
+dayjs.extend(relativeTime)
 
 const actionPopover = ref()
 const toast = useToast()
@@ -232,7 +236,7 @@ const account = reactive({
   backupUsageLabel: 'Backups stop after the monthly quota is used up',
   trialUsedSeconds: 5.5 * 60 * 60,
   trialTotalSeconds: 24 * 60 * 60,
-  trialUsageLabel: '5.5 hours used out of 24',
+  trialUsageLabel: 'Started 4 hours ago, total 24 hours',
   showTrial: true,
   vpsUsed: 1,
   vpsQuota: 2,
@@ -312,15 +316,12 @@ const formatHours = (seconds) => {
   return Number.isInteger(hours) ? String(hours) : hours.toFixed(1)
 }
 
-const buildPlanNote = (plan) => {
+const buildPlanNote = (plan, sub) => {
   if (!plan) return 'No active plan'
   if (plan.monthly_quota__trial_hours) {
     return `Includes ${plan.monthly_quota__trial_hours} monthly free trial hours`
   }
-  if (plan.billing_cycle) {
-    return `${formatMoney(plan.price_cents)} per ${plan.billing_cycle}`
-  }
-  return `${formatMoney(plan.price_cents)} one-time plan`
+  return `Quantity: ${sub?.quantity || 1}`
 }
 
 const updateAvatar = () => {
@@ -345,7 +346,7 @@ const loadSubscription = async () => {
   const sub = data.subscription
   account.plan = plan?.name || 'No active plan'
   account.planStatus = sub?.paygate_status ? formatInvoiceStatus(sub.paygate_status) : 'Inactive'
-  account.planNote = buildPlanNote(plan)
+  account.planNote = buildPlanNote(plan, sub)
 
   const creditCents = Math.max(0, -(sub?.paygate_balance_cents || 0))
   account.credit = formatMoney(creditCents)
@@ -363,9 +364,13 @@ const loadTrialUsage = async () => {
   account.showTrial = trial.monthly_trial_seconds !== null && trial.monthly_trial_seconds !== undefined
   account.trialUsedSeconds = trial.trial_used_seconds || 0
   account.trialTotalSeconds = trial.monthly_trial_seconds || 0
-  account.trialUsageLabel = account.showTrial
-    ? `${formatHours(account.trialUsedSeconds)} hours used out of ${formatHours(account.trialTotalSeconds)}`
-    : ''
+  if (!account.showTrial) {
+    account.trialUsageLabel = ''
+  } else if (trial.month_trial_started_at) {
+    account.trialUsageLabel = `Started ${dayjs(trial.month_trial_started_at).fromNow()}, total ${formatHours(account.trialTotalSeconds)} hours`
+  } else {
+    account.trialUsageLabel = `Not started, total ${formatHours(account.trialTotalSeconds)} hours`
+  }
 }
 
 const loadVpsUsage = async () => {
