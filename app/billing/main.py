@@ -932,10 +932,12 @@ def modify_subscription(
                 latest_invoice = getattr(updated_sub, "latest_invoice", None)
                 payment_intent = getattr(latest_invoice, "payment_intent", None)
                 client_secret = getattr(payment_intent, "client_secret", None)
+                invoice_url = getattr(latest_invoice, "hosted_invoice_url", None)
 
-                if client_secret:
+                if client_secret or invoice_url:
                     return {
                         "status": "payment_required",
+                        "invoice_url": invoice_url,
                         "client_secret": client_secret,
                         "payment_intent_status": getattr(payment_intent, "status", None),
                     }

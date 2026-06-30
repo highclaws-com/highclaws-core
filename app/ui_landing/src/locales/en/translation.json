@@ -91,9 +91,15 @@
   "reconsider": "Think Again",
   "error": "Error",
   "error_config_missing": "Configuration for this plan is missing, please try again later.",
+  "error_payment_config_missing": "Payment confirmation is not configured, please try again later.",
+  "error_payment_confirmation_failed": "Payment confirmation failed, please try again.",
   "error_network": "Network error, please try again later.",
   "error_request_failed": "Request failed, please try again later.",
   "reloading": "Loading...",
-  "cancel_immediately": "Force cancel now",
-  "cancel_plan_warn": "Immediate cancellation will forfeit all remaining benefits of the current period. We will refund the balance for use in your next subscription."
+  "cancel_immediately": "Cancel immediately",
+  "cancel_plan_warn": "Immediate cancellation will forfeit all remaining benefits of the current period. We will return the remaining value as balance for your next subscription.",
+  "plan_change_success": "Your plan has been updated.",
+  "plan_change_pending": "Your plan update is pending payment confirmation.",
+  "billing_error_unable_to_switch_unless_cancel": "Cancel the current plan before switching to this option.",
+  "billing_error_unable_to_modify_onetime_plan": "One-time plans cannot be resumed or modified. Cancel immediately before choosing another plan."
 }

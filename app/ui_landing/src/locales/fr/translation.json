@@ -91,9 +91,15 @@
   "reconsider": "Réfléchir encore",
   "error": "Erreur",
   "error_config_missing": "Configuration pour ce plan manquante, veuillez réessayer plus tard.",
+  "error_payment_config_missing": "La confirmation du paiement n'est pas configurée, veuillez réessayer plus tard.",
+  "error_payment_confirmation_failed": "La confirmation du paiement a échoué, veuillez réessayer.",
   "error_network": "Erreur réseau, veuillez réessayer plus tard.",
   "error_request_failed": "Échec de la requête, veuillez réessayer plus tard.",
   "reloading": "Chargement...",
-  "cancel_immediately": "Forcer l'annulation",
-  "cancel_plan_warn": "L'annulation immédiate entraînera la perte de tous les avantages restants de la période en cours. Nous vous rembourserons le solde pour une utilisation lors de votre prochain abonnement."
+  "cancel_immediately": "Annuler immédiatement",
+  "cancel_plan_warn": "L'annulation immédiate entraînera la perte des avantages restants de la période en cours. La valeur restante sera créditée pour votre prochain abonnement.",
+  "plan_change_success": "Votre plan a été mis à jour.",
+  "plan_change_pending": "La mise à jour de votre plan attend la confirmation du paiement.",
+  "billing_error_unable_to_switch_unless_cancel": "Annulez le plan actuel avant de passer à cette option.",
+  "billing_error_unable_to_modify_onetime_plan": "Les plans à paiement unique ne peuvent pas être repris ou modifiés. Annulez immédiatement avant de choisir un autre plan."
 }

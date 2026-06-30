@@ -469,6 +469,8 @@ const primevue = usePrimeVue()
 const LOGIN_URL = '/u/login?next=/'
 const CONSOLE_URL = '/console'
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
+const STRIPE_PUBLISHABLE_KEY = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY
+let stripePromise = null
 
 watchEffect(() => {
   const prefix = t('hero_title_prefix') || ''
@@ -592,6 +594,9 @@ const mockPlanRows = [
 
 const mockSubscription = {
   plan_id: 2,
+  intended_plan_id: 2,
+  quantity: 1,
+  paygate_status: 'active',
   paygate_auto_renew: true
 }
 
@@ -685,15 +690,76 @@ const pricingCardFor = (cardId) => {
   return pricingCards.value.find((card) => card.id === cardId) || null
 }
 
+const loadStripe = () => {
+  if (!STRIPE_PUBLISHABLE_KEY) {
+    return Promise.reject(new Error('stripe_publishable_key_missing'))
+  }
+
+  if (window.Stripe) {
+    return Promise.resolve(window.Stripe(STRIPE_PUBLISHABLE_KEY))
+  }
+
+  if (!stripePromise) {
+    stripePromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script')
+      script.src = 'https://js.stripe.com/v3/'
+      script.async = true
+      script.onload = () => resolve(window.Stripe(STRIPE_PUBLISHABLE_KEY))
+      script.onerror = () => reject(new Error('stripe_js_load_failed'))
+      document.head.appendChild(script)
+    })
+  }
+
+  return stripePromise
+}
+
+const confirmStripePayment = async (clientSecret) => {
+  const stripe = await loadStripe()
+  const currentUrl = new URL(window.location.href)
+  currentUrl.searchParams.set('from_stripe', '1')
+
+  const result = await stripe.confirmPayment({
+    clientSecret,
+    confirmParams: {
+      return_url: currentUrl.href
+    },
+    redirect: 'if_required'
+  })
+
+  if (result.error) {
+    throw new Error(result.error.message || 'stripe_payment_confirmation_failed')
+  }
+
+  return result.paymentIntent?.status || 'processing'
+}
+
+const currentBillingPlanId = computed(() => {
+  return hasPlanAndIsActive.value
+    ? Number(billing.value.currentPlan.intended_plan_id)
+    : null
+})
+
+const currentBillingPlan = computed(() => {
+  return currentBillingPlanId.value
+    ? billingPlanRowById(currentBillingPlanId.value)
+    : null
+})
+
+const currentBillingQuantity = computed(() => {
+  return Number(billing.value.currentPlan?.quantity) || 1
+})
+
+const hasActivePaidPlan = computed(() => {
+  return hasPlanAndIsActive.value && (currentBillingPlan.value?.price_cents || 0) > 0
+})
+
 const pricingCards = computed(() => {
   const cards = t('plans:items', { returnObjects: true })
   if (!Array.isArray(cards)) return []
   if (billing.value.planRows.length === 0) return []
 
-  const activePlanId = hasPlanAndIsActive.value
-    ? Number(billing.value.currentPlan.intentional_plan_id)
-    : null
-  const activePlan = billingPlanRowById(activePlanId)
+  const activePlanId = currentBillingPlanId.value
+  const activePlan = currentBillingPlan.value
   const isResumable = (
     hasPlanAndIsActive.value && /* current plan is valid */
     !billing.value.currentPlan.paygate_auto_renew && /* is not auto renew */
@@ -704,9 +770,16 @@ const pricingCards = computed(() => {
     const cardPlanId = billingPlanIdForCard(card.id)
     const cardPlan = billingPlanRowById(cardPlanId)
     const isCurrent = activePlanId === cardPlanId
-    let disabled = !isCurrent && activePlanId !== null && (
-      cardPlan.price_cents === 0 ||
-      (cardPlan.recurring === false && activePlan.price_cents > 0)
+    const canChangeRecurringPlan = (
+      hasActivePaidPlan.value &&
+      activePlan?.recurring === true &&
+      billing.value.currentPlan.paygate_auto_renew &&
+      cardPlan?.recurring === true
+    )
+    let disabled = !cardPlan || (
+      !isCurrent &&
+      hasActivePaidPlan.value &&
+      !canChangeRecurringPlan
     )
 
     const cardIsResumable = isCurrent && isResumable
@@ -738,7 +811,7 @@ const pricingCards = computed(() => {
       severity,
       isResumable: cardIsResumable,
       outlined: disabled || !card.highlight,
-      requiresQuantity: cardPlan.price_cents !== 0
+      requiresQuantity: (cardPlan?.price_cents || 0) !== 0
     }
   })
 })
@@ -789,8 +862,8 @@ const handleCardBtnClicked = (cardId) => {
   if (card.isCurrent && !card.isResumable) {
     confirmDialog.value.error = null
     confirmDialog.value.intent = 'cancel'
-    confirmDialog.value.checkbox = card.cardPlan.recurring === false
-    confirmDialog.value.checkboxDisabled = card.cardPlan.recurring === false
+    confirmDialog.value.checkbox = card.cardPlan?.recurring === false
+    confirmDialog.value.checkboxDisabled = card.cardPlan?.recurring === false
     confirmDialog.value.cardId = cardId
     confirmDialog.value.quantity = 1
     confirmDialog.value.visible = true
@@ -810,7 +883,7 @@ const handleCardBtnClicked = (cardId) => {
     confirmDialog.value.error = null
     confirmDialog.value.intent = hasPlanAndIsActive.value ? 'modify' : 'checkout'
     confirmDialog.value.cardId = cardId
-    confirmDialog.value.quantity = 1
+    confirmDialog.value.quantity = hasActivePaidPlan.value ? currentBillingQuantity.value : 1
     confirmDialog.value.visible = true
   }
 }
@@ -898,7 +971,6 @@ const checkoutOrChangePlan = async (
 
   const currentUrl = new URL(window.location.href)
   const successUrl = addFromStripeParam(`${currentUrl.origin}/console`)
-  const returnUrl = addFromStripeParam(currentUrl.href)
   const cancelUrl = currentUrl.href
 
   try {
@@ -911,7 +983,6 @@ const checkoutOrChangePlan = async (
       body: JSON.stringify({
         success_url: successUrl,
         cancel_url: cancelUrl,
-        return_url: returnUrl,
         quantity,
         locale: i18next.resolvedLanguage
       })
@@ -924,19 +995,62 @@ const checkoutOrChangePlan = async (
 
     const data = await response.json()
     if (response.ok) {
-      if (data.portal_url) {
-        window.location.href = data.portal_url
+      if (data.invoice_url) {
+        window.location.href = data.invoice_url
       } else if (data.checkout_url) {
         window.location.href = data.checkout_url
+      } else if (data.client_secret) {
+        try {
+          await confirmStripePayment(data.client_secret)
+          confirmDialog.value.visible = false
+          toast.add({
+            severity: 'success',
+            summary: t('success'),
+            detail: t('plan_change_pending'),
+            life: 5000
+          })
+          fetchUserSubscription(5)
+        } catch (e) {
+          console.error(e)
+          const detail = e.message === 'stripe_publishable_key_missing'
+            ? t('error_payment_config_missing')
+            : t('error_payment_confirmation_failed')
+          if (onError) onError(detail)
+          toast.add({
+            severity: 'error',
+            summary: t('error'),
+            detail,
+            life: 5000
+          })
+        }
+      } else if (data.status === 'success') {
+        confirmDialog.value.visible = false
+        toast.add({
+          severity: 'success',
+          summary: t('success'),
+          detail: t('plan_change_success'),
+          life: 5000
+        })
+        fetchUserSubscription(1)
+      } else if (data.status === 'pending' || data.status === 'payment_required') {
+        confirmDialog.value.visible = false
+        toast.add({
+          severity: 'info',
+          summary: t('success'),
+          detail: t('plan_change_pending'),
+          life: 5000
+        })
+        fetchUserSubscription(1)
       }
     } else {
       let detailMsg = typeof data.detail === 'string' ? data.detail : JSON.stringify(data)
       console.error(detailMsg)
-      if (onError) onError(t('error_request_failed'))
+      const translatedDetail = t(`billing_error_${detailMsg}`, { defaultValue: t('error_request_failed') })
+      if (onError) onError(translatedDetail)
       toast.add({
         severity: 'error',
         summary: t('error'),
-        detail: t('error_request_failed'),
+        detail: translatedDetail,
         life: 5000
       })
     }

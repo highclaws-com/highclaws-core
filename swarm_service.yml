@@ -287,6 +287,7 @@ services:
         VITE_PLAN_ID_STANDARD: 2
         VITE_PLAN_ID_ONE_MONTH_TRIAL: 3
         VITE_PLAN_ID_YEARLY: 1
+        VITE_STRIPE_PUBLISHABLE_KEY: ${VITE_STRIPE_PUBLISHABLE_KEY}
     volumes:
       - ./assets/apple-touch-icon.png:/app/dist/assets/apple-touch-icon.png:ro
       - ./assets/favicon-32x32.png:/app/dist/assets/favicon-32x32.png:ro
