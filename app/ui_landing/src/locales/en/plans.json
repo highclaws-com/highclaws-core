@@ -1,6 +1,6 @@
 [
   {
-    "id": "free-trial",
+    "id": "free_trial",
     "tag": "Free",
     "highlight": true,
     "name": "Trial",
@@ -33,7 +33,7 @@
     "buttonLabel": "Subscribe Now"
   },
   {
-    "id": "one-month-trial",
+    "id": "one_month_trial",
     "tag": "",
     "highlight": false,
     "name": "One-Month Trial",

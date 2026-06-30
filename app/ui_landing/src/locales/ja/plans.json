@@ -1,6 +1,6 @@
 [
   {
-    "id": "free-trial",
+    "id": "free_trial",
     "tag": "無料",
     "highlight": true,
     "name": "お試し",
@@ -33,7 +33,7 @@
     "buttonLabel": "今すぐ登録"
   },
   {
-    "id": "one-month-trial",
+    "id": "one_month_trial",
     "tag": "",
     "highlight": false,
     "name": "1ヶ月お試し",

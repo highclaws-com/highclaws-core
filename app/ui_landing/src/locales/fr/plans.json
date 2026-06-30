@@ -1,6 +1,6 @@
 [
   {
-    "id": "free-trial",
+    "id": "free_trial",
     "tag": "Gratuit",
     "highlight": true,
     "name": "Essai",
@@ -33,7 +33,7 @@
     "buttonLabel": "S'abonner"
   },
   {
-    "id": "one-month-trial",
+    "id": "one_month_trial",
     "tag": "",
     "highlight": false,
     "name": "Essai d'un mois",

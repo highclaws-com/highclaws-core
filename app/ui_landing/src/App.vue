@@ -586,10 +586,10 @@ const langItems = [
  * -------------------------------------------------------------------------- */
 
 const mockPlanRows = [
-  { id: 1, price_cents: 0, recurring: false },
-  { id: 2, price_cents: 599, recurring: true },
-  { id: 3, price_cents: 599, recurring: false },
-  { id: 4, price_cents: 6000, recurring: true }
+  { id: 1, price_internal_key: 'free_trial', price_cents: 0, recurring: false },
+  { id: 2, price_internal_key: 'standard', price_cents: 599, recurring: true },
+  { id: 3, price_internal_key: 'one_month_trial', price_cents: 599, recurring: false },
+  { id: 4, price_internal_key: 'yearly', price_cents: 6000, recurring: true }
 ]
 
 const mockSubscription = {
@@ -599,15 +599,6 @@ const mockSubscription = {
   paygate_status: 'active',
   paygate_auto_renew: true
 }
-
-const billingPlanIdForCard = isLayoutDebug
-  ? (cardId) => ({ 'free-trial': 1, 'standard': 2, 'one-month-trial': 3, 'yearly': 4 }[cardId])
-  : (cardId) => Number({
-    'free-trial': import.meta.env.VITE_PLAN_ID_FREE_TRIAL,
-    'standard': import.meta.env.VITE_PLAN_ID_STANDARD,
-    'one-month-trial': import.meta.env.VITE_PLAN_ID_ONE_MONTH_TRIAL,
-    'yearly': import.meta.env.VITE_PLAN_ID_YEARLY
-  }[cardId])
 
 const quantityOptions = [1, 2, 3]
 
@@ -684,6 +675,10 @@ const hasPlanAndIsActive = computed(() => {
 
 const billingPlanRowById = (billingPlanId) => {
   return billing.value.planRows.find((plan) => Number(plan.id) === billingPlanId) || null
+}
+
+const billingPlanRowByInternalKey = (priceInternalKey) => {
+  return billing.value.planRows.find((plan) => plan.price_internal_key === priceInternalKey) || null
 }
 
 const pricingCardFor = (cardId) => {
@@ -767,7 +762,7 @@ const pricingCards = computed(() => {
   )
 
   return cards.map((card) => {
-    const cardPlanId = billingPlanIdForCard(card.id)
+    const cardPlanId = billingPlanRowByInternalKey(card.id)?.id || null
     const cardPlan = billingPlanRowById(cardPlanId)
     const isCurrent = activePlanId === cardPlanId
     const canChangeRecurringPlan = (
@@ -951,7 +946,7 @@ const checkoutOrChangePlan = async (
   onError = null,
   onFinally = null
 ) => {
-  const planId = billingPlanIdForCard(cardId)
+  const planId = billingPlanRowByInternalKey(cardId)?.id || null
   if (!planId) {
     if (onFinally) onFinally()
     toast.add({
@@ -1089,7 +1084,7 @@ const scrollToSection = (id, behavior = 'smooth') => {
 }
 
 const scrollToFreePlan = () => {
-  selectPlan('free-trial')
+  selectPlan('free_trial')
   scrollToSection('pricing')
 }
 

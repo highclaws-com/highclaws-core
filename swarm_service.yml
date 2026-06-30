@@ -283,10 +283,6 @@ services:
       context: ./app/ui_landing
       dockerfile: Dockerfile
       args:
-        VITE_PLAN_ID_FREE_TRIAL: 5
-        VITE_PLAN_ID_STANDARD: 2
-        VITE_PLAN_ID_ONE_MONTH_TRIAL: 3
-        VITE_PLAN_ID_YEARLY: 1
         VITE_STRIPE_PUBLISHABLE_KEY: ${VITE_STRIPE_PUBLISHABLE_KEY}
     volumes:
       - ./assets/apple-touch-icon.png:/app/dist/assets/apple-touch-icon.png:ro
@@ -351,10 +347,6 @@ services:
         - PROVISION_API_PREFIX=/provision/api/v1/
         - CONNECTORS_API_PREFIX=/connectors/api/v1/
         - MAX_RIDS_PER_RELOAD=${MAX_RIDS_PER_RELOAD}
-        - VITE_PLAN_ID_FREE_TRIAL=5
-        - VITE_PLAN_ID_STANDARD=2
-        - VITE_PLAN_ID_ONE_MONTH_TRIAL=3
-        - VITE_PLAN_ID_YEARLY=1
     volumes:
       - ./assets/apple-touch-icon.png:/app/dist/apple-touch-icon.png:ro
       - ./assets/favicon-32x32.png:/app/dist/favicon-32x32.png:ro

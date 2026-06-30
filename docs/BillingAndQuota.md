@@ -11,12 +11,13 @@ Billing state is centered around three tables created by `app/billing/main.py`.
 - `monthly_quota__trial_hours`: free-plan VPS trial duration. `NULL` means no free-trial hour limit applies.
 - `monthly_quota__s3_cents`: monthly S3 budget in cents.
 - `active_usage_bar__vps_unit`: active VPS unit quota per subscription quantity.
+- `price_internal_key`: stable product UI key seeded from Stripe price `lookup_key`.
 
 `BillingSubs` stores the user's current Stripe subscription state:
 
 - `uid`: application user id.
 - `plan_id`: current effective plan.
-- `intentional_plan_id`: plan the user intentionally selected.
+- `intended_plan_id`: plan the user selected.
 - `quantity`: entitlement multiplier.
 - `paygate_status`: Stripe subscription status.
 - `cycle_start`, `cycle_end`: active billing cycle window.
@@ -32,10 +33,10 @@ Billing state is centered around three tables created by `app/billing/main.py`.
 
 Stripe webhook handling calls `upsert_subscription()` when checkout completes or a subscription changes. That function saves `BillingSubs`, calls `quota_rolling()`, closes old open usage periods, upserts the current `BillingUsage` row, and publishes the current S3 quota file.
 
-Only likely-active subscription statuses are considered for quota APIs:
+Only entitled subscription statuses are considered for quota APIs:
 
 ```text
-active, trialing, past_due
+active, trialing
 ```
 
 ## S3 Storage Quota Maintenance

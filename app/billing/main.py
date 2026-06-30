@@ -96,9 +96,15 @@ def seed_billing_plans_from_stripe(cur):
                 if price.type not in ("recurring", "one_time"):
                     continue
                 billing_cycle = price.recurring.interval if price.recurring else None
+                price_internal_key = price.lookup_key
+                if not price_internal_key:
+                    raise ValueError(
+                        f"Stripe price {price.id} is missing lookup_key"
+                    )
 
                 updates = [
                     "name = EXCLUDED.name",
+                    "paygate_price_id = EXCLUDED.paygate_price_id",
                     "recurring = EXCLUDED.recurring",
                     "price_cents = EXCLUDED.price_cents",
                     "billing_cycle = EXCLUDED.billing_cycle"
@@ -106,22 +112,25 @@ def seed_billing_plans_from_stripe(cur):
                     f"{f} = EXCLUDED.{f}" for f in DB_ENTITLEMENT_FIELDS
                 ]
 
+                values = (
+                    product.name, price_internal_key, price.id,
+                    price.type == "recurring", price.unit_amount, billing_cycle,
+                    trial_hours, s3_cents, vps_unit
+                )
                 cur.execute(f'''
                     INSERT INTO "BillingPlans" (
                         name,
+                        price_internal_key,
                         paygate_price_id,
                         recurring,
                         price_cents,
                         billing_cycle,
                         {",".join(DB_ENTITLEMENT_FIELDS)}
                     )
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-                    ON CONFLICT (paygate_price_id) DO UPDATE SET
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    ON CONFLICT (price_internal_key) DO UPDATE SET
                         {", ".join(updates)}
-                ''', (
-                    product.name, price.id, price.type == "recurring",
-                    price.unit_amount, billing_cycle, trial_hours, s3_cents, vps_unit
-                ))
+                ''', values)
         print("Successfully seeded billing plans from Stripe.")
 
     except Exception as e:
@@ -138,6 +147,7 @@ def init_db_schema():
                     CREATE TABLE IF NOT EXISTS "BillingPlans" (
                         id SERIAL PRIMARY KEY,
                         name TEXT NOT NULL,
+                        price_internal_key TEXT NOT NULL UNIQUE,
                         paygate_price_id TEXT NOT NULL UNIQUE,
                         recurring BOOLEAN NOT NULL,
                         price_cents INTEGER NOT NULL,
@@ -547,10 +557,12 @@ def get_subscription(uid: int = Header(alias="X-User-Uid")):
                 SELECT
                     to_jsonb(sub) - 'paygate_cache' AS subscription,
                     to_jsonb(plan) AS plan,
+                    to_jsonb(intended) AS intended_plan,
                     to_jsonb(usage) AS current_usage,
                     sub.paygate_cache AS paygate_subscription
                 FROM "BillingSubs" sub
                 LEFT JOIN "BillingPlans" plan ON sub.plan_id = plan.id
+                LEFT JOIN "BillingPlans" intended ON sub.intended_plan_id = intended.id
                 LEFT JOIN "BillingUsage" usage ON usage.sub_id = sub.id
                     AND usage.period_closed_at IS NULL
                 WHERE sub.uid = %s
@@ -562,6 +574,7 @@ def get_subscription(uid: int = Header(alias="X-User-Uid")):
                 return {
                     "subscription": None,
                     "plan": None,
+                    "intended_plan": None,
                     "current_usage": None,
                     "paygate_subscription": None,
                 }

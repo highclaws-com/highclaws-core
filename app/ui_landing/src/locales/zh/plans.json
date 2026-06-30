@@ -1,6 +1,6 @@
 [
   {
-    "id": "free-trial",
+    "id": "free_trial",
     "tag": "免费",
     "highlight": true,
     "name": "试用",
@@ -33,7 +33,7 @@
     "buttonLabel": "立即订阅"
   },
   {
-    "id": "one-month-trial",
+    "id": "one_month_trial",
     "tag": "",
     "highlight": false,
     "name": "单月试用",
