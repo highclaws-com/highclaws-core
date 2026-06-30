@@ -16,11 +16,37 @@ FastAPI billing service for Stripe-backed plans, subscriptions, usage periods, a
 
 ## Main APIs
 
-- `POST /api/v1/subscription/plan/{plan_id}`: select, upgrade, downgrade, or checkout a plan.
+- `POST /api/v1/plan/{plan_id}`: select, upgrade, downgrade, or checkout a plan.
 - `POST /webhook/stripe`: Stripe webhook endpoint.
 - `GET /api/v1/subscription`: current subscription, plan, usage, and cached Stripe subscription.
-- `GET /api/v1/quota/vps/{uid}`: total VPS units available for a user.
-- `GET /api/v1/quota/storage/{uid}`: total S3 quota cents and current usage for a user.
+- `GET /api/v1/quota/vps`: total VPS units available for a user.
+- `GET /api/v1/quota/vps/free-trial-usage`: current free-trial VPS time usage for a user.
+- `POST /internal/vps/trial-heartbeat/{uid}`: starts the user's trial timer when a VPS is actively used.
+- `GET /api/v1/quota/storage`: total S3 quota cents and current usage for a user.
+
+User-facing API calls identify the user with the `X-User-Uid` header.
+
+## One-Time Payment Model
+
+The unusual part of this service is that one-time Stripe payments are converted into non-renewing Stripe subscriptions.
+
+`equivalent_recurring_plan()` is the key function for this flow. When a user completes Checkout in `payment` mode, the webhook handler:
+
+1. Takes the selected one-time `BillingPlans.id` from Stripe Checkout metadata.
+2. Finds a recurring `BillingPlans` row with the same price and quota entitlements.
+3. Credits the one-time payment amount to the Stripe customer balance.
+4. Creates a Stripe subscription for the equivalent recurring price.
+5. Sets `cancel_at_period_end=True` so the subscription behaves like a one-cycle, non-renewing purchase.
+6. Saves the subscription locally and assigns quota for the billing period.
+
+The recurring match uses these fields:
+
+- `price_cents`
+- `monthly_quota__trial_hours`
+- `monthly_quota__s3_cents`
+- `active_usage_bar__vps_unit`
+
+Because the database does not enforce uniqueness for equivalent recurring plans, the Stripe catalog should contain only one recurring price for each one-time price/quota combination.
 
 ## Stripe Setup
 1. Create a Stripe sandbox for testing, or directly set the production account up.
@@ -32,9 +58,9 @@ FastAPI billing service for Stripe-backed plans, subscriptions, usage periods, a
     * Sandbox Go, unit label "sandbox", recurring monthly, 5.99 USD per unit
     * Under Sandbox Go, add another pricing: recurring yearly, 60 USD per unit
 5. For each product, add quota to the metadata:
-    * `quota_hours: 4` (free trial)
-    * `capacity_vps_units: 1`
-    * `quota_s3_cents: 100`
+    * `monthly_quota__trial_hours: 4` (free trial)
+    * `active_usage_bar__vps_unit: 1`
+    * `monthly_quota__s3_cents: 100`
 6. Developers -> Webhook -> add the following events:
     * `checkout.session.completed`
     * `customer.subscription.updated`
