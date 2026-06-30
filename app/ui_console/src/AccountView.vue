@@ -17,12 +17,12 @@
               </a>
               <div class="identity-copy">
                 <div class="identity-email">{{ account.email }}</div>
-                <div class="identity-meta">Joined {{ account.joinedAt }}</div>
+                <div class="identity-meta">{{ $t('joined_at_label') }} {{ account.joinedAt }}</div>
               </div>
             </div>
 
             <div class="hero-actions">
-              <Button label="Log Off" icon="pi pi-sign-out" severity="secondary" outlined class="log-off-button" @click="logOff" />
+              <Button :label="$t('log_off')" icon="pi pi-sign-out" severity="secondary" outlined class="log-off-button" @click="logOff" />
               <Button
                 type="button"
                 icon="pi pi-ellipsis-v"
@@ -39,82 +39,82 @@
             <div class="popover-menu">
               <div class="popover-menu-item" @click="changePlan">
                 <i class="pi pi-credit-card" />
-                <span>Change Plan</span>
+                <span>{{ $t('change_plan') }}</span>
               </div>
               <div class="popover-menu-item disabled">
                 <i class="pi pi-envelope" />
-                <span>Change Email</span>
+                <span>{{ $t('change_email') }}</span>
               </div>
               <div class="popover-menu-item disabled">
                 <i class="pi pi-link" />
-                <span>Bind Account</span>
+                <span>{{ $t('bind_account') }}</span>
               </div>
               <div class="popover-menu-item disabled">
                 <i class="pi pi-key" />
-                <span>Change Password</span>
+                <span>{{ $t('change_password') }}</span>
               </div>
               <div class="popover-separator" />
               <div class="popover-menu-item danger disabled">
                 <i class="pi pi-trash" />
-                <span>Delete Account</span>
+                <span>{{ $t('delete_account') }}</span>
               </div>
             </div>
           </Popover>
 
           <section class="account-card-grid">
             <div class="summary-tile">
-              <span class="summary-label">Plan</span>
+              <span class="summary-label">{{ $t('plan') }}</span>
               <div class="summary-value-row">
-                <span class="summary-value">{{ account.plan }}</span>
-                <Tag :value="account.planStatus" severity="success" rounded />
+                <span class="summary-value">{{ tPlan(account.plan) }}</span>
+                <Tag :value="tPlanStatus(account.planStatus)" severity="success" rounded />
               </div>
-              <div class="usage-caption">{{ account.planNote }}</div>
+              <div class="usage-caption">{{ planNote }}</div>
             </div>
 
             <div v-if="account.showCredit" class="summary-tile">
-              <span class="summary-label">Credit</span>
+              <span class="summary-label">{{ $t('credit') }}</span>
               <span class="summary-value">{{ account.credit }}</span>
-              <div class="usage-caption">Applied to future invoices</div>
+              <div class="usage-caption">{{ $t('credit_caption') }}</div>
             </div>
 
             <div class="usage-panel">
               <div class="panel-heading">
                 <div>
-                  <h3>Backup usage</h3>
+                  <h3>{{ $t('backup_usage') }}</h3>
                 </div>
                 <span class="usage-percent">{{ backupPercent }}%</span>
               </div>
               <ProgressBar :value="backupPercent" :showValue="false" class="usage-progress" />
-              <div class="usage-caption">{{ account.backupUsageLabel }}</div>
+              <div class="usage-caption">{{ $t('backup_usage_label') }}</div>
             </div>
 
             <div v-if="account.showTrial" class="usage-panel">
               <div class="panel-heading">
                 <div>
-                  <h3>Free trial hours</h3>
+                  <h3>{{ $t('free_trial_hours') }}</h3>
                 </div>
                 <span class="usage-percent">{{ trialPercent }}%</span>
               </div>
               <ProgressBar :value="trialPercent" :showValue="false" class="usage-progress" />
-              <div class="usage-caption">{{ account.trialUsageLabel }}</div>
+              <div class="usage-caption">{{ trialUsageLabel }}</div>
             </div>
 
             <div class="usage-panel vps-panel">
               <div class="panel-heading">
                 <div>
-                  <h3>Sandbox units</h3>
+                  <h3>{{ $t('sandbox_units') }}</h3>
                 </div>
-                <span class="usage-percent">{{ account.vpsUsageLabel }}</span>
+                <span class="usage-percent">{{ account.vpsUsed }} / {{ account.vpsQuota }}</span>
               </div>
               <ProgressBar :value="vpsPercent" :showValue="false" class="usage-progress" />
-              <div class="usage-caption">{{ account.vpsUsageCaption }}</div>
+              <div class="usage-caption">{{ $t('vps_usage_caption', { used: account.vpsUsed, total: account.vpsQuota }) }}</div>
             </div>
           </section>
 
           <section class="invoice-section">
             <div class="section-heading">
               <div>
-                <h3>Invoices</h3>
+                <h3>{{ $t('invoices') }}</h3>
               </div>
               <Button
                 icon="pi pi-refresh"
@@ -128,31 +128,31 @@
 
             <DataTable :value="account.invoices" class="w-full" stripedRows>
               <template #empty>
-                <div class="invoice-empty">No invoices yet.</div>
+                <div class="invoice-empty">{{ $t('no_invoices_yet') }}</div>
               </template>
-              <Column header="Date" style="min-width: 130px">
+              <Column :header="$t('invoice_date')" style="min-width: 130px">
                 <template #body="slotProps">
                   <span>{{ formatInvoiceDate(slotProps.data.created) }}</span>
                 </template>
               </Column>
-              <Column header="Period" style="min-width: 190px">
+              <Column :header="$t('invoice_period')" style="min-width: 190px">
                 <template #body="slotProps">
                   <span>{{ formatInvoicePeriod(slotProps.data) }}</span>
                 </template>
               </Column>
-              <Column header="Amount" style="min-width: 110px">
+              <Column :header="$t('invoice_amount')" style="min-width: 110px">
                 <template #body="slotProps">
                   <span>{{ formatInvoiceAmount(slotProps.data) }}</span>
                 </template>
               </Column>
-              <Column field="status" header="Status" style="min-width: 110px">
+              <Column field="status" :header="$t('invoice_status')" style="min-width: 110px">
                 <template #body="slotProps">
-                  <Tag :value="formatInvoiceStatus(slotProps.data.status)" :severity="invoiceSeverity(slotProps.data.status)" rounded />
+                  <Tag :value="$t('invoice_status_' + slotProps.data.status)" :severity="invoiceSeverity(slotProps.data.status)" rounded />
                 </template>
               </Column>
               <Column bodyClass="invoice-action-cell" style="width: 130px; min-width: 130px">
                 <template #header>
-                  <div class="invoice-action-header">View</div>
+                  <div class="invoice-action-header">{{ $t('invoice_action_view') }}</div>
                 </template>
                 <template #body="slotProps">
                   <div class="invoice-actions">
@@ -184,6 +184,7 @@
             </DataTable>
 
             <Paginator
+              v-if="isLayoutDebug || account.invoices.length > invoiceRows"
               :rows="invoiceRows"
               :totalRecords="account.invoices.length"
               class="invoice-paginator"
@@ -199,7 +200,9 @@
 import SHA256 from 'crypto-js/sha256'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
+import localizedFormat from 'dayjs/plugin/localizedFormat'
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { useTranslation } from 'i18next-vue'
 
 import Avatar from 'primevue/avatar'
 import Button from 'primevue/button'
@@ -214,10 +217,13 @@ import Toast from 'primevue/toast'
 import { useToast } from 'primevue/usetoast'
 
 dayjs.extend(relativeTime)
+dayjs.extend(localizedFormat)
 
 const actionPopover = ref()
 const toast = useToast()
-const invoiceRows = 4
+const { t } = useTranslation()
+const invoiceRows = 5
+
 const isRefreshing = ref(false)
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 const provisionApiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
@@ -228,20 +234,20 @@ const mockAccount = {
   joinedAt: 'June 2026',
   plan: 'Free Trial',
   planStatus: 'Active',
-  planNote: 'Includes 4 monthly free trial hours',
+  planTrialHours: 4,
+  planQuantity: 1,
   credit: '$18.40',
   showCredit: true,
   backupUsed: 42,
   backupTotal: 100,
-  backupUsageLabel: 'Backups stop after the monthly quota is used up',
+
   trialUsedSeconds: 5.5 * 60 * 60,
   trialTotalSeconds: 24 * 60 * 60,
-  trialUsageLabel: 'Started 4 hours ago, total 24 hours',
+  trialStartedAt: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString(),
   showTrial: true,
   vpsUsed: 1,
   vpsQuota: 2,
-  vpsUsageLabel: '1 / 2',
-  vpsUsageCaption: '1 out of 2 parallel sandboxes used',
+
   invoices: [
     {
       id: 'in_1TnpXuLYXD799VGIjvFJsnVs',
@@ -258,7 +264,7 @@ const mockAccount = {
       id: 'in_1TnXYtLYXD799VGIa33DSG7R',
       amount_paid: 0,
       currency: 'usd',
-      status: 'paid',
+      status: 'open',
       created: 1782710211,
       period_start: 1780118211,
       period_end: 1782710211,
@@ -269,9 +275,9 @@ const mockAccount = {
       id: 'in_1TnWvHLYXD799VGIZOWxndEu',
       amount_paid: 0,
       currency: 'usd',
-      status: 'paid',
+      status: 'void',
       created: 1782707755,
-      period_start: 1780115755,
+      period_start: 1782707755,
       period_end: 1782707755,
       hosted_invoice_url: 'https://invoice.stripe.com/i/acct_1TlZnYLYXD799VGI/test_YWNjdF8xVGxabllMWVhENzk5VkdJLF9Vbjc5MlRSOWpER1cwYzhXUnF6WFk4a0UzOTBnQWp0LDE3MzMyMzIzMg0200bw3DPG44?s=ap',
       invoice_pdf: 'https://pay.stripe.com/invoice/acct_1TlZnYLYXD799VGI/test_YWNjdF8xVGxabllMWVhENzk5VkdJLF9Vbjc5MlRSOWpER1cwYzhXUnF6WFk4a0UzOTBnQWp0LDE3MzMyMzIzMg0200bw3DPG44/pdf?s=ap'
@@ -285,20 +291,20 @@ const defaultAccount = {
   joinedAt: '-',
   plan: '-',
   planStatus: '-',
-  planNote: '',
+  planTrialHours: null,
+  planQuantity: 1,
   credit: '',
   showCredit: false,
   backupUsed: 0,
   backupTotal: 0,
-  backupUsageLabel: '',
+
   trialUsedSeconds: 0,
   trialTotalSeconds: 0,
-  trialUsageLabel: '',
+  trialStartedAt: null,
   showTrial: false,
   vpsUsed: 0,
   vpsQuota: 0,
-  vpsUsageLabel: '',
-  vpsUsageCaption: '',
+
   invoices: []
 }
 
@@ -331,23 +337,35 @@ const formatMoney = (cents, currency = 'USD') => new Intl.NumberFormat(undefined
   currency
 }).format(cents / 100)
 
-const formatJoinedAt = (value) => new Date(value).toLocaleDateString(undefined, {
-  year: 'numeric',
-  month: 'long'
-})
+const formatJoinedAt = (value) => dayjs(value).format('LL')
 
 const formatHours = (seconds) => {
   const hours = seconds / 3600
   return Number.isInteger(hours) ? String(hours) : hours.toFixed(1)
 }
 
-const buildPlanNote = (plan, sub) => {
-  if (!plan) return 'No active plan'
-  if (plan.monthly_quota__trial_hours) {
-    return `Includes ${plan.monthly_quota__trial_hours} monthly free trial hours`
-  }
-  return `Quantity: ${sub?.quantity || 1}`
+const tPlan = (name) => {
+  if (!name || name === '-') return t('no_active_plan');
+  return t('plan_name_' + name, { defaultValue: name });
 }
+const tPlanStatus = (status) => {
+  if (!status || status === '-') return t('plan_status_inactive');
+  if (status === 'Active') return t('plan_status_active');
+  return status;
+}
+const planNote = computed(() => {
+  if (!account.plan || account.plan === '-') return t('no_active_plan')
+  if (account.planTrialHours) return t('plan_note_trial', { hours: account.planTrialHours })
+  return t('plan_note_quantity', { quantity: account.planQuantity || 1 })
+})
+
+const trialUsageLabel = computed(() => {
+  if (!account.showTrial) return ''
+  if (account.trialStartedAt) {
+    return t('trial_started_ago', { time: dayjs(account.trialStartedAt).fromNow(true), total: formatHours(account.trialTotalSeconds) })
+  }
+  return t('trial_not_started', { total: formatHours(account.trialTotalSeconds) })
+})
 
 const updateAvatar = () => {
   if (!account.email) {
@@ -369,9 +387,10 @@ const loadSubscription = async () => {
   const data = await fetchJson('/billing/api/v1/subscription')
   const plan = data.plan
   const sub = data.subscription
-  account.plan = plan?.name || 'No active plan'
-  account.planStatus = sub?.paygate_status ? formatInvoiceStatus(sub.paygate_status) : 'Inactive'
-  account.planNote = buildPlanNote(plan, sub)
+  account.plan = plan?.name || '-'
+  account.planStatus = sub?.paygate_status ? formatInvoiceStatus(sub.paygate_status) : '-'
+  account.planTrialHours = plan?.monthly_quota__trial_hours
+  account.planQuantity = sub?.quantity
 
   const creditCents = Math.max(0, -(sub?.paygate_balance_cents || 0))
   account.credit = formatMoney(creditCents)
@@ -389,13 +408,7 @@ const loadTrialUsage = async () => {
   account.showTrial = trial.monthly_trial_seconds !== null && trial.monthly_trial_seconds !== undefined
   account.trialUsedSeconds = trial.trial_used_seconds || 0
   account.trialTotalSeconds = trial.monthly_trial_seconds || 0
-  if (!account.showTrial) {
-    account.trialUsageLabel = ''
-  } else if (trial.month_trial_started_at) {
-    account.trialUsageLabel = `Started ${dayjs(trial.month_trial_started_at).fromNow()}, total ${formatHours(account.trialTotalSeconds)} hours`
-  } else {
-    account.trialUsageLabel = `Not started, total ${formatHours(account.trialTotalSeconds)} hours`
-  }
+  account.trialStartedAt = trial.month_trial_started_at || null
 }
 
 const loadVpsUsage = async () => {
@@ -407,8 +420,6 @@ const loadVpsUsage = async () => {
     used = (provisions.items || []).reduce((sum, item) => sum + (item.vps_unit || 1), 0)
   }
   account.vpsUsed = used
-  account.vpsUsageLabel = `${account.vpsUsed} / ${account.vpsQuota}`
-  account.vpsUsageCaption = `${account.vpsUsed} out of ${account.vpsQuota} parallel sandboxes used`
 }
 
 const loadInvoices = async () => {
@@ -459,15 +470,11 @@ const changePlan = () => {
   window.location.href = '/'
 }
 
-const formatInvoiceDate = (created) => new Date(created * 1000).toLocaleDateString(undefined, {
-  year: 'numeric',
-  month: 'short',
-  day: 'numeric'
-})
+const formatInvoiceDate = (created) => dayjs(created * 1000).format('ll')
 
 const formatInvoicePeriod = (invoice) => {
   if (!invoice.period_start || !invoice.period_end) return '-'
-  if (invoice.period_start === invoice.period_end) return 'One time'
+  if (invoice.period_start === invoice.period_end) return t('invoice_period_one_time')
   return `${formatInvoiceDate(invoice.period_start)} - ${formatInvoiceDate(invoice.period_end)}`
 }
 
