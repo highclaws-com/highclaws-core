@@ -1,11 +1,20 @@
 <template>
   <div class="account-view">
+    <Toast />
     <Card class="account-card">
       <template #content>
         <div class="account-layout">
           <section class="account-hero">
             <div class="identity-block">
-              <Avatar :image="account.avatarUrl" :label="avatarLabel" shape="circle" size="xlarge" class="account-avatar" />
+              <a href="https://gravatar.com/" target="_blank" rel="noopener noreferrer" class="avatar-link">
+                <Avatar
+                  :image="account.avatarUrl"
+                  :label="account.avatarUrl ? null : avatarInitLetter"
+                  shape="circle"
+                  size="xlarge"
+                  class="account-avatar"
+                />
+              </a>
               <div class="identity-copy">
                 <div class="identity-email">{{ account.email }}</div>
                 <div class="identity-meta">Joined {{ account.joinedAt }}</div>
@@ -107,7 +116,14 @@
               <div>
                 <h3>Invoices</h3>
               </div>
-              <Button icon="pi pi-refresh" severity="secondary" text rounded />
+              <Button
+                icon="pi pi-refresh"
+                severity="secondary"
+                text
+                rounded
+                :loading="isRefreshing"
+                @click="refreshAccount"
+              />
             </div>
 
             <DataTable :value="account.invoices" class="w-full" stripedRows>
@@ -192,9 +208,13 @@ import Paginator from 'primevue/paginator'
 import Popover from 'primevue/popover'
 import ProgressBar from 'primevue/progressbar'
 import Tag from 'primevue/tag'
+import Toast from 'primevue/toast'
+import { useToast } from 'primevue/usetoast'
 
 const actionPopover = ref()
+const toast = useToast()
 const invoiceRows = 4
+const isRefreshing = ref(false)
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 const provisionApiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
 
@@ -212,7 +232,7 @@ const account = reactive({
   backupUsageLabel: 'Backups stop after the monthly quota is used up',
   trialUsedSeconds: 5.5 * 60 * 60,
   trialTotalSeconds: 24 * 60 * 60,
-  trialUsageLabel: '5.5 of 24 hours used',
+  trialUsageLabel: '5.5 hours used out of 24',
   showTrial: true,
   vpsUsed: 1,
   vpsQuota: 2,
@@ -255,7 +275,7 @@ const account = reactive({
   ]
 })
 
-const avatarLabel = computed(() => account.email.slice(0, 1).toUpperCase())
+const avatarInitLetter = computed(() => account.email.slice(0, 1).toUpperCase())
 const percent = (used, total) => total > 0 ? Math.min(100, Math.round((used / total) * 100)) : 0
 const backupPercent = computed(() => percent(account.backupUsed, account.backupTotal))
 const trialPercent = computed(() => percent(account.trialUsedSeconds, account.trialTotalSeconds))
@@ -309,7 +329,7 @@ const updateAvatar = () => {
     return
   }
   const normalized = account.email.trim().toLowerCase()
-  account.avatarUrl = `https://www.gravatar.com/avatar/${SHA256(normalized)}?d=identicon&s=96`
+  account.avatarUrl = `https://www.gravatar.com/avatar/${SHA256(normalized).toString()}?d=identicon&s=96`
 }
 
 const loadProfile = async () => {
@@ -344,7 +364,7 @@ const loadTrialUsage = async () => {
   account.trialUsedSeconds = trial.trial_used_seconds || 0
   account.trialTotalSeconds = trial.monthly_trial_seconds || 0
   account.trialUsageLabel = account.showTrial
-    ? `${formatHours(account.trialUsedSeconds)} of ${formatHours(account.trialTotalSeconds)} hours used`
+    ? `${formatHours(account.trialUsedSeconds)} hours used out of ${formatHours(account.trialTotalSeconds)}`
     : ''
 }
 
@@ -382,6 +402,24 @@ const loadAccount = async () => {
   ])
 }
 
+const refreshAccount = async () => {
+  if (isRefreshing.value) return
+  isRefreshing.value = true
+  try {
+    await loadAccount()
+  } catch (error) {
+    console.error('Failed to load account', error)
+    toast.add({
+      severity: 'error',
+      summary: 'Error',
+      detail: 'Failed to refresh account information.',
+      life: 5000
+    })
+  } finally {
+    isRefreshing.value = false
+  }
+}
+
 const logOff = () => {
   window.location.href = `/u/login?logout=true&next=${encodeURIComponent('/')}`
 }
@@ -399,6 +437,7 @@ const formatInvoiceDate = (created) => new Date(created * 1000).toLocaleDateStri
 
 const formatInvoicePeriod = (invoice) => {
   if (!invoice.period_start || !invoice.period_end) return '-'
+  if (invoice.period_start === invoice.period_end) return 'One time'
   return `${formatInvoiceDate(invoice.period_start)} - ${formatInvoiceDate(invoice.period_end)}`
 }
 
@@ -416,7 +455,7 @@ const invoiceSeverity = (status) => {
 }
 
 onMounted(() => {
-  loadAccount().catch((error) => console.error('Failed to load account', error))
+  refreshAccount()
 })
 </script>
 
@@ -480,6 +519,11 @@ onMounted(() => {
   background: var(--p-primary-color);
   color: var(--p-primary-contrast-color);
   flex: 0 0 auto;
+}
+
+.avatar-link {
+  display: inline-flex;
+  text-decoration: none;
 }
 
 .identity-copy {
