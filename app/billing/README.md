@@ -63,7 +63,7 @@ Because the database does not enforce uniqueness for equivalent recurring plans,
     * `monthly_quota__s3_cents: 100`
 6. For each price, set a stable `lookup_key`:
     * one of `free_trial`, `standard`, `one_month_trial`, `yearly`
-7. Developers -> Webhook -> add the following events:
+7. Developers -> Webhook -> point the following events to `https://DOMAIN/billing/webhook/stripe`:
     * `checkout.session.completed`
     * `checkout.session.async_payment_succeeded`
     * `checkout.session.async_payment_failed`
