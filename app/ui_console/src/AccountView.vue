@@ -13,13 +13,14 @@
             </div>
 
             <div class="hero-actions">
-              <Button label="Log Off" icon="pi pi-sign-out" severity="secondary" outlined />
+              <Button label="Log Off" icon="pi pi-sign-out" severity="secondary" outlined class="log-off-button" />
               <Button
                 type="button"
                 icon="pi pi-ellipsis-v"
                 severity="secondary"
                 text
                 rounded
+                class="account-action-button"
                 @click="openActionMenu"
               />
             </div>
@@ -53,17 +54,19 @@
           </Popover>
 
           <section class="account-card-grid">
-            <div class="summary-tile compact-tile">
+            <div class="summary-tile">
               <span class="summary-label">Plan</span>
               <div class="summary-value-row">
                 <span class="summary-value">{{ account.plan }}</span>
                 <Tag :value="account.planStatus" severity="success" rounded />
               </div>
+              <div class="usage-caption">Includes 4 monthly free trial hours</div>
             </div>
 
-            <div class="summary-tile compact-tile">
-              <span class="summary-label">Current balance</span>
+            <div class="summary-tile">
+              <span class="summary-label">Credit</span>
               <span class="summary-value">{{ account.balance }}</span>
+              <div class="usage-caption">Applied to future invoices</div>
             </div>
 
             <div class="usage-panel">
@@ -192,14 +195,14 @@ const account = reactive({
   balance: '$18.40',
   backupUsed: 42,
   backupTotal: 100,
-  backupUsageLabel: '42% of monthly backup capacity used',
+  backupUsageLabel: 'Backups stop after the monthly quota is used up',
   trialUsedSeconds: 5.5 * 60 * 60,
   trialTotalSeconds: 24 * 60 * 60,
   trialUsageLabel: '5.5 of 24 hours used',
   vpsUsed: 1,
   vpsQuota: 2,
   vpsUsageLabel: '1 / 2',
-  vpsUsageCaption: '2 parallel sandboxes available',
+  vpsUsageCaption: '1 out of 2 parallel sandboxes used',
   invoices: [
     {
       id: 'in_1TnpXuLYXD799VGIjvFJsnVs',
@@ -380,18 +383,24 @@ const invoiceSeverity = (status) => {
 
 .summary-tile,
 .usage-panel {
-  flex: 1 1 calc(50% - 0.5rem);
+  flex: 0 1 calc((100% - 2rem) / 3);
+  max-width: calc((100% - 2rem) / 3);
   min-width: 0;
 }
 
-.compact-tile {
-  flex-basis: calc(25% - 0.75rem);
+@media (max-width: 900px) {
+  .summary-tile,
+  .usage-panel {
+    flex-basis: calc((100% - 1rem) / 2);
+    max-width: calc((100% - 1rem) / 2);
+  }
 }
 
 @media (max-width: 640px) {
   .summary-tile,
   .usage-panel {
     flex-basis: 100%;
+    max-width: 100%;
   }
 }
 
@@ -446,7 +455,7 @@ const invoiceSeverity = (status) => {
 }
 
 .invoice-paginator {
-  align-self: flex-end;
+  align-self: center;
 }
 
 .invoice-action-header {
@@ -524,16 +533,20 @@ const invoiceSeverity = (status) => {
   }
 
   .hero-actions {
-    justify-content: stretch;
+    justify-content: flex-end;
     width: 100%;
   }
 
-  .hero-actions :deep(.p-button) {
+  .log-off-button {
     flex: 1;
   }
 
+  .account-action-button {
+    flex: 0 0 auto;
+  }
+
   .invoice-paginator {
-    align-self: stretch;
+    align-self: center;
   }
 }
 </style>
