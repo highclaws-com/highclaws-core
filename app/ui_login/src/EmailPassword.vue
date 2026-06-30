@@ -116,7 +116,7 @@ onMounted(async () => {
   if (!isBindOrChange.value) return
 
   try {
-    const response = await axios.post(`${authBase}/profile`, {}, { timeout: 5000 })
+    const response = await axios.get(`${authBase}/session`, { timeout: 5000 })
     const profile = response.data
 
     if (profile?.email) {

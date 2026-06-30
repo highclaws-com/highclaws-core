@@ -311,8 +311,21 @@ app.get('/secret', async (req, res) => {
   }
 });
 
-app.post('/profile', requireAuth, async (req, res) => {
+app.get('/session', requireAuth, async (req, res) => {
   res.json(req.user);
+});
+
+app.get('/profile', requireAuth, async (req, res) => {
+  const user = await database.getUserBy('AuthUser.uid', req.user.uid);
+  if (!user) {
+    return res.status(404).json({ error: 'user_not_found' });
+  }
+  res.json({
+    uid: user.uid,
+    email: user.email,
+    created_at: user.created_at,
+    last_active: user.last_active
+  });
 });
 
 app.get('/challenge', async (req, res) => {
