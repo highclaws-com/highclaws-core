@@ -52,8 +52,8 @@
             </div>
           </Popover>
 
-          <section class="summary-grid">
-            <div class="summary-tile">
+          <section class="account-card-grid">
+            <div class="summary-tile compact-tile">
               <span class="summary-label">Plan</span>
               <div class="summary-value-row">
                 <span class="summary-value">{{ account.plan }}</span>
@@ -61,23 +61,15 @@
               </div>
             </div>
 
-            <div class="summary-tile">
+            <div class="summary-tile compact-tile">
               <span class="summary-label">Current balance</span>
               <span class="summary-value">{{ account.balance }}</span>
             </div>
 
-            <div class="summary-tile">
-              <span class="summary-label">Quota</span>
-              <span class="summary-value">{{ account.quotaLabel }}</span>
-            </div>
-          </section>
-
-          <section class="usage-grid">
             <div class="usage-panel">
               <div class="panel-heading">
                 <div>
                   <h3>Backup usage</h3>
-                  <p>Monthly storage budget</p>
                 </div>
                 <span class="usage-percent">{{ backupPercent }}%</span>
               </div>
@@ -88,8 +80,7 @@
             <div class="usage-panel">
               <div class="panel-heading">
                 <div>
-                  <h3>Trial hours</h3>
-                  <p>Free compute trial</p>
+                  <h3>Free trial hours</h3>
                 </div>
                 <span class="usage-percent">{{ trialPercent }}%</span>
               </div>
@@ -100,8 +91,7 @@
             <div class="usage-panel vps-panel">
               <div class="panel-heading">
                 <div>
-                  <h3>VPS usage</h3>
-                  <p>Active compute units</p>
+                  <h3>Sandbox units</h3>
                 </div>
                 <span class="usage-percent">{{ account.vpsUsageLabel }}</span>
               </div>
@@ -113,19 +103,55 @@
           <section class="invoice-section">
             <div class="section-heading">
               <div>
-                <h3>Payment invoices</h3>
-                <p>Recent payment history</p>
+                <h3>Invoices</h3>
               </div>
               <Button icon="pi pi-refresh" severity="secondary" text rounded />
             </div>
 
-            <DataTable :value="visibleInvoices" class="w-full" stripedRows>
-              <Column field="date" header="Date" style="min-width: 130px" />
-              <Column field="description" header="Description" style="min-width: 180px" />
-              <Column field="amount" header="Amount" style="min-width: 110px" />
+            <DataTable :value="account.invoices" class="w-full" stripedRows>
+              <Column header="Date" style="min-width: 130px">
+                <template #body="slotProps">
+                  <span>{{ formatInvoiceDate(slotProps.data.created) }}</span>
+                </template>
+              </Column>
+              <Column header="Period" style="min-width: 190px">
+                <template #body="slotProps">
+                  <span>{{ formatInvoicePeriod(slotProps.data) }}</span>
+                </template>
+              </Column>
+              <Column header="Amount" style="min-width: 110px">
+                <template #body="slotProps">
+                  <span>{{ formatInvoiceAmount(slotProps.data) }}</span>
+                </template>
+              </Column>
               <Column field="status" header="Status" style="min-width: 110px">
                 <template #body="slotProps">
-                  <Tag :value="slotProps.data.status" :severity="invoiceSeverity(slotProps.data.status)" rounded />
+                  <Tag :value="formatInvoiceStatus(slotProps.data.status)" :severity="invoiceSeverity(slotProps.data.status)" rounded />
+                </template>
+              </Column>
+              <Column bodyClass="invoice-action-cell" style="width: 130px; min-width: 130px">
+                <template #header>
+                  <div class="invoice-action-header">View</div>
+                </template>
+                <template #body="slotProps">
+                  <div class="invoice-actions">
+                    <Button
+                      icon="pi pi-external-link"
+                      severity="secondary"
+                      text
+                      rounded
+                      :disabled="!slotProps.data.hosted_invoice_url"
+                      @click="openInvoiceUrl(slotProps.data.hosted_invoice_url)"
+                    />
+                    <Button
+                      icon="pi pi-file-pdf"
+                      severity="secondary"
+                      text
+                      rounded
+                      :disabled="!slotProps.data.invoice_pdf"
+                      @click="openInvoiceUrl(slotProps.data.invoice_pdf)"
+                    />
+                  </div>
                 </template>
               </Column>
             </DataTable>
@@ -133,8 +159,6 @@
             <Paginator
               :rows="invoiceRows"
               :totalRecords="account.invoices.length"
-              :first="invoiceFirst"
-              @page="onInvoicePage"
               class="invoice-paginator"
             />
           </section>
@@ -158,8 +182,7 @@ import ProgressBar from 'primevue/progressbar'
 import Tag from 'primevue/tag'
 
 const actionPopover = ref()
-const invoiceFirst = ref(0)
-const invoiceRows = ref(4)
+const invoiceRows = 4
 
 const account = reactive({
   email: 'ada@example.com',
@@ -167,7 +190,6 @@ const account = reactive({
   plan: 'Free Trial',
   planStatus: 'Active',
   balance: '$18.40',
-  quotaLabel: '1 sandbox, 2 compute units',
   backupUsed: 42,
   backupTotal: 100,
   backupUsageLabel: '42% of monthly backup capacity used',
@@ -177,14 +199,41 @@ const account = reactive({
   vpsUsed: 1,
   vpsQuota: 2,
   vpsUsageLabel: '1 / 2',
-  vpsUsageCaption: '1 active compute unit out of 2 available',
+  vpsUsageCaption: '2 parallel sandboxes available',
   invoices: [
-    { id: 'in_001', date: '2026-06-24', description: 'Free Trial credit', amount: '$0.00', status: 'Paid' },
-    { id: 'in_002', date: '2026-06-10', description: 'Storage balance top-up', amount: '$10.00', status: 'Paid' },
-    { id: 'in_003', date: '2026-05-18', description: 'Standard plan', amount: '$12.00', status: 'Paid' },
-    { id: 'in_004', date: '2026-04-18', description: 'Standard plan', amount: '$12.00', status: 'Paid' },
-    { id: 'in_005', date: '2026-03-18', description: 'Standard plan', amount: '$12.00', status: 'Paid' },
-    { id: 'in_006', date: '2026-02-18', description: 'Standard plan', amount: '$12.00', status: 'Paid' }
+    {
+      id: 'in_1TnpXuLYXD799VGIjvFJsnVs',
+      amount_paid: 0,
+      currency: 'usd',
+      status: 'paid',
+      created: 1782779342,
+      period_start: 1780187342,
+      period_end: 1782779342,
+      hosted_invoice_url: 'https://invoice.stripe.com/i/acct_1TlZnYLYXD799VGI/test_YWNjdF8xVGxabllMWVhENzk5VkdJLF9VblFPSGdjUWJrQ1RQdURISVh3N3Mwb0JUdUM5Y1JSLDE3MzMyMzIzMg0200JBtzvDHt?s=ap',
+      invoice_pdf: 'https://pay.stripe.com/invoice/acct_1TlZnYLYXD799VGI/test_YWNjdF8xVGxabllMWVhENzk5VkdJLF9VblFPSGdjUWJrQ1RQdURISVh3N3Mwb0JUdUM5Y1JSLDE3MzMyMzIzMg0200JBtzvDHt/pdf?s=ap'
+    },
+    {
+      id: 'in_1TnXYtLYXD799VGIa33DSG7R',
+      amount_paid: 0,
+      currency: 'usd',
+      status: 'paid',
+      created: 1782710211,
+      period_start: 1780118211,
+      period_end: 1782710211,
+      hosted_invoice_url: 'https://invoice.stripe.com/i/acct_1TlZnYLYXD799VGI/test_YWNjdF8xVGxabllMWVhENzk5VkdJLF9VbjdvWUFTelc0RmpBM0NISzByQnpVNWVLMVZ4ekpnLDE3MzMyMzIzMg02001470C7U4?s=ap',
+      invoice_pdf: 'https://pay.stripe.com/invoice/acct_1TlZnYLYXD799VGI/test_YWNjdF8xVGxabllMWVhENzk5VkdJLF9VbjdvWUFTelc0RmpBM0NISzByQnpVNWVLMVZ4ekpnLDE3MzMyMzIzMg02001470C7U4/pdf?s=ap'
+    },
+    {
+      id: 'in_1TnWvHLYXD799VGIZOWxndEu',
+      amount_paid: 0,
+      currency: 'usd',
+      status: 'paid',
+      created: 1782707755,
+      period_start: 1780115755,
+      period_end: 1782707755,
+      hosted_invoice_url: 'https://invoice.stripe.com/i/acct_1TlZnYLYXD799VGI/test_YWNjdF8xVGxabllMWVhENzk5VkdJLF9Vbjc5MlRSOWpER1cwYzhXUnF6WFk4a0UzOTBnQWp0LDE3MzMyMzIzMg0200bw3DPG44?s=ap',
+      invoice_pdf: 'https://pay.stripe.com/invoice/acct_1TlZnYLYXD799VGI/test_YWNjdF8xVGxabllMWVhENzk5VkdJLF9Vbjc5MlRSOWpER1cwYzhXUnF6WFk4a0UzOTBnQWp0LDE3MzMyMzIzMg0200bw3DPG44/pdf?s=ap'
+    }
   ]
 })
 
@@ -192,7 +241,6 @@ const avatarLabel = computed(() => account.email.slice(0, 1).toUpperCase())
 const backupPercent = computed(() => Math.round((account.backupUsed / account.backupTotal) * 100))
 const trialPercent = computed(() => Math.round((account.trialUsedSeconds / account.trialTotalSeconds) * 100))
 const vpsPercent = computed(() => Math.round((account.vpsUsed / account.vpsQuota) * 100))
-const visibleInvoices = computed(() => account.invoices.slice(invoiceFirst.value, invoiceFirst.value + invoiceRows.value))
 
 const openActionMenu = async (event) => {
   actionPopover.value.hide()
@@ -200,14 +248,31 @@ const openActionMenu = async (event) => {
   actionPopover.value.show(event)
 }
 
-const onInvoicePage = (event) => {
-  invoiceFirst.value = event.first
-  invoiceRows.value = event.rows
+const formatInvoiceDate = (created) => new Date(created * 1000).toLocaleDateString(undefined, {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric'
+})
+
+const formatInvoicePeriod = (invoice) => {
+  if (!invoice.period_start || !invoice.period_end) return '-'
+  return `${formatInvoiceDate(invoice.period_start)} - ${formatInvoiceDate(invoice.period_end)}`
+}
+
+const formatInvoiceAmount = (invoice) => new Intl.NumberFormat(undefined, {
+  style: 'currency',
+  currency: invoice.currency.toUpperCase()
+}).format(invoice.amount_paid / 100)
+
+const formatInvoiceStatus = (status) => status.charAt(0).toUpperCase() + status.slice(1)
+
+const openInvoiceUrl = (url) => {
+  if (url) window.open(url, '_blank', 'noopener,noreferrer')
 }
 
 const invoiceSeverity = (status) => {
-  if (status === 'Paid') return 'success'
-  if (status === 'Open') return 'warn'
+  if (status === 'paid') return 'success'
+  if (status === 'open') return 'warn'
   return 'secondary'
 }
 </script>
@@ -289,8 +354,6 @@ const invoiceSeverity = (status) => {
 
 .identity-meta,
 .summary-label,
-.panel-heading p,
-.section-heading p,
 .usage-caption {
   color: var(--p-text-color-secondary);
   font-size: 0.875rem;
@@ -303,17 +366,33 @@ const invoiceSeverity = (status) => {
   justify-content: flex-end;
 }
 
-.summary-grid,
-.usage-grid {
-  display: grid;
+.account-card-grid {
+  display: flex;
+  flex-wrap: wrap;
   gap: 1rem;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .summary-tile,
 .usage-panel,
 .invoice-section {
   padding: 1rem;
+}
+
+.summary-tile,
+.usage-panel {
+  flex: 1 1 calc(50% - 0.5rem);
+  min-width: 0;
+}
+
+.compact-tile {
+  flex-basis: calc(25% - 0.75rem);
+}
+
+@media (max-width: 640px) {
+  .summary-tile,
+  .usage-panel {
+    flex-basis: 100%;
+  }
 }
 
 .summary-tile {
@@ -351,11 +430,6 @@ const invoiceSeverity = (status) => {
   margin: 0;
 }
 
-.panel-heading p,
-.section-heading p {
-  margin: 0.25rem 0 0;
-}
-
 .usage-percent {
   color: var(--p-primary-color);
   font-weight: 700;
@@ -373,6 +447,26 @@ const invoiceSeverity = (status) => {
 
 .invoice-paginator {
   align-self: flex-end;
+}
+
+.invoice-action-header {
+  display: flex;
+  font-weight: 700;
+  justify-content: center;
+  text-align: center;
+  width: 100%;
+}
+
+:deep(.invoice-action-cell) {
+  text-align: center;
+}
+
+.invoice-actions {
+  align-items: center;
+  display: flex;
+  gap: 0.25rem;
+  justify-content: center;
+  width: 100%;
 }
 
 .popover-menu {
@@ -418,13 +512,6 @@ const invoiceSeverity = (status) => {
 
 .w-full {
   width: 100%;
-}
-
-@media (max-width: 900px) {
-  .summary-grid,
-  .usage-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 @media (max-width: 640px) {
