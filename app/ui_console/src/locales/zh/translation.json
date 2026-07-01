@@ -343,7 +343,7 @@
   "invoice_amount": "金额",
   "invoice_status": "状态",
   "invoice_action_view": "明细",
-  "plan_status_active": "生效中",
+  "plan_status_active": "已生效",
   "plan_status_inactive": "未激活",
   "no_active_plan": "无活跃套餐",
   "plan_note_trial": "包含每月 {{hours}} 小时免费试用",
