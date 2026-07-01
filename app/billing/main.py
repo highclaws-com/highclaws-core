@@ -214,13 +214,27 @@ def init_db_schema():
                     )
                 ''')
 
+                # Supports customer balance updates that locate subscriptions by Stripe customer id.
                 cur.execute('''
                     CREATE INDEX IF NOT EXISTS "idx_BillingSubs_paygate_customer_id"
                     ON "BillingSubs" (paygate_customer_id)
                 ''')
+                # Supports the S3 usage refresh worker scanning open usage periods in month_start order.
                 cur.execute('''
                     CREATE INDEX IF NOT EXISTS "idx_BillingUsage_open_periods"
                     ON "BillingUsage" (month_start)
+                    WHERE period_closed_at IS NULL
+                ''')
+                # Supports rolling 30-day free-trial checks by user and trial start timestamp.
+                cur.execute('''
+                    CREATE INDEX IF NOT EXISTS "idx_BillingUsage_trial_started_by_uid"
+                    ON "BillingUsage" (uid, month_trial_started_at)
+                    WHERE month_trial_started_at IS NOT NULL
+                ''')
+                # Supports current open usage joins by subscription for quota and subscription APIs.
+                cur.execute('''
+                    CREATE INDEX IF NOT EXISTS "idx_BillingUsage_open_by_sub"
+                    ON "BillingUsage" (sub_id, month_start DESC)
                     WHERE period_closed_at IS NULL
                 ''')
 
@@ -618,21 +632,22 @@ def get_vps_free_trial_usage(uid: int = Header(alias="X-User-Uid")):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute('''
-                SELECT usage.month_trial_started_at,
+                SELECT MIN(usage.month_trial_started_at) AS month_trial_started_at,
                        plan.monthly_quota__trial_hours * 3600 AS monthly_trial_seconds,
                        CASE
-                         WHEN usage.month_trial_started_at IS NULL THEN 0
-                         ELSE EXTRACT(EPOCH FROM (now() - usage.month_trial_started_at))::bigint
-                       END AS trial_used_seconds
+                         WHEN MIN(usage.month_trial_started_at) IS NULL THEN 0
+                         ELSE EXTRACT(EPOCH FROM (now() - MIN(usage.month_trial_started_at)))::bigint
+                        END AS trial_used_seconds
                 FROM "BillingSubs" sub
                 JOIN "BillingPlans" plan ON sub.plan_id = plan.id
-                LEFT JOIN "BillingUsage" usage ON usage.sub_id = sub.id
-                    AND usage.period_closed_at IS NULL
+                LEFT JOIN "BillingUsage" usage ON usage.uid = sub.uid
+                    AND usage.month_trial_started_at IS NOT NULL
+                    AND usage.month_trial_started_at >= now() - interval '30 days'
                 WHERE sub.uid = %s
                   AND sub.paygate_status = ANY(%s)
                   AND plan.price_cents = 0
                   AND plan.monthly_quota__trial_hours IS NOT NULL
-                ORDER BY usage.month_start DESC NULLS LAST
+                GROUP BY plan.monthly_quota__trial_hours
                 LIMIT 1
             ''', (uid, list(ENTITLED_STATUSES)))
             row = cur.fetchone()
@@ -651,6 +666,10 @@ def get_vps_free_trial_usage(uid: int = Header(alias="X-User-Uid")):
 
 @app.post("/internal/vps/trial-heartbeat/{uid}")
 def vps_trial_heartbeat(uid: int):
+    trial = get_vps_free_trial_usage(uid=uid)
+    if trial["trial_exhausted"]:
+        return {"ok": False, "trial_exhausted": True}
+
     now = datetime.now(timezone.utc)
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
@@ -669,7 +688,7 @@ def vps_trial_heartbeat(uid: int):
             ''', (now, uid, list(ENTITLED_STATUSES)))
             row = cur.fetchone()
 
-    return {"ok": row is not None}
+    return {"ok": row is not None, "trial_exhausted": False}
 
 
 @app.get("/api/v1/quota/storage")

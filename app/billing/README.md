@@ -20,8 +20,8 @@ FastAPI billing service for Stripe-backed plans, subscriptions, usage periods, a
 - `POST /webhook/stripe`: Stripe webhook endpoint.
 - `GET /api/v1/subscription`: current subscription, plan, usage, and cached Stripe subscription.
 - `GET /api/v1/quota/vps`: total VPS units available for a user.
-- `GET /api/v1/quota/vps/free-trial-usage`: current free-trial VPS time usage for a user.
-- `POST /internal/vps/trial-heartbeat/{uid}`: starts the user's trial timer when a VPS is actively used.
+- `GET /api/v1/quota/vps/free-trial-usage`: rolling 30-day wall-clock free-trial VPS usage for a user.
+- `POST /internal/vps/trial-heartbeat/{uid}`: starts the user's trial timer when a VPS is actively used, unless the rolling trial is exhausted.
 - `GET /api/v1/quota/storage`: total S3 quota cents and current usage for a user.
 
 User-facing API calls identify the user with the `X-User-Uid` header.

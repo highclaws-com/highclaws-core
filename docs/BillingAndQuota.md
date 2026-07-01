@@ -133,6 +133,8 @@ It returns:
 - `trial_used_seconds`
 - `trial_exhausted`
 
+The trial is wall-clock time, not accumulated VPS runtime. The clock starts at the earliest `month_trial_started_at` for the user within the previous 30 days, so canceling and re-subscribing to a free plan does not reset the trial window.
+
 Paid plans do not match that query, so paid users are not affected by free-trial exhaustion even if they upgraded mid-cycle.
 
 The free-trial clock is started through `POST /internal/vps/trial-heartbeat/{uid}`. The heartbeat only applies to active zero-price plans with a trial-hour quota and uses:
@@ -141,7 +143,7 @@ The free-trial clock is started through `POST /internal/vps/trial-heartbeat/{uid
 SET month_trial_started_at = COALESCE(month_trial_started_at, now)
 ```
 
-This makes the heartbeat idempotent. Repeated calls do not extend the trial.
+This makes the heartbeat idempotent for the current usage row. If the rolling 30-day free-trial window is already exhausted, heartbeat returns without updating `month_trial_started_at`.
 
 Provision-time enforcement lives in `app/rq_provision/billing_enforcer.py` and is called from sandbox creation in `app/rq_provision/main.py` for non-admin users.
 
