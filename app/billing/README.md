@@ -53,7 +53,7 @@ Because the database does not enforce uniqueness for equivalent recurring plans,
 2. Settings -> Business -> business-details tab -> ensure business website is ready for review
 3. Settings -> Payments -> payment-methods tab -> enable [cards, Alipay, Apple Pay, Google Pay]
 4. Product catalog -> Add a product (Plan rows are immutable, you need to change pricing or quotas by creating a new product in the future):
-    * Free Trial, monthly, 0$
+    * Free Trial, one-off (user-facing) and monthly (under hood), 0$
     * One Month Trial, one-off, flat rate, 5.99 USD per unit
     * Sandbox Go, unit label "sandbox", recurring monthly, 5.99 USD per unit
     * Under Sandbox Go, add another pricing: recurring yearly, 60 USD per unit
