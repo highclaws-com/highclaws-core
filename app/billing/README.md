@@ -58,9 +58,9 @@ Because the database does not enforce uniqueness for equivalent recurring plans,
     * Sandbox Go, unit label "sandbox", recurring monthly, 5.99 USD per unit
     * Under Sandbox Go, add another pricing: recurring yearly, 60 USD per unit
 5. For each product, add quota to the product metadata:
-    * `monthly_quota__trial_hours: 4` (free trial)
-    * `active_usage_bar__vps_unit: 1`
-    * `monthly_quota__s3_cents: 100`
+    * `quota_hours: 4` (free trial)
+    * `capacity_vps_units: 1`
+    * `quota_s3_cents: 100`
 6. For each price, set a stable `lookup_key`:
     * one of `free_trial`, `standard`, `one_month_trial`, `yearly`
 7. Developers -> Webhook -> point the following events to `https://DOMAIN/billing/webhook/stripe`:
