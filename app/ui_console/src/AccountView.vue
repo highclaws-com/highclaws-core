@@ -184,10 +184,12 @@
             </DataTable>
 
             <Paginator
-              v-if="isLayoutDebug || account.invoices.length > invoiceRows"
+              v-if="invoiceTotalRecords > invoiceRows"
               :rows="invoiceRows"
-              :totalRecords="account.invoices.length"
+              :first="invoicePage * invoiceRows"
+              :totalRecords="invoiceTotalRecords"
               class="invoice-paginator"
+              @page="onInvoicePageChange"
             />
           </section>
         </div>
@@ -223,6 +225,8 @@ const actionPopover = ref()
 const toast = useToast()
 const { t, i18next } = useTranslation()
 const invoiceRows = 5
+const invoicePage = ref(0)
+const invoiceTotalRecords = ref(0)
 
 const isRefreshing = ref(false)
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
@@ -309,6 +313,7 @@ const defaultAccount = {
 }
 
 const account = reactive(isLayoutDebug ? { ...mockAccount } : { ...defaultAccount })
+invoiceTotalRecords.value = account.invoices.length
 
 const avatarInitLetter = computed(() => account.email ? account.email.slice(0, 1).toUpperCase() : '')
 const percent = (used, total) => total > 0 ? Math.min(100, Math.round((used / total) * 100)) : 0
@@ -423,9 +428,31 @@ const loadVpsUsage = async () => {
   account.vpsUsed = used
 }
 
-const loadInvoices = async () => {
-  const data = await fetchJson('/billing/api/v1/invoices')
+const loadInvoices = async (page = invoicePage.value) => {
+  const data = await fetchJson(`/billing/api/v1/invoices?page=${page}&limit=${invoiceRows}`)
   account.invoices = Array.isArray(data.invoices) ? data.invoices : []
+  invoicePage.value = data.page || 0
+  invoiceTotalRecords.value = data.total_records || account.invoices.length
+
+  if (invoicePage.value > 0 && account.invoices.length === 0) {
+    invoicePage.value = 0
+    await loadInvoices(0)
+  }
+}
+
+const onInvoicePageChange = async (event) => {
+  invoicePage.value = event.page
+  try {
+    await loadInvoices(event.page)
+  } catch (error) {
+    console.error('Failed to load invoices', error)
+    toast.add({
+      severity: 'error',
+      summary: 'Error',
+      detail: 'Failed to load invoices.',
+      life: 5000
+    })
+  }
 }
 
 const loadAccount = async () => {

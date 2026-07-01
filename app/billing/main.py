@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 import psycopg
 import stripe
 import uvicorn
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import FastAPI, Header, HTTPException, Query, Request
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
@@ -540,7 +540,18 @@ def get_plans():
 
 
 @app.get("/api/v1/invoices")
-def get_invoices(uid: int = Header(alias="X-User-Uid")):
+def get_invoices(
+    page: int = Query(default=0, ge=0),
+    limit: int = Query(default=5, ge=1, le=100),
+    uid: int = Header(alias="X-User-Uid")
+):
+    max_invoices = 100
+    response_meta = {
+        "page": page,
+        "limit": limit,
+        "max_invoices": max_invoices,
+    }
+
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute('''
@@ -551,24 +562,33 @@ def get_invoices(uid: int = Header(alias="X-User-Uid")):
             sub = cur.fetchone()
 
             if not sub or not sub["paygate_customer_id"]:
-                return {"invoices": []}
+                return {
+                    **response_meta,
+                    "invoices": [],
+                    "total_records": 0,
+                    "has_more": False,
+                }
 
             try:
-                invoices = stripe.Invoice.list(customer=sub["paygate_customer_id"], limit=100)
-                simplified = []
-                for inv in invoices.data:
-                    simplified.append({
-                        "id": inv.id,
-                        "amount_paid": inv.amount_paid,
-                        "currency": inv.currency,
-                        "status": inv.status,
-                        "created": inv.created,
-                        "period_start": inv.period_start,
-                        "period_end": inv.period_end,
-                        "hosted_invoice_url": inv.hosted_invoice_url,
-                        "invoice_pdf": inv.invoice_pdf
-                    })
-                return {"invoices": simplified}
+                start = page * limit
+                invoices = stripe.Invoice.list(
+                    customer=sub["paygate_customer_id"],
+                    limit=max_invoices,
+                )
+                total_records = len(invoices.data)
+                page_invoices = invoices.data[start:start + limit]
+                page_invoices = [
+                    inv._to_dict_recursive()
+                    for inv in page_invoices
+                ]
+
+                has_more = invoices.has_more
+                return {
+                    **response_meta,
+                    "invoices": page_invoices,
+                    "total_records": total_records,
+                    "has_more": has_more,
+                }
             except Exception as e:
                 raise HTTPException(status_code=400, detail=str(e))
 
