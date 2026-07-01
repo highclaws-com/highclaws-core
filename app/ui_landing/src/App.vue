@@ -687,7 +687,8 @@ const { t } = useTranslation();
 const primevue = usePrimeVue();
 
 const CONSOLE_URL = "/console";
-const isPricingRoute = window.location.pathname === "/pricing";
+const normalizedPath = window.location.pathname.replace(/\/+$/, "");
+const isPricingRoute = normalizedPath === "/pricing";
 
 watchEffect(() => {
   const prefix = t("hero_title_prefix") || "";
