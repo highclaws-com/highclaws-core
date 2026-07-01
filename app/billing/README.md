@@ -70,6 +70,10 @@ Because the database does not enforce uniqueness for equivalent recurring plans,
     * `customer.subscription.updated`
     * `customer.subscription.deleted`
     * `customer.updated`
+8. Settings -> Billing -> Customer portal
+    * Enable next generation portal experience
+    * In Subscription: allow customer to switch plans, and to change quantity; and select plans
+    * at the same page, When customers change plans or quantities: "Prorate charges and credits"
 
 ## Test
 ```sh
