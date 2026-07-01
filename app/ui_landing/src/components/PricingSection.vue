@@ -394,14 +394,6 @@ const confirmStripePayment = async (clientSecret) => {
  * Important: Payment UI Logics
  */
 
-const hasPlanAndIsActive = computed(() => {
-  const activeStatuses = ["active", "trialing", "past_due"];
-  return Boolean(
-    billing.value.currentPlan &&
-    activeStatuses.includes(billing.value.currentPlan.paygate_status),
-  );
-});
-
 const billingPlanRowById = (billingPlanId) => {
   return (
     billing.value.planRows.find((plan) => Number(plan.id) === billingPlanId) ||
@@ -411,24 +403,23 @@ const billingPlanRowById = (billingPlanId) => {
 
 const billingPlanRowByInternalKey = (priceInternalKey) => {
   return (
-    billing.value.planRows.find(
-      (plan) => plan.price_internal_key === priceInternalKey,
-    ) || null
+    billing.value.planRows.find((plan) => plan.price_internal_key === priceInternalKey) ||
+    null
   );
 };
 
-const pricingCardFor = (cardId) => {
-  return pricingCards.value.find((card) => card.id === cardId) || null;
-};
+const hasPlanAndIsActive = computed(() => {
+  const activeStatuses = ["active", "trialing", "past_due"];
+  return Boolean(
+    billing.value.currentPlan &&
+    activeStatuses.includes(billing.value.currentPlan.paygate_status),
+  );
+});
 
 const currentPlanRow = computed(() => {
   return hasPlanAndIsActive.value
     ? billingPlanRowById(Number(billing.value.currentPlan.intended_plan_id))
     : null;
-});
-
-const currentQuantity = computed(() => {
-  return Number(billing.value.currentPlan?.quantity) || 1;
 });
 
 const isCurrentActiveRecurring = (autoRenew) => {
@@ -472,12 +463,13 @@ const pricingCards = computed(() => {
     const canUpgradeFreeTrial =
       isActiveFreeTrial.value && isPaidRecurring(cardPlan);
 
-    let disabled =
-      !cardPlan ||
-      (!isCurrent &&
-        hasPlanAndIsActive.value &&
-        !canChangeRecurringPlan &&
-        !canUpgradeFreeTrial);
+    let enabled = cardPlan && (
+      isCurrent ||
+      !hasPlanAndIsActive.value ||
+      canChangeRecurringPlan ||
+      canUpgradeFreeTrial
+    );
+    let disabled = !enabled;
 
     const cardIsResumable = isCurrent && isResumable;
     let buttonLabel = null;
@@ -708,6 +700,11 @@ const confirmDialog = ref({
   checkboxDisabled: false,
 });
 
+
+const pricingCardFor = (cardId) => {
+  return pricingCards.value.find((card) => card.id === cardId) || null;
+};
+
 const confirmDialogTitle = computed(() => {
   if (confirmDialog.value.intent === "cancel") return t("cancel_plan_title");
   const card = pricingCardFor(confirmDialog.value.cardId);
@@ -762,7 +759,7 @@ const handleCardBtnClicked = (cardId) => {
   confirmDialog.value.error = null;
   confirmDialog.value.intent = hasPlanAndIsActive.value ? "modify" : "checkout";
   confirmDialog.value.cardId = cardId;
-  confirmDialog.value.quantity = currentQuantity.value;
+  confirmDialog.value.quantity = Number(billing.value.currentPlan?.quantity) || 1;
   confirmDialog.value.visible = true;
 };
 
