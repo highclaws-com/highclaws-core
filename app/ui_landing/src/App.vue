@@ -670,7 +670,10 @@ const fetchUserSubscription = async (retries = 0) => {
 
 const hasPlanAndIsActive = computed(() => {
   const activeStatuses = ['active', 'trialing', 'past_due']
-  return billing.value.currentPlan && activeStatuses.includes(billing.value.currentPlan.paygate_status)
+  return Boolean(
+    billing.value.currentPlan &&
+    activeStatuses.includes(billing.value.currentPlan.paygate_status)
+  )
 })
 
 const billingPlanRowById = (billingPlanId) => {
@@ -728,52 +731,44 @@ const confirmStripePayment = async (clientSecret) => {
   return result.paymentIntent?.status || 'processing'
 }
 
-const currentBillingPlanId = computed(() => {
+const currentPlanRow = computed(() => {
   return hasPlanAndIsActive.value
-    ? Number(billing.value.currentPlan.intended_plan_id)
+    ? billingPlanRowById(Number(billing.value.currentPlan.intended_plan_id))
     : null
 })
 
-const currentBillingPlan = computed(() => {
-  return currentBillingPlanId.value
-    ? billingPlanRowById(currentBillingPlanId.value)
-    : null
-})
-
-const currentBillingQuantity = computed(() => {
+const currentQuantity = computed(() => {
   return Number(billing.value.currentPlan?.quantity) || 1
 })
 
-const hasActivePaidPlan = computed(() => {
-  return hasPlanAndIsActive.value && (currentBillingPlan.value?.price_cents || 0) > 0
-})
+const isCurrentActiveRecurring = (autoRenew) => {
+  return hasPlanAndIsActive.value &&
+    billing.value.currentPlan.paygate_auto_renew === autoRenew &&
+    currentPlanRow.value?.recurring === true
+}
+
+const isPaidRecurring = (plan) => {
+  return plan?.recurring === true && plan.price_cents > 0
+}
 
 const pricingCards = computed(() => {
   const cards = t('plans:items', { returnObjects: true })
   if (!Array.isArray(cards)) return []
   if (billing.value.planRows.length === 0) return []
 
-  const activePlanId = currentBillingPlanId.value
-  const activePlan = currentBillingPlan.value
-  const isResumable = (
-    hasPlanAndIsActive.value && /* current plan is valid */
-    !billing.value.currentPlan.paygate_auto_renew && /* is not auto renew */
-    activePlan?.recurring === true /* but it is a recurring plan */
-  )
+  const activePlan = currentPlanRow.value
+  const activePlanId = activePlan?.id || null
+  const isResumable = isCurrentActiveRecurring(false) && isPaidRecurring(activePlan)
 
   return cards.map((card) => {
     const cardPlanId = billingPlanRowByInternalKey(card.id)?.id || null
     const cardPlan = billingPlanRowById(cardPlanId)
     const isCurrent = activePlanId === cardPlanId
-    const canChangeRecurringPlan = (
-      hasActivePaidPlan.value &&
-      activePlan?.recurring === true &&
-      billing.value.currentPlan.paygate_auto_renew &&
-      cardPlan?.recurring === true
-    )
+    const canChangeRecurringPlan = isCurrentActiveRecurring(true) && isPaidRecurring(cardPlan)
+
     let disabled = !cardPlan || (
       !isCurrent &&
-      hasActivePaidPlan.value &&
+      hasPlanAndIsActive.value &&
       !canChangeRecurringPlan
     )
 
@@ -878,7 +873,7 @@ const handleCardBtnClicked = (cardId) => {
     confirmDialog.value.error = null
     confirmDialog.value.intent = hasPlanAndIsActive.value ? 'modify' : 'checkout'
     confirmDialog.value.cardId = cardId
-    confirmDialog.value.quantity = hasActivePaidPlan.value ? currentBillingQuantity.value : 1
+    confirmDialog.value.quantity = currentQuantity.value
     confirmDialog.value.visible = true
   }
 }
