@@ -763,6 +763,11 @@ def checkout_plan(
                 # Standard recurring subscription
                 # (Stripe automatically creates a customer for subscriptions)
                 session_kwargs["mode"] = "subscription"
+                session_kwargs["subscription_data"] = {
+                    "payment_settings": {
+                        "save_default_payment_method": "on_subscription"
+                    }
+                }
             else:
                 # One-time payment
                 session_kwargs["mode"] = "payment"
@@ -781,6 +786,95 @@ def checkout_plan(
 
             session = stripe.checkout.Session.create(**session_kwargs)
             return {"checkout_url": session.url}
+
+
+def modify_plan(
+    target_plan,
+    existing_sub,
+    quantity: int,
+    return_url: str,
+    locale: str | None = None,
+):
+    try:
+        paygate_sub = stripe.Subscription.retrieve(
+            existing_sub["paygate_sub_id"]
+        )
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    # resume a gracefully cancelled plan?
+    is_same_price = (
+        paygate_sub.items.data[0].price.id == target_plan["paygate_price_id"]
+    )
+    is_same_qty = paygate_sub.items.data[0].quantity == quantity
+    is_resume = is_same_price and is_same_qty and paygate_sub.cancel_at_period_end
+
+    # a free plan upgrade?
+    is_free_tier_upgrade = (
+        existing_sub["plan_recurring"]
+        and existing_sub["plan_price_cents"] == 0
+        and target_plan["price_cents"] > 0
+    )
+
+    # Target changes reaching here are recurring plans. Still, the current plan
+    # may be a free/one-time app plan backed by a canceling Stripe subscription;
+    # only same-plan resume or free -> paid portal confirmation may proceed.
+    if (
+        paygate_sub.cancel_at_period_end
+        and not is_resume
+        and not is_free_tier_upgrade
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="unable_to_switch_unless_cancel"
+        )
+
+    # allow one-click resume, no need to redirect user to the Portal
+    if is_resume:
+        try:
+            updated_sub = stripe.Subscription.modify(
+                paygate_sub.id,
+                cancel_at_period_end=False
+            )
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=str(e))
+
+        with psycopg.connect(DB_URL) as conn:
+            with conn.cursor(row_factory=dict_row) as cur:
+                early_update_for_cancel_or_resume(cur, updated_sub)
+                conn.commit()
+
+        return {"status": "success", "paygate_auto_renew": True}
+
+    # Targeted portal flow covers both plan switches and same-plan quantity
+    # changes. Without flow_data Stripe would open the generic portal.
+    session_kwargs = {
+        "customer": paygate_sub.customer,
+        "return_url": return_url,
+        "flow_data": {
+            "type": "subscription_update_confirm",
+            "subscription_update_confirm": {
+                "subscription": paygate_sub.id,
+                "items": [{
+                    "id": paygate_sub.items.data[0].id,
+                    "price": target_plan["paygate_price_id"],
+                    "quantity": quantity,
+                }],
+            },
+            "after_completion": {
+                "type": "redirect",
+                "redirect": {"return_url": return_url},
+            },
+        },
+    }
+    if locale:
+        session_kwargs["locale"] = locale
+    try:
+        session = stripe.billing_portal.Session.create(**session_kwargs)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    return {"portal_url": session.url}
 
 
 class CancelSubscriptionRequest(BaseModel):
@@ -853,150 +947,6 @@ def cancel_subscription(
             }
 
 
-def modify_subscription(
-    new_plan_id: int,
-    uid: int,
-    quantity: int | None = None,
-):
-    with psycopg.connect(DB_URL) as conn:
-        with conn.cursor(row_factory=dict_row) as cur:
-            cur.execute('SELECT * FROM "BillingPlans" WHERE id = %s', (new_plan_id,))
-            new_plan = cur.fetchone()
-            if not new_plan:
-                raise HTTPException(status_code=404, detail="plan_not_found")
-
-            if not new_plan["recurring"]:
-                raise HTTPException(
-                    status_code=400,
-                    detail="unable_to_modify_onetime_plan"
-                )
-
-            cur.execute('''
-                SELECT
-                    sub.paygate_sub_id,
-                    sub.paygate_status,
-                    sub.quantity,
-                    plan.recurring AS plan_recurring,
-                    plan.price_cents AS plan_price_cents
-                FROM "BillingSubs" sub
-                JOIN "BillingPlans" plan ON sub.plan_id = plan.id
-                WHERE sub.uid = %s
-            ''', (uid,))
-            existing_sub = cur.fetchone()
-
-            if not existing_sub or not existing_sub["paygate_sub_id"]:
-                raise HTTPException(
-                    status_code=404,
-                    detail="subscription_not_found"
-                )
-
-            if existing_sub["paygate_status"] not in LIKELY_ACTIVE_STATUSES:
-                raise HTTPException(
-                    status_code=400,
-                    detail="unable_to_modify_inactive_subscription"
-                )
-
-            try:
-                paygate_sub = stripe.Subscription.retrieve(existing_sub["paygate_sub_id"])
-
-                new_quantity = (
-                    quantity
-                    if quantity is not None
-                    else existing_sub["quantity"]
-                )
-
-                is_same_price = paygate_sub.items.data[0].price.id == new_plan["paygate_price_id"]
-                is_same_qty = paygate_sub.items.data[0].quantity == new_quantity
-
-                # the target plan has to be a recurring one to reach here, as a result,
-                # we only do some sanity checks here to test if it is_free_tier_upgrade,
-                # plus requiring free tier source: existing_sub["plan_price_cents"] == 0
-                is_free_tier_upgrade = (
-                    existing_sub["plan_recurring"]
-                    and existing_sub["plan_price_cents"] == 0
-                    and new_plan["price_cents"] > 0
-                )
-
-                # we avoid modify any payment appears to be "one-time", unless:
-                # 1) it is actually resuming to a gracefully cancelled plan;
-                # 2) or, it is a free tier upgrade.
-                if (
-                    paygate_sub.cancel_at_period_end
-                    and not (is_same_price and is_same_qty)
-                    and not is_free_tier_upgrade
-                ):
-                    raise HTTPException(
-                        status_code=400,
-                        detail="unable_to_switch_unless_cancel"
-                    )
-
-                # Handle plan resume
-                if is_same_price and is_same_qty:
-                    if paygate_sub.cancel_at_period_end:
-                        updated_sub = stripe.Subscription.modify(
-                            paygate_sub.id,
-                            cancel_at_period_end=False
-                        )
-                        early_update_for_cancel_or_resume(cur, updated_sub)
-                        conn.commit()
-                    return {"status": "success", "paygate_auto_renew": True}
-
-                # Handle recurring -> recurring change
-                # Note: with pending_if_incomplete and latest_invoice.payment_intent,
-                # we can fallback and handle 3D Secure authentication if required by bank.
-                updated_sub = stripe.Subscription.modify(
-                    paygate_sub.id,
-                    items=[{
-                        "id": paygate_sub.items.data[0].id,
-                        "price": new_plan["paygate_price_id"],
-                        "quantity": new_quantity,
-                    }],
-                    payment_behavior="pending_if_incomplete",
-                    proration_behavior="always_invoice",
-                    expand=["latest_invoice.payment_intent"]
-                )
-
-                updated_item = updated_sub.items.data[0]
-                update_applied = (
-                    updated_item.price.id == new_plan["paygate_price_id"]
-                    and updated_item.quantity == new_quantity
-                )
-                if update_applied:
-                    # successful! just need to pay some attention to free tier upgrade, and
-                    # just sync our modified subscription!
-                    if is_free_tier_upgrade and updated_sub.cancel_at_period_end:
-                        updated_sub = stripe.Subscription.modify(
-                            updated_sub.id,
-                            cancel_at_period_end=False
-                        )
-                    upsert_subscription(
-                        cur, uid,
-                        new_plan_id, new_plan_id,
-                        new_quantity, updated_sub
-                    )
-                    return {"status": "success", "paygate_auto_renew": True}
-
-                # fallback to handle 3D Secure authentication
-                latest_invoice = getattr(updated_sub, "latest_invoice", None)
-                payment_intent = getattr(latest_invoice, "payment_intent", None)
-                client_secret = getattr(payment_intent, "client_secret", None)
-                invoice_url = getattr(latest_invoice, "hosted_invoice_url", None)
-                if client_secret or invoice_url:
-                    return {
-                        "status": "payment_required",
-                        "invoice_url": invoice_url,
-                        "client_secret": client_secret,
-                        "payment_intent_status": getattr(payment_intent, "status", None),
-                    }
-
-                return {"status": "pending"}
-
-            except HTTPException:
-                raise
-            except Exception as e:
-                raise HTTPException(status_code=400, detail=str(e))
-
-
 class PlanSwitchRequest(BaseModel):
     success_url: str
     cancel_url: str
@@ -1020,6 +970,7 @@ def switch_plan(
 
             cur.execute('''
                 SELECT
+                    sub.paygate_sub_id,
                     sub.paygate_status,
                     sub.intended_plan_id,
                     sub.quantity,
@@ -1066,7 +1017,13 @@ def switch_plan(
                 detail="unable_to_switch_unless_cancel"
             )
 
-        return modify_subscription(plan_id, uid, quantity=payload.quantity)
+        return modify_plan(
+            target_plan,
+            existing_sub,
+            payload.quantity,
+            payload.success_url,
+            payload.locale,
+        )
 
     else:
         return checkout_plan(

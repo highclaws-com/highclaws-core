@@ -210,8 +210,6 @@ const toast = useToast();
 
 const LOGIN_URL = "/u/login?next=/";
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === "true";
-const STRIPE_PUBLISHABLE_KEY = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
-let stripePromise = null;
 
 const mockPlanRows = [
   { id: 1, price_internal_key: "free_trial", price_cents: 0, recurring: false },
@@ -342,55 +340,6 @@ const selectPlan = (planName) => {
 defineExpose({ selectPlan });
 
 /*
- * Stripe confirmPayment for payments that require further actions
- */
-
-const loadStripe = () => {
-  if (!STRIPE_PUBLISHABLE_KEY) {
-    return Promise.reject(new Error("stripe_publishable_key_missing"));
-  }
-
-  if (window.Stripe) {
-    return Promise.resolve(window.Stripe(STRIPE_PUBLISHABLE_KEY));
-  }
-
-  if (!stripePromise) {
-    stripePromise = new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = "https://js.stripe.com/v3/";
-      script.async = true;
-      script.onload = () => resolve(window.Stripe(STRIPE_PUBLISHABLE_KEY));
-      script.onerror = () => reject(new Error("stripe_js_load_failed"));
-      document.head.appendChild(script);
-    });
-  }
-
-  return stripePromise;
-};
-
-const confirmStripePayment = async (clientSecret) => {
-  const stripe = await loadStripe();
-  const currentUrl = new URL(window.location.href);
-  currentUrl.searchParams.set("from_stripe", "1");
-
-  const result = await stripe.confirmPayment({
-    clientSecret,
-    confirmParams: {
-      return_url: currentUrl.href,
-    },
-    redirect: "if_required",
-  });
-
-  if (result.error) {
-    throw new Error(
-      result.error.message || "stripe_payment_confirmation_failed",
-    );
-  }
-
-  return result.paymentIntent?.status || "processing";
-};
-
-/*
  * Important: Payment UI Logics
  */
 
@@ -507,6 +456,34 @@ const pricingCards = computed(() => {
   });
 });
 
+const readJsonResponse = async (response) => {
+  try {
+    return await response.json();
+  } catch {
+    return {};
+  }
+};
+
+const billingErrorMessage = (data) => {
+  const detailMsg =
+    typeof data.detail === "string"
+      ? data.detail
+      : JSON.stringify(data) || "error_request_failed";
+  console.error(detailMsg);
+  return t(`billing_error_${detailMsg}`, {
+    defaultValue: t("error_request_failed"),
+  });
+};
+
+const showErrorToast = (detail) => {
+  toast.add({
+    severity: "error",
+    summary: t("error"),
+    detail,
+    life: 5000,
+  });
+};
+
 /*
  * REST Requests
  */
@@ -531,11 +508,9 @@ const cancelCurrentSubscription = async () => {
     }
 
     if (!response.ok) {
-      const data = await response.json();
-      confirmDialog.value.error =
-        typeof data.detail === "string"
-          ? data.detail
-          : t("error_request_failed");
+      const detail = billingErrorMessage(await readJsonResponse(response));
+      confirmDialog.value.error = detail;
+      showErrorToast(detail);
       return;
     }
 
@@ -549,7 +524,9 @@ const cancelCurrentSubscription = async () => {
     fetchUserSubscription();
   } catch (e) {
     console.error(e);
-    confirmDialog.value.error = t("error_network");
+    const detail = t("error_network");
+    confirmDialog.value.error = detail;
+    showErrorToast(detail);
   } finally {
     confirmDialog.value.loading = false;
   }
@@ -603,37 +580,15 @@ const checkoutOrChangePlan = async (
       return;
     }
 
-    const data = await response.json();
+    const data = await readJsonResponse(response);
+
     if (response.ok) {
-      if (data.invoice_url) {
-        window.location.href = data.invoice_url;
+      if (data.portal_url) {
+        window.location.href = data.portal_url;
+        return;
       } else if (data.checkout_url) {
         window.location.href = data.checkout_url;
-      } else if (data.client_secret) {
-        try {
-          await confirmStripePayment(data.client_secret);
-          confirmDialog.value.visible = false;
-          toast.add({
-            severity: "success",
-            summary: t("success"),
-            detail: t("plan_change_pending"),
-            life: 5000,
-          });
-          fetchUserSubscription(5);
-        } catch (e) {
-          console.error(e);
-          const detail =
-            e.message === "stripe_publishable_key_missing"
-              ? t("error_payment_config_missing")
-              : t("error_payment_confirmation_failed");
-          if (onError) onError(detail);
-          toast.add({
-            severity: "error",
-            summary: t("error"),
-            detail,
-            life: 5000,
-          });
-        }
+        return;
       } else if (data.status === "success") {
         confirmDialog.value.visible = false;
         toast.add({
@@ -643,43 +598,21 @@ const checkoutOrChangePlan = async (
           life: 5000,
         });
         fetchUserSubscription(1);
-      } else if (
-        data.status === "pending" ||
-        data.status === "payment_required"
-      ) {
-        confirmDialog.value.visible = false;
-        toast.add({
-          severity: "info",
-          summary: t("success"),
-          detail: t("plan_change_pending"),
-          life: 5000,
-        });
-        fetchUserSubscription(1);
+      } else {
+        const detail = t("error_request_failed");
+        if (onError) onError(detail);
+        showErrorToast(detail);
       }
     } else {
-      let detailMsg =
-        typeof data.detail === "string" ? data.detail : JSON.stringify(data);
-      console.error(detailMsg);
-      const translatedDetail = t(`billing_error_${detailMsg}`, {
-        defaultValue: t("error_request_failed"),
-      });
+      const translatedDetail = billingErrorMessage(data);
       if (onError) onError(translatedDetail);
-      toast.add({
-        severity: "error",
-        summary: t("error"),
-        detail: translatedDetail,
-        life: 5000,
-      });
+      showErrorToast(translatedDetail);
     }
   } catch (e) {
     console.error(e);
-    if (onError) onError(t("error_network"));
-    toast.add({
-      severity: "error",
-      summary: t("error"),
-      detail: t("error_network"),
-      life: 5000,
-    });
+    const detail = t("error_network");
+    if (onError) onError(detail);
+    showErrorToast(detail);
   } finally {
     if (onFinally) onFinally();
   }
