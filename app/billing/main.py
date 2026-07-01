@@ -603,13 +603,15 @@ def get_subscription(uid: int = Header(alias="X-User-Uid")):
                     to_jsonb(plan) AS plan,
                     to_jsonb(intended) AS intended_plan,
                     to_jsonb(usage) AS current_usage,
-                    sub.paygate_cache AS paygate_subscription
-                FROM "BillingSubs" sub
+                    sub.paygate_cache AS paygate_subscription,
+                    email.email AS verified_email
+                FROM (SELECT %s::integer AS uid) user_row
+                LEFT JOIN "AuthEmail" email ON email.uid = user_row.uid
+                LEFT JOIN "BillingSubs" sub ON sub.uid = user_row.uid
                 LEFT JOIN "BillingPlans" plan ON sub.plan_id = plan.id
                 LEFT JOIN "BillingPlans" intended ON sub.intended_plan_id = intended.id
                 LEFT JOIN "BillingUsage" usage ON usage.sub_id = sub.id
                     AND usage.period_closed_at IS NULL
-                WHERE sub.uid = %s
                 ORDER BY usage.month_start DESC NULLS LAST
             ''', (uid,))
             row = cur.fetchone()
@@ -621,6 +623,7 @@ def get_subscription(uid: int = Header(alias="X-User-Uid")):
                     "intended_plan": None,
                     "current_usage": None,
                     "paygate_subscription": None,
+                    "verified_email": None,
                 }
 
             return row

@@ -245,6 +245,7 @@ const highlightPlan = ref(null);
 const billing = ref({
   currentPlan: null,
   planRows: [],
+  verifiedEmail: null,
 });
 
 const fetchBillingPlans = async () => {
@@ -274,6 +275,7 @@ const fetchBillingPlans = async () => {
 const fetchUserSubscription = async (retries = 0) => {
   if (isLayoutDebug) {
     billing.value.currentPlan = mockSubscription;
+    billing.value.verifiedEmail = "ada@example.com";
     return;
   }
   try {
@@ -285,6 +287,7 @@ const fetchUserSubscription = async (retries = 0) => {
 
     if (response.status === 401 || response.status === 403) {
       billing.value.currentPlan = null;
+      billing.value.verifiedEmail = null;
       return;
     }
 
@@ -295,6 +298,7 @@ const fetchUserSubscription = async (retries = 0) => {
 
     const data = await response.json();
     billing.value.currentPlan = data.subscription;
+    billing.value.verifiedEmail = data.verified_email || null;
   } catch (e) {
     console.error(e);
   }
@@ -579,6 +583,7 @@ const checkoutOrChangePlan = async (
         cancel_url: cancelUrl,
         return_url: returnUrl,
         quantity,
+        email: billing.value.verifiedEmail,
         locale: i18next.resolvedLanguage,
       }),
     });
