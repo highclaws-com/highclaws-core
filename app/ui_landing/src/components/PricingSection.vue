@@ -443,6 +443,16 @@ const isPaidRecurring = (plan) => {
   return plan?.recurring === true && plan.price_cents > 0;
 };
 
+const isActiveFreeTrial = computed(() => {
+  return (
+    hasPlanAndIsActive.value &&
+    billing.value.currentPlan.paygate_auto_renew === false &&
+    currentPlanRow.value?.price_internal_key === "free_trial" &&
+    currentPlanRow.value?.recurring === false &&
+    currentPlanRow.value?.price_cents === 0
+  );
+});
+
 const pricingCards = computed(() => {
   const cards = t("plans:items", { returnObjects: true });
   if (!Array.isArray(cards)) return [];
@@ -459,10 +469,15 @@ const pricingCards = computed(() => {
     const isCurrent = activePlanId === cardPlanId;
     const canChangeRecurringPlan =
       isCurrentActiveRecurring(true) && isPaidRecurring(cardPlan);
+    const canUpgradeFreeTrial =
+      isActiveFreeTrial.value && isPaidRecurring(cardPlan);
 
     let disabled =
       !cardPlan ||
-      (!isCurrent && hasPlanAndIsActive.value && !canChangeRecurringPlan);
+      (!isCurrent &&
+        hasPlanAndIsActive.value &&
+        !canChangeRecurringPlan &&
+        !canUpgradeFreeTrial);
 
     const cardIsResumable = isCurrent && isResumable;
     let buttonLabel = null;

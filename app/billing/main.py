@@ -14,45 +14,6 @@ from pydantic import BaseModel, Field
 from quota import quota_assign_user_s3_budget, quota_rolling
 from s3 import create_usage_bucket_if_missing
 
-
-# Billing edge-cases behavior checklist for current code:
-#
-# Cancellation:
-# - Graceful: keep access until cycle_end; checkout remains blocked while active.
-# - Immediate: end access now; settle Stripe proration/customer balance before checkout.
-#
-# Cases:
-# a) recurring <-> one-time, any quantity
-# b) paid recurring -> paid recurring, different plan or quantity
-# c) graceful cancel
-# d) immediate cancel
-# e) recurring gracefully canceled -> one-time
-# f) paid recurring gracefully canceled -> same paid recurring, same quantity (resume)
-# g) recurring gracefully canceled -> different recurring or quantity
-# h) one-time gracefully canceled -> recurring
-# i) one-time gracefully canceled -> same one-time (resume)
-# j) one-time gracefully canceled -> different one-time or quantity
-# k) whatever immediately canceled -> any state
-#
-# Expected behavior:
-# a) Unsupported: switch_plan returns unable_to_switch_unless_cancel.
-# b) Supported: Stripe pending_update; entitlement changes only after payment.
-#    Zero-price recurring targets are rejected while any subscription is active.
-# c) Supported: cancel_subscription(immediate=False) sets cancel_at_period_end=True.
-# d) Supported: cancel_subscription(immediate=True) deletes the Stripe subscription.
-# e) Unsupported while active: switch_plan returns unable_to_switch_unless_cancel.
-# f) Supported: modify_subscription clears cancel_at_period_end and resumes auto-renew.
-#    Zero-price recurring resume is rejected while active.
-# g) Unsupported: switch_plan returns unable_to_switch_unless_cancel.
-# h) Unsupported while active: switch_plan returns unable_to_switch_unless_cancel.
-# i) Unsupported: modify_subscription non-recurring guard returns unable_to_modify_onetime_plan.
-# j) Unsupported: switch_plan returns unable_to_switch_unless_cancel.
-# k) Supported: checkout is allowed; balance applies only to recurring checkout invoices.
-#
-# Balance policy:
-# - Recurring checkout can consume Stripe customer balance.
-# - One-time payment checkout does not deduct existing Stripe balance immediately.
-
 DB_URL = os.environ["DB_URL"]
 DB_ENTITLEMENT_FIELDS=[
     "monthly_quota__trial_hours",
@@ -386,8 +347,11 @@ def handle_subscription_rolling(cur, subscription):
                 sub.plan_id,
                 sub.quantity,
                 sub.intended_plan_id,
+                plan.recurring AS plan_recurring,
+                plan.price_cents AS plan_price_cents,
                 intended.recurring AS intended_recurring
             FROM "BillingSubs" sub
+            JOIN "BillingPlans" plan ON sub.plan_id = plan.id
             JOIN "BillingPlans" intended ON sub.intended_plan_id = intended.id
             WHERE sub.paygate_sub_id = %s
         ''',
@@ -403,7 +367,7 @@ def handle_subscription_rolling(cur, subscription):
     # Stripe is the source of truth after Checkout/webhook changes. Map the
     # current Stripe price back to our local BillingPlans row before saving.
     cur.execute(
-        'SELECT id FROM "BillingPlans" WHERE paygate_price_id = %s',
+        'SELECT id, recurring, price_cents FROM "BillingPlans" WHERE paygate_price_id = %s',
         (sub_item.price.id,)
     )
     plan_row = cur.fetchone()
@@ -417,12 +381,36 @@ def handle_subscription_rolling(cur, subscription):
         plan_id = existing["plan_id"]
         quantity = existing["quantity"]
 
-    # Keep webhooks boring: sync Stripe's actual subscription state, but do not
-    # clear a user's graceful-cancel decision here. If a paid recurring change
-    # has been applied by Stripe, keep the user-facing intended plan in sync.
-    intended_plan_id = existing["intended_plan_id"]
-    if existing["intended_recurring"] and plan_id != existing["plan_id"]:
+    # Keep webhooks boring: only sync Stripe's actual subscription state.
+    # one exception is free-tier plan upgrade where we will call modify here.
+    # we will also need to handle intended_plan_id updates as it is our logics.
+    is_free_tier_upgrade = (
+        plan_row
+        and plan_row["recurring"]
+        and plan_row["price_cents"] > 0
+        and existing["plan_recurring"]
+        and existing["plan_price_cents"] == 0
+        and plan_id != existing["plan_id"]
+    )
+
+    if is_free_tier_upgrade and subscription.cancel_at_period_end:
+        subscription = stripe.Subscription.modify(
+            subscription.id,
+            cancel_at_period_end=False
+        )
+
+    # if webhook asks to change plan? then update intended_plan_id with caution!
+    # as the one-time plan is implemented as a Stripe Subscription under the hood,
+    # we may receive webhook for its lifecycle! unless we are watchful here, if we
+    # receive a plan change from a intended one-time plan to another recurring plan
+    # unexpectedly, it would blindly overwrite the "one-time" plan to a recurring one.
+    if (
+        plan_id != existing["plan_id"]
+        and (existing["intended_recurring"] or is_free_tier_upgrade)
+    ):
         intended_plan_id = plan_id
+    else:
+        intended_plan_id = existing["intended_plan_id"]
 
     upsert_subscription(
         cur, existing["uid"],
@@ -720,18 +708,14 @@ def get_storage_quota(uid: int = Header(alias="X-User-Uid")):
     return row
 
 
-class CheckoutRequest(BaseModel):
-    success_url: str
-    cancel_url: str
-    quantity: int = Field(ge=1)
-    email: str | None = None
-    locale: str | None = None
-
-
 def checkout_plan(
     plan_id: int,
-    payload: CheckoutRequest,
-    uid: int = Header(alias="X-User-Uid")
+    uid: int,
+    success_url: str,
+    cancel_url: str,
+    quantity: int,
+    email: str | None = None,
+    locale: str | None = None,
 ):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
@@ -742,12 +726,12 @@ def checkout_plan(
 
             # Setup the common checkout session parameters
             session_kwargs = {
-                "success_url": payload.success_url,
-                "cancel_url": payload.cancel_url,
+                "success_url": success_url,
+                "cancel_url": cancel_url,
                 "metadata": {
                     "uid": str(uid),
                     "plan_id": str(plan_id),
-                    "quantity": str(payload.quantity)
+                    "quantity": str(quantity)
                 },
             }
 
@@ -769,10 +753,10 @@ def checkout_plan(
 
             if existing_sub and existing_sub["paygate_customer_id"]:
                 session_kwargs["customer"] = existing_sub["paygate_customer_id"]
-            elif payload.email:
+            elif email:
                 # If they don't have a customer yet, we can pre-fill their email.
                 # (Stripe throws an error if you pass BOTH customer and customer_email)
-                session_kwargs["customer_email"] = payload.email
+                session_kwargs["customer_email"] = email
 
             # Create the checkout session
             if plan["recurring"]:
@@ -788,12 +772,12 @@ def checkout_plan(
             session_kwargs["line_items"] = [
                 {
                     "price": plan["paygate_price_id"],
-                    "quantity": payload.quantity
+                    "quantity": quantity
                 }
             ]
 
-            if payload.locale:
-                session_kwargs["locale"] = payload.locale
+            if locale:
+                session_kwargs["locale"] = locale
 
             session = stripe.checkout.Session.create(**session_kwargs)
             return {"checkout_url": session.url}
@@ -869,14 +853,10 @@ def cancel_subscription(
             }
 
 
-class SubscriptionModifyRequest(BaseModel):
-    quantity: int | None = Field(default=None, ge=1)
-
-
 def modify_subscription(
     new_plan_id: int,
-    payload: SubscriptionModifyRequest,
-    uid: int = Header(alias="X-User-Uid")
+    uid: int,
+    quantity: int | None = None,
 ):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
@@ -892,9 +872,15 @@ def modify_subscription(
                 )
 
             cur.execute('''
-                SELECT paygate_sub_id, paygate_status, quantity
-                FROM "BillingSubs"
-                WHERE uid = %s
+                SELECT
+                    sub.paygate_sub_id,
+                    sub.paygate_status,
+                    sub.quantity,
+                    plan.recurring AS plan_recurring,
+                    plan.price_cents AS plan_price_cents
+                FROM "BillingSubs" sub
+                JOIN "BillingPlans" plan ON sub.plan_id = plan.id
+                WHERE sub.uid = %s
             ''', (uid,))
             existing_sub = cur.fetchone()
 
@@ -914,21 +900,37 @@ def modify_subscription(
                 paygate_sub = stripe.Subscription.retrieve(existing_sub["paygate_sub_id"])
 
                 new_quantity = (
-                    payload.quantity
-                    if payload.quantity is not None
+                    quantity
+                    if quantity is not None
                     else existing_sub["quantity"]
                 )
 
                 is_same_price = paygate_sub.items.data[0].price.id == new_plan["paygate_price_id"]
                 is_same_qty = paygate_sub.items.data[0].quantity == new_quantity
 
-                if paygate_sub.cancel_at_period_end and not (is_same_price and is_same_qty):
+                # the target plan has to be a recurring one to reach here, as a result,
+                # we only do some sanity checks here to test if it is_free_tier_upgrade,
+                # plus requiring free tier source: existing_sub["plan_price_cents"] == 0
+                is_free_tier_upgrade = (
+                    existing_sub["plan_recurring"]
+                    and existing_sub["plan_price_cents"] == 0
+                    and new_plan["price_cents"] > 0
+                )
+
+                # we avoid modify any payment appears to be "one-time", unless:
+                # 1) it is actually resuming to a gracefully cancelled plan;
+                # 2) or, it is a free tier upgrade.
+                if (
+                    paygate_sub.cancel_at_period_end
+                    and not (is_same_price and is_same_qty)
+                    and not is_free_tier_upgrade
+                ):
                     raise HTTPException(
                         status_code=400,
                         detail="unable_to_switch_unless_cancel"
                     )
 
-                # Same plan and quantity: resume auto-renew directly.
+                # Handle plan resume
                 if is_same_price and is_same_qty:
                     if paygate_sub.cancel_at_period_end:
                         updated_sub = stripe.Subscription.modify(
@@ -939,8 +941,9 @@ def modify_subscription(
                         conn.commit()
                     return {"status": "success", "paygate_auto_renew": True}
 
-                # Recurring -> recurring change: Stripe keeps the old subscription
-                # active as a pending_update until the proration invoice is paid.
+                # Handle recurring -> recurring change
+                # Note: with pending_if_incomplete and latest_invoice.payment_intent,
+                # we can fallback and handle 3D Secure authentication if required by bank.
                 updated_sub = stripe.Subscription.modify(
                     paygate_sub.id,
                     items=[{
@@ -958,16 +961,26 @@ def modify_subscription(
                     updated_item.price.id == new_plan["paygate_price_id"]
                     and updated_item.quantity == new_quantity
                 )
-
                 if update_applied:
-                    upsert_subscription(cur, uid, new_plan_id, new_plan_id, new_quantity, updated_sub)
+                    # successful! just need to pay some attention to free tier upgrade, and
+                    # just sync our modified subscription!
+                    if is_free_tier_upgrade and updated_sub.cancel_at_period_end:
+                        updated_sub = stripe.Subscription.modify(
+                            updated_sub.id,
+                            cancel_at_period_end=False
+                        )
+                    upsert_subscription(
+                        cur, uid,
+                        new_plan_id, new_plan_id,
+                        new_quantity, updated_sub
+                    )
                     return {"status": "success", "paygate_auto_renew": True}
 
+                # fallback to handle 3D Secure authentication
                 latest_invoice = getattr(updated_sub, "latest_invoice", None)
                 payment_intent = getattr(latest_invoice, "payment_intent", None)
                 client_secret = getattr(payment_intent, "client_secret", None)
                 invoice_url = getattr(latest_invoice, "hosted_invoice_url", None)
-
                 if client_secret or invoice_url:
                     return {
                         "status": "payment_required",
@@ -1010,8 +1023,11 @@ def switch_plan(
                     sub.paygate_status,
                     sub.intended_plan_id,
                     sub.quantity,
+                    plan.recurring AS plan_recurring,
+                    plan.price_cents AS plan_price_cents,
                     intended.recurring AS intended_recurring
                 FROM "BillingSubs" sub
+                JOIN "BillingPlans" plan ON sub.plan_id = plan.id
                 LEFT JOIN "BillingPlans" intended ON sub.intended_plan_id = intended.id
                 WHERE sub.uid = %s
             ''', (uid,))
@@ -1027,8 +1043,21 @@ def switch_plan(
             plan_id != existing_sub["intended_plan_id"]
             or payload.quantity != existing_sub["quantity"]
         )
+        # even for one-time purchases, plan.recurring is always true because
+        # they are backed by an internal recurring subscription. Using only
+        # actual plan.recurring here would allow paid one-time purchases
+        # like one_month_trial to modify plan which is what we want to avoid.
         recurring_to_recurring = (
-            existing_sub["intended_recurring"]
+            (
+                existing_sub["intended_recurring"]
+                or (
+                    # free plan is made one-time purchase because that does not
+                    # prompt user payment info which is important to gain trust.
+                    # allow free plan upgrade here even if it is one-time purchase!
+                    existing_sub["plan_recurring"]
+                    and existing_sub["plan_price_cents"] == 0
+                )
+            )
             and target_plan["recurring"]
         )
         if changing_plan_or_quantity and not recurring_to_recurring:
@@ -1037,19 +1066,18 @@ def switch_plan(
                 detail="unable_to_switch_unless_cancel"
             )
 
-        mod_payload = SubscriptionModifyRequest(
-            quantity=payload.quantity
-        )
-        return modify_subscription(plan_id, mod_payload, uid)
+        return modify_subscription(plan_id, uid, quantity=payload.quantity)
+
     else:
-        checkout_payload = CheckoutRequest(
+        return checkout_plan(
+            plan_id,
+            uid,
             success_url=payload.success_url,
             cancel_url=payload.cancel_url,
             quantity=payload.quantity,
             email=payload.email,
-            locale=payload.locale
+            locale=payload.locale,
         )
-        return checkout_plan(plan_id, checkout_payload, uid)
 
 
 if __name__ == "__main__":
