@@ -771,11 +771,6 @@ def checkout_plan(
                 # Standard recurring subscription
                 # (Stripe automatically creates a customer for subscriptions)
                 session_kwargs["mode"] = "subscription"
-                session_kwargs["subscription_data"] = {
-                    "payment_settings": {
-                        "save_default_payment_method": "on_subscription"
-                    }
-                }
             else:
                 # One-time payment
                 session_kwargs["mode"] = "payment"
@@ -792,7 +787,11 @@ def checkout_plan(
             if locale:
                 session_kwargs["locale"] = locale
 
-            session = stripe.checkout.Session.create(**session_kwargs)
+            try:
+                session = stripe.checkout.Session.create(**session_kwargs)
+            except Exception as e:
+                raise HTTPException(status_code=400, detail=str(e))
+
             return {"checkout_url": session.url}
 
 
