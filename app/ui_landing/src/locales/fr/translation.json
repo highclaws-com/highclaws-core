@@ -91,6 +91,7 @@
   "reconsider": "Réfléchir encore",
   "error": "Erreur",
   "error_config_missing": "Configuration pour ce plan manquante, veuillez réessayer plus tard.",
+  "disabled_plan_switch_tooltip": "Annulez votre abonnement actuel avant de souscrire à ce plan.",
   "error_network": "Erreur réseau, veuillez réessayer plus tard.",
   "error_request_failed": "Échec de la requête, veuillez réessayer plus tard.",
   "reloading": "Chargement...",

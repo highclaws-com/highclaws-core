@@ -83,16 +83,18 @@
           </ul>
         </template>
         <template #footer>
-          <Button
-            :label="card.buttonLabel"
-            :outlined="card.outlined"
-            :severity="card.severity"
-            rounded
-            class="w-full mt-auto font-bold"
-            :disabled="card.disabled"
-            :loading="isSyncingStripe"
-            @click="handleCardBtnClicked(card.id)"
-          />
+          <span v-tooltip.top="card.btnTooltip" class="block w-full">
+            <Button
+              :label="card.buttonLabel"
+              :outlined="card.outlined"
+              :severity="card.severity"
+              rounded
+              class="w-full mt-auto font-bold"
+              :disabled="card.disabled"
+              :loading="isSyncingStripe"
+              @click="handleCardBtnClicked(card.id)"
+            />
+          </span>
         </template>
       </Card>
     </div>
@@ -449,6 +451,7 @@ const pricingCards = computed(() => {
       disabled,
       buttonLabel,
       severity,
+      btnTooltip: disabled ? t("disabled_plan_switch_tooltip") : null,
       isResumable: cardIsResumable,
       outlined: disabled || !card.highlight,
       requiresQuantity: (cardPlan?.price_cents || 0) !== 0,

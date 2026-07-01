@@ -93,6 +93,7 @@
   "reconsider": "再考虑",
   "error": "错误",
   "error_config_missing": "此套餐未配置，请稍后再试。",
+  "disabled_plan_switch_tooltip": "请先取消当前订阅，再订阅此套餐。",
   "error_network": "网络错误，请稍后再试。",
   "error_request_failed": "请求失败，请稍后再试。",
   "reloading": "加载中...",

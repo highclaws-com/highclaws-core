@@ -39,6 +39,7 @@ import jaPlans from './locales/ja/plans.json'
     })
 
 import ToastService from 'primevue/toastservice'
+import Tooltip from 'primevue/tooltip'
 
 const HighClawsThemePreset = definePreset(Nora, {
   semantic: {
@@ -72,4 +73,5 @@ createApp(App)
     },
   })
   .use(ToastService)
+  .directive('tooltip', Tooltip)
   .mount('#app')
