@@ -194,6 +194,10 @@ import Message from "primevue/message";
 import Checkbox from "primevue/checkbox";
 import { useToast } from "primevue/usetoast";
 
+/*
+ * Imports & Constants.
+ */
+
 defineProps({
   isDark: {
     type: Boolean,
@@ -230,6 +234,13 @@ const mockSubscription = {
 };
 
 const quantityOptions = [1, 2, 3];
+
+const isSyncingStripe = ref(false);
+const highlightPlan = ref(null);
+
+/*
+ * Core Plan Data Model
+ */
 
 const billing = ref({
   currentPlan: null,
@@ -294,32 +305,45 @@ const fetchUserSubscription = async (retries = 0) => {
   }
 };
 
-const hasPlanAndIsActive = computed(() => {
-  const activeStatuses = ["active", "trialing", "past_due"];
-  return Boolean(
-    billing.value.currentPlan &&
-    activeStatuses.includes(billing.value.currentPlan.paygate_status),
-  );
+/*
+ * Component-Level Sync and React
+ */
+
+const syncAfterStripeReturn = async () => {
+  isSyncingStripe.value = true;
+  document.getElementById("pricing")?.scrollIntoView({ behavior: "smooth" });
+
+  try {
+    await fetchUserSubscription(5);
+  } finally {
+    isSyncingStripe.value = false;
+  }
+};
+
+onMounted(() => {
+  fetchBillingPlans();
+
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.has("from_stripe")) {
+    syncAfterStripeReturn();
+
+    const cleanupUrl = new URL(window.location.href);
+    cleanupUrl.searchParams.delete("from_stripe");
+    window.history.replaceState({}, "", cleanupUrl.href);
+  } else {
+    fetchUserSubscription();
+  }
 });
 
-const billingPlanRowById = (billingPlanId) => {
-  return (
-    billing.value.planRows.find((plan) => Number(plan.id) === billingPlanId) ||
-    null
-  );
+const selectPlan = (planName) => {
+  highlightPlan.value = planName;
 };
 
-const billingPlanRowByInternalKey = (priceInternalKey) => {
-  return (
-    billing.value.planRows.find(
-      (plan) => plan.price_internal_key === priceInternalKey,
-    ) || null
-  );
-};
+defineExpose({ selectPlan });
 
-const pricingCardFor = (cardId) => {
-  return pricingCards.value.find((card) => card.id === cardId) || null;
-};
+/*
+ * Stripe confirmPayment for payments that require further actions
+ */
 
 const loadStripe = () => {
   if (!STRIPE_PUBLISHABLE_KEY) {
@@ -366,6 +390,37 @@ const confirmStripePayment = async (clientSecret) => {
   return result.paymentIntent?.status || "processing";
 };
 
+/*
+ * Important: Payment UI Logics
+ */
+
+const hasPlanAndIsActive = computed(() => {
+  const activeStatuses = ["active", "trialing", "past_due"];
+  return Boolean(
+    billing.value.currentPlan &&
+    activeStatuses.includes(billing.value.currentPlan.paygate_status),
+  );
+});
+
+const billingPlanRowById = (billingPlanId) => {
+  return (
+    billing.value.planRows.find((plan) => Number(plan.id) === billingPlanId) ||
+    null
+  );
+};
+
+const billingPlanRowByInternalKey = (priceInternalKey) => {
+  return (
+    billing.value.planRows.find(
+      (plan) => plan.price_internal_key === priceInternalKey,
+    ) || null
+  );
+};
+
+const pricingCardFor = (cardId) => {
+  return pricingCards.value.find((card) => card.id === cardId) || null;
+};
+
 const currentPlanRow = computed(() => {
   return hasPlanAndIsActive.value
     ? billingPlanRowById(Number(billing.value.currentPlan.intended_plan_id))
@@ -387,9 +442,6 @@ const isCurrentActiveRecurring = (autoRenew) => {
 const isPaidRecurring = (plan) => {
   return plan?.recurring === true && plan.price_cents > 0;
 };
-
-const isSyncingStripe = ref(false);
-const highlightPlan = ref(null);
 
 const pricingCards = computed(() => {
   const cards = t("plans:items", { returnObjects: true });
@@ -448,74 +500,9 @@ const pricingCards = computed(() => {
   });
 });
 
-const confirmDialog = ref({
-  visible: false,
-  loading: false,
-  error: null,
-  intent: null,
-  cardId: null,
-  quantity: 1,
-  checkbox: false,
-  checkboxDisabled: false,
-});
-
-const confirmDialogTitle = computed(() => {
-  if (confirmDialog.value.intent === "cancel") return t("cancel_plan_title");
-  const card = pricingCardFor(confirmDialog.value.cardId);
-  return card ? card.name : t("subscribe_or_pay");
-});
-
-const confirmDialogPrompt = computed(() => {
-  if (confirmDialog.value.intent === "cancel") return t("cancel_plan_prompt");
-  return null;
-});
-
-const confirmDialogNote = computed(() => {
-  if (confirmDialog.value.intent === "cancel") {
-    if (confirmDialog.value.checkbox) {
-      return t("cancel_plan_warn");
-    } else {
-      return t("cancel_plan_note");
-    }
-  } else {
-    return null;
-  }
-});
-
-const confirmDialogConfirmLabel = computed(() => {
-  if (confirmDialog.value.intent === "cancel") return t("cancel_plan_confirm");
-  return t("continue");
-});
-
-const handleCardBtnClicked = (cardId) => {
-  const card = pricingCardFor(cardId);
-  if (card.disabled) return;
-
-  if (card.isCurrent && !card.isResumable) {
-    confirmDialog.value.error = null;
-    confirmDialog.value.intent = "cancel";
-    confirmDialog.value.checkbox = card.cardPlan?.recurring === false;
-    confirmDialog.value.checkboxDisabled = card.cardPlan?.recurring === false;
-    confirmDialog.value.cardId = cardId;
-    confirmDialog.value.quantity = 1;
-    confirmDialog.value.visible = true;
-    return;
-  }
-
-  if (!card.requiresQuantity) {
-    isSyncingStripe.value = true;
-    checkoutOrChangePlan(cardId, 1, null, () => {
-      isSyncingStripe.value = false;
-    });
-    return;
-  }
-
-  confirmDialog.value.error = null;
-  confirmDialog.value.intent = hasPlanAndIsActive.value ? "modify" : "checkout";
-  confirmDialog.value.cardId = cardId;
-  confirmDialog.value.quantity = currentQuantity.value;
-  confirmDialog.value.visible = true;
-};
+/*
+ * REST Requests
+ */
 
 const cancelCurrentSubscription = async () => {
   confirmDialog.value.loading = true;
@@ -558,23 +545,6 @@ const cancelCurrentSubscription = async () => {
     confirmDialog.value.error = t("error_network");
   } finally {
     confirmDialog.value.loading = false;
-  }
-};
-
-const onDialogConfirmClicked = () => {
-  if (confirmDialog.value.intent === "cancel") {
-    cancelCurrentSubscription();
-  } else {
-    const cardId = confirmDialog.value.cardId;
-    const quantity = confirmDialog.value.quantity;
-    confirmDialog.value.loading = true;
-    confirmDialog.value.error = null;
-    checkoutOrChangePlan(
-      cardId,
-      quantity,
-      (msg) => (confirmDialog.value.error = msg),
-      () => (confirmDialog.value.loading = false),
-    );
   }
 };
 
@@ -708,37 +678,95 @@ const checkoutOrChangePlan = async (
   }
 };
 
-const selectPlan = (planName) => {
-  highlightPlan.value = planName;
-};
+/*
+ * Dialogs
+ */
 
-const syncAfterStripeReturn = async () => {
-  isSyncingStripe.value = true;
-  document.getElementById("pricing")?.scrollIntoView({ behavior: "smooth" });
+const confirmDialog = ref({
+  visible: false,
+  loading: false,
+  error: null,
+  intent: null,
+  cardId: null,
+  quantity: 1,
+  checkbox: false,
+  checkboxDisabled: false,
+});
 
-  try {
-    await fetchUserSubscription(5);
-  } finally {
-    isSyncingStripe.value = false;
-  }
-};
+const confirmDialogTitle = computed(() => {
+  if (confirmDialog.value.intent === "cancel") return t("cancel_plan_title");
+  const card = pricingCardFor(confirmDialog.value.cardId);
+  return card ? card.name : t("subscribe_or_pay");
+});
 
-onMounted(() => {
-  fetchBillingPlans();
+const confirmDialogPrompt = computed(() => {
+  if (confirmDialog.value.intent === "cancel") return t("cancel_plan_prompt");
+  return null;
+});
 
-  const urlParams = new URLSearchParams(window.location.search);
-  if (urlParams.has("from_stripe")) {
-    syncAfterStripeReturn();
-
-    const cleanupUrl = new URL(window.location.href);
-    cleanupUrl.searchParams.delete("from_stripe");
-    window.history.replaceState({}, "", cleanupUrl.href);
+const confirmDialogNote = computed(() => {
+  if (confirmDialog.value.intent === "cancel") {
+    if (confirmDialog.value.checkbox) {
+      return t("cancel_plan_warn");
+    } else {
+      return t("cancel_plan_note");
+    }
   } else {
-    fetchUserSubscription();
+    return null;
   }
 });
 
-defineExpose({ selectPlan });
+const confirmDialogConfirmLabel = computed(() => {
+  if (confirmDialog.value.intent === "cancel") return t("cancel_plan_confirm");
+  return t("continue");
+});
+
+const handleCardBtnClicked = (cardId) => {
+  const card = pricingCardFor(cardId);
+  if (card.disabled) return;
+
+  if (card.isCurrent && !card.isResumable) {
+    confirmDialog.value.error = null;
+    confirmDialog.value.intent = "cancel";
+    confirmDialog.value.checkbox = card.cardPlan?.recurring === false;
+    confirmDialog.value.checkboxDisabled = card.cardPlan?.recurring === false;
+    confirmDialog.value.cardId = cardId;
+    confirmDialog.value.quantity = 1;
+    confirmDialog.value.visible = true;
+    return;
+  }
+
+  if (!card.requiresQuantity) {
+    isSyncingStripe.value = true;
+    checkoutOrChangePlan(cardId, 1, null, () => {
+      isSyncingStripe.value = false;
+    });
+    return;
+  }
+
+  confirmDialog.value.error = null;
+  confirmDialog.value.intent = hasPlanAndIsActive.value ? "modify" : "checkout";
+  confirmDialog.value.cardId = cardId;
+  confirmDialog.value.quantity = currentQuantity.value;
+  confirmDialog.value.visible = true;
+};
+
+const onDialogConfirmClicked = () => {
+  if (confirmDialog.value.intent === "cancel") {
+    cancelCurrentSubscription();
+  } else {
+    const cardId = confirmDialog.value.cardId;
+    const quantity = confirmDialog.value.quantity;
+    confirmDialog.value.loading = true;
+    confirmDialog.value.error = null;
+    checkoutOrChangePlan(
+      cardId,
+      quantity,
+      (msg) => (confirmDialog.value.error = msg),
+      () => (confirmDialog.value.loading = false),
+    );
+  }
+};
 </script>
 
 <style scoped>
