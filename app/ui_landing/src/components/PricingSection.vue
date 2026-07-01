@@ -559,6 +559,7 @@ const checkoutOrChangePlan = async (
   const currentUrl = new URL(window.location.href);
   const successUrl = addFromStripeParam(`${currentUrl.origin}/console`);
   const cancelUrl = currentUrl.href;
+  const returnUrl = addFromStripeParam(currentUrl.href);
 
   try {
     const response = await fetch(`/billing/api/v1/plan/${planId}`, {
@@ -570,6 +571,7 @@ const checkoutOrChangePlan = async (
       body: JSON.stringify({
         success_url: successUrl,
         cancel_url: cancelUrl,
+        return_url: returnUrl,
         quantity,
         locale: i18next.resolvedLanguage,
       }),

@@ -739,13 +739,21 @@ def checkout_plan(
             cur.execute('''
                 SELECT
                     sub.paygate_customer_id,
-                    sub.paygate_status
+                    sub.paygate_status,
+                    plan.price_cents
                 FROM "BillingSubs" sub
+                JOIN "BillingPlans" plan ON sub.plan_id = plan.id
                 WHERE sub.uid = %s
             ''', (uid,))
             existing_sub = cur.fetchone()
 
-            if existing_sub and existing_sub["paygate_status"] in LIKELY_ACTIVE_STATUSES:
+            # Checkout creates a new paid subscription. That is fine for an
+            # active free plan, but active paid plans must be rejected here.
+            if (
+                existing_sub
+                and existing_sub["paygate_status"] in LIKELY_ACTIVE_STATUSES
+                and existing_sub["price_cents"] > 0
+            ):
                 raise HTTPException(
                     status_code=400,
                     detail="unable_to_switch_unless_cancel"
@@ -950,6 +958,7 @@ def cancel_subscription(
 class PlanSwitchRequest(BaseModel):
     success_url: str
     cancel_url: str
+    return_url: str
     quantity: int = Field(ge=1)
     email: str | None = None
     locale: str | None = None
@@ -989,7 +998,13 @@ def switch_plan(
                 and existing_sub["paygate_status"] in LIKELY_ACTIVE_STATUSES
             )
 
-    if has_active_sub and target_plan["price_cents"] > 0:
+    # Only paid -> paid changes use Portal. Free -> paid must use Checkout so
+    # Stripe can collect the first payment method instead of bouncing on return_url.
+    if (
+        has_active_sub
+        and existing_sub["plan_price_cents"] > 0
+        and target_plan["price_cents"] > 0
+    ):
         changing_plan_or_quantity = (
             plan_id != existing_sub["intended_plan_id"]
             or payload.quantity != existing_sub["quantity"]
@@ -1021,7 +1036,7 @@ def switch_plan(
             target_plan,
             existing_sub,
             payload.quantity,
-            payload.success_url,
+            payload.return_url,
             payload.locale,
         )
 
