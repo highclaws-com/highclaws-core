@@ -23,11 +23,11 @@ from s3 import create_usage_bucket_if_missing
 #
 # Cases:
 # a) recurring <-> one-time, any quantity
-# b) recurring -> recurring, different plan or quantity
+# b) paid recurring -> paid recurring, different plan or quantity
 # c) graceful cancel
 # d) immediate cancel
 # e) recurring gracefully canceled -> one-time
-# f) recurring gracefully canceled -> same recurring, same quantity (resume)
+# f) paid recurring gracefully canceled -> same paid recurring, same quantity (resume)
 # g) recurring gracefully canceled -> different recurring or quantity
 # h) one-time gracefully canceled -> recurring
 # i) one-time gracefully canceled -> same one-time (resume)
@@ -37,10 +37,12 @@ from s3 import create_usage_bucket_if_missing
 # Expected behavior:
 # a) Unsupported: switch_plan returns unable_to_switch_unless_cancel.
 # b) Supported: Stripe pending_update; entitlement changes only after payment.
+#    Zero-price recurring targets are rejected while any subscription is active.
 # c) Supported: cancel_subscription(immediate=False) sets cancel_at_period_end=True.
 # d) Supported: cancel_subscription(immediate=True) deletes the Stripe subscription.
 # e) Unsupported while active: switch_plan returns unable_to_switch_unless_cancel.
 # f) Supported: modify_subscription clears cancel_at_period_end and resumes auto-renew.
+#    Zero-price recurring resume is rejected while active.
 # g) Unsupported: switch_plan returns unable_to_switch_unless_cancel.
 # h) Unsupported while active: switch_plan returns unable_to_switch_unless_cancel.
 # i) Unsupported: modify_subscription non-recurring guard returns unable_to_modify_onetime_plan.
@@ -732,19 +734,19 @@ def checkout_plan(
 
             # Check if we already have a customer_id saved for this user from a past subscription
             cur.execute('''
-                SELECT sub.paygate_customer_id, sub.paygate_status, plan.price_cents
+                SELECT
+                    sub.paygate_customer_id,
+                    sub.paygate_status
                 FROM "BillingSubs" sub
-                LEFT JOIN "BillingPlans" plan ON sub.plan_id = plan.id
                 WHERE sub.uid = %s
             ''', (uid,))
             existing_sub = cur.fetchone()
 
             if existing_sub and existing_sub["paygate_status"] in LIKELY_ACTIVE_STATUSES:
-                if existing_sub.get("price_cents", 0) > 0:
-                    raise HTTPException(
-                        status_code=400,
-                        detail="unable_to_switch_unless_cancel"
-                    )
+                raise HTTPException(
+                    status_code=400,
+                    detail="unable_to_switch_unless_cancel"
+                )
 
             if existing_sub and existing_sub["paygate_customer_id"]:
                 session_kwargs["customer"] = existing_sub["paygate_customer_id"]
@@ -989,10 +991,8 @@ def switch_plan(
                     sub.paygate_status,
                     sub.intended_plan_id,
                     sub.quantity,
-                    plan.price_cents,
                     intended.recurring AS intended_recurring
                 FROM "BillingSubs" sub
-                LEFT JOIN "BillingPlans" plan ON sub.plan_id = plan.id
                 LEFT JOIN "BillingPlans" intended ON sub.intended_plan_id = intended.id
                 WHERE sub.uid = %s
             ''', (uid,))
@@ -1003,9 +1003,7 @@ def switch_plan(
                 and existing_sub["paygate_status"] in LIKELY_ACTIVE_STATUSES
             )
 
-    has_active_paid_sub = has_active_sub and existing_sub.get("price_cents", 0) > 0
-
-    if has_active_paid_sub:
+    if has_active_sub and target_plan["price_cents"] > 0:
         changing_plan_or_quantity = (
             plan_id != existing_sub["intended_plan_id"]
             or payload.quantity != existing_sub["quantity"]
