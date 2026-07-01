@@ -91,13 +91,13 @@
   "reconsider": "Think Again",
   "error": "Error",
   "error_config_missing": "Configuration for this plan is missing, please try again later.",
-  "disabled_plan_switch_tooltip": "Cancel your current subscription before subscribing to this plan.",
+  "disabled_plan_switch_tooltip": "Fully cancel your current plan before choosing this option.",
   "error_network": "Network error, please try again later.",
   "error_request_failed": "Request failed, please try again later.",
   "reloading": "Loading...",
   "cancel_immediately": "Cancel immediately",
   "cancel_plan_warn": "Immediate cancellation will forfeit all remaining benefits of the current period. We will return the remaining value as balance for your next subscription.",
   "plan_change_success": "Your plan has been updated.",
-  "billing_error_unable_to_switch_unless_cancel": "Cancel the current plan before switching to this option.",
+  "billing_error_unable_to_switch_unless_cancel": "Fully cancel the current plan before switching to this option.",
   "billing_error_unable_to_modify_onetime_plan": "One-time plans cannot be resumed or modified. Cancel immediately before choosing another plan."
 }

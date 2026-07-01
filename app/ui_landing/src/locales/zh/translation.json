@@ -93,13 +93,13 @@
   "reconsider": "再考虑",
   "error": "错误",
   "error_config_missing": "此套餐未配置，请稍后再试。",
-  "disabled_plan_switch_tooltip": "请先取消当前订阅，再订阅此套餐。",
+  "disabled_plan_switch_tooltip": "请先完全取消当前套餐，再选择此选项。",
   "error_network": "网络错误，请稍后再试。",
   "error_request_failed": "请求失败，请稍后再试。",
   "reloading": "加载中...",
   "cancel_immediately": "立即取消",
   "cancel_plan_warn": "立即取消将放弃有效期剩下的所有权益，我们会以余额形式返还并提供你下次订阅使用。",
   "plan_change_success": "套餐已更新。",
-  "billing_error_unable_to_switch_unless_cancel": "请先取消当前套餐，再切换到此选项。",
+  "billing_error_unable_to_switch_unless_cancel": "请先完全取消当前套餐，再切换到此选项。",
   "billing_error_unable_to_modify_onetime_plan": "单次付费套餐不能恢复或修改。请先立即取消，再选择其他套餐。"
 }

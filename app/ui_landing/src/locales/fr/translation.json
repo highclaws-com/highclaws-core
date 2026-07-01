@@ -91,13 +91,13 @@
   "reconsider": "Réfléchir encore",
   "error": "Erreur",
   "error_config_missing": "Configuration pour ce plan manquante, veuillez réessayer plus tard.",
-  "disabled_plan_switch_tooltip": "Annulez votre abonnement actuel avant de souscrire à ce plan.",
+  "disabled_plan_switch_tooltip": "Annulez complètement votre plan actuel avant de choisir cette option.",
   "error_network": "Erreur réseau, veuillez réessayer plus tard.",
   "error_request_failed": "Échec de la requête, veuillez réessayer plus tard.",
   "reloading": "Chargement...",
   "cancel_immediately": "Annuler immédiatement",
   "cancel_plan_warn": "L'annulation immédiate entraînera la perte des avantages restants de la période en cours. La valeur restante sera créditée pour votre prochain abonnement.",
   "plan_change_success": "Votre plan a été mis à jour.",
-  "billing_error_unable_to_switch_unless_cancel": "Annulez le plan actuel avant de passer à cette option.",
+  "billing_error_unable_to_switch_unless_cancel": "Annulez complètement le plan actuel avant de passer à cette option.",
   "billing_error_unable_to_modify_onetime_plan": "Les plans à paiement unique ne peuvent pas être repris ou modifiés. Annulez immédiatement avant de choisir un autre plan."
 }
