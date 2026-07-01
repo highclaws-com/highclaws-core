@@ -290,7 +290,7 @@ services:
       - ./assets/favicon-16x16.png:/app/dist/assets/favicon-16x16.png:ro
     deploy:
       labels:
-        gateway.route: _only_root_, assets
+        gateway.route: _only_root_, assets, pricing
         gateway.preserve_uri: 'true'
         gateway.port: 8080
     networks:
