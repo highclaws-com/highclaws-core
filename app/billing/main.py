@@ -390,10 +390,30 @@ def handle_subscription_rolling(cur, subscription):
         and plan_row["price_cents"] > 0
         and existing["plan_recurring"]
         and existing["plan_price_cents"] == 0
-        and plan_id != existing["plan_id"]
+        and (
+            plan_id != existing["plan_id"]
+        )
     )
 
-    if is_free_tier_upgrade and subscription.cancel_at_period_end:
+    # A canceled paid recurring user may confirm a plan/quantity change in
+    # Portal; only then should webhook resume auto-renew for the new terms.
+    is_paid_recurring_change = (
+        plan_row
+        and plan_row["recurring"]
+        and plan_row["price_cents"] > 0
+        and existing["intended_recurring"]
+        and existing["plan_price_cents"] > 0
+        and (
+            plan_id != existing["plan_id"]
+            or quantity != existing["quantity"]
+        )
+    )
+
+    # Resume case, as Portal has no option for resume auto renew.
+    if (
+        subscription.cancel_at_period_end
+        and (is_free_tier_upgrade or is_paid_recurring_change)
+    ):
         subscription = stripe.Subscription.modify(
             subscription.id,
             cancel_at_period_end=False
@@ -816,20 +836,21 @@ def modify_plan(
     is_same_qty = paygate_sub.items.data[0].quantity == quantity
     is_resume = is_same_price and is_same_qty and paygate_sub.cancel_at_period_end
 
-    # a free plan upgrade?
-    is_free_tier_upgrade = (
-        existing_sub["plan_recurring"]
-        and existing_sub["plan_price_cents"] == 0
+    # This is the small door for canceled paid recurring users: let Portal
+    # confirm a new paid recurring plan/quantity without touching one-time plans.
+    is_paid_recurring_change = (
+        target_plan["recurring"]
         and target_plan["price_cents"] > 0
+        and existing_sub["intended_recurring"]
+        and existing_sub["plan_price_cents"] > 0
     )
 
-    # Target changes reaching here are recurring plans. Still, the current plan
-    # may be a free/one-time app plan backed by a canceling Stripe subscription;
-    # only same-plan resume or free -> paid portal confirmation may proceed.
+    # Paid one-time plans are backed by canceling Stripe subscriptions too.
+    # Only same-plan resume or real recurring changes may proceed here.
     if (
         paygate_sub.cancel_at_period_end
         and not is_resume
-        and not is_free_tier_upgrade
+        and not is_paid_recurring_change
     ):
         raise HTTPException(
             status_code=400,

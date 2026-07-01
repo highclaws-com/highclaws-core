@@ -373,11 +373,11 @@ const currentPlanRow = computed(() => {
     : null;
 });
 
-const isCurrentActiveRecurring = (autoRenew) => {
+const isCurrentActiveRecurring = (isAutoRenew) => {
   return (
     hasPlanAndIsActive.value &&
-    billing.value.currentPlan.paygate_auto_renew === autoRenew &&
-    currentPlanRow.value?.recurring === true
+    currentPlanRow.value?.recurring === true &&
+    billing.value.currentPlan.paygate_auto_renew === isAutoRenew
   );
 };
 
@@ -395,6 +395,14 @@ const isActiveFreeTrial = computed(() => {
   );
 });
 
+const canSelectPaidRecurringPlan = (cardPlan, activePlan) => {
+  if (!isPaidRecurring(cardPlan)) return false;
+  // Check free-trial upgrade before rejecting non-paid active plans.
+  if (isActiveFreeTrial.value) return true;
+  if (!isPaidRecurring(activePlan)) return false;
+  return isCurrentActiveRecurring(true) || isCurrentActiveRecurring(false);
+};
+
 const pricingCards = computed(() => {
   const cards = t("plans:items", { returnObjects: true });
   if (!Array.isArray(cards)) return [];
@@ -409,16 +417,11 @@ const pricingCards = computed(() => {
     const cardPlanId = billingPlanRowByInternalKey(card.id)?.id || null;
     const cardPlan = billingPlanRowById(cardPlanId);
     const isCurrent = activePlanId === cardPlanId;
-    const canChangeRecurringPlan =
-      isCurrentActiveRecurring(true) && isPaidRecurring(cardPlan);
-    const canUpgradeFreeTrial =
-      isActiveFreeTrial.value && isPaidRecurring(cardPlan);
 
     let enabled = cardPlan && (
       isCurrent ||
       !hasPlanAndIsActive.value ||
-      canChangeRecurringPlan ||
-      canUpgradeFreeTrial
+      canSelectPaidRecurringPlan(cardPlan, activePlan)
     );
     let disabled = !enabled;
 
