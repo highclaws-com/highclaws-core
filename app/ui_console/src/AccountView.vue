@@ -383,7 +383,7 @@ const tPlanStatus = (status) => {
   if (!status || status === '-') return t('plan_status_inactive');
   return t('plan_status_' + status.toLowerCase(), { defaultValue: status });
 }
-const hasSubscription = computed(() => Boolean(account.plan && account.plan !== '-'))
+const hasSubscription = computed(() => ['active', 'trialing', 'past_due'].includes(String(account.planStatus).toLowerCase()))
 const planActionLabel = computed(() => t(hasSubscription.value ? 'change_plan' : 'subscribe_plan'))
 const planNote = computed(() => {
   if (!account.plan || account.plan === '-') return t('no_active_plan')
