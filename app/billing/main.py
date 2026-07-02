@@ -235,6 +235,18 @@ def equivalent_recurring_plan(cur, plan_id):
     return cur.fetchone()
 
 
+def is_entire_period_idle(cur, uid, sub_id):
+    cur.execute('''
+        SELECT id FROM "BillingUsage"
+        WHERE uid = %s
+          AND sub_id = %s
+          AND period_closed_at IS NULL
+          AND now() >= month_end - interval '1 day'
+          AND (last_disk_activity_at IS NULL OR last_disk_activity_at < month_start)
+    ''', (uid, sub_id))
+    return bool(cur.fetchone())
+
+
 def upsert_subscription(cur, uid, plan_id, intended_plan_id, quantity, subscription):
     sub_item = subscription.items.data[0]
     cycle_start = datetime.fromtimestamp(
@@ -277,10 +289,17 @@ def upsert_subscription(cur, uid, plan_id, intended_plan_id, quantity, subscript
     ))
     sub_id = cur.fetchone()["id"]
 
+    auto_cancel = False
+    if paygate_status in LIKELY_ACTIVE_STATUSES and is_entire_period_idle(cur, uid, sub_id):
+        auto_cancel = True
+
     cur.execute('SELECT monthly_quota__s3_cents FROM "BillingPlans" WHERE id = %s', (plan_id,))
     plan = cur.fetchone()
 
-    usage = quota_rolling(cur, uid, sub_id, cycle_start, cycle_end)
+    usage = quota_rolling(
+        cur, uid, sub_id, cycle_start, cycle_end,
+        close_current=(paygate_status == "canceled")
+    )
 
     monthly_quota = plan["monthly_quota__s3_cents"] or 0
     total_quota_s3_cents = (
@@ -293,6 +312,12 @@ def upsert_subscription(cur, uid, plan_id, intended_plan_id, quantity, subscript
     cur.connection.commit()
 
     quota_assign_user_s3_budget(cur, usage, total_quota_s3_cents)
+
+    if auto_cancel:
+        try:
+            cancel_subscription(CancelSubscriptionRequest(), uid)
+        except Exception as e:
+            print(f"Failed to auto cancel idle subscription for uid {uid}: {e}", flush=True)
 
 
 def handle_onetime_payment_checkout(cur, session):

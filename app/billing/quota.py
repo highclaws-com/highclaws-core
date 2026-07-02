@@ -68,6 +68,8 @@ def _quota_close_usage_before(cur, uid, sub_id, period_start):
         FROM "BillingUsage"
         WHERE uid = %s
           AND sub_id = %s
+          -- Use < instead of <= so we don't accidentally close the current active period
+          -- when handling a mid-cycle update (where period_start equals the active month_start)
           AND month_start < %s
           AND period_closed_at IS NULL
         ORDER BY month_end
@@ -122,9 +124,11 @@ def _quota_upsert_usage(
     return usage
 
 
-def quota_rolling(cur, uid, sub_id, cycle_start, cycle_end):
-    _quota_close_usage_before(cur, uid, sub_id, cycle_start)
-    return _quota_upsert_usage(cur, uid, sub_id, cycle_start, cycle_end)
+def quota_rolling(cur, uid, sub_id, cycle_start, cycle_end, close_current=False):
+    usage = _quota_upsert_usage(cur, uid, sub_id, cycle_start, cycle_end)
+    close_before_time = cycle_end if close_current else cycle_start
+    _quota_close_usage_before(cur, uid, sub_id, close_before_time)
+    return usage
 
 
 def mock_s3_usage(uid, used_s3_cents):
