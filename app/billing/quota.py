@@ -61,7 +61,7 @@ def quota_assign_user_s3_budget(cur, usage, total_quota_s3_cents):
     return usage
 
 
-def quota_close_usage_before(cur, uid, sub_id, period_start):
+def _quota_close_usage_before(cur, uid, sub_id, period_start):
     cur.execute(
         '''
         SELECT *
@@ -91,7 +91,7 @@ def quota_close_usage_before(cur, uid, sub_id, period_start):
         )
 
 
-def quota_upsert_usage(
+def _quota_upsert_usage(
     cur, uid, sub_id, month_start, month_end
 ):
     cur.execute(
@@ -123,8 +123,8 @@ def quota_upsert_usage(
 
 
 def quota_rolling(cur, uid, sub_id, cycle_start, cycle_end):
-    quota_close_usage_before(cur, uid, sub_id, cycle_start)
-    return quota_upsert_usage(cur, uid, sub_id, cycle_start, cycle_end)
+    _quota_close_usage_before(cur, uid, sub_id, cycle_start)
+    return _quota_upsert_usage(cur, uid, sub_id, cycle_start, cycle_end)
 
 
 def mock_s3_usage(uid, used_s3_cents):
