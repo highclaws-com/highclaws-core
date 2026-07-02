@@ -499,6 +499,7 @@ def dispatch_stripe_event(cur, event):
     elif event_type == "invoice.created":
         invoice = data_object
         if invoice.status == "draft" and invoice.total < 0:
+            # if we don't finalize invoice, it default to take 1hr draft to credit user
             stripe.Invoice.finalize_invoice(invoice.id)
             print(f"Finalized negative draft invoice {invoice.id} for customer credit")
         event_processed = True
