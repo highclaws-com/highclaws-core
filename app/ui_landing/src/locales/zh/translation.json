@@ -103,5 +103,6 @@
   "one_time_payment_cannot_use_credits": "一次性套餐无法支持账户余额抵扣",
   "plan_change_success": "套餐已更新。",
   "billing_error_unable_to_switch_unless_cancel": "请先完全取消当前套餐，再切换到此选项。",
-  "billing_error_unable_to_modify_onetime_plan": "单次付费套餐不能恢复或修改。请先立即取消，再选择其他套餐。"
+  "billing_error_unable_to_modify_onetime_plan": "单次付费套餐不能恢复或修改。请先立即取消，再选择其他套餐。",
+  "free_trial_queue_warning": "服务器满载情况下可能要排队等待"
 }

@@ -101,5 +101,6 @@
   "one_time_payment_cannot_use_credits": "Le solde du compte ne peut pas être appliqué aux forfaits à paiement unique",
   "plan_change_success": "Votre plan a été mis à jour.",
   "billing_error_unable_to_switch_unless_cancel": "Annulez complètement le plan actuel avant de passer à cette option.",
-  "billing_error_unable_to_modify_onetime_plan": "Les plans à paiement unique ne peuvent pas être repris ou modifiés. Annulez immédiatement avant de choisir un autre plan."
+  "billing_error_unable_to_modify_onetime_plan": "Les plans à paiement unique ne peuvent pas être repris ou modifiés. Annulez immédiatement avant de choisir un autre plan.",
+  "free_trial_queue_warning": "Il peut y avoir une file d'attente lorsque les serveurs sont pleins"
 }
