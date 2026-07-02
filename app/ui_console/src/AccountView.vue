@@ -13,6 +13,8 @@
                   shape="circle"
                   size="xlarge"
                   class="account-avatar"
+                  :pt="{ image: { loading: 'lazy' } }"
+                  @error="onAvatarError"
                 />
               </a>
               <div class="identity-copy">
@@ -416,13 +418,19 @@ const trialUsageLabel = computed(() => {
   return t('trial_not_started', { total: formatHours(account.trialTotalSeconds) })
 })
 
+const getAvatarSeed = () => SHA256((account.email || '').trim().toLowerCase()).toString()
+
 const updateAvatar = () => {
   if (!account.email) {
-    account.avatarUrl = ''
+    account.avatarUrl = 'https://www.gravatar.com/avatar/0?d=mp&s=200'
     return
   }
-  const normalized = account.email.trim().toLowerCase()
-  account.avatarUrl = `https://www.gravatar.com/avatar/${SHA256(normalized).toString()}?d=identicon&s=96`
+  account.avatarUrl = `https://www.gravatar.com/avatar/${getAvatarSeed()}?d=404&s=200`
+}
+
+const onAvatarError = () => {
+  if (!account.email) return
+  account.avatarUrl = `https://api.dicebear.com/10.x/pixel-art/svg?seed=${getAvatarSeed()}`
 }
 
 const loadProfile = async () => {
