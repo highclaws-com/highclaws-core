@@ -71,14 +71,19 @@
             ]"
           >
             <li
-              v-for="feat in card.features"
-              :key="feat"
+              v-for="feat in card.featureItems"
+              :key="feat.label"
               class="flex items-start gap-2"
             >
               <i
-                class="pi pi-check text-[var(--p-primary-color)] mt-0.5 font-bold"
+                :class="[
+                  'pi mt-0.5 font-bold',
+                  feat.warn
+                    ? 'pi-exclamation-circle text-[var(--p-text-muted-color)]'
+                    : 'pi-check text-[var(--p-primary-color)]',
+                ]"
               />
-              <span class="font-medium leading-snug">{{ feat }}</span>
+              <span class="font-medium leading-snug">{{ feat.label }}</span>
             </li>
           </ul>
         </template>
@@ -135,12 +140,8 @@
       <Message
         v-if="confirmDialogNote"
         size="small"
-        :severity="confirmDialog.checkbox ? 'warn' : 'info'"
-        :icon="
-          confirmDialog.checkbox
-            ? 'pi pi-exclamation-triangle'
-            : 'pi pi-info-circle'
-        "
+        :severity="confirmDialogNoteSeverity"
+        :icon="confirmDialogNoteIcon"
         :pt="{ text: { style: 'line-height: 1; margin: 0;' } }"
       >
         <span class="text-xs"> {{ confirmDialogNote }} </span>
@@ -389,6 +390,10 @@ const isPaidRecurring = (plan) => {
   return plan?.recurring === true && plan.price_cents > 0;
 };
 
+const isPaidOneTime = (plan) => {
+  return plan?.recurring === false && plan.price_cents > 0;
+};
+
 const isActiveFreeTrial = computed(() => {
   return (
     hasPlanAndIsActive.value &&
@@ -421,6 +426,13 @@ const pricingCards = computed(() => {
     const cardPlanId = billingPlanRowByInternalKey(card.id)?.id || null;
     const cardPlan = billingPlanRowById(cardPlanId);
     const isCurrent = activePlanId === cardPlanId;
+    const featureItems = card.features.map((label) => ({ label, warn: false }));
+    if (isPaidOneTime(cardPlan)) {
+      featureItems.push({
+        label: t("one_time_non_refundable_feature"),
+        warn: true,
+      });
+    }
 
     let enabled = cardPlan && (
       isCurrent ||
@@ -454,6 +466,7 @@ const pricingCards = computed(() => {
     return {
       ...card,
       cardPlan,
+      featureItems,
       isCurrent,
       disabled,
       buttonLabel,
@@ -669,9 +682,23 @@ const confirmDialogNote = computed(() => {
     } else {
       return t("cancel_plan_note");
     }
+  } else if (isPaidOneTime(pricingCardFor(confirmDialog.value.cardId)?.cardPlan)) {
+    return t("one_time_non_refundable_checkout_warn");
   } else {
     return null;
   }
+});
+
+const confirmDialogNoteSeverity = computed(() => {
+  return confirmDialog.value.checkbox || confirmDialog.value.intent !== "cancel"
+    ? "warn"
+    : "info";
+});
+
+const confirmDialogNoteIcon = computed(() => {
+  return confirmDialogNoteSeverity.value === "warn"
+    ? "pi pi-exclamation-triangle"
+    : "pi pi-info-circle";
 });
 
 const confirmDialogConfirmLabel = computed(() => {

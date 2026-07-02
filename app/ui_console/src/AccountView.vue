@@ -495,7 +495,7 @@ const logOff = () => {
 
 const changePlan = () => {
   actionPopover.value.hide()
-  window.location.href = '/'
+  window.location.href = '/pricing'
 }
 
 const localizedUrl = (url) => {

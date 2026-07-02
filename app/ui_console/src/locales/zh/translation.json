@@ -346,7 +346,7 @@
   "plan_status_active": "已生效",
   "plan_status_inactive": "未激活",
   "no_active_plan": "无活跃套餐",
-  "plan_note_trial": "包含每月 {{hours}} 小时免费试用",
+  "plan_note_trial": "包含每月 {{hours}} 小时连续免费试用",
   "plan_note_quantity": "数量: {{quantity}}",
   "backup_usage_label": "月度额度耗尽后将停止备份",
   "trial_started_ago": "{{time}}前开始，总计 {{total}} 小时",

@@ -346,7 +346,7 @@
   "plan_status_active": "Actif",
   "plan_status_inactive": "Inactif",
   "no_active_plan": "Aucun forfait actif",
-  "plan_note_trial": "Comprend {{hours}} heures d'essai gratuit par mois",
+  "plan_note_trial": "Comprend {{hours}} heures consécutives d'essai gratuit par mois",
   "plan_note_quantity": "Quantité : {{quantity}}",
   "backup_usage_label": "Les sauvegardes s'arrêtent lorsque le quota mensuel est épuisé",
   "trial_started_ago": "Commencé il y a {{time}}, total {{total}} heures",

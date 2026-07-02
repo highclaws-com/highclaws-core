@@ -346,7 +346,7 @@
   "plan_status_active": "Active",
   "plan_status_inactive": "Inactive",
   "no_active_plan": "No active plan",
-  "plan_note_trial": "Includes {{hours}} monthly free trial hours",
+  "plan_note_trial": "Includes {{hours}} consecutive monthly free trial hours",
   "plan_note_quantity": "Quantity: {{quantity}}",
   "backup_usage_label": "Backups stop after the monthly quota is used up",
   "trial_started_ago": "Started {{time}} ago, total {{total}} hours",

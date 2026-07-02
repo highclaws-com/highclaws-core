@@ -97,6 +97,8 @@
   "reloading": "Loading...",
   "cancel_immediately": "Cancel immediately",
   "cancel_plan_warn": "Immediate cancellation will forfeit all remaining benefits of the current period. We will return the remaining value as balance for your next subscription.",
+  "one_time_non_refundable_feature": "One-time payment is non-refundable",
+  "one_time_non_refundable_checkout_warn": "One-time payment is non-refundable.",
   "plan_change_success": "Your plan has been updated.",
   "billing_error_unable_to_switch_unless_cancel": "Fully cancel the current plan before switching to this option.",
   "billing_error_unable_to_modify_onetime_plan": "One-time plans cannot be resumed or modified. Cancel immediately before choosing another plan."
