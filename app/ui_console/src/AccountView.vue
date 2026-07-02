@@ -153,7 +153,7 @@
               </Column>
               <Column field="status" :header="$t('invoice_status')" style="min-width: 110px">
                 <template #body="slotProps">
-                  <Tag :value="$t('invoice_status_' + slotProps.data.status)" :severity="invoiceSeverity(slotProps.data.status)" rounded />
+                  <Tag :value="invoiceStatusLabel(slotProps.data.status)" :severity="invoiceSeverity(slotProps.data.status)" rounded />
                 </template>
               </Column>
               <Column bodyClass="invoice-action-cell" style="width: 130px; min-width: 130px">
@@ -554,9 +554,12 @@ const formatInvoiceAmount = (invoice) => {
 
 const formatInvoiceStatus = (status) => status.charAt(0).toUpperCase() + status.slice(1)
 
+const invoiceStatusLabel = (status) => t('invoice_status_' + String(status).toLowerCase(), { defaultValue: formatInvoiceStatus(status) })
+
 const invoiceSeverity = (status) => {
-  if (status === 'paid') return 'success'
-  if (status === 'open') return 'warn'
+  const key = String(status).toLowerCase()
+  if (key === 'paid') return 'success'
+  if (key === 'open') return 'warn'
   return 'secondary'
 }
 
