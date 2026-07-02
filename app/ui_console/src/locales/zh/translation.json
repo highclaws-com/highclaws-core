@@ -354,7 +354,7 @@
   "backup_usage_label": "月度额度耗尽后将停止备份",
   "trial_started_ago": "{{time}}前开始，总计 {{total}} 小时",
   "trial_not_started": "尚未开始，总计 {{total}} 小时",
-  "vps_usage_caption": "已使用 {{used}} / {{total}} 个并发沙箱",
+  "vps_usage_caption": "正在运行 {{used}} / {{total}} 个沙箱",
   "invoice_status_paid": "已结算",
   "invoice_status_open": "未支付",
   "invoice_status_void": "已作废",
