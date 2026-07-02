@@ -545,6 +545,8 @@ services:
       - REDIS_URL=redis://rq_redis:6379
       - BILLING_API_URL=http://billing:8000
       - SANDBOX_INIT_DISK_NAME=${SANDBOX_INIT_DISK_NAME}
+      - JWT_SECRET_URL=http://auth:19721/secret
+      - JWT_COOKIE_NAME=JWT_Token
     depends_on:
       - billing
       - rq_redis
