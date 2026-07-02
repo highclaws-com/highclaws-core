@@ -163,6 +163,8 @@ On the client service side, manually establish WireGuard connections via:
 ```
 (REMOTE_IP should be not be `localhost`, nor a hostname if both endpoints are at the same host)
 
+Append command line arguments `"ssh -i ./secrets/provision/id_ed25519" "sudo docker"` if needed.
+
 Back to the server side, check the `wg show` and connections:
 ```sh
 docker exec $(docker ps -qf "name=wireguard-server") wg show
