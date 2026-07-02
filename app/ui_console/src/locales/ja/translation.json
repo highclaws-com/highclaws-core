@@ -340,7 +340,7 @@
   "invoices": "アカウント領収書履歴",
   "no_invoices_yet": "請求書はまだありません。",
   "invoice_date": "日時",
-  "invoice_period": "開始・終了日",
+  "invoice_period": "プラン開始・終了日",
   "invoice_amount": "収支額",
   "invoice_amount_help": "収支額にカーソルを合わせると項目の説明を表示します",
   "invoice_amount_paid": "支払済み金額",

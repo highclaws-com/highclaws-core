@@ -340,7 +340,7 @@
   "invoices": "Historique des reçus du compte",
   "no_invoices_yet": "Aucune facture pour le moment.",
   "invoice_date": "Date et heure",
-  "invoice_period": "Dates de début et de fin",
+  "invoice_period": "Dates de début et de fin du forfait",
   "invoice_amount": "Débit / crédit",
   "invoice_amount_help": "Survolez le débit ou crédit pour voir la description de l'article",
   "invoice_amount_paid": "Montant payé",

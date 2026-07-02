@@ -340,7 +340,7 @@
   "invoices": "账户收据历史",
   "no_invoices_yet": "暂无发票",
   "invoice_date": "时间",
-  "invoice_period": "起始和截至日期",
+  "invoice_period": "套餐起始和截至日期",
   "invoice_amount": "收支金额",
   "invoice_amount_help": "悬停在收支金额上查看项目描述",
   "invoice_amount_paid": "已付金额",
