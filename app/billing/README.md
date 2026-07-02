@@ -106,17 +106,23 @@ docker exec -it billing-test_billing-1 \
     python quota.py --uid 123 --used-s3-cents 99
 ```
 
-To nuke a test user billing data, first go to Stripe Dashboard -> Customers -> Delete that customer.
+To delete a test user billing data, first go to Stripe Dashboard -> Customers -> Delete that customer.
 And then use pgweb to delete associated database data rows:
 ```sql
 DELETE FROM "BillingSubs" WHERE uid = xxx;
 ```
 
-To nuke all billing tables:
+To nuke all billing tables,
 ```sql
 DROP TABLE IF EXISTS
   "BillingPlans",
   "BillingSubs",
   "BillingUsage"
 CASCADE;
+```
+and then you have to re-deploy and create tables:
+```sh
+git pull && \
+docker compose -f swarm_service.yml build && \
+docker service update --force swarm-1_billing
 ```
