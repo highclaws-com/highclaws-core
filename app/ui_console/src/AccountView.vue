@@ -538,7 +538,7 @@ const invoiceLineDescription = (invoice) => invoiceLine(invoice)?.description ||
 
 const formatInvoicePeriod = (invoice) => {
   const period = invoiceLine(invoice)?.period
-  return `${period?.start} - ${period?.end}`
+  return `${formatInvoiceDate(period?.start)} - ${formatInvoiceDate(period?.end)}`
 }
 
 const formatInvoiceAmount = (invoice) => {
