@@ -168,6 +168,7 @@ def init_db_schema():
                         month_end TIMESTAMP WITH TIME ZONE NOT NULL,
                         period_closed_at TIMESTAMP WITH TIME ZONE,
                         month_trial_started_at TIMESTAMP WITH TIME ZONE,
+                        last_disk_activity_at TIMESTAMP WITH TIME ZONE,
                         used_quota__s3_cents INTEGER NOT NULL DEFAULT 0,
                         UNIQUE (sub_id, month_start),
                         CHECK (month_end > month_start),
@@ -196,6 +197,12 @@ def init_db_schema():
                 cur.execute('''
                     CREATE INDEX IF NOT EXISTS "idx_BillingUsage_open_by_sub"
                     ON "BillingUsage" (sub_id, month_start DESC)
+                    WHERE period_closed_at IS NULL
+                ''')
+                # Supports scanning inactive users by their current usage period disk activity.
+                cur.execute('''
+                    CREATE INDEX IF NOT EXISTS "idx_BillingUsage_last_disk_activity_at"
+                    ON "BillingUsage" (last_disk_activity_at)
                     WHERE period_closed_at IS NULL
                 ''')
 

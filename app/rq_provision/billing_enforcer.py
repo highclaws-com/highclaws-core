@@ -1,7 +1,8 @@
 import json
 import os
+import time
 import urllib.request
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import psycopg
 
@@ -11,6 +12,7 @@ from task_utils import (
     db_url,
     get_redis_connection,
     provision_summary,
+    relay_sandbox_mgr_request,
 )
 
 
@@ -20,6 +22,7 @@ LOCK_CLASS = 71001
 DEAD_STATUSES = ("deleted", "deleting", "failure")
 dead_status_sql = "(" + ", ".join(f"'{status}'" for status in DEAD_STATUSES) + ")"
 POLL_SECONDS = int(os.getenv("VPS_BILLING_ENFORCER_POLL_SECONDS", "60"))
+ACTIVE_SANDBOX_PAGE_SIZE = 100
 provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
 
 
@@ -84,22 +87,97 @@ def guard_units(cur, uid, quota, vps_unit):
     if active_units + vps_unit > quota["total_vps_units"]:
         raise UserFacingError("vps_quota_exceeded", "VPS quota exceeded")
 
+
 ################################################################################
 # 2. those used by worker
 ################################################################################
+def _active_user_vps_rows(uid):
+    rows = []
+    page = 0
+    while True:
+        page_rows = provision_summary(
+            uid,
+            "Sandbox",
+            provision_tables,
+            result_src=provision_tables,
+            limit=ACTIVE_SANDBOX_PAGE_SIZE,
+            page=page,
+        )
+        # provision_summary does not filter deleting and failure
+        rows.extend(
+            row for row in page_rows
+            if row["status"] not in DEAD_STATUSES
+            and row.get("ProvisionVPS_status") not in DEAD_STATUSES
+        )
+        if len(page_rows) < ACTIVE_SANDBOX_PAGE_SIZE:
+            break
+        page += 1
+        time.sleep(1)
+    return rows
+
+
+def _latest_user_disk_activity(uid, rows):
+    latest = None
+    for row in rows:
+        if row.get("ProvisionProxy_status") in DEAD_STATUSES:
+            continue
+
+        proxy = row.get("ProvisionProxy_result") or {}
+        host = proxy.get("host")
+        if not host:
+            continue
+
+        try:
+            overview = relay_sandbox_mgr_request(
+                uid,
+                f"https://{host}/mgr/api/v1/overview",
+                "GET",
+            )
+            disks = overview.get("disks", {}).get("disks", [])
+            for disk in disks:
+                if not disk.get("last_accessed_at"):
+                    continue
+                accessed_at = datetime.fromisoformat(
+                    str(disk["last_accessed_at"]).replace("Z", "+00:00")
+                )
+                if latest is None or accessed_at > latest:
+                    latest = accessed_at
+        except Exception as e:
+            print(f"sandbox overview failed: uid={uid}, host={host}: {e}", flush=True)
+            continue
+    return latest
+
+
+def _record_latest_user_disk_activity(uid, rows):
+    last_disk_activity_at = _latest_user_disk_activity(uid, rows)
+    if last_disk_activity_at is None:
+        return None
+
+    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        cur.execute('''
+            UPDATE "BillingUsage"
+            SET last_disk_activity_at = CASE
+                WHEN last_disk_activity_at IS NULL OR last_disk_activity_at < %s THEN %s
+                ELSE last_disk_activity_at
+            END
+            WHERE uid = %s
+              AND period_closed_at IS NULL
+              AND month_start <= now()
+              AND month_end > now()
+        ''', (last_disk_activity_at, last_disk_activity_at, uid))
+    return last_disk_activity_at
+
+
 def _delete_provision(uid, provision_id):
     from main import sandbox_provision_delete
     return sandbox_provision_delete(provision_id, preserve_bkt=True, uid=uid)
 
 
-def _reconcile_user_vps(uid):
+def _reconcile_user_vps(uid, rows):
 
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)
 
-    rows = provision_summary(uid, "Sandbox", provision_tables, result_src=provision_tables, limit=100)
-    rows = [r for r in rows if r["status"] not in DEAD_STATUSES]
-    rows = [r for r in rows if r.get("ProvisionVPS_status") not in DEAD_STATUSES]
     if not rows:
         return {"deleted": 0, "reason": "no_active_vps"}
 
@@ -150,11 +228,28 @@ def _billing_enforcer_repeat():
 
     for uid in users:
         try:
+            rows = _active_user_vps_rows(uid)
+        except Exception as e:
+            print(f"VPS billing active rows query failed for uid={uid}: {type(e).__name__}: {e}", flush=True)
+            continue
+
+        last_disk_activity_at = None
+        try:
+            last_disk_activity_at = _record_latest_user_disk_activity(uid, rows)
+        except Exception as e:
+            print(f"billing activity record failed for uid={uid}: {type(e).__name__}: {e}", flush=True)
+
+        try:
             try:
                 trial_heartbeat(uid)
             except Exception as e:
                 print(f"VPS trial heartbeat failed for uid={uid}: {type(e).__name__}: {e}", flush=True)
-            results.append({"uid": uid, **_reconcile_user_vps(uid)})
+
+            results.append({
+                "uid": uid,
+                "last_disk_activity_at": last_disk_activity_at.isoformat() if last_disk_activity_at else None,
+                **_reconcile_user_vps(uid, rows),
+            })
         except Exception as e:
             print(f"VPS billing reconcile failed for uid={uid}: {type(e).__name__}: {e}", flush=True)
 
