@@ -2,14 +2,13 @@
   <div class="app-container">
     <!-- Toolbar -->
     <Toolbar
-      v-if="!isPricingRoute"
       :class="[
         'fixed-toolbar backdrop-blur-md transition-all duration-300',
-        isScrolled ? 'header-scrolled' : 'header-transparent',
+        isPricingRoute || isScrolled ? 'header-scrolled' : 'header-transparent',
       ]"
     >
       <template #start>
-        <div class="title-block flex items-center gap-3">
+        <div v-if="!isPricingRoute" class="title-block flex items-center gap-3">
           <img :src="projectLogo" alt="Logo" class="w-6 h-6 object-contain" />
           <div
             v-if="currentSectionKey === 'hero_title'"
@@ -31,43 +30,16 @@
       </template>
       <template #center>
         <div
+          v-if="!isPricingRoute"
           class="hidden md:flex items-center gap-8 absolute left-1/2 -translate-x-1/2"
         >
-          <a
-            :href="CONSOLE_URL"
-            :class="[
-              'transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]',
-              isDark ? 'text-white' : 'text-surface-900',
-            ]"
-            >{{ t("login_register") }}</a
-          >
-          <a
-            href="#features"
-            @click.prevent="scrollToSection('features')"
-            :class="[
-              'transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]',
-              isDark ? 'text-white' : 'text-surface-900',
-            ]"
-            >{{ t("nav_features") }}</a
-          >
-          <a
-            href="#"
-            @click.prevent="scrollToSection('pricing')"
-            :class="[
-              'transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]',
-              isDark ? 'text-white' : 'text-surface-900',
-            ]"
-            >{{ t("nav_pricing") }}</a
-          >
-          <a
-            href="#"
-            @click.prevent="scrollToSection('qa')"
-            :class="[
-              'transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]',
-              isDark ? 'text-white' : 'text-surface-900',
-            ]"
-            >{{ t("nav_qa") }}</a
-          >
+          <a :href="CONSOLE_URL" :class="navLinkClass">{{ t("login_register") }}</a>
+          <a href="#features" @click.prevent="scrollToSection('features')" :class="navLinkClass">{{ t("nav_features") }}</a>
+          <a href="#" @click.prevent="scrollToSection('pricing')" :class="navLinkClass">{{ t("nav_pricing") }}</a>
+          <a href="#" @click.prevent="scrollToSection('qa')" :class="navLinkClass">{{ t("nav_qa") }}</a>
+        </div>
+        <div v-else class="absolute left-1/2 -translate-x-1/2">
+          <a :href="CONSOLE_URL" :class="navLinkClass">{{ t("console") }}</a>
         </div>
       </template>
       <template #end>
@@ -93,7 +65,7 @@
       </template>
     </Toolbar>
 
-    <main :class="['main-content w-full', isPricingRoute ? '' : 'pt-32']">
+    <main class="main-content w-full pt-32">
       <PricingSection v-if="isPricingRoute" :is-dark="isDark" />
       <template v-else>
         <!-- Hero Section -->
@@ -867,6 +839,11 @@ const toggleTheme = () => {
   applyTheme(isDark.value);
   localStorage.setItem("theme", isDark.value ? "dark" : "light");
 };
+
+const navLinkClass = computed(() => [
+  'transition-colors font-medium whitespace-nowrap hover:text-[var(--p-primary-color)]',
+  isDark.value ? 'text-white' : 'text-surface-900',
+])
 
 const setIsScrolled = () => {
   isScrolled.value = window.scrollY > 50;
