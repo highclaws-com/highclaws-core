@@ -99,7 +99,7 @@
   "reloading": "読み込み中...",
   "cancel_immediately": "今すぐキャンセル",
   "cancel_plan_warn": "今すぐキャンセルすると、現在の期間の残りの特典を失います。残額は次回のサブスクリプションに使える残高として返されます。",
-  "one_time_non_refundable_feature": "一回払いは返金対象外です",
+  "one_time_payment_cannot_use_credits": "1回払いプランにはアカウント残高を適用できません",
   "plan_change_success": "プランを更新しました。",
   "billing_error_unable_to_switch_unless_cancel": "このオプションに切り替える前に、現在のプランを完全にキャンセルしてください。",
   "billing_error_unable_to_modify_onetime_plan": "1回払いプランは再開または変更できません。別のプランを選ぶ前に今すぐキャンセルしてください。"

@@ -140,9 +140,15 @@
                   <span>{{ formatInvoicePeriod(slotProps.data) }}</span>
                 </template>
               </Column>
-              <Column :header="$t('invoice_amount')" style="min-width: 110px">
+              <Column style="min-width: 110px">
+                <template #header>
+                  <span class="invoice-amount-header">
+                    <span>{{ $t('invoice_amount') }}</span>
+                    <i class="pi pi-question-circle invoice-amount-help" v-tooltip.top="$t('invoice_amount_help')" />
+                  </span>
+                </template>
                 <template #body="slotProps">
-                  <span>{{ formatInvoiceAmount(slotProps.data) }}</span>
+                  <span v-tooltip.top="invoiceLineDescription(slotProps.data)">{{ formatInvoiceAmount(slotProps.data) }}</span>
                 </template>
               </Column>
               <Column field="status" :header="$t('invoice_status')" style="min-width: 110px">
@@ -215,6 +221,7 @@ import Paginator from 'primevue/paginator'
 import Popover from 'primevue/popover'
 import ProgressBar from 'primevue/progressbar'
 import Tag from 'primevue/tag'
+import Tooltip from 'primevue/tooltip'
 import Toast from 'primevue/toast'
 import { useToast } from 'primevue/usetoast'
 
@@ -224,6 +231,7 @@ dayjs.extend(localizedFormat)
 const actionPopover = ref()
 const toast = useToast()
 const { t, i18next } = useTranslation()
+const vTooltip = Tooltip
 const invoiceRows = 5
 const invoicePage = ref(0)
 const invoiceTotalRecords = ref(0)
@@ -259,8 +267,14 @@ const mockAccount = {
       currency: 'usd',
       status: 'paid',
       created: 1782779342,
-      period_start: 1780187342,
-      period_end: 1782779342,
+      lines: {
+        data: [{
+          amount: -1198,
+          currency: 'usd',
+          description: 'Unused time on 2 \u00d7 Sandbox Go after 02 Jul 2026',
+          period: { start: 1782964935, end: 1785643270 }
+        }]
+      },
       hosted_invoice_url: 'https://invoice.stripe.com/i/acct_1TlZnYLYXD799VGI/test_YWNjdF8xVGxabllMWVhENzk5VkdJLF9VblFPSGdjUWJrQ1RQdURISVh3N3Mwb0JUdUM5Y1JSLDE3MzMyMzIzMg0200JBtzvDHt?s=ap',
       invoice_pdf: 'https://pay.stripe.com/invoice/acct_1TlZnYLYXD799VGI/test_YWNjdF8xVGxabllMWVhENzk5VkdJLF9VblFPSGdjUWJrQ1RQdURISVh3N3Mwb0JUdUM5Y1JSLDE3MzMyMzIzMg0200JBtzvDHt/pdf?s=ap'
     },
@@ -270,8 +284,14 @@ const mockAccount = {
       currency: 'usd',
       status: 'open',
       created: 1782710211,
-      period_start: 1780118211,
-      period_end: 1782710211,
+      lines: {
+        data: [{
+          amount: 599,
+          currency: 'usd',
+          description: '1 x Sandbox Go monthly subscription',
+          period: { start: 1780118211, end: 1782710211 }
+        }]
+      },
       hosted_invoice_url: 'https://invoice.stripe.com/i/acct_1TlZnYLYXD799VGI/test_YWNjdF8xVGxabllMWVhENzk5VkdJLF9VbjdvWUFTelc0RmpBM0NISzByQnpVNWVLMVZ4ekpnLDE3MzMyMzIzMg02001470C7U4?s=ap',
       invoice_pdf: 'https://pay.stripe.com/invoice/acct_1TlZnYLYXD799VGI/test_YWNjdF8xVGxabllMWVhENzk5VkdJLF9VbjdvWUFTelc0RmpBM0NISzByQnpVNWVLMVZ4ekpnLDE3MzMyMzIzMg02001470C7U4/pdf?s=ap'
     },
@@ -281,8 +301,14 @@ const mockAccount = {
       currency: 'usd',
       status: 'void',
       created: 1782707755,
-      period_start: 1782707755,
-      period_end: 1782707755,
+      lines: {
+        data: [{
+          amount: 6000,
+          currency: 'usd',
+          description: 'One-time account credit purchase',
+          period: { start: 1782707755, end: 1782707755 }
+        }]
+      },
       hosted_invoice_url: 'https://invoice.stripe.com/i/acct_1TlZnYLYXD799VGI/test_YWNjdF8xVGxabllMWVhENzk5VkdJLF9Vbjc5MlRSOWpER1cwYzhXUnF6WFk4a0UzOTBnQWp0LDE3MzMyMzIzMg0200bw3DPG44?s=ap',
       invoice_pdf: 'https://pay.stripe.com/invoice/acct_1TlZnYLYXD799VGI/test_YWNjdF8xVGxabllMWVhENzk5VkdJLF9Vbjc5MlRSOWpER1cwYzhXUnF6WFk4a0UzOTBnQWp0LDE3MzMyMzIzMg0200bw3DPG44/pdf?s=ap'
     }
@@ -506,16 +532,22 @@ const localizedUrl = (url) => {
 
 const formatInvoiceDate = (created) => dayjs(created * 1000).format('ll')
 
+const invoiceLine = (invoice) => invoice?.lines?.data?.[0] || null
+
+const invoiceLineDescription = (invoice) => invoiceLine(invoice)?.description || null
+
 const formatInvoicePeriod = (invoice) => {
-  if (!invoice.period_start || !invoice.period_end) return '-'
-  if (invoice.period_start === invoice.period_end) return t('invoice_period_one_time')
-  return `${formatInvoiceDate(invoice.period_start)} - ${formatInvoiceDate(invoice.period_end)}`
+  const period = invoiceLine(invoice)?.period
+  return `${period?.start} - ${period?.end}`
 }
 
-const formatInvoiceAmount = (invoice) => new Intl.NumberFormat(undefined, {
-  style: 'currency',
-  currency: invoice.currency.toUpperCase()
-}).format(invoice.amount_paid / 100)
+const formatInvoiceAmount = (invoice) => {
+  const line = invoiceLine(invoice)
+  return new Intl.NumberFormat(undefined, {
+    style: 'currency',
+    currency: (line?.currency || invoice.currency || 'USD').toUpperCase()
+  }).format((line?.amount ?? invoice.amount_paid ?? 0) / 100)
+}
 
 const formatInvoiceStatus = (status) => status.charAt(0).toUpperCase() + status.slice(1)
 
@@ -718,6 +750,17 @@ onMounted(() => {
 
 .invoice-paginator {
   align-self: center;
+}
+
+.invoice-amount-header {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.invoice-amount-help {
+  color: var(--p-text-color-secondary);
+  font-size: 0.85rem;
 }
 
 .invoice-action-header {

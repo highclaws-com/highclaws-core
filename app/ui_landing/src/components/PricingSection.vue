@@ -429,7 +429,7 @@ const pricingCards = computed(() => {
     const featureItems = card.features.map((label) => ({ label, warn: false }));
     if (isPaidOneTime(cardPlan)) {
       featureItems.push({
-        label: t("one_time_non_refundable_feature"),
+        label: t("one_time_payment_cannot_use_credits"),
         warn: true,
       });
     }
@@ -686,7 +686,7 @@ const confirmDialogNote = computed(() => {
       return t("cancel_plan_note");
     }
   } else if (isPaidOneTime(pricingCardFor(confirmDialog.value.cardId)?.cardPlan)) {
-    return t("one_time_non_refundable_feature");
+    return t("one_time_payment_cannot_use_credits");
   } else {
     return null;
   }

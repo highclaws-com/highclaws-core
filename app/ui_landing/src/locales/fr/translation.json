@@ -97,7 +97,7 @@
   "reloading": "Chargement...",
   "cancel_immediately": "Annuler immédiatement",
   "cancel_plan_warn": "L'annulation immédiate entraînera la perte des avantages restants de la période en cours. La valeur restante sera créditée pour votre prochain abonnement.",
-  "one_time_non_refundable_feature": "Le paiement unique n'est pas remboursable",
+  "one_time_payment_cannot_use_credits": "Le solde du compte ne peut pas être appliqué aux forfaits à paiement unique",
   "plan_change_success": "Votre plan a été mis à jour.",
   "billing_error_unable_to_switch_unless_cancel": "Annulez complètement le plan actuel avant de passer à cette option.",
   "billing_error_unable_to_modify_onetime_plan": "Les plans à paiement unique ne peuvent pas être repris ou modifiés. Annulez immédiatement avant de choisir un autre plan."
