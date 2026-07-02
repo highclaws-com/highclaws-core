@@ -157,6 +157,7 @@
                 <template #body="slotProps">
                   <div class="invoice-actions">
                     <Button
+                      v-if="slotProps.data.hosted_invoice_url"
                       as="a"
                       :href="localizedUrl(slotProps.data.hosted_invoice_url)"
                       target="_blank"
@@ -165,9 +166,9 @@
                       severity="secondary"
                       text
                       rounded
-                      :disabled="!slotProps.data.hosted_invoice_url"
                     />
                     <Button
+                      v-if="slotProps.data.invoice_pdf"
                       as="a"
                       :href="slotProps.data.invoice_pdf"
                       target="_blank"
@@ -176,7 +177,6 @@
                       severity="secondary"
                       text
                       rounded
-                      :disabled="!slotProps.data.invoice_pdf"
                     />
                   </div>
                 </template>
