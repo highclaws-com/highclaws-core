@@ -327,6 +327,7 @@
   "error_code_vps_quota_denied": "您尚未订阅任何套餐，或者本月试用时长已耗尽。",
   "log_off": "退出登录",
   "change_plan": "更改套餐",
+  "subscribe_plan": "订阅套餐",
   "bind_account": "绑定账号",
   "change_password": "修改密码",
   "delete_account": "删除账号",

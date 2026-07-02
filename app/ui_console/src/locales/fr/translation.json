@@ -327,6 +327,7 @@
   "error_code_vps_quota_denied": "Vous n'avez souscrit à aucun plan ou vos heures d'essai mensuelles ont été épuisées.",
   "log_off": "Se déconnecter",
   "change_plan": "Changer de forfait",
+  "subscribe_plan": "Souscrire un forfait",
   "bind_account": "Lier le compte",
   "change_password": "Changer le mot de passe",
   "delete_account": "Supprimer le compte",

@@ -327,6 +327,7 @@
   "error_code_vps_quota_denied": "プランに登録していないか、今月の試用時間を使い切りました。",
   "log_off": "ログアウト",
   "change_plan": "プラン変更",
+  "subscribe_plan": "プランに登録",
   "bind_account": "アカウント連携",
   "change_password": "パスワード変更",
   "delete_account": "アカウント削除",

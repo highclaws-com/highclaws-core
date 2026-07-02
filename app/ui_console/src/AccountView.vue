@@ -39,7 +39,7 @@
             <div class="popover-menu">
               <div class="popover-menu-item" @click="changePlan">
                 <i class="pi pi-credit-card" />
-                <span>{{ $t('change_plan') }}</span>
+                <span>{{ planActionLabel }}</span>
               </div>
               <div class="popover-menu-item disabled">
                 <i class="pi pi-envelope" />
@@ -383,6 +383,8 @@ const tPlanStatus = (status) => {
   if (!status || status === '-') return t('plan_status_inactive');
   return t('plan_status_' + status.toLowerCase(), { defaultValue: status });
 }
+const hasSubscription = computed(() => Boolean(account.plan && account.plan !== '-'))
+const planActionLabel = computed(() => t(hasSubscription.value ? 'change_plan' : 'subscribe_plan'))
 const planNote = computed(() => {
   if (!account.plan || account.plan === '-') return t('no_active_plan')
   if (account.planTrialHours) return t('plan_note_trial', { hours: account.planTrialHours })

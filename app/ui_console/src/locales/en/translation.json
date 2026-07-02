@@ -327,6 +327,7 @@
   "error_code_vps_quota_denied": "You have not subscribed to any plan, or your monthly trial hours have been exhausted.",
   "log_off": "Log Off",
   "change_plan": "Change Plan",
+  "subscribe_plan": "Subscribe to Plan",
   "bind_account": "Bind Account",
   "change_password": "Change Password",
   "delete_account": "Delete Account",
