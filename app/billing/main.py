@@ -588,6 +588,38 @@ def get_plans():
             return {"plans": plans}
 
 
+class AutoCancelPreferenceRequest(BaseModel):
+    cancel_if_inactive: bool
+
+
+@app.get("/api/v1/auto_cancel")
+def get_auto_cancel(uid: int = Header(alias="X-User-Uid")):
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute('SELECT cancel_if_inactive FROM "BillingSubs" WHERE uid = %s', (uid,))
+            sub = cur.fetchone()
+            if not sub:
+                raise HTTPException(status_code=404, detail="subscription_not_found")
+            return {"cancel_if_inactive": sub["cancel_if_inactive"]}
+
+
+@app.put("/api/v1/auto_cancel")
+def set_auto_cancel(payload: AutoCancelPreferenceRequest, uid: int = Header(alias="X-User-Uid")):
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute('''
+                UPDATE "BillingSubs"
+                SET cancel_if_inactive = %s
+                WHERE uid = %s
+                RETURNING cancel_if_inactive
+            ''', (payload.cancel_if_inactive, uid))
+            sub = cur.fetchone()
+            if not sub:
+                raise HTTPException(status_code=404, detail="subscription_not_found")
+            conn.commit()
+            return {"cancel_if_inactive": sub["cancel_if_inactive"]}
+
+
 @app.get("/api/v1/invoices")
 def get_invoices(
     page: int = Query(default=0, ge=0),
