@@ -1,5 +1,5 @@
 <template>
-  <section id="pricing" class="w-full max-w-7xl mx-auto px-4 py-24 text-center">
+  <section id="pricing" class="w-full max-w-7xl mx-auto px-4 pt-8 pb-24 text-center">
     <h2 class="text-4xl font-bold mb-4">{{ t("pricing_title") }}</h2>
     <p class="text-surface-400 mb-2 text-lg" v-html="t('pricing_desc')"></p>
     <p class="text-surface-500 mb-16 text-sm">
