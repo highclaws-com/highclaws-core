@@ -105,3 +105,18 @@ To mock S3 usage:
 docker exec -it billing-test_billing-1 \
     python quota.py --uid 123 --used-s3-cents 99
 ```
+
+To nuke a test user billing data, first go to Stripe Dashboard -> Customers -> Delete that customer.
+And then use pgweb to delete associated database data rows:
+```sql
+DELETE FROM "BillingSubs" WHERE uid = xxx;
+```
+
+To nuke all billing tables:
+```sql
+DROP TABLE IF EXISTS
+  "BillingPlans",
+  "BillingSubs",
+  "BillingUsage"
+CASCADE;
+```
