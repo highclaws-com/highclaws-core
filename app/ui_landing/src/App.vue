@@ -8,7 +8,15 @@
       ]"
     >
       <template #start>
-        <div v-if="!isPricingRoute" class="title-block flex items-center gap-3">
+        <Button
+          v-if="isPricingRoute"
+          :label="t('back_to_console')"
+          icon="pi pi-arrow-left"
+          size="small"
+          as="a"
+          :href="CONSOLE_URL"
+        />
+        <div v-else class="title-block flex items-center gap-3">
           <img :src="projectLogo" alt="Logo" class="w-6 h-6 object-contain" />
           <div
             v-if="currentSectionKey === 'hero_title'"
@@ -37,9 +45,6 @@
           <a href="#features" @click.prevent="scrollToSection('features')" :class="navLinkClass">{{ t("nav_features") }}</a>
           <a href="#" @click.prevent="scrollToSection('pricing')" :class="navLinkClass">{{ t("nav_pricing") }}</a>
           <a href="#" @click.prevent="scrollToSection('qa')" :class="navLinkClass">{{ t("nav_qa") }}</a>
-        </div>
-        <div v-else class="absolute left-1/2 -translate-x-1/2">
-          <a :href="CONSOLE_URL" :class="navLinkClass">{{ t("console") }}</a>
         </div>
       </template>
       <template #end>
