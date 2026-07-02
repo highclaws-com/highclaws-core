@@ -374,5 +374,14 @@
   "plan_status_incomplete": "Incomplete",
   "plan_status_paused": "Paused",
   "invoice_status_draft": "Draft",
-  "invoice_status_uncollectible": "Uncollectible"
+  "invoice_status_uncollectible": "Uncollectible",
+  "auto_cancel_title": "Enable or Disable Auto-Cancel",
+  "auto_cancel_last_active": "Last active {{lastActive}}",
+  "auto_cancel_no_activity": "No activity recorded",
+  "auto_cancel_desc_1": "Cancel automatically to prevent further charges if there is no activity across all sandboxes in any ",
+  "auto_cancel_desc_2": "billing cycle",
+  "auto_cancel_desc_3": ".",
+  "auto_cancel_tooltip_period": "Current billing cycle: {{start}} to {{end}}",
+  "auto_cancel_update_success": "Auto-cancel preference updated.",
+  "auto_cancel_update_failed": "Failed to update auto-cancel preference."
 }

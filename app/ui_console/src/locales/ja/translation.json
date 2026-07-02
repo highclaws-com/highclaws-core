@@ -374,5 +374,14 @@
   "plan_status_incomplete": "未完了",
   "plan_status_paused": "一時停止",
   "invoice_status_draft": "下書き",
-  "invoice_status_uncollectible": "回収不能"
+  "invoice_status_uncollectible": "回収不能",
+  "auto_cancel_title": "自動キャンセルの有効化/無効化",
+  "auto_cancel_last_active": "最後のアクティビティ: {{lastActive}}",
+  "auto_cancel_no_activity": "アクティビティは記録されていません",
+  "auto_cancel_desc_1": "任意の",
+  "auto_cancel_desc_2": "請求サイクル",
+  "auto_cancel_desc_3": "ですべてのサンドボックスでアクティビティがない場合、さらなる課金を防ぐために自動的にキャンセルします。",
+  "auto_cancel_tooltip_period": "現在の請求サイクル：{{start}} から {{end}} まで",
+  "auto_cancel_update_success": "自動キャンセルの設定が更新されました。",
+  "auto_cancel_update_failed": "自動キャンセルの設定の更新に失敗しました。"
 }

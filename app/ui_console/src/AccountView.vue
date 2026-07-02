@@ -85,6 +85,52 @@
               <div class="usage-caption">{{ $t('credit_caption') }}</div>
             </div>
 
+            <div
+              v-if="account.isPaid && account.paygateAutoRenew && likelyActiveStatus.includes(account.subscriptionStatus?.toLowerCase())"
+              class="summary-tile"
+            >
+              <span class="summary-label">
+                {{ $t('auto_cancel_title') }}
+              </span>
+              <div class="flex align-items-start mt-3" style="gap: 12px;">
+                <Checkbox
+                  v-model="account.checkedAutoCancel"
+                  :binary="true"
+                  inputId="auto_cancel_cb"
+                  @change="toggleAutoCancel"
+                  class="mt-1"
+                />
+                <label
+                  for="auto_cancel_cb"
+                  class="usage-caption m-0 cursor-pointer select-none text-color"
+                >
+                  {{ $t('auto_cancel_desc_1')
+                  }}<span
+                    v-tooltip.top="$t('auto_cancel_tooltip_period', {
+                      start: formatJoinedAt(account.usageMonthStart),
+                      end: formatJoinedAt(account.usageMonthEnd)
+                    })"
+                  ><span
+                    style="border-bottom: 1px dashed currentColor; padding-bottom: 1px;"
+                  >{{ $t('auto_cancel_desc_2') }}</span
+                  ><i
+                    class="pi pi-question-circle invoice-amount-help"
+                    style="margin-left: 6px; margin-right: 2px;"
+                  /></span
+                  >{{ $t('auto_cancel_desc_3') }}
+                </label>
+              </div>
+              <div class="usage-caption mt-2 flex align-items-center text-color-secondary">
+                <span v-if="account.usageLastActivityAt">
+                  <i class="pi pi-wave-pulse mr-2"></i>
+                  {{ $t('auto_cancel_last_active', { lastActive: formatRelativeTime(account.usageLastActivityAt) }) }}
+                </span>
+                <span v-else>
+                  {{ $t('auto_cancel_no_activity') }}
+                </span>
+              </div>
+            </div>
+
             <div class="usage-panel">
               <div class="panel-heading">
                 <div>
@@ -228,6 +274,7 @@ import { useTranslation } from 'i18next-vue'
 import Avatar from 'primevue/avatar'
 import Button from 'primevue/button'
 import Card from 'primevue/card'
+import Checkbox from 'primevue/checkbox'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import Paginator from 'primevue/paginator'
@@ -272,6 +319,13 @@ const mockAccount = {
   showTrial: true,
   vpsUsed: 1,
   vpsQuota: 2,
+
+  isPaid: true,
+  checkedAutoCancel: true,
+  paygateAutoRenew: true,
+  usageMonthStart: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
+  usageMonthEnd: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(),
+  usageLastActivityAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
 
   invoices: [
     {
@@ -348,6 +402,13 @@ const defaultAccount = {
   vpsUsed: 0,
   vpsQuota: 0,
 
+  isPaid: false,
+  checkedAutoCancel: true,
+  paygateAutoRenew: false,
+  usageMonthStart: null,
+  usageMonthEnd: null,
+  usageLastActivityAt: null,
+
   invoices: []
 }
 
@@ -382,6 +443,8 @@ const formatMoney = (cents, currency = 'USD') => new Intl.NumberFormat(undefined
 }).format(cents / 100)
 
 const formatJoinedAt = (value) => dayjs(value).format('LL')
+const formatPreciseDate = (value) => dayjs(value).format('LLL')
+const formatRelativeTime = (value) => dayjs(value).fromNow()
 
 const formatHours = (seconds) => {
   const hours = seconds / 3600
@@ -445,6 +508,7 @@ const loadSubscription = async () => {
   const plan = data.plan
   const intendedPlan = data.intended_plan || data.plan
   const sub = data.subscription
+  const usage = data.current_usage || {}
 
   account.plan = intendedPlan?.price_internal_key || null
   account.subscriptionStatus = sub?.paygate_status || null
@@ -454,6 +518,13 @@ const loadSubscription = async () => {
   const creditCents = Math.max(0, -(sub?.paygate_balance_cents || 0))
   account.credit = formatMoney(creditCents)
   account.showCredit = creditCents > 0
+
+  account.isPaid = (plan?.price_cents || 0) > 0
+  account.checkedAutoCancel = sub?.cancel_if_inactive ?? true
+  account.paygateAutoRenew = sub?.paygate_auto_renew ?? false
+  account.usageMonthStart = usage?.month_start
+  account.usageMonthEnd = usage?.month_end
+  account.usageLastActivityAt = usage?.last_disk_activity_at
 }
 
 const loadStorageQuota = async () => {
@@ -479,6 +550,22 @@ const loadVpsUsage = async () => {
     used = (provisions.items || []).reduce((sum, item) => sum + (item.vps_unit || 1), 0)
   }
   account.vpsUsed = used
+}
+
+const toggleAutoCancel = async () => {
+  try {
+    const data = await fetchJson('/billing/api/v1/auto_cancel', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cancel_if_inactive: account.checkedAutoCancel })
+    })
+    account.checkedAutoCancel = data.cancel_if_inactive
+    toast.add({ severity: 'success', summary: t('success'), detail: t('auto_cancel_update_success'), life: 3000 })
+  } catch (error) {
+    account.checkedAutoCancel = !account.checkedAutoCancel // revert on fail
+    toast.add({ severity: 'error', summary: t('error'), detail: t('auto_cancel_update_failed'), life: 5000 })
+    console.error('Failed to update auto cancel setting', error)
+  }
 }
 
 const loadInvoices = async (page = invoicePage.value) => {
@@ -812,15 +899,16 @@ onMounted(() => {
   align-self: center;
 }
 
+.invoice-amount-help {
+  color: var(--p-text-color-secondary);
+  font-size: 0.85rem;
+}
+
 .invoice-amount-header {
   align-items: center;
   display: inline-flex;
   gap: 0.35rem;
-}
-
-.invoice-amount-help {
-  color: var(--p-text-color-secondary);
-  font-size: 0.85rem;
+  font-weight: 700;
 }
 
 .invoice-action-header {

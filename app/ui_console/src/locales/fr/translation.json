@@ -374,5 +374,14 @@
   "plan_status_incomplete": "Incomplet",
   "plan_status_paused": "En pause",
   "invoice_status_draft": "Brouillon",
-  "invoice_status_uncollectible": "Irrécouvrable"
+  "invoice_status_uncollectible": "Irrécouvrable",
+  "auto_cancel_title": "Activer ou désactiver l'annulation automatique",
+  "auto_cancel_last_active": "Dernière activité le {{lastActive}}",
+  "auto_cancel_no_activity": "Aucune activité enregistrée",
+  "auto_cancel_desc_1": "Annuler automatiquement pour éviter des frais supplémentaires s'il n'y a aucune activité dans tous les sandboxes pendant n'importe quel ",
+  "auto_cancel_desc_2": "cycle de facturation",
+  "auto_cancel_desc_3": ".",
+  "auto_cancel_tooltip_period": "Cycle de facturation actuel : du {{start}} au {{end}}",
+  "auto_cancel_update_success": "Préférence d'annulation automatique mise à jour.",
+  "auto_cancel_update_failed": "Échec de la mise à jour des préférences d'annulation automatique."
 }

@@ -374,5 +374,14 @@
   "plan_status_incomplete": "未完成",
   "plan_status_paused": "已暂停",
   "invoice_status_draft": "草稿",
-  "invoice_status_uncollectible": "无法收款"
+  "invoice_status_uncollectible": "无法收款",
+  "auto_cancel_title": "开启或关闭自动退订",
+  "auto_cancel_last_active": "最新活跃于 {{lastActive}}",
+  "auto_cancel_no_activity": "未发现活跃记录",
+  "auto_cancel_desc_1": "如果任何 ",
+  "auto_cancel_desc_2": "订阅周期",
+  "auto_cancel_desc_3": " 所有沙箱无活跃使用，自动退订防止更多扣费。",
+  "auto_cancel_tooltip_period": "当前订阅周期：{{start}} 至 {{end}}",
+  "auto_cancel_update_success": "自动退订设置已更新。",
+  "auto_cancel_update_failed": "更新自动退订设置失败。"
 }
