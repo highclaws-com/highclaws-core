@@ -141,6 +141,7 @@ def init_db_schema():
                         paygate_cache JSONB,
                         paygate_balance_cents INTEGER NOT NULL DEFAULT 0,
                         paygate_auto_renew BOOLEAN NOT NULL DEFAULT TRUE,
+                        cancel_if_inactive BOOLEAN NOT NULL DEFAULT TRUE,
                         cycle_start TIMESTAMP WITH TIME ZONE NOT NULL,
                         cycle_end TIMESTAMP WITH TIME ZONE NOT NULL,
                         UNIQUE (uid),
@@ -235,7 +236,12 @@ def equivalent_recurring_plan(cur, plan_id):
     return cur.fetchone()
 
 
-def is_entire_period_idle(cur, uid, sub_id):
+def should_auto_cancel_subscription(cur, uid, sub_id, paygate_status, cancel_if_inactive, price_cents):
+    if not cancel_if_inactive or price_cents <= 0:
+        return False
+    if paygate_status not in LIKELY_ACTIVE_STATUSES:
+        return False
+
     cur.execute('''
         SELECT id FROM "BillingUsage"
         WHERE uid = %s
@@ -264,6 +270,7 @@ def upsert_subscription(cur, uid, plan_id, intended_plan_id, quantity, subscript
         and not subscription.cancel_at_period_end
     )
     paygate_cache = json.loads(json.dumps(subscription._to_dict_recursive(), default=str))
+
     cur.execute('''
         INSERT INTO "BillingSubs" (
             uid, plan_id, intended_plan_id, quantity, paygate_status,
@@ -281,20 +288,22 @@ def upsert_subscription(cur, uid, plan_id, intended_plan_id, quantity, subscript
             cycle_end = EXCLUDED.cycle_end,
             paygate_auto_renew = EXCLUDED.paygate_auto_renew,
             paygate_cache = EXCLUDED.paygate_cache
-        RETURNING id
+        RETURNING id, cancel_if_inactive
     ''', (
         uid, plan_id, intended_plan_id, quantity, paygate_status,
         paygate_customer_id, paygate_sub_id, cycle_start, cycle_end,
         paygate_auto_renew, Jsonb(paygate_cache) if paygate_cache is not None else None
     ))
-    sub_id = cur.fetchone()["id"]
+    row = cur.fetchone()
+    sub_id = row["id"]
+    cancel_if_inactive = row["cancel_if_inactive"]
 
-    auto_cancel = False
-    if paygate_status in LIKELY_ACTIVE_STATUSES and is_entire_period_idle(cur, uid, sub_id):
-        auto_cancel = True
-
-    cur.execute('SELECT monthly_quota__s3_cents FROM "BillingPlans" WHERE id = %s', (plan_id,))
+    cur.execute('SELECT monthly_quota__s3_cents, price_cents FROM "BillingPlans" WHERE id = %s', (plan_id,))
     plan = cur.fetchone()
+
+    auto_cancel = should_auto_cancel_subscription(
+        cur, uid, sub_id, paygate_status, cancel_if_inactive, plan["price_cents"]
+    )
 
     usage = quota_rolling(
         cur, uid, sub_id, cycle_start, cycle_end,
