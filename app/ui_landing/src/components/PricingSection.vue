@@ -685,7 +685,10 @@ const confirmDialogNote = computed(() => {
     } else {
       return t("cancel_plan_note");
     }
-  } else if (isPaidOneTime(pricingCardFor(confirmDialog.value.cardId)?.cardPlan)) {
+  } else if (
+    Number(billing.value.currentPlan?.paygate_balance_cents || 0) < 0 &&
+    isPaidOneTime(pricingCardFor(confirmDialog.value.cardId)?.cardPlan)
+  ) {
     return t("one_time_payment_cannot_use_credits");
   } else {
     return null;
