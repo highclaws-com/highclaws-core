@@ -37,10 +37,6 @@
 
           <Popover ref="actionPopover">
             <div class="popover-menu">
-              <div class="popover-menu-item" @click="changePlan">
-                <i class="pi pi-credit-card" />
-                <span>{{ planActionLabel }}</span>
-              </div>
               <div class="popover-menu-item disabled">
                 <i class="pi pi-envelope" />
                 <span>{{ $t('change_email') }}</span>
@@ -68,7 +64,17 @@
                 <span class="summary-value">{{ tPlan(account.plan) }}</span>
                 <Tag :value="tSubscriptionStatus(account.subscriptionStatus)" severity="success" rounded />
               </div>
-              <div class="usage-caption">{{ planNote }}</div>
+              <div class="plan-note-row">
+                <div class="usage-caption">{{ planNote }}</div>
+                <Button
+                  :label="planActionLabel"
+                  severity="secondary"
+                  text
+                  size="small"
+                  class="plan-action-button"
+                  @click="changePlan"
+                />
+              </div>
             </div>
 
             <div v-if="account.showCredit" class="summary-tile">
@@ -142,7 +148,7 @@
               </Column>
               <Column style="min-width: 110px">
                 <template #header>
-                  <span class="invoice-amount-header">
+                  <span class="p-column-title invoice-amount-header">
                     <span>{{ $t('invoice_amount') }}</span>
                     <i class="pi pi-question-circle invoice-amount-help" v-tooltip.top="$t('invoice_amount_help')" />
                   </span>
@@ -533,7 +539,6 @@ const logOff = () => {
 }
 
 const changePlan = () => {
-  actionPopover.value.hide()
   window.location.href = '/pricing'
 }
 
@@ -726,6 +731,22 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+}
+
+.plan-note-row {
+  align-items: center;
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+}
+
+.plan-note-row .usage-caption {
+  min-width: 0;
+}
+
+.plan-action-button {
+  flex: 0 0 auto;
+  padding: 0;
 }
 
 .summary-value-row,
