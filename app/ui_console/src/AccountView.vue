@@ -643,7 +643,9 @@ onMounted(() => {
 .identity-block {
   align-items: center;
   display: flex;
+  flex: 1 1 auto;
   gap: 1rem;
+  max-width: 100%;
   min-width: 0;
 }
 
@@ -664,6 +666,7 @@ onMounted(() => {
 
 .identity-copy {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 0.25rem;
   min-width: 0;
@@ -683,6 +686,10 @@ onMounted(() => {
 .usage-caption {
   color: var(--p-text-color-secondary);
   font-size: 0.875rem;
+}
+
+.identity-meta {
+  overflow-wrap: anywhere;
 }
 
 .hero-actions {
