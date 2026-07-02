@@ -496,6 +496,13 @@ def dispatch_stripe_event(cur, event):
     elif event_type == "customer.updated":
         event_processed = handle_customer_updated(cur, data_object)
 
+    elif event_type == "invoice.created":
+        invoice = data_object
+        if invoice.status == "draft" and invoice.total < 0:
+            stripe.Invoice.finalize_invoice(invoice.id)
+            print(f"Finalized negative draft invoice {invoice.id} for customer credit")
+        event_processed = True
+
     return event_processed
 
 

@@ -70,6 +70,7 @@ Because the database does not enforce uniqueness for equivalent recurring plans,
     * `customer.subscription.updated`
     * `customer.subscription.deleted`
     * `customer.updated`
+    * `invoice.created`
 8. Settings -> Billing -> Customer portal
     * Enable next generation portal experience
     * In Subscription: allow customer to switch plans, and to change quantity; and select plans
