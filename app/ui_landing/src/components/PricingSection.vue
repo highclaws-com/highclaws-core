@@ -122,6 +122,19 @@
         {{ confirmDialogPrompt }}
       </span>
 
+      <template
+        v-if="
+          ['checkout', 'modify'].includes(confirmDialog.intent) &&
+          pricingCardFor(confirmDialog.cardId)?.requiresQuantity
+        "
+      >
+        <Select
+          v-model="confirmDialog.quantity"
+          :options="quantityOptions"
+          class="w-24"
+        />
+      </template>
+
       <div
         v-if="confirmDialog.intent === 'cancel'"
         class="flex items-center gap-2"
@@ -146,19 +159,6 @@
       >
         <span class="text-xs"> {{ confirmDialogNote }} </span>
       </Message>
-
-      <div v-if="confirmDialog.intent !== 'cancel'" class="flex flex-col gap-2">
-        <template v-if="pricingCardFor(confirmDialog.cardId)?.requiresQuantity">
-          <label class="text-sm font-semibold">{{
-            t("quantity_input_title")
-          }}</label>
-          <Select
-            v-model="confirmDialog.quantity"
-            :options="quantityOptions"
-            class="w-24"
-          />
-        </template>
-      </div>
 
       <p v-if="confirmDialog.error" class="m-0 text-red-500 text-sm">
         {{ confirmDialog.error }}
@@ -672,6 +672,9 @@ const confirmDialogTitle = computed(() => {
 
 const confirmDialogPrompt = computed(() => {
   if (confirmDialog.value.intent === "cancel") return t("cancel_plan_prompt");
+  if (pricingCardFor(confirmDialog.value.cardId)?.requiresQuantity) {
+    return t("quantity_input_title");
+  }
   return null;
 });
 
@@ -683,7 +686,7 @@ const confirmDialogNote = computed(() => {
       return t("cancel_plan_note");
     }
   } else if (isPaidOneTime(pricingCardFor(confirmDialog.value.cardId)?.cardPlan)) {
-    return t("one_time_non_refundable_checkout_warn");
+    return t("one_time_non_refundable_feature");
   } else {
     return null;
   }

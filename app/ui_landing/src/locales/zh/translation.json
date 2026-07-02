@@ -100,7 +100,6 @@
   "cancel_immediately": "立即取消",
   "cancel_plan_warn": "立即取消将放弃有效期剩下的所有权益，我们会以余额形式返还并提供你下次订阅使用。",
   "one_time_non_refundable_feature": "一次性付费不可退款",
-  "one_time_non_refundable_checkout_warn": "一次性付费不可退款。",
   "plan_change_success": "套餐已更新。",
   "billing_error_unable_to_switch_unless_cancel": "请先完全取消当前套餐，再切换到此选项。",
   "billing_error_unable_to_modify_onetime_plan": "单次付费套餐不能恢复或修改。请先立即取消，再选择其他套餐。"
