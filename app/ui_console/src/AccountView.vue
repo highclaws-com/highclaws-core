@@ -66,7 +66,7 @@
               <span class="summary-label">{{ $t('plan') }}</span>
               <div class="summary-value-row">
                 <span class="summary-value">{{ tPlan(account.plan) }}</span>
-                <Tag :value="tPlanStatus(account.planStatus)" severity="success" rounded />
+                <Tag :value="tSubscriptionStatus(account.subscriptionStatus)" severity="success" rounded />
               </div>
               <div class="usage-caption">{{ planNote }}</div>
             </div>
@@ -245,7 +245,7 @@ const mockAccount = {
   avatarUrl: '',
   joinedAt: 'June 2026',
   plan: 'Free Trial',
-  planStatus: 'Active',
+  subscriptionStatus: 'active',
   planTrialHours: 4,
   planQuantity: 1,
   credit: '$18.40',
@@ -320,7 +320,7 @@ const defaultAccount = {
   avatarUrl: '',
   joinedAt: '-',
   plan: '-',
-  planStatus: '-',
+  subscriptionStatus: null,
   planTrialHours: null,
   planQuantity: 1,
   credit: '',
@@ -379,12 +379,18 @@ const tPlan = (name) => {
   if (!name || name === '-') return t('no_active_plan');
   return t('plan_name_' + name, { defaultValue: name });
 }
-const tPlanStatus = (status) => {
-  if (!status || status === '-') return t('plan_status_inactive');
-  return t('plan_status_' + status.toLowerCase(), { defaultValue: status });
+const tSubscriptionStatus = (status) => {
+  const key = String(status || '').toLowerCase()
+  if (!key) return t('plan_status_inactive')
+  return t('plan_status_' + key, { defaultValue: status })
 }
-const hasSubscription = computed(() => ['active', 'trialing', 'past_due'].includes(String(account.planStatus).toLowerCase()))
-const planActionLabel = computed(() => t(hasSubscription.value ? 'change_plan' : 'subscribe_plan'))
+const likelyActiveStatus = ['active', 'trialing', 'past_due']
+const hasActiveSubscription = computed(() =>
+  likelyActiveStatus.includes(account.subscriptionStatus?.toLowerCase())
+)
+const planActionLabel = computed(() =>
+  t(hasActiveSubscription.value ? 'change_plan' : 'subscribe_plan')
+)
 const planNote = computed(() => {
   if (!account.plan || account.plan === '-') return t('no_active_plan')
   if (account.planTrialHours) return t('plan_note_trial', { hours: account.planTrialHours })
@@ -422,7 +428,7 @@ const loadSubscription = async () => {
   const sub = data.subscription
 
   account.plan = intendedPlan?.price_internal_key || null
-  account.planStatus = sub?.paygate_status ? formatInvoiceStatus(sub.paygate_status) : '-'
+  account.subscriptionStatus = sub?.paygate_status || null
   account.planTrialHours = plan?.monthly_quota__trial_hours
   account.planQuantity = sub?.quantity
 
