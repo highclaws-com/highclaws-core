@@ -530,7 +530,10 @@ const localizedUrl = (url) => {
   return url.includes('?') ? `${url}&locale=${lang}` : `${url}?locale=${lang}`
 }
 
-const formatInvoiceDate = (created) => dayjs(created * 1000).format('ll')
+const formatInvoiceDate = (created, includeTime = true) => new Date(created * 1000).toLocaleString(i18next.language, {
+  dateStyle: 'medium',
+  ...(includeTime ? { timeStyle: 'short' } : {})
+})
 
 const invoiceLine = (invoice) => invoice?.lines?.data?.[0] || null
 
@@ -538,7 +541,7 @@ const invoiceLineDescription = (invoice) => invoiceLine(invoice)?.description ||
 
 const formatInvoicePeriod = (invoice) => {
   const period = invoiceLine(invoice)?.period
-  return `${formatInvoiceDate(period?.start)} - ${formatInvoiceDate(period?.end)}`
+  return `${formatInvoiceDate(period?.start, false)} - ${formatInvoiceDate(period?.end, false)}`
 }
 
 const formatInvoiceAmount = (invoice) => {
