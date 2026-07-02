@@ -151,6 +151,11 @@
                   <span v-tooltip.top="invoiceLineDescription(slotProps.data)">{{ formatInvoiceAmount(slotProps.data) }}</span>
                 </template>
               </Column>
+              <Column :header="$t('invoice_amount_paid')" style="min-width: 110px">
+                <template #body="slotProps">
+                  <span>{{ formatInvoicePaidAmount(slotProps.data) }}</span>
+                </template>
+              </Column>
               <Column field="status" :header="$t('invoice_status')" style="min-width: 110px">
                 <template #body="slotProps">
                   <Tag :value="invoiceStatusLabel(slotProps.data.status)" :severity="invoiceSeverity(slotProps.data.status)" rounded />
@@ -559,6 +564,11 @@ const formatInvoiceAmount = (invoice) => {
     currency: (line?.currency || invoice.currency || 'USD').toUpperCase()
   }).format((line?.amount ?? invoice.amount_paid ?? 0) / 100)
 }
+
+const formatInvoicePaidAmount = (invoice) => new Intl.NumberFormat(undefined, {
+  style: 'currency',
+  currency: (invoice.currency || 'USD').toUpperCase()
+}).format((invoice.amount_paid || 0) / 100)
 
 const formatInvoiceStatus = (status) => status.charAt(0).toUpperCase() + status.slice(1)
 
