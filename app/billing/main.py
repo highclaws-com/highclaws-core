@@ -691,9 +691,12 @@ def get_subscription(uid: int = Header(alias="X-User-Uid")):
                 LEFT JOIN "BillingSubs" sub ON sub.uid = user_row.uid
                 LEFT JOIN "BillingPlans" plan ON sub.plan_id = plan.id
                 LEFT JOIN "BillingPlans" intended ON sub.intended_plan_id = intended.id
-                LEFT JOIN "BillingUsage" usage ON usage.sub_id = sub.id
-                    AND usage.period_closed_at IS NULL
-                ORDER BY usage.month_start DESC NULLS LAST
+                LEFT JOIN LATERAL (
+                    SELECT * FROM "BillingUsage"
+                    WHERE sub_id = sub.id
+                    ORDER BY month_start DESC
+                    LIMIT 1
+                ) usage ON true
             ''', (uid,))
             row = cur.fetchone()
 
