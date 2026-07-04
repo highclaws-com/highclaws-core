@@ -99,10 +99,11 @@ const authBase = (import.meta.env.VITE_AUTH_BASE_URL || '/auth').replace(/\/$/, 
 const loading = ref(false)
 const succKey = ref('')
 const failKey = ref('')
+const failResponse = ref({})
 const formKey = ref(0)
 
 const succMsg = computed(() => succKey.value ? t(succKey.value) : '')
-const failMsg = computed(() => failKey.value ? t(failKey.value) : '')
+const failMsg = computed(() => failKey.value ? t(failKey.value, failResponse.value) : '')
 
 const toErrorKey = (payload) => payload?.reason ? `errors.${payload.reason}` : 'errors.service_unavailable'
 
@@ -238,12 +239,14 @@ const onFormSubmit = async ({ valid, states }) => {
     } else {
       emit('login-failed')
       failKey.value = toErrorKey(data)
+      failResponse.value = data || {}
       states.password.value = ''
       if (states.repeat_password) states.repeat_password.value = ''
     }
   } catch (err) {
     loading.value = false
     failKey.value = toErrorKey(err.response?.data)
+    failResponse.value = err.response?.data || {}
     states.password.value = ''
     if (states.repeat_password) states.repeat_password.value = ''
   }
