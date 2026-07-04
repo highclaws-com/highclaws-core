@@ -176,6 +176,21 @@ async function createOrMapUserWithOauth2(provider, sub, info) {
       return [existing.uid, false];
     }
 
+    if (info.email) {
+      const existingEmail = await trx('AuthEmail').where({ email: info.email }).first();
+      if (existingEmail) {
+        await trx('AuthOAuth2').insert({
+          uid: existingEmail.uid,
+          provider,
+          sub,
+          info,
+          created_at: now()
+        });
+        await trx.commit();
+        return [existingEmail.uid, false];
+      }
+    }
+
     const [user] = await trx('AuthUser').insert({
       created_at: now(),
       last_active: now()
