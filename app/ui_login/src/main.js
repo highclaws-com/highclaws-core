@@ -98,6 +98,13 @@ const routes = [
   {
     path: '/',
     redirect: '/login'
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'NotFound',
+    beforeEnter: () => {
+      window.location.href = '/404'
+    }
   }
 ]
 
