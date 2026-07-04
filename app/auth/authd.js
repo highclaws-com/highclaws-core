@@ -218,7 +218,8 @@ function EnableOAuth2Routes(app, providers) {
       options: {
         clientID: process.env.OAUTH2_GITHUB_CLIENT_ID,
         clientSecret: process.env.OAUTH2_GITHUB_CLIENT_SECRET,
-        proxy: true
+        proxy: true,
+        scope: ['user:email']
       },
       authenticateOptions: {
         scope: ['user:email']
