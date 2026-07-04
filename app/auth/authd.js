@@ -495,11 +495,10 @@ app.post('/bind', requireAuth, async (req, res) => {
   res.json(msg);
 });
 
-app.post('/delete_account', requireAuth, async (req, res) => {
-  const uid = req.user.uid;
+app.post('/delete_account/:uid', async (req, res) => {
+  const uid = parseInt(req.params.uid, 10);
   try {
     await database.deleteUserByUid(uid);
-    res.clearCookie(JWT_COOKIE_NAME, getCookieOptions(req));
     res.json({ pass: true });
   } catch (e) {
     res.status(500).json({ pass: false, reason: "deletion_failed", errmsg: e.message });

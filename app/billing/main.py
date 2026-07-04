@@ -1,5 +1,7 @@
 import os
 import json
+import urllib.request
+import urllib.error
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
@@ -7,6 +9,7 @@ import psycopg
 import stripe
 import uvicorn
 from fastapi import FastAPI, Header, HTTPException, Query, Request
+from fastapi.responses import JSONResponse
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
@@ -1177,6 +1180,28 @@ def switch_plan(
             email=payload.email,
             locale=payload.locale,
         )
+
+@app.post("/api/v1/delete_account")
+def delete_account(
+    uid: int = Header(alias="X-User-Uid")
+):
+    row = get_subscription(uid=uid)
+    sub = row.get("subscription")
+    if sub and sub.get("paygate_status") in LIKELY_ACTIVE_STATUSES:
+        return {"pass": False, "errcode": "active_subscription"}
+
+    auth_url = os.environ.get("AUTH_DELETE_ACCOUNT_URL", "http://auth:19721/delete_account")
+    req = urllib.request.Request(f"{auth_url}/{uid}", method="POST")
+
+    try:
+        with urllib.request.urlopen(req) as response:
+            resp_data = json.loads(response.read().decode())
+            return JSONResponse(content=resp_data)
+
+    except urllib.error.HTTPError as e:
+        return {"pass": False, "errcode": "auth_service_error"}
+    except Exception as e:
+        return {"pass": False, "errcode": "unknown_error"}
 
 
 if __name__ == "__main__":

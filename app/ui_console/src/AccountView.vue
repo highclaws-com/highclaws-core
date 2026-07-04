@@ -52,12 +52,20 @@
                 <span>{{ $t('change_password') }}</span>
               </div>
               <div class="popover-separator" />
-              <div class="popover-menu-item danger disabled">
+              <div class="popover-menu-item danger" @click="showDeleteAccountDialog">
                 <i class="pi pi-trash" />
                 <span>{{ $t('delete_account') }}</span>
               </div>
             </div>
           </Popover>
+
+          <Dialog v-model:visible="deleteAccountDialogVisible" :header="$t('delete_account_confirm_title')" :modal="true" :closable="false" style="width: 25rem">
+            <div class="m-0 py-3 line-height-3">{{ $t('delete_account_confirm_message') }}</div>
+            <template #footer>
+              <Button :label="$t('cancel')" icon="pi pi-times" text @click="deleteAccountDialogVisible = false" />
+              <Button :label="$t('confirm_delete')" icon="pi pi-check" severity="danger" @click="confirmDeleteAccount" :loading="isDeletingAccount" />
+            </template>
+          </Dialog>
 
           <section class="account-card-grid">
             <div class="summary-tile">
@@ -277,6 +285,7 @@ import Card from 'primevue/card'
 import Checkbox from 'primevue/checkbox'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
+import Dialog from 'primevue/dialog'
 import Paginator from 'primevue/paginator'
 import Popover from 'primevue/popover'
 import ProgressBar from 'primevue/progressbar'
@@ -631,6 +640,29 @@ const refreshAccount = async () => {
 
 const logOff = () => {
   window.location.href = `/u/login?logout=true&next=${encodeURIComponent('/')}`
+}
+
+const deleteAccountDialogVisible = ref(false)
+const isDeletingAccount = ref(false)
+
+const showDeleteAccountDialog = () => {
+  actionPopover.value.hide()
+  deleteAccountDialogVisible.value = true
+}
+
+const confirmDeleteAccount = async () => {
+  isDeletingAccount.value = true
+  try {
+    const res = await fetchJson('/billing/api/v1/delete_account', { method: 'POST' })
+    if (res.pass) {
+      window.location.href = '/u/login?logout=true&next=/'
+    } else {
+      throw new Error(res.errcode || 'unknown_error')
+    }
+  } catch (error) {
+    toast.add({ severity: 'error', summary: t('error'), detail: t('delete_account_err_' + error.message, { defaultValue: 'Failed to delete account' }), life: 5000 })
+    isDeletingAccount.value = false
+  }
 }
 
 const gotoURouteWithNext = (path) => {
