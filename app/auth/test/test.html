@@ -99,10 +99,28 @@
 
             // Show a fixed email and prevent edits.
             const emailInput = document.getElementById("email");
-            emailInput.value = USER.email || "";
             emailInput.readOnly = true;
             emailInput.style.color = '#6c6c6c';
             emailInput.style.backgroundColor = '#eeeeee';
+
+            // Fetch the actual bound AuthEmail from database to show what the password belongs to
+            const pwdSubmitBtn = document.querySelector('#form-password button[type="submit"]');
+            fetch(`${AUTH_BASE_URL}/profile`)
+                .then(res => res.json())
+                .then(profile => {
+                    if (profile.email) {
+                        emailInput.value = profile.email;
+                    } else {
+                        emailInput.value = "";
+                        emailInput.placeholder = "No email bound yet";
+                        pwdSubmitBtn.disabled = true;
+                    }
+                })
+                .catch(err => {
+                    emailInput.value = "";
+                    emailInput.placeholder = "Error loading profile";
+                    pwdSubmitBtn.disabled = true;
+                });
 
 
         }
