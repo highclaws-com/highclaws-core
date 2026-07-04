@@ -43,12 +43,19 @@ const loginFailed = ref(false)
 const authBase = import.meta.env.VITE_AUTH_BASE_URL.replace(/\/$/, '')
 
 onMounted(async () => {
+  const params = new URLSearchParams(window.location.search)
+
+  if (params.get('logout') === 'true') {
+    await axios.post(`${authBase}/logout`)
+    return
+  }
+
   try {
     const resp = await axios.get(`${authBase}/session`, { timeout: 3000 })
     if (resp.data?.uid) {
       const argKey = import.meta.env.VITE_REDIRECT_URL_ARGKEY || 'next'
-      const fallback = import.meta.env.VITE_REDIRECT_URL_FALLBACK
-      const next = new URLSearchParams(window.location.search).get(argKey) || fallback || '/'
+      const fallback = import.meta.env.VITE_REDIRECT_URL_FALLBACK || '/'
+      const next = params.get(argKey) || fallback
       window.location.assign(next)
     }
   } catch (_e) { /* not authenticated, show login page */ }

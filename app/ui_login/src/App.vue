@@ -147,17 +147,6 @@ const toggleTheme = () => {
 }
 
 onMounted(async () => {
-  const params = new URLSearchParams(window.location.search)
-  if (params.get('logout') === 'true') {
-    const authBaseUrl = import.meta.env.VITE_AUTH_BASE_URL.replace(/\/$/, '')
-    const response = await fetch(`${authBaseUrl}/logout`, { method: 'POST' })
-    if (!response.ok) {
-      throw new Error(`Logout failed: ${response.status}`)
-    }
-    window.location.href = params.get('next')
-    return
-  }
-
   const savedTheme = localStorage.getItem('theme')
   if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
     isDark.value = true
