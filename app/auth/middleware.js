@@ -94,6 +94,9 @@ async function requirePoW(req, res, next) {
     const [isValid, salt] = await pow.verifyPowSolution(secret, challenge, signature, solution);
 
     if (isValid) {
+	/* Pass salt back to backend which stores into database and sends to user,
+	 * the user has to send back the email verify code with matched salt!
+	 * Otherwise, user could just guess the 6-digit email verify code. */
         req.powSalt = salt;
         return next();
     } else {
@@ -104,6 +107,26 @@ async function requirePoW(req, res, next) {
         });
     }
 }
+
+/**
+ * Handle authentication failure by redirecting or returning JSON
+ */
+function handleAuthFailure(req, res) {
+    const originalUrl = req.headers['x-original-uri'] || req.originalUrl;
+    const encodedUrl = encodeURIComponent(originalUrl);
+    const redirectUrl = `${REDIRECT_URL}?${REDIRECT_URL_ARGKEY}=${encodedUrl}`;
+
+    const accept = req.headers['accept'] || "";
+    if (req.xhr || accept.includes("application/json")) {
+        return res.status(401).json({
+            pass: false,
+            redirect: redirectUrl
+        });
+    } else {
+        return res.redirect(redirectUrl);
+    }
+}
+
 /**
  * Express middleware to require a valid JWT.
  * Attaches the decoded payload to req.user.
@@ -115,15 +138,16 @@ async function requireAuth(req, res, next) {
         return handleAuthFailure(req, res);
     }
 
-    // 2. Verify JWT locally
+    // 2. Obtain JWT secret
     const secret = await getJwtSecret();
     if (!secret) {
         return res.status(500).send("Internal Server Error: Auth Secret Unavailable");
     }
 
+    // 3. Verify JWT locally
     try {
         const decoded = jwt.verify(token, secret, { algorithms: ["HS256"] });
-        decoded.uid = Number(decoded.uid);
+        decoded.uid = Number(decoded.uid); /* ensure uid is casted to a number */
         req.user = decoded;
         next();
     } catch (err) {
@@ -133,8 +157,8 @@ async function requireAuth(req, res, next) {
 }
 
 /**
- * Express middleware to require a JWT that has supposedly been verified by the gateway.
- * It does NOT verify the signature again (Zero Trust bypassed).
+ * Express middleware to require a JWT expected to have been verified by the gateway.
+ * It does NOT verify, only is used for keeping middleware framework consistency.
  */
 async function requireAuthByGatewayOnly(req, res, next) {
     // Check for JWT in cookies
@@ -155,25 +179,6 @@ async function requireAuthByGatewayOnly(req, res, next) {
     } catch (err) {
         console.log("Auth Middleware: JWT Decode Failed:", err.message);
         handleAuthFailure(req, res);
-    }
-}
-
-/**
- * Handle authentication failure by redirecting or returning JSON
- */
-function handleAuthFailure(req, res) {
-    const originalUrl = req.headers['x-original-uri'] || req.originalUrl;
-    const encodedUrl = encodeURIComponent(originalUrl);
-    const redirectUrl = `${REDIRECT_URL}?${REDIRECT_URL_ARGKEY}=${encodedUrl}`;
-
-    const accept = req.headers['accept'] || "";
-    if (req.xhr || accept.includes("application/json")) {
-        return res.status(401).json({
-            pass: false,
-            redirect: redirectUrl
-        });
-    } else {
-        return res.redirect(redirectUrl);
     }
 }
 

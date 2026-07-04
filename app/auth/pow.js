@@ -1,34 +1,33 @@
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const { generate, solve, verify } = require('busybot');
-const database = require('./database');
 
-// Configuration
-const POW_EXP_MINUTES = 1;
+// At difficulty 100:
+// 1279, 2203, 2281, 3217, 4253, 4423: normal challenges taking seconds
+// 9689, 9941, 11213, 19937, 21701, 23209: very difficult challenges taking 10s to minutes
 const POW_DIFFICULTY = parseInt(process.env.POW_DIFFICULTY || "100");
-const MERSENNE_EXPONENT = 4253;
+const MERSENNE_EXPONENT = 4423;
+const POW_EXP_MINUTES = 1; /* JWT expire minutes */
 
-// Cache for salt of ALREADY USED challenges to prevent replay.
-// We only store used ones, so memory usage is limited by the rate at
-// which users can actually solve the puzzles.
+// spent salt cache, scheduled for removal after JWT expires to avoid replay attack
 const spentSalts = new Set();
 
 /**
  * Generate a signed PoW challenge
  * @returns {Promise<Object>} { challenge, signature }
  */
-async function generatePowChallenge() {
+async function generatePowChallenge(secret) {
+  /* generate a random busybot challenge */
   const challenge = await generate({
     forMersenneExponent: MERSENNE_EXPONENT,
     withDifficulty: POW_DIFFICULTY
   });
 
   const salt = crypto.randomBytes(16).toString('hex');
-  const secret = await database.getJwtSecret();
 
   // Sign the challenge and a salt
   const signature = jwt.sign({
-    salt: salt,
+    salt: salt, /* to make it even harder to re-use a signature */
     challenge: challenge,
     exp: Math.floor(Date.now() / 1000) + (POW_EXP_MINUTES * 60)
   }, secret, { algorithm: 'HS256' });
@@ -49,18 +48,19 @@ async function verifyPowSolution(secret, challenge, signature, solution) {
     // 1. Verify the signature and expiration
     const decoded = jwt.verify(signature, secret, { algorithms: ['HS256'] });
 
-    // 2. Check if this specific challenge instance was already used (Replay Protection)
+    // 2. Check if this specific challenge instance was already spent (Replay Protection)
     if (spentSalts.has(decoded.salt)) {
       return [false, null];
     }
 
-    // 3. Ensure the challenge matches the signature
+    // 3. We could distrust challenge and rely on only JWT decoded.challenge.
+    // But why not? this is another layer of security -- client santiy check!
     if (JSON.stringify(decoded.challenge) !== JSON.stringify(challenge)) {
       return [false, null];
     }
 
     // 4. Verify the mathematical solution
-    const isValid = await verify(challenge, solution);
+    const isValid = await verify(decoded.challenge, solution);
 
     if (isValid) {
       // Mark as used. We only store the salt IF the solution was actually correct.
