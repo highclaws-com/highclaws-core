@@ -306,29 +306,40 @@ async function bindOAuth2Account(uid, provider, sub, info = {}) {
 }
 
 /**
+ * Get all OAuth2 accounts bound to a user
+ */
+async function getOAuth2Accounts(uid) {
+  try {
+    return await db('AuthOAuth2')
+      .where({ uid })
+      .select('provider', 'sub', 'created_at');
+  } catch (err) {
+    throw new Error(`Error getting OAuth2 accounts: ${err.message}`);
+  }
+}
+
+/**
  * Get user by a specific field.
  * Common usages:
  * - By Email: getUserBy('AuthEmail.email', 'user@example.com')
- * - By OAuth2 Sub: getUserBy('AuthOAuth2.sub', 'google-oauth2|123456')
+ * - By UID: getUserBy('AuthUser.uid', 1)
  *
  * @param {string} field - The database field to search by
  * @param {string|number} value - The value to search for
- * @returns {Promise<Object|undefined>} User object joined with email and oauth info
+ * @returns {Promise<Object|undefined>} User object joined with email info
  */
 async function getUserBy(field, value) {
   try {
     return await db('AuthUser')
       .leftJoin('AuthEmail', 'AuthUser.uid', 'AuthEmail.uid')
       .leftJoin('AuthPassword', 'AuthUser.uid', 'AuthPassword.uid')
-      .leftJoin('AuthOAuth2', 'AuthUser.uid', 'AuthOAuth2.uid')
       .where(field, value)
       .select(
         'AuthUser.uid',
         'AuthUser.created_at',
         'AuthUser.last_active',
         'AuthEmail.email',
-        'AuthPassword.hashed_password',
-        'AuthOAuth2.sub as oauth2_sub'
+        'AuthPassword.hashed_password'
       )
       .first();
   } catch (err) {
@@ -519,6 +530,7 @@ module.exports = {
   bindOrChangePassword,
   bindOrChangeEmail,
   bindOAuth2Account,
+  getOAuth2Accounts,
   getUserBy,
   storeLoginAttempt,
   getLoginAttempts,
@@ -531,7 +543,7 @@ module.exports = {
 
 // Main execution block
 if (require.main === module) {
-  const avail_fields = '[AuthUser.uid, AuthEmail.email, AuthOAuth2.sub]'
+  const avail_fields = '[AuthUser.uid, AuthEmail.email]'
   program
     .arguments('[args...]')
     .option('--reset', 'Reset and then initialize database (with an admin)')

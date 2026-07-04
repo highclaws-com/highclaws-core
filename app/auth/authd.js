@@ -358,11 +358,13 @@ app.get('/profile', requireAuth, async (req, res) => {
   if (!user) {
     return res.status(404).json({ error: 'user_not_found' });
   }
+  const oauth2_accounts = await database.getOAuth2Accounts(req.user.uid);
   res.json({
     uid: user.uid,
     email: user.email,
     created_at: user.created_at,
-    last_active: user.last_active
+    last_active: user.last_active,
+    oauth2: oauth2_accounts
   });
 });
 
