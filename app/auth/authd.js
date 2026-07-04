@@ -311,8 +311,13 @@ app.get('/secret', async (req, res) => {
   }
 });
 
+app.get('/ip', (req, res) => {
+  const ip_addr = req.headers['x-real-ip'] || req.ip || "127.0.0.1";
+  res.json({ ip: ip_addr });
+});
+
 app.get('/session', requireAuth, async (req, res) => {
-  res.json(req.user);
+  res.json(req.user); /* echo middleware verified user */
 });
 
 app.get('/profile', requireAuth, async (req, res) => {
