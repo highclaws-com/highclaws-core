@@ -104,15 +104,7 @@
             emailInput.style.color = '#6c6c6c';
             emailInput.style.backgroundColor = '#eeeeee';
 
-            // If user is currently logged in with OAuth2, show the binding link
-            if (USER.provider) {
-                const btn = document.createElement("button");
-                btn.textContent = `Bind ${USER.provider}`;
-                btn.onclick = () => {
-                    submitRequest(`${AUTH_BASE_URL}/bind`, { method: "oauth2" });
-                };
-                document.getElementById("oauth2-buttons").appendChild(btn);
-            }
+
         }
 
         /* attach the next (redirect) URL when clicking the oauth2 login button */
