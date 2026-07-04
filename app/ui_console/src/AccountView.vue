@@ -39,15 +39,15 @@
 
           <Popover ref="actionPopover">
             <div class="popover-menu">
-              <div class="popover-menu-item disabled">
+              <div class="popover-menu-item" @click="gotoLoginWithNext('/change/email')">
                 <i class="pi pi-envelope" />
                 <span>{{ $t('change_email') }}</span>
               </div>
-              <div class="popover-menu-item disabled">
+              <div class="popover-menu-item" @click="gotoLoginWithNext('/bind/oauth2')">
                 <i class="pi pi-link" />
                 <span>{{ $t('bind_account') }}</span>
               </div>
-              <div class="popover-menu-item disabled">
+              <div class="popover-menu-item" @click="gotoLoginWithNext('/change/password')">
                 <i class="pi pi-key" />
                 <span>{{ $t('change_password') }}</span>
               </div>
@@ -631,6 +631,10 @@ const refreshAccount = async () => {
 
 const logOff = () => {
   window.location.href = `/u/login?logout=true&next=${encodeURIComponent('/')}`
+}
+
+const gotoLoginWithNext = (path) => {
+  window.location.href = `/u/login${path}?next=${encodeURIComponent(window.location.pathname + window.location.search)}`
 }
 
 const changePlan = () => {
