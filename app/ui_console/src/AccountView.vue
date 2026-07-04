@@ -639,7 +639,7 @@ const refreshAccount = async () => {
 }
 
 const logOff = () => {
-  window.location.href = `/u/login?logout=true&next=${encodeURIComponent('/')}`
+  window.location.href = `/u/login?logout=true`
 }
 
 const deleteAccountDialogVisible = ref(false)
@@ -655,7 +655,7 @@ const confirmDeleteAccount = async () => {
   try {
     const res = await fetchJson('/billing/api/v1/delete_account', { method: 'POST' })
     if (res.pass) {
-      window.location.href = '/u/login?logout=true&next=/'
+      logOff()
     } else {
       throw new Error(res.errcode || 'unknown_error')
     }
