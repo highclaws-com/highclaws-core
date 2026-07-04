@@ -43,7 +43,7 @@
     "invalid_args": "参数无效。",
     "failed_to_change": "更新账号信息失败。",
     "invalid_code_format": "验证码只能包含数字。",
-    "account_already_bound_to_others": "该 OAuth 账号已经被其他用户绑定。",
+    "account_already_bound_to_others": "该账号或邮箱已被其他用户绑定。",
     "binding_failed_internal_error": "由于内部错误，绑定 OAuth 账号失败。",
     "no_email_bound": "该账号尚未绑定主邮箱，目前无法设置密码。"
   },

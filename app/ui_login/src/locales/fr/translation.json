@@ -43,7 +43,7 @@
     "invalid_args": "Arguments invalides.",
     "failed_to_change": "Échec de la mise à jour du compte.",
     "invalid_code_format": "Le code de vérification ne doit contenir que des chiffres.",
-    "account_already_bound_to_others": "Ce compte OAuth est déjà lié à un autre utilisateur.",
+    "account_already_bound_to_others": "Ce compte ou cet e-mail est déjà lié à un autre utilisateur.",
     "binding_failed_internal_error": "Échec de la liaison du compte OAuth en raison d'une erreur interne.",
     "no_email_bound": "Aucun e-mail n'est lié à ce compte. Vous ne pouvez pas encore définir de mot de passe."
   },

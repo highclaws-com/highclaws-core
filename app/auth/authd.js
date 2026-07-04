@@ -489,7 +489,11 @@ app.post('/bind', requireAuth, async (req, res) => {
       msg = { pass: false, reason: "invalid_args", errmsg: "Invalid Argument" };
     }
   } catch (e) {
-    msg = { pass: false, reason: "failed_to_change", errmsg: e.message };
+    if (e.message.includes('already_registered')) {
+      msg = { pass: false, reason: "account_already_bound_to_others", errmsg: e.message };
+    } else {
+      msg = { pass: false, reason: "failed_to_change", errmsg: e.message };
+    }
   }
 
   res.json(msg);

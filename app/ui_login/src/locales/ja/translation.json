@@ -43,7 +43,7 @@
     "invalid_args": "引数が無効です。",
     "failed_to_change": "アカウント設定の更新に失敗しました。",
     "invalid_code_format": "認証コードは数字のみである必要があります。",
-    "account_already_bound_to_others": "この OAuth アカウントはすでに他のユーザーに連携されています。",
+    "account_already_bound_to_others": "このアカウントまたはメールアドレスはすでに他のユーザーに連携されています。",
     "binding_failed_internal_error": "内部エラーにより OAuth アカウントの連携に失敗しました。",
     "no_email_bound": "このアカウントにはメールアドレスが連携されていないため、まだパスワードを設定できません。"
   },

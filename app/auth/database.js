@@ -270,6 +270,9 @@ async function bindOrChangeEmail(uid, email) {
         modified_at: now()
       });
   } catch (err) {
+    if (err.code === '23505' || (err.message && err.message.match(/unique constraint/i))) {
+      throw new Error('already_registered');
+    }
     throw new Error(`Error binding/changing email: ${err.message}`);
   }
 }
