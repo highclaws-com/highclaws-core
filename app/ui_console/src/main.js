@@ -73,6 +73,13 @@ const routes = [
   { path: '/sandbox', name: 'Sandbox', component: SandboxView },
   { path: '/account', name: 'Account', component: AccountView },
   { path: '/connectors', name: 'Connectors', component: ConnectorsView },
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'NotFound',
+    beforeEnter: () => {
+      window.location.href = '/404'
+    }
+  }
 ]
 
 const router = createRouter({
