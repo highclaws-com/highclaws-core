@@ -285,7 +285,12 @@ async function bindOAuth2Account(uid, provider, sub, info = {}) {
   try {
     const existing = await db('AuthOAuth2').where({ provider, sub }).first();
     if (existing) {
-      throw new Error(`OAuth2 account with ${provider}/${sub} is already registered.`);
+      if (existing.uid === uid) {
+        // Already bound to this exact user. Just update the info in case it changed.
+        await db('AuthOAuth2').where({ provider, sub }).update({ info });
+        return;
+      }
+      throw new Error(`already_registered`);
     }
 
     await db('AuthOAuth2').insert({

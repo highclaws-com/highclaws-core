@@ -298,6 +298,10 @@ function EnableOAuth2Routes(app, providers) {
                 await database.bindOAuth2Account(uid, provider, mappedProfile.oauth2_sub, mappedProfile);
               } catch (bindErr) {
                 console.warn(`Bind warn: ${bindErr.message}`);
+                const errCode = bindErr.message.includes('already_registered')
+                  ? 'account_already_bound_to_others'
+                  : 'binding_failed_internal_error';
+                return res.redirect(failureUrl + errCode);
               }
               await grantTokenAsSetCookie(req, res, {...mappedProfile, provider, uid, newlyCreated: false});
 
