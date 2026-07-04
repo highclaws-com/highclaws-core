@@ -37,6 +37,25 @@ function formatSpan(m) {
 }
 
 /**
+ * Generates cookie options based on environment and request hostname.
+ */
+function getCookieOptions(req, maxAgeSeconds = null) {
+  const isDev = process.env.NODE_ENV === 'development';
+  const options = {
+    httpOnly: !isDev,
+    sameSite: 'Lax'
+  };
+  if (maxAgeSeconds !== null) {
+    options.maxAge = maxAgeSeconds * 1000;
+  }
+  const reqHost = req.hostname;
+  if (reqHost && reqHost.includes('.')) {
+    options.domain = `.${reqHost}`;
+  }
+  return options;
+}
+
+/**
  * Generates a JSON Web Token (JWT) for a verified user and sets it as an HTTP-only cookie.
  *
  * Behavior:
@@ -63,19 +82,8 @@ async function grantTokenAsSetCookie(req, res, claims={}) {
   const token = jwt.sign(payload, secret, {
     algorithm: 'HS256'
   });
-  const cookieOptions = {
-    httpOnly: !isDev,
-    sameSite: 'Lax',
-    maxAge: durationSeconds * 1000
-  };
 
-  /* restrict domain only against an actual public domain (containing a dot) */
-  const reqHost = req.hostname;
-  if (reqHost && reqHost.includes('.')) {
-    cookieOptions.domain = `.${reqHost}`;
-  }
-
-  res.cookie(JWT_COOKIE_NAME, token, cookieOptions);
+  res.cookie(JWT_COOKIE_NAME, token, getCookieOptions(req, durationSeconds));
   return { token, payload };
 }
 
@@ -193,7 +201,6 @@ async function login_via_email_and_verify(email, email_salt, code) {
  */
 function EnableOAuth2Routes(app, providers) {
   app.use(passport.initialize());
-  const isDev = process.env.NODE_ENV === 'development';
 
   const configs = {
     google: {
@@ -488,17 +495,19 @@ app.post('/bind', requireAuth, async (req, res) => {
   res.json(msg);
 });
 
-app.post('/logout', (req, res) => {
-  const isDev = process.env.NODE_ENV === 'development';
-  const cookieOptions = {
-    httpOnly: !isDev,
-    sameSite: 'Lax'
-  };
-  const reqHost = req.hostname;
-  if (reqHost && reqHost.includes('.')) {
-    cookieOptions.domain = `.${reqHost}`;
+app.post('/delete_account', requireAuth, async (req, res) => {
+  const uid = req.user.uid;
+  try {
+    await database.deleteUserByUid(uid);
+    res.clearCookie(JWT_COOKIE_NAME, getCookieOptions(req));
+    res.json({ pass: true });
+  } catch (e) {
+    res.status(500).json({ pass: false, reason: "deletion_failed", errmsg: e.message });
   }
-  res.clearCookie(JWT_COOKIE_NAME, cookieOptions);
+});
+
+app.post('/logout', (req, res) => {
+  res.clearCookie(JWT_COOKIE_NAME, getCookieOptions(req));
   res.json({ pass: true });
 });
 

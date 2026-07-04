@@ -347,6 +347,10 @@ async function getUserBy(field, value) {
   }
 }
 
+async function deleteUserByUid(uid) {
+  return await db('AuthUser').where({ uid }).del();
+}
+
 /**
  * Store login attempt
  * @param {string} ip_address
@@ -538,7 +542,8 @@ module.exports = {
   getEmailCodeBySalt,
   getEmailCodeReqCnt,
   rotateJwtSecret,
-  getJwtSecret
+  getJwtSecret,
+  deleteUserByUid
 };
 
 // Main execution block
