@@ -94,9 +94,9 @@ async function requirePoW(req, res, next) {
     const [isValid, salt] = await pow.verifyPowSolution(secret, challenge, signature, solution);
 
     if (isValid) {
-	/* Pass salt back to backend which stores into database and sends to user,
-	 * the user has to send back the email verify code with matched salt!
-	 * Otherwise, user could just guess the 6-digit email verify code. */
+      /* Pass salt back to backend which stores into database and sends to user,
+       * the user has to send back the email verify code with matched salt!
+       * Otherwise, user could just guess the 6-digit email verify code. */
         req.powSalt = salt;
         return next();
     } else {
