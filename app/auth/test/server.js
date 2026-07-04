@@ -32,7 +32,7 @@ app.get('/login', (req, res) => {
     res.send(renderTestHtml(req));
 });
 
-app.get('/busybot.mjs', (req, res) => {
+app.get(['/busybot.mjs', '/login/busybot.mjs'], (req, res) => {
     res.sendFile(path.join(__dirname, '..', 'node_modules', 'busybot', 'index.mjs'));
 });
 
