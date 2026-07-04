@@ -116,11 +116,15 @@ onMounted(async () => {
   if (!isBindOrChange.value) return
 
   try {
-    const response = await axios.get(`${authBase}/session`, { timeout: 5000 })
+    const response = await axios.get(`${authBase}/profile`, { timeout: 5000 })
     const profile = response.data
 
     if (profile?.email) {
       initialValues.username = profile.email
+      formKey.value += 1
+    } else {
+      initialValues.username = ""
+      failKey.value = 'errors.no_email_bound'
       formKey.value += 1
     }
   } catch (err) {

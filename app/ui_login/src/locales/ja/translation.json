@@ -42,7 +42,10 @@
     "oauth2_fields_required": "現在のセッションに OAuth2 情報がありません。",
     "invalid_args": "引数が無効です。",
     "failed_to_change": "アカウント設定の更新に失敗しました。",
-    "invalid_code_format": "認証コードは数字のみである必要があります。"
+    "invalid_code_format": "認証コードは数字のみである必要があります。",
+    "account_already_bound_to_others": "この OAuth アカウントはすでに他のユーザーに連携されています。",
+    "binding_failed_internal_error": "内部エラーにより OAuth アカウントの連携に失敗しました。",
+    "no_email_bound": "このアカウントにはメールアドレスが連携されていないため、まだパスワードを設定できません。"
   },
   "continue_with_google": "Google で続行",
   "continue_with_github": "GitHub で続行",

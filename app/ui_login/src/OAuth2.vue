@@ -32,7 +32,7 @@
 </template>
 
 <script setup>
-import { ref, computed, defineEmits } from 'vue'
+import { ref, computed, defineEmits, onMounted } from 'vue'
 import { useTranslation } from 'i18next-vue'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
@@ -44,6 +44,14 @@ defineEmits(['claw-focus', 'claw-blur'])
 const loading = ref(false)
 const errorKey = ref('')
 const errorMsg = computed(() => errorKey.value ? t(errorKey.value) : '')
+
+onMounted(() => {
+  const params = new URLSearchParams(window.location.search)
+  const failureKey = params.get('oauth2failure')
+  if (failureKey) {
+    errorKey.value = `errors.${failureKey}`
+  }
+})
 
 const handleOAuthLogin = (provider) => {
   loading.value = true

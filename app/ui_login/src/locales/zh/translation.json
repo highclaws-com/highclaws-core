@@ -42,7 +42,10 @@
     "oauth2_fields_required": "当前会话缺少 OAuth2 账号信息。",
     "invalid_args": "参数无效。",
     "failed_to_change": "更新账号信息失败。",
-    "invalid_code_format": "验证码只能包含数字。"
+    "invalid_code_format": "验证码只能包含数字。",
+    "account_already_bound_to_others": "该 OAuth 账号已经被其他用户绑定。",
+    "binding_failed_internal_error": "由于内部错误，绑定 OAuth 账号失败。",
+    "no_email_bound": "该账号尚未绑定主邮箱，目前无法设置密码。"
   },
   "continue_with_google": "使用 Google 继续",
   "continue_with_github": "使用 GitHub 继续",

@@ -42,7 +42,10 @@
     "oauth2_fields_required": "Informations OAuth2 manquantes dans la session actuelle.",
     "invalid_args": "Arguments invalides.",
     "failed_to_change": "Échec de la mise à jour du compte.",
-    "invalid_code_format": "Le code de vérification ne doit contenir que des chiffres."
+    "invalid_code_format": "Le code de vérification ne doit contenir que des chiffres.",
+    "account_already_bound_to_others": "Ce compte OAuth est déjà lié à un autre utilisateur.",
+    "binding_failed_internal_error": "Échec de la liaison du compte OAuth en raison d'une erreur interne.",
+    "no_email_bound": "Aucun e-mail n'est lié à ce compte. Vous ne pouvez pas encore définir de mot de passe."
   },
   "continue_with_google": "Continuer avec Google",
   "continue_with_github": "Continuer avec GitHub",
