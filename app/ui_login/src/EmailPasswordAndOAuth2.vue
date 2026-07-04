@@ -31,13 +31,28 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
+import axios from 'axios'
 import EmailPassword from './EmailPassword.vue'
 import OAuth2 from './OAuth2.vue'
 
 defineEmits(['claw-focus', 'claw-blur'])
 
 const loginFailed = ref(false)
+
+const authBase = import.meta.env.VITE_AUTH_BASE_URL.replace(/\/$/, '')
+
+onMounted(async () => {
+  try {
+    const resp = await axios.get(`${authBase}/session`, { timeout: 3000 })
+    if (resp.data?.uid) {
+      const argKey = import.meta.env.VITE_REDIRECT_URL_ARGKEY || 'next'
+      const fallback = import.meta.env.VITE_REDIRECT_URL_FALLBACK
+      const next = new URLSearchParams(window.location.search).get(argKey) || fallback || '/'
+      window.location.assign(next)
+    }
+  } catch (_e) { /* not authenticated, show login page */ }
+})
 </script>
 
 <style scoped>
