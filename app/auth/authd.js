@@ -263,6 +263,7 @@ function EnableOAuth2Routes(app, providers) {
       passport.authenticate(provider, {
         session: false,
         callbackURL: getCallbackURL(req)
+
       }, async (err, user, info) => {
           const nextUrl = req.query.state || '/';
           const encNextUrl = encodeURIComponent(nextUrl);
@@ -276,16 +277,43 @@ function EnableOAuth2Routes(app, providers) {
 
           try {
             const mappedProfile = config.mapProfile(user);
-            const [uid, newlyCreated] = await database.createOrMapUserWithOauth2(
-              provider, mappedProfile.oauth2_sub, mappedProfile
-            );
-            await grantTokenAsSetCookie(req, res, {...mappedProfile, provider, uid, newlyCreated});
+            let uid = null;
+            let newlyCreated = false;
+
+            const token = req.cookies?.[JWT_COOKIE_NAME];
+            if (token) {
+              try {
+                const secret = await database.getJwtSecret();
+                const decoded = jwt.verify(token, secret, { algorithms: ["HS256"] });
+                if (decoded && decoded.uid) {
+                  uid = Number(decoded.uid);
+                }
+              } catch (err) {
+                // ignore invalid/expired token
+              }
+            }
+
+            if (uid) {
+              try {
+                await database.bindOAuth2Account(uid, provider, mappedProfile.oauth2_sub, mappedProfile);
+              } catch (bindErr) {
+                console.warn(`Bind warn: ${bindErr.message}`);
+              }
+              await grantTokenAsSetCookie(req, res, {...mappedProfile, provider, uid, newlyCreated: false});
+
+            } else {
+              const [uid, created] = await database.createOrMapUserWithOauth2(
+                provider, mappedProfile.oauth2_sub, mappedProfile
+              );
+              newlyCreated = created;
+              await grantTokenAsSetCookie(req, res, {...mappedProfile, provider, uid, newlyCreated});
+            }
 
             // Redirect to the original state (unencoded)
             res.redirect(nextUrl);
 
           } catch (e) {
-            console.error("Token signing error:", e);
+            console.error("OAuth2 callback error:", e);
             return res.redirect(failureUrl + 'jwt');
           }
 
@@ -440,22 +468,6 @@ app.post('/bind', requireAuth, async (req, res) => {
         msg = { pass: false, reason: "password_required", errmsg: "Password is required" };
       } else {
         await database.bindOrChangePassword(uid, password);
-        msg = { pass: true };
-      }
-
-    } else if (method === 'oauth2') {
-      const provider = req.user?.provider || "";
-      const sub = req.user?.oauth2_sub || "";
-      const info = req.user || {};
-
-      if (!provider || !sub) {
-        msg = {
-          pass: false,
-          reason: "oauth2_fields_required",
-          errmsg: "OAuth2 provider and sub are required in current session"
-        };
-      } else {
-        await database.bindOAuth2Account(uid, provider, sub, info);
         msg = { pass: true };
       }
 
