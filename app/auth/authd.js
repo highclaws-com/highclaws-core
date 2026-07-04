@@ -488,6 +488,20 @@ app.post('/bind', requireAuth, async (req, res) => {
   res.json(msg);
 });
 
+app.post('/logout', (req, res) => {
+  const isDev = process.env.NODE_ENV === 'development';
+  const cookieOptions = {
+    httpOnly: !isDev,
+    sameSite: 'Lax'
+  };
+  const reqHost = req.hostname;
+  if (reqHost && reqHost.includes('.')) {
+    cookieOptions.domain = `.${reqHost}`;
+  }
+  res.clearCookie(JWT_COOKIE_NAME, cookieOptions);
+  res.json({ pass: true });
+});
+
 app.get('/', (req, res) => {
   res.type('text/html').send("<h2>Authd at your service</h2>");
 });
