@@ -468,7 +468,7 @@ const planActionLabel = computed(() =>
   t(hasActiveSubscription.value ? 'change_plan' : 'subscribe_plan')
 )
 const planNote = computed(() => {
-  if (!account.plan || account.plan === '-') return t('no_active_plan')
+  if (!account.plan || account.plan === '-') return ''
   if (account.planTrialHours) return t('plan_note_trial', { hours: account.planTrialHours })
   return t('plan_note_quantity', { quantity: account.planQuantity || 1 })
 })
