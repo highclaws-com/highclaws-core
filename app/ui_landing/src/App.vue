@@ -816,14 +816,34 @@ const currentSectionKey = ref("hero_title");
 const isHoveringStart = ref(false);
 let observer = null;
 
+let scrollTimeout = null;
+
 const scrollToSection = (id, behavior = "smooth") => {
   const el = document.getElementById(id);
   if (!el) return;
 
-  const toolbarHeight =
-    document.querySelector(".fixed-toolbar")?.offsetHeight || 0;
-  const top = el.getBoundingClientRect().top + window.scrollY - toolbarHeight;
-  window.scrollTo({ top, behavior });
+  if (scrollTimeout) clearTimeout(scrollTimeout);
+
+  const doScroll = (startTime = Date.now(), lastTargetScrollY = null) => {
+    if (Date.now() - startTime > 5000) return;
+
+    const toolbarHeight =
+      document.querySelector(".fixed-toolbar")?.offsetHeight || 0;
+
+    // Calculate the absolute document Y coordinate we want to scroll to
+    const newTargetScrollY =
+      el.getBoundingClientRect().top + window.scrollY - toolbarHeight;
+
+    // If it's the first run, or if lazy-loaded images shifted the target's absolute position
+    if (lastTargetScrollY === null || Math.abs(newTargetScrollY - lastTargetScrollY) > 1) {
+      window.scrollTo({ top: newTargetScrollY, behavior });
+      lastTargetScrollY = newTargetScrollY;
+    }
+
+    scrollTimeout = setTimeout(() => doScroll(startTime, lastTargetScrollY), 100);
+  };
+
+  doScroll();
 };
 
 const scrollToFreePlan = () => {
