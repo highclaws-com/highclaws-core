@@ -689,8 +689,8 @@ On the swarm nodes:
 Update and pre-build a VM template
 ```sh
 URL_PREFIX=https://cloud.debian.org/images/cloud
-URL_PATH=trixie/20260525-2489
-URL_IMG=debian-13-genericcloud-amd64-20260525-2489.qcow2
+URL_PATH=trixie/20260623-2518
+URL_IMG=debian-13-genericcloud-amd64-20260623-2518.qcow2
 ./scripts/pve_template_roll.sh $IP \
     ${URL_PREFIX}/${URL_PATH}/${URL_IMG}
 # To test a hello-world provisioning:
