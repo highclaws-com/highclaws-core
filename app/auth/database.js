@@ -76,6 +76,18 @@ async function initializeDB(reset = false) {
       });
     }
 
+    // AuthUsedEmail table
+    if (!(await db.schema.hasTable('AuthUsedEmail'))) {
+      await db.schema.createTable('AuthUsedEmail', (table) => {
+        // No ON DELETE CASCADE, keeps historical associations
+        table.integer('uid').notNullable();
+        table.string('email', 255).notNullable();
+        table.timestamp('created_at').defaultTo(db.fn.now());
+        table.primary(['uid', 'email']);
+        table.index(['email']);
+      });
+    }
+
     // AuthRecord table
     if (!(await db.schema.hasTable('AuthRecord'))) {
       await db.schema.createTable('AuthRecord', (table) => {
@@ -124,6 +136,13 @@ async function initializeDB(reset = false) {
   }
 }
 
+async function recordUsedEmail(uid, email, trx) {
+  if (!email) return;
+  await trx('AuthUsedEmail')
+    .insert({ uid, email })
+    .onConflict(['uid', 'email']).ignore();
+}
+
 /**
  * Create or map a user (with only email)
  * @param {string} email
@@ -149,6 +168,8 @@ async function createOrMapUserWithEmail(email) {
       created_at: now(),
       modified_at: now()
     });
+
+    await recordUsedEmail(user.uid, email, trx);
 
     await trx.commit();
     return [user.uid, true];
@@ -211,6 +232,7 @@ async function createOrMapUserWithOauth2(provider, sub, info) {
         created_at: now(),
         modified_at: now()
       });
+      await recordUsedEmail(user.uid, info.email, trx);
     }
 
     await trx.commit();
@@ -269,6 +291,8 @@ async function bindOrChangeEmail(uid, email) {
         email: email,
         modified_at: now()
       });
+
+    await recordUsedEmail(uid, email, db);
   } catch (err) {
     if (err.code === '23505' || (err.message && err.message.match(/unique constraint/i))) {
       throw new Error('already_registered');
