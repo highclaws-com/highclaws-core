@@ -432,6 +432,9 @@ docker exec $(docker ps -q --filter "name=rq_api") \
     curl -H "X-User-Uid: 1" -X GET http://localhost:8000/api/v1/job/xxx-xxx-xxx
 # checking stdout/stderr
 docker logs -t --tail 100 $(docker ps -q --filter "name=rq_worker" | tail -1)
+# query associated UIDs in terms of used Emails
+docker exec $(docker ps -q --filter "name=rq_api") \
+    curl -s http://billing:8000/internal/associated-uids/123
 ```
 
 For remote calling, obtain a login JWT cookie and forge an AJAX
