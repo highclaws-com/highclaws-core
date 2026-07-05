@@ -750,6 +750,14 @@ def get_vps_free_trial_usage(uid: int = Header(alias="X-User-Uid")):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute('''
+                WITH AssociatedUids AS (
+                    SELECT b.uid
+                    FROM (SELECT email FROM "AuthUsedEmail" WHERE uid = %s LIMIT 50) a
+                    JOIN "AuthUsedEmail" b ON a.email = b.email
+                    UNION
+                    SELECT %s
+                    LIMIT 200
+                )
                 SELECT MIN(usage.month_trial_started_at) AS month_trial_started_at,
                        plan.monthly_quota__trial_hours * 3600 AS monthly_trial_seconds,
                        CASE
@@ -758,7 +766,7 @@ def get_vps_free_trial_usage(uid: int = Header(alias="X-User-Uid")):
                         END AS trial_used_seconds
                 FROM "BillingSubs" sub
                 JOIN "BillingPlans" plan ON sub.plan_id = plan.id
-                LEFT JOIN "BillingUsage" usage ON usage.uid = sub.uid
+                LEFT JOIN "BillingUsage" usage ON usage.uid IN (SELECT uid FROM AssociatedUids)
                     AND usage.month_trial_started_at IS NOT NULL
                     AND usage.month_trial_started_at >= now() - interval '30 days'
                 WHERE sub.uid = %s
@@ -767,7 +775,7 @@ def get_vps_free_trial_usage(uid: int = Header(alias="X-User-Uid")):
                   AND plan.monthly_quota__trial_hours IS NOT NULL
                 GROUP BY plan.monthly_quota__trial_hours
                 LIMIT 1
-            ''', (uid, list(ENTITLED_STATUSES)))
+            ''', (uid, uid, uid, list(ENTITLED_STATUSES)))
             row = cur.fetchone()
 
     month_trial_started_at = row["month_trial_started_at"] if row else None
