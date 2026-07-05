@@ -624,6 +624,9 @@
             <img :src="projectLogo" alt="Logo" class="w-6 h-6 object-contain" />
             <span class="font-bold">{{ t("app_title") }}</span>
           </div>
+          <div class="mt-4 text-sm text-surface-500">
+            🚧 Vibe-coded & in beta. For those who Dare to Be First.
+          </div>
         </footer>
       </template>
     </main>
