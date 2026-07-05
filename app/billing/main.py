@@ -745,7 +745,7 @@ def get_vps_quota(uid: int = Header(alias="X-User-Uid")):
     return row
 
 
-@app.get("/internal/vps/associated-uids/{uid}")
+@app.get("/internal/associated-uids/{uid}")
 def get_associated_uids(uid: int):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
