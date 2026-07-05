@@ -139,7 +139,7 @@ async function login_via_email_and_password(ipAddress, email, password) {
         pass: false,
         reason: 'invalid_credentials',
         errmsg: "Wrong password or user not found.",
-        left_chances: Math.max(leftChances - 1, 0)
+        left_chances: leftChances
       };
     }
 
