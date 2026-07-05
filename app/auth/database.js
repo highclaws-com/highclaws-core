@@ -136,10 +136,47 @@ async function initializeDB(reset = false) {
   }
 }
 
+/**
+ * Normalizes an email address for fraud prevention (Sybil attack mitigation).
+ *
+ * It strips subaddressing defined by RFC 5233 (the '+' symbol and everything after it,
+ * widely supported by Outlook, iCloud, Fastmail, ProtonMail, etc.), and specifically
+ * handles Gmail's dot-aliasing trick.
+ *
+ * @param {string} rawEmail - The raw email to be normalized
+ * @returns {string} The normalized email
+ */
+function normalizeEmail(rawEmail) {
+  let email = rawEmail.trim().toLowerCase();
+  let [local, domain] = email.split('@');
+
+  // 1. Strip everything after '+' (standard RFC 5233 subaddressing)
+  // Supported by Outlook, iCloud, ProtonMail, Fastmail, Gmail, etc.
+  const plusIndex = local.indexOf('+');
+  if (plusIndex !== -1) {
+    local = local.substring(0, plusIndex);
+  }
+
+  // 2. Gmail specific: ignore dots and treat googlemail.com as gmail.com
+  if (domain === 'gmail.com' || domain === 'googlemail.com') {
+    local = local.replace(/\./g, '');
+    domain = 'gmail.com';
+  }
+
+  return `${local}@${domain}`;
+}
+
+/**
+ * Records a user's associated email in AuthUsedEmail for fraud prevention.
+ * @param {number} uid - The user's ID
+ * @param {string} email - The raw email to be normalized and recorded
+ * @param {Object} trx - The transaction or database instance to use
+ */
 async function recordUsedEmail(uid, email, trx) {
   if (!email) return;
+  const normalized = normalizeEmail(email);
   await trx('AuthUsedEmail')
-    .insert({ uid, email })
+    .insert({ uid, email: normalized })
     .onConflict(['uid', 'email']).ignore();
 }
 
