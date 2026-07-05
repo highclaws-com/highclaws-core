@@ -25,7 +25,7 @@
       </Button>
 
       <div class="backend-messages" v-if="errorMsg">
-        <Message severity="error">{{ errorMsg }}</Message>
+        <Message severity="error" size="small">{{ errorMsg }}</Message>
       </div>
     </div>
   </div>

@@ -54,9 +54,9 @@
       </div>
 
       <div class="backend-messages" v-if="succMsg || failMsg || infoMsg">
-        <Message v-if="infoMsg" severity="info" closable @close="infoKey = ''">{{ infoMsg }}</Message>
-        <Message v-if="succMsg" severity="success" closable @close="succKey = ''">{{ succMsg }}</Message>
-        <Message v-if="failMsg" severity="error" closable @close="failKey = ''">{{ failMsg }}</Message>
+        <Message v-if="infoMsg" severity="info" size="small" closable @close="infoKey = ''">{{ infoMsg }}</Message>
+        <Message v-if="succMsg" severity="success" size="small" closable @close="succKey = ''">{{ succMsg }}</Message>
+        <Message v-if="failMsg" severity="error" size="small" closable @close="failKey = ''">{{ failMsg }}</Message>
       </div>
     </Form>
   </div>
