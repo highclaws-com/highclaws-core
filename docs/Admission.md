@@ -11,7 +11,7 @@ Tracks real-time capacity per node.
 | `id` | SERIAL PK | |
 | `host` | TEXT UNIQUE | IP or hostname (e.g. `88.99.70.94`) |
 | `provider` | TEXT | e.g. `selfhost`, `gce` |
-| `capacity` | JSONB | e.g. `{"total_ram": 10, "used_ram": 3}` |
+| `capacity` | JSONB | Flat max limits (e.g. `{"ram": 30, "disk": 200}`) |
 | `status` | TEXT | `online`, `draining` |
 
 ### 2. `AdmissionQueue`
@@ -20,7 +20,7 @@ Tracks user admission state. One row per user.
 |---|---|---|
 | `uid` | INT PK | one entry per user |
 | `priority` | INT DEFAULT 5 | higher priority jumps the line |
-| `reach_out_count` | INT DEFAULT 0 | how many times they've been emailed |
+| `reachout_cnt` | INT DEFAULT 0 | how many times they've been successfully emailed |
 | `created_at` | TIMESTAMPTZ | queue position |
 
 ### 3. `AdmissionCode`
@@ -43,30 +43,21 @@ Admin-created marketing codes OR system-generated waitlist access codes.
 Runs every 30s. Manages both hardware polling and waitlist progression
 automatically.
 
-0. **Bootstrap (on startup)**: `SELECT * FROM AdmissionHost` → poll each
-provider for current used capacity, then load all hosts into an in-memory
-dict keyed by `host`. Use `min()` on demand to find the least-loaded host. All
-subsequent ticks read/write this in-memory dict to avoid frequent DB updates.
-1. **Hardware Sync**: Poll providers (Proxmox, GCE), update the in-memory
-   capacity cache. No writeback to DB.
+0. **Initialization**: `main.py` bootstraps `AdmissionHost` by reading token files and loads the DB state into an in-memory `_hosts` dictionary.
+1. **Hardware Sync**: `worker.py` pulls the state from `main.py` and polls each provider (e.g. Proxmox).
+   - **One-time Capacity Sync**: If a host's capacity is unrecorded in the worker's tracker, it is calculated, written to the DB exactly once, and POSTed to `main.py` during the first tick.
+   - **Looping Usage Sync**: On all subsequent ticks, `worker.py` strictly POSTs flat usage data `{"ram": X, "disk": Y, "cpu": Z}` to `main.py`, completely avoiding looping DB writes.
 2. **Admit New Users (Release Batch)**:
-   - Check if a batch is currently active: `pending_invitation = COUNT(*) FROM
-   AdmissionCode WHERE expires_at > now()`
-   - If `pending_invitation > 0`: **Do nothing.** Wait for the current batch to
-   fully resolve (expire or checkout).
+   - Check if a batch is currently active: `pending_invitation = COUNT(*) FROM AdmissionCode WHERE expires_at > now()`
+   - If `pending_invitation > 0`: **Do nothing.** Wait for the current batch to fully resolve (expire or checkout).
    - If `pending_invitation == 0`: The previous batch is done.
-     - `avail = sum(total - used) -
-     ORGANIC_RESERVE` (hyperparameter to leave spots open for organic sales)
+     - Calculate available slots: `avail = sum(capacity_slots - used_slots)`. Slots are calculated natively via division by `vps_unit_memory_gib` and `vps_unit_disk_gib`.
      - If `avail > 0`:
-       - Pick top `N = avail` users from `AdmissionQueue` (using a
-       black-box ordering policy):
+       - Pick top `N = avail` users from `AdmissionQueue` `WHERE reachout_cnt = 0`.
        - For each picked user:
-         - Generate code, `INSERT INTO AdmissionCode (code, uid, expires_at =
-         now() + 24h)`
-         - `UPDATE AdmissionQueue SET reach_out_count = reach_out_count + 1
-         WHERE uid = user.uid`
-         - Call Auth API `POST /internal/email/send` to notify them: "Your spot
-         is ready! Use code XYZ within 24h to checkout."
+         - Generate code via `POST /api/v1/code` (`INSERT INTO AdmissionCode`).
+         - **If successful**: `UPDATE AdmissionQueue SET reachout_cnt = reachout_cnt + 1 WHERE uid = user.uid`.
+         - (Users are NOT deleted from the queue until they claim their purchase in Flow 4).
 
 ### Flow 2: Global UI Status Check
 User loads the plans page. UI calls `GET /admission/api/v1/status` (this can be
