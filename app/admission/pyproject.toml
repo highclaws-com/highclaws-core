@@ -1,0 +1,12 @@
+[project]
+name = "admission"
+version = "0.1.0"
+description = "Admission API — capacity gating and waitlist"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "psycopg[binary]",
+    "proxmoxer",
+    "requests",
+    "uvicorn",
+]

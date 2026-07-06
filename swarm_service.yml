@@ -449,6 +449,7 @@ services:
       - PYTHONUNBUFFERED=1
       - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
       - REDIS_URL=redis://rq_redis:6379
+      - HOST_CAPACITY_SPARE_GIB=${HOST_CAPACITY_SPARE_GIB}
       - MAX_QUEUE_PER_WORKER=${RQ_MAX_QUEUE_PER_WORKER}
       - PROJECT_BUCKET_NAME=${JFS_S3_BUCKET_NAME}
       - PUBKEY_PATH=/secrets/id_ed25519.pub
@@ -500,6 +501,7 @@ services:
       - PYTHONUNBUFFERED=1
       - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
       - REDIS_URL=redis://rq_redis:6379
+      - HOST_CAPACITY_SPARE_GIB=${HOST_CAPACITY_SPARE_GIB}
       - MAX_QUEUE_PER_WORKER=${RQ_MAX_QUEUE_PER_WORKER}
       - PROJECT_BUCKET_NAME=${JFS_S3_BUCKET_NAME}
       - PUBKEY_PATH=/secrets/id_ed25519.pub
@@ -574,6 +576,46 @@ services:
         gateway.port: 5001
     networks:
       - gateway_net
+
+  admission:
+    image: admission:latest
+    build:
+      context: ./app/admission
+      dockerfile: Dockerfile
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
+      - HOST_CAPACITY_SPARE_GIB=${HOST_CAPACITY_SPARE_GIB}
+    deploy:
+      labels:
+        gateway.route: admission
+        gateway.protect: '["/api"]'
+        gateway.internal: '["/internal"]'
+        gateway.port: 8000
+    networks:
+      - gateway_net
+      - proxy_net
+
+  admission_worker:
+    image: admission:latest
+    build:
+      context: ./app/admission
+      dockerfile: Dockerfile
+    command: ["python", "worker.py"]
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
+      - CODE_EXPIRY_HOURS=${ADMISSION_CODE_EXPIRY_HOURS}
+    volumes:
+      - ./app/rq_provision/secrets/pve:/secrets/pve:ro
+      - ./app/rq_provision/cloud-init:/cloud-init:ro
+    depends_on:
+      - admission
+    deploy:
+      replicas: 1
+    networks:
+      - gateway_net
+      - proxy_net
 
 networks:
   gateway_net:

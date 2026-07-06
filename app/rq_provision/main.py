@@ -112,6 +112,7 @@ def sandbox_provision_start(
     vps_provider = provider_specs["vps"]
     s3_provider = provider_specs["s3"]
     try:
+        # how many billing units does this tier count for
         vps_unit = int(parse_spec_configs(spec_cfg_path, f"{vps_provider}.{tier}")["vps_unit"])
         if vps_unit != 1:
             raise ValueError(f"Unsupported VPS unit: {vps_unit}")
