@@ -107,3 +107,18 @@ needs to request Admission to:
 - Picks the best host: `SELECT host FROM AdmissionHost WHERE status='online'
 AND total - used >= 1 ORDER BY used ASC LIMIT 1`.
 * the old `zones_to_try` acts as a fallback when Admission service is down.
+
+## Cross-Service Changes (Billing)
+
+### 1. New column: `bonus JSONB` on `BillingSubs` Stores invite code perks per
+subscription. Billing reads it as quota overrides (e.g. `effective_trial_hours
+= plan.monthly_quota__trial_hours + bonus.trial_hours_addition`).
+
+### 2. Redeem Code (existing subscribers) User already has an active
+subscription and wants to apply a new invite code. UI calls `POST
+/admission/api/v1/redeem { invite_code }` (authenticated).
+- **Admission API**: atomically validate + increment the invite code (same
+single-query pattern as Flow 4).
+- Calls Billing internal API to **merge** the bonus into the user's existing
+`BillingSubs.bonus` JSONB (additive — e.g. `trial_hours_addition += 164`, not
+overwrite).
