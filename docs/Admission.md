@@ -12,7 +12,7 @@ Tracks real-time capacity per node.
 | `host` | TEXT UNIQUE | IP or hostname (e.g. `88.99.70.94`) |
 | `provider` | TEXT | e.g. `selfhost`, `gce` |
 | `capacity` | JSONB | e.g. `{"total_ram": 10, "used_ram": 3}` |
-| `status` | TEXT | `online`, `offline` |
+| `status` | TEXT | `online`, `draining` |
 
 ### 2. `AdmissionQueue`
 Tracks user admission state. One row per user.
@@ -23,7 +23,7 @@ Tracks user admission state. One row per user.
 | `reach_out_count` | INT DEFAULT 0 | how many times they've been emailed |
 | `created_at` | TIMESTAMPTZ | queue position |
 
-### 3. `InviteCode`
+### 3. `AdmissionCode`
 Admin-created marketing codes OR system-generated waitlist access codes.
 | Column | Type | Notes |
 |---|---|---|
@@ -51,7 +51,7 @@ subsequent ticks read/write this in-memory dict to avoid frequent DB updates.
    capacity cache. No writeback to DB.
 2. **Admit New Users (Release Batch)**:
    - Check if a batch is currently active: `pending_invitation = COUNT(*) FROM
-   InviteCode WHERE expires_at > now()`
+   AdmissionCode WHERE expires_at > now()`
    - If `pending_invitation > 0`: **Do nothing.** Wait for the current batch to
    fully resolve (expire or checkout).
    - If `pending_invitation == 0`: The previous batch is done.
@@ -61,7 +61,7 @@ subsequent ticks read/write this in-memory dict to avoid frequent DB updates.
        - Pick top `N = avail` users from `AdmissionQueue` (using a
        black-box ordering policy):
        - For each picked user:
-         - Generate code, `INSERT INTO InviteCode (code, uid, expires_at =
+         - Generate code, `INSERT INTO AdmissionCode (code, uid, expires_at =
          now() + 24h)`
          - `UPDATE AdmissionQueue SET reach_out_count = reach_out_count + 1
          WHERE uid = user.uid`
