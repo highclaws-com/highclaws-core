@@ -18,6 +18,7 @@ PVE_TOKEN_DIR = os.getenv("PVE_TOKEN_DIR", "/secrets/pve")
 PVE_STORAGE = os.getenv("PVE_STORAGE", "local-lvm")
 
 _POLL_FN = {}
+_CAPACITY_SYNCED = set()
 
 
 def register_poll_fn(provider_name):
@@ -43,6 +44,9 @@ def _connect_pve(pve_ip):
 
 
 def sync_capacity_once(host_ip, capacity_data):
+    if host_ip in _CAPACITY_SYNCED:
+        return
+
     cap_json = json.dumps(capacity_data)
     with psycopg.connect(DB_URL, autocommit=True) as conn:
         with conn.cursor() as cur:
@@ -50,10 +54,11 @@ def sync_capacity_once(host_ip, capacity_data):
                 '''
                 UPDATE "AdmissionHost"
                 SET capacity = %s::jsonb
-                WHERE host = %s AND capacity IS NULL
+                WHERE host = %s
                 ''',
                 (cap_json, host_ip)
             )
+    _CAPACITY_SYNCED.add(host_ip)
 
 
 @register_poll_fn("selfhost")
@@ -125,9 +130,8 @@ def sync_usage(state):
         poll_fn = _POLL_FN[entry["provider"]]
         res = poll_fn(host_ip)
         usage[host_ip] = res["usage"]
-        if entry.get("capacity") is None:
-            sync_capacity_once(host_ip, res["capacity"])
-            entry["capacity"] = res["capacity"]
+        sync_capacity_once(host_ip, res["capacity"])
+        entry["capacity"] = res["capacity"]
 
     free_units = calc_free_units(state, usage)
 
