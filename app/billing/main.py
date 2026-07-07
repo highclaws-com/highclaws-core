@@ -826,7 +826,10 @@ def get_vps_free_trial_usage(uid: int = Header(alias="X-User-Uid")):
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute('''
                 SELECT MIN(usage.month_trial_started_at) AS month_trial_started_at,
-                       plan.monthly_quota__trial_hours * 3600 AS monthly_trial_seconds,
+                       (
+                         plan.monthly_quota__trial_hours
+                         + COALESCE((sub.bonus->>'trial_hours_addition')::integer, 0)
+                       ) * 3600 AS monthly_trial_seconds,
                        CASE
                          WHEN MIN(usage.month_trial_started_at) IS NULL THEN 0
                          ELSE EXTRACT(EPOCH FROM (now() - MIN(usage.month_trial_started_at)))::bigint
@@ -840,7 +843,7 @@ def get_vps_free_trial_usage(uid: int = Header(alias="X-User-Uid")):
                   AND sub.paygate_status = ANY(%s)
                   AND plan.price_cents = 0
                   AND plan.monthly_quota__trial_hours IS NOT NULL
-                GROUP BY plan.monthly_quota__trial_hours
+                GROUP BY plan.monthly_quota__trial_hours, sub.bonus
                 LIMIT 1
             ''', (associated_uids, uid, list(ENTITLED_STATUSES)))
             row = cur.fetchone()
