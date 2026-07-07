@@ -1,116 +1,267 @@
-# Admission Service — Plan and Architecture
+# Admission Service
 
-**Planned Location**: `app/admission/` (FastAPI `main.py` + `worker.py`)
+Admission owns waitlist state, invite-code state, host capacity snapshots, and
+availability decisions. Billing owns plan checkout and subscription state, but
+uses Admission APIs to validate and redeem invite codes.
+
+Implementation lives in `app/admission/`:
+
+- `main.py`: FastAPI API, schema initialization, host state cache.
+- `worker.py`: host polling, capacity sync, waitlist batch release.
 
 ## Database Tables
 
-### 1. `AdmissionHost`
-Tracks configured hosts and admin state. Runtime capacity is polled by the worker
-and cached in memory, not stored here.
+### `AdmissionHost`
+
+Tracks configured hosts and admin state. Runtime capacity is polled by the
+worker and cached in memory, not stored here.
+
 | Column | Type | Notes |
 |---|---|---|
 | `id` | SERIAL PK | |
-| `host` | TEXT UNIQUE | IP or hostname (e.g. `88.99.70.94`) |
-| `provider` | TEXT | e.g. `selfhost`, `gce` |
-| `status` | TEXT | `online`, `draining` |
+| `host` | TEXT UNIQUE | IP or hostname |
+| `provider` | TEXT | e.g. `selfhost` |
+| `status` | TEXT | `online` or `draining` |
 
-### 2. `AdmissionQueue`
-Tracks user admission state. One row per user.
+### `AdmissionQueue`
+
+Tracks waitlist state. One row per user.
+
 | Column | Type | Notes |
 |---|---|---|
 | `uid` | INT PK | one entry per user |
-| `priority` | INT DEFAULT 5 | reserved input for the future ranking function; exact semantics are UNKNOWN |
-| `reachout_cnt` | INT DEFAULT 0 | how many times they've been successfully emailed |
-| `created_at` | TIMESTAMPTZ | queue position |
+| `priority` | INT DEFAULT 5 | higher priority wins within the same reachout count |
+| `reachout_cnt` | INT DEFAULT 0 | successful invite reachouts already sent |
+| `created_at` | TIMESTAMPTZ | waitlist entry time |
 
-### 3. `AdmissionCode`
-Admin-created marketing codes OR system-generated waitlist access codes.
+Batch ranking is:
+
+```sql
+ORDER BY reachout_cnt ASC, priority DESC, created_at ASC
+```
+
+This avoids repeatedly emailing users who ignored earlier invitations, while
+still preserving priority and FIFO fairness inside each reachout bucket.
+
+### `AdmissionCode`
+
+Stores admin-created marketing codes and system-generated waitlist access codes.
+
 | Column | Type | Notes |
 |---|---|---|
-| `code` | TEXT PK | e.g. `EARLY-BIRD-2026` or `WTL-XYZ` |
-| `uid` | INT nullable | if not null, only this user can redeem the code |
-| `bonus` | JSONB | e.g. `{"limited_plans": ["free_tier"], "trial_hours_addition": 164}` |
-| `priority_boost` | INT DEFAULT 0 | if set, bumps waitlist priority |
-| `max_uses` | INT DEFAULT 1 | |
-| `used_count` | INT DEFAULT 0 | |
-| `expires_at` | TIMESTAMPTZ | |
-| `created_at` | TIMESTAMPTZ | |
+| `code` | TEXT PK | generated uppercase token |
+| `uid` | INT nullable | if set, only this user may redeem the code |
+| `bonus` | JSONB nullable | e.g. `{"trial_hours_addition": 164}` |
+| `priority_boost` | INT DEFAULT 0 | reserved for future waitlist priority changes |
+| `max_uses` | INT DEFAULT 1 | total allowed uses |
+| `used_count` | INT DEFAULT 0 | consumed uses |
+| `expires_at` | TIMESTAMPTZ nullable | expiry deadline |
+| `created_at` | TIMESTAMPTZ | creation time |
 
+## Admission APIs
 
-## Core Flows
+### Host State
 
-### Flow 1: Queue Worker
-Runs every 30s. Manages both hardware polling and waitlist progression
-automatically.
+- `GET /api/v1/host/state`: admin-only host/capacity state snapshot.
+- `POST /api/v1/host/toggle-status/{host}`: admin-only `online`/`draining` toggle.
+- `DELETE /api/v1/host/{host}`: admin-only host removal.
+- `POST /internal/sync-usage`: worker updates runtime capacity and usage cache.
 
-0. **Initialization**: `main.py` creates the tables, reads `specs.ini` for the VPS provider, reads token files as the ground-truth host list, reconciles `AdmissionHost`, and loads DB rows into an in-memory `_hosts` dictionary. Configured host info (`provider`) lives under `capacity`; runtime `capacity`, `total_units`, `usage`, and `total_free_units` start as placeholders and are filled by the worker.
-1. **Hardware Sync**: `worker.py` pulls host state from `main.py`, then polls each provider (e.g. Proxmox).
-    - **Runtime Sync**: On each tick, `worker.py` posts the current `capacity`, runtime `usage`, `total_units`, and PVE-based `total_free_units` to `main.py`.
-2. **Admit New Users (Release Batch)**:
-   - Check if a batch is currently active: `pending_invitation = COUNT(*) FROM AdmissionCode WHERE expires_at > now()`
-   - If `pending_invitation > 0`: **Do nothing.** Wait for the current batch to fully resolve (expire or checkout).
-   - If `pending_invitation == 0`: The previous batch is done.
-     - Calculate available units as `total_free_units`.
-     - If `total_free_units > 0`:
-        - Pick `N = total_free_units` users from `AdmissionQueue` using the ranking function.
-          The ranking function is intentionally **UNKNOWN/TBD** right now; do not
-          assume ordering by `priority`, `created_at`, or `reachout_cnt`.
-       - For each picked user:
-         - Generate code via `POST /api/v1/code/generate` (`INSERT INTO AdmissionCode`).
-         - **If successful**: `UPDATE AdmissionQueue SET reachout_cnt = reachout_cnt + 1 WHERE uid = user.uid`.
-         - (Users are NOT deleted from the queue until they claim their purchase in Flow 4).
+### Availability
 
-### Flow 2: Global UI Availability Check
-User loads the plans page. UI calls `GET /admission/api/v1/availability?quick_check=true`.
-This quick check is advisory only and is intended for signed-up users when they
-visit the pricing page. When `quick_check=false`, the API subtracts DB active
-`Sandbox.vps_unit` usage from worker-synced `total_units`.
+`GET /api/v1/availability?quick_check=true`
 
-- Calculate: `pending = COUNT(*) FROM AdmissionCode WHERE expires_at > now()`
-- Determine `general_avail = max(0, total_free_units - pending)`.
-- If `general_avail > 0`:
-  → UI shows plans ready for purchase for everyone.
-- If `general_avail <= 0`:
-  → UI hides purchase buttons. Shows "Join Waitlist" button, and underneath it
-a link: "Have an invite code? Click here" which reveals the code input box.
-After input, the UI calls `GET /admission/api/v1/code/validate?invite_code=XXX`.
-If valid, the UI can show purchase buttons for that user.
-- The admission API also securely identifies the user via `X-User-Uid` Gateway header and returns a stable boolean `"on_waitlist": True/False`. Position tracking is intentionally hidden.
+Returns:
 
-### Flow 3: Join Waitlist
-User clicks "Join". UI calls `PUT /admission/api/v1/waitlist`.
-- UPSERT `AdmissionQueue (uid)` and user is now in line.
+- `general_avail = max(0, total_free_units - pending)`
+- `total_free_units`
+- `pending`
+- `on_waitlist`
 
-### Flow 4: Plan Purchase
-User switches plan or checks out. UI calls Admission API: `POST
-/admission/api/v1/checkout` (with plan details and optional `invite_code`).
-- **Admission API** (the gate):
-  - If `invite_code` provided: validate expiry + `max_uses`, increment
-  `used_count`, and DELETE from `AdmissionQueue` — all in a **single Postgres
-  transaction** (atomic: either both succeed or neither does, no crash window).
-  - If NO code: allows the organic checkout (if capacity runs out,
-  `rq_provision` will abort as a hard stop).
-  - Calls Billing internal API `POST /internal/plan/switch {uid, plan, bonus}`
-  to complete the purchase and apply bonus (e.g. extending trial hours).
-  - Relay checkout result to UI.
+When `quick_check=true`, `total_free_units` comes from the worker-synced runtime
+free-capacity snapshot. This is intended for pricing-page/UI advisory checks.
 
-### Flow 5: Provisioning (rq_provision integration)
-User clicks "Create Sandbox". We simplfy call `rq_provision`.
-- `rq_provision` already validated quota via `billing_enforcer`. However, it
-needs to request Admission to:
-- Picks the best host: Consults `GET /api/v1/host/state` (or a dedicated internal endpoint) to read memory-cached usage instead of executing heavy `SELECT ... ORDER BY used` DB sweeps.
-* the old `zones_to_try` acts as a fallback when Admission service is down.
+When `quick_check=false`, Admission uses stricter availability:
 
-## Cross-Service Changes (Billing)
+```text
+min(total_free_units, total_units - active_sandbox_units)
+```
 
-### 1. New column: `bonus JSONB` on `BillingSubs`
-Stores invite code perks per subscription. Billing reads it as quota overrides (e.g. `effective_trial_hours = plan.monthly_quota__trial_hours + bonus.trial_hours_addition`).
+where `active_sandbox_units` comes from current non-dead Sandbox and ProvisionVPS
+rows. Billing uses this strict check during organic checkout gating.
 
-### 2. Redeem Code (existing subscribers)
-User already has an active subscription and wants to apply a new invite code. UI calls `POST /billing/api/v1/redeem { invite_code }` (authenticated).
-- **Billing API**: atomically validates + increments the invite code (scrubbing it if max uses is reached), and merges the `bonus` into the user's `BillingSubs.bonus` JSONB.
+### Waitlist
 
-### 3. Plan Checkout
-When a user purchases a plan, the UI directly calls `POST /billing/api/v1/plan/{plan_id}`.
-- **Billing API**: validates any invite code, provisions the plan, and safely scrubs the user from the `AdmissionQueue` atomically in one SQL transaction block.
-`admission` no longer hosts HTTP proxies for these operations.
+- `PUT /api/v1/waitlist`: add the authenticated user to `AdmissionQueue`.
+- `DELETE /api/v1/waitlist`: remove the authenticated user from `AdmissionQueue`.
+
+Both endpoints identify the user via `X-User-Uid`.
+
+### Code Generation
+
+`POST /api/v1/code/generate` is admin-only.
+
+Payload:
+
+```json
+{
+  "uid": 123,
+  "max_uses": 1,
+  "expiry_hours": 24,
+  "trial_hours_addition": 164
+}
+```
+
+`uid` is optional. If `trial_hours_addition` is provided, Admission stores it in
+`AdmissionCode.bonus` as:
+
+```json
+{"trial_hours_addition": 164}
+```
+
+### Code Validation
+
+`GET /api/v1/code/validate?invite_code=CODE`
+
+Validation checks:
+
+- code exists
+- code is global or assigned to the authenticated user
+- `used_count < max_uses`
+- `expires_at IS NULL OR expires_at > now()`
+
+This endpoint is advisory and does not lock or consume the code.
+
+### Code Redemption
+
+`POST /api/v1/code/redeem`
+
+Payload:
+
+```json
+{"invite_code": "CODE"}
+```
+
+Redemption is for users with an active-like Billing subscription. Admission:
+
+1. Validates and locks the `AdmissionCode` row with `SELECT ... FOR UPDATE`.
+2. Merges `AdmissionCode.bonus` into `BillingSubs.bonus`.
+3. Increments `AdmissionCode.used_count`.
+4. Deletes the user from `AdmissionQueue`.
+
+`SELECT ... FOR UPDATE` takes an exclusive row lock on the selected code row
+until the transaction commits or rolls back. A concurrent `SELECT ... FOR UPDATE`
+for the same row waits, then evaluates the WHERE clause against the latest
+committed row. This prevents concurrent consumers from double-spending the last
+available use.
+
+Active-like Billing statuses are:
+
+```python
+["active", "trialing", "past_due"]
+```
+
+## Worker Flow
+
+The worker runs every `WORKER_INTERVAL_SECONDS`.
+
+The worker calls the Admission API through `ADMISSION_URL`, which is set to
+`http://admission:8000` in the Swarm service configuration.
+
+1. Fetch host state from Admission.
+2. Poll each online provider host, currently Proxmox/selfhost.
+3. Compute `total_units` and `total_free_units`.
+4. Sync runtime capacity to `POST /internal/sync-usage`.
+5. If no non-expired `AdmissionCode` exists, release a new waitlist batch.
+
+Batch release:
+
+1. Select up to `total_free_units` users using the ranking order above.
+2. Generate one code per selected user through `POST /api/v1/code/generate`.
+3. TODO: send the invite email.
+4. Increment `AdmissionQueue.reachout_cnt` after successful generation/reachout.
+
+Users stay in `AdmissionQueue` until they redeem a code or call
+`DELETE /api/v1/waitlist`.
+
+## Billing Integration
+
+### `BillingSubs.bonus`
+
+Billing has:
+
+```sql
+bonus JSONB NOT NULL DEFAULT '{}'::jsonb
+```
+
+Redeemed trial-hour benefits are stored as:
+
+```json
+{"trial_hours_addition": 164}
+```
+
+`/api/v1/quota/vps/free-trial-usage` calculates effective trial quota as:
+
+```sql
+(
+  plan.monthly_quota__trial_hours
+  + COALESCE((sub.bonus->>'trial_hours_addition')::integer, 0)
+) * 3600
+```
+
+### Active-Plan Redeem
+
+Existing subscribers call Admission directly:
+
+```http
+POST /admission/api/v1/code/redeem
+```
+
+Admission applies the bonus to the active-like Billing subscription and consumes
+the code in one database transaction.
+
+### Checkout-Time Redeem
+
+Users may pass `invite_code` to Billing checkout:
+
+```http
+POST /billing/api/v1/plan/{plan_id}
+```
+
+Billing:
+
+1. Validates the code through `GET /admission/api/v1/code/validate`.
+2. Stores the code in Stripe Checkout metadata.
+3. After successful Checkout webhook, calls `POST /admission/api/v1/code/redeem`.
+
+If webhook-time redeem fails, Billing logs a warning and keeps the subscription
+successful. The code is still protected against double-spend by Admission's
+locked redemption transaction.
+
+### Organic Checkout Capacity Gate
+
+For checkout without an invite code, Billing serializes checkout capacity checks
+with a Postgres advisory transaction lock:
+
+```sql
+SELECT pg_advisory_xact_lock(42001)
+```
+
+While holding the lock, Billing calls:
+
+```http
+GET /admission/api/v1/availability?quick_check=false
+```
+
+If requested VPS units exceed `general_avail`, Billing rejects checkout with:
+
+```text
+admission_capacity_unavailable
+```
+
+The lock covers the capacity decision and Stripe Checkout session creation. It
+does not reserve capacity after the user leaves for Stripe Checkout.
+
+## Remaining Work
+
+- Implement email/reachout delivery in `app/admission/worker.py`.

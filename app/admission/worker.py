@@ -12,6 +12,7 @@ DB_URL = os.environ["DB_URL"]
 WORKER_INTERVAL_SECONDS = int(os.environ.get("WORKER_INTERVAL_SECONDS", "30"))
 HOST_CAPACITY_SPARE_GIB = int(os.environ.get("HOST_CAPACITY_SPARE_GIB", "10"))
 CODE_EXPIRY_HOURS = int(os.environ.get("CODE_EXPIRY_HOURS", "24"))
+ADMISSION_URL = os.environ.get("ADMISSION_URL", "http://admission:8000")
 
 GIB = 1024 ** 3
 PVE_TOKEN_DIR = os.getenv("PVE_TOKEN_DIR", "/secrets/pve")
@@ -68,7 +69,7 @@ def _poll_selfhost(host_ip):
 
 def fetch_host_state():
     req = urllib.request.Request(
-        "http://admission:8000/api/v1/host/state",
+        f"{ADMISSION_URL}/api/v1/host/state",
         headers={"X-User-Uid": "1"},
         method="GET"
     )
@@ -112,7 +113,7 @@ def sync_usage(state):
     }
 
     req = urllib.request.Request(
-        "http://admission:8000/internal/sync-usage",
+        f"{ADMISSION_URL}/internal/sync-usage",
         data=json.dumps(payload).encode("utf-8"),
         headers={"Content-Type": "application/json"},
         method="POST"
@@ -159,7 +160,7 @@ def process_queue(total_free_units):
                         "expiry_hours": CODE_EXPIRY_HOURS
                     }).encode("utf-8")
                     req = urllib.request.Request(
-                        "http://admission:8000/api/v1/code/generate",
+                        f"{ADMISSION_URL}/api/v1/code/generate",
                         data=payload,
                         headers={
                             "Content-Type": "application/json",

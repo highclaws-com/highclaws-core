@@ -611,6 +611,7 @@ services:
       - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
       - CODE_EXPIRY_HOURS=${ADMISSION_CODE_EXPIRY_HOURS}
       - HOST_CAPACITY_SPARE_GIB=${HOST_CAPACITY_SPARE_GIB}
+      - ADMISSION_URL=http://admission:8000
     volumes:
       - ./app/rq_provision/secrets/pve:/secrets/pve:ro
     depends_on:
