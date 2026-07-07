@@ -5,13 +5,13 @@
 ## Database Tables
 
 ### 1. `AdmissionHost`
-Tracks real-time capacity per node.
+Tracks configured hosts and admin state. Runtime capacity is polled by the worker
+and cached in memory, not stored here.
 | Column | Type | Notes |
 |---|---|---|
 | `id` | SERIAL PK | |
 | `host` | TEXT UNIQUE | IP or hostname (e.g. `88.99.70.94`) |
 | `provider` | TEXT | e.g. `selfhost`, `gce` |
-| `capacity` | JSONB | Flat max limits (e.g. `{"ram": 30, "disk": 200}`) |
 | `status` | TEXT | `online`, `draining` |
 
 ### 2. `AdmissionQueue`
@@ -43,17 +43,16 @@ Admin-created marketing codes OR system-generated waitlist access codes.
 Runs every 30s. Manages both hardware polling and waitlist progression
 automatically.
 
-0. **Initialization**: `main.py` creates the tables, reads `specs.ini` for the VPS provider, reads token files as the ground-truth host list, reconciles `AdmissionHost`, and loads DB rows into an in-memory `_hosts` dictionary. Static host info (`provider`, `capacity`) lives under `capacity`; dynamic state lives under `status`, `usage`, and `free_units`.
+0. **Initialization**: `main.py` creates the tables, reads `specs.ini` for the VPS provider, reads token files as the ground-truth host list, reconciles `AdmissionHost`, and loads DB rows into an in-memory `_hosts` dictionary. Configured host info (`provider`) lives under `capacity`; runtime `capacity`, `total_units`, `usage`, and `total_free_units` start as placeholders and are filled by the worker.
 1. **Hardware Sync**: `worker.py` pulls host state from `main.py`, then polls each provider (e.g. Proxmox).
-    - **One-time Capacity Sync**: If a host's capacity is unrecorded, it is calculated and written to the DB exactly once. `main.py` treats capacity as a one-time DB init.
-    - **Looping Runtime Sync**: On each tick, `worker.py` natively calculates `free_units` and POSTs a complete runtime snapshot to `main.py`: `{"capacity": {...}, "usage": {...}, "free_units": X}`. `main.py` is completely dumb and simply caches the payload without hitting the DB.
+    - **Runtime Sync**: On each tick, `worker.py` posts the current `capacity`, runtime `usage`, `total_units`, and PVE-based `total_free_units` to `main.py`.
 2. **Admit New Users (Release Batch)**:
    - Check if a batch is currently active: `pending_invitation = COUNT(*) FROM AdmissionCode WHERE expires_at > now()`
    - If `pending_invitation > 0`: **Do nothing.** Wait for the current batch to fully resolve (expire or checkout).
    - If `pending_invitation == 0`: The previous batch is done.
-     - Calculate available units: `free_units = sum(capacity_units - used_units)`. Units are calculated natively via division by `vps_unit_memory_gib` and `vps_unit_disk_gib`.
-     - If `free_units > 0`:
-        - Pick `N = free_units` users from `AdmissionQueue` using the ranking function.
+     - Calculate available units as `total_free_units`.
+     - If `total_free_units > 0`:
+        - Pick `N = total_free_units` users from `AdmissionQueue` using the ranking function.
           The ranking function is intentionally **UNKNOWN/TBD** right now; do not
           assume ordering by `priority`, `created_at`, or `reachout_cnt`.
        - For each picked user:
@@ -61,16 +60,17 @@ automatically.
          - **If successful**: `UPDATE AdmissionQueue SET reachout_cnt = reachout_cnt + 1 WHERE uid = user.uid`.
          - (Users are NOT deleted from the queue until they claim their purchase in Flow 4).
 
-### Flow 2: Global UI Status Check
-User loads the plans page. UI calls `GET /admission/api/v1/status` (this can be
-authenticated as purchase is only open to signed-in user, otherwise the purchase
-button is just a fake login/signup).
+### Flow 2: Global UI Availability Check
+User loads the plans page. UI calls `GET /admission/api/v1/availability?quick_check=true`.
+This quick check is advisory only and is intended for signed-up users when they
+visit the pricing page. When `quick_check=false`, the API subtracts DB active
+`Sandbox.vps_unit` usage from worker-synced `total_units`.
 
 - Calculate: `pending = COUNT(*) FROM AdmissionCode WHERE expires_at > now()`
-- Determine `available = max(0, free_units - pending)`.
-- If `available > 0`:
+- Determine `general_avail = max(0, total_free_units - pending)`.
+- If `general_avail > 0`:
   → UI shows plans ready for purchase for everyone.
-- If `available <= 0`:
+- If `general_avail <= 0`:
   → UI hides purchase buttons. Shows "Join Waitlist" button, and underneath it
 a link: "Have an invite code? Click here" which reveals the code input box.
 After input, the UI calls `GET /admission/api/v1/code/validate?invite_code=XXX`.
@@ -100,8 +100,6 @@ User clicks "Create Sandbox". We simplfy call `rq_provision`.
 needs to request Admission to:
 - Picks the best host: Consults `GET /api/v1/host/state` (or a dedicated internal endpoint) to read memory-cached usage instead of executing heavy `SELECT ... ORDER BY used` DB sweeps.
 * the old `zones_to_try` acts as a fallback when Admission service is down.
-
-## Cross-Service Changes (Billing)
 
 ## Cross-Service Changes (Billing)
 

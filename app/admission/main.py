@@ -7,6 +7,7 @@ from psycopg.rows import dict_row
 from fastapi import FastAPI, Header, HTTPException
 
 CODE_EXPIRY_HOURS = int(os.environ.get("CODE_EXPIRY_HOURS", "24"))
+DEAD_STATUS_SQL = "('deleted', 'deleting', 'failure')"
 
 # Database connection settings
 DB_URL = os.environ["DB_URL"]
@@ -15,7 +16,8 @@ SPECS_INI_PATH = os.getenv("SPECS_INI_PATH", "/cloud-init/specs.ini")
 PVE_TOKEN_DIR = os.getenv("PVE_TOKEN_DIR", "/secrets/pve")
 
 _hosts = {
-    "free_units": 0,
+    "total_free_units": 0,
+    "total_units": 0,
     "capacity": {},
     "status": {},
     "usage": {}
@@ -74,6 +76,20 @@ def reconcile_hosts(cur):
     else:
         cur.execute('UPDATE "AdmissionHost" SET status = \'draining\'')
 
+
+def get_active_sandbox_units():
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor() as cur:
+            cur.execute(f'''
+                SELECT COALESCE(SUM(def.vps_unit), 0)
+                FROM "Sandbox" def
+                JOIN "ProvisionVPS" vps ON def.provision_id = vps.provision_id
+                WHERE def.status NOT IN {DEAD_STATUS_SQL}
+                  AND vps.status NOT IN {DEAD_STATUS_SQL}
+            ''')
+            return cur.fetchone()[0]
+
+
 with psycopg.connect(DB_URL, autocommit=True) as conn:
     with conn.cursor() as cur:
         cur.execute('''
@@ -81,7 +97,6 @@ with psycopg.connect(DB_URL, autocommit=True) as conn:
                 id SERIAL PRIMARY KEY,
                 host TEXT NOT NULL UNIQUE,
                 provider TEXT NOT NULL,
-                capacity JSONB,
                 status TEXT NOT NULL DEFAULT 'draining',
                 CHECK (status IN ('online', 'draining'))
             );
@@ -109,12 +124,12 @@ with psycopg.connect(DB_URL, autocommit=True) as conn:
 
     with conn.cursor(row_factory=dict_row) as cur:
         reconcile_hosts(cur)
-        cur.execute('SELECT host, provider, capacity, status FROM "AdmissionHost"')
+        cur.execute('SELECT host, provider, status FROM "AdmissionHost"')
         for row in cur.fetchall():
             host = row["host"]
             _hosts["capacity"][host] = {
                 "provider": row["provider"],
-                "capacity": row["capacity"],
+                "capacity": None,
             }
             _hosts["status"][host] = row["status"]
 
@@ -238,8 +253,9 @@ def validate_admission_code(
     return {"valid": valid}
 
 
-@app.get("/api/v1/status")
-def get_status(
+@app.get("/api/v1/availability")
+def get_availability(
+    quick_check: bool = True,
     uid: int = Header(alias="X-User-Uid")
 ):
     with psycopg.connect(DB_URL) as conn:
@@ -250,8 +266,14 @@ def get_status(
             cur.execute('SELECT 1 FROM "AdmissionQueue" WHERE uid = %s', (uid,))
             on_waitlist = cur.fetchone() is not None
 
+    total_free_units = _hosts["total_free_units"] if quick_check else min(
+        _hosts["total_free_units"],
+        max(0, _hosts["total_units"] - get_active_sandbox_units()),
+    )
     return {
-        "available": max(0, _hosts["free_units"] - pending),
+        "general_avail": max(0, total_free_units - pending),
+        "total_free_units": total_free_units,
+        "pending": pending,
         "on_waitlist": on_waitlist
     }
 

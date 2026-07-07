@@ -18,7 +18,6 @@ PVE_TOKEN_DIR = os.getenv("PVE_TOKEN_DIR", "/secrets/pve")
 PVE_STORAGE = os.getenv("PVE_STORAGE", "local-lvm")
 
 _POLL_FN = {}
-_CAPACITY_SYNCED = set()
 
 
 def register_poll_fn(provider_name):
@@ -41,24 +40,6 @@ def _connect_pve(pve_ip):
         verify_ssl=False,
         timeout=30,
     )
-
-
-def sync_capacity_once(host_ip, capacity_data):
-    if host_ip in _CAPACITY_SYNCED:
-        return
-
-    cap_json = json.dumps(capacity_data)
-    with psycopg.connect(DB_URL, autocommit=True) as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                '''
-                UPDATE "AdmissionHost"
-                SET capacity = %s::jsonb
-                WHERE host = %s
-                ''',
-                (cap_json, host_ip)
-            )
-    _CAPACITY_SYNCED.add(host_ip)
 
 
 @register_poll_fn("selfhost")
@@ -95,66 +76,57 @@ def fetch_host_state():
         return json.loads(resp.read().decode())
 
 
-def calc_free_units(state, usage):
+def refresh_usage(state):
+    state["usage"] = {}
+    total_units = 0
     total_free_units = 0
-    vps_unit_memory_gib = state["vps_unit_memory_gib"]
-    vps_unit_disk_gib = state["vps_unit_disk_gib"]
 
     for host_ip, entry in state["capacity"].items():
         if state["status"].get(host_ip) != "online":
+            state["usage"][host_ip] = {}
             continue
 
-        cap = entry.get("capacity") or {}
-        use = usage.get(host_ip, {})
+        res = _POLL_FN[entry["provider"]](host_ip)
+        cap, use = res["capacity"], res["usage"]
+        entry["capacity"], state["usage"][host_ip] = cap, use
 
-        capacity_ram_units = int(cap.get("ram", 0) / vps_unit_memory_gib)
-        capacity_disk_units = int(cap.get("disk", 0) / vps_unit_disk_gib)
-        capacity_units = min(capacity_ram_units, capacity_disk_units)
+        total_units += min(
+            int(cap.get("ram", 0) / state["vps_unit_memory_gib"]),
+            int(cap.get("disk", 0) / state["vps_unit_disk_gib"]),
+        )
+        total_free_units += max(0, min(
+            int((cap.get("ram", 0) - use.get("ram", 0)) / state["vps_unit_memory_gib"]),
+            int((cap.get("disk", 0) - use.get("disk", 0)) / state["vps_unit_disk_gib"]),
+        ))
 
-        used_ram_units = int(use.get("ram", 0) / vps_unit_memory_gib)
-        used_disk_units = int(use.get("disk", 0) / vps_unit_disk_gib)
-        used_units = max(used_ram_units, used_disk_units)
-
-        total_free_units += max(0, capacity_units - used_units)
-
-    return total_free_units
+    state["total_units"] = total_units
+    state["total_free_units"] = total_free_units
 
 
 def sync_usage(state):
-    usage = {}
-    for host_ip, entry in state["capacity"].items():
-        if state["status"].get(host_ip) != "online":
-            usage[host_ip] = {}
-            continue
-
-        poll_fn = _POLL_FN[entry["provider"]]
-        res = poll_fn(host_ip)
-        usage[host_ip] = res["usage"]
-        sync_capacity_once(host_ip, res["capacity"])
-        entry["capacity"] = res["capacity"]
-
-    free_units = calc_free_units(state, usage)
+    payload = {
+        "capacity": state["capacity"],
+        "usage": state["usage"],
+        "total_free_units": state["total_free_units"],
+        "total_units": state["total_units"],
+    }
 
     req = urllib.request.Request(
         "http://admission:8000/internal/sync-usage",
-        data=json.dumps({
-            "capacity": state["capacity"],
-            "usage": usage,
-            "free_units": free_units,
-        }).encode("utf-8"),
+        data=json.dumps(payload).encode("utf-8"),
         headers={"Content-Type": "application/json"},
         method="POST"
     )
-    with urllib.request.urlopen(req, timeout=10) as resp:
-        return free_units
+    with urllib.request.urlopen(req, timeout=10):
+        pass
 
 
 def get_top_waitlist_users(queue_list: list, limit: int):
     raise NotImplementedError("Waitlist sorter to be implemented")
 
 
-def process_queue(free_units):
-    if free_units <= 0:
+def process_queue(total_free_units):
+    if total_free_units <= 0:
         return
 
     with psycopg.connect(DB_URL, autocommit=True) as conn:
@@ -169,7 +141,7 @@ def process_queue(free_units):
 
             cur.execute('SELECT * FROM "AdmissionQueue"')
             queue_list = cur.fetchall()
-            queue_users = get_top_waitlist_users(queue_list, free_units)
+            queue_users = get_top_waitlist_users(queue_list, total_free_units)
 
             if not queue_users:
                 return
@@ -212,8 +184,9 @@ def main():
     while True:
         try:
             state = fetch_host_state()
-            free_units = sync_usage(state)
-            process_queue(free_units)
+            refresh_usage(state)
+            sync_usage(state)
+            process_queue(state["total_free_units"])
 
         except Exception as e:
             print(f"Worker crash: {e}", flush=True)
