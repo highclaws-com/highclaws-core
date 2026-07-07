@@ -142,6 +142,7 @@ def init_db_schema():
                         paygate_customer_id TEXT,
                         paygate_sub_id TEXT UNIQUE,
                         paygate_cache JSONB,
+                        bonus JSONB NOT NULL DEFAULT '{}'::jsonb,
                         paygate_balance_cents INTEGER NOT NULL DEFAULT 0,
                         paygate_auto_renew BOOLEAN NOT NULL DEFAULT TRUE,
                         cancel_if_inactive BOOLEAN NOT NULL DEFAULT TRUE,

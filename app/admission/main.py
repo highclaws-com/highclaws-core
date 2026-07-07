@@ -4,10 +4,13 @@ import uvicorn
 import secrets
 import psycopg
 from psycopg.rows import dict_row
-from fastapi import FastAPI, Header, HTTPException
+from psycopg.types.json import Jsonb
+from fastapi import Body, FastAPI, Header, HTTPException
+from pydantic import BaseModel, Field
 
 CODE_EXPIRY_HOURS = int(os.environ.get("CODE_EXPIRY_HOURS", "24"))
 DEAD_STATUS_SQL = "('deleted', 'deleting', 'failure')"
+LIKELY_ACTIVE_STATUSES = ["active", "trialing", "past_due"]
 
 # Database connection settings
 DB_URL = os.environ["DB_URL"]
@@ -143,7 +146,7 @@ def toggle_host_status(host: str, uid: int = Header(alias="X-User-Uid")):
     if uid != 1:
         raise HTTPException(status_code=403, detail="Admin only")
 
-    with psycopg.connect(DB_URL, autocommit=True) as conn:
+    with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
                 'SELECT status FROM "AdmissionHost" WHERE host = %s',
@@ -169,15 +172,15 @@ def delete_host(host: str, uid: int = Header(alias="X-User-Uid")):
     if uid != 1:
         raise HTTPException(status_code=403, detail="Admin only")
 
-    with psycopg.connect(DB_URL, autocommit=True) as conn:
+    with psycopg.connect(DB_URL) as conn:
         with conn.cursor() as cur:
             cur.execute('DELETE FROM "AdmissionHost" WHERE host = %s', (host,))
             if cur.rowcount == 0:
                 raise HTTPException(status_code=404, detail="Host not found")
 
-    _hosts["capacity"].pop(host, None)
-    _hosts["status"].pop(host, None)
-    _hosts["usage"].pop(host, None)
+            _hosts["capacity"].pop(host, None)
+            _hosts["status"].pop(host, None)
+            _hosts["usage"].pop(host, None)
 
     return {"status": "ok"}
 
@@ -200,30 +203,60 @@ def sync_usage(payload: dict):
     return {"status": "ok"}
 
 
+class AdmissionCodeGenerateRequest(BaseModel):
+    uid: int | None = None
+    max_uses: int = Field(default=1, ge=1)
+    expiry_hours: int = Field(default=CODE_EXPIRY_HOURS, ge=0)
+    trial_hours_addition: int | None = Field(default=None, ge=0)
+
+
 @app.post("/api/v1/code/generate")
 def generate_admission_code(
-    payload: dict,
+    payload: AdmissionCodeGenerateRequest,
     uid: int = Header(alias="X-User-Uid")
 ):
     if uid != 1:
         raise HTTPException(status_code=403, detail="Admin only")
 
-    req_uid = payload.get("uid", None)
-    max_uses = payload.get("max_uses", 1)
-    expiry_hours = payload.get("expiry_hours", CODE_EXPIRY_HOURS)
+    bonus = None
+    if payload.trial_hours_addition is not None:
+        bonus = {"trial_hours_addition": payload.trial_hours_addition}
 
     code = secrets.token_hex(4).upper()
-    with psycopg.connect(DB_URL, autocommit=True) as conn:
+    with psycopg.connect(DB_URL) as conn:
         with conn.cursor() as cur:
             cur.execute(
                 '''
-                INSERT INTO "AdmissionCode" (code, uid, max_uses, expires_at)
-                VALUES (%s, %s, %s, now() + (%s * interval '1 hour'))
+                INSERT INTO "AdmissionCode" (code, uid, bonus, max_uses, expires_at)
+                VALUES (%s, %s, %s, %s, now() + (%s * interval '1 hour'))
                 ''',
-                (code, req_uid, max_uses, expiry_hours)
+                (
+                    code,
+                    payload.uid,
+                    Jsonb(bonus) if bonus is not None else None,
+                    payload.max_uses,
+                    payload.expiry_hours,
+                )
             )
 
     return {"code": code}
+
+
+def _validated_code(cur, code: str, uid: int, for_update: bool = False):
+    lock_clause = " FOR UPDATE" if for_update else ""
+    cur.execute(
+        f'''
+        SELECT code, bonus
+        FROM "AdmissionCode"
+        WHERE code = %s
+          AND (uid IS NULL OR uid = %s)
+          AND used_count < max_uses
+          AND (expires_at IS NULL OR expires_at > now())
+        {lock_clause}
+        ''',
+        (code, uid)
+    )
+    return cur.fetchone()
 
 
 @app.get("/api/v1/code/validate")
@@ -237,20 +270,62 @@ def validate_admission_code(
 
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor() as cur:
-            cur.execute(
-                '''
-                SELECT 1
-                FROM "AdmissionCode"
-                WHERE code = %s
-                  AND (uid IS NULL OR uid = %s)
-                  AND used_count < max_uses
-                  AND (expires_at IS NULL OR expires_at > now())
-                ''',
-                (code, uid)
-            )
-            valid = cur.fetchone() is not None
+            valid = _validated_code(cur, code, uid) is not None
 
     return {"valid": valid}
+
+
+@app.post("/api/v1/code/redeem")
+def redeem_admission_code(
+    invite_code: str = Body(embed=True),
+    uid: int = Header(alias="X-User-Uid")
+):
+    code = invite_code.strip()
+    if not code:
+        raise HTTPException(status_code=400, detail="invalid_code")
+
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            admission_code = _validated_code(cur, code, uid, for_update=True)
+            if not admission_code:
+                raise HTTPException(status_code=400, detail="invalid_code")
+
+            bonus = admission_code["bonus"] or {}
+            cur.execute(
+                '''
+                UPDATE "BillingSubs"
+                SET bonus = bonus || %s::jsonb
+                WHERE uid = %s
+                  AND paygate_status = ANY(%s)
+                RETURNING bonus
+                ''',
+                (Jsonb(bonus), uid, LIKELY_ACTIVE_STATUSES)
+            )
+            sub = cur.fetchone()
+            if not sub:
+                raise HTTPException(
+                    status_code=404,
+                    detail="active_subscription_required"
+                )
+
+            cur.execute(
+                '''
+                UPDATE "AdmissionCode"
+                SET used_count = used_count + 1
+                WHERE code = %s
+                RETURNING used_count, max_uses
+                ''',
+                (code,)
+            )
+            usage = cur.fetchone()
+            cur.execute('DELETE FROM "AdmissionQueue" WHERE uid = %s', (uid,))
+
+    return {
+        "status": "ok",
+        "bonus": sub["bonus"],
+        "used_count": usage["used_count"],
+        "max_uses": usage["max_uses"],
+    }
 
 
 @app.get("/api/v1/availability")
@@ -280,7 +355,7 @@ def get_availability(
 
 @app.put("/api/v1/waitlist")
 def join_waitlist(uid: int = Header(alias="X-User-Uid")):
-    with psycopg.connect(DB_URL, autocommit=True) as conn:
+    with psycopg.connect(DB_URL) as conn:
         with conn.cursor() as cur:
             cur.execute('''
                 INSERT INTO "AdmissionQueue" (uid) VALUES (%s)
