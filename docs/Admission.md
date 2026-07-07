@@ -43,10 +43,10 @@ Admin-created marketing codes OR system-generated waitlist access codes.
 Runs every 30s. Manages both hardware polling and waitlist progression
 automatically.
 
-0. **Initialization**: `main.py` bootstraps `AdmissionHost` by reading token files and loads the DB state into an in-memory `_hosts` dictionary, separated cleanly into static `capacity` and dynamic `usage`.
-1. **Hardware Sync**: `worker.py` pulls the state from `main.py` and polls each provider (e.g. Proxmox).
-   - **One-time Capacity Sync**: If a host's capacity is unrecorded, it is calculated and written to the DB exactly once. `main.py` treats capacity as a one-time DB init.
-   - **Looping Usage Sync**: On all subsequent ticks, `worker.py` natively calculates `free_units` and POSTs `{"usage": {...}, "free_units": X}` to `main.py`. `main.py` is completely dumb and simply caches the payload without hitting the DB.
+0. **Initialization**: `main.py` creates the tables, reads `specs.ini` for the VPS provider, reads token files as the ground-truth host list, reconciles `AdmissionHost`, and loads DB rows into an in-memory `_hosts` dictionary separated cleanly into static `capacity` and dynamic `usage`.
+1. **Hardware Sync**: `worker.py` pulls host state from `main.py`, then polls each provider (e.g. Proxmox).
+    - **One-time Capacity Sync**: If a host's capacity is unrecorded, it is calculated and written to the DB exactly once. `main.py` treats capacity as a one-time DB init.
+    - **Looping Runtime Sync**: On each tick, `worker.py` natively calculates `free_units` and POSTs a complete runtime snapshot to `main.py`: `{"capacity": {...}, "usage": {...}, "free_units": X}`. `main.py` is completely dumb and simply caches the payload without hitting the DB.
 2. **Admit New Users (Release Batch)**:
    - Check if a batch is currently active: `pending_invitation = COUNT(*) FROM AdmissionCode WHERE expires_at > now()`
    - If `pending_invitation > 0`: **Do nothing.** Wait for the current batch to fully resolve (expire or checkout).
@@ -57,7 +57,7 @@ automatically.
           The ranking function is intentionally **UNKNOWN/TBD** right now; do not
           assume ordering by `priority`, `created_at`, or `reachout_cnt`.
        - For each picked user:
-         - Generate code via `POST /api/v1/code` (`INSERT INTO AdmissionCode`).
+         - Generate code via `POST /api/v1/code/generate` (`INSERT INTO AdmissionCode`).
          - **If successful**: `UPDATE AdmissionQueue SET reachout_cnt = reachout_cnt + 1 WHERE uid = user.uid`.
          - (Users are NOT deleted from the queue until they claim their purchase in Flow 4).
 
@@ -73,8 +73,8 @@ button is just a fake login/signup).
 - If `available <= 0`:
   → UI hides purchase buttons. Shows "Join Waitlist" button, and underneath it
 a link: "Have an invite code? Click here" which reveals the code input box.
-After input, the UI sets `?invite_code=XXX` in the URI and re-calls `GET
-/admission/api/v1/status?invite_code=XXX` with the code attached.
+After input, the UI calls `GET /admission/api/v1/code/validate?invite_code=XXX`.
+If valid, the UI can show purchase buttons for that user.
 - The admission API also securely identifies the user via `X-User-Uid` Gateway header and returns a stable boolean `"on_waitlist": True/False`. Position tracking is intentionally hidden.
 
 ### Flow 3: Join Waitlist

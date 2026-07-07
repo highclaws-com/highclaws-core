@@ -18,7 +18,6 @@ PVE_TOKEN_DIR = os.getenv("PVE_TOKEN_DIR", "/secrets/pve")
 PVE_STORAGE = os.getenv("PVE_STORAGE", "local-lvm")
 
 _POLL_FN = {}
-_CAPACITY_SYNCED = set()
 
 
 def register_poll_fn(provider_name):
@@ -44,9 +43,6 @@ def _connect_pve(pve_ip):
 
 
 def sync_capacity_once(host_ip, capacity_data):
-    # Only sync capacity once to avoid wasteful DB updates in the polling loop.
-    if host_ip in _CAPACITY_SYNCED:
-        return
     cap_json = json.dumps(capacity_data)
     with psycopg.connect(DB_URL, autocommit=True) as conn:
         with conn.cursor() as cur:
@@ -54,11 +50,10 @@ def sync_capacity_once(host_ip, capacity_data):
                 '''
                 UPDATE "AdmissionHost"
                 SET capacity = %s::jsonb
-                WHERE host = %s
+                WHERE host = %s AND capacity IS NULL
                 ''',
                 (cap_json, host_ip)
             )
-    _CAPACITY_SYNCED.add(host_ip)
 
 
 @register_poll_fn("selfhost")
@@ -74,8 +69,6 @@ def _poll_selfhost(host_ip):
         "ram": max(0.0, raw_ram - HOST_CAPACITY_SPARE_GIB),
         "disk": max(0.0, raw_disk - HOST_CAPACITY_SPARE_GIB)
     }
-
-    sync_capacity_once(host_ip, capacity_data)
 
     return {
         "capacity": capacity_data,
@@ -128,13 +121,19 @@ def sync_usage(state):
         poll_fn = _POLL_FN[entry["provider"]]
         res = poll_fn(host_ip)
         usage[host_ip] = res["usage"]
-        entry["capacity"] = res["capacity"]
+        if entry.get("capacity") is None:
+            sync_capacity_once(host_ip, res["capacity"])
+            entry["capacity"] = res["capacity"]
 
     free_units = calc_free_units(state, usage)
 
     req = urllib.request.Request(
         "http://admission:8000/internal/sync-usage",
-        data=json.dumps({"usage": usage, "free_units": free_units}).encode("utf-8"),
+        data=json.dumps({
+            "capacity": state["capacity"],
+            "usage": usage,
+            "free_units": free_units,
+        }).encode("utf-8"),
         headers={"Content-Type": "application/json"},
         method="POST"
     )

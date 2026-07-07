@@ -2,7 +2,6 @@ import os
 import configparser
 import uvicorn
 import secrets
-import json
 import psycopg
 from psycopg.rows import dict_row
 from fastapi import FastAPI, Header, HTTPException
@@ -51,71 +50,70 @@ def _parse_vps_specs_unit():
 _parse_vps_specs_unit()
 
 
-try:
-    with psycopg.connect(DB_URL, autocommit=True) as conn:
-        with conn.cursor() as cur:
-            cur.execute('''
-                CREATE TABLE IF NOT EXISTS "AdmissionHost" (
-                    id SERIAL PRIMARY KEY,
-                    host TEXT NOT NULL UNIQUE,
-                    provider TEXT NOT NULL,
-                    capacity JSONB,
-                    status TEXT NOT NULL DEFAULT 'draining',
-                    CHECK (status IN ('online', 'draining'))
-                );
-                CREATE TABLE IF NOT EXISTS "AdmissionQueue" (
-                    uid INTEGER PRIMARY KEY,
-                    priority INTEGER NOT NULL DEFAULT 5,
-                    reachout_cnt INTEGER NOT NULL DEFAULT 0,
-                    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
-                );
-                CREATE TABLE IF NOT EXISTS "AdmissionCode" (
-                    code TEXT PRIMARY KEY,
-                    uid INTEGER,
-                    bonus JSONB,
-                    priority_boost INTEGER NOT NULL DEFAULT 0,
-                    max_uses INTEGER NOT NULL DEFAULT 1,
-                    used_count INTEGER NOT NULL DEFAULT 0,
-                    expires_at TIMESTAMP WITH TIME ZONE,
-                    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-                    CHECK (max_uses >= 1),
-                    CHECK (used_count >= 0)
-                );
-                CREATE INDEX IF NOT EXISTS idx_admissioncode_expires_at
-                    ON "AdmissionCode" (expires_at);
-            ''')
+def reconcile_hosts(cur):
+    ext = ".token"
+    host_ips = sorted(
+        fname[:-len(ext)]
+        for fname in os.listdir(PVE_TOKEN_DIR)
+        if fname.endswith(ext)
+    )
+    for host_ip in host_ips:
+        cur.execute('''
+            INSERT INTO "AdmissionHost" (host, provider)
+            VALUES (%s, %s)
+            ON CONFLICT (host) DO NOTHING
+        ''', (host_ip, PROVIDER_VPS))
 
-        with conn.cursor(row_factory=dict_row) as cur:
-            host_ips = []
-            for fname in os.listdir(PVE_TOKEN_DIR):
-                ext = ".token"
-                if fname.endswith(ext):
-                    host_ip = fname[:-len(ext)]
-                    host_ips.append(host_ip)
+    if host_ips:
+        cur.execute(
+            'UPDATE "AdmissionHost" SET status = \'draining\' '
+            'WHERE host != ALL(%s)',
+            (host_ips,)
+        )
+    else:
+        cur.execute('UPDATE "AdmissionHost" SET status = \'draining\'')
 
-                    cur.execute('''
-                        INSERT INTO "AdmissionHost" (host, provider)
-                        VALUES (%s, %s)
-                        ON CONFLICT (host) DO NOTHING
-                    ''', (host_ip, PROVIDER_VPS))
 
-            if host_ips:
-                cur.execute(
-                    'UPDATE "AdmissionHost" SET status = \'draining\' '
-                    'WHERE host != ALL(%s)',
-                    (host_ips,)
-                )
-            else:
-                cur.execute('UPDATE "AdmissionHost" SET status = \'draining\'')
+with psycopg.connect(DB_URL, autocommit=True) as conn:
+    with conn.cursor() as cur:
+        cur.execute('''
+            CREATE TABLE IF NOT EXISTS "AdmissionHost" (
+                id SERIAL PRIMARY KEY,
+                host TEXT NOT NULL UNIQUE,
+                provider TEXT NOT NULL,
+                capacity JSONB,
+                status TEXT NOT NULL DEFAULT 'draining',
+                CHECK (status IN ('online', 'draining'))
+            );
+            CREATE TABLE IF NOT EXISTS "AdmissionQueue" (
+                uid INTEGER PRIMARY KEY,
+                priority INTEGER NOT NULL DEFAULT 5,
+                reachout_cnt INTEGER NOT NULL DEFAULT 0,
+                created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
+            );
+            CREATE TABLE IF NOT EXISTS "AdmissionCode" (
+                code TEXT PRIMARY KEY,
+                uid INTEGER,
+                bonus JSONB,
+                priority_boost INTEGER NOT NULL DEFAULT 0,
+                max_uses INTEGER NOT NULL DEFAULT 1,
+                used_count INTEGER NOT NULL DEFAULT 0,
+                expires_at TIMESTAMP WITH TIME ZONE,
+                created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+                CHECK (max_uses >= 1),
+                CHECK (used_count >= 0)
+            );
+            CREATE INDEX IF NOT EXISTS idx_admissioncode_expires_at
+                ON "AdmissionCode" (expires_at);
+        ''')
 
-            cur.execute('SELECT * FROM "AdmissionHost"')
-            _hosts["capacity"] = {
-                row.pop("host"): row
-                for row in cur.fetchall()
-            }
-
-except Exception as e:
-    print(f"Init fail: {e}")
+    with conn.cursor(row_factory=dict_row) as cur:
+        reconcile_hosts(cur)
+        cur.execute('SELECT * FROM "AdmissionHost"')
+        _hosts["capacity"] = {
+            row.pop("host"): row
+            for row in cur.fetchall()
+        }
 
 
 
