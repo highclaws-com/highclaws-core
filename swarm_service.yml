@@ -406,6 +406,7 @@ services:
       - STRIPE_METADATA_TRIAL_HOURS_QUOTA_KEY=${STRIPE_METADATA_TRIAL_HOURS_QUOTA_KEY}
       - STRIPE_METADATA_S3_CENTS_QUOTA_KEY=${STRIPE_METADATA_S3_CENTS_QUOTA_KEY}
       - AUTH_DELETE_ACCOUNT_URL=http://auth:19721/delete_account
+      - ADMISSION_URL=http://admission:8000
     deploy:
       labels:
         gateway.route: billing

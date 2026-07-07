@@ -101,6 +101,7 @@
   "one_time_payment_cannot_use_credits": "Account balance cannot be applied to one-time plans",
   "plan_change_success": "Your plan has been updated.",
   "billing_error_unable_to_switch_unless_cancel": "Fully cancel the current plan before switching to this option.",
+  "billing_error_use_active_plan_redeem": "You already have an active plan. Redeem this code from your current plan instead.",
   "billing_error_unable_to_modify_onetime_plan": "One-time plans cannot be resumed or modified. Cancel immediately before choosing another plan.",
   "free_trial_queue_warning": "May need to queue when servers are full"
 }

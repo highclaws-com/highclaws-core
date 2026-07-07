@@ -1,5 +1,6 @@
 import os
 import json
+import urllib.parse
 import urllib.request
 import urllib.error
 from contextlib import asynccontextmanager
@@ -37,6 +38,57 @@ STRIPE_METADATA_S3_CENTS_QUOTA_KEY = os.environ.get(
 STRIPE_METADATA_VPS_UNIT_QUOTA_KEY = os.environ.get(
     "STRIPE_METADATA_VPS_UNIT_QUOTA_KEY", "active_usage_bar__vps_unit"
 )
+ADMISSION_URL = os.environ.get("ADMISSION_URL", "http://admission:8000")
+
+
+def _admission_request(
+    method: str,
+    path: str,
+    uid: int,
+    query: dict | None = None,
+    payload: dict | None = None,
+    timeout: int = 5,
+):
+    url = f"{ADMISSION_URL}{path}"
+    if query:
+        url = f"{url}?{urllib.parse.urlencode(query)}"
+
+    headers = {"X-User-Uid": str(uid)}
+    data = None
+    if payload is not None:
+        data = json.dumps(payload).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+
+    req = urllib.request.Request(
+        url,
+        data=data,
+        headers=headers,
+        method=method,
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as response:
+        return json.loads(response.read().decode())
+
+
+def _redeem_checkout_invite_code(session):
+    invite_code = getattr(session.metadata, "invite_code", None)
+    if not invite_code:
+        return
+
+    try:
+        _admission_request(
+            "POST",
+            "/api/v1/code/redeem",
+            int(session.metadata.uid),
+            payload={"invite_code": invite_code},
+            timeout=10,
+        )
+        print(f"Redeem invite code: {invite_code}.")
+    except urllib.error.URLError as e:
+        error = f"{e.code} {e.read().decode()}" if isinstance(e, urllib.error.HTTPError) else str(e)
+        print(
+            f"WARNING: failed to redeem invite code for uid {session.metadata.uid}: {error}",
+            flush=True,
+        )
 
 
 def seed_billing_plans_from_stripe(cur):
@@ -337,7 +389,7 @@ def handle_onetime_payment_checkout(cur, session):
     recurring_plan = equivalent_recurring_plan(cur, session.metadata.plan_id)
     if not recurring_plan:
         raise ValueError(
-            f"No equivalent recurring plan found for one-time plan {session.metadata.plan_id}. "
+            f"No equivalent recurring plan found for {session.metadata.plan_id}."
         )
 
     recurring_price_id = recurring_plan["paygate_price_id"]
@@ -366,6 +418,8 @@ def handle_onetime_payment_checkout(cur, session):
         quantity, subscription
     )
     print(f"Saved one-time payment subscription {subscription.id} to database.")
+
+    _redeem_checkout_invite_code(session)
     return True
 
 
@@ -381,6 +435,8 @@ def handle_subscription_checkout(cur, session):
         quantity, subscription
     )
     print(f"Saved recurring subscription {subscription.id} to database.")
+
+    _redeem_checkout_invite_code(session)
     return True
 
 
@@ -865,6 +921,7 @@ def checkout_plan(
     quantity: int,
     email: str | None = None,
     locale: str | None = None,
+    invite_code: str | None = None,
 ):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
@@ -907,6 +964,22 @@ def checkout_plan(
                     status_code=400,
                     detail="unable_to_switch_unless_cancel"
                 )
+
+            invite_code = invite_code.strip() if invite_code else None
+            if invite_code:
+                try:
+                    code_resp = _admission_request(
+                        "GET",
+                        "/api/v1/code/validate",
+                        uid,
+                        query={"invite_code": invite_code},
+                    )
+                except urllib.error.URLError as e:
+                    raise HTTPException(status_code=502, detail=str(e))
+                if code_resp.get("valid") is not True:
+                    raise HTTPException(status_code=400, detail="invalid_code")
+
+                session_kwargs["metadata"]["invite_code"] = invite_code
 
             if existing_sub and existing_sub["paygate_customer_id"]:
                 session_kwargs["customer"] = existing_sub["paygate_customer_id"]
@@ -1111,6 +1184,7 @@ class PlanSwitchRequest(BaseModel):
     quantity: int = Field(ge=1)
     email: str | None = None
     locale: str | None = None
+    invite_code: str | None = None
 
 
 @app.post("/api/v1/plan/{plan_id}")
@@ -1154,6 +1228,12 @@ def switch_plan(
         and existing_sub["plan_price_cents"] > 0
         and target_plan["price_cents"] > 0
     ):
+        if payload.invite_code:
+            raise HTTPException(
+                status_code=400,
+                detail="use_active_plan_redeem"
+            )
+
         changing_plan_or_quantity = (
             plan_id != existing_sub["intended_plan_id"]
             or payload.quantity != existing_sub["quantity"]
@@ -1198,6 +1278,7 @@ def switch_plan(
             quantity=payload.quantity,
             email=payload.email,
             locale=payload.locale,
+            invite_code=payload.invite_code,
         )
 
 @app.post("/api/v1/delete_account")
