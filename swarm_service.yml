@@ -585,7 +585,10 @@ services:
     environment:
       - PYTHONUNBUFFERED=1
       - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
-      - HOST_CAPACITY_SPARE_GIB=${HOST_CAPACITY_SPARE_GIB}
+      - CODE_EXPIRY_HOURS=${ADMISSION_CODE_EXPIRY_HOURS}
+    volumes:
+      - ./app/rq_provision/secrets/pve:/secrets/pve:ro
+      - ./app/rq_provision/cloud-init:/cloud-init:ro
     deploy:
       labels:
         gateway.route: admission
@@ -606,9 +609,9 @@ services:
       - PYTHONUNBUFFERED=1
       - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
       - CODE_EXPIRY_HOURS=${ADMISSION_CODE_EXPIRY_HOURS}
+      - HOST_CAPACITY_SPARE_GIB=${HOST_CAPACITY_SPARE_GIB}
     volumes:
       - ./app/rq_provision/secrets/pve:/secrets/pve:ro
-      - ./app/rq_provision/cloud-init:/cloud-init:ro
     depends_on:
       - admission
     deploy:

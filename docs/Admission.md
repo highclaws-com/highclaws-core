@@ -19,7 +19,7 @@ Tracks user admission state. One row per user.
 | Column | Type | Notes |
 |---|---|---|
 | `uid` | INT PK | one entry per user |
-| `priority` | INT DEFAULT 5 | higher priority jumps the line |
+| `priority` | INT DEFAULT 5 | reserved input for the future ranking function; exact semantics are UNKNOWN |
 | `reachout_cnt` | INT DEFAULT 0 | how many times they've been successfully emailed |
 | `created_at` | TIMESTAMPTZ | queue position |
 
@@ -53,7 +53,9 @@ automatically.
    - If `pending_invitation == 0`: The previous batch is done.
      - Calculate available units: `free_units = sum(capacity_units - used_units)`. Units are calculated natively via division by `vps_unit_memory_gib` and `vps_unit_disk_gib`.
      - If `free_units > 0`:
-       - Pick top `N = free_units` users from `AdmissionQueue` `WHERE reachout_cnt = 0`.
+        - Pick `N = free_units` users from `AdmissionQueue` using the ranking function.
+          The ranking function is intentionally **UNKNOWN/TBD** right now; do not
+          assume ordering by `priority`, `created_at`, or `reachout_cnt`.
        - For each picked user:
          - Generate code via `POST /api/v1/code` (`INSERT INTO AdmissionCode`).
          - **If successful**: `UPDATE AdmissionQueue SET reachout_cnt = reachout_cnt + 1 WHERE uid = user.uid`.

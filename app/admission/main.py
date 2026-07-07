@@ -183,7 +183,7 @@ def sync_usage(payload: dict):
     return {"status": "ok"}
 
 
-@app.post("/api/v1/code")
+@app.post("/api/v1/code/generate")
 def generate_admission_code(
     payload: dict,
     uid: int = Header(alias="X-User-Uid")
@@ -199,13 +199,41 @@ def generate_admission_code(
     with psycopg.connect(DB_URL, autocommit=True) as conn:
         with conn.cursor() as cur:
             cur.execute(
-                f'INSERT INTO "AdmissionCode" '
-                f'(code, uid, max_uses, expires_at) '
-                f'VALUES (%s, %s, %s, now() + interval \'%s hours\')',
+                '''
+                INSERT INTO "AdmissionCode" (code, uid, max_uses, expires_at)
+                VALUES (%s, %s, %s, now() + (%s * interval '1 hour'))
+                ''',
                 (code, req_uid, max_uses, expiry_hours)
             )
 
     return {"code": code}
+
+
+@app.get("/api/v1/code/validate")
+def validate_admission_code(
+    invite_code: str,
+    uid: int = Header(alias="X-User-Uid")
+):
+    code = invite_code.strip()
+    if not code:
+        return {"valid": False}
+
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                '''
+                SELECT 1
+                FROM "AdmissionCode"
+                WHERE code = %s
+                  AND (uid IS NULL OR uid = %s)
+                  AND used_count < max_uses
+                  AND (expires_at IS NULL OR expires_at > now())
+                ''',
+                (code, uid)
+            )
+            valid = cur.fetchone() is not None
+
+    return {"valid": valid}
 
 
 @app.get("/api/v1/status")

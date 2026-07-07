@@ -176,7 +176,7 @@ def process_queue(free_units):
                         "expiry_hours": CODE_EXPIRY_HOURS
                     }).encode("utf-8")
                     req = urllib.request.Request(
-                        "http://admission:8000/api/v1/code",
+                        "http://admission:8000/api/v1/code/generate",
                         data=payload,
                         headers={
                             "Content-Type": "application/json",
