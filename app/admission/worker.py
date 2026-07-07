@@ -43,28 +43,21 @@ def _connect_pve(pve_ip):
     )
 
 
-def sync_capacity_once(host_ip, node_status, storage_status):
+def sync_capacity_once(host_ip, capacity_data):
     # Only sync capacity once to avoid wasteful DB updates in the polling loop.
     if host_ip in _CAPACITY_SYNCED:
         return
-
-    raw_ram = node_status.get("memory", {}).get("total", 0) / GIB
-    raw_disk = storage_status.get("total", 0) / GIB
-    safe_ram = max(0.0, raw_ram - HOST_CAPACITY_SPARE_GIB)
-    safe_disk = max(0.0, raw_disk - HOST_CAPACITY_SPARE_GIB)
-
-    capacity_data = {"ram": safe_ram, "disk": safe_disk}
     cap_json = json.dumps(capacity_data)
-
     with psycopg.connect(DB_URL, autocommit=True) as conn:
         with conn.cursor() as cur:
             cur.execute(
-                'UPDATE "AdmissionHost" SET capacity = %s '
-                'WHERE host = %s '
-                'AND (capacity IS NULL OR capacity = \'{}\'::jsonb)',
+                '''
+                UPDATE "AdmissionHost"
+                SET capacity = %s::jsonb
+                WHERE host = %s
+                ''',
                 (cap_json, host_ip)
             )
-
     _CAPACITY_SYNCED.add(host_ip)
 
 
@@ -75,9 +68,17 @@ def _poll_selfhost(host_ip):
     node_status = prox.nodes(node).status.get()
     storage_status = prox.nodes(node).storage(PVE_STORAGE).status.get()
 
-    sync_capacity_once(host_ip, node_status, storage_status)
+    raw_ram = node_status.get("memory", {}).get("total", 0) / GIB
+    raw_disk = storage_status.get("total", 0) / GIB
+    capacity_data = {
+        "ram": max(0.0, raw_ram - HOST_CAPACITY_SPARE_GIB),
+        "disk": max(0.0, raw_disk - HOST_CAPACITY_SPARE_GIB)
+    }
+
+    sync_capacity_once(host_ip, capacity_data)
 
     return {
+        "capacity": capacity_data,
         "usage": {
             "ram": node_status.get("memory", {}).get("used", 0) / GIB,
             "disk": storage_status.get("used", 0) / GIB,
@@ -96,57 +97,57 @@ def fetch_host_state():
         return json.loads(resp.read().decode())
 
 
-def update_usage(state):
-    usage = {}
-    for host_ip, entry in state["hosts"].items():
-        poll_fn = _POLL_FN.get(entry.get("provider"))
-        if poll_fn:
-            usage[host_ip] = poll_fn(host_ip)
-
-    req = urllib.request.Request(
-        "http://admission:8000/internal/update-usage",
-        data=json.dumps(usage).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST"
-    )
-    with urllib.request.urlopen(req, timeout=10) as _:
-        pass
-
-    return usage
-
-
-def calc_avail(state, usage):
+def calc_free_units(state, usage):
+    total_free_units = 0
     vps_unit_memory_gib = state["vps_unit_memory_gib"]
     vps_unit_disk_gib = state["vps_unit_disk_gib"]
-    if vps_unit_memory_gib <= 0 or vps_unit_disk_gib <= 0:
-        return 0
 
-    total_capacity = 0
-    total_used = 0
-    for host_id, entry in state["hosts"].items():
+    for host_ip, entry in state["capacity"].items():
         if entry.get("status") != "online":
             continue
 
         cap = entry.get("capacity", {})
-        use = usage.get(host_id) or entry.get("usage", {})
+        use = usage.get(host_ip, {})
 
-        capacity_slots = min(
-            int(cap.get("ram", 0) / vps_unit_memory_gib),
-            int(cap.get("disk", 0) / vps_unit_disk_gib)
-        )
-        total_capacity += capacity_slots
+        capacity_ram_units = int(cap.get("ram", 0) / vps_unit_memory_gib)
+        capacity_disk_units = int(cap.get("disk", 0) / vps_unit_disk_gib)
+        capacity_units = min(capacity_ram_units, capacity_disk_units)
 
-        used_slots = max(
-            int(use.get("ram", 0) / vps_unit_memory_gib),
-            int(use.get("disk", 0) / vps_unit_disk_gib)
-        )
-        total_used += used_slots
+        used_ram_units = int(use.get("ram", 0) / vps_unit_memory_gib)
+        used_disk_units = int(use.get("disk", 0) / vps_unit_disk_gib)
+        used_units = max(used_ram_units, used_disk_units)
 
-    return max(0, total_capacity - total_used)
+        total_free_units += max(0, capacity_units - used_units)
+
+    return total_free_units
 
 
-def process_queue(avail):
-    if avail <= 0:
+def sync_usage(state):
+    usage = {}
+    for host_ip, entry in state["capacity"].items():
+        poll_fn = _POLL_FN[entry["provider"]]
+        res = poll_fn(host_ip)
+        usage[host_ip] = res["usage"]
+        entry["capacity"] = res["capacity"]
+
+    free_units = calc_free_units(state, usage)
+
+    req = urllib.request.Request(
+        "http://admission:8000/internal/sync-usage",
+        data=json.dumps({"usage": usage, "free_units": free_units}).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST"
+    )
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        return free_units
+
+
+def get_top_waitlist_users(queue_list: list, limit: int):
+    raise NotImplementedError("Waitlist sorter to be implemented")
+
+
+def process_queue(free_units):
+    if free_units <= 0:
         return
 
     with psycopg.connect(DB_URL, autocommit=True) as conn:
@@ -159,12 +160,9 @@ def process_queue(avail):
                 print("Skip admission: Active batch running.", flush=True)
                 return
 
-            cur.execute(
-                'SELECT uid FROM "AdmissionQueue" '
-                'WHERE reachout_cnt = 0 LIMIT %s',
-                (avail,)
-            )
-            queue_users = cur.fetchall()
+            cur.execute('SELECT * FROM "AdmissionQueue"')
+            queue_list = cur.fetchall()
+            queue_users = get_top_waitlist_users(queue_list, free_units)
 
             if not queue_users:
                 return
@@ -207,9 +205,9 @@ def main():
     while True:
         try:
             state = fetch_host_state()
-            usage = update_usage(state)
-            avail = calc_avail(state, usage)
-            process_queue(avail)
+            free_units = sync_usage(state)
+            process_queue(free_units)
+
         except Exception as e:
             print(f"Worker crash: {e}", flush=True)
 

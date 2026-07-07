@@ -2,6 +2,7 @@ import os
 import configparser
 import uvicorn
 import secrets
+import json
 import psycopg
 from psycopg.rows import dict_row
 from fastapi import FastAPI, Header, HTTPException
@@ -14,7 +15,11 @@ DB_URL = os.environ["DB_URL"]
 SPECS_INI_PATH = os.getenv("SPECS_INI_PATH", "/cloud-init/specs.ini")
 PVE_TOKEN_DIR = os.getenv("PVE_TOKEN_DIR", "/secrets/pve")
 
-_hosts = {}
+_hosts = {
+    "free_units": 0,
+    "capacity": {},
+    "usage": {}
+}
 PROVIDER_VPS = ""
 VPS_UNIT_MEMORY_GIB = 0
 VPS_UNIT_DISK_GIB = 0
@@ -35,6 +40,9 @@ def _parse_vps_specs_unit():
             req_disk = float(config.get(section, "required_disk_size"))
             max_ram = max(max_ram, req_mem / vps_unit)
             max_disk = max(max_disk, req_disk / vps_unit)
+
+    if max_ram <= 0 or max_disk <= 0:
+        raise ValueError("VPS spec max_ram and max_disk must be > 0")
 
     VPS_UNIT_MEMORY_GIB = max_ram
     VPS_UNIT_DISK_GIB = max_disk
@@ -101,15 +109,14 @@ try:
                 cur.execute('UPDATE "AdmissionHost" SET status = \'draining\'')
 
             cur.execute('SELECT * FROM "AdmissionHost"')
-            for row in cur.fetchall():
-                _hosts[row["host"]] = {
-                    "provider": row["provider"],
-                    "status": row["status"],
-                    "capacity": row["capacity"] or {},
-                    "usage": {},
-                }
+            _hosts["capacity"] = {
+                row.pop("host"): row
+                for row in cur.fetchall()
+            }
+
 except Exception as e:
     print(f"Init fail: {e}")
+
 
 
 app = FastAPI()
@@ -135,8 +142,8 @@ def toggle_host_status(host: str, uid: int = Header(alias="X-User-Uid")):
                 'UPDATE "AdmissionHost" SET status = %s WHERE host = %s',
                 (new_status, host)
             )
-            if host in _hosts:
-                _hosts[host]['status'] = new_status
+            if host in _hosts["capacity"]:
+                _hosts["capacity"][host]['status'] = new_status
 
             return {"host": host, "status": new_status}
 
@@ -152,8 +159,8 @@ def delete_host(host: str, uid: int = Header(alias="X-User-Uid")):
             if cur.rowcount == 0:
                 raise HTTPException(status_code=404, detail="Host not found")
 
-    if host in _hosts:
-        del _hosts[host]
+    _hosts["capacity"].pop(host, None)
+    _hosts["usage"].pop(host, None)
 
     return {"status": "ok"}
 
@@ -164,19 +171,15 @@ def get_host_state(uid: int = Header(alias="X-User-Uid")):
         raise HTTPException(status_code=403, detail="Admin only")
 
     return {
-        "hosts": _hosts,
-        "provider_vps": PROVIDER_VPS,
+        **_hosts,
         "vps_unit_memory_gib": VPS_UNIT_MEMORY_GIB,
         "vps_unit_disk_gib": VPS_UNIT_DISK_GIB,
     }
 
 
-@app.post("/internal/update-usage")
-def update_usage(payload: dict):
-    for host, data in payload.items():
-        if host in _hosts:
-            _hosts[host]["usage"] = data.get("usage", data)
-
+@app.post("/internal/sync-usage")
+def sync_usage(payload: dict):
+    _hosts.update(payload)
     return {"status": "ok"}
 
 
@@ -203,6 +206,36 @@ def generate_admission_code(
             )
 
     return {"code": code}
+
+
+@app.get("/api/v1/status")
+def get_status(
+    invite_code: str | None = None,
+    uid: int = Header(alias="X-User-Uid")
+):
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor() as cur:
+            cur.execute('SELECT COUNT(*) FROM "AdmissionCode" WHERE expires_at > now()')
+            pending = cur.fetchone()[0]
+
+            cur.execute('SELECT 1 FROM "AdmissionQueue" WHERE uid = %s', (uid,))
+            on_waitlist = cur.fetchone() is not None
+
+    return {
+        "available": max(0, _hosts["free_units"] - pending),
+        "on_waitlist": on_waitlist
+    }
+
+
+@app.put("/api/v1/waitlist")
+def join_waitlist(uid: int = Header(alias="X-User-Uid")):
+    with psycopg.connect(DB_URL, autocommit=True) as conn:
+        with conn.cursor() as cur:
+            cur.execute('''
+                INSERT INTO "AdmissionQueue" (uid) VALUES (%s)
+                ON CONFLICT (uid) DO NOTHING
+            ''', (uid,))
+    return {"status": "ok"}
 
 
 if __name__ == "__main__":
