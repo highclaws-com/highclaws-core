@@ -43,7 +43,7 @@ Admin-created marketing codes OR system-generated waitlist access codes.
 Runs every 30s. Manages both hardware polling and waitlist progression
 automatically.
 
-0. **Initialization**: `main.py` creates the tables, reads `specs.ini` for the VPS provider, reads token files as the ground-truth host list, reconciles `AdmissionHost`, and loads DB rows into an in-memory `_hosts` dictionary separated cleanly into static `capacity` and dynamic `usage`.
+0. **Initialization**: `main.py` creates the tables, reads `specs.ini` for the VPS provider, reads token files as the ground-truth host list, reconciles `AdmissionHost`, and loads DB rows into an in-memory `_hosts` dictionary. Static host info (`provider`, `capacity`) lives under `capacity`; dynamic state lives under `status`, `usage`, and `free_units`.
 1. **Hardware Sync**: `worker.py` pulls host state from `main.py`, then polls each provider (e.g. Proxmox).
     - **One-time Capacity Sync**: If a host's capacity is unrecorded, it is calculated and written to the DB exactly once. `main.py` treats capacity as a one-time DB init.
     - **Looping Runtime Sync**: On each tick, `worker.py` natively calculates `free_units` and POSTs a complete runtime snapshot to `main.py`: `{"capacity": {...}, "usage": {...}, "free_units": X}`. `main.py` is completely dumb and simply caches the payload without hitting the DB.

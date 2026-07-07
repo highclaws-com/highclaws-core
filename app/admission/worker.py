@@ -96,10 +96,10 @@ def calc_free_units(state, usage):
     vps_unit_disk_gib = state["vps_unit_disk_gib"]
 
     for host_ip, entry in state["capacity"].items():
-        if entry.get("status") != "online":
+        if state["status"].get(host_ip) != "online":
             continue
 
-        cap = entry.get("capacity", {})
+        cap = entry.get("capacity") or {}
         use = usage.get(host_ip, {})
 
         capacity_ram_units = int(cap.get("ram", 0) / vps_unit_memory_gib)

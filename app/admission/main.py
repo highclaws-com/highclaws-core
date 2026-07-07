@@ -17,6 +17,7 @@ PVE_TOKEN_DIR = os.getenv("PVE_TOKEN_DIR", "/secrets/pve")
 _hosts = {
     "free_units": 0,
     "capacity": {},
+    "status": {},
     "usage": {}
 }
 PROVIDER_VPS = ""
@@ -109,11 +110,14 @@ with psycopg.connect(DB_URL, autocommit=True) as conn:
 
     with conn.cursor(row_factory=dict_row) as cur:
         reconcile_hosts(cur)
-        cur.execute('SELECT * FROM "AdmissionHost"')
-        _hosts["capacity"] = {
-            row.pop("host"): row
-            for row in cur.fetchall()
-        }
+        cur.execute('SELECT host, provider, capacity, status FROM "AdmissionHost"')
+        for row in cur.fetchall():
+            host = row["host"]
+            _hosts["capacity"][host] = {
+                "provider": row["provider"],
+                "capacity": row["capacity"],
+            }
+            _hosts["status"][host] = row["status"]
 
 
 
@@ -140,8 +144,8 @@ def toggle_host_status(host: str, uid: int = Header(alias="X-User-Uid")):
                 'UPDATE "AdmissionHost" SET status = %s WHERE host = %s',
                 (new_status, host)
             )
-            if host in _hosts["capacity"]:
-                _hosts["capacity"][host]['status'] = new_status
+            if host in _hosts["status"]:
+                _hosts["status"][host] = new_status
 
             return {"host": host, "status": new_status}
 
@@ -158,6 +162,7 @@ def delete_host(host: str, uid: int = Header(alias="X-User-Uid")):
                 raise HTTPException(status_code=404, detail="Host not found")
 
     _hosts["capacity"].pop(host, None)
+    _hosts["status"].pop(host, None)
     _hosts["usage"].pop(host, None)
 
     return {"status": "ok"}
