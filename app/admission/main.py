@@ -74,7 +74,6 @@ def reconcile_hosts(cur):
     else:
         cur.execute('UPDATE "AdmissionHost" SET status = \'draining\'')
 
-
 with psycopg.connect(DB_URL, autocommit=True) as conn:
     with conn.cursor() as cur:
         cur.execute('''
@@ -241,7 +240,6 @@ def validate_admission_code(
 
 @app.get("/api/v1/status")
 def get_status(
-    invite_code: str | None = None,
     uid: int = Header(alias="X-User-Uid")
 ):
     with psycopg.connect(DB_URL) as conn:

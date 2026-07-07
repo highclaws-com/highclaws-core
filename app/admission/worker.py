@@ -118,6 +118,10 @@ def calc_free_units(state, usage):
 def sync_usage(state):
     usage = {}
     for host_ip, entry in state["capacity"].items():
+        if state["status"].get(host_ip) != "online":
+            usage[host_ip] = {}
+            continue
+
         poll_fn = _POLL_FN[entry["provider"]]
         res = poll_fn(host_ip)
         usage[host_ip] = res["usage"]
