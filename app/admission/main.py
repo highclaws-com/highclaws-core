@@ -1,15 +1,19 @@
 import os
 import configparser
 import uvicorn
-import secrets
 import psycopg
 from psycopg.rows import dict_row
-from psycopg.types.json import Jsonb
 from fastapi import Body, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
+from utils import (
+    get_active_sandbox_units,
+    insert_admission_code,
+    reconcile_hosts,
+    validated_code,
+)
+
 CODE_EXPIRY_HOURS = int(os.environ.get("CODE_EXPIRY_HOURS", "24"))
-DEAD_STATUS_SQL = "('deleted', 'deleting', 'failure')"
 LIKELY_ACTIVE_STATUSES = ["active", "trialing", "past_due"]
 
 # Database connection settings
@@ -56,88 +60,6 @@ def _parse_vps_specs_unit():
 _parse_vps_specs_unit()
 
 
-def reconcile_hosts(cur):
-    ext = ".token"
-    host_ips = sorted(
-        fname[:-len(ext)]
-        for fname in os.listdir(PVE_TOKEN_DIR)
-        if fname.endswith(ext)
-    )
-    for host_ip in host_ips:
-        cur.execute('''
-            INSERT INTO "AdmissionHost" (host, provider)
-            VALUES (%s, %s)
-            ON CONFLICT (host) DO NOTHING
-        ''', (host_ip, PROVIDER_VPS))
-
-    if host_ips:
-        cur.execute(
-            'UPDATE "AdmissionHost" SET status = \'draining\' '
-            'WHERE host != ALL(%s)',
-            (host_ips,)
-        )
-    else:
-        cur.execute('UPDATE "AdmissionHost" SET status = \'draining\'')
-
-
-def get_active_sandbox_units():
-    with psycopg.connect(DB_URL) as conn:
-        with conn.cursor() as cur:
-            cur.execute(f'''
-                SELECT COALESCE(SUM(def.vps_unit), 0)
-                FROM "Sandbox" def
-                JOIN "ProvisionVPS" vps ON def.provision_id = vps.provision_id
-                WHERE def.status NOT IN {DEAD_STATUS_SQL}
-                  AND vps.status NOT IN {DEAD_STATUS_SQL}
-            ''')
-            return cur.fetchone()[0]
-
-
-def insert_admission_code(
-    cur,
-    uid: int | None,
-    max_uses: int,
-    expiry_hours: int,
-    bonus: dict | None = None,
-):
-    code = secrets.token_hex(4).upper()
-    cur.execute(
-        '''
-        INSERT INTO "AdmissionCode" (code, uid, bonus, max_uses, expires_at)
-        VALUES (%s, %s, %s, %s, now() + (%s * interval '1 hour'))
-        ''',
-        (
-            code,
-            uid,
-            Jsonb(bonus) if bonus is not None else None,
-            max_uses,
-            expiry_hours,
-        )
-    )
-    return code
-
-
-def _validated_code(cur, code: str, uid: int, for_update: bool = False):
-    # SELECT ... FOR UPDATE takes an exclusive row lock on each returned row
-    # until this transaction commits or rolls back. A concurrent SELECT ...
-    # FOR UPDATE targeting the same row waits for that lock, then evaluates
-    # the WHERE clause to avoid double-spending.
-    lock_clause = " FOR UPDATE" if for_update else ""
-    cur.execute(
-        f'''
-        SELECT code, bonus
-        FROM "AdmissionCode"
-        WHERE code = %s
-          AND (uid IS NULL OR uid = %s)
-          AND used_count < max_uses
-          AND (expires_at IS NULL OR expires_at > now())
-        {lock_clause}
-        ''',
-        (code, uid)
-    )
-    return cur.fetchone()
-
-
 with psycopg.connect(DB_URL, autocommit=True) as conn:
     with conn.cursor() as cur:
         cur.execute('''
@@ -171,7 +93,7 @@ with psycopg.connect(DB_URL, autocommit=True) as conn:
         ''')
 
     with conn.cursor(row_factory=dict_row) as cur:
-        reconcile_hosts(cur)
+        reconcile_hosts(cur, PVE_TOKEN_DIR, PROVIDER_VPS)
         cur.execute('SELECT host, provider, status FROM "AdmissionHost"')
         for row in cur.fetchall():
             host = row["host"]
@@ -291,7 +213,7 @@ def validate_admission_code(
 
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor() as cur:
-            valid = _validated_code(cur, code, uid) is not None
+            valid = validated_code(cur, code, uid) is not None
 
     return {"valid": valid}
 
@@ -307,7 +229,7 @@ def redeem_admission_code(
 
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
-            admission_code = _validated_code(cur, code, uid, for_update=True)
+            admission_code = validated_code(cur, code, uid, for_update=True)
             if not admission_code:
                 raise HTTPException(status_code=400, detail="invalid_code")
 

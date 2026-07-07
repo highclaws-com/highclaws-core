@@ -8,7 +8,7 @@ from proxmoxer import ProxmoxAPI
 import psycopg
 from psycopg.rows import dict_row
 
-from main import insert_admission_code
+from utils import insert_admission_code
 
 DB_URL = os.environ["DB_URL"]
 WORKER_INTERVAL_SECONDS = int(os.environ.get("WORKER_INTERVAL_SECONDS", "30"))
