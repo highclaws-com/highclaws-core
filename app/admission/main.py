@@ -243,6 +243,10 @@ def generate_admission_code(
 
 
 def _validated_code(cur, code: str, uid: int, for_update: bool = False):
+    # SELECT ... FOR UPDATE takes an exclusive row lock on each returned row
+    # until this transaction commits or rolls back. A concurrent SELECT ...
+    # FOR UPDATE targeting the same row waits for that lock, then evaluates
+    # the WHERE clause to avoid double-spending.
     lock_clause = " FOR UPDATE" if for_update else ""
     cur.execute(
         f'''
