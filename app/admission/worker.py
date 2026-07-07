@@ -8,6 +8,8 @@ from proxmoxer import ProxmoxAPI
 import psycopg
 from psycopg.rows import dict_row
 
+from main import insert_admission_code
+
 DB_URL = os.environ["DB_URL"]
 WORKER_INTERVAL_SECONDS = int(os.environ.get("WORKER_INTERVAL_SECONDS", "30"))
 HOST_CAPACITY_SPARE_GIB = int(os.environ.get("HOST_CAPACITY_SPARE_GIB", "10"))
@@ -136,7 +138,7 @@ def process_queue(total_free_units):
     if total_free_units <= 0:
         return
 
-    with psycopg.connect(DB_URL, autocommit=True) as conn:
+    with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
                 'SELECT COUNT(*) as count '
@@ -153,34 +155,21 @@ def process_queue(total_free_units):
 
             for user in batch_users:
                 uid = user["uid"]
-                try:
-                    payload = json.dumps({
-                        "uid": uid,
-                        "max_uses": 1,
-                        "expiry_hours": CODE_EXPIRY_HOURS
-                    }).encode("utf-8")
-                    req = urllib.request.Request(
-                        f"{ADMISSION_URL}/api/v1/code/generate",
-                        data=payload,
-                        headers={
-                            "Content-Type": "application/json",
-                            "X-User-Uid": "1"
-                        }
-                    )
-                    with urllib.request.urlopen(req) as resp:
-                        if resp.status != 200:
-                            raise RuntimeError(f"API Error: {resp.status}")
+                code = insert_admission_code(
+                    cur,
+                    uid=uid,
+                    max_uses=1,
+                    expiry_hours=CODE_EXPIRY_HOURS,
+                )
 
-                    # TODO: send the email here!
+                # TODO: send the email here!
 
-                    cur.execute(
-                        'UPDATE "AdmissionQueue" '
-                        'SET reachout_cnt = reachout_cnt + 1 '
-                        'WHERE uid = %s',
-                        (uid,)
-                    )
-                except Exception as e:
-                    print(f"Admission fail {uid}: {e}", flush=True)
+                cur.execute(
+                    'UPDATE "AdmissionQueue" '
+                    'SET reachout_cnt = reachout_cnt + 1 '
+                    'WHERE uid = %s',
+                    (uid,)
+                )
 
             print(f"Admitted {len(batch_users)} users.", flush=True)
 

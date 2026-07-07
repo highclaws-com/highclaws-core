@@ -177,9 +177,12 @@ The worker calls the Admission API through `ADMISSION_URL`, which is set to
 Batch release:
 
 1. Select up to `total_free_units` users using the ranking order above.
-2. Generate one code per selected user through `POST /api/v1/code/generate`.
+2. Generate one `AdmissionCode` per selected user inside the worker DB transaction.
 3. TODO: send the invite email.
-4. Increment `AdmissionQueue.reachout_cnt` after successful generation/reachout.
+4. Increment `AdmissionQueue.reachout_cnt` in the same transaction.
+
+The worker does not use `autocommit=True` for batch release. Code creation and
+`reachout_cnt` updates commit together, or roll back together if the batch fails.
 
 Users stay in `AdmissionQueue` until they redeem a code or call
 `DELETE /api/v1/waitlist`.
@@ -265,3 +268,6 @@ does not reserve capacity after the user leaves for Stripe Checkout.
 ## Remaining Work
 
 - Implement email/reachout delivery in `app/admission/worker.py`.
+  - Keep the code creation and reachout state boundary explicit. If email is sent
+    directly from the worker, decide how to handle the non-rollbackable external
+    email side effect before incrementing `reachout_cnt`.

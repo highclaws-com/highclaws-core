@@ -93,6 +93,51 @@ def get_active_sandbox_units():
             return cur.fetchone()[0]
 
 
+def insert_admission_code(
+    cur,
+    uid: int | None,
+    max_uses: int,
+    expiry_hours: int,
+    bonus: dict | None = None,
+):
+    code = secrets.token_hex(4).upper()
+    cur.execute(
+        '''
+        INSERT INTO "AdmissionCode" (code, uid, bonus, max_uses, expires_at)
+        VALUES (%s, %s, %s, %s, now() + (%s * interval '1 hour'))
+        ''',
+        (
+            code,
+            uid,
+            Jsonb(bonus) if bonus is not None else None,
+            max_uses,
+            expiry_hours,
+        )
+    )
+    return code
+
+
+def _validated_code(cur, code: str, uid: int, for_update: bool = False):
+    # SELECT ... FOR UPDATE takes an exclusive row lock on each returned row
+    # until this transaction commits or rolls back. A concurrent SELECT ...
+    # FOR UPDATE targeting the same row waits for that lock, then evaluates
+    # the WHERE clause to avoid double-spending.
+    lock_clause = " FOR UPDATE" if for_update else ""
+    cur.execute(
+        f'''
+        SELECT code, bonus
+        FROM "AdmissionCode"
+        WHERE code = %s
+          AND (uid IS NULL OR uid = %s)
+          AND used_count < max_uses
+          AND (expires_at IS NULL OR expires_at > now())
+        {lock_clause}
+        ''',
+        (code, uid)
+    )
+    return cur.fetchone()
+
+
 with psycopg.connect(DB_URL, autocommit=True) as conn:
     with conn.cursor() as cur:
         cur.execute('''
@@ -222,45 +267,17 @@ def generate_admission_code(
     if payload.trial_hours_addition is not None:
         bonus = {"trial_hours_addition": payload.trial_hours_addition}
 
-    code = secrets.token_hex(4).upper()
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor() as cur:
-            cur.execute(
-                '''
-                INSERT INTO "AdmissionCode" (code, uid, bonus, max_uses, expires_at)
-                VALUES (%s, %s, %s, %s, now() + (%s * interval '1 hour'))
-                ''',
-                (
-                    code,
-                    payload.uid,
-                    Jsonb(bonus) if bonus is not None else None,
-                    payload.max_uses,
-                    payload.expiry_hours,
-                )
+            code = insert_admission_code(
+                cur,
+                uid=payload.uid,
+                max_uses=payload.max_uses,
+                expiry_hours=payload.expiry_hours,
+                bonus=bonus,
             )
 
     return {"code": code}
-
-
-def _validated_code(cur, code: str, uid: int, for_update: bool = False):
-    # SELECT ... FOR UPDATE takes an exclusive row lock on each returned row
-    # until this transaction commits or rolls back. A concurrent SELECT ...
-    # FOR UPDATE targeting the same row waits for that lock, then evaluates
-    # the WHERE clause to avoid double-spending.
-    lock_clause = " FOR UPDATE" if for_update else ""
-    cur.execute(
-        f'''
-        SELECT code, bonus
-        FROM "AdmissionCode"
-        WHERE code = %s
-          AND (uid IS NULL OR uid = %s)
-          AND used_count < max_uses
-          AND (expires_at IS NULL OR expires_at > now())
-        {lock_clause}
-        ''',
-        (code, uid)
-    )
-    return cur.fetchone()
 
 
 @app.get("/api/v1/code/validate")
