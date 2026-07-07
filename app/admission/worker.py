@@ -121,8 +121,14 @@ def sync_usage(state):
         pass
 
 
-def get_top_waitlist_users(queue_list: list, limit: int):
-    raise NotImplementedError("Waitlist sorter to be implemented")
+def rank_waitlist_users(cur, limit: int):
+    cur.execute('''
+        SELECT *
+        FROM "AdmissionQueue"
+        ORDER BY reachout_cnt ASC, priority DESC, created_at ASC
+        LIMIT %s
+    ''', (limit,))
+    return cur.fetchall()
 
 
 def process_queue(total_free_units):
@@ -139,14 +145,12 @@ def process_queue(total_free_units):
                 print("Skip admission: Active batch running.", flush=True)
                 return
 
-            cur.execute('SELECT * FROM "AdmissionQueue"')
-            queue_list = cur.fetchall()
-            queue_users = get_top_waitlist_users(queue_list, total_free_units)
+            batch_users = rank_waitlist_users(cur, total_free_units)
 
-            if not queue_users:
+            if not batch_users:
                 return
 
-            for user in queue_users:
+            for user in batch_users:
                 uid = user["uid"]
                 try:
                     payload = json.dumps({
@@ -177,7 +181,7 @@ def process_queue(total_free_units):
                 except Exception as e:
                     print(f"Admission fail {uid}: {e}", flush=True)
 
-            print(f"Admitted {len(queue_users)} users.", flush=True)
+            print(f"Admitted {len(batch_users)} users.", flush=True)
 
 
 def main():

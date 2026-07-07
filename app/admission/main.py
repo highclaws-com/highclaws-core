@@ -369,5 +369,13 @@ def join_waitlist(uid: int = Header(alias="X-User-Uid")):
     return {"status": "ok"}
 
 
+@app.delete("/api/v1/waitlist")
+def quit_waitlist(uid: int = Header(alias="X-User-Uid")):
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor() as cur:
+            cur.execute('DELETE FROM "AdmissionQueue" WHERE uid = %s', (uid,))
+    return {"status": "ok"}
+
+
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8000)
