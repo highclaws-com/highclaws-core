@@ -29,6 +29,7 @@ stripe.api_key = os.environ["STRIPE_SECRET_KEY"]
 STRIPE_WEBHOOK_SECRET = os.environ["STRIPE_WEBHOOK_SECRET"]
 LIKELY_ACTIVE_STATUSES = ("active", "trialing", "past_due")
 ENTITLED_STATUSES = ("active", "trialing")
+CHECKOUT_CAPACITY_LOCK_ID = 42001
 STRIPE_METADATA_TRIAL_HOURS_QUOTA_KEY = os.environ.get(
     "STRIPE_METADATA_TRIAL_HOURS_QUOTA_KEY", "monthly_quota__trial_hours"
 )
@@ -983,6 +984,28 @@ def checkout_plan(
                     raise HTTPException(status_code=400, detail="invalid_code")
 
                 session_kwargs["metadata"]["invite_code"] = invite_code
+
+            # Invite-code checkout is gated by code validity; this capacity gate
+            # only blocks organic checkout when general availability is gone.
+            requested_vps_units = (plan["active_usage_bar__vps_unit"] or 0) * quantity
+            if requested_vps_units > 0 and not invite_code:
+                cur.execute('SELECT pg_advisory_xact_lock(%s)', (CHECKOUT_CAPACITY_LOCK_ID,))
+                try:
+                    availability = _admission_request(
+                        "GET",
+                        "/api/v1/availability",
+                        uid,
+                        query={
+                            "quick_check": "false",
+                        },
+                    )
+                except urllib.error.URLError as e:
+                    raise HTTPException(status_code=502, detail=str(e))
+                if requested_vps_units > availability.get("general_avail", 0):
+                    raise HTTPException(
+                        status_code=409,
+                        detail="admission_capacity_unavailable"
+                    )
 
             if existing_sub and existing_sub["paygate_customer_id"]:
                 session_kwargs["customer"] = existing_sub["paygate_customer_id"]

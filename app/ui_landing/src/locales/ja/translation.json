@@ -104,6 +104,7 @@
   "plan_change_success": "プランを更新しました。",
   "billing_error_unable_to_switch_unless_cancel": "このオプションに切り替える前に、現在のプランを完全にキャンセルしてください。",
   "billing_error_use_active_plan_redeem": "すでに有効なプランがあります。現在のプランからこのコードを引き換えてください。",
+  "billing_error_admission_capacity_unavailable": "現在サーバーが満杯です。順番待ちに参加するか、後でもう一度お試しください。",
   "billing_error_unable_to_modify_onetime_plan": "1回払いプランは再開または変更できません。別のプランを選ぶ前に今すぐキャンセルしてください。",
   "free_trial_queue_warning": "サーバーが満杯の場合は順番待ちになる可能性があります"
 }

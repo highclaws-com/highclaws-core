@@ -349,6 +349,7 @@ def get_availability(
         _hosts["total_free_units"],
         max(0, _hosts["total_units"] - get_active_sandbox_units()),
     )
+
     return {
         "general_avail": max(0, total_free_units - pending),
         "total_free_units": total_free_units,

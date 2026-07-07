@@ -102,6 +102,7 @@
   "plan_change_success": "Votre plan a été mis à jour.",
   "billing_error_unable_to_switch_unless_cancel": "Annulez complètement le plan actuel avant de passer à cette option.",
   "billing_error_use_active_plan_redeem": "Vous avez déjà un plan actif. Utilisez ce code depuis votre plan actuel.",
+  "billing_error_admission_capacity_unavailable": "Les serveurs sont actuellement pleins. Rejoignez la liste d'attente ou réessayez plus tard.",
   "billing_error_unable_to_modify_onetime_plan": "Les plans à paiement unique ne peuvent pas être repris ou modifiés. Annulez immédiatement avant de choisir un autre plan.",
   "free_trial_queue_warning": "Il peut y avoir une file d'attente lorsque les serveurs sont pleins"
 }
