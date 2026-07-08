@@ -200,16 +200,44 @@ def process_queue(total_free_units):
 
 
 def main():
+    print(
+        "Admission worker started "
+        f"(interval={WORKER_INTERVAL_SECONDS}s, "
+        f"spare_gib={HOST_CAPACITY_SPARE_GIB}, "
+        f"code_expiry_hours={CODE_EXPIRY_HOURS})",
+        flush=True,
+    )
+
     while True:
         try:
+            print("Fetching admission host state...", flush=True)
             state = fetch_host_state()
+            print(
+                f"Fetched host state: {len(state.get('capacity', {}))} host(s)",
+                flush=True,
+            )
+
+            print("Refreshing host usage...", flush=True)
             refresh_usage(state)
+            print(
+                "Refreshed usage: "
+                f"total_units={state['total_units']}, "
+                f"total_free_units={state['total_free_units']}",
+                flush=True,
+            )
+
+            print("Syncing usage to admission API...", flush=True)
             sync_usage(state)
+            print("Usage sync complete.", flush=True)
+
+            print("Processing admission queue...", flush=True)
             process_queue(state["total_free_units"])
+            print("Admission queue processing complete.", flush=True)
 
         except Exception as e:
             print(f"Worker crash: {e}", flush=True)
 
+        print(f"Sleeping for {WORKER_INTERVAL_SECONDS}s...", flush=True)
         time.sleep(WORKER_INTERVAL_SECONDS)
 
 
