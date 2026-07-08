@@ -210,6 +210,7 @@ def process_queue(total_units, total_free_units):
                     expiry_hours=CODE_EXPIRY_HOURS,
                 )
 
+                print(f"Sending invite email: uid={uid}, email={email}", flush=True)
                 send_invite_email(email, code)
 
                 cur.execute(
@@ -219,6 +220,7 @@ def process_queue(total_units, total_free_units):
                     'WHERE uid = %s',
                     (uid,)
                 )
+                print(f"User invited.", flush=True)
 
             print(f"Admitted {len(batch_users)} users.", flush=True)
 
