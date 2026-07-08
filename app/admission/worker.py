@@ -171,6 +171,42 @@ def rank_waitlist_users(cur, limit: int):
     return cur.fetchall()
 
 
+def reachout_waitlist_user(cur, uid: int, email: str):
+    code = insert_admission_code(
+        cur,
+        uid=uid,
+        max_uses=1,
+        expiry_hours=CODE_EXPIRY_HOURS,
+    )
+
+    email_sent = True
+    try:
+        print(f"Sending invite email: uid={uid}, email={email}", flush=True)
+        send_invite_email(email, code)
+    except Exception as e:
+        email_sent = False
+        print(
+            f"Invite email failed: uid={uid}, email={email}, error={e}",
+            flush=True,
+        )
+        cur.execute(
+            'DELETE FROM "AdmissionCode" WHERE code = %s AND uid = %s',
+            (code, uid)
+        )
+
+    cur.execute(
+        'UPDATE "AdmissionQueue" '
+        'SET reachout_cnt = reachout_cnt + 1, '
+        'reachout_timestamp = now() '
+        'WHERE uid = %s',
+        (uid,)
+    )
+    print(
+        f"Reachout recorded: uid={uid}, email_sent={email_sent}",
+        flush=True,
+    )
+
+
 def process_queue(total_units, total_free_units):
     if total_free_units <= 0:
         print("Skip admission: no cached free units.", flush=True)
@@ -210,41 +246,7 @@ def process_queue(total_units, total_free_units):
                 return
 
             for user in batch_users:
-                uid = user["uid"]
-                email = user["email"]
-                code = insert_admission_code(
-                    cur,
-                    uid=uid,
-                    max_uses=1,
-                    expiry_hours=CODE_EXPIRY_HOURS,
-                )
-
-                email_sent = True
-                try:
-                    print(f"Sending invite email: uid={uid}, email={email}", flush=True)
-                    send_invite_email(email, code)
-                except Exception as e:
-                    email_sent = False
-                    print(
-                        f"Invite email failed: uid={uid}, email={email}, error={e}",
-                        flush=True,
-                    )
-                    cur.execute(
-                        'DELETE FROM "AdmissionCode" WHERE code = %s AND uid = %s',
-                        (code, uid)
-                    )
-
-                cur.execute(
-                    'UPDATE "AdmissionQueue" '
-                    'SET reachout_cnt = reachout_cnt + 1, '
-                    'reachout_timestamp = now() '
-                    'WHERE uid = %s',
-                    (uid,)
-                )
-                print(
-                    f"Reachout recorded: uid={uid}, email_sent={email_sent}",
-                    flush=True,
-                )
+                reachout_waitlist_user(cur, user["uid"], user["email"])
 
             print(f"Admitted {len(batch_users)} users.", flush=True)
 
