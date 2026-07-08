@@ -665,12 +665,6 @@ ssh -T $SSH_ADDR < ./scripts/pve_sandboxer.sh
 # modify app/rq_provision/cloud-init/specs.ini `required_*`
 export HOST_CAPACITY_SPARE_GIB=0
 
-# query associated UIDs in terms of used Emails
-docker exec $(docker ps -q --filter "name=rq_api") \
-    curl -s http://billing:8000/internal/associated-uids/123
-# email sending
-docker exec $(docker ps -q --filter "name=auth[^_]") \
-    node email.js --sendto your@email.com
 # admission APIs
 docker exec $(docker ps -q --filter "name=admission[^_]") \
     curl -X POST -H 'X-User-Uid: 1' \
@@ -686,8 +680,24 @@ docker exec $(docker ps -q --filter "name=admission[^_]") \
     -H 'X-User-Uid: 1' -H 'Content-Type: application/json' \
     -d '{"max_uses": 1, "expiry_hours": 24, "trial_hours_addition": 10}'
 docker exec $(docker ps -q --filter "name=admission[^_]") \
-    curl -s -X GET -H 'X-User-Uid: 1' -H 'Content-Type: application/json' \
+    curl -s -X GET -H 'X-User-Uid: 3' -H 'Content-Type: application/json' \
     http://localhost:8000/api/v1/code/validate/42F2C636
+
+# join / quit the waitlist
+docker exec $(docker ps -q --filter "name=admission[^_]") \
+    curl -s -X PUT http://localhost:8000/api/v1/waitlist \
+    -H 'X-User-Uid: 3' -H 'Content-Type: application/json' \
+    -d '{"email": "oauth_only_user@bind_mail.local", "invite_code": "42F2C636"}' | jq
+docker exec $(docker ps -q --filter "name=admission[^_]") \
+    curl -s -X DELETE http://localhost:8000/api/v1/waitlist \
+    -H 'X-User-Uid: 3' | jq
+
+# query associated UIDs in terms of used Emails
+docker exec $(docker ps -q --filter "name=rq_api") \
+    curl -s http://billing:8000/internal/associated-uids/123
+# email sending
+docker exec $(docker ps -q --filter "name=auth[^_]") \
+    node email.js --sendto your@email.com
 ```
 
 ### Hetzner PVE Server
