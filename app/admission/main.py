@@ -74,6 +74,7 @@ with psycopg.connect(DB_URL, autocommit=True) as conn:
             );
             CREATE TABLE IF NOT EXISTS "AdmissionQueue" (
                 uid INTEGER PRIMARY KEY,
+                email TEXT NOT NULL,
                 priority INTEGER NOT NULL DEFAULT 5,
                 reachout_cnt INTEGER NOT NULL DEFAULT 0,
                 reachout_timestamp TIMESTAMP WITH TIME ZONE,
@@ -88,6 +89,7 @@ with psycopg.connect(DB_URL, autocommit=True) as conn:
                 used_count INTEGER NOT NULL DEFAULT 0,
                 expires_at TIMESTAMP WITH TIME ZONE,
                 created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+                CHECK (code = upper(code)),
                 CHECK (max_uses >= 1),
                 CHECK (used_count >= 0)
             );
@@ -295,6 +297,7 @@ def get_availability(
 
 
 class WaitlistJoinRequest(BaseModel):
+    email: str
     invite_code: str | None = None
 
 
@@ -303,16 +306,25 @@ def join_waitlist(
     payload: WaitlistJoinRequest,
     uid: int = Header(alias="X-User-Uid")
 ):
+    email = payload.email.strip().lower()
+
     priority_boost = 0
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                'SELECT 1 FROM "AuthUsedEmail" WHERE uid = %s AND email = %s',
+                (uid, email)
+            )
+            if cur.fetchone() is None:
+                raise HTTPException(status_code=400, detail="email_not_verified")
+
             if payload.invite_code:
                 admission_code = validated_code(cur, payload.invite_code, uid)
                 if not admission_code:
                     raise HTTPException(status_code=400, detail="invalid_code")
                 priority_boost = admission_code["priority_boost"]
 
-            upsert_waitlist_user(cur, uid, priority_boost)
+            upsert_waitlist_user(cur, uid, email, priority_boost)
 
     return {"status": "ok", "priority_boost": priority_boost}
 

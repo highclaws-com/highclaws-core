@@ -6,7 +6,7 @@ const passport = require('passport');
 const database = require('./database');
 const passhash = require('./passhash');
 const { generatePowChallenge } = require('./pow');
-const { email_verification_code } = require('./email');
+const { email_code } = require('./email');
 const { requirePoW, requireAuth } = require('./middleware');
 
 const PORT = parseInt(process.env.PORT || "19721", 10);
@@ -351,6 +351,43 @@ app.get('/secret', async (req, res) => {
   }
 });
 
+/* this route will be protected for internal access only */
+app.post('/email/code', async (req, res) => {
+  const email = req.body.email || "";
+  const code = req.body.code;
+  const subject = req.body.subject;
+  const title = req.body.title;
+  const description = req.body.description;
+  const footer = req.body.footer;
+
+  if (!email || !code || !subject || !title || !description) {
+    return res.status(400).json({
+      pass: false,
+      reason: "invalid_request",
+      errmsg: "email, code, subject, title, and description are required"
+    });
+  }
+
+  const [success, error] = await email_code(
+    email,
+    code,
+    subject,
+    title,
+    description,
+    footer
+  );
+
+  if (!success) {
+    return res.status(500).json({
+      pass: false,
+      reason: "send_email_failed",
+      errmsg: error
+    });
+  }
+
+  return res.json({ pass: true, email });
+});
+
 app.get('/ip', (req, res) => {
   const ip_addr = req.headers['x-real-ip'] || req.ip || "127.0.0.1";
   res.json({ ip: ip_addr });
@@ -423,7 +460,13 @@ app.post('/email', requirePoW, async (req, res) => {
   // Send email with verification code
   const code = Math.floor(100000 + Math.random() * 900000).toString(); // 6 digit code
   await database.storeEmailCode(ip_addr, email, salt, code);
-  const [success, error] = await email_verification_code(email, code);
+  const [success, error] = await email_code(
+    email,
+    code,
+    `${code} is your verification code`,
+    "Verification code",
+    "Enter the following verification code to continue login or registration:"
+  );
   if (!success) {
     return res.status(500).json({
       pass: false,

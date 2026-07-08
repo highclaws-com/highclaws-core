@@ -103,7 +103,7 @@ def insert_admission_code(
     return code
 
 
-def upsert_waitlist_user(cur, uid: int, priority_boost: int = 0):
+def upsert_waitlist_user(cur, uid: int, email: str, priority_boost: int = 0):
     cur.execute('''
         WITH default_priority AS (
             SELECT column_default::integer AS value
@@ -111,16 +111,17 @@ def upsert_waitlist_user(cur, uid: int, priority_boost: int = 0):
             WHERE table_name = 'AdmissionQueue'
               AND column_name = 'priority'
         )
-        INSERT INTO "AdmissionQueue" (uid, priority)
-        SELECT %s, value + %s
+        INSERT INTO "AdmissionQueue" (uid, email, priority)
+        SELECT %s, %s, value + %s
         FROM default_priority
         ON CONFLICT (uid) DO UPDATE
-            SET priority = GREATEST("AdmissionQueue".priority, EXCLUDED.priority)
-    ''', (uid, priority_boost))
+            SET email = EXCLUDED.email,
+                priority = GREATEST("AdmissionQueue".priority, EXCLUDED.priority)
+    ''', (uid, email, priority_boost))
 
 
 def validated_code(cur, code: str, uid: int, for_update: bool = False):
-    code = code.strip() or ""
+    code = code.strip().upper() or ""
 
     # SELECT ... FOR UPDATE takes an exclusive row lock on each returned row
     # until this transaction commits or rolls back. A concurrent SELECT ...

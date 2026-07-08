@@ -16,6 +16,7 @@ HOST_CAPACITY_SPARE_GIB = int(os.environ.get("HOST_CAPACITY_SPARE_GIB", "10"))
 CODE_EXPIRY_HOURS = int(os.environ.get("CODE_EXPIRY_HOURS", "24"))
 REACHOUT_COOLDOWN_DAYS = int(os.environ.get("REACHOUT_COOLDOWN_DAYS", "7"))
 ADMISSION_URL = os.environ.get("ADMISSION_URL", "http://admission:8000")
+AUTH_URL = os.environ.get("AUTH_URL", "http://auth:19721")
 
 GIB = 1024 ** 3
 PVE_TOKEN_DIR = os.getenv("PVE_TOKEN_DIR", "/secrets/pve")
@@ -125,6 +126,25 @@ def sync_usage(state):
         pass
 
 
+def send_invite_email(email: str, code: str):
+    payload = {
+        "email": email,
+        "code": code,
+        "subject": "HighClaws access code",
+        "title": "Your access code is ready",
+        "description": "Use the following access code to get started:",
+        "footer": "Want to unsubscribe? Go to highclaws.com and leave the waitlist.",
+    }
+    req = urllib.request.Request(
+        f"{AUTH_URL}/email/code",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST"
+    )
+    with urllib.request.urlopen(req, timeout=10):
+        pass
+
+
 def rank_waitlist_users(cur, limit: int):
     cur.execute('''
         SELECT *
@@ -158,6 +178,7 @@ def process_queue(total_free_units):
 
             for user in batch_users:
                 uid = user["uid"]
+                email = user["email"]
                 code = insert_admission_code(
                     cur,
                     uid=uid,
@@ -165,7 +186,7 @@ def process_queue(total_free_units):
                     expiry_hours=CODE_EXPIRY_HOURS,
                 )
 
-                # TODO: send the email here!
+                send_invite_email(email, code)
 
                 cur.execute(
                     'UPDATE "AdmissionQueue" '

@@ -30,6 +30,7 @@ Tracks waitlist state. One row per user.
 | Column | Type | Notes |
 |---|---|---|
 | `uid` | INT PK | one entry per user |
+| `email` | TEXT | destination address for waitlist reachout |
 | `priority` | INT DEFAULT 5 | higher priority wins within the same reachout count |
 | `reachout_cnt` | INT DEFAULT 0 | successful invite reachouts already sent |
 | `reachout_timestamp` | TIMESTAMPTZ nullable | last successful invite reachout time |
@@ -98,10 +99,13 @@ uses this strict check during organic checkout gating.
 
 ### Waitlist
 
-- `PUT /api/v1/waitlist`: add the authenticated user to `AdmissionQueue`.
+- `PUT /api/v1/waitlist`: add the authenticated user to `AdmissionQueue` with
+  the submitted email destination.
 - `DELETE /api/v1/waitlist`: remove the authenticated user from `AdmissionQueue`.
 
-Both endpoints identify the user via `X-User-Uid`.
+Both endpoints identify the user via `X-User-Uid`. Join requests also include
+`email`, which must match one of the user's `AuthUsedEmail` rows. Admission
+stores that email on the queue row and uses it for invite delivery.
 
 Join payload is optional:
 
@@ -149,6 +153,9 @@ Validation checks:
 - `expires_at IS NULL OR expires_at > now()`
 
 This endpoint is advisory and does not lock or consume the code.
+Admission normalizes submitted codes to uppercase before validation, so code
+entry is case-insensitive. Generated codes are uppercase, and the
+`AdmissionCode` table enforces `CHECK (code = upper(code))`.
 
 ### Code Redemption
 
@@ -196,12 +203,14 @@ Batch release:
 
 1. Select up to `total_free_units` users using the ranking order above.
 2. Generate one `AdmissionCode` per selected user inside the worker DB transaction.
-3. TODO: send the invite email.
+3. Send the invite email through Auth's internal `POST /email/code`
+   API using the queued email destination.
 4. Increment `AdmissionQueue.reachout_cnt` and set `reachout_timestamp` in the
    same transaction.
 
-The worker does not use `autocommit=True` for batch release. Code creation and
-`reachout_cnt` updates commit together, or roll back together if the batch fails.
+The worker does not use `autocommit=True` for batch release. Code creation,
+email send, and `reachout_cnt` updates commit together, or roll back together if
+the batch fails.
 
 Users stay in `AdmissionQueue` until they redeem a code or call
 `DELETE /api/v1/waitlist`.
@@ -286,7 +295,6 @@ does not reserve capacity after the user leaves for Stripe Checkout.
 
 ## Remaining Work
 
-- Implement email/reachout delivery in `app/admission/worker.py`.
-  - Keep the code creation and reachout state boundary explicit. If email is sent
-    directly from the worker, decide how to handle the non-rollbackable external
-    email side effect before incrementing `reachout_cnt`.
+- Consider adding an email outbox if invite delivery needs durable retries. The
+  current worker sends email before committing the code transaction, which keeps
+  the implementation simple but cannot roll back the external email side effect.

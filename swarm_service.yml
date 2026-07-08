@@ -251,7 +251,7 @@ services:
         gateway.route: auth
         gateway.port: 19721
         gateway.limits: '{"rate": 1, "burst": 10, "conn": 10}'
-        gateway.internal: '["/secret", "/delete_account"]'
+        gateway.internal: '["/secret", "/delete_account", "/email/code"]'
     networks:
       - gateway_net
       - proxy_net
@@ -612,6 +612,7 @@ services:
       - CODE_EXPIRY_HOURS=${ADMISSION_CODE_EXPIRY_HOURS}
       - HOST_CAPACITY_SPARE_GIB=${HOST_CAPACITY_SPARE_GIB}
       - ADMISSION_URL=http://admission:8000
+      - AUTH_URL=http://auth:19721
     volumes:
       - ./app/rq_provision/secrets/pve:/secrets/pve:ro
     depends_on:

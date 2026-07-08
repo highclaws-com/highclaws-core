@@ -7,14 +7,24 @@ const EMAIL_DOMAIN = process.env.EMAIL_DOMAIN;
 const EMAIL_SMTP_KEY = process.env.EMAIL_SMTP_KEY;
 let resend = null;
 
-/**
- * Send an email verification code
- * @param {string} receiver - Recipient email address
- * @param {string|number} code - The verification code
- * @param {string} subject - Optional email subject
- * @returns {Promise<[boolean, any]>} [success, data/error]
- */
-async function email_verification_code(receiver, code, subject = null) {
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function renderTemplate(template, values) {
+  let rendered = template;
+  for (const [key, value] of Object.entries(values)) {
+    rendered = rendered.replaceAll(`__${key}__`, escapeHtml(value));
+  }
+  return rendered;
+}
+
+async function send_email(receiver, subject, html) {
   if (!EMAIL_SMTP_KEY) {
     console.error("Email Error: EMAIL_SMTP_KEY is not set.");
     return [false, "Email service not configured"];
@@ -25,14 +35,11 @@ async function email_verification_code(receiver, code, subject = null) {
       resend = new Resend(EMAIL_SMTP_KEY);
     }
 
-    const htmlPath = path.join(__dirname, 'email.html');
-    const htmlTemplate = fs.readFileSync(htmlPath, 'utf8');
-
     const { data, error } = await resend.emails.send({
-      from: `${EMAIL_DOMAIN} <verify@${EMAIL_DOMAIN}>`,
+      from: `${EMAIL_DOMAIN} <clawscode@${EMAIL_DOMAIN}>`,
       to: [receiver],
-      subject: subject || `${code} is your verification code`,
-      html: htmlTemplate.replace("__CODE__", String(code))
+      subject,
+      html
     });
 
     if (error) {
@@ -48,10 +55,35 @@ async function email_verification_code(receiver, code, subject = null) {
   }
 }
 
+async function email_code(
+  receiver,
+  code,
+  subject,
+  title,
+  description,
+  footer = "If you didn't make this request, you can safely ignore this email."
+) {
+  const htmlPath = path.join(__dirname, 'email.html');
+  const htmlTemplate = fs.readFileSync(htmlPath, 'utf8');
+  const normalizedCode = String(code).toUpperCase();
+  const html = renderTemplate(htmlTemplate, {
+    TITLE: title,
+    DESCRIPTION: description,
+    CODE: normalizedCode,
+    FOOTER: footer,
+  });
+
+  return send_email(receiver, subject, html);
+}
+
 if (require.main === module) {
   program
     .option('--sendto <email>', 'the test email address.')
     .option('--code <code>', 'test verification code', '123456')
+    .option('--subject <subject>', 'test email subject')
+    .option('--title <title>', 'test email title', 'Verification code')
+    .option('--description <description>', 'test email description', 'Enter the following code to continue:')
+    .option('--footer <footer>', 'test email footer')
     .parse(process.argv);
 
   const options = program.opts();
@@ -62,8 +94,16 @@ if (require.main === module) {
   }
 
   (async () => {
-    console.log(`Sending test code ${options.code} to ${options.sendto}...`);
-    const [success, result] = await email_verification_code(options.sendto, options.code);
+    const code = String(options.code).toUpperCase();
+    console.log(`Sending test code ${code} to ${options.sendto}...`);
+    const [success, result] = await email_code(
+      options.sendto,
+      code,
+      options.subject || `${code} is your code`,
+      options.title,
+      options.description,
+      options.footer
+    );
     if (success) {
       console.log("Email sent successfully!", result);
     } else {
@@ -73,5 +113,5 @@ if (require.main === module) {
 }
 
 module.exports = {
-  email_verification_code
+  email_code
 };
