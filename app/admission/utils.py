@@ -50,8 +50,14 @@ def get_reserved_sandbox_units():
                         ) * 3600 AS trial_seconds
                     FROM "BillingSubs" sub
                     JOIN "BillingPlans" plan ON sub.plan_id = plan.id
-                    LEFT JOIN "BillingUsage" usage ON usage.sub_id = sub.id
-                        AND usage.period_closed_at IS NULL
+                    LEFT JOIN LATERAL (
+                        SELECT month_trial_started_at
+                        FROM "BillingUsage"
+                        WHERE sub_id = sub.id
+                          AND period_closed_at IS NULL
+                        ORDER BY month_start DESC
+                        LIMIT 1
+                    ) usage ON true
                     WHERE sub.paygate_status = ANY(%s)
                 )
                 SELECT COALESCE(SUM(
