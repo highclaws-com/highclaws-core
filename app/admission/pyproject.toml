@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi",
     "psycopg[binary]",
-    "proxmoxer",
+    "proxmoxer>=2.2.0",
+    "requests",
     "uvicorn",
 ]
