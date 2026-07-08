@@ -1,6 +1,7 @@
 import os
 import time
 import json
+import urllib.error
 import urllib.request
 
 from proxmoxer import ProxmoxAPI
@@ -146,8 +147,12 @@ def send_invite_email(email: str, code: str):
         headers={"Content-Type": "application/json"},
         method="POST"
     )
-    with urllib.request.urlopen(req, timeout=10):
-        pass
+    try:
+        with urllib.request.urlopen(req, timeout=10):
+            pass
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"Auth email send failed: {e.code} {body}") from e
 
 
 def rank_waitlist_users(cur, limit: int):
