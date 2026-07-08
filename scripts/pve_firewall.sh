@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 
 usage() {
-	echo "Usage: $0 <ssh-user> <pve-ip> [whitelist-ip ...]"
-	echo "Example: $0 root 1.2.3.4 5.6.7.8"
+	echo "Usage: $0 <ssh-user> <pve-ip> [--remove] [whitelist-ip ...]"
+	echo "Apply:  $0 root 1.2.3.4 5.6.7.8"
+	echo "Remove: $0 root 1.2.3.4 --remove"
 }
 
 if [ $# -lt 2 ]; then
@@ -14,6 +15,12 @@ SSH_USER=${1}
 PVE_IP=${2}
 shift 2
 
+ACTION=apply
+if [ "$1" = "--remove" ]; then
+	ACTION=remove
+	shift
+fi
+
 SSH_ADDR=$SSH_USER@$PVE_IP
 PVE_KEY=${PVE_KEY:-./secrets/provision/id_ed25519}
 SSH_OPTS="-i $PVE_KEY -o StrictHostKeyChecking=no"
@@ -21,6 +28,16 @@ if [ "$SSH_USER" = root ]; then
 	REMOTE_BASH="bash -s --"
 else
 	REMOTE_BASH="sudo -n bash -s --"
+fi
+
+if [ "$ACTION" = remove ]; then
+	ssh -T $SSH_OPTS $SSH_ADDR $REMOTE_BASH << 'EOF'
+set -e
+iptables -F INPUT
+iptables -L INPUT -n -v --line-numbers
+EOF
+	echo "✅ Firewall removed"
+	exit 0
 fi
 
 # Rebuild "$@" as the whitelist: always include this controller IP first,
