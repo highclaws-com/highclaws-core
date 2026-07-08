@@ -609,11 +609,11 @@ services:
     environment:
       - PYTHONUNBUFFERED=1
       - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
-      - CODE_EXPIRY_HOURS=${ADMISSION_CODE_EXPIRY_HOURS}
-      - HOST_CAPACITY_SPARE_GIB=${HOST_CAPACITY_SPARE_GIB}
-      - GENERAL_ADMISSION_RESERVE_UNITS=5
       - ADMISSION_URL=http://admission:8000
       - AUTH_URL=http://auth:19721
+      - CODE_EXPIRY_HOURS=${ADMISSION_CODE_EXPIRY_HOURS}
+      - HOST_CAPACITY_SPARE_GIB=${HOST_CAPACITY_SPARE_GIB}
+      - GENERAL_ADMISSION_RESERVE_UNITS=${GENERAL_ADMISSION_RESERVE_UNITS}
     volumes:
       - ./secrets/provision:/secrets:ro
     depends_on:
