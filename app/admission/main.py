@@ -8,7 +8,8 @@ from fastapi import Body, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from utils import (
-    get_active_sandbox_units,
+    LIKELY_ACTIVE_STATUSES,
+    get_reserved_sandbox_units,
     insert_admission_code,
     reconcile_hosts,
     upsert_waitlist_user,
@@ -16,7 +17,6 @@ from utils import (
 )
 
 CODE_EXPIRY_HOURS = int(os.environ.get("CODE_EXPIRY_HOURS", "24"))
-LIKELY_ACTIVE_STATUSES = ["active", "trialing", "past_due"]
 
 # Database connection settings
 DB_URL = os.environ["DB_URL"]
@@ -283,7 +283,7 @@ def get_availability(
 
     total_free_units = _hosts["total_free_units"] if quick_check else min(
         _hosts["total_free_units"],
-        max(0, _hosts["total_units"] - get_active_sandbox_units()),
+        max(0, _hosts["total_units"] - get_reserved_sandbox_units()),
     )
 
     return {

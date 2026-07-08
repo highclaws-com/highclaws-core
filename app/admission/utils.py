@@ -7,6 +7,7 @@ from psycopg.types.json import Jsonb
 
 DB_URL = os.environ["DB_URL"]
 DEAD_STATUS_SQL = "('deleted', 'deleting', 'failure')"
+LIKELY_ACTIVE_STATUSES = ["active", "trialing", "past_due"]
 
 
 def reconcile_hosts(cur, pve_token_dir: str, provider_vps: str):
@@ -33,16 +34,40 @@ def reconcile_hosts(cur, pve_token_dir: str, provider_vps: str):
         cur.execute('UPDATE "AdmissionHost" SET status = \'draining\'')
 
 
-def get_active_sandbox_units():
+def get_reserved_sandbox_units():
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor() as cur:
-            cur.execute(f'''
-                SELECT COALESCE(SUM(def.vps_unit), 0)
-                FROM "Sandbox" def
-                JOIN "ProvisionVPS" vps ON def.provision_id = vps.provision_id
-                WHERE def.status NOT IN {DEAD_STATUS_SQL}
-                  AND vps.status NOT IN {DEAD_STATUS_SQL}
-            ''')
+            cur.execute('''
+                WITH entitlements AS (
+                    SELECT
+                        plan.price_cents,
+                        plan.monthly_quota__trial_hours,
+                        usage.month_trial_started_at,
+                        plan.active_usage_bar__vps_unit * sub.quantity AS units,
+                        (
+                            plan.monthly_quota__trial_hours
+                            + COALESCE((sub.bonus->>'trial_hours_addition')::integer, 0)
+                        ) * 3600 AS trial_seconds
+                    FROM "BillingSubs" sub
+                    JOIN "BillingPlans" plan ON sub.plan_id = plan.id
+                    LEFT JOIN "BillingUsage" usage ON usage.sub_id = sub.id
+                        AND usage.period_closed_at IS NULL
+                    WHERE sub.paygate_status = ANY(%s)
+                )
+                SELECT COALESCE(SUM(
+                    CASE
+                        WHEN units <= 0 THEN 0
+                        WHEN price_cents > 0 THEN units
+                        WHEN monthly_quota__trial_hours IS NULL THEN units
+                        WHEN month_trial_started_at IS NULL THEN units
+                        WHEN EXTRACT(EPOCH FROM (
+                            now() - month_trial_started_at
+                        )) < trial_seconds THEN units
+                        ELSE 0
+                    END
+                ), 0)
+                FROM entitlements
+            ''', (LIKELY_ACTIVE_STATUSES,))
             return cur.fetchone()[0]
 
 

@@ -87,11 +87,14 @@ free-capacity snapshot. This is intended for pricing-page/UI advisory checks.
 When `quick_check=false`, Admission uses stricter availability:
 
 ```text
-min(total_free_units, total_units - active_sandbox_units)
+min(total_free_units, total_units - reserved_sandbox_units)
 ```
 
-where `active_sandbox_units` comes from current non-dead Sandbox and ProvisionVPS
-rows. Billing uses this strict check during organic checkout gating.
+where `reserved_sandbox_units` comes from active-like Billing subscriptions.
+Paid subscriptions reserve their entitled VPS units. Free-trial subscriptions
+reserve entitled VPS units until their trial is exhausted; trials that have not
+started yet are treated as potentially startable and reserve capacity. Billing
+uses this strict check during organic checkout gating.
 
 ### Waitlist
 

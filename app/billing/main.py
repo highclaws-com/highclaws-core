@@ -239,6 +239,12 @@ def init_db_schema():
                     CREATE INDEX IF NOT EXISTS "idx_BillingSubs_paygate_customer_id"
                     ON "BillingSubs" (paygate_customer_id)
                 ''')
+                # Supports Admission capacity reservation scans over active-like subscriptions.
+                cur.execute('''
+                    CREATE INDEX IF NOT EXISTS "idx_BillingSubs_active_status"
+                    ON "BillingSubs" (paygate_status)
+                    WHERE paygate_status IN ('active', 'trialing', 'past_due')
+                ''')
                 # Supports the S3 usage refresh worker scanning open usage periods in month_start order.
                 cur.execute('''
                     CREATE INDEX IF NOT EXISTS "idx_BillingUsage_open_periods"
