@@ -673,11 +673,18 @@ docker exec $(docker ps -q --filter "name=auth[^_]") \
     node email.js --sendto your@email.com
 # admission APIs
 docker exec $(docker ps -q --filter "name=admission[^_]") \
-    curl -X POST -H 'X-User-Uid: 1' http://localhost:8000/api/v1/host/toggle-status/$PVE_IP | jq
+    curl -X POST -H 'X-User-Uid: 1' \
+    http://localhost:8000/api/v1/host/toggle-status/$PVE_IP | jq
 docker exec $(docker ps -q --filter "name=admission[^_]") \
     curl -H 'X-User-Uid: 1' http://localhost:8000/api/v1/host/state | jq
 docker exec $(docker ps -q --filter "name=admission[^_]") \
     curl -H 'X-User-Uid: 1' http://localhost:8000/api/v1/availability | jq
+
+# generate invite code
+docker exec $(docker ps -q --filter "name=admission[^_]") \
+    curl -s -X POST http://localhost:8000/api/v1/code/generate \
+    -H 'X-User-Uid: 1' \ -H 'Content-Type: application/json' \
+    -d '{"max_uses": 1, "expiry_hours": 24, "trial_hours_addition": 10}' | jq
 ```
 
 ### Hetzner PVE Server
