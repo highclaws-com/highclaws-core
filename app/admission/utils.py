@@ -19,19 +19,12 @@ def reconcile_hosts(cur, pve_token_dir: str, provider_vps: str):
     )
     for host_ip in host_ips:
         cur.execute('''
-            INSERT INTO "AdmissionHost" (host, provider)
-            VALUES (%s, %s)
-            ON CONFLICT (host) DO NOTHING
+            INSERT INTO "AdmissionHost" (host, provider, status)
+            VALUES (%s, %s, 'online')
+            ON CONFLICT (host) DO UPDATE
+                SET provider = EXCLUDED.provider,
+                    status = 'online'
         ''', (host_ip, provider_vps))
-
-    if host_ips:
-        cur.execute(
-            'UPDATE "AdmissionHost" SET status = \'draining\' '
-            'WHERE host != ALL(%s)',
-            (host_ips,)
-        )
-    else:
-        cur.execute('UPDATE "AdmissionHost" SET status = \'draining\'')
 
 
 def get_reserved_sandbox_units():

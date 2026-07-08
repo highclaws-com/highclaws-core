@@ -662,6 +662,8 @@ PVE_IP=192.168.232.2
 SSH_ADDR=root@$PVE_IP
 ssh -T $SSH_ADDR < ./scripts/pve_sandboxer.sh
 ./scripts/pve_save_secrets.sh root "$PVE_IP"
+# modify app/rq_provision/cloud-init/specs.ini `required_*`
+export HOST_CAPACITY_SPARE_GIB=0
 
 # query associated UIDs in terms of used Emails
 docker exec $(docker ps -q --filter "name=rq_api") \
@@ -669,11 +671,13 @@ docker exec $(docker ps -q --filter "name=rq_api") \
 # email sending
 docker exec $(docker ps -q --filter "name=auth[^_]") \
     node email.js --sendto your@email.com
-# admission API
+# admission APIs
 docker exec $(docker ps -q --filter "name=admission[^_]") \
     curl -X POST -H 'X-User-Uid: 1' http://localhost:8000/api/v1/host/toggle-status/$PVE_IP | jq
 docker exec $(docker ps -q --filter "name=admission[^_]") \
     curl -H 'X-User-Uid: 1' http://localhost:8000/api/v1/host/state | jq
+docker exec $(docker ps -q --filter "name=admission[^_]") \
+    curl -H 'X-User-Uid: 1' http://localhost:8000/api/v1/availability | jq
 ```
 
 ### Hetzner PVE Server
