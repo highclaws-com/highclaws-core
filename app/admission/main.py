@@ -209,16 +209,16 @@ def generate_admission_code(
     return {"code": code}
 
 
-@app.get("/api/v1/code/validate")
+@app.get("/api/v1/code/validate/{invite_code}")
 def validate_admission_code(
     invite_code: str,
     uid: int = Header(alias="X-User-Uid")
 ):
     with psycopg.connect(DB_URL) as conn:
-        with conn.cursor() as cur:
-            valid = validated_code(cur, invite_code, uid) is not None
+        with conn.cursor(row_factory=dict_row) as cur:
+            code = validated_code(cur, invite_code, uid)
 
-    return {"valid": valid}
+    return {"valid": code is not None, "detail": code}
 
 
 @app.post("/api/v1/code/redeem")

@@ -680,11 +680,14 @@ docker exec $(docker ps -q --filter "name=admission[^_]") \
 docker exec $(docker ps -q --filter "name=admission[^_]") \
     curl -H 'X-User-Uid: 1' http://localhost:8000/api/v1/availability | jq
 
-# generate invite code
+# generate and validate invite code
 docker exec $(docker ps -q --filter "name=admission[^_]") \
     curl -s -X POST http://localhost:8000/api/v1/code/generate \
-    -H 'X-User-Uid: 1' \ -H 'Content-Type: application/json' \
-    -d '{"max_uses": 1, "expiry_hours": 24, "trial_hours_addition": 10}' | jq
+    -H 'X-User-Uid: 1' -H 'Content-Type: application/json' \
+    -d '{"max_uses": 1, "expiry_hours": 24, "trial_hours_addition": 10}'
+docker exec $(docker ps -q --filter "name=admission[^_]") \
+    curl -s -X GET -H 'X-User-Uid: 1' -H 'Content-Type: application/json' \
+    http://localhost:8000/api/v1/code/validate/42F2C636
 ```
 
 ### Hetzner PVE Server
