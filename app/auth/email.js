@@ -61,7 +61,7 @@ async function email_code(
   subject,
   title,
   description,
-  footer = "If you didn't make this request, you can safely ignore this email."
+  footer
 ) {
   const htmlPath = path.join(__dirname, 'email.html');
   const htmlTemplate = fs.readFileSync(htmlPath, 'utf8');
@@ -83,7 +83,7 @@ if (require.main === module) {
     .option('--subject <subject>', 'test email subject')
     .option('--title <title>', 'test email title', 'Verification code')
     .option('--description <description>', 'test email description', 'Enter the following code to continue:')
-    .option('--footer <footer>', 'test email footer')
+    .option('--footer <footer>', 'test email footer', "test footer.")
     .parse(process.argv);
 
   const options = program.opts();

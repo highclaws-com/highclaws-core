@@ -360,11 +360,11 @@ app.post('/email/code', async (req, res) => {
   const description = req.body.description;
   const footer = req.body.footer;
 
-  if (!email || !code || !subject || !title || !description) {
+  if (!email || !code || !subject || !title || !description || !footer) {
     return res.status(400).json({
       pass: false,
       reason: "invalid_request",
-      errmsg: "email, code, subject, title, and description are required"
+      errmsg: "email, code, subject, title, description, and footer are required"
     });
   }
 
@@ -465,7 +465,8 @@ app.post('/email', requirePoW, async (req, res) => {
     code,
     `${code} is your verification code`,
     "Verification code",
-    "Enter the following verification code to continue login or registration:"
+    "Enter the following verification code to continue login or registration:",
+    "If you didn't make this request, you can safely ignore this email."
   );
   if (!success) {
     return res.status(500).json({
