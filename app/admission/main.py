@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from utils import (
     LIKELY_ACTIVE_STATUSES,
+    get_inviting_units,
     get_reserved_sandbox_units,
     insert_admission_code,
     reconcile_hosts,
@@ -270,29 +271,37 @@ def redeem_admission_code(
     }
 
 
-@app.get("/api/v1/availability")
-def get_availability(
+@app.get("/api/v1/general_availability")
+def get_general_availability(
     quick_check: bool = True,
     uid: int = Header(alias="X-User-Uid")
 ):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor() as cur:
-            cur.execute('SELECT COUNT(*) FROM "AdmissionCode" WHERE expires_at > now()')
-            pending = cur.fetchone()[0]
+            inviting = get_inviting_units(cur)
+            reserved = get_reserved_sandbox_units()
 
             cur.execute('SELECT 1 FROM "AdmissionQueue" WHERE uid = %s', (uid,))
             on_waitlist = cur.fetchone() is not None
 
-    total_free_units = _hosts["total_free_units"] if quick_check else min(
-        _hosts["total_free_units"],
-        max(0, _hosts["total_units"] - get_reserved_sandbox_units()),
+    capacity_units = _hosts["total_units"]
+    cached_free_units = _hosts["total_free_units"]
+    available_units = cached_free_units if quick_check else min(
+        cached_free_units,
+        max(0, capacity_units - reserved),
     )
+    general_avail = max(0, available_units - inviting)
 
     return {
-        "general_avail": max(0, total_free_units - pending),
-        "total_free_units": total_free_units,
-        "pending": pending,
-        "on_waitlist": on_waitlist
+        "general_avail": general_avail,
+        "on_waitlist": on_waitlist,
+        "details": {
+            "available_units": available_units,
+            "capacity_units": capacity_units,
+            "cached_free_units": cached_free_units,
+            "reserved": reserved,
+            "inviting": inviting,
+        }
     }
 
 

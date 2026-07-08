@@ -23,6 +23,9 @@ worker and cached in memory, not stored here.
 | `provider` | TEXT | e.g. `selfhost` |
 | `status` | TEXT | `online` or `draining` |
 
+At API startup, token-backed hosts from `PVE_TOKEN_DIR` are inserted or updated
+as `online`. Hosts not present in the token directory are left unchanged.
+
 ### `AdmissionQueue`
 
 Tracks waitlist state. One row per user.
@@ -71,16 +74,20 @@ Stores admin-created marketing codes and system-generated waitlist access codes.
 - `DELETE /api/v1/host/{host}`: admin-only host removal.
 - `POST /internal/sync-usage`: worker updates runtime capacity and usage cache.
 
-### Availability
+### General Availability
 
-`GET /api/v1/availability?quick_check=true`
+`GET /api/v1/general_availability?quick_check=true`
 
 Returns:
 
-- `general_avail = max(0, total_free_units - pending)`
-- `total_free_units`
-- `pending`
+- `general_avail = max(0, available_units - inviting)`
 - `on_waitlist`
+- `details.available_units`: capacity used before subtracting inviting users
+- `details.capacity_units`: total worker-synced host capacity units
+- `details.cached_free_units`: current worker-synced free host capacity units
+- `details.reserved`: active-like Billing subscription reservations
+- `details.inviting`: reached-out waitlist users with a usable uid-bound invite
+  code who do not already have an active-like Billing subscription
 
 When `quick_check=true`, `total_free_units` comes from the worker-synced runtime
 free-capacity snapshot. This is intended for pricing-page/UI advisory checks.
@@ -97,21 +104,31 @@ reserve entitled VPS units until their trial is exhausted; trials that have not
 started yet are treated as potentially startable and reserve capacity. Billing
 uses this strict check during organic checkout gating.
 
+For strict availability, Admission first subtracts Billing reservations from
+total host capacity, bounds that by current runtime free capacity, then subtracts
+`inviting` reachout reservations. This keeps `inviting` complementary to
+`reserved_sandbox_units`: active-like subscriptions are counted by Billing
+reservations, while recently reached-out waitlist users without active-like
+subscriptions are counted by `inviting`.
+
 ### Waitlist
 
 - `PUT /api/v1/waitlist`: add the authenticated user to `AdmissionQueue` with
   the submitted email destination.
 - `DELETE /api/v1/waitlist`: remove the authenticated user from `AdmissionQueue`.
 
-Both endpoints identify the user via `X-User-Uid`. Join requests also include
-`email`, which must match one of the user's `AuthUsedEmail` rows. Admission
-stores that email on the queue row and uses it for invite delivery.
+Both endpoints identify the user via `X-User-Uid`. Join requests include
+`email`, which must match one of the user's `AuthUsedEmail` rows after trimming
+and lowercasing. Admission stores that email on the queue row and uses it for
+invite delivery.
 
-Join payload is optional:
+Join payload:
 
 ```json
-{"invite_code": "CODE"}
+{"email": "user@example.com", "invite_code": "CODE"}
 ```
+
+`invite_code` is optional.
 
 If `invite_code` is present, Admission validates the code but does not consume it.
 A valid code applies `AdmissionCode.priority_boost` to the queue priority as
@@ -143,7 +160,7 @@ Payload:
 
 ### Code Validation
 
-`GET /api/v1/code/validate?invite_code=CODE`
+`GET /api/v1/code/validate/{invite_code}`
 
 Validation checks:
 
@@ -152,7 +169,9 @@ Validation checks:
 - `used_count < max_uses`
 - `expires_at IS NULL OR expires_at > now()`
 
-This endpoint is advisory and does not lock or consume the code.
+This endpoint is advisory and does not lock or consume the code. It returns
+`{"valid": true, "detail": ...}` with the matching `AdmissionCode` row when
+valid, or `{"valid": false, "detail": null}` when invalid.
 Admission normalizes submitted codes to uppercase before validation, so code
 entry is case-insensitive. Generated codes are uppercase, and the
 `AdmissionCode` table enforces `CHECK (code = upper(code))`.
@@ -197,16 +216,28 @@ The worker calls the Admission API through `ADMISSION_URL`, which is set to
 2. Poll each online provider host, currently Proxmox/selfhost.
 3. Compute `total_units` and `total_free_units`.
 4. Sync runtime capacity to `POST /internal/sync-usage`.
-5. If no non-expired `AdmissionCode` exists, release a new waitlist batch.
+5. Release a new waitlist batch only after the previous active invite batch is
+   fully redeemed or expired, and only for capacity still available after
+   subtracting Billing reservations and `GENERAL_ADMISSION_RESERVE_UNITS`.
 
 Batch release:
 
-1. Select up to `total_free_units` users using the ranking order above.
-2. Generate one `AdmissionCode` per selected user inside the worker DB transaction.
-3. Send the invite email through Auth's internal `POST /email/code`
+1. If any users are still actively invited, skip the batch and check again on
+   the next worker loop.
+2. Compute invite free slots as `min(total_free_units, total_units - reserved_sandbox_units - GENERAL_ADMISSION_RESERVE_UNITS)`.
+3. If invite free slots is zero, skip the batch and check again on the next worker loop.
+4. Select up to invite free slots users using the ranking order above.
+5. Generate one `AdmissionCode` per selected user inside the worker DB transaction.
+6. Send the invite email through Auth's internal `POST /email/code`
    API using the queued email destination.
-4. Increment `AdmissionQueue.reachout_cnt` and set `reachout_timestamp` in the
+7. Increment `AdmissionQueue.reachout_cnt` and set `reachout_timestamp` in the
    same transaction.
+
+Reached-out waitlist rows reserve capacity while the user has a usable uid-bound
+`AdmissionCode` and does not already have an active-like Billing subscription.
+Redeeming a code deletes the user from `AdmissionQueue`, so the reachout stops
+reserving capacity. Expired or used-up code rows remain in the database for
+history but do not reserve capacity.
 
 The worker does not use `autocommit=True` for batch release. Code creation,
 email send, and `reachout_cnt` updates commit together, or roll back together if
@@ -261,7 +292,7 @@ POST /billing/api/v1/plan/{plan_id}
 
 Billing:
 
-1. Validates the code through `GET /admission/api/v1/code/validate`.
+1. Validates the code through `GET /admission/api/v1/code/validate/{invite_code}`.
 2. Stores the code in Stripe Checkout metadata.
 3. After successful Checkout webhook, calls `POST /admission/api/v1/code/redeem`.
 
@@ -281,7 +312,7 @@ SELECT pg_advisory_xact_lock(42001)
 While holding the lock, Billing calls:
 
 ```http
-GET /admission/api/v1/availability?quick_check=false
+GET /admission/api/v1/general_availability?quick_check=false
 ```
 
 If requested VPS units exceed `general_avail`, Billing rejects checkout with:

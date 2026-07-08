@@ -70,6 +70,29 @@ def get_reserved_sandbox_units():
             return cur.fetchone()[0]
 
 
+def get_inviting_units(cur):
+    cur.execute('''
+        SELECT COUNT(*) AS count
+        FROM "AdmissionQueue" queue
+        WHERE queue.reachout_timestamp IS NOT NULL
+          AND EXISTS (
+              SELECT 1
+              FROM "AdmissionCode" code
+              WHERE code.uid = queue.uid
+                AND code.used_count < code.max_uses
+                AND (code.expires_at IS NULL OR code.expires_at > now())
+          )
+          AND NOT EXISTS (
+              SELECT 1
+              FROM "BillingSubs" sub
+              WHERE sub.uid = queue.uid
+                AND sub.paygate_status = ANY(%s)
+          )
+    ''', (LIKELY_ACTIVE_STATUSES,))
+    row = cur.fetchone()
+    return row["count"] if isinstance(row, dict) else row[0]
+
+
 def insert_admission_code(
     cur,
     uid: int | None,

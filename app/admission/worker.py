@@ -8,13 +8,18 @@ from proxmoxer import ProxmoxAPI
 import psycopg
 from psycopg.rows import dict_row
 
-from utils import insert_admission_code
+from utils import (
+    get_inviting_units,
+    get_reserved_sandbox_units,
+    insert_admission_code,
+)
 
 DB_URL = os.environ["DB_URL"]
 WORKER_INTERVAL_SECONDS = int(os.environ.get("WORKER_INTERVAL_SECONDS", "30"))
 HOST_CAPACITY_SPARE_GIB = int(os.environ.get("HOST_CAPACITY_SPARE_GIB", "10"))
 CODE_EXPIRY_HOURS = int(os.environ.get("CODE_EXPIRY_HOURS", "24"))
 REACHOUT_COOLDOWN_DAYS = int(os.environ.get("REACHOUT_COOLDOWN_DAYS", "7"))
+GENERAL_ADMISSION_RESERVE_UNITS = int(os.environ.get("GENERAL_ADMISSION_RESERVE_UNITS", "0"))
 ADMISSION_URL = os.environ.get("ADMISSION_URL", "http://admission:8000")
 AUTH_URL = os.environ.get("AUTH_URL", "http://auth:19721")
 
@@ -157,23 +162,42 @@ def rank_waitlist_users(cur, limit: int):
     return cur.fetchall()
 
 
-def process_queue(total_free_units):
+def process_queue(total_units, total_free_units):
     if total_free_units <= 0:
+        print("Skip admission: no cached free units.", flush=True)
         return
 
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
-            cur.execute(
-                'SELECT COUNT(*) as count '
-                'FROM "AdmissionCode" WHERE expires_at > now()'
-            )
-            if cur.fetchone()["count"] > 0:
-                print("Skip admission: Active batch running.", flush=True)
+            inviting_units = get_inviting_units(cur)
+            if inviting_units > 0:
+                print(
+                    f"Skip admission: active inviting {inviting_units}.",
+                    flush=True,
+                )
                 return
 
-            batch_users = rank_waitlist_users(cur, total_free_units)
+            reserved_units = get_reserved_sandbox_units()
+            invite_free_slots = max(0, min(
+                total_free_units,
+                total_units - reserved_units - GENERAL_ADMISSION_RESERVE_UNITS,
+            ))
+            print(
+                "Invite capacity: "
+                f"reserved_units={reserved_units}, "
+                f"inviting_units={inviting_units}, "
+                f"general_reserve={GENERAL_ADMISSION_RESERVE_UNITS}, "
+                f"invite_free_slots={invite_free_slots}",
+                flush=True,
+            )
+            if invite_free_slots <= 0:
+                print("Skip admission: no invite free slots.", flush=True)
+                return
+
+            batch_users = rank_waitlist_users(cur, invite_free_slots)
 
             if not batch_users:
+                print("Skip admission: no eligible waitlist users.", flush=True)
                 return
 
             for user in batch_users:
@@ -231,7 +255,7 @@ def main():
             print("Usage sync complete.", flush=True)
 
             print("Processing admission queue...", flush=True)
-            process_queue(state["total_free_units"])
+            process_queue(state["total_units"], state["total_free_units"])
             print("Admission queue processing complete.", flush=True)
 
         except Exception as e:

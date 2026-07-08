@@ -672,7 +672,7 @@ docker exec $(docker ps -q --filter "name=admission[^_]") \
 docker exec $(docker ps -q --filter "name=admission[^_]") \
     curl -H 'X-User-Uid: 1' http://localhost:8000/api/v1/host/state | jq
 docker exec $(docker ps -q --filter "name=admission[^_]") \
-    curl -H 'X-User-Uid: 1' http://localhost:8000/api/v1/availability | jq
+    curl -H 'X-User-Uid: 1' http://localhost:8000/api/v1/general_availability | jq
 
 # generate and validate invite code
 docker exec $(docker ps -q --filter "name=admission[^_]") \

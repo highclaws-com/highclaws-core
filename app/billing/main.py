@@ -980,9 +980,8 @@ def checkout_plan(
                 try:
                     code_resp = _admission_request(
                         "GET",
-                        "/api/v1/code/validate",
+                        f"/api/v1/code/validate/{urllib.parse.quote(invite_code)}",
                         uid,
-                        query={"invite_code": invite_code},
                     )
                 except urllib.error.URLError as e:
                     raise HTTPException(status_code=502, detail=str(e))
@@ -999,7 +998,7 @@ def checkout_plan(
                 try:
                     availability = _admission_request(
                         "GET",
-                        "/api/v1/availability",
+                        "/api/v1/general_availability",
                         uid,
                         query={
                             "quick_check": "false",
