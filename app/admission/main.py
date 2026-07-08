@@ -76,6 +76,7 @@ with psycopg.connect(DB_URL, autocommit=True) as conn:
                 uid INTEGER PRIMARY KEY,
                 priority INTEGER NOT NULL DEFAULT 5,
                 reachout_cnt INTEGER NOT NULL DEFAULT 0,
+                reachout_timestamp TIMESTAMP WITH TIME ZONE,
                 created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
             );
             CREATE TABLE IF NOT EXISTS "AdmissionCode" (

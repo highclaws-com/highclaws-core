@@ -14,6 +14,7 @@ DB_URL = os.environ["DB_URL"]
 WORKER_INTERVAL_SECONDS = int(os.environ.get("WORKER_INTERVAL_SECONDS", "30"))
 HOST_CAPACITY_SPARE_GIB = int(os.environ.get("HOST_CAPACITY_SPARE_GIB", "10"))
 CODE_EXPIRY_HOURS = int(os.environ.get("CODE_EXPIRY_HOURS", "24"))
+REACHOUT_COOLDOWN_DAYS = int(os.environ.get("REACHOUT_COOLDOWN_DAYS", "7"))
 ADMISSION_URL = os.environ.get("ADMISSION_URL", "http://admission:8000")
 
 GIB = 1024 ** 3
@@ -128,9 +129,11 @@ def rank_waitlist_users(cur, limit: int):
     cur.execute('''
         SELECT *
         FROM "AdmissionQueue"
+        WHERE reachout_timestamp IS NULL
+           OR reachout_timestamp < now() - (%s * interval '1 day')
         ORDER BY reachout_cnt ASC, priority DESC, created_at ASC
         LIMIT %s
-    ''', (limit,))
+    ''', (REACHOUT_COOLDOWN_DAYS, limit))
     return cur.fetchall()
 
 
@@ -166,7 +169,8 @@ def process_queue(total_free_units):
 
                 cur.execute(
                     'UPDATE "AdmissionQueue" '
-                    'SET reachout_cnt = reachout_cnt + 1 '
+                    'SET reachout_cnt = reachout_cnt + 1, '
+                    'reachout_timestamp = now() '
                     'WHERE uid = %s',
                     (uid,)
                 )

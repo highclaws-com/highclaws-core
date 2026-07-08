@@ -32,6 +32,7 @@ Tracks waitlist state. One row per user.
 | `uid` | INT PK | one entry per user |
 | `priority` | INT DEFAULT 5 | higher priority wins within the same reachout count |
 | `reachout_cnt` | INT DEFAULT 0 | successful invite reachouts already sent |
+| `reachout_timestamp` | TIMESTAMPTZ nullable | last successful invite reachout time |
 | `created_at` | TIMESTAMPTZ | waitlist entry time |
 
 Batch ranking is:
@@ -40,8 +41,10 @@ Batch ranking is:
 ORDER BY reachout_cnt ASC, priority DESC, created_at ASC
 ```
 
-This avoids repeatedly emailing users who ignored earlier invitations, while
-still preserving priority and FIFO fairness inside each reachout bucket.
+Batch release excludes users whose `reachout_timestamp` is within the
+`REACHOUT_COOLDOWN_DAYS` cooldown window. This avoids repeatedly emailing users
+who ignored recent invitations, while still preserving priority and FIFO
+fairness inside each reachout bucket.
 
 ### `AdmissionCode`
 
@@ -191,7 +194,8 @@ Batch release:
 1. Select up to `total_free_units` users using the ranking order above.
 2. Generate one `AdmissionCode` per selected user inside the worker DB transaction.
 3. TODO: send the invite email.
-4. Increment `AdmissionQueue.reachout_cnt` in the same transaction.
+4. Increment `AdmissionQueue.reachout_cnt` and set `reachout_timestamp` in the
+   same transaction.
 
 The worker does not use `autocommit=True` for batch release. Code creation and
 `reachout_cnt` updates commit together, or roll back together if the batch fails.
