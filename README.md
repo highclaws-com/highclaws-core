@@ -433,12 +433,6 @@ docker exec $(docker ps -q --filter "name=rq_api") \
     curl -H "X-User-Uid: 1" -X GET http://localhost:8000/api/v1/job/xxx-xxx-xxx
 # checking stdout/stderr
 docker logs -t --tail 100 $(docker ps -q --filter "name=rq_worker" | tail -1)
-# query associated UIDs in terms of used Emails
-docker exec $(docker ps -q --filter "name=rq_api") \
-    curl -s http://billing:8000/internal/associated-uids/123
-# email sending
-docker exec $(docker ps -q --filter "name=auth[^_]") \
-    node email.js --sendto your@email.com
 ```
 
 For remote calling, obtain a login JWT cookie and forge an AJAX
@@ -659,6 +653,27 @@ curl -b "JWT_Token=eyJh..." -H "Accept: application/json" \
       ]
     }' \
     | jq -r '.choices[0].message.content'
+```
+
+Testing billing and admission:
+```sh
+# prepare -- ONLY IF you do local test:
+PVE_IP=192.168.232.2
+SSH_ADDR=root@$PVE_IP
+ssh -T $SSH_ADDR < ./scripts/pve_sandboxer.sh
+./scripts/pve_save_secrets.sh root "$PVE_IP"
+
+# query associated UIDs in terms of used Emails
+docker exec $(docker ps -q --filter "name=rq_api") \
+    curl -s http://billing:8000/internal/associated-uids/123
+# email sending
+docker exec $(docker ps -q --filter "name=auth[^_]") \
+    node email.js --sendto your@email.com
+# admission API
+docker exec $(docker ps -q --filter "name=admission[^_]") \
+    curl -X POST -H 'X-User-Uid: 1' http://localhost:8000/api/v1/host/toggle-status/$PVE_IP | jq
+docker exec $(docker ps -q --filter "name=admission[^_]") \
+    curl -H 'X-User-Uid: 1' http://localhost:8000/api/v1/host/state | jq
 ```
 
 ### Hetzner PVE Server
