@@ -20,6 +20,7 @@ WORKER_INTERVAL_SECONDS = int(os.environ.get("WORKER_INTERVAL_SECONDS", "30"))
 HOST_CAPACITY_SPARE_GIB = int(os.environ.get("HOST_CAPACITY_SPARE_GIB", "10"))
 CODE_EXPIRY_HOURS = int(os.environ.get("CODE_EXPIRY_HOURS", "24"))
 REACHOUT_COOLDOWN_DAYS = int(os.environ.get("REACHOUT_COOLDOWN_DAYS", "7"))
+REACHOUT_MAX_COUNT = int(os.environ.get("REACHOUT_MAX_COUNT", "5"))
 GENERAL_ADMISSION_RESERVE_UNITS = int(os.environ.get("GENERAL_ADMISSION_RESERVE_UNITS", "0"))
 ADMISSION_URL = os.environ.get("ADMISSION_URL", "http://admission:8000")
 AUTH_URL = os.environ.get("AUTH_URL", "http://auth:19721")
@@ -159,11 +160,14 @@ def rank_waitlist_users(cur, limit: int):
     cur.execute('''
         SELECT *
         FROM "AdmissionQueue"
-        WHERE reachout_timestamp IS NULL
-           OR reachout_timestamp < now() - (%s * interval '1 day')
+        WHERE (
+            reachout_timestamp IS NULL
+            OR reachout_timestamp < now() - (%s * interval '1 day')
+        )
+          AND reachout_cnt <= %s
         ORDER BY reachout_cnt ASC, priority DESC, created_at ASC
         LIMIT %s
-    ''', (REACHOUT_COOLDOWN_DAYS, limit))
+    ''', (REACHOUT_COOLDOWN_DAYS, REACHOUT_MAX_COUNT, limit))
     return cur.fetchall()
 
 
@@ -215,8 +219,20 @@ def process_queue(total_units, total_free_units):
                     expiry_hours=CODE_EXPIRY_HOURS,
                 )
 
-                print(f"Sending invite email: uid={uid}, email={email}", flush=True)
-                send_invite_email(email, code)
+                email_sent = True
+                try:
+                    print(f"Sending invite email: uid={uid}, email={email}", flush=True)
+                    send_invite_email(email, code)
+                except Exception as e:
+                    email_sent = False
+                    print(
+                        f"Invite email failed: uid={uid}, email={email}, error={e}",
+                        flush=True,
+                    )
+                    cur.execute(
+                        'DELETE FROM "AdmissionCode" WHERE code = %s AND uid = %s',
+                        (code, uid)
+                    )
 
                 cur.execute(
                     'UPDATE "AdmissionQueue" '
@@ -225,7 +241,10 @@ def process_queue(total_units, total_free_units):
                     'WHERE uid = %s',
                     (uid,)
                 )
-                print(f"User invited.", flush=True)
+                print(
+                    f"Reachout recorded: uid={uid}, email_sent={email_sent}",
+                    flush=True,
+                )
 
             print(f"Admitted {len(batch_users)} users.", flush=True)
 

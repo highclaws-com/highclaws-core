@@ -35,8 +35,8 @@ Tracks waitlist state. One row per user.
 | `uid` | INT PK | one entry per user |
 | `email` | TEXT | destination address for waitlist reachout |
 | `priority` | INT DEFAULT 5 | higher priority wins within the same reachout count |
-| `reachout_cnt` | INT DEFAULT 0 | successful invite reachouts already sent |
-| `reachout_timestamp` | TIMESTAMPTZ nullable | last successful invite reachout time |
+| `reachout_cnt` | INT DEFAULT 0 | invite reachout attempts already made |
+| `reachout_timestamp` | TIMESTAMPTZ nullable | last invite reachout attempt time |
 | `created_at` | TIMESTAMPTZ | waitlist entry time |
 
 Batch ranking is:
@@ -49,6 +49,9 @@ Batch release excludes users whose `reachout_timestamp` is within the
 `REACHOUT_COOLDOWN_DAYS` cooldown window. This avoids repeatedly emailing users
 who ignored recent invitations, while still preserving priority and FIFO
 fairness inside each reachout bucket.
+
+Batch release also excludes users whose `reachout_cnt` is greater than
+`REACHOUT_MAX_COUNT`, which defaults to `5`.
 
 ### `AdmissionCode`
 
@@ -232,6 +235,11 @@ Batch release:
    API using the queued email destination.
 7. Increment `AdmissionQueue.reachout_cnt` and set `reachout_timestamp` in the
    same transaction.
+
+If invite email delivery fails, the worker deletes the generated code for that
+user, still records the reachout attempt on `AdmissionQueue`, and continues with
+the next selected user. A delivery attempt counts as a reachout even when
+delivery fails.
 
 Reached-out waitlist rows reserve capacity while the user has a usable uid-bound
 `AdmissionCode` and does not already have an active-like Billing subscription.
