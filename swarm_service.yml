@@ -588,7 +588,7 @@ services:
       - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
       - CODE_EXPIRY_HOURS=${ADMISSION_CODE_EXPIRY_HOURS}
     volumes:
-      - ./app/rq_provision/secrets/pve:/secrets/pve:ro
+      - ./secrets/provision:/secrets:ro
       - ./app/rq_provision/cloud-init:/cloud-init:ro
     deploy:
       labels:
@@ -614,7 +614,7 @@ services:
       - ADMISSION_URL=http://admission:8000
       - AUTH_URL=http://auth:19721
     volumes:
-      - ./app/rq_provision/secrets/pve:/secrets/pve:ro
+      - ./secrets/provision:/secrets:ro
     depends_on:
       - admission
     deploy:
