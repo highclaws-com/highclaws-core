@@ -394,6 +394,7 @@ curl -k --resolve your_domain.com:your_ip \
 
 Testing end-to-end DB connection:
 ```sh
+docker restart g-proxy-1
 docker exec g-wireguard-server-1 nc -zv 10.8.0.1 5432
 docker run --rm --network g_proxy_net postgres:18 psql \
     postgresql://$DB_USER:$DB_PASS@wireguard-server:5432/backend_db \
