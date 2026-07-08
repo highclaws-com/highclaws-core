@@ -666,6 +666,8 @@ ssh -T $SSH_ADDR < ./scripts/pve_sandboxer.sh
 
 export HOST_CAPACITY_SPARE_GIB=0
 export GENERAL_ADMISSION_RESERVE_UNITS=1
+docker compose -f swarm_service.yml build && \
+docker stack deploy --prune --compose-file swarm_service.yml swarm-1 --detach=false
 
 # admission APIs
 docker exec $(docker ps -q --filter "name=admission[^_]") \
