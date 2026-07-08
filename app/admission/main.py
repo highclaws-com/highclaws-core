@@ -3,6 +3,7 @@ import configparser
 import uvicorn
 import psycopg
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 from fastapi import Body, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
@@ -10,6 +11,7 @@ from utils import (
     get_active_sandbox_units,
     insert_admission_code,
     reconcile_hosts,
+    upsert_waitlist_user,
     validated_code,
 )
 
@@ -80,7 +82,7 @@ with psycopg.connect(DB_URL, autocommit=True) as conn:
                 code TEXT PRIMARY KEY,
                 uid INTEGER,
                 bonus JSONB,
-                priority_boost INTEGER NOT NULL DEFAULT 0,
+                priority_boost INTEGER NOT NULL DEFAULT 1,
                 max_uses INTEGER NOT NULL DEFAULT 1,
                 used_count INTEGER NOT NULL DEFAULT 0,
                 expires_at TIMESTAMP WITH TIME ZONE,
@@ -175,6 +177,7 @@ class AdmissionCodeGenerateRequest(BaseModel):
     max_uses: int = Field(default=1, ge=1)
     expiry_hours: int = Field(default=CODE_EXPIRY_HOURS, ge=0)
     trial_hours_addition: int | None = Field(default=None, ge=0)
+    priority_boost: int = Field(default=1, ge=0)
 
 
 @app.post("/api/v1/code/generate")
@@ -196,6 +199,7 @@ def generate_admission_code(
                 uid=payload.uid,
                 max_uses=payload.max_uses,
                 expiry_hours=payload.expiry_hours,
+                priority_boost=payload.priority_boost,
                 bonus=bonus,
             )
 
@@ -207,13 +211,9 @@ def validate_admission_code(
     invite_code: str,
     uid: int = Header(alias="X-User-Uid")
 ):
-    code = invite_code.strip()
-    if not code:
-        return {"valid": False}
-
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor() as cur:
-            valid = validated_code(cur, code, uid) is not None
+            valid = validated_code(cur, invite_code, uid) is not None
 
     return {"valid": valid}
 
@@ -223,13 +223,9 @@ def redeem_admission_code(
     invite_code: str = Body(embed=True),
     uid: int = Header(alias="X-User-Uid")
 ):
-    code = invite_code.strip()
-    if not code:
-        raise HTTPException(status_code=400, detail="invalid_code")
-
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
-            admission_code = validated_code(cur, code, uid, for_update=True)
+            admission_code = validated_code(cur, invite_code, uid, for_update=True)
             if not admission_code:
                 raise HTTPException(status_code=400, detail="invalid_code")
 
@@ -258,7 +254,7 @@ def redeem_admission_code(
                 WHERE code = %s
                 RETURNING used_count, max_uses
                 ''',
-                (code,)
+                (admission_code["code"],)
             )
             usage = cur.fetchone()
             cur.execute('DELETE FROM "AdmissionQueue" WHERE uid = %s', (uid,))
@@ -297,15 +293,27 @@ def get_availability(
     }
 
 
+class WaitlistJoinRequest(BaseModel):
+    invite_code: str | None = None
+
+
 @app.put("/api/v1/waitlist")
-def join_waitlist(uid: int = Header(alias="X-User-Uid")):
+def join_waitlist(
+    payload: WaitlistJoinRequest,
+    uid: int = Header(alias="X-User-Uid")
+):
+    priority_boost = 0
     with psycopg.connect(DB_URL) as conn:
-        with conn.cursor() as cur:
-            cur.execute('''
-                INSERT INTO "AdmissionQueue" (uid) VALUES (%s)
-                ON CONFLICT (uid) DO NOTHING
-            ''', (uid,))
-    return {"status": "ok"}
+        with conn.cursor(row_factory=dict_row) as cur:
+            if payload.invite_code:
+                admission_code = validated_code(cur, payload.invite_code, uid)
+                if not admission_code:
+                    raise HTTPException(status_code=400, detail="invalid_code")
+                priority_boost = admission_code["priority_boost"]
+
+            upsert_waitlist_user(cur, uid, priority_boost)
+
+    return {"status": "ok", "priority_boost": priority_boost}
 
 
 @app.delete("/api/v1/waitlist")

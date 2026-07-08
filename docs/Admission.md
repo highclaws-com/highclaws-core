@@ -52,7 +52,7 @@ Stores admin-created marketing codes and system-generated waitlist access codes.
 | `code` | TEXT PK | generated uppercase token |
 | `uid` | INT nullable | if set, only this user may redeem the code |
 | `bonus` | JSONB nullable | e.g. `{"trial_hours_addition": 164}` |
-| `priority_boost` | INT DEFAULT 0 | reserved for future waitlist priority changes |
+| `priority_boost` | INT DEFAULT 1 | optional waitlist priority boost when joining with this code |
 | `max_uses` | INT DEFAULT 1 | total allowed uses |
 | `used_count` | INT DEFAULT 0 | consumed uses |
 | `expires_at` | TIMESTAMPTZ nullable | expiry deadline |
@@ -97,6 +97,17 @@ rows. Billing uses this strict check during organic checkout gating.
 
 Both endpoints identify the user via `X-User-Uid`.
 
+Join payload is optional:
+
+```json
+{"invite_code": "CODE"}
+```
+
+If `invite_code` is present, Admission validates the code but does not consume it.
+A valid code applies `AdmissionCode.priority_boost` to the queue priority as
+`5 + priority_boost`. Existing queue priority is only increased, never lowered.
+Leaving the waitlist does not invalidate or consume the code.
+
 ### Code Generation
 
 `POST /api/v1/code/generate` is admin-only.
@@ -108,7 +119,8 @@ Payload:
   "uid": 123,
   "max_uses": 1,
   "expiry_hours": 24,
-  "trial_hours_addition": 164
+  "trial_hours_addition": 164,
+  "priority_boost": 1
 }
 ```
 
