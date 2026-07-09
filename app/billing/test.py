@@ -1,0 +1,70 @@
+import argparse
+import time
+
+import psycopg
+from psycopg.rows import dict_row
+
+import main as billing
+
+
+class MockSubscription:
+    def __init__(self, uid: int, quantity: int, status: str, months: int):
+        now = int(time.time())
+        cycle_end = now + months * 30 * 24 * 60 * 60
+        self.id = f"sub_mock_uid_{uid}"
+        self.customer = f"cus_mock_uid_{uid}"
+        self.status = status
+        self.cancel_at_period_end = False
+        self.items = type("Items", (), {
+            "data": [type("Item", (), {
+                "current_period_start": now,
+                "current_period_end": cycle_end,
+            })()]
+        })()
+
+    def _to_dict_recursive(self):
+        return {
+            "id": self.id,
+            "customer": self.customer,
+            "status": self.status,
+            "cancel_at_period_end": self.cancel_at_period_end,
+        }
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Mock a local Billing subscription for UI/manual testing."
+    )
+    parser.add_argument("--uid", type=int, default=1)
+    parser.add_argument("--plan-id", type=int, required=True)
+    parser.add_argument("--quantity", type=int, default=1)
+    parser.add_argument("--status", default="active")
+    parser.add_argument("--months", type=int, default=1)
+    args = parser.parse_args()
+
+    # Keep this helper DB-only; production upsert also publishes S3 quota files.
+    billing.quota_assign_user_s3_budget = lambda cur, usage, total: usage
+
+    with psycopg.connect(billing.DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            billing.upsert_subscription(
+                cur,
+                args.uid,
+                args.plan_id,
+                args.plan_id,
+                args.quantity,
+                MockSubscription(args.uid, args.quantity, args.status, args.months),
+            )
+            conn.commit()
+
+            print(
+                "Mocked subscription: "
+                f"uid={args.uid}, "
+                f"plan_id={args.plan_id}, "
+                f"status={args.status}, "
+                f"quantity={args.quantity}"
+            )
+
+
+if __name__ == "__main__":
+    main()
