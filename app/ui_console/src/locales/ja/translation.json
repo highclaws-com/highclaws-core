@@ -390,5 +390,13 @@
   "auto_cancel_desc_3": "ですべてのサンドボックスでアクティビティがない場合、さらなる課金を防ぐために自動的にキャンセルします。",
   "auto_cancel_tooltip_period": "現在の請求サイクル：{{start}} から {{end}} まで",
   "auto_cancel_update_success": "自動キャンセルの設定が更新されました。",
-  "auto_cancel_update_failed": "自動キャンセルの設定の更新に失敗しました。"
+  "auto_cancel_update_failed": "自動キャンセルの設定の更新に失敗しました。",
+  "redeem_more": "さらに引き換え",
+  "redeem": "引き換え",
+  "redeem_success": "招待コードの引き換えに成功しました。",
+  "redeem_failed": "招待コードの引き換えに失敗しました。後ほどもう一度お試しください。",
+  "invite_code_prompt": "招待コードまたはクーポンを入力してください",
+  "invite_code_valid": "コードが検証されました。",
+  "invite_code_wrong": "コードが正しくありません。もう一度確認してください。",
+  "invite_code_error": "エラーが発生しました。後ほどもう一度お試しください。"
 }

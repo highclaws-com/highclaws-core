@@ -390,5 +390,13 @@
   "auto_cancel_desc_3": ".",
   "auto_cancel_tooltip_period": "Current billing cycle: {{start}} to {{end}}",
   "auto_cancel_update_success": "Auto-cancel preference updated.",
-  "auto_cancel_update_failed": "Failed to update auto-cancel preference."
+  "auto_cancel_update_failed": "Failed to update auto-cancel preference.",
+  "redeem_more": "Redeem More",
+  "redeem": "Redeem",
+  "redeem_success": "Invite code successfully redeemed.",
+  "redeem_failed": "Failed to redeem invite code, please try again later.",
+  "invite_code_prompt": "Enter invite code or coupon",
+  "invite_code_valid": "Code is validated.",
+  "invite_code_wrong": "Code is wrong, please double check.",
+  "invite_code_error": "Some error occurred, please try again later."
 }

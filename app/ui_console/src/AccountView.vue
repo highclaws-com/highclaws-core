@@ -67,6 +67,47 @@
             </template>
           </Dialog>
 
+          <Dialog v-model:visible="redeemDialog.visible" :header="$t('redeem_more')" :modal="true">
+            <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
+              <label for="invite_code" class="font-semibold">{{ $t('invite_code_prompt') }}</label>
+              <InputOtp
+                id="invite_code"
+                v-model="redeemDialog.code"
+                :length="8"
+                autofocus
+                @change="onInviteCodeChange"
+              />
+              <Message
+                v-if="redeemDialog.valid"
+                size="small"
+                severity="success"
+                variant="simple"
+                icon="pi pi-check-circle"
+              >
+                {{ $t('invite_code_valid') }}
+              </Message>
+              <Message
+                v-else-if="redeemDialog.errorKey"
+                size="small"
+                severity="error"
+                variant="simple"
+                icon="pi pi-exclamation-circle"
+              >
+                {{ $t(redeemDialog.errorKey) }}
+              </Message>
+            </div>
+            <template #footer>
+              <div class="flex" style="justify-content: center; width: 100%;">
+                <Button
+                  :label="$t('redeem')"
+                  :disabled="!redeemDialog.valid || redeemDialog.loading"
+                  :loading="redeemDialog.loading"
+                  @click="redeemInviteCode"
+                />
+              </div>
+            </template>
+          </Dialog>
+
           <section class="account-card-grid">
             <div class="summary-tile">
               <span class="summary-label">{{ $t('plan') }}</span>
@@ -158,7 +199,17 @@
                 <span class="usage-percent">{{ trialPercent }}%</span>
               </div>
               <ProgressBar :value="trialPercent" :showValue="false" class="usage-progress" />
-              <div class="usage-caption">{{ trialUsageLabel }}</div>
+              <div class="plan-note-row">
+                <div class="usage-caption">{{ trialUsageLabel }}</div>
+                <Button
+                  :label="$t('redeem_more')"
+                  severity="secondary"
+                  text
+                  size="small"
+                  class="plan-action-button"
+                  @click="showRedeemDialog"
+                />
+              </div>
             </div>
 
             <div class="usage-panel vps-panel">
@@ -286,6 +337,8 @@ import Checkbox from 'primevue/checkbox'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import Dialog from 'primevue/dialog'
+import InputOtp from 'primevue/inputotp'
+import Message from 'primevue/message'
 import Paginator from 'primevue/paginator'
 import Popover from 'primevue/popover'
 import ProgressBar from 'primevue/progressbar'
@@ -644,6 +697,13 @@ const logOff = () => {
 
 const deleteAccountDialogVisible = ref(false)
 const isDeletingAccount = ref(false)
+const redeemDialog = reactive({
+  visible: false,
+  code: '',
+  valid: null,
+  loading: false,
+  errorKey: null
+})
 
 const showDeleteAccountDialog = () => {
   actionPopover.value.hide()
@@ -662,6 +722,70 @@ const confirmDeleteAccount = async () => {
   } catch (error) {
     toast.add({ severity: 'error', summary: t('error'), detail: t('delete_account_err_' + error.message, { defaultValue: 'Failed to delete account' }), life: 5000 })
     isDeletingAccount.value = false
+  }
+}
+
+const showRedeemDialog = () => {
+  redeemDialog.code = ''
+  redeemDialog.valid = null
+  redeemDialog.loading = false
+  redeemDialog.errorKey = null
+  redeemDialog.visible = true
+}
+
+const validateInviteCode = async (code) => {
+  redeemDialog.loading = true
+  try {
+    const result = await fetchJson(`/admission/api/v1/code/validate/${encodeURIComponent(code)}`)
+    redeemDialog.valid = result.valid === true
+    redeemDialog.errorKey = redeemDialog.valid ? null : 'invite_code_wrong'
+  } catch (error) {
+    redeemDialog.valid = false
+    redeemDialog.errorKey = 'invite_code_error'
+    console.error('Failed to validate invite code', error)
+  } finally {
+    redeemDialog.loading = false
+  }
+}
+
+const onInviteCodeChange = ({ value }) => {
+  redeemDialog.code = String(value || '').toUpperCase()
+  redeemDialog.valid = null
+  redeemDialog.errorKey = null
+  if (redeemDialog.code.length === 8) validateInviteCode(redeemDialog.code.trim())
+}
+
+const redeemInviteCode = async () => {
+  if (redeemDialog.loading) return
+  if (!redeemDialog.valid) return
+
+  redeemDialog.loading = true
+  try {
+    await fetchJson('/admission/api/v1/code/redeem', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ invite_code: redeemDialog.code.trim() })
+    })
+    toast.add({
+      severity: 'success',
+      summary: t('success'),
+      detail: t('redeem_success'),
+      life: 3000
+    })
+    redeemDialog.visible = false
+    await refreshAccount()
+  } catch (error) {
+    redeemDialog.valid = false
+    redeemDialog.errorKey = 'invite_code_error'
+    toast.add({
+      severity: 'error',
+      summary: t('error'),
+      detail: t('redeem_failed'),
+      life: 5000
+    })
+    console.error('Failed to redeem invite code', error)
+  } finally {
+    redeemDialog.loading = false
   }
 }
 

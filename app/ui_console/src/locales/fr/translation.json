@@ -390,5 +390,13 @@
   "auto_cancel_desc_3": ".",
   "auto_cancel_tooltip_period": "Cycle de facturation actuel : du {{start}} au {{end}}",
   "auto_cancel_update_success": "Préférence d'annulation automatique mise à jour.",
-  "auto_cancel_update_failed": "Échec de la mise à jour des préférences d'annulation automatique."
+  "auto_cancel_update_failed": "Échec de la mise à jour des préférences d'annulation automatique.",
+  "redeem_more": "Utiliser plus",
+  "redeem": "Utiliser",
+  "redeem_success": "Code d'invitation utilisé avec succès.",
+  "redeem_failed": "Échec de l'utilisation du code d'invitation, veuillez réessayer plus tard.",
+  "invite_code_prompt": "Saisissez le code d'invitation ou le coupon",
+  "invite_code_valid": "Code validé.",
+  "invite_code_wrong": "Code incorrect, veuillez vérifier.",
+  "invite_code_error": "Une erreur s'est produite, veuillez réessayer plus tard."
 }
