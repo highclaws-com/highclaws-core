@@ -164,7 +164,7 @@ def rank_waitlist_users(cur, limit: int):
             reachout_timestamp IS NULL
             OR reachout_timestamp < now() - (%s * interval '1 day')
         )
-          AND reachout_cnt <= %s
+          AND reachout_cnt < %s
         ORDER BY reachout_cnt ASC, priority DESC, created_at ASC
         LIMIT %s
     ''', (REACHOUT_COOLDOWN_DAYS, REACHOUT_MAX_COUNT, limit))

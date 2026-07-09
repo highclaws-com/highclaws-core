@@ -50,8 +50,8 @@ Batch release excludes users whose `reachout_timestamp` is within the
 who ignored recent invitations, while still preserving priority and FIFO
 fairness inside each reachout bucket.
 
-Batch release also excludes users whose `reachout_cnt` is greater than
-`REACHOUT_MAX_COUNT`, which defaults to `5`.
+Batch release also excludes users whose `reachout_cnt` is greater than or equal
+to `REACHOUT_MAX_COUNT`, which defaults to `5`.
 
 ### `AdmissionCode`
 
