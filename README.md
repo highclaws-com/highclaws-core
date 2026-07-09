@@ -702,6 +702,10 @@ docker exec $(docker ps -q --filter "name=rq_api") \
 # email sending
 docker exec $(docker ps -q --filter "name=auth[^_]") \
     node email.js --sendto your@email.com
+
+# mock a plan subscription (plan-id should map to price_internal_key `free_trial`)
+docker exec $(docker ps -q --filter "name=billing[^_]") \
+    python test.py --uid 1 --plan-id 1 --plan-key free_trial
 ```
 
 ### Hetzner PVE Server
