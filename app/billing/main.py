@@ -845,7 +845,15 @@ def get_vps_free_trial_usage(uid: int = Header(alias="X-User-Uid")):
                 JOIN "BillingPlans" plan ON sub.plan_id = plan.id
                 LEFT JOIN "BillingUsage" usage ON usage.uid = ANY(%s)
                     AND usage.month_trial_started_at IS NOT NULL
-                    AND usage.month_trial_started_at >= now() - interval '30 days'
+                    -- The lookback window dynamically scales to accommodate "super benefit" trial ext.
+                    -- (> 30 days) to prevent the initial trial start date from prematurely aging out.
+                    AND usage.month_trial_started_at >= now() - GREATEST(
+                        interval '30 days',
+                        (
+                            plan.monthly_quota__trial_hours
+                            + COALESCE((sub.bonus->>'trial_hours_addition')::integer, 0)
+                        ) * interval '1 hour'
+                    )
                 WHERE sub.uid = %s
                   AND sub.paygate_status = ANY(%s)
                   AND plan.price_cents = 0
@@ -872,6 +880,12 @@ def vps_trial_heartbeat(uid: int):
     trial = get_vps_free_trial_usage(uid=uid)
     if trial["trial_exhausted"]:
         return {"ok": False, "trial_exhausted": True}
+
+    # Do not stamp the new billing cycle's usage record if a trial is already actively tracked.
+    # This prevents overlapping "echo" timestamps from artificially restarting the trial
+    # once the original start date ages out of the lookback window.
+    if trial["month_trial_started_at"] is not None:
+        return {"ok": True, "trial_exhausted": False}
 
     now = datetime.now(timezone.utc)
     with psycopg.connect(DB_URL) as conn:
