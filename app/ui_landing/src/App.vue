@@ -73,7 +73,7 @@
     <main
       :class="['main-content w-full', isPricingRoute ? 'pt-20' : 'pt-32']"
     >
-      <PricingSection v-if="isPricingRoute" :is-dark="isDark" />
+      <PricingSection v-if="isPricingRoute" :is-dark="isDark" standalone />
       <template v-else>
         <!-- Hero Section -->
         <section

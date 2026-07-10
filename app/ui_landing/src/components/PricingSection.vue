@@ -1,5 +1,11 @@
 <template>
-  <section id="pricing" class="w-full max-w-7xl mx-auto px-4 pt-4 pb-24 text-center">
+  <section
+    id="pricing"
+    :class="[
+      'w-full max-w-7xl mx-auto px-4 text-center',
+      pricingSectionLayoutClass,
+    ]"
+  >
     <h2 class="text-4xl font-bold mb-4">{{ t("pricing_title") }}</h2>
     <p class="text-surface-400 mb-2 text-lg" v-html="t('pricing_desc')"></p>
     <p class="text-surface-500 mb-16 text-sm">
@@ -312,15 +318,27 @@ import { useToast } from "primevue/usetoast";
  * Imports & Constants.
  */
 
-defineProps({
+const props = defineProps({
   isDark: {
     type: Boolean,
     required: true,
+  },
+  standalone: {
+    type: Boolean,
+    default: false,
   },
 });
 
 const { t } = useTranslation();
 const toast = useToast();
+
+const pricingSectionLayoutClass = computed(() => {
+  if (props.standalone) {
+    return "min-h-[calc(100svh-5rem)] flex flex-col justify-center py-8";
+  } else {
+    return "pt-4 pb-24";
+  }
+});
 
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === "true";
 const inviteCodeFromUrl =
