@@ -111,6 +111,7 @@
   "waitlist_join_title": "Join the waitlist",
   "waitlist_email_label": "Choose an email for your invitation. We’ll invite you when server capacity is available.",
   "has_invite_code": "I have an invite code",
+  "free_trial_checkout_note": "You will be redirected to a secure third-party payment gateway. Note: The trial plan is completely free, and this process is only used to confirm the activation of the trial plan.",
   "invite_code_label": "Invite or promo code (optional)",
   "invite_code_valid": "Invite code validated.",
   "waitlist_join_success": "You've joined the waitlist.",

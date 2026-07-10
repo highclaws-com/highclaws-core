@@ -113,6 +113,7 @@
   "waitlist_join_title": "順番待ちに参加",
   "waitlist_email_label": "招待を受け取るメールアドレスを選択してください。サーバーに空きができ次第、招待をお送りします。",
   "has_invite_code": "招待コードを持っています",
+  "free_trial_checkout_note": "安全なサードパーティ決済ページに遷移します。注意：お試しプランは完全に無料であり、このプロセスはお試しプランの有効化を確認するためだけに使用されます。",
   "invite_code_label": "招待コードまたはプロモーションコード（任意）",
   "invite_code_valid": "招待コードが検証されました。",
   "waitlist_join_success": "順番待ちに参加しました。",

@@ -103,6 +103,18 @@
         </template>
       </Card>
     </div>
+
+    <div
+      v-if="admission && (admission.on_waitlist || admission.general_avail === 0)"
+      class="mt-10 flex justify-center"
+    >
+      <Button
+        :label="t(admission?.on_waitlist ? 'leave_waitlist' : 'join_waitlist')"
+        size="large"
+        class="min-w-56 font-bold"
+        @click="admission?.on_waitlist ? updateWaitlist() : openWaitlistDialog()"
+      />
+    </div>
   </section>
 
   <Dialog
@@ -122,6 +134,13 @@
         {{ confirmDialogPrompt }}
       </span>
 
+      <p
+        v-if="confirmDialog.intent === 'free_trial_checkout'"
+        style="word-break: break-word; line-height: 1.6"
+      >
+        {{ t("free_trial_checkout_note") }}
+      </p>
+
       <template
         v-if="
           ['checkout', 'modify'].includes(confirmDialog.intent) &&
@@ -133,6 +152,80 @@
           :options="quantityOptions"
           class="w-24"
         />
+      </template>
+
+      <template v-if="confirmDialog.intent === 'waitlist_join'">
+        <div class="flex flex-col gap-2">
+          <label for="waitlist_email">
+            {{ t("waitlist_email_label") }}
+          </label>
+          <Select
+            id="waitlist_email"
+            v-model="confirmDialog.email"
+            :options="confirmDialog.emails"
+            :disabled="confirmDialog.loading"
+            class="w-full"
+          />
+        </div>
+
+      </template>
+
+      <template
+        v-if="['free_trial_checkout', 'waitlist_join'].includes(confirmDialog.intent)"
+      >
+        <div class="flex items-center gap-2">
+          <Checkbox
+            v-model="confirmDialog.showInviteCode"
+            inputId="checkbox_invite_code"
+            binary
+          />
+          <label for="checkbox_invite_code">{{ t("has_invite_code") }}</label>
+        </div>
+      </template>
+
+      <div
+        v-if="
+          confirmDialog.showInviteCode &&
+          ['free_trial_checkout', 'waitlist_join'].includes(confirmDialog.intent)
+        "
+        class="flex flex-col gap-2"
+      >
+        <label for="invite_code">
+          {{ t("invite_code_label") }}
+        </label>
+        <InputOtp
+          id="invite_code"
+          v-model="confirmDialog.inviteCode"
+          :length="8"
+          size="small"
+          autofocus
+        />
+      </div>
+
+      <template
+        v-if="
+          confirmDialog.showInviteCode &&
+          ['free_trial_checkout', 'waitlist_join'].includes(confirmDialog.intent)
+        "
+      >
+        <Message
+          v-if="confirmDialog.inviteCodeValid"
+          size="small"
+          severity="success"
+          variant="simple"
+          icon="pi pi-check-circle"
+        >
+          {{ t("invite_code_valid") }}
+        </Message>
+        <Message
+          v-else-if="confirmDialog.inviteCodeErrorKey"
+          size="small"
+          severity="error"
+          variant="simple"
+          icon="pi pi-exclamation-circle"
+        >
+          {{ t(confirmDialog.inviteCodeErrorKey) }}
+        </Message>
       </template>
 
       <div
@@ -166,6 +259,7 @@
     </div>
     <div class="flex" style="gap: 1rem; justify-content: center">
       <Button
+        v-if="!['free_trial_checkout', 'waitlist_join'].includes(confirmDialog.intent)"
         type="button"
         :label="t('reconsider')"
         severity="secondary"
@@ -174,7 +268,8 @@
       />
       <Button
         type="button"
-        :label="confirmDialogConfirmLabel"
+        :label="confirmDialogBtnLabel"
+        :disabled="isConfirmDisabled"
         :loading="confirmDialog.loading"
         @click="onDialogConfirmClicked"
         autofocus
@@ -185,13 +280,14 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useTranslation } from "i18next-vue";
 import i18next from "i18next";
 import Button from "primevue/button";
 import Card from "primevue/card";
 import Dialog from "primevue/dialog";
 import Select from "primevue/select";
+import InputOtp from "primevue/inputotp";
 import Toast from "primevue/toast";
 import Message from "primevue/message";
 import Checkbox from "primevue/checkbox";
@@ -211,8 +307,14 @@ defineProps({
 const { t } = useTranslation();
 const toast = useToast();
 
-const LOGIN_URL = "/u/login?next=/";
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === "true";
+const inviteCodeFromUrl =
+  new URLSearchParams(window.location.search).get("invite_code")?.trim() || "";
+
+const redirectToLogin = () => {
+  const next = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+  window.location.href = `/u/login?next=${encodeURIComponent(next)}`;
+};
 
 const mockPlanRows = [
   { id: 1, price_internal_key: "free_trial", price_cents: 0, recurring: false },
@@ -248,6 +350,33 @@ const billing = ref({
   planRows: [],
   verifiedEmail: null,
 });
+
+const admission = ref(null);
+
+const fetchAdmissionState = async () => {
+  if (isLayoutDebug) {
+    admission.value = { general_avail: 1, on_waitlist: false };
+    return;
+  }
+
+  try {
+    const response = await fetch("/admission/api/v1/general_availability", {
+      headers: { Accept: "application/json" },
+    });
+    if (response.status === 401 || response.status === 403) {
+      admission.value = null;
+      return;
+    }
+    if (!response.ok) {
+      console.error("Failed to load admission availability", await response.text());
+      return;
+    }
+
+    admission.value = await response.json();
+  } catch (error) {
+    console.error(error);
+  }
+};
 
 const fetchBillingPlans = async () => {
   if (isLayoutDebug) {
@@ -327,6 +456,7 @@ const syncAfterStripeReturn = async () => {
 
 onMounted(() => {
   fetchBillingPlans();
+  fetchAdmissionState();
 
   const urlParams = new URLSearchParams(window.location.search);
   if (urlParams.has("from_stripe")) {
@@ -439,11 +569,15 @@ const pricingCards = computed(() => {
       });
     }
 
-    let enabled = cardPlan && (
+    const slotAvailable =
       isCurrent ||
-      !hasPlanAndIsActive.value ||
-      canSelectPaidRecurringPlan(cardPlan, activePlan)
-    );
+      admission.value?.general_avail !== 0 ||
+      !!inviteCodeFromUrl;
+    const enabled = cardPlan &&
+      slotAvailable &&
+      (isCurrent ||
+        !hasPlanAndIsActive.value ||
+        canSelectPaidRecurringPlan(cardPlan, activePlan));
     let disabled = !enabled;
 
     const cardIsResumable = isCurrent && isResumable;
@@ -453,6 +587,9 @@ const pricingCards = computed(() => {
       severity = "secondary";
       buttonLabel = t("reloading");
       disabled = true;
+    } else if (!slotAvailable) {
+      buttonLabel = t("admission_unavailable");
+      severity = "secondary";
     } else if (disabled) {
       buttonLabel = card.buttonLabel;
       severity = "secondary";
@@ -468,6 +605,15 @@ const pricingCards = computed(() => {
       buttonLabel = card.buttonLabel;
     }
 
+    let btnTooltip = null;
+    if (isSyncingStripe.value) {
+      btnTooltip = null;
+    } else if (!slotAvailable) {
+      btnTooltip = t("billing_error_admission_capacity_unavailable");
+    } else if (disabled) {
+      btnTooltip = t("disabled_plan_switch_tooltip");
+    }
+
     return {
       ...card,
       cardPlan,
@@ -476,7 +622,7 @@ const pricingCards = computed(() => {
       disabled,
       buttonLabel,
       severity,
-      btnTooltip: disabled ? t("disabled_plan_switch_tooltip") : null,
+      btnTooltip,
       isResumable: cardIsResumable,
       outlined: disabled || !card.highlight,
       requiresQuantity: (cardPlan?.price_cents || 0) !== 0,
@@ -531,7 +677,7 @@ const cancelCurrentSubscription = async () => {
     });
 
     if (response.status === 401 || response.status === 403) {
-      window.location.href = LOGIN_URL;
+      redirectToLogin();
       return;
     }
 
@@ -563,6 +709,7 @@ const cancelCurrentSubscription = async () => {
 const checkoutOrChangePlan = async (
   cardId,
   quantity,
+  inviteCode = null,
   onError = null,
   onFinally = null,
 ) => {
@@ -588,6 +735,18 @@ const checkoutOrChangePlan = async (
   const successUrl = addFromStripeParam(`${currentUrl.origin}/console`);
   const cancelUrl = currentUrl.href;
   const returnUrl = addFromStripeParam(currentUrl.href);
+  const payload = {
+    success_url: successUrl,
+    cancel_url: cancelUrl,
+    return_url: returnUrl,
+    quantity,
+    email: billing.value.verifiedEmail,
+    locale: i18next.resolvedLanguage,
+  };
+  const normalizedInviteCode = inviteCode?.trim();
+  if (normalizedInviteCode) {
+    payload.invite_code = normalizedInviteCode;
+  }
 
   try {
     const response = await fetch(`/billing/api/v1/plan/${planId}`, {
@@ -596,18 +755,11 @@ const checkoutOrChangePlan = async (
         Accept: "application/json",
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        success_url: successUrl,
-        cancel_url: cancelUrl,
-        return_url: returnUrl,
-        quantity,
-        email: billing.value.verifiedEmail,
-        locale: i18next.resolvedLanguage,
-      }),
+      body: JSON.stringify(payload),
     });
 
     if (response.status === 401 || response.status === 403) {
-      window.location.href = LOGIN_URL;
+      redirectToLogin();
       return;
     }
 
@@ -649,6 +801,94 @@ const checkoutOrChangePlan = async (
   }
 };
 
+const openWaitlistDialog = async () => {
+  confirmDialog.value.visible = true;
+  confirmDialog.value.loading = true;
+  confirmDialog.value.error = null;
+  confirmDialog.value.intent = "waitlist_join";
+  confirmDialog.value.cardId = null;
+  confirmDialog.value.inviteCode = inviteCodeFromUrl;
+  confirmDialog.value.showInviteCode = Boolean(inviteCodeFromUrl);
+  confirmDialog.value.inviteCodeValid = null;
+  confirmDialog.value.inviteCodeErrorKey = null;
+  confirmDialog.value.email = null;
+  confirmDialog.value.emails = [];
+
+  try {
+    const response = await fetch("/admission/api/v1/waitlist/emails", {
+      headers: { Accept: "application/json" },
+    });
+    if (response.status === 401 || response.status === 403) {
+      redirectToLogin();
+      return;
+    }
+    if (!response.ok) {
+      console.error("Failed to load waitlist emails", await response.text());
+      confirmDialog.value.visible = false;
+      showErrorToast(t("error_request_failed"));
+      return;
+    }
+
+    const { emails = [] } = await response.json();
+    confirmDialog.value.emails = emails;
+    confirmDialog.value.email = emails[0];
+
+  } catch (error) {
+    console.error(error);
+    confirmDialog.value.visible = false;
+    showErrorToast(t("error_network"));
+  } finally {
+    confirmDialog.value.loading = false;
+  }
+};
+
+const updateWaitlist = async (email = null) => {
+  const joining = email !== null;
+  confirmDialog.value.loading = true;
+  confirmDialog.value.error = null;
+
+  try {
+    const response = await fetch("/admission/api/v1/waitlist", {
+      method: joining ? "PUT" : "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: joining ? JSON.stringify({
+        email,
+        invite_code: dialogInviteCode.value || undefined,
+      }) : undefined,
+    });
+
+    if (response.status === 401 || response.status === 403) {
+      redirectToLogin();
+      return;
+    }
+
+    if (!response.ok) {
+      const { detail } = await response.json().catch(() => ({}));
+      const message = t(`admission_error_${detail}`, { defaultValue: t("error_request_failed") });
+      confirmDialog.value.error = message;
+      showErrorToast(message);
+      return;
+    }
+
+    await fetchAdmissionState();
+    if (joining) confirmDialog.value.visible = false;
+
+    toast.add({
+      severity: "success",
+      summary: t("success"),
+      detail: t(joining ? "waitlist_join_success" : "waitlist_leave_success"),
+      life: 5000,
+    });
+  } catch (error) {
+    console.error(error);
+    const message = t("error_network");
+    confirmDialog.value.error = message;
+    showErrorToast(message);
+  } finally {
+    confirmDialog.value.loading = false;
+  }
+};
+
 /*
  * Dialogs
  */
@@ -660,10 +900,61 @@ const confirmDialog = ref({
   intent: null,
   cardId: null,
   quantity: 1,
+  inviteCode: "",
+  showInviteCode: false,
+  inviteCodeValid: null,
+  inviteCodeErrorKey: null,
+  email: null,
+  emails: [],
   checkbox: false,
   checkboxDisabled: false,
 });
 
+const validateInviteCode = async (code) => {
+  confirmDialog.value.loading = true;
+  try {
+    const response = await fetch(
+      `/admission/api/v1/code/validate/${encodeURIComponent(code)}`,
+      { headers: { Accept: "application/json" } },
+    );
+    if (response.status === 401 || response.status === 403) {
+      redirectToLogin();
+      return;
+    }
+    if (!response.ok) {
+      confirmDialog.value.inviteCodeValid = false;
+      confirmDialog.value.inviteCodeErrorKey = "error_request_failed";
+      return;
+    }
+
+    const { valid } = await response.json();
+    confirmDialog.value.inviteCodeValid = valid === true;
+    confirmDialog.value.inviteCodeErrorKey = confirmDialog.value.inviteCodeValid
+      ? null
+      : "admission_error_invalid_code";
+  } catch (error) {
+    console.error("Failed to validate invite code", error);
+    confirmDialog.value.inviteCodeValid = false;
+    confirmDialog.value.inviteCodeErrorKey = "error_network";
+  } finally {
+    confirmDialog.value.loading = false;
+  }
+};
+
+watch(
+  () => confirmDialog.value.inviteCode,
+  async (newCode) => {
+    const code = String(newCode || "").toUpperCase().trim();
+    if (confirmDialog.value.inviteCode !== code) {
+      confirmDialog.value.inviteCode = code;
+    }
+    confirmDialog.value.inviteCodeValid = null;
+    confirmDialog.value.inviteCodeErrorKey = null;
+    if (code.length === 8) {
+      await validateInviteCode(code);
+    }
+  }
+);
 
 const pricingCardFor = (cardId) => {
   return pricingCards.value.find((card) => card.id === cardId) || null;
@@ -671,6 +962,7 @@ const pricingCardFor = (cardId) => {
 
 const confirmDialogTitle = computed(() => {
   if (confirmDialog.value.intent === "cancel") return t("cancel_plan_title");
+  if (confirmDialog.value.intent === "waitlist_join") return t("waitlist_join_title");
   const card = pricingCardFor(confirmDialog.value.cardId);
   return card ? card.name : t("subscribe_or_pay");
 });
@@ -712,13 +1004,40 @@ const confirmDialogNoteIcon = computed(() => {
     : "pi pi-info-circle";
 });
 
-const confirmDialogConfirmLabel = computed(() => {
+const confirmDialogBtnLabel = computed(() => {
   if (confirmDialog.value.intent === "cancel") return t("cancel_plan_confirm");
+  if (confirmDialog.value.intent === "waitlist_join") return t("join_waitlist");
   return t("continue");
+});
+
+const dialogInviteCode = computed(() => {
+  return confirmDialog.value.showInviteCode
+    ? confirmDialog.value.inviteCode.trim() || null
+    : null;
+});
+
+const isConfirmDisabled = computed(() => {
+  if (confirmDialog.value.loading) return true;
+
+  const inviteCodeInvalid = () =>
+    confirmDialog.value.showInviteCode &&
+    confirmDialog.value.inviteCodeValid !== true;
+
+  const validators = {
+    waitlist_join: inviteCodeInvalid,
+    free_trial_checkout: inviteCodeInvalid,
+  };
+
+  const validator = validators[confirmDialog.value.intent];
+  return validator ? validator() : false;
 });
 
 const handleCardBtnClicked = (cardId) => {
   const card = pricingCardFor(cardId);
+  if (!admission.value) {
+    redirectToLogin();
+    return;
+  }
   if (card.disabled) return;
 
   if (card.isCurrent && !card.isResumable) {
@@ -728,28 +1047,37 @@ const handleCardBtnClicked = (cardId) => {
     confirmDialog.value.checkboxDisabled = card.cardPlan?.recurring === false;
     confirmDialog.value.cardId = cardId;
     confirmDialog.value.quantity = 1;
+    confirmDialog.value.email = null;
+    confirmDialog.value.emails = [];
     confirmDialog.value.visible = true;
     return;
   }
 
-  if (!card.requiresQuantity) {
-    isSyncingStripe.value = true;
-    checkoutOrChangePlan(cardId, 1, null, () => {
-      isSyncingStripe.value = false;
-    });
-    return;
-  }
-
   confirmDialog.value.error = null;
-  confirmDialog.value.intent = hasPlanAndIsActive.value ? "modify" : "checkout";
+  if (!card.requiresQuantity) {
+    confirmDialog.value.intent = "free_trial_checkout";
+  } else if (hasPlanAndIsActive.value) {
+    confirmDialog.value.intent = "modify";
+  } else {
+    confirmDialog.value.intent = "checkout";
+  }
   confirmDialog.value.cardId = cardId;
   confirmDialog.value.quantity = Number(billing.value.currentPlan?.quantity) || 1;
+  confirmDialog.value.inviteCode = inviteCodeFromUrl;
+  confirmDialog.value.showInviteCode = Boolean(inviteCodeFromUrl);
+  confirmDialog.value.inviteCodeValid = null;
+  confirmDialog.value.inviteCodeErrorKey = null;
+  confirmDialog.value.email = null;
+  confirmDialog.value.emails = [];
   confirmDialog.value.visible = true;
+
 };
 
 const onDialogConfirmClicked = () => {
   if (confirmDialog.value.intent === "cancel") {
     cancelCurrentSubscription();
+  } else if (confirmDialog.value.intent === "waitlist_join") {
+    updateWaitlist(confirmDialog.value.email);
   } else {
     const cardId = confirmDialog.value.cardId;
     const quantity = confirmDialog.value.quantity;
@@ -758,6 +1086,7 @@ const onDialogConfirmClicked = () => {
     checkoutOrChangePlan(
       cardId,
       quantity,
+      dialogInviteCode.value,
       (msg) => (confirmDialog.value.error = msg),
       () => (confirmDialog.value.loading = false),
     );

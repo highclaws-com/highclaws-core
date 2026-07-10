@@ -111,6 +111,7 @@
   "waitlist_join_title": "Rejoindre la liste d'attente",
   "waitlist_email_label": "Choisissez l’adresse e-mail qui recevra votre invitation. Nous vous inviterons dès qu’un serveur sera disponible.",
   "has_invite_code": "J’ai un code d’invitation",
+  "free_trial_checkout_note": "Vous allez être redirigé vers une plateforme de paiement tierce sécurisée. Remarque : Le forfait d'essai est entièrement gratuit et ce processus sert uniquement à confirmer l'activation du forfait d'essai.",
   "invite_code_label": "Code d'invitation ou de promotion (facultatif)",
   "invite_code_valid": "Code d'invitation validé.",
   "waitlist_join_success": "Vous avez rejoint la liste d'attente.",
