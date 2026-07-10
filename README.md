@@ -371,6 +371,13 @@ docker exec -it $(docker ps -q --filter "name=auth\.") \
 ```
 
 ### Testing
+Listing gateway routes:
+```sh
+docker exec $(docker ps -q --filter "name=gateway") \
+    curl -H "X-API-KEY: $GATEWAY_ADMIN_KEY" \
+    http://127.0.0.1:9180/apisix/admin/routes/swarm-1_admission | jq
+```
+
 Testing gateway rate limits:
 ```sh
 for i in {1..3}; do curl -sI http://localhost/test_conn_limit & done
