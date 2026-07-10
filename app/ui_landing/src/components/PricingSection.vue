@@ -556,12 +556,7 @@ const pricingCards = computed(() => {
     const cardPlan = billingPlanRowById(cardPlanId);
     const isCurrent = activePlanId === cardPlanId;
     const featureItems = card.features.map((label) => ({ label, warn: false }));
-    if (cardPlan?.price_cents === 0) {
-      featureItems.push({
-        label: t("free_trial_queue_warning"),
-        warn: true,
-      });
-    }
+
     if (isPaidOneTime(cardPlan)) {
       featureItems.push({
         label: t("one_time_payment_cannot_use_credits"),

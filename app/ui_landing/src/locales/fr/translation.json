@@ -105,7 +105,6 @@
   "billing_error_admission_capacity_unavailable": "Les serveurs sont actuellement pleins. Rejoignez la liste d'attente ou réessayez plus tard.",
   "admission_unavailable": "Capacité atteinte",
   "billing_error_unable_to_modify_onetime_plan": "Les plans à paiement unique ne peuvent pas être repris ou modifiés. Annulez immédiatement avant de choisir un autre plan.",
-  "free_trial_queue_warning": "Il peut y avoir une file d'attente lorsque les serveurs sont pleins",
   "join_waitlist": "Rejoindre la liste d'attente",
   "leave_waitlist": "Quitter la liste d'attente",
   "waitlist_join_title": "Rejoindre la liste d'attente",

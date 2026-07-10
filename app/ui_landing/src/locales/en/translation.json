@@ -105,7 +105,6 @@
   "billing_error_admission_capacity_unavailable": "Servers are currently full. Please join the waitlist or try again later.",
   "admission_unavailable": "At capacity",
   "billing_error_unable_to_modify_onetime_plan": "One-time plans cannot be resumed or modified. Cancel immediately before choosing another plan.",
-  "free_trial_queue_warning": "May need to queue when servers are full",
   "join_waitlist": "Join waitlist",
   "leave_waitlist": "Leave waitlist",
   "waitlist_join_title": "Join the waitlist",

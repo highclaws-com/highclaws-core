@@ -107,7 +107,6 @@
   "billing_error_admission_capacity_unavailable": "現在サーバーが満杯です。順番待ちに参加するか、後でもう一度お試しください。",
   "admission_unavailable": "サーバーが満杯",
   "billing_error_unable_to_modify_onetime_plan": "1回払いプランは再開または変更できません。別のプランを選ぶ前に今すぐキャンセルしてください。",
-  "free_trial_queue_warning": "サーバーが満杯の場合は順番待ちになる可能性があります",
   "join_waitlist": "順番待ちに参加",
   "leave_waitlist": "順番待ちを退出",
   "waitlist_join_title": "順番待ちに参加",

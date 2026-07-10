@@ -107,7 +107,6 @@
   "billing_error_admission_capacity_unavailable": "当前服务器已满，请加入等待名单或稍后再试。",
   "admission_unavailable": "服务器已满",
   "billing_error_unable_to_modify_onetime_plan": "单次付费套餐不能恢复或修改。请先立即取消，再选择其他套餐。",
-  "free_trial_queue_warning": "服务器满载情况下可能要排队等待",
   "join_waitlist": "加入等待名单",
   "leave_waitlist": "退出等待名单",
   "waitlist_join_title": "加入等待名单",
