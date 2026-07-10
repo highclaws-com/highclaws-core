@@ -76,6 +76,7 @@ with psycopg.connect(DB_URL, autocommit=True) as conn:
             CREATE TABLE IF NOT EXISTS "AdmissionQueue" (
                 uid INTEGER PRIMARY KEY,
                 email TEXT NOT NULL,
+                invite_code TEXT,
                 priority INTEGER NOT NULL DEFAULT 5,
                 reachout_cnt INTEGER NOT NULL DEFAULT 0,
                 reachout_timestamp TIMESTAMP WITH TIME ZONE,
@@ -337,6 +338,7 @@ def join_waitlist(
     email = payload.email.strip().lower()
 
     priority_boost = 0
+    invite_code = None
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
@@ -350,9 +352,16 @@ def join_waitlist(
                 admission_code = validated_code(cur, payload.invite_code, uid)
                 if not admission_code:
                     raise HTTPException(status_code=400, detail="invalid_code")
+                invite_code = admission_code["code"]
                 priority_boost = admission_code["priority_boost"]
 
-            upsert_waitlist_user(cur, uid, email, priority_boost)
+            upsert_waitlist_user(
+                cur,
+                uid,
+                email,
+                priority_boost,
+                invite_code,
+            )
 
     return {"status": "ok", "priority_boost": priority_boost}
 

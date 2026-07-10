@@ -78,7 +78,10 @@ def get_inviting_units(cur):
           AND EXISTS (
               SELECT 1
               FROM "AdmissionCode" code
-              WHERE code.uid = queue.uid
+              WHERE (
+                    code.uid = queue.uid
+                    OR code.code = queue.invite_code
+                )
                 AND code.used_count < code.max_uses
                 AND (code.expires_at IS NULL OR code.expires_at > now())
           )
@@ -119,7 +122,13 @@ def insert_admission_code(
     return code
 
 
-def upsert_waitlist_user(cur, uid: int, email: str, priority_boost: int = 0):
+def upsert_waitlist_user(
+    cur,
+    uid: int,
+    email: str,
+    priority_boost: int = 0,
+    invite_code: str | None = None,
+):
     cur.execute('''
         WITH default_priority AS (
             SELECT column_default::integer AS value
@@ -127,13 +136,17 @@ def upsert_waitlist_user(cur, uid: int, email: str, priority_boost: int = 0):
             WHERE table_name = 'AdmissionQueue'
               AND column_name = 'priority'
         )
-        INSERT INTO "AdmissionQueue" (uid, email, priority)
-        SELECT %s, %s, value + %s
+        INSERT INTO "AdmissionQueue" (uid, email, priority, invite_code)
+        SELECT %s, %s, value + %s, %s
         FROM default_priority
         ON CONFLICT (uid) DO UPDATE
             SET email = EXCLUDED.email,
-                priority = GREATEST("AdmissionQueue".priority, EXCLUDED.priority)
-    ''', (uid, email, priority_boost))
+                priority = GREATEST("AdmissionQueue".priority, EXCLUDED.priority),
+                invite_code = COALESCE(
+                    EXCLUDED.invite_code,
+                    "AdmissionQueue".invite_code
+                )
+    ''', (uid, email, priority_boost, invite_code))
 
 
 def validated_code(cur, code: str, uid: int, for_update: bool = False):

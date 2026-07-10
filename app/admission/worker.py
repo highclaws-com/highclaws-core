@@ -171,8 +171,13 @@ def rank_waitlist_users(cur, limit: int):
     return cur.fetchall()
 
 
-def reachout_waitlist_user(cur, uid: int, email: str):
-    code = insert_admission_code(
+def reachout_waitlist_user(
+    cur,
+    uid: int,
+    email: str,
+    invite_code: str | None,
+):
+    code = invite_code or insert_admission_code(
         cur,
         uid=uid,
         max_uses=1,
@@ -189,10 +194,11 @@ def reachout_waitlist_user(cur, uid: int, email: str):
             f"Invite email failed: uid={uid}, email={email}, error={e}",
             flush=True,
         )
-        cur.execute(
-            'DELETE FROM "AdmissionCode" WHERE code = %s AND uid = %s',
-            (code, uid)
-        )
+        if not invite_code:
+            cur.execute(
+                'DELETE FROM "AdmissionCode" WHERE code = %s AND uid = %s',
+                (code, uid)
+            )
 
     cur.execute(
         'UPDATE "AdmissionQueue" '
@@ -246,7 +252,12 @@ def process_queue(total_units, total_free_units):
                 return
 
             for user in batch_users:
-                reachout_waitlist_user(cur, user["uid"], user["email"])
+                reachout_waitlist_user(
+                    cur,
+                    user["uid"],
+                    user["email"],
+                    user["invite_code"],
+                )
 
             print(f"Admitted {len(batch_users)} users.", flush=True)
 

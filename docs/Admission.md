@@ -34,6 +34,7 @@ Tracks waitlist state. One row per user.
 |---|---|---|
 | `uid` | INT PK | one entry per user |
 | `email` | TEXT | destination address for waitlist reachout |
+| `invite_code` | TEXT nullable | validated code supplied when joining |
 | `priority` | INT DEFAULT 5 | higher priority wins within the same reachout count |
 | `reachout_cnt` | INT DEFAULT 0 | invite reachout attempts already made |
 | `reachout_timestamp` | TIMESTAMPTZ nullable | last invite reachout attempt time |
@@ -138,6 +139,9 @@ Join payload:
 If `invite_code` is present, Admission validates the code but does not consume it.
 A valid code applies `AdmissionCode.priority_boost` to the queue priority as
 `5 + priority_boost`. Existing queue priority is only increased, never lowered.
+Admission also stores the canonical code on the queue row so later reachout
+emails preserve any code-specific benefits. An upsert without a new code keeps
+the previously stored code.
 Leaving the waitlist does not invalidate or consume the code.
 
 ### Code Generation
@@ -232,19 +236,21 @@ Batch release:
 2. Compute invite free slots as `min(total_free_units, total_units - reserved_sandbox_units - GENERAL_ADMISSION_RESERVE_UNITS)`.
 3. If invite free slots is zero, skip the batch and check again on the next worker loop.
 4. Select up to invite free slots users using the ranking order above.
-5. Generate one `AdmissionCode` per selected user inside the worker DB transaction.
+5. Reuse the queue's stored `invite_code` when present; otherwise generate one
+   `AdmissionCode` for the selected user inside the worker DB transaction.
 6. Send the invite email through Auth's internal `POST /email/code`
    API using the queued email destination.
 7. Increment `AdmissionQueue.reachout_cnt` and set `reachout_timestamp` in the
    same transaction.
 
-If invite email delivery fails, the worker deletes the generated code for that
-user, still records the reachout attempt on `AdmissionQueue`, and continues with
-the next selected user. A delivery attempt counts as a reachout even when
-delivery fails.
+If invite email delivery fails, the worker deletes a code it generated for that
+attempt, but never deletes a code originally supplied by the user. It still
+records the reachout attempt on `AdmissionQueue` and continues with the next
+selected user. A delivery attempt counts as a reachout even when delivery fails.
 
-Reached-out waitlist rows reserve capacity while the user has a usable uid-bound
-`AdmissionCode` and does not already have an active-like Billing subscription.
+Reached-out waitlist rows reserve capacity while the user has either a usable
+uid-bound generated `AdmissionCode` or a usable code stored on the queue row,
+and does not already have an active-like Billing subscription.
 Redeeming a code deletes the user from `AdmissionQueue`, so the reachout stops
 reserving capacity. Expired or used-up code rows remain in the database for
 history but do not reserve capacity.
