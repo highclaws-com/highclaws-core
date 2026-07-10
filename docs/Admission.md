@@ -1,5 +1,34 @@
 # Admission Service
 
+## Capacity policy
+
+Billing makes a best effort to avoid overselling, but does not guarantee
+capacity to every paid user. Provisioning must strictly protect physical host
+capacity so that a new VM can fail without affecting existing VMs.
+
+Checkout uses `general_availability` as an approximate gate and does not create
+a durable capacity hold. A paid user may therefore see a temporary provisioning
+error and retry later.
+
+### Capacity trade-offs
+
+At Checkout, Billing calls `general_availability` with `quick_check=false` and
+compares requested units with approximate availability. This reduces ordinary
+overselling but does not reserve capacity until the Stripe webhook updates
+`BillingSubs`.
+
+We intentionally avoid Checkout holds because they require a TTL. Unpaid or
+abandoned sessions could occupy scarce capacity that should remain available to
+paying customers, while a short TTL could expire during a legitimate payment.
+The accepted trade-off is that a paid user may temporarily receive
+`host_capacity_unavailable` and retry later.
+
+Provisioning provides the hard guarantee. A short per-host PostgreSQL
+transaction checks live capacity and records in-flight units. The lock is
+released before Proxmox creates the VM, so provisioning remains parallel. If
+projected capacity is insufficient, only the new VM fails; existing VMs are not
+affected.
+
 Admission owns waitlist state, invite-code state, host capacity snapshots, and
 availability decisions. Billing owns plan checkout and subscription state, but
 uses Admission APIs to validate and redeem invite codes.
@@ -24,7 +53,11 @@ worker and cached in memory, not stored here.
 | `status` | TEXT | `online` or `draining` |
 
 At API startup, token-backed hosts from `PVE_TOKEN_DIR` are inserted or updated
-as `online`. Hosts not present in the token directory are left unchanged.
+as `online`. Hosts not present in the token directory are left unchanged. The
+token/IP files are the startup configuration of usable hosts, so an
+administrator must only keep usable hosts there. Restarting Admission therefore
+intentionally restores every configured host to `online`, including a host that
+was temporarily marked `draining` at runtime.
 
 ### `AdmissionQueue`
 
@@ -228,6 +261,8 @@ The worker calls the Admission API through `ADMISSION_URL`, which is set to
 5. Release a new waitlist batch only after the previous active invite batch is
    fully redeemed or expired, and only for capacity still available after
    subtracting Billing reservations and `GENERAL_ADMISSION_RESERVE_UNITS`.
+6. Revalidate a stored invite code before emailing it; replace an expired or
+   consumed code with a new uid-bound code.
 
 Host polling failures are isolated per host. A failed host is synced with no
 usable capacity instead of retaining its previous free-capacity snapshot, while
@@ -238,8 +273,11 @@ hosts. If Admission cannot be reached, the provider's configured
 `zones_to_try` list is used as a discovery fallback. A successful Admission
 response with no candidates does not use the fallback. Regardless of discovery
 source, provisioning checks live provider capacity before creating the VM.
-Candidate selection spreads requests across capable hosts; the provider check
-remains the final capacity authority.
+Candidate selection spreads requests across capable hosts. A short PostgreSQL
+transaction reserves the requested units against live capacity before parallel
+provisioning begins; the transaction lock is not held during VM creation.
+If projected capacity is insufficient, only the new provisioning request is
+rejected.
 
 Batch release:
 
@@ -322,11 +360,13 @@ Billing:
 
 1. Validates the code through `GET /admission/api/v1/code/validate/{invite_code}`.
 2. Stores the code in Stripe Checkout metadata.
-3. After successful Checkout webhook, calls `POST /admission/api/v1/code/redeem`.
+3. After a successful Checkout webhook, commits the subscription to the
+   database before calling `POST /admission/api/v1/code/redeem`.
 
 If webhook-time redeem fails, Billing logs a warning and keeps the subscription
-successful. The code is still protected against double-spend by Admission's
-locked redemption transaction.
+successful so bonus handling cannot break payment synchronization. The user can
+redeem the still-valid code later through the active-plan redeem flow. The code
+is protected against double-spend by Admission's locked redemption transaction.
 
 ### Organic Checkout Capacity Gate
 
