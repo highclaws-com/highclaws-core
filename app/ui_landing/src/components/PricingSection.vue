@@ -211,6 +211,7 @@
           :length="8"
           size="small"
           autofocus
+          @change="validateDialogInviteCode"
         />
       </div>
 
@@ -292,7 +293,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useTranslation } from "i18next-vue";
 import i18next from "i18next";
 import ChevronRight from "@primeicons/vue/chevron-right";
@@ -818,8 +819,7 @@ const openWaitlistDialog = async () => {
   confirmDialog.value.cardId = null;
   confirmDialog.value.inviteCode = inviteCodeFromUrl;
   confirmDialog.value.showInviteCode = Boolean(inviteCodeFromUrl);
-  confirmDialog.value.inviteCodeValid = null;
-  confirmDialog.value.inviteCodeErrorKey = null;
+  validateDialogInviteCode();
   confirmDialog.value.email = null;
   confirmDialog.value.emails = [];
 
@@ -919,6 +919,12 @@ const confirmDialog = ref({
   checkboxDisabled: false,
 });
 
+const dialogInviteCode = computed(() => {
+  // Hiding the input does not clear its model; omit the retained code when the user opts out.
+  if (!confirmDialog.value.showInviteCode) return null;
+  return confirmDialog.value.inviteCode.toUpperCase().trim() || null;
+});
+
 const validateInviteCode = async (code) => {
   confirmDialog.value.loading = true;
   try {
@@ -950,20 +956,14 @@ const validateInviteCode = async (code) => {
   }
 };
 
-watch(
-  () => confirmDialog.value.inviteCode,
-  async (newCode) => {
-    const code = String(newCode || "").toUpperCase().trim();
-    if (confirmDialog.value.inviteCode !== code) {
-      confirmDialog.value.inviteCode = code;
-    }
-    confirmDialog.value.inviteCodeValid = null;
-    confirmDialog.value.inviteCodeErrorKey = null;
-    if (code.length === 8) {
-      await validateInviteCode(code);
-    }
+const validateDialogInviteCode = () => {
+  confirmDialog.value.inviteCodeValid = null;
+  confirmDialog.value.inviteCodeErrorKey = null;
+
+  if (dialogInviteCode.value?.length === 8) {
+    void validateInviteCode(dialogInviteCode.value);
   }
-);
+};
 
 const pricingCardFor = (cardId) => {
   return pricingCards.value.find((card) => card.id === cardId) || null;
@@ -1019,12 +1019,6 @@ const confirmDialogBtnLabel = computed(() => {
   return t("continue");
 });
 
-const dialogInviteCode = computed(() => {
-  return confirmDialog.value.showInviteCode
-    ? confirmDialog.value.inviteCode.trim() || null
-    : null;
-});
-
 const isConfirmDisabled = computed(() => {
   if (confirmDialog.value.loading) return true;
 
@@ -1074,8 +1068,7 @@ const handleCardBtnClicked = (cardId) => {
   confirmDialog.value.quantity = Number(billing.value.currentPlan?.quantity) || 1;
   confirmDialog.value.inviteCode = inviteCodeFromUrl;
   confirmDialog.value.showInviteCode = Boolean(inviteCodeFromUrl);
-  confirmDialog.value.inviteCodeValid = null;
-  confirmDialog.value.inviteCodeErrorKey = null;
+  validateDialogInviteCode();
   confirmDialog.value.email = null;
   confirmDialog.value.emails = [];
   confirmDialog.value.visible = true;
