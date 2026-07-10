@@ -325,6 +325,7 @@
   "orphan_storage_available": "利用可能",
   "error_code_vps_quota_exceeded": "サンドボックスのクォータを超過しました。",
   "error_code_vps_quota_denied": "プランに登録していないか、今月の試用時間を使い切りました。",
+  "error_code_host_capacity_unavailable": "サーバー容量が一時的に不足しています。しばらくしてからもう一度お試しください。",
   "log_off": "ログアウト",
   "change_plan": "プラン変更",
   "subscribe_plan": "プランに登録",

@@ -4,11 +4,12 @@ import uvicorn
 import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
-from fastapi import Body, FastAPI, Header, HTTPException
+from fastapi import Body, FastAPI, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from utils import (
     LIKELY_ACTIVE_STATUSES,
+    get_host_candidates,
     get_inviting_units,
     get_reserved_sandbox_units,
     insert_admission_code,
@@ -160,15 +161,28 @@ def delete_host(host: str, uid: int = Header(alias="X-User-Uid")):
 
 
 @app.get("/api/v1/host/state")
-def get_host_state(uid: int = Header(alias="X-User-Uid")):
+def get_host_state(
+    provider: str | None = None,
+    requested_units: int | None = Query(default=None, ge=1),
+    uid: int = Header(alias="X-User-Uid"),
+):
     if uid != 1:
         raise HTTPException(status_code=403, detail="Admin only")
 
-    return {
+    result = {
         **_hosts,
         "vps_unit_memory_gib": VPS_UNIT_MEMORY_GIB,
         "vps_unit_disk_gib": VPS_UNIT_DISK_GIB,
     }
+    if provider is not None and requested_units is not None:
+        result["candidates"] = get_host_candidates(
+            _hosts,
+            provider,
+            requested_units,
+            VPS_UNIT_MEMORY_GIB,
+            VPS_UNIT_DISK_GIB,
+        )
+    return result
 
 
 @app.post("/internal/sync-usage")

@@ -10,7 +10,9 @@ from urllib.parse import quote
 
 from proxmoxer import ProxmoxAPI
 
+import target_router
 from task_utils import (
+    UserFacingError,
     update_job_meta,
     parse_spec_configs,
     get_job_meta,
@@ -117,13 +119,15 @@ def ensure_host_capacity(prox, node, required_memory_gib, required_disk_gib):
     free_disk = storage_status.get("total", 0) - storage_status.get("used", 0)
 
     if free_memory < (required_memory_gib + HOST_CAPACITY_SPARE_GIB) * GIB:
-        raise RuntimeError(
+        raise UserFacingError(
+            "host_capacity_unavailable",
             f"Not enough memory on {node}: "
             f"free={free_memory / GIB:.1f}GiB "
             f"required={required_memory_gib}GiB spare={HOST_CAPACITY_SPARE_GIB}GiB"
         )
     if free_disk < (required_disk_gib + HOST_CAPACITY_SPARE_GIB) * GIB:
-        raise RuntimeError(
+        raise UserFacingError(
+            "host_capacity_unavailable",
             f"Not enough {STORAGE} disk on {node}: "
             f"free={free_disk / GIB:.1f}GiB "
             f"required={required_disk_gib}GiB spare={HOST_CAPACITY_SPARE_GIB}GiB"
@@ -159,7 +163,9 @@ def find_free_slot(prox, node):
         if slot not in used_slots:
             return slot
 
-    raise RuntimeError("No available selfhost sandbox IP slots")
+    raise UserFacingError(
+        "host_capacity_unavailable", "No available selfhost sandbox IP slots"
+    )
 
 
 def ssh_copy(user, host, remote_path, content):
@@ -188,6 +194,7 @@ def task_provision_selfhost_node(tier, init_model_rids, node_id, **_vars):
     # parsing specs
     spec_configs = parse_spec_configs(spec_cfg_path, f"selfhost.{tier}")
     zones_to_try = json.loads(spec_configs["zones_to_try"])
+    vps_unit = int(spec_configs["vps_unit"])
     required_memory = int(spec_configs["required_memory"])
     required_disk_size = int(spec_configs["required_disk_size"])
 
@@ -199,85 +206,77 @@ def task_provision_selfhost_node(tier, init_model_rids, node_id, **_vars):
         node_id=node_id,
         **_vars
     )
-    errors = []
-    for pve_ip in zones_to_try:
-        try:
-            update_job_meta("progress", "1/5")
-            prox = connect_pve(pve_ip)
-            node = prox.nodes.get()[0]["node"]
-            ensure_host_capacity(prox, node, required_memory, required_disk_size)
-            template_vmid = find_active_template(prox, node)
-            vmid = int(prox.cluster.nextid.get())
-            node_name = f"selfhost-{node_id}"
 
-            update_job_meta("progress", "2/5")
-            upid = prox.nodes(node).qemu(template_vmid).clone.post(
-                target=node,
-                newid=vmid,
-                name=node_name,
-                full=0, # linked/soft clone
-                pool=POOL,
-            )
-            wait_task(prox, node, upid, "clone")
-            # Clones inherit template tags; user VMs must not look like templates.
-            prox.nodes(node).qemu(vmid).config.post(delete="tags")
+    def allocate_on_host(pve_ip):
+        update_job_meta("progress", "1/5")
+        prox = connect_pve(pve_ip)
+        node = prox.nodes.get()[0]["node"]
+        ensure_host_capacity(prox, node, required_memory, required_disk_size)
+        template_vmid = find_active_template(prox, node)
+        vmid = int(prox.cluster.nextid.get())
+        node_name = f"selfhost-{node_id}"
 
-            try:
-                upid = prox.nodes(node).qemu(vmid).resize.put(
-                    disk="scsi0",
-                    size=f"{required_disk_size}G"
-                )
-                wait_task(prox, node, upid, "resize disk")
-            except Exception:
-                # Proxmox API natively refuses to shrink disks. If the VM's disk
-                # is already larger than required_disk_size, this safely fails.
-                # We raise the error to fail loudly in case of misconfiguration.
-                raise
+        update_job_meta("progress", "2/5")
+        upid = prox.nodes(node).qemu(template_vmid).clone.post(
+            target=node,
+            newid=vmid,
+            name=node_name,
+            full=0, # linked/soft clone
+            pool=POOL,
+        )
+        wait_task(prox, node, upid, "clone")
+        # Clones inherit template tags; user VMs must not look like templates.
+        prox.nodes(node).qemu(vmid).config.post(delete="tags")
 
-            update_job_meta("progress", "3/5")
-            slot = find_free_slot(prox, node)
-            assign_ip = f"{GUEST_NET_PREFIX}.{slot}"
-            exchange_kwargs["sandbox_webrtc_epr"] = public_webrtc_port_range(slot)
-            exchange_kwargs["public_port_8000"] = public_port(slot, 8000)
-            exchange_kwargs["public_port_8080"] = public_port(slot, 8080)
-            cloud_init = render_cloud_init(spec_configs, ssh_pubkey, exchange_kwargs)
-            snippet_name = f"cloud-init-for-vm{vmid}.yml"
-            ssh_copy("root", pve_ip, f"/var/lib/vz/snippets/{snippet_name}", cloud_init)
+        upid = prox.nodes(node).qemu(vmid).resize.put(
+            disk="scsi0",
+            size=f"{required_disk_size}G"
+        )
+        wait_task(prox, node, upid, "resize disk")
 
-            prox.nodes(node).qemu(vmid).config.post(
-                cores=CORES,
-                cpu=CPU,
-                memory=required_memory * 1024,
-                ciuser=CIUSER,
-                sshkeys=quote(ssh_pubkey),
-                ipconfig0=f"ip={assign_ip}/24,gw={GUEST_GW_IP}",
-                cicustom=f"user=local:snippets/{snippet_name}",
-            )
-            update_job_meta("progress", "4/5")
+        update_job_meta("progress", "3/5")
+        slot = find_free_slot(prox, node)
+        assign_ip = f"{GUEST_NET_PREFIX}.{slot}"
+        exchange_kwargs["sandbox_webrtc_epr"] = public_webrtc_port_range(slot)
+        exchange_kwargs["public_port_8000"] = public_port(slot, 8000)
+        exchange_kwargs["public_port_8080"] = public_port(slot, 8080)
+        cloud_init = render_cloud_init(spec_configs, ssh_pubkey, exchange_kwargs)
+        snippet_name = f"cloud-init-for-vm{vmid}.yml"
+        ssh_copy("root", pve_ip, f"/var/lib/vz/snippets/{snippet_name}", cloud_init)
 
-            upid = prox.nodes(node).qemu(vmid).status.start.post()
-            wait_task(prox, node, upid, "start")
-            update_job_meta("progress", "5/5")
+        prox.nodes(node).qemu(vmid).config.post(
+            cores=CORES,
+            cpu=CPU,
+            memory=required_memory * 1024,
+            ciuser=CIUSER,
+            sshkeys=quote(ssh_pubkey),
+            ipconfig0=f"ip={assign_ip}/24,gw={GUEST_GW_IP}",
+            cicustom=f"user=local:snippets/{snippet_name}",
+        )
+        update_job_meta("progress", "4/5")
 
-            return dict(
-                provider="selfhost",
-                node_name=node_name,
-                pve_ip=pve_ip, pve_node=node, vmid=vmid,
-                public_ips=[pve_ip],
-                private_ips=[assign_ip],
-                data_center=pve_ip,
-                upstream_port=public_port(slot, 443),
-                progress_port=public_port(slot, 8912),
-                ssh_port=public_port(slot, 22),
-                webdav_port=public_port(slot, 8090),
-                rsync_port=public_port(slot, 873),
-                **exchange_kwargs,
-            )
-        except Exception as e:
-            errors.append(f"{pve_ip}: {type(e).__name__}: {e}")
+        upid = prox.nodes(node).qemu(vmid).status.start.post()
+        wait_task(prox, node, upid, "start")
+        update_job_meta("progress", "5/5")
 
-    detail = "; ".join(errors) if errors else "no zones configured"
-    raise RuntimeError(f"No available selfhost nodes: {detail}")
+        return dict(
+            provider="selfhost",
+            node_name=node_name,
+            pve_ip=pve_ip, pve_node=node, vmid=vmid,
+            public_ips=[pve_ip],
+            private_ips=[assign_ip],
+            data_center=pve_ip,
+            upstream_port=public_port(slot, 443),
+            progress_port=public_port(slot, 8912),
+            ssh_port=public_port(slot, 22),
+            webdav_port=public_port(slot, 8090),
+            rsync_port=public_port(slot, 873),
+            **exchange_kwargs,
+        )
+
+    return target_router.try_targets(
+        "selfhost", vps_unit, zones_to_try, allocate_on_host
+    )
 
 
 def task_teardown_selfhost_node(pve_ip, pve_node, vmid, **kwargs):

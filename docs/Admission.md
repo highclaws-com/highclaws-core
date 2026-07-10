@@ -229,6 +229,18 @@ The worker calls the Admission API through `ADMISSION_URL`, which is set to
    fully redeemed or expired, and only for capacity still available after
    subtracting Billing reservations and `GENERAL_ADMISSION_RESERVE_UNITS`.
 
+Host polling failures are isolated per host. A failed host is synced with no
+usable capacity instead of retaining its previous free-capacity snapshot, while
+successfully polled hosts remain available.
+
+RQ provisioning uses this in-memory host state only to discover online candidate
+hosts. If Admission cannot be reached, the provider's configured
+`zones_to_try` list is used as a discovery fallback. A successful Admission
+response with no candidates does not use the fallback. Regardless of discovery
+source, provisioning checks live provider capacity before creating the VM.
+Candidate selection spreads requests across capable hosts; the provider check
+remains the final capacity authority.
+
 Batch release:
 
 1. If any users are still actively invited, skip the batch and check again on

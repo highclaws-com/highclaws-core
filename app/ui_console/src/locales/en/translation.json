@@ -325,6 +325,7 @@
   "orphan_storage_available": "Available",
   "error_code_vps_quota_exceeded": "Your sandbox quota has been exceeded.",
   "error_code_vps_quota_denied": "You have not subscribed to any plan, or your monthly trial hours have been exhausted.",
+  "error_code_host_capacity_unavailable": "Server capacity is temporarily unavailable. Please try again later.",
   "log_off": "Log Off",
   "change_plan": "Change Plan",
   "subscribe_plan": "Subscribe to Plan",

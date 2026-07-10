@@ -98,7 +98,17 @@ def refresh_usage(state):
             state["usage"][host_ip] = {}
             continue
 
-        res = _POLL_FN[entry["provider"]](host_ip)
+        try:
+            res = _POLL_FN[entry["provider"]](host_ip)
+        except Exception as e:
+            entry["capacity"] = None
+            state["usage"][host_ip] = {}
+            print(
+                f"Host poll failed: host={host_ip}, error={type(e).__name__}: {e}",
+                flush=True,
+            )
+            continue
+
         cap, use = res["capacity"], res["usage"]
         entry["capacity"], state["usage"][host_ip] = cap, use
 

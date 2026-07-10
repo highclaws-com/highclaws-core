@@ -525,6 +525,7 @@ services:
       - LOGIN_REDIRECT_URL_ARGKEY=next
       - CONNECTORS_API_URL=http://connectors:8000/api/v1
       - BILLING_API_URL=http://billing:8000
+      - ADMISSION_URL=http://admission:8000
     volumes:
       - ./app/rq_provision/cloud-init:/cloud-init
       - ./app/sandbox_env_default/hermes:/hermes

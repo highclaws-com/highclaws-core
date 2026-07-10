@@ -10,6 +10,27 @@ DEAD_STATUS_SQL = "('deleted', 'deleting', 'failure')"
 LIKELY_ACTIVE_STATUSES = ["active", "trialing", "past_due"]
 
 
+def get_host_candidates(hosts, provider, requested_units, unit_memory, unit_disk):
+    candidates = []
+    for host, entry in hosts["capacity"].items():
+        if (
+            entry["provider"] != provider
+            or hosts["status"].get(host) != "online"
+            or entry["capacity"] is None
+        ):
+            continue
+
+        capacity = entry["capacity"]
+        usage = hosts["usage"][host]
+        free_units = max(0, min(
+            int((capacity["ram"] - usage["ram"]) / unit_memory),
+            int((capacity["disk"] - usage["disk"]) / unit_disk),
+        ))
+        if free_units >= requested_units:
+            candidates.append(host)
+    return candidates
+
+
 def reconcile_hosts(cur, pve_token_dir: str, provider_vps: str):
     ext = ".token"
     host_ips = sorted(
