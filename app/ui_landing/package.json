@@ -10,6 +10,7 @@
     "start": "node server.js"
   },
   "dependencies": {
+    "@primeicons/vue": "^8.0.0-rc.2",
     "@primeuix/themes": "^2.0.3",
     "@tailwindcss/vite": "^4.2.1",
     "chart.js": "^4.5.1",

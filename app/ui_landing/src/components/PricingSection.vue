@@ -110,10 +110,18 @@
     >
       <Button
         :label="t(admission?.on_waitlist ? 'leave_waitlist' : 'join_waitlist')"
+        :iconPos="admission?.on_waitlist ? 'left' : 'right'"
         size="large"
         class="min-w-56 font-bold"
         @click="admission?.on_waitlist ? updateWaitlist() : openWaitlistDialog()"
-      />
+      >
+        <template #icon="iconProps">
+          <component
+            :is="admission?.on_waitlist ? SignOut : ChevronRight"
+            v-bind="iconProps"
+          />
+        </template>
+      </Button>
     </div>
   </section>
 
@@ -283,6 +291,8 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { useTranslation } from "i18next-vue";
 import i18next from "i18next";
+import ChevronRight from "@primeicons/vue/chevron-right";
+import SignOut from "@primeicons/vue/sign-out";
 import Button from "primevue/button";
 import Card from "primevue/card";
 import Dialog from "primevue/dialog";
