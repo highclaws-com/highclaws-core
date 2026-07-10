@@ -1,5 +1,5 @@
 <template>
-  <section id="pricing" class="w-full max-w-7xl mx-auto px-4 pt-8 pb-24 text-center">
+  <section id="pricing" class="w-full max-w-7xl mx-auto px-4 pt-4 pb-24 text-center">
     <h2 class="text-4xl font-bold mb-4">{{ t("pricing_title") }}</h2>
     <p class="text-surface-400 mb-2 text-lg" v-html="t('pricing_desc')"></p>
     <p class="text-surface-500 mb-16 text-sm">
@@ -106,7 +106,7 @@
 
     <div
       v-if="admission && (admission.on_waitlist || admission.general_avail === 0)"
-      class="mt-10 flex justify-center"
+      class="mt-14 flex justify-center"
     >
       <Button
         :label="t(admission?.on_waitlist ? 'leave_waitlist' : 'join_waitlist')"

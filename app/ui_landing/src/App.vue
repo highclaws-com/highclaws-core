@@ -70,7 +70,9 @@
       </template>
     </Toolbar>
 
-    <main class="main-content w-full pt-32">
+    <main
+      :class="['main-content w-full', isPricingRoute ? 'pt-20' : 'pt-32']"
+    >
       <PricingSection v-if="isPricingRoute" :is-dark="isDark" />
       <template v-else>
         <!-- Hero Section -->
