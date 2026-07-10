@@ -105,7 +105,11 @@
     </div>
 
     <div
-      v-if="admission && (admission.on_waitlist || admission.general_avail === 0)"
+      v-if="
+        admission &&
+        !inviteCodeFromUrl &&
+        (admission.on_waitlist || admission.general_avail === 0)
+      "
       class="mt-14 flex justify-center"
     >
       <Button
