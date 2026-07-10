@@ -566,7 +566,7 @@ const pricingCards = computed(() => {
 
     const slotAvailable =
       isCurrent ||
-      admission.value?.general_avail !== 0 ||
+      (admission.value && admission.value.general_avail !== 0) ||
       !!inviteCodeFromUrl;
     const enabled = cardPlan &&
       slotAvailable &&
