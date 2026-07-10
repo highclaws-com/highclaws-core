@@ -69,11 +69,12 @@
 
           <Dialog v-model:visible="redeemDialog.visible" :header="$t('redeem_more')" :modal="true">
             <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
-              <label for="invite_code" class="font-semibold">{{ $t('invite_code_prompt') }}</label>
+              <label for="invite_code">{{ $t('invite_code_prompt') }}</label>
               <InputOtp
                 id="invite_code"
                 v-model="redeemDialog.code"
                 :length="8"
+                size="small"
                 autofocus
                 @change="onInviteCodeChange"
               />

@@ -5,7 +5,7 @@
       <template #start>
         <div class="flex items-center gap-2 show-deleted-control">
           <ToggleSwitch v-model="showDeleted" @change="() => { currentPage = 0; refreshViewList(); }" />
-          <label class="font-semibold">{{ $t('show_all_records') }}</label>
+          <label>{{ $t('show_all_records') }}</label>
         </div>
       </template>
       <template #end>
@@ -255,12 +255,12 @@
       <Dialog v-model:visible="createForm.visible" modal :header="$t(createForm.headerKey)" :style="{ width: '28rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <template v-if="createForm.subject === 'sandbox'">
-            <label for="sandbox_name" class="font-semibold">{{ $t('name') }}</label>
+            <label for="sandbox_name">{{ $t('name') }}</label>
             <InputText id="sandbox_name" v-model="createForm.name" autocomplete="off"
                       :invalid="!!createForm.error" @update:modelValue="validateName"
                       :placeholder="$t('enter_sandbox_name')"
                       autofocus @keydown.enter.prevent.stop="onDialogConfirmClick(createForm)"/>
-            <label for="free_model_select" class="font-semibold">{{ $t('select_initial_model') }}</label>
+            <label for="free_model_select">{{ $t('select_initial_model') }}</label>
             <Select id="free_model_select" v-model="createForm.selectedInitialModel" :options="createForm.initialAvailableModels" optionLabel="name" :placeholder="$t('select_initial_model_note')" :emptyMessage="$t('no_available_options')" class="w-full">
               <template #value="slotProps">
                 <div v-if="slotProps.value" class="flex items-center">
@@ -295,7 +295,7 @@
             </Select>
             <small v-if="createForm.selectedInitialModel?.isFree" class="text-surface-500 dark:text-surface-400">{{ $t('free_model_notice') }}</small>
             <div v-if="createForm.orphanBkts.length > 0" class="flex flex-col gap-1">
-              <label for="orphan_bkt_select" class="font-semibold">{{ $t('attach_orphan_bkt') }}</label>
+              <label for="orphan_bkt_select">{{ $t('attach_orphan_bkt') }}</label>
               <Select
                 id="orphan_bkt_select"
                 v-model="createForm.orphanBktProvisionId"
@@ -308,7 +308,7 @@
               />
             </div>
             <div class="flex flex-col gap-1">
-              <label for="sandbox_timezone" class="font-semibold">{{ $t('timezone') }}</label>
+              <label for="sandbox_timezone">{{ $t('timezone') }}</label>
               <small class="text-surface-400 dark:text-surface-500 text-xs">{{ $t('timezone_note') }}</small>
             </div>
             <Select
@@ -320,7 +320,7 @@
             />
           </template>
           <template v-else-if="createForm.subject === 'connect_im'">
-            <label for="connect_im_select" class="font-semibold">{{ $t('select_connector') }}</label>
+            <label for="connect_im_select">{{ $t('select_connector') }}</label>
             <MultiSelect id="connect_im_select" v-model="createForm.selectedConnectors" :options="createForm.availableConnectors" filter optionLabel="name" :placeholder="$t('select_connector')" :emptyMessage="$t('no_available_options')" :emptyFilterMessage="$t('no_available_options')" :maxSelectedLabels="3" class="w-full">
               <template #value="slotProps">
                 <div v-if="slotProps.value && slotProps.value.length > 0" class="flex items-center gap-2 flex-wrap">
@@ -352,7 +352,7 @@
             </small>
           </template>
           <template v-else-if="createForm.subject === 'connect_model'">
-            <label for="connect_model_select" class="font-semibold">{{ $t('select_model') }}</label>
+            <label for="connect_model_select">{{ $t('select_model') }}</label>
             <Select id="connect_model_select" v-model="createForm.model" :options="createForm.availableModels" filter optionLabel="name" :placeholder="$t('select_model')" :emptyMessage="$t('no_available_options')" :emptyFilterMessage="$t('no_available_options')" class="w-full">
               <template #value="slotProps">
                 <div v-if="slotProps.value" class="flex items-center">
@@ -394,7 +394,7 @@
             </small>
           </template>
           <template v-else>
-            <label for="sandbox_name" class="font-semibold">{{ $t('name') }}</label>
+            <label for="sandbox_name">{{ $t('name') }}</label>
             <InputText id="sandbox_name" v-model="createForm.name" autocomplete="off"
                       :invalid="!!createForm.error" @update:modelValue="validateName"
                       autofocus @keydown.enter.prevent.stop="onDialogConfirmClick(createForm)"/>
@@ -414,7 +414,7 @@
       <!-- Persona Prompt Dialog -->
       <Dialog v-model:visible="personaDialog.visible" modal :header="$t('persona_prompt')" :style="{ width: '42rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4">
-          <label for="persona_prompt_preset" class="font-semibold">{{ $t('preset_persona_prompts') }}</label>
+          <label for="persona_prompt_preset">{{ $t('preset_persona_prompts') }}</label>
           <Select
             id="persona_prompt_preset"
             v-model="personaDialog.selectedPreset"
@@ -428,7 +428,7 @@
             :disabled="personaDialog.loading"
             @update:modelValue="(val) => personaDialog.prompt = val.prompt"
           />
-          <label for="persona_prompt_text" class="font-semibold">{{ $t('persona_prompt_label') }}</label>
+          <label for="persona_prompt_text">{{ $t('persona_prompt_label') }}</label>
           <Textarea
             id="persona_prompt_text"
             v-model="personaDialog.prompt"
@@ -466,7 +466,7 @@
       <Dialog v-model:visible="timezoneDialog.visible" modal :header="$t('set_timezone')" :style="{ width: '28rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <div class="flex flex-col gap-1">
-            <label for="sandbox_timezone_update" class="font-semibold">{{ $t('timezone') }}</label>
+            <label for="sandbox_timezone_update">{{ $t('timezone') }}</label>
             <small class="text-surface-400 dark:text-surface-500 text-xs">{{ $t('timezone_note') }}</small>
           </div>
           <Select
@@ -548,14 +548,14 @@
           <span style="word-break: break-word; line-height: 1.5;">{{ $t('sync_information_description') }}</span>
 
           <div class="flex flex-col gap-2 w-full" v-if="currentFileAccessMode.type === 'webdav'">
-            <label for="file_access_address" class="text-sm font-semibold">{{ $t('webdav_address') }}</label>
+            <label for="file_access_address" class="text-sm">{{ $t('webdav_address') }}</label>
             <div class="flex gap-2 w-full">
               <InputText id="file_access_address" :value="currentFileAccessMode.accessAddress" autocomplete="off" disabled style="flex: 1; min-width: 0;" />
               <Button icon="pi pi-copy" @click="copyFileAccessAddress" :disabled="!currentFileAccessMode.accessAddress" v-tooltip.top="$t('copy')" />
             </div>
           </div>
           <div class="flex flex-col gap-2 w-full">
-            <label for="file_access_secret" class="text-sm font-semibold">{{ $t(currentFileAccessMode.secretLabelKey) }}</label>
+            <label for="file_access_secret" class="text-sm">{{ $t(currentFileAccessMode.secretLabelKey) }}</label>
             <div class="flex gap-2 w-full">
               <InputText id="file_access_secret" :value="fileAccessDialog.secret" autocomplete="off" disabled style="flex: 1; min-width: 0;" />
               <ButtonGroup>

@@ -278,7 +278,7 @@
       <Dialog v-model:visible="createForm.visible" modal :header="tr(createForm.headerKey)" :style="{ width: '30rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <template v-if="activeTabKey === 'Models'">
-            <label for="model_provider" class="font-semibold">{{ tr('provider') }}</label>
+            <label for="model_provider">{{ tr('provider') }}</label>
             <Select id="model_provider" v-model="createForm.provider" :options="modelProviderOptions" optionLabel="label" optionValue="value" @change="onProviderChange">
               <template #value="slotProps">
                 <div v-if="slotProps.value" class="flex items-center gap-2">
@@ -302,7 +302,7 @@
 
             <template v-if="createForm.provider">
               <template v-for="([keyName, keyDef], index) in Object.entries(createForm.keysSchema)" :key="keyName">
-                <label :for="`model_${keyName}`" class="font-semibold">
+                <label :for="`model_${keyName}`">
                   {{ tr(keyName) }}
                   <span v-if="!keyDef.required" class="text-surface-500 dark:text-surface-400">({{ tr('optional') }})</span>
                 </label>
@@ -330,7 +330,7 @@
           </template>
 
           <template v-else>
-            <label for="connector_provider" class="font-semibold">{{ tr('provider') }}</label>
+            <label for="connector_provider">{{ tr('provider') }}</label>
             <Select id="connector_provider" v-model="createForm.provider" :options="connectorProviderOptions" optionLabel="label" optionValue="value" @change="onProviderChange">
               <template #value="slotProps">
                 <div v-if="slotProps.value" class="flex items-center gap-2">
@@ -356,7 +356,7 @@
             </template>
 
             <template v-else-if="createForm.provider">
-              <label v-if="createForm.provider === 'Slack'" for="slack_manifest" class="font-semibold">{{ tr('slack_manifest') }}</label>
+              <label v-if="createForm.provider === 'Slack'" for="slack_manifest">{{ tr('slack_manifest') }}</label>
               <div v-if="createForm.provider === 'Slack'" class="flex gap-2 w-full items-stretch">
                 <Textarea
                   id="slack_manifest"
@@ -369,7 +369,7 @@
               </div>
 
               <template v-for="([keyName, keyDef], index) in Object.entries(createForm.keysSchema)" :key="keyName">
-                <label :for="`connector_${keyName}`" class="font-semibold">
+                <label :for="`connector_${keyName}`">
                   {{ tr(keyName) }}
                   <span v-if="!keyDef.required" class="text-surface-500 dark:text-surface-400">({{ tr('optional') }})</span>
                 </label>
