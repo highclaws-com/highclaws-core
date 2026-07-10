@@ -36,7 +36,9 @@ def main():
         description="Mock a local Billing subscription for UI/manual testing."
     )
     parser.add_argument("--uid", type=int, default=1)
-    parser.add_argument("--plan-id", type=int, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--plan-id", type=int)
+    mode.add_argument("--delete", action="store_true")
     parser.add_argument("--quantity", type=int, default=1)
     parser.add_argument("--status", default="active")
     parser.add_argument("--months", type=int, default=1)
@@ -47,6 +49,24 @@ def main():
 
     with psycopg.connect(billing.DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
+            if args.delete:
+                cur.execute(
+                    '''
+                    WITH deleted_usage AS (
+                        DELETE FROM "BillingUsage"
+                        WHERE sub_id IN (
+                            SELECT id FROM "BillingSubs" WHERE uid = %s
+                        )
+                    )
+                    DELETE FROM "BillingSubs"
+                    WHERE uid = %s
+                    ''',
+                    (args.uid, args.uid),
+                )
+                conn.commit()
+                print(f"Deleted local billing subscription for uid={args.uid}")
+                return
+
             billing.upsert_subscription(
                 cur,
                 args.uid,

@@ -310,6 +310,25 @@ class WaitlistJoinRequest(BaseModel):
     invite_code: str | None = None
 
 
+@app.get("/api/v1/waitlist/emails")
+def get_waitlist_emails(uid: int = Header(alias="X-User-Uid")):
+    """Return the authenticated user's verified email destinations."""
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                '''
+                SELECT email
+                FROM "AuthUsedEmail"
+                WHERE uid = %s
+                ORDER BY email ASC
+                ''',
+                (uid,)
+            )
+            emails = [row["email"] for row in cur.fetchall()]
+
+    return {"emails": emails}
+
+
 @app.put("/api/v1/waitlist")
 def join_waitlist(
     payload: WaitlistJoinRequest,

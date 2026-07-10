@@ -705,7 +705,11 @@ docker exec $(docker ps -q --filter "name=auth[^_]") \
 
 # mock a plan subscription (plan-id should map to price_internal_key `free_trial`)
 docker exec $(docker ps -q --filter "name=billing[^_]") \
-    python test.py --uid 1 --plan-id 1 --plan-key free_trial
+    python test.py --uid 1 --plan-id 1
+
+# delete locally mocked billing data for a user (does not call Stripe)
+docker exec $(docker ps -q --filter "name=billing[^_]") \
+    python test.py --uid 1 --delete
 ```
 
 ### Hetzner PVE Server

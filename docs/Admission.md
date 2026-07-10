@@ -116,6 +116,8 @@ subscriptions are counted by `inviting`.
 
 ### Waitlist
 
+- `GET /api/v1/waitlist/emails`: list the authenticated user's verified email
+  destinations from `AuthUsedEmail`, for waitlist contact selection.
 - `PUT /api/v1/waitlist`: add the authenticated user to `AdmissionQueue` with
   the submitted email destination.
 - `DELETE /api/v1/waitlist`: remove the authenticated user from `AdmissionQueue`.
