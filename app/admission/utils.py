@@ -170,8 +170,8 @@ def upsert_waitlist_user(
     ''', (uid, email, priority_boost, invite_code))
 
 
-def validated_code(cur, code: str, uid: int, for_update: bool = False):
-    code = code.strip().upper() or ""
+def validated_code(cur, code: str | None, uid: int, for_update: bool = False):
+    code = (code or "").strip().upper()
 
     # SELECT ... FOR UPDATE takes an exclusive row lock on each returned row
     # until this transaction commits or rolls back. A concurrent SELECT ...

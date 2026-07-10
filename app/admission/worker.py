@@ -13,6 +13,7 @@ from utils import (
     get_inviting_units,
     get_reserved_sandbox_units,
     insert_admission_code,
+    validated_code,
 )
 
 DB_URL = os.environ["DB_URL"]
@@ -187,12 +188,15 @@ def reachout_waitlist_user(
     email: str,
     invite_code: str | None,
 ):
-    code = invite_code or insert_admission_code(
-        cur,
-        uid=uid,
-        max_uses=1,
-        expiry_hours=CODE_EXPIRY_HOURS,
+    admission_code = validated_code(
+        cur, invite_code, uid, for_update=True
     )
+    if admission_code:
+        code = admission_code["code"]
+    else:
+        code = insert_admission_code(
+            cur, uid=uid, max_uses=1, expiry_hours=CODE_EXPIRY_HOURS,
+        )
 
     email_sent = True
     try:
@@ -204,7 +208,7 @@ def reachout_waitlist_user(
             f"Invite email failed: uid={uid}, email={email}, error={e}",
             flush=True,
         )
-        if not invite_code:
+        if not admission_code:
             cur.execute(
                 'DELETE FROM "AdmissionCode" WHERE code = %s AND uid = %s',
                 (code, uid)
