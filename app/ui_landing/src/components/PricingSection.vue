@@ -216,6 +216,7 @@
           v-model="confirmDialog.inviteCode"
           :length="8"
           size="small"
+          :pt="{ pcInputText: { root: { class: 'uppercase' } } }"
           autofocus
           @change="validateDialogInviteCode"
         />
@@ -940,7 +941,7 @@ const confirmDialog = ref({
 const dialogInviteCode = computed(() => {
   // Hiding the input does not clear its model; omit the retained code when the user opts out.
   if (!confirmDialog.value.showInviteCode) return null;
-  return confirmDialog.value.inviteCode.toUpperCase().trim() || null;
+  return confirmDialog.value.inviteCode.trim() || null;
 });
 
 const validateInviteCode = async (code) => {
