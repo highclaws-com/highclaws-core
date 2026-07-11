@@ -448,6 +448,8 @@ def handle_subscription_checkout(cur, session):
 
 
 def handle_subscription_rolling(cur, subscription):
+    # Stripe webhooks may arrive out of order; always sync the current state.
+    subscription = stripe.Subscription.retrieve(subscription.id)
     cur.execute(
         '''
             SELECT
@@ -965,6 +967,8 @@ def checkout_plan(
                 },
             }
 
+            # Multiple pending Checkouts are allowed. Duplicate subscriptions require
+            # paying twice and are rare enough for support to cancel/refund manually.
             # Check if we already have a customer_id saved for this user from a past subscription
             cur.execute('''
                 SELECT
