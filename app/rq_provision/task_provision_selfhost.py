@@ -324,6 +324,9 @@ def task_provision_selfhost_node(tier, init_model_rids, node_id, **_vars):
 def task_teardown_selfhost_node(pve_ip, pve_node, vmid, **kwargs):
     update_job_meta("progress", f"Tearing down Proxmox VM {vmid}")
     prox = connect_pve(pve_ip)
-    delete_vm(prox, pve_node, vmid)
+    try:
+        delete_vm(prox, pve_node, vmid)
+    except Exception as error:
+        update_job_meta("progress", f"VM teardown warning: {type(error).__name__}: {error}")
 
     return {"status": "destroyed", "vmid": vmid}

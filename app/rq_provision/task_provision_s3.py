@@ -61,8 +61,10 @@ def task_provision_s3_bucket(tier, provider='r2', **_vars):
             bucket = s3_resource.Bucket(bucket_name)
             bucket.create()
         except ClientError as e:
-            update_job_meta("progress", f"Bucket creation: {e.response['Error']['Code']}")
-            pass
+            error_code = e.response['Error']['Code']
+            update_job_meta("progress", f"Bucket creation: {error_code}")
+            if error_code not in ("BucketAlreadyExists", "BucketAlreadyOwnedByYou"):
+                raise
 
         update_job_meta("progress", "Creating key")
         user_uid = _vars['meta']['user_uid']
@@ -70,11 +72,7 @@ def task_provision_s3_bucket(tier, provider='r2', **_vars):
         # jfs does not support "/" in a key, also, only alphabet, number and dash
         # are allowed, and the length should be 3 to 63 characters.
         bucket_key = f'user{user_uid}-{provision_id}'
-        try:
-            bucket.put_object(Key=bucket_key + '/')
-        except ClientError as e:
-            update_job_meta("progress", f"Key creation: {e.response['Error']['Code']}")
-            pass
+        bucket.put_object(Key=bucket_key + '/')
 
         return dict(
             bucket_name=bucket_name,
@@ -88,6 +86,7 @@ def task_provision_s3_bucket(tier, provider='r2', **_vars):
     except Exception as e:
         errmsg = f"{type(e).__name__}: {str(e)}"
         update_job_meta("progress", errmsg)
+        raise
 
 
 def task_teardown_s3_bucket(tier, provider, bucket_name, bucket_key, **kwargs):
