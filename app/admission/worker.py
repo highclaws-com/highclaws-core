@@ -198,6 +198,9 @@ def reachout_waitlist_user(
             cur, uid=uid, max_uses=1, expiry_hours=CODE_EXPIRY_HOURS,
         )
 
+    # Make sure the emailed code can be looked up before sending it.
+    cur.connection.commit()
+
     email_sent = True
     try:
         print(f"Sending invite email: uid={uid}, email={email}", flush=True)
