@@ -339,8 +339,8 @@ services:
       - NEKO_SESSION_IMPLICIT_HOSTING=true # automatically grants control
     cap_add:
       - SYS_ADMIN
-    mem_limit: 2g
-    memswap_limit: 2g
+    mem_limit: 3g
+    memswap_limit: 3g
     shm_size: "1gb"
     volumes:
       - web_browser_config:/home/neko/.config/chromium
