@@ -321,6 +321,12 @@ services:
   web_browser:
     image: "ghcr.io/m1k1o/neko/chromium:3.0.10"
     restart: always
+    labels:
+      autoheal: "true"
+      gateway.route: web-browser-webrtc
+      gateway.port: 8080
+      gateway.preserve_uri: 'true'
+      gateway.websocket: "true"
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://localhost:8080/web-browser-webrtc/health || exit 1"]
       interval: 5s
@@ -352,14 +358,17 @@ services:
       - ./assets/favicon-16x16.png:/var/www/favicon-16x16.png:ro
     ports:
       - "${SANDBOX_WEBRTC_EPR}:${SANDBOX_WEBRTC_EPR}/udp"
-    labels:
-      gateway.route: web-browser-webrtc
-      gateway.port: 8080
-      gateway.preserve_uri: 'true'
-      gateway.websocket: "true"
     networks:
       - sandbox_net
       - untrusted_net
+
+  autoheal:
+    image: willfarrell/autoheal:latest
+    restart: always
+    environment:
+      AUTOHEAL_CONTAINER_LABEL: autoheal
+    volumes:
+      - ${HOST_DOCKER_SOCKET}:/var/run/docker.sock
 
   devtool_proxy:
     image: gogost/gost:3.2
