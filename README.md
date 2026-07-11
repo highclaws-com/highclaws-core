@@ -82,6 +82,12 @@ sudo systemctl restart docker
 docker system prune -a --volumes -f
 ```
 
+To drop all tables on PostgreSQL:
+```sh
+DROP SCHEMA public CASCADE;
+CREATE SCHEMA public;
+```
+
 ### Database
 To start a PostgreSQL database with WireGuard address `10.8.0.1`:
 ```sh
