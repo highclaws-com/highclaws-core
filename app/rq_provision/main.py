@@ -10,6 +10,7 @@ from rq.job import Job
 from rq.exceptions import NoSuchJobError
 
 import billing_enforcer
+import target_router
 from task_utils import (
     db_create_tables_if_not_exists,
     db_update_field,
@@ -626,6 +627,8 @@ def get_certs_token(subject: str, alt_subject: str | None = None):
 
 
 if __name__ == "__main__":
+    target_router.create_table()
+
     db_create_tables_if_not_exists(
         tables=['Sandbox'],
         extra_fields=['name TEXT', 'node_id TEXT', 'vps_unit INTEGER NOT NULL DEFAULT 1'],

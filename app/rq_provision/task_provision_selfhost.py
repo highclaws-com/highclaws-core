@@ -5,6 +5,7 @@ import secrets
 import shlex
 import subprocess
 import time
+from functools import partial
 from pathlib import Path
 from urllib.parse import quote
 
@@ -109,8 +110,12 @@ def render_cloud_init(spec_configs, ssh_pubkey, exchange_kwargs):
     )
 
 
-def ensure_host_capacity(prox, node, required_memory_gib, required_disk_gib):
+def ensure_host_capacity(
+    pve_ip, required_memory_gib, required_disk_gib, vps_units
+):
     """Check capacity on the existing Proxmox host."""
+    prox = connect_pve(pve_ip)
+    node = prox.nodes.get()[0]["node"]
     node_status = prox.nodes(node).status.get()
     memory = node_status.get("memory", {})
     free_memory = memory.get("total", 0) - memory.get("used", 0)
@@ -132,6 +137,13 @@ def ensure_host_capacity(prox, node, required_memory_gib, required_disk_gib):
             f"free={free_disk / GIB:.1f}GiB "
             f"required={required_disk_gib}GiB spare={HOST_CAPACITY_SPARE_GIB}GiB"
         )
+
+    memory_per_unit = required_memory_gib / vps_units
+    disk_per_unit = required_disk_gib / vps_units
+    return min(
+        int((free_memory / GIB - HOST_CAPACITY_SPARE_GIB) / memory_per_unit),
+        int((free_disk / GIB - HOST_CAPACITY_SPARE_GIB) / disk_per_unit),
+    )
 
 
 def find_active_template(prox, node):
@@ -194,7 +206,7 @@ def task_provision_selfhost_node(tier, init_model_rids, node_id, **_vars):
     # parsing specs
     spec_configs = parse_spec_configs(spec_cfg_path, f"selfhost.{tier}")
     zones_to_try = json.loads(spec_configs["zones_to_try"])
-    vps_unit = int(spec_configs["vps_unit"])
+    vps_units = int(spec_configs["vps_unit"])
     required_memory = int(spec_configs["required_memory"])
     required_disk_size = int(spec_configs["required_disk_size"])
 
@@ -207,11 +219,11 @@ def task_provision_selfhost_node(tier, init_model_rids, node_id, **_vars):
         **_vars
     )
 
-    def allocate_on_host(pve_ip):
+    def allocate_fn(pve_ip):
         update_job_meta("progress", "1/5")
         prox = connect_pve(pve_ip)
         node = prox.nodes.get()[0]["node"]
-        ensure_host_capacity(prox, node, required_memory, required_disk_size)
+
         template_vmid = find_active_template(prox, node)
         vmid = int(prox.cluster.nextid.get())
         node_name = f"selfhost-{node_id}"
@@ -274,8 +286,14 @@ def task_provision_selfhost_node(tier, init_model_rids, node_id, **_vars):
             **exchange_kwargs,
         )
 
+    get_free_units_fn = partial(
+        ensure_host_capacity,
+        required_memory_gib=required_memory,
+        required_disk_gib=required_disk_size,
+        vps_units=vps_units,
+    )
     return target_router.try_targets(
-        "selfhost", vps_unit, zones_to_try, allocate_on_host
+        "selfhost", vps_units, zones_to_try, get_free_units_fn, allocate_fn
     )
 
 
