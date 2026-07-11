@@ -92,6 +92,19 @@ def wait_task(prox, node, upid, label):
         time.sleep(1)
 
 
+def delete_vm(prox, node, vmid):
+    status = prox.nodes(node).qemu(vmid).status.current.get()
+    if status.get("status") == "running":
+        upid = prox.nodes(node).qemu(vmid).status.stop.post()
+        wait_task(prox, node, upid, "stop")
+
+    upid = prox.nodes(node).qemu(vmid).delete(**{
+        "destroy-unreferenced-disks": 1,
+        "purge": 1,
+    })
+    wait_task(prox, node, upid, "destroy")
+
+
 def render_cloud_init(spec_configs, ssh_pubkey, exchange_kwargs):
     cloud_init_file_path = os.path.join(
         os.path.dirname(spec_cfg_path), spec_configs["cloud_init_path"]
@@ -236,59 +249,66 @@ def task_provision_selfhost_node(tier, init_model_rids, node_id, **_vars):
             full=0, # linked/soft clone
             pool=POOL,
         )
-        wait_task(prox, node, upid, "clone")
-        # Clones inherit template tags; user VMs must not look like templates.
-        prox.nodes(node).qemu(vmid).config.post(delete="tags")
+        try:
+            wait_task(prox, node, upid, "clone")
+            # Clones inherit template tags; user VMs must not look like templates.
+            prox.nodes(node).qemu(vmid).config.post(delete="tags")
 
-        upid = prox.nodes(node).qemu(vmid).resize.put(
-            disk="scsi0",
-            size=f"{required_disk_size}G"
-        )
-        wait_task(prox, node, upid, "resize disk")
-
-        update_job_meta("progress", "3/5")
-        with target_router.lock_target("selfhost", pve_ip, "ip-slot"):
-            # Without this lock, A and B can both see slot 2 as free before
-            # either writes its IP config. Keep the lock until config.post()
-            # makes A's slot visible, then B will choose a different slot.
-            slot = find_free_slot(prox, node)
-            assign_ip = f"{GUEST_NET_PREFIX}.{slot}"
-            exchange_kwargs["sandbox_webrtc_epr"] = public_webrtc_port_range(slot)
-            exchange_kwargs["public_port_8000"] = public_port(slot, 8000)
-            exchange_kwargs["public_port_8080"] = public_port(slot, 8080)
-            cloud_init = render_cloud_init(spec_configs, ssh_pubkey, exchange_kwargs)
-            snippet_name = f"cloud-init-for-vm{vmid}.yml"
-            ssh_copy("root", pve_ip, f"/var/lib/vz/snippets/{snippet_name}", cloud_init)
-
-            prox.nodes(node).qemu(vmid).config.post(
-                cores=CORES,
-                cpu=CPU,
-                memory=required_memory * 1024,
-                ciuser=CIUSER,
-                sshkeys=quote(ssh_pubkey),
-                ipconfig0=f"ip={assign_ip}/24,gw={GUEST_GW_IP}",
-                cicustom=f"user=local:snippets/{snippet_name}",
+            upid = prox.nodes(node).qemu(vmid).resize.put(
+                disk="scsi0",
+                size=f"{required_disk_size}G"
             )
-        update_job_meta("progress", "4/5")
+            wait_task(prox, node, upid, "resize disk")
 
-        upid = prox.nodes(node).qemu(vmid).status.start.post()
-        wait_task(prox, node, upid, "start")
-        update_job_meta("progress", "5/5")
+            update_job_meta("progress", "3/5")
+            with target_router.lock_target("selfhost", pve_ip, "ip-slot"):
+                # Without this lock, A and B can both see slot 2 as free before
+                # either writes its IP config. Keep the lock until config.post()
+                # makes A's slot visible, then B will choose a different slot.
+                slot = find_free_slot(prox, node)
+                assign_ip = f"{GUEST_NET_PREFIX}.{slot}"
+                exchange_kwargs["sandbox_webrtc_epr"] = public_webrtc_port_range(slot)
+                exchange_kwargs["public_port_8000"] = public_port(slot, 8000)
+                exchange_kwargs["public_port_8080"] = public_port(slot, 8080)
+                cloud_init = render_cloud_init(spec_configs, ssh_pubkey, exchange_kwargs)
+                snippet_name = f"cloud-init-for-vm{vmid}.yml"
+                ssh_copy("root", pve_ip, f"/var/lib/vz/snippets/{snippet_name}", cloud_init)
 
-        return dict(
-            provider="selfhost",
-            node_name=node_name,
-            pve_ip=pve_ip, pve_node=node, vmid=vmid,
-            public_ips=[pve_ip],
-            private_ips=[assign_ip],
-            data_center=pve_ip,
-            upstream_port=public_port(slot, 443),
-            progress_port=public_port(slot, 8912),
-            ssh_port=public_port(slot, 22),
-            webdav_port=public_port(slot, 8090),
-            rsync_port=public_port(slot, 873),
-            **exchange_kwargs,
-        )
+                prox.nodes(node).qemu(vmid).config.post(
+                    cores=CORES,
+                    cpu=CPU,
+                    memory=required_memory * 1024,
+                    ciuser=CIUSER,
+                    sshkeys=quote(ssh_pubkey),
+                    ipconfig0=f"ip={assign_ip}/24,gw={GUEST_GW_IP}",
+                    cicustom=f"user=local:snippets/{snippet_name}",
+                )
+            update_job_meta("progress", "4/5")
+
+            upid = prox.nodes(node).qemu(vmid).status.start.post()
+            wait_task(prox, node, upid, "start")
+            update_job_meta("progress", "5/5")
+
+            return dict(
+                provider="selfhost",
+                node_name=node_name,
+                pve_ip=pve_ip, pve_node=node, vmid=vmid,
+                public_ips=[pve_ip],
+                private_ips=[assign_ip],
+                data_center=pve_ip,
+                upstream_port=public_port(slot, 443),
+                progress_port=public_port(slot, 8912),
+                ssh_port=public_port(slot, 22),
+                webdav_port=public_port(slot, 8090),
+                rsync_port=public_port(slot, 873),
+                **exchange_kwargs,
+            )
+        except Exception:
+            try:
+                delete_vm(prox, node, vmid)
+            except Exception as cleanup_error:
+                print(f"Failed to remove VM {vmid} from {pve_ip}: {cleanup_error}", flush=True)
+            raise
 
     get_free_units_fn = partial(
         ensure_host_capacity,
@@ -304,19 +324,6 @@ def task_provision_selfhost_node(tier, init_model_rids, node_id, **_vars):
 def task_teardown_selfhost_node(pve_ip, pve_node, vmid, **kwargs):
     update_job_meta("progress", f"Tearing down Proxmox VM {vmid}")
     prox = connect_pve(pve_ip)
-
-    try:
-        status = prox.nodes(pve_node).qemu(vmid).status.current.get()
-        if status.get("status") == "running":
-            upid = prox.nodes(pve_node).qemu(vmid).status.stop.post()
-            wait_task(prox, pve_node, upid, "stop")
-
-        upid = prox.nodes(pve_node).qemu(vmid).delete(**{
-            "destroy-unreferenced-disks": 1,
-            "purge": 1,
-        })
-        wait_task(prox, pve_node, upid, "destroy")
-    except Exception as e:
-        update_job_meta("progress", f"VM teardown warning: {type(e).__name__}: {e}")
+    delete_vm(prox, pve_node, vmid)
 
     return {"status": "destroyed", "vmid": vmid}
