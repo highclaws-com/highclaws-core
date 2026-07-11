@@ -549,6 +549,10 @@ docker exec -it sandbox-51-sandbox_env-1 \
 To list `model_id` from OpenAI API:
 ```sh
 docker exec -it sandbox-51-sandbox_env-1 \
+    curl -sS  http://sandbox_model_proxy:18790/models?client_version=1.0.0 \
+    -H "Authorization: Bearer ${virtual_key}"
+# alternatively, for other openai-compatible endpoints:
+docker exec -it sandbox-51-sandbox_env-1 \
     curl -sS http://sandbox_model_proxy:18790/v1/models \
     -H "Authorization: Bearer ${virtual_key}"
 ```
@@ -633,6 +637,9 @@ curl -X POST http://localhost/mgr/api/v1/reload/models \
   }
 ]
 EOF
+
+docker exec -u agent sandbox-51-sandbox_env-1 \
+    hermes chat --quiet --query 'What model are you?'
 ```
 (Note: the host and Hermes are still sharing the same token family. Whichever
 application hits the natural expiration time first -- usually a couple of
