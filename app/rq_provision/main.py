@@ -618,6 +618,10 @@ def get_jwt(user_uid: int, uid: int = Header(alias="X-User-Uid")):
 @app.get("/api/v1/certs_token/{subject}")
 @app.get("/api/v1/certs_token/{subject}/{alt_subject}")
 def get_certs_token(subject: str, alt_subject: str | None = None):
+    # TODO: Any authenticated user can currently request a token for any
+    # subject. Exploiting it however requires matching an APISIX SNI and access to
+    # its network path, so we accept the lower risk for now. Later, verify that
+    # the subject belongs to the sandbox owned by X-User-Uid.
     try:
         certs_token = certs_cli_gen_token(subject, alt_subject=alt_subject)
     except Exception as e:

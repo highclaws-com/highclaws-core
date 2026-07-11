@@ -247,24 +247,28 @@ def task_provision_selfhost_node(tier, init_model_rids, node_id, **_vars):
         wait_task(prox, node, upid, "resize disk")
 
         update_job_meta("progress", "3/5")
-        slot = find_free_slot(prox, node)
-        assign_ip = f"{GUEST_NET_PREFIX}.{slot}"
-        exchange_kwargs["sandbox_webrtc_epr"] = public_webrtc_port_range(slot)
-        exchange_kwargs["public_port_8000"] = public_port(slot, 8000)
-        exchange_kwargs["public_port_8080"] = public_port(slot, 8080)
-        cloud_init = render_cloud_init(spec_configs, ssh_pubkey, exchange_kwargs)
-        snippet_name = f"cloud-init-for-vm{vmid}.yml"
-        ssh_copy("root", pve_ip, f"/var/lib/vz/snippets/{snippet_name}", cloud_init)
+        with target_router.lock_target("selfhost", pve_ip, "ip-slot"):
+            # Without this lock, A and B can both see slot 2 as free before
+            # either writes its IP config. Keep the lock until config.post()
+            # makes A's slot visible, then B will choose a different slot.
+            slot = find_free_slot(prox, node)
+            assign_ip = f"{GUEST_NET_PREFIX}.{slot}"
+            exchange_kwargs["sandbox_webrtc_epr"] = public_webrtc_port_range(slot)
+            exchange_kwargs["public_port_8000"] = public_port(slot, 8000)
+            exchange_kwargs["public_port_8080"] = public_port(slot, 8080)
+            cloud_init = render_cloud_init(spec_configs, ssh_pubkey, exchange_kwargs)
+            snippet_name = f"cloud-init-for-vm{vmid}.yml"
+            ssh_copy("root", pve_ip, f"/var/lib/vz/snippets/{snippet_name}", cloud_init)
 
-        prox.nodes(node).qemu(vmid).config.post(
-            cores=CORES,
-            cpu=CPU,
-            memory=required_memory * 1024,
-            ciuser=CIUSER,
-            sshkeys=quote(ssh_pubkey),
-            ipconfig0=f"ip={assign_ip}/24,gw={GUEST_GW_IP}",
-            cicustom=f"user=local:snippets/{snippet_name}",
-        )
+            prox.nodes(node).qemu(vmid).config.post(
+                cores=CORES,
+                cpu=CPU,
+                memory=required_memory * 1024,
+                ciuser=CIUSER,
+                sshkeys=quote(ssh_pubkey),
+                ipconfig0=f"ip={assign_ip}/24,gw={GUEST_GW_IP}",
+                cicustom=f"user=local:snippets/{snippet_name}",
+            )
         update_job_meta("progress", "4/5")
 
         upid = prox.nodes(node).qemu(vmid).status.start.post()

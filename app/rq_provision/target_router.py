@@ -47,6 +47,15 @@ def _discover_targets(provider: str, requested_units: int, fallback_targets):
 
 
 @contextmanager
+def lock_target(provider, target, resource):
+    lock_key = f"{provider}:{target}:{resource}"
+    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        # Only one worker can allocate this resource on this target at a time.
+        cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (lock_key,))
+        yield
+
+
+@contextmanager
 def _reserve(provider, target, requested_units, get_free_units_fn):
     reservation_target = f"{provider}:{target}"
     # Let K = reservation_target, the advisory lock key for this provider and host.
