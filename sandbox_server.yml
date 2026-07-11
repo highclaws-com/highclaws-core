@@ -60,6 +60,7 @@ services:
       - ${DEBUG_SANDBOX_MODE:-sandbox}
     volumes:
       - ./app/gateway/apisix.yml:/usr/local/apisix/conf/config.yaml:ro
+      - gateway_home:/home/apisix
     depends_on:
       - etcd
     networks:
@@ -921,3 +922,4 @@ volumes:
   web_browser_config:
   wg_server_config:
   etcd_data:
+  gateway_home:
