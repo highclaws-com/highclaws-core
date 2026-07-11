@@ -41,6 +41,7 @@ from task_utils import (
     sandbox_touch_disk_relay,
     db_get_orphan_bkts,
     db_claim_orphan_bkt,
+    db_get_progress_addr,
 )
 from task_provision_s3       import task_provision_s3_bucket, task_attach_s3_bucket, task_teardown_s3_bucket
 from task_provision_gce      import task_provision_gce_node, task_teardown_gce_node
@@ -275,6 +276,7 @@ def sandbox_provision_start(
 
 @app.get("/api/v1/job/{job_id}")
 def sandbox_provision_check(job_id: str):
+    # Accepted risk: no uid check as job progress contains no sensitive info.
     redis_conn, _ = get_redis_connection()
     try:
         job = Job.fetch(job_id, connection=redis_conn)
@@ -594,8 +596,15 @@ def update_sandbox_timezone(
     }
 
 
-@app.get("/api/v1/progress/{addr}")
-def get_provision_progress(addr: str):
+@app.get("/api/v1/progress/{provision_id}")
+def get_provision_progress(
+    provision_id: str,
+    uid: int = Header(alias="X-User-Uid"),
+):
+    addr = db_get_progress_addr(uid, provision_id)
+    if not addr:
+        raise HTTPException(status_code=404, detail="Provision not found")
+
     try:
         req = urllib.request.Request(
             f"http://{addr}/progress.json",

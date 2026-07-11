@@ -483,6 +483,23 @@ def provision_summary(user_uid, def_table, tables,
     return rows
 
 
+def db_get_progress_addr(user_uid, provision_id):
+    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        cur.execute('''
+            SELECT CONCAT(
+                result->'public_ips'->>0,
+                ':',
+                COALESCE(result->>'progress_port', '8912')
+            )
+            FROM "ProvisionVPS"
+            WHERE user_uid = %s
+              AND provision_id = %s
+              AND status = 'success'
+        ''', (user_uid, provision_id))
+        row = cur.fetchone()
+        return row[0] if row else None
+
+
 def db_get_orphan_bkts(
     user_uid: int,
     limit: int = 5,

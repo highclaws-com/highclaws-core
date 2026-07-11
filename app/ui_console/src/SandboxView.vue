@@ -924,8 +924,8 @@ const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp, mappedPort
   return { children, connectorProviderNames, modelsStatus, scheduledUnreadCount }
 }
 
-const fetchSandboxProgress = async (addr) => {
-  const progressRes = await axios.get(`${provisionApiPrefix}progress/${addr}`, {
+const fetchSandboxProgress = async (provisionId) => {
+  const progressRes = await axios.get(`${provisionApiPrefix}progress/${provisionId}`, {
     headers: { 'Accept': 'application/json' },
     timeout: 5000,
   })
@@ -1032,7 +1032,7 @@ const fetchSandboxStatus = async (item) => {
     } catch (e) {
       interfaces = []
       try {
-        const progress = await fetchSandboxProgress(`${upstreamIp}:${mappedPorts.progress}`)
+        const progress = await fetchSandboxProgress(item.provision_id)
         status = `sandbox_installing:${progress}`
       } catch (ee) {
         status = 'sandbox_installing'
