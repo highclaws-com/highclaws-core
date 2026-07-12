@@ -14,7 +14,7 @@
   "DefaultPopupsSetting": 2,
   "DownloadRestrictions": 3,
   "VideoCaptureAllowed": true,
-  "AllowFileSelectionDialogs": false,
+  "AllowFileSelectionDialogs": true,
   "PromptForDownloadLocation": false,
   "BookmarkBarEnabled": false,
   "PasswordManagerEnabled": false,

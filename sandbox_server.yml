@@ -350,6 +350,8 @@ services:
     shm_size: "1gb"
     volumes:
       - web_browser_config:/home/neko/.config/chromium
+      # Let the browser upload from and download into the user-facing worktree.
+      - ./mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/home/neko/Downloads
       - ./app/web_browser/chromium.conf:/etc/neko/supervisord/chromium.conf:ro
       - ./app/web_browser/chromium-entrypoint.sh:/etc/neko/chromium-entrypoint.sh:ro
       - ./app/web_browser/policies.json:/etc/chromium/policies/managed/policies.json:ro
@@ -362,6 +364,9 @@ services:
     networks:
       - sandbox_net
       - untrusted_net
+    depends_on:
+      jfs_mount:
+        condition: service_healthy
 
   autoheal:
     image: willfarrell/autoheal:latest

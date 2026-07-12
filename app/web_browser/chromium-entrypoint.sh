@@ -14,7 +14,6 @@ exec /usr/bin/chromium \
   --no-first-run \
   --start-maximized \
   --bwsi \
-  --disable-file-system \
   --disable-gpu \
   --disable-software-rasterizer \
   --disable-dev-shm-usage \

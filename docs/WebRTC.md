@@ -249,6 +249,13 @@ with `DeveloperToolsAvailability: 1`. Volume mount in `sandbox_server.yml`:
 - ./app/web_browser/policies.json:/etc/chromium/policies/managed/policies.json:ro
 ```
 
+### Browser file uploads
+
+Chromium permits file-selection dialogs and mounts the active user worktree at
+`/home/neko/Downloads`. In the Neko browser, use a site's upload button and
+select images from the Downloads folder. Browser downloads are saved to the
+same user worktree.
+
 ### 3. devtool_proxy orphaned on web_browser recreate
 
 **Symptom:** `ECONNREFUSED` on port 9223 after recreating `web_browser`
