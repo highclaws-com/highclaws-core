@@ -625,6 +625,11 @@ jq '.tokens | {
     account_id,
 }' ~/.codex/auth.json > ./secrets/codex.json
 
+# list all model_id
+ACCESS_TOKEN=$(jq -r '.access_token' ./secrets/codex.json)
+curl -sS 'https://chatgpt.com/backend-api/codex/models?client_version=1.0.0' \
+    -H "Authorization: Bearer ${ACCESS_TOKEN}" | jq -r '.models[] | .slug'
+
 curl -X POST http://localhost/mgr/api/v1/reload/models \
     -H "Content-Type: application/json" \
     -d @- <<EOF
