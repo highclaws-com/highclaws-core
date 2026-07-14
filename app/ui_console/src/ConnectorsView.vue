@@ -1103,7 +1103,7 @@ const copySlackManifest = async () => {
 const fetchSlackManifest = async () => {
   if (slackManifestText.value) return
   try {
-    const res = await fetch(`${import.meta.env.BASE_URL}/slack-manifest.json`)
+    const res = await fetch(`${import.meta.env.VITE_UI_BASE || ''}/slack-manifest.json`)
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const manifest = await res.json()
     slackManifestText.value = JSON.stringify(manifest, null, 2)

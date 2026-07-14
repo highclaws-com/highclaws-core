@@ -342,11 +342,12 @@ services:
       context: ./app/ui_console
       dockerfile: Dockerfile
       args:
-        - UI_BASE=/console
-        - UI_LAYOUT_DEBUG=${UI_LAYOUT_DEBUG}
-        - PROVISION_API_PREFIX=/provision/api/v1/
-        - CONNECTORS_API_PREFIX=/connectors/api/v1/
-        - MAX_RIDS_PER_RELOAD=${MAX_RIDS_PER_RELOAD}
+        - VITE_CDN_PREFIX=${CDN_URL}/cdn-ui-console@sha-${SOURCE_GIT_SHA}
+        - VITE_UI_BASE=/console
+        - VITE_UI_LAYOUT_DEBUG=${UI_LAYOUT_DEBUG}
+        - VITE_PROVISION_API_PREFIX=/provision/api/v1/
+        - VITE_CONNECTORS_API_PREFIX=/connectors/api/v1/
+        - VITE_MAX_RIDS_PER_RELOAD=${MAX_RIDS_PER_RELOAD}
     volumes:
       - ./assets/apple-touch-icon.png:/app/dist/apple-touch-icon.png:ro
       - ./assets/favicon-32x32.png:/app/dist/favicon-32x32.png:ro

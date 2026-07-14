@@ -30,6 +30,13 @@ jobs:
           VITE_UI_BASE: /u
           VITE_REDIRECT_URL_ARGKEY: next
           VITE_REDIRECT_URL_FALLBACK: /console
+        - app: app/ui_console
+          repository: cdn-ui-console
+          VITE_UI_BASE: /console
+          VITE_UI_LAYOUT_DEBUG: false
+          VITE_PROVISION_API_PREFIX: /provision/api/v1/
+          VITE_CONNECTORS_API_PREFIX: /connectors/api/v1/
+          VITE_MAX_RIDS_PER_RELOAD: 5
 
     steps:
     - uses: actions/checkout@v6
@@ -49,6 +56,10 @@ jobs:
         VITE_REDIRECT_TIMEOUT: ${{ matrix.VITE_REDIRECT_TIMEOUT }}
         VITE_REDIRECT_URL_ARGKEY: ${{ matrix.VITE_REDIRECT_URL_ARGKEY }}
         VITE_REDIRECT_URL_FALLBACK: ${{ matrix.VITE_REDIRECT_URL_FALLBACK }}
+        VITE_UI_LAYOUT_DEBUG: ${{ matrix.VITE_UI_LAYOUT_DEBUG }}
+        VITE_PROVISION_API_PREFIX: ${{ matrix.VITE_PROVISION_API_PREFIX }}
+        VITE_CONNECTORS_API_PREFIX: ${{ matrix.VITE_CONNECTORS_API_PREFIX }}
+        VITE_MAX_RIDS_PER_RELOAD: ${{ matrix.VITE_MAX_RIDS_PER_RELOAD }}
       run: |
         VITE_CDN_PREFIX="${CDN_URL}/${{ matrix.repository }}@${CDN_REF}"
         export VITE_CDN_PREFIX
