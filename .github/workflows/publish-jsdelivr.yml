@@ -1,0 +1,60 @@
+name: Publish to jsDelivr
+
+on:
+  push:
+    branches: [ deploy ]
+    tags: [ '*' ]
+
+permissions:
+  contents: read
+
+env:
+  CDN_URL: https://cdn.jsdelivr.net/gh/highclaws-com
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        include:
+        - app: app/ui_landing
+          repository: cdn-ui-landing
+
+    steps:
+    - uses: actions/checkout@v6
+
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 24
+
+    - name: Set CDN ref
+      run: echo "CDN_REF=sha-${GITHUB_SHA:0:12}" >> "$GITHUB_ENV"
+
+    - name: Build
+      run: |
+        VITE_CDN_PREFIX="${CDN_URL}/${{ matrix.repository }}@${CDN_REF}"
+        export VITE_CDN_PREFIX
+
+        npm ci --prefix ${{ matrix.app }}
+        npm run build --prefix ${{ matrix.app }}
+        cp assets/* ${{ matrix.app }}/dist/assets/
+
+    - name: Push dist
+      env:
+        CDN_REPO_TOKEN: ${{ secrets.CDN_REPO_TOKEN }}
+      run: |
+        cd ${{ matrix.app }}/dist
+
+        git init --initial-branch=publish
+        git config user.name github-actions
+        git config user.email github-actions@github.com
+        git add --all
+        git commit --message "Publish $GITHUB_SHA"
+
+        REPOSITORY=${{ github.repository_owner }}/${{ matrix.repository }}
+        git remote add origin \
+          https://x-access-token:$CDN_REPO_TOKEN@github.com/$REPOSITORY.git
+        git push --force origin \
+          "HEAD:refs/tags/$CDN_REF" \
+          "HEAD:$GITHUB_REF"

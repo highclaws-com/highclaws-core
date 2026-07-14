@@ -3,10 +3,10 @@ FROM node:20-alpine AS builder
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm install
+RUN npm ci
 
 COPY . .
-ARG VITE_STRIPE_PUBLISHABLE_KEY
+ARG VITE_CDN_PREFIX
 RUN npm run build
 
 FROM node:20-alpine
@@ -14,7 +14,7 @@ FROM node:20-alpine
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm install --omit=dev
+RUN npm ci --omit=dev
 
 COPY --from=builder /app/dist ./dist
 COPY server.js ./

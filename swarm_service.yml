@@ -281,7 +281,7 @@ services:
       context: ./app/ui_landing
       dockerfile: Dockerfile
       args:
-        VITE_STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLIC_KEY}
+        VITE_CDN_PREFIX: ${CDN_URL}/cdn-ui-landing@sha-${SOURCE_GIT_SHA}
     volumes:
       - ./assets/apple-touch-icon.png:/app/dist/assets/apple-touch-icon.png:ro
       - ./assets/favicon-32x32.png:/app/dist/assets/favicon-32x32.png:ro
