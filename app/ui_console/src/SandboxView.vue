@@ -656,7 +656,7 @@ const expandedKeys = ref({})
 const openUrl = (url) => { window.open(url, '_blank') }
 
 const withPreferredSettings = (url) => {
-  const lang = (i18next.resolvedLanguage || i18next.language || '').split('-')[0]
+  const lang = i18next.resolvedLanguage || i18next.language || ''
   const parsedUrl = new URL(url, window.location.origin)
 
   if (lang) parsedUrl.searchParams.set('lang', lang)
@@ -1682,10 +1682,9 @@ const activeActionItems = computed(() => {
           dbInfoDialog.username = node.data.username
           dbInfoDialog.password = node.data.password
 
-          let defaultLang = 'en'
+          let defaultLang = 'en-US'
           if (i18next.language) {
-            const langCode = i18next.language.split('-')[0]
-            defaultLang = langCode
+            defaultLang = i18next.language
           }
           dbInfoDialog.promptLang = defaultLang
           dbInfoDialog.visible = true
@@ -1960,7 +1959,7 @@ const createSandbox = async () => {
       params.append('timezone', createForm.timezone)
     }
     if (i18next.language) {
-      params.append('locale', i18next.language.split('-')[0])
+      params.append('locale', i18next.language)
     }
     if (createForm.orphanBktProvisionId) {
       params.append('recover_provision_id', createForm.orphanBktProvisionId)
@@ -2293,14 +2292,14 @@ const dbInfoDialog = reactive({
   dbName: '',
   username: '',
   password: '',
-  promptLang: 'en'
+  promptLang: 'en-US'
 })
 
 const dbPromptLangs = ref([
-  { name: 'English', code: 'en' },
-  { name: '中文', code: 'zh' },
-  { name: 'Français', code: 'fr' },
-  { name: '日本語', code: 'ja' }
+  { name: 'English', code: 'en-US' },
+  { name: '简体中文', code: 'zh-CN' },
+  { name: 'Français', code: 'fr-FR' },
+  { name: '日本語', code: 'ja-JP' }
 ])
 
 const getDbInfoPromptText = () => {

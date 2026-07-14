@@ -62,10 +62,10 @@ const HighClawsThemePreset = definePreset(Nora, {
 
 import './style.css'
 
-import enTranslation from './locales/en/translation.json'
-import zhTranslation from './locales/zh/translation.json'
-import frTranslation from './locales/fr/translation.json'
-import jaTranslation from './locales/ja/translation.json'
+import enTranslation from './locales/en-US/translation.json'
+import zhTranslation from './locales/zh-CN/translation.json'
+import frTranslation from './locales/fr-FR/translation.json'
+import jaTranslation from './locales/ja-JP/translation.json'
 import tutorialTranslation from '../tutorial/translate.json'
 
 const routes = [
@@ -91,12 +91,12 @@ const router = createRouter({
 i18next
   .use(LanguageDetector)
   .init({
-    fallbackLng: 'en',
+    fallbackLng: 'en-US',
     resources: {
-      en: { translation: enTranslation, tutorial: { name: tutorialTranslation.en } },
-      zh: { translation: zhTranslation, tutorial: { name: tutorialTranslation.zh } },
-      fr: { translation: frTranslation, tutorial: { name: tutorialTranslation.fr } },
-      ja: { translation: jaTranslation, tutorial: { name: tutorialTranslation.ja } }
+      'en-US': { translation: enTranslation, tutorial: { name: tutorialTranslation['en-US'] } },
+      'zh-CN': { translation: zhTranslation, tutorial: { name: tutorialTranslation['zh-CN'] } },
+      'fr-FR': { translation: frTranslation, tutorial: { name: tutorialTranslation['fr-FR'] } },
+      'ja-JP': { translation: jaTranslation, tutorial: { name: tutorialTranslation['ja-JP'] } }
     },
     detection: {
       order: ['querystring', 'cookie', 'localStorage', 'navigator'],
@@ -107,7 +107,7 @@ i18next
 
 const setDayjsLocale = (lng) => {
   if (!lng) return
-  const normalizedLng = lng.toLowerCase().startsWith('zh') ? 'zh-cn' : lng
+  const normalizedLng = lng === 'zh-CN' ? 'zh-cn' : lng
   dayjs.locale(normalizedLng)
 }
 setDayjsLocale(i18next.language)

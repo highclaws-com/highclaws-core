@@ -108,10 +108,10 @@ const isDark = ref(false)
 // Language Menu
 const langMenu = ref()
 const langItems = [
-  { label: 'English', command: () => i18next.changeLanguage('en') },
-  { label: '中文', command: () => i18next.changeLanguage('zh') },
-  { label: 'Français', command: () => i18next.changeLanguage('fr') },
-  { label: '日本語', command: () => i18next.changeLanguage('ja') }
+  { label: 'English', command: () => i18next.changeLanguage('en-US') },
+  { label: '简体中文', command: () => i18next.changeLanguage('zh-CN') },
+  { label: 'Français', command: () => i18next.changeLanguage('fr-FR') },
+  { label: '日本語', command: () => i18next.changeLanguage('ja-JP') }
 ]
 
 const onLangClick = (event) => {

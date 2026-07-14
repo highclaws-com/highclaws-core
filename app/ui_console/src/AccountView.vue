@@ -800,7 +800,7 @@ const changePlan = () => {
 
 const localizedUrl = (url) => {
   if (!url) return url
-  const lang = i18next.language || 'en'
+  const lang = i18next.language || 'en-US'
   return url.includes('?') ? `${url}&locale=${lang}` : `${url}?locale=${lang}`
 }
 
