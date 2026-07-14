@@ -1,0 +1,7 @@
+{
+  "title": "페이지를 찾을 수 없습니다",
+  "redirect_message": "걱정하지 마세요. <span id=\"n-sec\">{{count}}</span>초 후에 안내해 드릴게요...",
+  "redirect_prefix": "기다릴 수 없다면, ",
+  "redirect_now": "여기를 클릭",
+  "redirect_suffix": "하여 바로 이동하세요!"
+}

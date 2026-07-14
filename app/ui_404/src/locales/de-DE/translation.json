@@ -1,0 +1,7 @@
+{
+  "title": "Seite nicht gefunden",
+  "redirect_message": "Keine Sorge, ich zeige dir den Weg in nur <span id=\"n-sec\">{{count}}</span> Sekunden...",
+  "redirect_prefix": "Wenn du nicht warten kannst, ",
+  "redirect_now": "klicke hier",
+  "redirect_suffix": ", um direkt dorthin zu gelangen!"
+}
