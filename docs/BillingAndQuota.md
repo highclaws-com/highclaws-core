@@ -174,6 +174,5 @@ and bucket. VPS unit overages use `preserve_bkt=True`, so paid users keep their
 bucket data when an over-quota sandbox is removed.
 
 If the free-trial usage API cannot be reached or returns an invalid response,
-`_free_trial_exhausted()` fails closed and returns `true`. Reconciliation still
-removes the sandbox in that case, but preserves its bucket because trial
-exhaustion was not confirmed.
+the free-trial check fails closed. Reconciliation still removes the sandbox in
+that case, but preserves its bucket because trial exhaustion was not confirmed.
