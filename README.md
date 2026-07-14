@@ -1,4 +1,4 @@
-## Setup and Tips
+## Setup
 ```sh
 git config --global url."https://GITHUB_USER:GITHUB_PAT@github.com/".insteadOf "git@github.com:"
 git submodule update --init --recursive
@@ -12,6 +12,9 @@ source config.env
 DOCKER_SOCK=$XDG_RUNTIME_DIR/docker.sock docker compose -f portainer.yml up --remove-orphans
 ```
 
+Read `./docs/CDN.md` to set up CDN repository secrets.
+
+## Tips
 Some commonly-used docker tricks and oneliners:
 ```sh
 # nice print containers
