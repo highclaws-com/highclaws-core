@@ -168,6 +168,12 @@ Reconciliation deletes sandboxes when:
 - The free trial is exhausted.
 - Active VPS units exceed the user's current `total_vps_units`.
 
-Deletion is enqueued through `sandbox_provision_delete(..., preserve_bkt=True)`, so VPS/proxy resources are removed while bucket data can be preserved.
+Free-trial exhaustion enqueues deletion through
+`sandbox_provision_delete(..., preserve_bkt=False)`, removing the VPS, proxy,
+and bucket. VPS unit overages use `preserve_bkt=True`, so paid users keep their
+bucket data when an over-quota sandbox is removed.
 
-If the free-trial usage API cannot be reached or returns an invalid response, `_free_trial_exhausted()` fails closed and returns `true`.
+If the free-trial usage API cannot be reached or returns an invalid response,
+`_free_trial_exhausted()` fails closed and returns `true`. Reconciliation still
+removes the sandbox in that case, but preserves its bucket because trial
+exhaustion was not confirmed.
