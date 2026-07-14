@@ -9,27 +9,27 @@ import Nora from '@primeuix/themes/nora'
 import 'primeicons/primeicons.css'
 import './style.css'
 
-import enTranslation from './locales/en/translation.json'
-import zhTranslation from './locales/zh/translation.json'
-import frTranslation from './locales/fr/translation.json'
-import jaTranslation from './locales/ja/translation.json'
+import enTranslation from './locales/en-US/translation.json'
+import zhTranslation from './locales/zh-CN/translation.json'
+import frTranslation from './locales/fr-FR/translation.json'
+import jaTranslation from './locales/ja-JP/translation.json'
 
-import enPlans from './locales/en/plans.json'
-import zhPlans from './locales/zh/plans.json'
-import frPlans from './locales/fr/plans.json'
-import jaPlans from './locales/ja/plans.json'
+import enPlans from './locales/en-US/plans.json'
+import zhPlans from './locales/zh-CN/plans.json'
+import frPlans from './locales/fr-FR/plans.json'
+import jaPlans from './locales/ja-JP/plans.json'
 
   i18next
     .use(LanguageDetector)
     .init({
-      fallbackLng: 'en',
+      fallbackLng: 'en-US',
       returnNull: true,
       returnEmptyString: true,
       resources: {
-        en: { translation: enTranslation, plans: { items: enPlans } },
-        zh: { translation: zhTranslation, plans: { items: zhPlans } },
-        fr: { translation: frTranslation, plans: { items: frPlans } },
-        ja: { translation: jaTranslation, plans: { items: jaPlans } },
+        'en-US': { translation: enTranslation, plans: { items: enPlans } },
+        'zh-CN': { translation: zhTranslation, plans: { items: zhPlans } },
+        'fr-FR': { translation: frTranslation, plans: { items: frPlans } },
+        'ja-JP': { translation: jaTranslation, plans: { items: jaPlans } },
       },
       detection: {
         order: ['querystring', 'cookie', 'localStorage', 'navigator'],
