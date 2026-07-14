@@ -14,6 +14,9 @@ DOCKER_SOCK=$XDG_RUNTIME_DIR/docker.sock docker compose -f portainer.yml up --re
 
 Read `./docs/CDN.md` to set up CDN repository secrets.
 
+Note: `SOURCE_GIT_SHA` is calculated when `config.env` is loaded. After pulling new
+code, load it again before building so the UI references the matching CDN tag:
+
 ## Tips
 Some commonly-used docker tricks and oneliners:
 ```sh
