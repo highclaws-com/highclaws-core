@@ -1,0 +1,118 @@
+{
+  "app_title": "highclaws.com",
+  "nav_features": "Funktionen",
+  "nav_pricing": "Preise",
+  "nav_qa": "FAQ",
+  "back_to_console": "Zur Konsole",
+  "login_register": "Registrieren / Anmelden",
+  "hero_title_prefix": "Dein täglicher ",
+  "hero_title_highlight": "KI-Assistent",
+  "hero_title_suffix": "",
+  "hero_desc": "Preiswert, rund um die Uhr online. Einfache Einrichtung und Sicherung.\nEine ablenkungsfreie Oberfläche, verbunden mit deinem vertrauten Messenger.",
+  "start_free": "Kostenlos testen",
+  "value_title": "Maximale Kosteneffizienz",
+  "value_desc": [
+    "Eine dedizierte Cloud-Sandbox mit 4 GiB Arbeitsspeicher, die mit lokalen Setups mithalten kann und KI komplexe Aufgaben rund um die Uhr erledigen lässt",
+    "25 GiB lokale CoW-Arbeitsbäume und SSD-Speicher, damit dein KI-Assistent nicht durch Dateioperationen ausgebremst wird",
+    "Enthält sofort nutzbare kostenlose KI-Modelle. Eigene Modelle und Schlüssel werden ebenfalls unterstützt; die Container-Isolation schützt deine Schlüssel",
+    "Und das zu Preisen weit unter dem Marktdurchschnitt, damit ein KI-Assistent wirklich zugänglich wird"
+  ],
+  "cost_comparison_title": "Monatlicher Kostenvergleich (rund um die Uhr online)",
+  "sandbox_features_title": "Leistungsstarke Sandbox-Konfiguration ohne Kompromisse beim Preis-Leistungs-Verhältnis",
+  "free_models_title": "Kostenlose Modelle, sofort einsatzbereit",
+  "browser_title": "Einfache Zusammenarbeit, leicht zu teilen",
+  "browser_img_title": "Teile den Browser in Echtzeit mit deinem KI-Assistenten",
+  "file_browser_img_title": "Cloud-Dateibrowser mit geräteübergreifender Synchronisierung über offene Protokolle",
+  "file_viewer_img_title": "Viele Dateiformate durchsuchen, ohne sie immer wieder hochzuladen",
+  "cronjob_list_img_title": "Liste geplanter Aufgaben und Einsicht in deren Ausführung",
+  "scheduled_backup_img_title": "Regelmäßige vollständige Sicherung aller Dateien",
+  "supporting_im_img_title": "Unterhalte dich mit deinem KI-Assistenten über vertraute Messenger",
+  "qa_title": "Häufig gestellte Fragen",
+  "qa_items": [
+    {
+      "q": "Was kann ich mit einem KI-Assistenten tun?",
+      "a": "Heutige KI verfügt über allgemeine Lern- und Schlussfolgerungsfähigkeiten. Sie kann das umfangreiche Wissen eines Modells mit dem Kontext verbinden, den du ihr gibst, und innerhalb ihrer verfügbaren Werkzeuge viele Aufgaben erledigen: Erinnerungen einrichten, Informationen recherchieren, Dateien und Daten ordnen, Websites erstellen oder spezialisierte Dienste bedienen. Auch wenn ein Modell Audio, Bilder oder Videos nicht unmittelbar verarbeiten kann, kann es bei passenden Werkzeugen andere Modelle einsetzen, um diese Inhalte in nutzbaren Text zu überführen.\n\nNatürlich erreicht KI noch nicht in jeder Hinsicht menschliche Intelligenz. Ihr Verständnis der physischen Welt kann von der Realität abweichen, und trainierte Modelle lernen nicht automatisch dauerhaft weiter. Wichtige Informationen müssen daher als Dateien oder andere \"Erinnerungen\" gesichert werden, bevor das Kontextfenster erschöpft ist. Dennoch kann KI heute schon viele zeitaufwendige Tätigkeiten übernehmen und sich in natürlicher Sprache mit dir abstimmen.\n\nAm besten probierst du es selbst aus: Registriere dich, stelle dem Assistenten deine Frage im Chat und erkunde die Schnellstart-Anleitung. Dort kann die KI ihre Fähigkeiten direkt anhand dokumentierter Beispiele demonstrieren."
+    },
+    {
+      "q": "Welche Vorteile bietet HighClaws gegenüber webbasierten Produkten wie ChatGPT oder DeepSeek?",
+      "a": "Webbasierte KI-Chats sind praktisch, können aber lang laufende Aufgaben und viele Werkzeuge nur eingeschränkt ausführen. HighClaws und ähnliche Assistenten können Aufgaben über viele Stunden weiterführen und dabei zahlreiche Befehle und Werkzeuge nutzen, um ein Ziel zu erreichen. Bei klassischen Chat-Diensten ist es technisch schwer, einen Assistenten dauerhaft nur einer Person zuzuordnen, weil sehr viele Anfragen gleichzeitig verarbeitet werden müssen.\n\nHighClaws stellt dir und deinem KI-Assistenten einen eigenen Bereich bereit, der rund um die Uhr online bleiben oder Aufgaben parallel ausführen kann. Dazu kommen ein integrierter Browser, Dateispeicher, Chat-Integrationen und geplante Erinnerungen für weitere Arbeitsabläufe."
+    },
+    {
+      "q": "Warum HighClaws statt eines KI-Produkts zum Programmieren wählen?",
+      "a": "KI ist heute sehr vielseitig. Coding-Agent-Produkte wie Claude Code, Codex oder Google Antigravity basieren auf sehr leistungsfähigen Modellen und eignen sich hervorragend für anspruchsvolle technische Aufgaben. Für alltägliche Aufgaben sowie einfache Software- oder Webprojekte reichen jedoch oft bereits verfügbare Modelle aus und bieten ein besseres Preis-Leistungs-Verhältnis. HighClaws hilft dabei, passende kostenlose Modelle bereitzustellen, und erlaubt bei Bedarf auch die Verwendung von Codex-Tokens.\n\nViele Coding-Produkte setzen technische Erfahrung, komplexe Konfigurationen und Kommandozeilenarbeit voraus. HighClaws richtet sich an Menschen ohne technischen Hintergrund und bietet eine aufgeräumte Oberfläche mit den wichtigen Funktionen eines KI-Assistenten."
+    },
+    {
+      "q": "Auf welchem Agenten- oder Harness-Framework basiert HighClaws? Warum nicht OpenClaw?",
+      "a": "HighClaws verwendet das hermes-agent-Framework von NousResearch. OpenClaw hat das Anwendungsmuster von KI-Assistenten weltweit maßgeblich geprägt, doch seine sehr schnellen und umfangreichen Änderungen können die Wartung erschweren. Der umfangreiche Einsatz paralleler KI-Entwicklung im OpenClaw-Codebestand erhöht zudem das Risiko, dass reguläre Entwickler große Mengen Code verstehen und pflegen müssen.\n\nHermes zerlegt nach mehreren Überarbeitungen lange, schwer wartbare Abläufe in klarere Module. Python ist außerdem weit verbreitet und gut lesbar, was Anpassungen und Aktualisierungen erleichtert. HighClaws testet das gesamte Framework einschließlich Werkzeugaufrufen und Browserverbindungen bei Updates und verfolgt die Entwicklung von Harness-Frameworks weiter."
+    },
+    {
+      "q": "Wie unterscheiden sich lokale und cloudbasierte KI-Produkte?",
+      "a": "Cloud- und lokale KI ergänzen einander, statt einander zu ersetzen. Cloud-Dienste stehen nicht vollständig unter der eigenen Kontrolle und können Fragen zu Datenschutz und Transparenz aufwerfen; die lokale Synchronisierung von Cloud-Daten ist zudem von Bandbreite und Geschwindigkeit abhängig. Lokale KI verursacht dagegen Einrichtungs- und Wartungsaufwand und erreicht nicht leicht die dauerhafte Verfügbarkeit eines Cloud-Dienstes. Ein häufiges Problem ist, lokale Umgebungen ohne Ruhezustand laufen zu lassen und zugleich sicheren Fernzugriff zu gewährleisten.\n\nHighClaws richtet sich an nicht technische Nutzer und reduziert den Aufwand für Nutzung und Wartung mit einem Cloud-Angebot. Mit der Weiterentwicklung von Modellen und Werkzeugen werden Cloud- und lokale KI voraussichtlich immer enger zusammenarbeiten. Der Preis für dauerhaft verfügbare Cloud-KI kann dabei mit den laufenden Kosten eines lokalen Systems vergleichbar oder sogar günstiger sein."
+    },
+    {
+      "q": "Wie hält HighClaws trotz des niedrigen Preises die Qualität hoch?",
+      "a": "Ein besonders günstiger Cloud-Dienst ist ein wichtiges Ziel von HighClaws. Open Source, moderne Infrastruktur und die schnellen Fortschritte bei KI haben viele klassische Softwarehürden gesenkt. Daher konzentrieren wir uns auf Architektur, Online-Sicherheit und Nutzererlebnis statt auf unnötige Komplexität.\n\nFür die Isolation der Sandboxes verwenden wir bewährte KVM-virtuelle Maschinen. Im Vergleich zu einigen Micro-VM-Ansätzen kann der Start einige Minuten dauern, dafür erhalten wir eine kleinere Angriffsfläche, starke Trennung zwischen Nutzern und niedrigere Entwicklungskosten. Die Oberfläche wird bewusst vereinfacht: Während des Onboardings steht ein integrierter KI-Chat bereit, danach führen vertraute Messenger die Kommunikation weiter. Sorgfältig ausgewählte, reife Abhängigkeiten und kostenlose Modelle helfen zusätzlich, die Kosten niedrig zu halten."
+    },
+    {
+      "q": "Ich chatte nur gelegentlich mit KI. Warum brauche ich einen KI-Assistenten, der rund um die Uhr bereitsteht?",
+      "a": "HighClaws stellt deinem KI-Assistenten eine Online-Laufzeitumgebung rund um die Uhr bereit. Neben Gesprächen kann das Modell geplante Aufgaben und Ereignisse verarbeiten, die proaktive Aktionen auslösen. So kann es auch außerhalb deiner Aufmerksamkeit oder während du schläfst über lange Zeit an Aufgaben arbeiten; bei Bedarf kann es weitere parallele Assistenten einbeziehen.\n\nHerkömmliche Server verarbeiten meist klar abgegrenzte Programmbefehle oder Anfragen. Leistungsfähige KI kann dagegen von sehr vielen Menschen dauerhaft und mit hoher Auslastung eingesetzt werden. Ihre Werkzeuge rufen oft große, vielfältige und schwer vorhersehbare CPU-Aufgaben auf, weshalb Rechenressourcen knapp sind. Mit einer ständig verfügbaren Sandbox kannst du den Nutzen dieser Fähigkeiten besser ausschöpfen."
+    },
+    {
+      "q": "Welche Support- und Kundenservice-Kanäle bietet HighClaws?",
+      "a": "HighClaws befindet sich derzeit in der BETA-Phase, und weitere Funktionen sind geplant. Wenn du Vorschläge, Feedback oder Support-Anfragen hast, besuche bitte die GitHub Discussions: <a href=\"https://github.com/orgs/highclaws-com/discussions\" target=\"_blank\" class=\"text-orange-600 hover:underline\">https://github.com/orgs/highclaws-com/discussions</a>. Direkte Nachrichtenkanäle, einschließlich einer Feedback-E-Mail, werden eingerichtet. Bei ausreichender Nutzerbasis können später außerdem eigene Foren oder eine Discord-Community folgen. Nutze bis dahin bitte das Forum, um einen direkten Kontaktkanal anzufragen."
+    }
+  ],
+  "browser_desc": [
+    "Der Agent-Browser ermöglicht der KI eine flüssige Browsersteuerung mit paralleler Ausführung mehrerer Agenten und isolierten Tabs",
+    "Vollwertiger integrierter Browser mit Echtzeitfreigabe, damit sich dein KI-Assistent auf jeder Website anmelden kann",
+    "Unterstützt offene Dateisynchronisierungsprotokolle wie Rsync und WebDAV mit nativem Zugriff unter Mac und Windows",
+    "Integrierter Dateibrowser und leistungsstarke hybride semantische Suche für PDF, Markdown, Bilder, Videos und gängige Office-Formate",
+    "Umfassende Liste geplanter Aufgaben mit Ausführungs- und Denkprozessen zur leichteren Verbesserung der Zuverlässigkeit"
+  ],
+  "efficiency_title": "Entspannt arbeiten, ohne steile Lernkurve",
+  "efficiency_desc": [
+    "Automatische Sicherungen aller Dateien und KI-Erinnerungen ermöglichen eine sofortige Wiederherstellung, selbst wenn die Sandbox gelöscht wird",
+    "Kommuniziere standardmäßig über deine bevorzugten Messenger und vermeide die Lernhürde bei der Zusammenarbeit mit KI"
+  ],
+  "pricing_title": "Unschlagbare Preise",
+  "pricing_desc": "Kostenlos starten, einen ganzen Monat mit einer Einmalzahlung testen, danach abonnieren und jederzeit kündigen. <strong>Ganz ohne Druck.</strong>*",
+  "pricing_desc_footnote": "Einen Monat inaktiv? Wir können deine Abrechnung rechtzeitig pausieren!",
+  "success": "Erfolg",
+  "cancel_plan_button": "Kündigen",
+  "resume_plan_button": "Fortsetzen",
+  "subscribe_or_pay": "Abonnieren oder bezahlen",
+  "cancel_plan_title": "Plan kündigen",
+  "cancel_plan_prompt": "Dein aktuelles Abonnement oder deine Zahlung kündigen?",
+  "cancel_plan_note": "Nach der Kündigung bleiben alle Funktionen bis zum Ablauf deines Zugangs verfügbar.",
+  "cancel_plan_confirm": "Kündigen",
+  "cancel_plan_success": "Das Abonnement oder der gekaufte Plan wurde erfolgreich gekündigt.",
+  "quantity_input_title": "Bitte wähle die maximale Anzahl an Sandboxes, die du gleichzeitig ausführen möchtest (sie bestimmt die zu kaufende Menge).",
+  "continue": "Weiter",
+  "reconsider": "Noch einmal überlegen",
+  "error": "Fehler",
+  "error_config_missing": "Die Konfiguration für diesen Plan fehlt. Bitte versuche es später erneut.",
+  "disabled_plan_switch_tooltip": "Kündige deinen aktuellen Plan vollständig, bevor du diese Option auswählst.",
+  "error_network": "Netzwerkfehler. Bitte versuche es später erneut.",
+  "error_request_failed": "Anfrage fehlgeschlagen. Bitte versuche es später erneut.",
+  "reloading": "Wird geladen...",
+  "cancel_immediately": "Sofort kündigen",
+  "cancel_plan_warn": "Bei einer sofortigen Kündigung verfallen alle verbleibenden Vorteile des aktuellen Zeitraums. Bei kostenpflichtigen Plänen schreiben wir den Restwert als Guthaben für dein nächstes Abonnement gut.",
+  "one_time_payment_cannot_use_credits": "Kontoguthaben kann nicht für Einmalpläne verwendet werden",
+  "plan_change_success": "Dein Plan wurde aktualisiert.",
+  "billing_error_unable_to_switch_unless_cancel": "Kündige den aktuellen Plan vollständig, bevor du zu dieser Option wechselst.",
+  "billing_error_use_active_plan_redeem": "Du hast bereits einen aktiven Plan. Löse diesen Code über deinen aktuellen Plan ein.",
+  "billing_error_admission_capacity_unavailable": "Die Server sind derzeit ausgelastet. Lass dich benachrichtigen, wenn ein Platz frei wird, oder versuche es später erneut.",
+  "admission_unavailable": "Ausgelastet",
+  "billing_error_unable_to_modify_onetime_plan": "Einmalpläne können nicht fortgesetzt oder geändert werden. Kündige sofort, bevor du einen anderen Plan auswählst.",
+  "join_waitlist": "Benachrichtigung erhalten",
+  "leave_waitlist": "Benachrichtigungen beenden",
+  "waitlist_join_title": "Verfügbarkeitsbenachrichtigungen",
+  "waitlist_email_label": "Wähle eine E-Mail-Adresse für Verfügbarkeitsbenachrichtigungen. Wir informieren dich, wenn ein Platz frei wird.",
+  "has_invite_code": "Ich habe einen Einladungscode",
+  "free_trial_checkout_note": "Du wirst zu einem sicheren Zahlungsanbieter eines Drittanbieters weitergeleitet. Hinweis: Der Testplan ist vollständig kostenlos; dieser Vorgang bestätigt nur seine Aktivierung.",
+  "invite_code_label": "Einladungs- oder Promo-Code (optional)",
+  "invite_code_valid": "Einladungscode bestätigt.",
+  "waitlist_join_success": "Wir informieren dich, wenn ein Platz frei wird.",
+  "waitlist_leave_success": "Du erhältst keine Verfügbarkeitsbenachrichtigungen mehr.",
+  "admission_error_invalid_code": "Dieser Einladungscode ist ungültig."
+}

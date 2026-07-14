@@ -1,0 +1,71 @@
+[
+  {
+    "id": "free_trial",
+    "tag": "GRÁTIS",
+    "highlight": true,
+    "name": "Teste",
+    "price": "$0",
+    "period": "",
+    "features": [
+      "Inclui todos os recursos Standard",
+      "Inclui 4 horas consecutivas de teste grátis por mês",
+      "O teste pode ser estendido com código de convite"
+    ],
+    "warnings": [
+      "O sandbox não será salvo automaticamente quando o teste terminar"
+    ],
+    "buttonLabel": "Teste grátis"
+  },
+  {
+    "id": "standard",
+    "tag": "POPULAR",
+    "highlight": true,
+    "name": "Standard",
+    "price": "$5.99",
+    "period": " / mês / sandbox",
+    "features": [
+      "25 GB de armazenamento + 4 GB de RAM em sandbox sempre on-line",
+      "Modelos de IA gratuitos limitados",
+      "Use seus provedores: Codex, OpenRouter, Zen, Hermes, Mimo e mais",
+      "Navegador com interface e compartilhamento em tempo real",
+      "Navegador de arquivos na nuvem com Rsync e WebDAV",
+      "Tarefas agendadas e lista visual com registros",
+      "Backups automáticos de arquivos e memórias de IA",
+      "Conecte Telegram, Discord, Slack, Feishu, WeChat, Line e mais",
+      "Backup e pausa automática após mais de um mês sem atividade"
+    ],
+    "buttonLabel": "Assinar agora"
+  },
+  {
+    "id": "one_month_trial",
+    "tag": "",
+    "highlight": false,
+    "name": "Teste de um mês",
+    "price": "$5.99",
+    "period": " / mês / sandbox",
+    "features": [
+      "Inclui todos os recursos Standard",
+      "Experiência completa por um mês",
+      "Compatível com Alipay",
+      "Pague conforme usar, sem cobrança automática",
+      "Backup automático ao fim do teste"
+    ],
+    "warnings": [
+      "O saldo da conta não pode ser usado em planos de pagamento único"
+    ],
+    "buttonLabel": "Experimentar por um mês"
+  },
+  {
+    "id": "yearly",
+    "tag": "MELHOR VALOR",
+    "highlight": false,
+    "name": "Anual",
+    "price": "$60",
+    "period": " / ano / sandbox",
+    "features": [
+      "Inclui todos os recursos Standard",
+      "Melhor custo-benefício"
+    ],
+    "buttonLabel": "Assinar anual"
+  }
+]

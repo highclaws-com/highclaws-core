@@ -1,0 +1,71 @@
+[
+  {
+    "id": "free_trial",
+    "tag": "KOSTENLOS",
+    "highlight": true,
+    "name": "Testversion",
+    "price": "$0",
+    "period": "",
+    "features": [
+      "Enthält alle Funktionen von Standard",
+      "Enthält monatlich 4 aufeinanderfolgende kostenlose Teststunden",
+      "Die Testdauer kann mit einem Einladungscode verlängert werden"
+    ],
+    "warnings": [
+      "Die Sandbox wird am Ende der Testversion nicht automatisch gesichert"
+    ],
+    "buttonLabel": "Kostenlos testen"
+  },
+  {
+    "id": "standard",
+    "tag": "BELIEBT",
+    "highlight": true,
+    "name": "Standard",
+    "price": "$5.99",
+    "period": " / Monat / Sandbox",
+    "features": [
+      "25 GB Speicher + 4 GB RAM in einer dauerhaft online verfügbaren Sandbox",
+      "Begrenzte kostenlose KI-Modelle enthalten",
+      "Eigene Modellanbieter: Codex, OpenRouter, Zen, Hermes, Mimo und weitere",
+      "Browser mit Oberfläche und Echtzeitfreigabe",
+      "Cloud-Dateibrowser mit Unterstützung für Rsync- und WebDAV-Synchronisierung",
+      "Geplante Aufgaben und visuelle Liste mit Ausführungsprotokollen",
+      "Regelmäßige automatische Sicherung von Dateien und KI-Erinnerungen",
+      "Verbindung zu Telegram, Discord, Slack, Feishu, WeChat, Line usw.",
+      "Bei mehr als einem Monat Inaktivität automatisch sichern und das Abonnement pausieren"
+    ],
+    "buttonLabel": "Jetzt abonnieren"
+  },
+  {
+    "id": "one_month_trial",
+    "tag": "",
+    "highlight": false,
+    "name": "Einmonatige Testversion",
+    "price": "$5.99",
+    "period": " / Monat / Sandbox",
+    "features": [
+      "Enthält alle Funktionen von Standard",
+      "Volles Erlebnis für einen Monat",
+      "Unterstützt Alipay",
+      "Nach Verbrauch zahlen, keine automatische Abrechnung",
+      "Automatische Sicherung nach Ende der Testversion"
+    ],
+    "warnings": [
+      "Kontoguthaben kann nicht für Einmalpläne verwendet werden"
+    ],
+    "buttonLabel": "Einen Monat testen"
+  },
+  {
+    "id": "yearly",
+    "tag": "BESTER WERT",
+    "highlight": false,
+    "name": "Jahresplan",
+    "price": "$60",
+    "period": " / Jahr / Sandbox",
+    "features": [
+      "Enthält alle Funktionen von Standard",
+      "Bestes Preis-Leistungs-Verhältnis"
+    ],
+    "buttonLabel": "Jahresplan abonnieren"
+  }
+]

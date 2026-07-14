@@ -1,0 +1,118 @@
+{
+  "app_title": "highclaws.com",
+  "nav_features": "功能",
+  "nav_pricing": "價格",
+  "nav_qa": "常見問題",
+  "back_to_console": "返回控制台",
+  "login_register": "註冊 / 登入",
+  "hero_title_prefix": "你的日常 ",
+  "hero_title_highlight": "AI 助理",
+  "hero_title_suffix": "",
+  "hero_desc": "價格親民，全天候在線。設定與備份都很簡單。\n簡潔無干擾的介面，連結你熟悉的通訊軟體。",
+  "start_free": "免費試用",
+  "value_title": "極致性價比",
+  "value_desc": [
+    "配備 4 GiB 記憶體的專屬雲端沙盒，可媲美本機環境，讓 AI 全天候完成複雜工作",
+    "25 GiB 本機 CoW 工作樹與 SSD 儲存空間，避免檔案讀寫拖慢你的 AI 助理",
+    "開箱即用的免費 AI 模型，也支援自備模型與金鑰；容器層級的沙盒隔離可保護你的金鑰",
+    "價格遠低於市場平均，讓 AI 助理真正人人可用"
+  ],
+  "cost_comparison_title": "每月成本比較（全天候在線）",
+  "sandbox_features_title": "強大的沙盒配置，不犧牲性價比",
+  "free_models_title": "免費模型，開箱即用",
+  "browser_title": "互動簡單，輕鬆分享",
+  "browser_img_title": "即時與你的 AI 助理分享瀏覽器",
+  "file_browser_img_title": "雲端檔案瀏覽器，透過開放協定跨裝置同步",
+  "file_viewer_img_title": "瀏覽多種檔案格式，不必反覆上傳",
+  "cronjob_list_img_title": "排程工作清單與執行過程檢視",
+  "scheduled_backup_img_title": "定期完整備份所有檔案",
+  "supporting_im_img_title": "透過熟悉的通訊軟體與 AI 助理聊天",
+  "qa_title": "常見問題",
+  "qa_items": [
+    {
+      "q": "我可以用 AI 助理做什麼？",
+      "a": "現今的 AI 具備通用的學習與推理能力，能結合模型既有知識與你提供的上下文，在可使用的工具範圍內完成許多任務：設定提醒、查找資訊、整理檔案與資料、建立網站，或操作其他服務。即使某個模型無法直接處理音訊、影像或影片，也可以透過專門模型將內容轉為文字來理解。\n\nAI 當然尚未在各方面達到人類智慧；它對真實世界的理解可能有偏差，也不會自動持續學習。重要資訊應在上下文視窗耗盡前寫入檔案保存。不過，它已能協助完成許多費時的工作，並以自然語言與你協作。註冊後不妨直接問問 AI，並在快速開始指南中觀看它示範各種能力。"
+    },
+    {
+      "q": "相較於 ChatGPT 或 DeepSeek 等網頁產品，HighClaws 有什麼優勢？",
+      "a": "網頁 AI 聊天很實用，但不容易完成長時間工作或調用大量工具。HighClaws 可讓 AI 持續運作數小時、執行許多指令與工具來達成目標。一般聊天服務必須同時處理大量使用者請求，因此很難長期專屬服務單一使用者。\n\nHighClaws 為你與 AI 助理提供可全天候在線、可平行執行工作的專屬空間，並整合瀏覽器、檔案空間、聊天連接與排程提醒。"
+    },
+    {
+      "q": "為什麼要選擇 HighClaws，而不是專門寫程式的 AI 產品？",
+      "a": "Claude Code、Codex 與 Google Antigravity 等程式代理產品使用非常強大的模型，適合高難度技術工作。對日常任務與不複雜的軟體或網站開發而言，許多既有模型已足夠且更具成本效益；HighClaws 也能協助取得免費模型，並支援整合 Codex tokens。\n\n許多程式產品需要技術背景、複雜設定與命令列操作。HighClaws 面向非技術使用者，以簡潔介面提供 AI 助理所需的核心功能。"
+    },
+    {
+      "q": "HighClaws 使用什麼 Agent 或 Harness 框架？為什麼不用 OpenClaw？",
+      "a": "HighClaws 使用 NousResearch 的 hermes-agent 框架。OpenClaw 推動了 AI 助理應用的模式，但快速且大幅的程式變更可能增加維護難度；大量平行 AI 開發也會讓一般開發者更難理解與維護程式碼。\n\nHermes 經過多次重構後，將冗長流程拆成較易維護的模組。Python 受眾廣且可讀性高，更容易客製與更新。我們會在更新時測試整個框架、工具調用與瀏覽器連線，並持續追蹤其他 Harness 框架的進展。"
+    },
+    {
+      "q": "本機 AI 與雲端 AI 產品如何比較？",
+      "a": "雲端與本機 AI 是互補的。雲端服務不完全由使用者掌控，可能有隱私與透明度議題，資料同步也受頻寬限制；本機 AI 則需要設定與維護時間，且難以長期在線並安全地遠端存取。\n\nHighClaws 專注於降低非技術使用者的使用與維護負擔，因此優先提供雲端產品。隨著模型與工具進步，雲端與本機 AI 會更緊密地整合；全天候雲端服務的成本也可能與本機長期運行相當甚至更低。"
+    },
+    {
+      "q": "HighClaws 如何在低價下維持高品質？",
+      "a": "平價雲端服務是 HighClaws 的重要目標。開放原始碼、成熟基礎設施與 AI 的快速進展降低了許多軟體門檻，因此我們把重點放在架構、線上安全與使用者體驗。\n\n我們採用成熟的 KVM 虛擬機隔離沙盒。相較某些 Micro-VM，啟動時間可能以分鐘計，但能換得較小的攻擊面、較強的使用者隔離與較低的開發成本。介面也刻意簡化：教學期間提供內建聊天，之後使用者可透過熟悉的通訊軟體協作；嚴選成熟依賴與免費模型可進一步降低成本。"
+    },
+    {
+      "q": "我只是偶爾和 AI 聊天，為什麼需要全天候待命的 AI 助理？",
+      "a": "HighClaws 為你的 AI 助理提供全天候在線的執行環境。除了對話之外，模型也能處理排程工作與觸發它主動行動的事件，因此即使你休息或未留意時，也能長時間執行工作，必要時還可調用多個平行子助理。\n\n強大的 AI 會調用大量、多樣且難以預測的運算工作，這也是目前算力資源緊張的原因。持續可用的沙盒能讓你更充分利用這些能力。"
+    },
+    {
+      "q": "HighClaws 提供哪些支援與客服管道？",
+      "a": "HighClaws 目前處於 BETA 階段，許多功能仍在規劃中。如有建議、意見回饋或產品支援需求，請前往 GitHub Discussions：<a href=\"https://github.com/orgs/highclaws-com/discussions\" target=\"_blank\" class=\"text-orange-600 hover:underline\">https://github.com/orgs/highclaws-com/discussions</a>。我們將建立直接訊息與回饋電子郵件；未來若使用者規模足夠，也會開設專屬論壇或 Discord 社群。現階段請先在論壇發文申請直接聯絡管道。"
+    }
+  ],
+  "browser_desc": [
+    "透過 Agent Browser 工具，AI 可流暢操作瀏覽器，支援多代理平行執行與分頁隔離",
+    "內建完整瀏覽器與即時分享，協助 AI 助理登入任何網站",
+    "支援 Rsync、WebDAV 等開放檔案同步協定，可在 Mac 與 Windows 原生存取",
+    "內建檔案瀏覽器與強大的混合語意搜尋，支援 PDF、Markdown、圖片、影片與常見 Office 格式",
+    "完整的排程工作清單，可檢視執行與思考過程並提升可靠性"
+  ],
+  "efficiency_title": "安心使用，不再需要陡峭的學習曲線",
+  "efficiency_desc": [
+    "自動備份所有檔案與 AI 記憶，即使刪除沙盒也能立即復原",
+    "預設透過你喜愛的通訊軟體與 AI 溝通，免除協作的學習門檻"
+  ],
+  "pricing_title": "無可匹敵的價格",
+  "pricing_desc": "免費開始，以一次性付款完整體驗一個月，之後可訂閱並隨時取消。<strong>毫無壓力。</strong>*",
+  "pricing_desc_footnote": "一個月未使用？我們可以及時協助你暫停計費！",
+  "success": "成功",
+  "cancel_plan_button": "取消",
+  "resume_plan_button": "恢復",
+  "subscribe_or_pay": "訂閱或付款",
+  "cancel_plan_title": "取消方案",
+  "cancel_plan_prompt": "要取消目前的訂閱或付款嗎？",
+  "cancel_plan_note": "取消後，所有功能仍可使用到存取權到期為止。",
+  "cancel_plan_confirm": "取消",
+  "cancel_plan_success": "訂閱或已購買的方案已成功取消。",
+  "quantity_input_title": "請選擇要同時執行的沙盒上限（這會決定購買數量）。",
+  "continue": "繼續",
+  "reconsider": "再想想",
+  "error": "錯誤",
+  "error_config_missing": "此方案的設定缺失，請稍後再試。",
+  "disabled_plan_switch_tooltip": "選擇此選項前，請先完整取消目前方案。",
+  "error_network": "網路錯誤，請稍後再試。",
+  "error_request_failed": "請求失敗，請稍後再試。",
+  "reloading": "載入中...",
+  "cancel_immediately": "立即取消",
+  "cancel_plan_warn": "立即取消將放棄目前期間的所有剩餘權益。付費方案的剩餘價值會退回為帳戶餘額，供下次訂閱使用。",
+  "one_time_payment_cannot_use_credits": "一次性方案無法使用帳戶餘額",
+  "plan_change_success": "你的方案已更新。",
+  "billing_error_unable_to_switch_unless_cancel": "請先完整取消目前方案，再切換至此選項。",
+  "billing_error_use_active_plan_redeem": "你已有生效中的方案。請從目前方案中兌換此代碼。",
+  "billing_error_admission_capacity_unavailable": "伺服器目前已滿。空出名額時可通知你，或請稍後再試。",
+  "admission_unavailable": "已滿額",
+  "billing_error_unable_to_modify_onetime_plan": "一次性方案無法恢復或修改。選擇其他方案前請立即取消。",
+  "join_waitlist": "接收通知",
+  "leave_waitlist": "停止通知",
+  "waitlist_join_title": "名額通知",
+  "waitlist_email_label": "選擇接收名額通知的電子郵件。有名額時我們會通知你。",
+  "has_invite_code": "我有邀請碼",
+  "free_trial_checkout_note": "你將被導向安全的第三方支付平台。注意：試用方案完全免費，此流程僅用於確認試用方案已啟用。",
+  "invite_code_label": "邀請碼或優惠碼（選填）",
+  "invite_code_valid": "邀請碼已驗證。",
+  "waitlist_join_success": "有名額時我們會通知你。",
+  "waitlist_leave_success": "你將不再收到名額通知。",
+  "admission_error_invalid_code": "此邀請碼無效。"
+}

@@ -10,14 +10,24 @@ import 'primeicons/primeicons.css'
 import './style.css'
 
 import enTranslation from './locales/en-US/translation.json'
+import deTranslation from './locales/de-DE/translation.json'
 import zhTranslation from './locales/zh-CN/translation.json'
+import zhTwTranslation from './locales/zh-TW/translation.json'
 import frTranslation from './locales/fr-FR/translation.json'
 import jaTranslation from './locales/ja-JP/translation.json'
+import koTranslation from './locales/ko-KR/translation.json'
+import esTranslation from './locales/es-ES/translation.json'
+import ptTranslation from './locales/pt-BR/translation.json'
 
 import enPlans from './locales/en-US/plans.json'
+import dePlans from './locales/de-DE/plans.json'
 import zhPlans from './locales/zh-CN/plans.json'
+import zhTwPlans from './locales/zh-TW/plans.json'
 import frPlans from './locales/fr-FR/plans.json'
 import jaPlans from './locales/ja-JP/plans.json'
+import koPlans from './locales/ko-KR/plans.json'
+import esPlans from './locales/es-ES/plans.json'
+import ptPlans from './locales/pt-BR/plans.json'
 
   i18next
     .use(LanguageDetector)
@@ -27,9 +37,14 @@ import jaPlans from './locales/ja-JP/plans.json'
       returnEmptyString: true,
       resources: {
         'en-US': { translation: enTranslation, plans: { items: enPlans } },
+        'de-DE': { translation: deTranslation, plans: { items: dePlans } },
         'zh-CN': { translation: zhTranslation, plans: { items: zhPlans } },
+        'zh-TW': { translation: zhTwTranslation, plans: { items: zhTwPlans } },
         'fr-FR': { translation: frTranslation, plans: { items: frPlans } },
         'ja-JP': { translation: jaTranslation, plans: { items: jaPlans } },
+        'ko-KR': { translation: koTranslation, plans: { items: koPlans } },
+        'es-ES': { translation: esTranslation, plans: { items: esPlans } },
+        'pt-BR': { translation: ptTranslation, plans: { items: ptPlans } },
       },
       detection: {
         order: ['querystring', 'cookie', 'localStorage', 'navigator'],

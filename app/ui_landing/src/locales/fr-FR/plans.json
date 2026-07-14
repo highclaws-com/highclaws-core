@@ -11,6 +11,9 @@
       "Comprend 4 heures consécutives d'essai gratuit par mois",
       "La durée de l'essai peut être prolongée via un code d'invitation"
     ],
+    "warnings": [
+      "Le bac à sable ne sera pas sauvegardé automatiquement à la fin de l'essai"
+    ],
     "buttonLabel": "Essai gratuit"
   },
   {
@@ -46,6 +49,9 @@
       "Prend en charge Alipay",
       "Paiement à l'usage, pas de facturation automatique",
       "Sauvegarde automatique à la fin de l'essai"
+    ],
+    "warnings": [
+      "Le solde du compte ne peut pas être appliqué aux forfaits à paiement unique"
     ],
     "buttonLabel": "Essayer un mois"
   },

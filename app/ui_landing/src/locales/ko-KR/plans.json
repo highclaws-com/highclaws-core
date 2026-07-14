@@ -1,0 +1,71 @@
+[
+  {
+    "id": "free_trial",
+    "tag": "무료",
+    "highlight": true,
+    "name": "체험",
+    "price": "$0",
+    "period": "",
+    "features": [
+      "Standard의 모든 기능 포함",
+      "매월 연속 4시간 무료 체험 포함",
+      "초대 코드로 체험 기간 연장 가능"
+    ],
+    "warnings": [
+      "체험 종료 시 샌드박스가 자동으로 백업되지 않습니다"
+    ],
+    "buttonLabel": "무료 체험"
+  },
+  {
+    "id": "standard",
+    "tag": "인기",
+    "highlight": true,
+    "name": "Standard",
+    "price": "$5.99",
+    "period": " / 월 / 샌드박스",
+    "features": [
+      "25GB 저장소 + 4GB RAM 상시 온라인 샌드박스",
+      "제한된 무료 AI 모델 제공",
+      "Codex, OpenRouter, Zen, Hermes, Mimo 등 자체 모델 제공자 사용",
+      "실시간 공유가 가능한 브라우저",
+      "Rsync와 WebDAV를 지원하는 클라우드 파일 브라우저",
+      "실행 로그가 있는 예약 작업과 시각 목록",
+      "파일과 AI 기억의 정기 자동 백업",
+      "Telegram, Discord, Slack, Feishu, WeChat, Line 등 연결",
+      "한 달 이상 비활성 시 자동 백업 및 구독 일시 중지"
+    ],
+    "buttonLabel": "지금 구독"
+  },
+  {
+    "id": "one_month_trial",
+    "tag": "",
+    "highlight": false,
+    "name": "한 달 체험",
+    "price": "$5.99",
+    "period": " / 월 / 샌드박스",
+    "features": [
+      "Standard의 모든 기능 포함",
+      "한 달 동안 전체 체험",
+      "Alipay 지원",
+      "사용한 만큼 결제, 자동 청구 없음",
+      "체험 종료 시 자동 백업"
+    ],
+    "warnings": [
+      "일회성 요금제에는 계정 잔액을 사용할 수 없습니다"
+    ],
+    "buttonLabel": "한 달 체험"
+  },
+  {
+    "id": "yearly",
+    "tag": "최고의 가치",
+    "highlight": false,
+    "name": "연간",
+    "price": "$60",
+    "period": " / 년 / 샌드박스",
+    "features": [
+      "Standard의 모든 기능 포함",
+      "최고의 가성비"
+    ],
+    "buttonLabel": "연간 구독"
+  }
+]

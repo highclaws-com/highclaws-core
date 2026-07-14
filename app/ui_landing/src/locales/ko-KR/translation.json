@@ -1,0 +1,118 @@
+{
+  "app_title": "highclaws.com",
+  "nav_features": "기능",
+  "nav_pricing": "요금",
+  "nav_qa": "자주 묻는 질문",
+  "back_to_console": "콘솔로 돌아가기",
+  "login_register": "가입 / 로그인",
+  "hero_title_prefix": "나만의 일상 ",
+  "hero_title_highlight": "AI 어시스턴트",
+  "hero_title_suffix": "",
+  "hero_desc": "합리적인 가격으로 24시간 온라인. 간편한 설정과 백업.\n익숙한 메신저와 연결되는 방해 없는 인터페이스.",
+  "start_free": "무료 체험",
+  "value_title": "최고의 가성비",
+  "value_desc": [
+    "4 GiB 메모리를 갖춘 전용 클라우드 샌드박스로, 로컬 환경에 버금가는 AI 작업을 24시간 수행",
+    "25 GiB 로컬 CoW 워크트리와 SSD 저장소로 파일 읽기와 쓰기가 AI를 느리게 하지 않음",
+    "즉시 사용할 수 있는 무료 AI 모델과 자체 모델·키 사용을 지원하며 컨테이너 수준 격리로 키를 보호",
+    "시장 평균보다 훨씬 낮은 가격으로 AI 어시스턴트를 누구나 이용 가능"
+  ],
+  "cost_comparison_title": "월간 비용 비교(24시간 온라인)",
+  "sandbox_features_title": "가치를 포기하지 않는 강력한 샌드박스 구성",
+  "free_models_title": "바로 사용할 수 있는 무료 모델",
+  "browser_title": "간단한 상호작용, 쉬운 공유",
+  "browser_img_title": "AI 어시스턴트와 브라우저를 실시간으로 공유",
+  "file_browser_img_title": "개방형 프로토콜로 기기 간 동기화하는 클라우드 파일 브라우저",
+  "file_viewer_img_title": "반복 업로드 없이 다양한 파일 형식 보기",
+  "cronjob_list_img_title": "예약 작업 목록과 실행 과정 검사",
+  "scheduled_backup_img_title": "모든 파일의 정기 전체 백업",
+  "supporting_im_img_title": "익숙한 메신저로 AI 어시스턴트와 대화",
+  "qa_title": "자주 묻는 질문",
+  "qa_items": [
+    {
+      "q": "AI 어시스턴트로 무엇을 할 수 있나요?",
+      "a": "오늘날의 AI는 모델 지식과 사용자가 제공한 맥락을 결합해 알림 설정, 정보 조사, 파일과 데이터 정리, 웹사이트 제작, 전문 서비스 조작 등 도구 범위 안의 많은 일을 할 수 있습니다. 오디오·이미지·동영상을 직접 처리하지 못하는 모델도 적절한 도구나 전문 모델로 유용한 정보로 변환할 수 있습니다.\n\nAI가 모든 면에서 인간 지능과 같지는 않고 중요한 정보는 맥락 창이 소진되기 전에 저장해야 합니다. 그래도 이미 많은 시간을 절약하고 자연어로 협업할 수 있으니, 채팅과 빠른 시작 안내에서 직접 사용해 보세요."
+    },
+    {
+      "q": "ChatGPT나 DeepSeek 같은 웹 제품과 비교한 HighClaws의 장점은 무엇인가요?",
+      "a": "웹 AI 채팅은 편리하지만 장시간 작업과 많은 도구 실행에는 한계가 있습니다. HighClaws는 AI가 몇 시간 동안 작업을 계속하고 여러 명령을 사용해 목표를 달성하도록 하며, 브라우저·파일 공간·채팅 연동·예약 알림을 갖춘 24시간 전용 공간을 제공합니다."
+    },
+    {
+      "q": "코딩 AI 제품 대신 HighClaws를 선택해야 하는 이유는 무엇인가요?",
+      "a": "Claude Code, Codex, Google Antigravity 같은 제품은 어려운 기술 작업에 적합한 강력한 모델을 사용합니다. 일상 작업과 단순한 소프트웨어·웹 개발에는 많은 기존 모델이 더 경제적일 수 있으며 HighClaws는 무료 모델과 Codex 토큰도 지원합니다.\n\n코딩 도구는 기술 경험과 복잡한 설정을 요구하는 경우가 많지만, HighClaws는 비기술 사용자를 위해 핵심 기능을 깔끔한 인터페이스에 담았습니다."
+    },
+    {
+      "q": "HighClaws는 어떤 Agent 또는 Harness 프레임워크를 사용하나요? 왜 OpenClaw가 아닌가요?",
+      "a": "HighClaws는 NousResearch의 hermes-agent 프레임워크를 사용합니다. OpenClaw는 AI 어시스턴트 패러다임을 널리 알렸지만 빠르고 큰 코드 변경은 유지보수를 어렵게 할 수 있습니다. Hermes는 긴 과정을 더 관리하기 쉬운 모듈로 나누었고 Python은 읽기와 맞춤화가 쉽습니다. 업데이트마다 프레임워크, 도구 호출, 브라우저 연결을 함께 테스트합니다."
+    },
+    {
+      "q": "로컬 AI와 클라우드 AI 제품은 어떻게 비교되나요?",
+      "a": "로컬 AI와 클라우드는 서로 보완적입니다. 클라우드는 개인정보·투명성·대역폭 문제가 있을 수 있고, 로컬 AI는 설치와 유지보수 시간이 들며 안전한 원격 접속과 지속 실행이 어렵습니다. HighClaws는 비기술 사용자의 부담을 줄이는 클라우드 서비스이며, 앞으로 두 방식은 더 밀접하게 통합될 것입니다."
+    },
+    {
+      "q": "HighClaws는 저렴한 가격에도 어떻게 품질을 유지하나요?",
+      "a": "합리적인 클라우드 서비스는 핵심 목표입니다. 성숙한 인프라와 오픈 소스, AI 발전을 활용해 아키텍처·온라인 보안·사용자 경험에 집중합니다.\n\n샌드박스는 검증된 KVM 가상 머신으로 격리됩니다. 일부 Micro-VM보다 시작에 몇 분이 걸릴 수 있지만 공격 표면과 개발 비용을 줄입니다. 단순한 UI, 신중히 고른 의존성, 무료 모델도 비용 절감에 기여합니다."
+    },
+    {
+      "q": "가끔만 AI와 대화하는데 왜 24시간 대기하는 AI 어시스턴트가 필요한가요?",
+      "a": "HighClaws는 AI 어시스턴트에 상시 온라인 실행 환경을 제공합니다. 대화 외에도 예약 작업과 능동적 행동을 유발하는 이벤트를 처리하고, 사용자가 쉬는 동안에도 장시간 작업하거나 병렬 하위 어시스턴트를 사용할 수 있습니다. 항상 사용할 수 있는 샌드박스는 이러한 계산 능력을 더 잘 활용하게 합니다."
+    },
+    {
+      "q": "HighClaws는 어떤 지원 채널을 제공하나요?",
+      "a": "HighClaws는 현재 BETA 단계입니다. 제안, 피드백, 지원 문의는 GitHub Discussions를 이용해 주세요: <a href=\"https://github.com/orgs/highclaws-com/discussions\" target=\"_blank\" class=\"text-orange-600 hover:underline\">https://github.com/orgs/highclaws-com/discussions</a>. 직접 메시지와 피드백 이메일을 준비하고 있으며, 향후 포럼이나 Discord 커뮤니티도 열 수 있습니다."
+    }
+  ],
+  "browser_desc": [
+    "Agent Browser 도구로 AI가 브라우저를 원활히 조작하며 다중 에이전트 병렬 실행과 탭 격리를 지원",
+    "실시간 공유가 가능한 내장 브라우저로 AI 어시스턴트가 모든 웹사이트에 로그인 가능",
+    "Mac과 Windows에서 Rsync와 WebDAV 같은 개방형 파일 동기화 프로토콜을 기본 지원",
+    "PDF, Markdown, 이미지, 동영상, 일반 Office 형식을 위한 내장 파일 브라우저와 하이브리드 의미 검색",
+    "실행과 추론 과정을 보여 주는 종합 예약 작업 목록"
+  ],
+  "efficiency_title": "가파른 학습 곡선 없이 안심",
+  "efficiency_desc": [
+    "모든 파일과 AI 기억을 자동 백업하여 샌드박스가 삭제되어도 즉시 복구",
+    "선호하는 메신저로 AI와 소통해 협업 학습 부담을 제거"
+  ],
+  "pricing_title": "최고의 가격",
+  "pricing_desc": "무료로 시작하고 일회성 결제로 한 달간 체험한 뒤 언제든 구독하고 취소하세요. <strong>부담 없습니다.</strong>*",
+  "pricing_desc_footnote": "한 달 동안 비활성 상태인가요? 제때 청구를 일시 중지할 수 있습니다!",
+  "success": "성공",
+  "cancel_plan_button": "취소",
+  "resume_plan_button": "재개",
+  "subscribe_or_pay": "구독 또는 결제",
+  "cancel_plan_title": "요금제 취소",
+  "cancel_plan_prompt": "현재 구독 또는 결제를 취소할까요?",
+  "cancel_plan_note": "취소 후에도 접근 권한이 만료될 때까지 모든 기능을 사용할 수 있습니다.",
+  "cancel_plan_confirm": "취소",
+  "cancel_plan_success": "구독 또는 구매한 요금제가 성공적으로 취소되었습니다.",
+  "quantity_input_title": "동시에 실행할 샌드박스의 최대 수를 선택하세요(구매 수량이 결정됩니다).",
+  "continue": "계속",
+  "reconsider": "다시 생각하기",
+  "error": "오류",
+  "error_config_missing": "이 요금제의 구성이 없습니다. 나중에 다시 시도하세요.",
+  "disabled_plan_switch_tooltip": "이 옵션을 선택하기 전에 현재 요금제를 완전히 취소하세요.",
+  "error_network": "네트워크 오류입니다. 나중에 다시 시도하세요.",
+  "error_request_failed": "요청에 실패했습니다. 나중에 다시 시도하세요.",
+  "reloading": "불러오는 중...",
+  "cancel_immediately": "즉시 취소",
+  "cancel_plan_warn": "즉시 취소하면 현재 기간의 남은 혜택이 모두 사라집니다. 유료 요금제의 남은 가치는 다음 구독에 사용할 잔액으로 돌려드립니다.",
+  "one_time_payment_cannot_use_credits": "일회성 요금제에는 계정 잔액을 사용할 수 없습니다",
+  "plan_change_success": "요금제가 업데이트되었습니다.",
+  "billing_error_unable_to_switch_unless_cancel": "이 옵션으로 바꾸려면 현재 요금제를 완전히 취소하세요.",
+  "billing_error_use_active_plan_redeem": "이미 활성 요금제가 있습니다. 현재 요금제에서 이 코드를 사용하세요.",
+  "billing_error_admission_capacity_unavailable": "현재 서버가 가득 찼습니다. 자리가 나면 알림을 받거나 나중에 다시 시도하세요.",
+  "admission_unavailable": "정원 초과",
+  "billing_error_unable_to_modify_onetime_plan": "일회성 요금제는 재개하거나 수정할 수 없습니다. 다른 요금제를 선택하기 전에 즉시 취소하세요.",
+  "join_waitlist": "알림 받기",
+  "leave_waitlist": "알림 중지",
+  "waitlist_join_title": "이용 가능 알림",
+  "waitlist_email_label": "이용 가능 알림을 받을 이메일을 선택하세요. 자리가 나면 알려드립니다.",
+  "has_invite_code": "초대 코드가 있습니다",
+  "free_trial_checkout_note": "안전한 제3자 결제 게이트웨이로 이동합니다. 체험 요금제는 완전 무료이며 이 절차는 체험 활성화만 확인합니다.",
+  "invite_code_label": "초대 또는 프로모션 코드(선택 사항)",
+  "invite_code_valid": "초대 코드가 확인되었습니다.",
+  "waitlist_join_success": "자리가 나면 알려드립니다.",
+  "waitlist_leave_success": "더 이상 이용 가능 알림을 받지 않습니다.",
+  "admission_error_invalid_code": "유효하지 않은 초대 코드입니다."
+}

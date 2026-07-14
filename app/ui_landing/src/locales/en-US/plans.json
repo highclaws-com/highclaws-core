@@ -11,6 +11,9 @@
       "Includes 4 consecutive hours of free trial per month",
       "Trial duration can be extended via invite code"
     ],
+    "warnings": [
+      "The sandbox will not be backed up automatically when the trial ends"
+    ],
     "buttonLabel": "Free Trial"
   },
   {
@@ -46,6 +49,9 @@
       "Supports Alipay",
       "Pay as you go, no automatic billing",
       "Automatic backup when trial ends"
+    ],
+    "warnings": [
+      "Account balance cannot be applied to one-time plans"
     ],
     "buttonLabel": "Try for one month"
   },

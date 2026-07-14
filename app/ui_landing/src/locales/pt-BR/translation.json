@@ -1,0 +1,118 @@
+{
+  "app_title": "highclaws.com",
+  "nav_features": "Recursos",
+  "nav_pricing": "Preços",
+  "nav_qa": "Perguntas frequentes",
+  "back_to_console": "Voltar ao console",
+  "login_register": "Cadastrar / Entrar",
+  "hero_title_prefix": "Seu assistente de IA ",
+  "hero_title_highlight": "diário",
+  "hero_title_suffix": "",
+  "hero_desc": "Acessível e on-line 24 horas por dia. Configuração e backup fáceis.\nUma interface sem distrações, conectada ao seu mensageiro habitual.",
+  "start_free": "Teste grátis",
+  "value_title": "Máximo custo-benefício",
+  "value_desc": [
+    "Uma sandbox dedicada na nuvem com 4 GiB de memória, comparável a ambientes locais, para a IA concluir tarefas complexas 24 horas por dia",
+    "25 GiB de árvores de trabalho CoW locais e armazenamento SSD, sem deixar leituras e gravações de arquivos atrasarem sua IA",
+    "Modelos de IA gratuitos prontos para uso e suporte aos seus próprios modelos e chaves, protegidos por isolamento de sandbox em contêiner",
+    "Preços muito abaixo da média do mercado para tornar um assistente de IA realmente acessível"
+  ],
+  "cost_comparison_title": "Comparação mensal de custos (on-line 24/7)",
+  "sandbox_features_title": "Configuração poderosa de sandbox sem abrir mão do valor",
+  "free_models_title": "Modelos gratuitos prontos para usar",
+  "browser_title": "Interação simples, compartilhamento fácil",
+  "browser_img_title": "Compartilhe o navegador com seu assistente de IA em tempo real",
+  "file_browser_img_title": "Navegador de arquivos na nuvem com sincronização entre dispositivos por protocolos abertos",
+  "file_viewer_img_title": "Veja vários formatos de arquivo sem reenviá-los",
+  "cronjob_list_img_title": "Lista de tarefas agendadas e inspeção de execução",
+  "scheduled_backup_img_title": "Backup completo e agendado de todos os arquivos",
+  "supporting_im_img_title": "Converse com seu assistente de IA pelos mensageiros que você já conhece",
+  "qa_title": "Perguntas frequentes",
+  "qa_items": [
+    {
+      "q": "O que posso fazer com um assistente de IA?",
+      "a": "A IA atual combina o conhecimento do modelo com o contexto que você fornece e pode realizar muitas tarefas dentro das ferramentas disponíveis: criar lembretes, pesquisar, organizar arquivos e dados, criar sites e operar serviços especializados. Quando um modelo não processa diretamente áudio, imagens ou vídeo, ele pode usar ferramentas ou modelos especializados para transformar esse conteúdo em informação útil.\n\nA IA ainda não é igual à inteligência humana em todos os aspectos e não aprende permanentemente por conta própria; informações importantes devem ser salvas antes de o contexto se esgotar. Mesmo assim, ela já economiza muito trabalho e colabora em linguagem natural. Experimente no chat e no guia de início rápido."
+    },
+    {
+      "q": "Quais são as vantagens do HighClaws em comparação com produtos web como ChatGPT ou DeepSeek?",
+      "a": "Chats de IA na web são práticos, mas têm menos capacidade para tarefas longas e muitas ferramentas. O HighClaws permite que a IA continue trabalhando por horas, execute muitos comandos e use um espaço dedicado on-line 24/7 com navegador, arquivos, integrações de chat e lembretes agendados."
+    },
+    {
+      "q": "Por que escolher o HighClaws em vez de um produto de IA para programação?",
+      "a": "Produtos como Claude Code, Codex e Google Antigravity usam modelos muito fortes e são adequados para trabalho técnico exigente. Para tarefas diárias e desenvolvimento simples, muitos modelos disponíveis oferecem melhor custo-benefício; o HighClaws ajuda a usar modelos gratuitos e também aceita tokens do Codex.\n\nFerramentas de programação normalmente exigem experiência técnica e configuração complexa. O HighClaws foi feito para pessoas sem perfil técnico e reúne os recursos essenciais de um assistente de IA em uma interface limpa."
+    },
+    {
+      "q": "Em qual framework de agente ou Harness o HighClaws se baseia? Por que não OpenClaw?",
+      "a": "O HighClaws usa o framework hermes-agent da NousResearch. O OpenClaw popularizou o paradigma dos assistentes de IA, mas mudanças grandes e rápidas podem dificultar a manutenção. O Hermes divide processos longos em módulos mais fáceis de manter, e Python facilita leitura, personalização e atualizações. Testamos o framework, as ferramentas e as conexões do navegador em cada atualização."
+    },
+    {
+      "q": "Como a IA local se compara aos produtos de IA na nuvem?",
+      "a": "IA local e nuvem se complementam. Serviços em nuvem podem trazer questões de privacidade, transparência e largura de banda; a IA local exige tempo de instalação e manutenção e é difícil de manter continuamente disponível com acesso remoto seguro.\n\nO HighClaws reduz essa carga para usuários não técnicos com um serviço em nuvem. À medida que modelos e ferramentas evoluem, IA local e nuvem se integrarão mais, e o custo de um assistente sempre on-line pode ser comparável ao de um sistema local."
+    },
+    {
+      "q": "Como o HighClaws mantém qualidade alta apesar do preço baixo?",
+      "a": "Um serviço de nuvem acessível é um objetivo central. Focamos em arquitetura, segurança on-line e experiência do usuário, aproveitando infraestrutura madura, código aberto e os avanços da IA.\n\nAs sandboxes são isoladas com máquinas virtuais KVM consolidadas. Elas podem iniciar em minutos em vez de instantaneamente como algumas Micro-VMs, mas reduzem a superfície de ataque e os custos de desenvolvimento. Uma interface simples, dependências maduras e modelos gratuitos ajudam a manter o custo baixo."
+    },
+    {
+      "q": "Eu só converso com IA ocasionalmente. Por que preciso de um assistente disponível 24/7?",
+      "a": "O HighClaws oferece um ambiente de execução on-line permanente. Além de conversar, a IA pode processar tarefas agendadas e eventos que acionam ações proativas enquanto você descansa, e pode delegar para assistentes paralelos. Uma sandbox sempre disponível permite aproveitar melhor essas capacidades computacionais."
+    },
+    {
+      "q": "Quais canais de suporte e atendimento o HighClaws oferece?",
+      "a": "O HighClaws está na fase BETA. Para sugestões, comentários ou suporte, visite o GitHub Discussions: <a href=\"https://github.com/orgs/highclaws-com/discussions\" target=\"_blank\" class=\"text-orange-600 hover:underline\">https://github.com/orgs/highclaws-com/discussions</a>. Canais de mensagem direta e e-mail de feedback serão criados; futuramente também podem existir fóruns ou uma comunidade no Discord."
+    }
+  ],
+  "browser_desc": [
+    "O Agent Browser permite que a IA opere o navegador com fluidez, com agentes paralelos e isolamento de abas",
+    "Navegador completo integrado com compartilhamento em tempo real para a IA entrar em qualquer site",
+    "Protocolos abertos de sincronização como Rsync e WebDAV com acesso nativo em Mac e Windows",
+    "Navegador de arquivos integrado e busca semântica híbrida para PDF, Markdown, imagens, vídeo e formatos Office comuns",
+    "Lista completa de tarefas agendadas com execução e raciocínio para melhorar a confiabilidade"
+  ],
+  "efficiency_title": "Tranquilidade, sem curva de aprendizado íngreme",
+  "efficiency_desc": [
+    "Backups automáticos de todos os arquivos e memórias da IA para recuperação imediata mesmo se a sandbox for excluída",
+    "Comunique-se com a IA pelos seus mensageiros favoritos e elimine a curva de aprendizado da colaboração"
+  ],
+  "pricing_title": "Preços imbatíveis",
+  "pricing_desc": "Comece grátis, experimente um mês inteiro com pagamento único e depois assine e cancele quando quiser. <strong>Sem pressão.</strong>*",
+  "pricing_desc_footnote": "Um mês sem atividade? Podemos pausar sua cobrança a tempo!",
+  "success": "Sucesso",
+  "cancel_plan_button": "Cancelar",
+  "resume_plan_button": "Retomar",
+  "subscribe_or_pay": "Assinar ou pagar",
+  "cancel_plan_title": "Cancelar plano",
+  "cancel_plan_prompt": "Cancelar sua assinatura ou pagamento atual?",
+  "cancel_plan_note": "Após o cancelamento, todos os recursos permanecem disponíveis até seu acesso expirar.",
+  "cancel_plan_confirm": "Cancelar",
+  "cancel_plan_success": "A assinatura ou o plano adquirido foi cancelado com sucesso.",
+  "quantity_input_title": "Selecione o número máximo de sandboxes que deseja executar ao mesmo tempo (isso determina a quantidade comprada).",
+  "continue": "Continuar",
+  "reconsider": "Pensar novamente",
+  "error": "Erro",
+  "error_config_missing": "Falta a configuração deste plano. Tente novamente mais tarde.",
+  "disabled_plan_switch_tooltip": "Cancele completamente o plano atual antes de escolher esta opção.",
+  "error_network": "Erro de rede. Tente novamente mais tarde.",
+  "error_request_failed": "A solicitação falhou. Tente novamente mais tarde.",
+  "reloading": "Carregando...",
+  "cancel_immediately": "Cancelar imediatamente",
+  "cancel_plan_warn": "O cancelamento imediato perderá todos os benefícios restantes do período atual. Para planos pagos, devolveremos o valor restante como saldo para sua próxima assinatura.",
+  "one_time_payment_cannot_use_credits": "O saldo da conta não pode ser usado em planos de pagamento único",
+  "plan_change_success": "Seu plano foi atualizado.",
+  "billing_error_unable_to_switch_unless_cancel": "Cancele completamente o plano atual antes de mudar para esta opção.",
+  "billing_error_use_active_plan_redeem": "Você já tem um plano ativo. Resgate este código no seu plano atual.",
+  "billing_error_admission_capacity_unavailable": "Os servidores estão lotados. Receba uma notificação quando houver vaga ou tente mais tarde.",
+  "admission_unavailable": "Sem capacidade",
+  "billing_error_unable_to_modify_onetime_plan": "Planos de pagamento único não podem ser retomados ou modificados. Cancele imediatamente antes de escolher outro plano.",
+  "join_waitlist": "Receber notificação",
+  "leave_waitlist": "Parar notificações",
+  "waitlist_join_title": "Alertas de disponibilidade",
+  "waitlist_email_label": "Escolha um e-mail para alertas de disponibilidade. Avisaremos quando houver vaga.",
+  "has_invite_code": "Tenho um código de convite",
+  "free_trial_checkout_note": "Você será redirecionado para uma plataforma de pagamento segura de terceiros. O plano de teste é totalmente gratuito; este processo apenas confirma sua ativação.",
+  "invite_code_label": "Código de convite ou promocional (opcional)",
+  "invite_code_valid": "Código de convite validado.",
+  "waitlist_join_success": "Avisaremos quando houver vaga.",
+  "waitlist_leave_success": "Você não receberá mais alertas de disponibilidade.",
+  "admission_error_invalid_code": "Esse código de convite não é válido."
+}

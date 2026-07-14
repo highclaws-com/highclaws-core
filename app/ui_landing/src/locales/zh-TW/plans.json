@@ -1,0 +1,71 @@
+[
+  {
+    "id": "free_trial",
+    "tag": "免費",
+    "highlight": true,
+    "name": "試用方案",
+    "price": "$0",
+    "period": "",
+    "features": [
+      "包含所有 Standard 功能",
+      "每月包含連續 4 小時免費試用",
+      "可透過邀請碼延長試用時間"
+    ],
+    "warnings": [
+      "試用結束時不會自動備份沙盒"
+    ],
+    "buttonLabel": "免費試用"
+  },
+  {
+    "id": "standard",
+    "tag": "熱門",
+    "highlight": true,
+    "name": "Standard",
+    "price": "$5.99",
+    "period": " / 月 / 沙盒",
+    "features": [
+      "25GB 儲存空間 + 4GB RAM 全天候在線沙盒",
+      "提供有限的免費 AI 模型",
+      "支援自備模型供應商：Codex、OpenRouter、Zen、Hermes、Mimo 等",
+      "具備即時分享功能的有介面瀏覽器",
+      "雲端檔案瀏覽器，支援 Rsync 與 WebDAV 同步協定",
+      "排程工作與含執行日誌的視覺化清單",
+      "定期自動備份檔案與 AI 記憶",
+      "連接 Telegram、Discord、Slack、Feishu、WeChat、Line 等",
+      "超過一個月未使用時自動備份並暫停訂閱"
+    ],
+    "buttonLabel": "立即訂閱"
+  },
+  {
+    "id": "one_month_trial",
+    "tag": "",
+    "highlight": false,
+    "name": "單月試用",
+    "price": "$5.99",
+    "period": " / 月 / 沙盒",
+    "features": [
+      "包含所有 Standard 功能",
+      "完整體驗一個月",
+      "支援支付寶",
+      "隨用隨付，不會自動扣款",
+      "試用結束時自動備份"
+    ],
+    "warnings": [
+      "一次性方案無法使用帳戶餘額"
+    ],
+    "buttonLabel": "體驗一個月"
+  },
+  {
+    "id": "yearly",
+    "tag": "最超值",
+    "highlight": false,
+    "name": "年度方案",
+    "price": "$60",
+    "period": " / 年 / 沙盒",
+    "features": [
+      "包含所有 Standard 功能",
+      "最高性價比"
+    ],
+    "buttonLabel": "訂閱年度方案"
+  }
+]

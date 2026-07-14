@@ -589,14 +589,10 @@ const pricingCards = computed(() => {
     const cardPlanId = billingPlanRowByInternalKey(card.id)?.id || null;
     const cardPlan = billingPlanRowById(cardPlanId);
     const isCurrent = activePlanId === cardPlanId;
-    const featureItems = card.features.map((label) => ({ label, warn: false }));
-
-    if (isPaidOneTime(cardPlan)) {
-      featureItems.push({
-        label: t("one_time_payment_cannot_use_credits"),
-        warn: true,
-      });
-    }
+    const featureItems = [
+      ...card.features.map((label) => ({ label, warn: false })),
+      ...(card.warnings ?? []).map((label) => ({ label, warn: true })),
+    ];
 
     const slotAvailable =
       isCurrent ||
