@@ -300,6 +300,7 @@ services:
       context: ./app/ui_login
       dockerfile: Dockerfile
       args:
+        - VITE_CDN_PREFIX=${CDN_URL}/cdn-ui-login@sha-${SOURCE_GIT_SHA}
         - AUTH_BASE_URL=/auth
         - UI_BASE=/u
         - REDIRECT_URL_ARGKEY=next

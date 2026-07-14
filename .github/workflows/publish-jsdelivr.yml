@@ -22,6 +22,12 @@ jobs:
           repository: cdn-ui-landing
         - app: app/ui_404
           repository: cdn-ui-404
+        - app: app/ui_login
+          repository: cdn-ui-login
+          auth_base_url: /auth
+          ui_base: /u
+          redirect_url_argkey: next
+          redirect_url_fallback: /console
 
     steps:
     - uses: actions/checkout@v6
@@ -34,6 +40,11 @@ jobs:
       run: echo "CDN_REF=sha-${GITHUB_SHA:0:12}" >> "$GITHUB_ENV"
 
     - name: Build
+      env:
+        VITE_AUTH_BASE_URL: ${{ matrix.auth_base_url }}
+        VITE_UI_BASE: ${{ matrix.ui_base }}
+        VITE_REDIRECT_URL_ARGKEY: ${{ matrix.redirect_url_argkey }}
+        VITE_REDIRECT_URL_FALLBACK: ${{ matrix.redirect_url_fallback }}
       run: |
         VITE_CDN_PREFIX="${CDN_URL}/${{ matrix.repository }}@${CDN_REF}"
         export VITE_CDN_PREFIX

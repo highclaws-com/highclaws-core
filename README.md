@@ -47,8 +47,11 @@ entrypoint: ["tail", "-f", "/dev/null"]
 
 For UI layout, dev mode is obviously more convenient:
 ```sh
+cd app/ui_login
+VITE_CDN_PREFIX= VITE_UI_LAYOUT_DEBUG=true VITE_AUTH_BASE_URL=/auth npm run dev
+
 cd app/ui_console
-VITE_UI_LAYOUT_DEBUG=true VITE_PROVISION_API_PREFIX=/ npm run dev
+VITE_CDN_PREFIX= VITE_UI_LAYOUT_DEBUG=true VITE_PROVISION_API_PREFIX=/ npm run dev
 ```
 
 ```sh
