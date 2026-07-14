@@ -155,6 +155,10 @@ Before the readiness callback, `sandbox_mgr` initializes local sandbox state suc
 as disks, the localized tutorial disk, and Hermes' mounted `config.yaml` timezone
 from these injected environment values.
 
+`SANDBOX_INIT_LOCALE` carries the application's full BCP 47 locale tag (for
+example, `zh-CN`). Tutorial translation keys and top-level directories use the
+same exact locale tags.
+
 For admin prebuilds, it renames the sandbox to `__prebuilt__`.
 
 For normal users, it asks the provision API to initialize requested models.
