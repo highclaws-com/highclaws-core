@@ -11,9 +11,14 @@ import LanguageDetector from 'i18next-browser-languagedetector'
 
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
+import 'dayjs/locale/de'
+import 'dayjs/locale/es'
 import 'dayjs/locale/fr'
 import 'dayjs/locale/ja'
+import 'dayjs/locale/ko'
+import 'dayjs/locale/pt-br'
 import 'dayjs/locale/zh-cn'
+import 'dayjs/locale/zh-tw'
 
 dayjs.extend(relativeTime)
 
@@ -63,9 +68,14 @@ const HighClawsThemePreset = definePreset(Nora, {
 import './style.css'
 
 import enTranslation from './locales/en-US/translation.json'
+import deTranslation from './locales/de-DE/translation.json'
 import zhTranslation from './locales/zh-CN/translation.json'
+import zhTwTranslation from './locales/zh-TW/translation.json'
 import frTranslation from './locales/fr-FR/translation.json'
 import jaTranslation from './locales/ja-JP/translation.json'
+import koTranslation from './locales/ko-KR/translation.json'
+import esTranslation from './locales/es-ES/translation.json'
+import ptTranslation from './locales/pt-BR/translation.json'
 import tutorialTranslation from '../tutorial/translate.json'
 
 const routes = [
@@ -94,9 +104,14 @@ i18next
     fallbackLng: 'en-US',
     resources: {
       'en-US': { translation: enTranslation, tutorial: { name: tutorialTranslation['en-US'] } },
+      'de-DE': { translation: deTranslation, tutorial: { name: tutorialTranslation['de-DE'] } },
       'zh-CN': { translation: zhTranslation, tutorial: { name: tutorialTranslation['zh-CN'] } },
+      'zh-TW': { translation: zhTwTranslation, tutorial: { name: tutorialTranslation['zh-TW'] } },
       'fr-FR': { translation: frTranslation, tutorial: { name: tutorialTranslation['fr-FR'] } },
-      'ja-JP': { translation: jaTranslation, tutorial: { name: tutorialTranslation['ja-JP'] } }
+      'ja-JP': { translation: jaTranslation, tutorial: { name: tutorialTranslation['ja-JP'] } },
+      'ko-KR': { translation: koTranslation, tutorial: { name: tutorialTranslation['ko-KR'] } },
+      'es-ES': { translation: esTranslation, tutorial: { name: tutorialTranslation['es-ES'] } },
+      'pt-BR': { translation: ptTranslation, tutorial: { name: tutorialTranslation['pt-BR'] } }
     },
     detection: {
       order: ['querystring', 'cookie', 'localStorage', 'navigator'],
@@ -107,8 +122,17 @@ i18next
 
 const setDayjsLocale = (lng) => {
   if (!lng) return
-  const normalizedLng = lng === 'zh-CN' ? 'zh-cn' : lng
-  dayjs.locale(normalizedLng)
+  const dayjsLocaleByAppLocale = {
+    'de-DE': 'de',
+    'zh-CN': 'zh-cn',
+    'zh-TW': 'zh-tw',
+    'fr-FR': 'fr',
+    'ja-JP': 'ja',
+    'ko-KR': 'ko',
+    'es-ES': 'es',
+    'pt-BR': 'pt-br'
+  }
+  dayjs.locale(dayjsLocaleByAppLocale[lng] || 'en')
 }
 setDayjsLocale(i18next.language)
 

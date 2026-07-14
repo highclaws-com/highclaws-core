@@ -2297,9 +2297,14 @@ const dbInfoDialog = reactive({
 
 const dbPromptLangs = ref([
   { name: 'English', code: 'en-US' },
-  { name: '简体中文', code: 'zh-CN' },
+  { name: 'Deutsch', code: 'de-DE' },
   { name: 'Français', code: 'fr-FR' },
-  { name: '日本語', code: 'ja-JP' }
+  { name: '简体中文', code: 'zh-CN' },
+  { name: '繁體中文', code: 'zh-TW' },
+  { name: '日本語', code: 'ja-JP' },
+  { name: '한국어', code: 'ko-KR' },
+  { name: 'Español', code: 'es-ES' },
+  { name: 'Português', code: 'pt-BR' }
 ])
 
 const getDbInfoPromptText = () => {
