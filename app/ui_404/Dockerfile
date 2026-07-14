@@ -5,6 +5,7 @@ RUN npm ci
 COPY . .
 
 # Accept generic build arguments
+ARG VITE_CDN_PREFIX
 ARG REDIRECT_URL="/"
 ARG REDIRECT_TIMEOUT="5"
 

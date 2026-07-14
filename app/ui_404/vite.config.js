@@ -4,6 +4,7 @@ import vue from '@vitejs/plugin-vue'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 
 export default defineConfig({
+  base: `${process.env.VITE_CDN_PREFIX}${process.env.VITE_UI_BASE || '/'}`,
   plugins: [
     vue(),
     viteSingleFile()

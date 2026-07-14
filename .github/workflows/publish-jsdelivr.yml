@@ -20,6 +20,8 @@ jobs:
         include:
         - app: app/ui_landing
           repository: cdn-ui-landing
+        - app: app/ui_404
+          repository: cdn-ui-404
 
     steps:
     - uses: actions/checkout@v6
@@ -38,6 +40,7 @@ jobs:
 
         npm ci --prefix ${{ matrix.app }}
         npm run build --prefix ${{ matrix.app }}
+        mkdir -p ${{ matrix.app }}/dist/assets
         cp assets/* ${{ matrix.app }}/dist/assets/
 
     - name: Push dist

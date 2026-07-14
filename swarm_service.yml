@@ -321,6 +321,7 @@ services:
       context: ./app/ui_404
       dockerfile: Dockerfile
       args:
+        - VITE_CDN_PREFIX=${CDN_URL}/cdn-ui-404@sha-${SOURCE_GIT_SHA}
         - REDIRECT_URL=/
         - REDIRECT_TIMEOUT=10
     volumes:
