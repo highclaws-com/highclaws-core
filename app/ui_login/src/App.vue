@@ -121,9 +121,14 @@ const isDark = ref(false)
 const langMenu = ref()
 const langItems = [
   { label: 'English', command: () => i18next.changeLanguage('en-US') },
-  { label: '简体中文', command: () => i18next.changeLanguage('zh-CN') },
+  { label: 'Deutsch', command: () => i18next.changeLanguage('de-DE') },
   { label: 'Français', command: () => i18next.changeLanguage('fr-FR') },
-  { label: '日本語', command: () => i18next.changeLanguage('ja-JP') }
+  { label: '简体中文', command: () => i18next.changeLanguage('zh-CN') },
+  { label: '繁體中文', command: () => i18next.changeLanguage('zh-TW') },
+  { label: '日本語', command: () => i18next.changeLanguage('ja-JP') },
+  { label: '한국어', command: () => i18next.changeLanguage('ko-KR') },
+  { label: 'Español', command: () => i18next.changeLanguage('es-ES') },
+  { label: 'Português', command: () => i18next.changeLanguage('pt-BR') }
 ]
 
 const onLangClick = (event) => {

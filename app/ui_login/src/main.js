@@ -54,9 +54,14 @@ const HighClawsThemePreset = definePreset(Nora, {
 import './style.css'
 
 import enTranslation from './locales/en-US/translation.json'
-import zhTranslation from './locales/zh-CN/translation.json'
+import deTranslation from './locales/de-DE/translation.json'
 import frTranslation from './locales/fr-FR/translation.json'
+import zhTranslation from './locales/zh-CN/translation.json'
+import zhTwTranslation from './locales/zh-TW/translation.json'
 import jaTranslation from './locales/ja-JP/translation.json'
+import koTranslation from './locales/ko-KR/translation.json'
+import esTranslation from './locales/es-ES/translation.json'
+import ptTranslation from './locales/pt-BR/translation.json'
 
 /*
  * Legend:                             Login               ROUTE MAP & STATES
@@ -120,9 +125,14 @@ i18next
     fallbackLng: 'en-US',
     resources: {
       'en-US': { translation: enTranslation },
-      'zh-CN': { translation: zhTranslation },
+      'de-DE': { translation: deTranslation },
       'fr-FR': { translation: frTranslation },
-      'ja-JP': { translation: jaTranslation }
+      'zh-CN': { translation: zhTranslation },
+      'zh-TW': { translation: zhTwTranslation },
+      'ja-JP': { translation: jaTranslation },
+      'ko-KR': { translation: koTranslation },
+      'es-ES': { translation: esTranslation },
+      'pt-BR': { translation: ptTranslation }
     },
     detection: {
       order: ['querystring', 'cookie', 'localStorage', 'navigator'],
