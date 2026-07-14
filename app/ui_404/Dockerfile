@@ -4,14 +4,9 @@ COPY package*.json ./
 RUN npm ci
 COPY . .
 
-# Accept generic build arguments
 ARG VITE_CDN_PREFIX
-ARG REDIRECT_URL="/"
-ARG REDIRECT_TIMEOUT="5"
-
-# Make them available to Vite with the required VITE_ prefix
-ENV VITE_REDIRECT_URL=$REDIRECT_URL
-ENV VITE_REDIRECT_TIMEOUT=$REDIRECT_TIMEOUT
+ARG VITE_REDIRECT_URL="/"
+ARG VITE_REDIRECT_TIMEOUT="10"
 
 RUN npm run build
 

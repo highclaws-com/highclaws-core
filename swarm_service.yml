@@ -301,10 +301,10 @@ services:
       dockerfile: Dockerfile
       args:
         - VITE_CDN_PREFIX=${CDN_URL}/cdn-ui-login@sha-${SOURCE_GIT_SHA}
-        - AUTH_BASE_URL=/auth
-        - UI_BASE=/u
-        - REDIRECT_URL_ARGKEY=next
-        - REDIRECT_URL_FALLBACK=/console
+        - VITE_AUTH_BASE_URL=/auth
+        - VITE_UI_BASE=/u
+        - VITE_REDIRECT_URL_ARGKEY=next
+        - VITE_REDIRECT_URL_FALLBACK=/console
     volumes:
       - ./assets/apple-touch-icon.png:/app/dist/apple-touch-icon.png:ro
       - ./assets/favicon-32x32.png:/app/dist/favicon-32x32.png:ro
@@ -323,8 +323,8 @@ services:
       dockerfile: Dockerfile
       args:
         - VITE_CDN_PREFIX=${CDN_URL}/cdn-ui-404@sha-${SOURCE_GIT_SHA}
-        - REDIRECT_URL=/
-        - REDIRECT_TIMEOUT=10
+        - VITE_REDIRECT_URL=/
+        - VITE_REDIRECT_TIMEOUT=10
     volumes:
       - ./assets/apple-touch-icon.png:/app/dist/apple-touch-icon.png:ro
       - ./assets/favicon-32x32.png:/app/dist/favicon-32x32.png:ro

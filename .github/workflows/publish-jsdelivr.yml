@@ -22,12 +22,14 @@ jobs:
           repository: cdn-ui-landing
         - app: app/ui_404
           repository: cdn-ui-404
+          VITE_REDIRECT_URL: /
+          VITE_REDIRECT_TIMEOUT: 10
         - app: app/ui_login
           repository: cdn-ui-login
-          auth_base_url: /auth
-          ui_base: /u
-          redirect_url_argkey: next
-          redirect_url_fallback: /console
+          VITE_AUTH_BASE_URL: /auth
+          VITE_UI_BASE: /u
+          VITE_REDIRECT_URL_ARGKEY: next
+          VITE_REDIRECT_URL_FALLBACK: /console
 
     steps:
     - uses: actions/checkout@v6
@@ -41,10 +43,12 @@ jobs:
 
     - name: Build
       env:
-        VITE_AUTH_BASE_URL: ${{ matrix.auth_base_url }}
-        VITE_UI_BASE: ${{ matrix.ui_base }}
-        VITE_REDIRECT_URL_ARGKEY: ${{ matrix.redirect_url_argkey }}
-        VITE_REDIRECT_URL_FALLBACK: ${{ matrix.redirect_url_fallback }}
+        VITE_AUTH_BASE_URL: ${{ matrix.VITE_AUTH_BASE_URL }}
+        VITE_UI_BASE: ${{ matrix.VITE_UI_BASE }}
+        VITE_REDIRECT_URL: ${{ matrix.VITE_REDIRECT_URL }}
+        VITE_REDIRECT_TIMEOUT: ${{ matrix.VITE_REDIRECT_TIMEOUT }}
+        VITE_REDIRECT_URL_ARGKEY: ${{ matrix.VITE_REDIRECT_URL_ARGKEY }}
+        VITE_REDIRECT_URL_FALLBACK: ${{ matrix.VITE_REDIRECT_URL_FALLBACK }}
       run: |
         VITE_CDN_PREFIX="${CDN_URL}/${{ matrix.repository }}@${CDN_REF}"
         export VITE_CDN_PREFIX
