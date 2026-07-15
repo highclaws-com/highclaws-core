@@ -50,7 +50,7 @@ STRIPE_METADATA_VPS_UNIT_QUOTA_KEY = os.environ.get(
 )
 
 
-def normalize_stripe_locale(locale: str | None) -> str | None:
+def _normalize_stripe_locale(locale: str | None) -> str | None:
     if not locale or not locale.strip():
         return None
 
@@ -121,7 +121,7 @@ def _redeem_checkout_invite_code(session):
         )
 
 
-def seed_billing_plans_from_stripe(cur):
+def _seed_billing_plans_from_stripe(cur):
     try:
         products = stripe.Product.list(active=True)
         for product in products.data:
@@ -187,7 +187,7 @@ def seed_billing_plans_from_stripe(cur):
         print(f"Failed to seed billing plans from Stripe: {e}")
 
 
-def init_db_schema():
+def _init_db_schema():
     try:
         with psycopg.connect(DB_URL, autocommit=True) as conn:
             with conn.cursor() as cur:
@@ -299,14 +299,14 @@ def init_db_schema():
                     WHERE period_closed_at IS NULL
                 ''')
 
-                seed_billing_plans_from_stripe(cur)
+                _seed_billing_plans_from_stripe(cur)
 
     except Exception as e:
         print(f"Failed to initialize database tables: {e}")
         raise
 
 
-def equivalent_recurring_plan(cur, plan_id):
+def _equivalent_recurring_plan(cur, plan_id):
     conditions = [
         "recurring.recurring = TRUE",
         "recurring.price_cents = one_time.price_cents"
@@ -328,7 +328,14 @@ def equivalent_recurring_plan(cur, plan_id):
     return cur.fetchone()
 
 
-def should_auto_cancel_subscription(cur, uid, sub_id, paygate_status, cancel_if_inactive, price_cents):
+def _should_auto_cancel_subscription(
+    cur,
+    uid,
+    sub_id,
+    paygate_status,
+    cancel_if_inactive,
+    price_cents,
+):
     if not cancel_if_inactive or price_cents <= 0:
         return False
     if paygate_status not in LIKELY_ACTIVE_STATUSES:
@@ -345,7 +352,14 @@ def should_auto_cancel_subscription(cur, uid, sub_id, paygate_status, cancel_if_
     return bool(cur.fetchone())
 
 
-def upsert_subscription(cur, uid, plan_id, intended_plan_id, quantity, subscription):
+def upsert_subscription(
+    cur,
+    uid,
+    plan_id,
+    intended_plan_id,
+    quantity,
+    subscription,
+):
     sub_item = subscription.items.data[0]
     cycle_start = datetime.fromtimestamp(
         sub_item.current_period_start, tz=timezone.utc
@@ -393,7 +407,7 @@ def upsert_subscription(cur, uid, plan_id, intended_plan_id, quantity, subscript
     cur.execute('SELECT monthly_quota__s3_cents, price_cents FROM "BillingPlans" WHERE id = %s', (plan_id,))
     plan = cur.fetchone()
 
-    auto_cancel = should_auto_cancel_subscription(
+    auto_cancel = _should_auto_cancel_subscription(
         cur, uid, sub_id, paygate_status, cancel_if_inactive, plan["price_cents"]
     )
 
@@ -421,8 +435,8 @@ def upsert_subscription(cur, uid, plan_id, intended_plan_id, quantity, subscript
             print(f"Failed to auto cancel idle subscription for uid {uid}: {e}", flush=True)
 
 
-def handle_onetime_payment_checkout(cur, session):
-    recurring_plan = equivalent_recurring_plan(cur, session.metadata.plan_id)
+def _handle_onetime_payment_checkout(cur, session):
+    recurring_plan = _equivalent_recurring_plan(cur, session.metadata.plan_id)
     if not recurring_plan:
         raise ValueError(
             f"No equivalent recurring plan found for {session.metadata.plan_id}."
@@ -459,7 +473,7 @@ def handle_onetime_payment_checkout(cur, session):
     return True
 
 
-def handle_subscription_checkout(cur, session):
+def _handle_subscription_checkout(cur, session):
     # Stripe automatically creates the subscription during checkout.
     # We just need to retrieve it to pull the active status and cycle dates.
     subscription = stripe.Subscription.retrieve(session.subscription)
@@ -476,7 +490,7 @@ def handle_subscription_checkout(cur, session):
     return True
 
 
-def handle_subscription_rolling(cur, subscription):
+def _handle_subscription_rolling(cur, subscription):
     # Stripe webhooks may arrive out of order; always sync the current state.
     subscription = stripe.Subscription.retrieve(subscription.id)
     cur.execute(
@@ -584,7 +598,7 @@ def handle_subscription_rolling(cur, subscription):
     return True
 
 
-def handle_customer_updated(cur, customer):
+def _handle_customer_updated(cur, customer):
     balance = getattr(customer, 'balance', 0)
     cur.execute('''
         UPDATE "BillingSubs" SET paygate_balance_cents = %s
@@ -594,11 +608,11 @@ def handle_customer_updated(cur, customer):
     return True
 
 
-def checkout_session_paid(session):
+def _checkout_session_paid(session):
     return getattr(session, "payment_status", None) in ("paid", "no_payment_required")
 
 
-def dispatch_stripe_event(cur, event):
+def _dispatch_stripe_event(cur, event):
     event_type = event.type
     data_object = event.data.object
 
@@ -609,31 +623,31 @@ def dispatch_stripe_event(cur, event):
         session = data_object
         print(f"Checkout complete for session: {session.id}")
         if session.mode == "payment":
-            if checkout_session_paid(session):
-                event_processed = handle_onetime_payment_checkout(cur, session)
+            if _checkout_session_paid(session):
+                event_processed = _handle_onetime_payment_checkout(cur, session)
             else:
                 print(f"Waiting for async payment settlement for session: {session.id}")
                 event_processed = True
         elif session.mode == "subscription":
-            event_processed = handle_subscription_checkout(cur, session)
+            event_processed = _handle_subscription_checkout(cur, session)
 
     elif event_type == "checkout.session.async_payment_succeeded":
         session = data_object
         print(f"Checkout async payment succeeded for session: {session.id}")
         if session.mode == "payment":
-            event_processed = handle_onetime_payment_checkout(cur, session)
+            event_processed = _handle_onetime_payment_checkout(cur, session)
         elif session.mode == "subscription":
-            event_processed = handle_subscription_checkout(cur, session)
+            event_processed = _handle_subscription_checkout(cur, session)
 
     elif event_type == "checkout.session.async_payment_failed":
         print(f"Checkout async payment failed for session: {data_object.id}")
         event_processed = True
 
     elif event_type in ("customer.subscription.updated", "customer.subscription.deleted"):
-        event_processed = handle_subscription_rolling(cur, data_object)
+        event_processed = _handle_subscription_rolling(cur, data_object)
 
     elif event_type == "customer.updated":
-        event_processed = handle_customer_updated(cur, data_object)
+        event_processed = _handle_customer_updated(cur, data_object)
 
     elif event_type == "invoice.created":
         invoice = data_object
@@ -649,7 +663,7 @@ def dispatch_stripe_event(cur, event):
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     print(f"S3 usage bucket: {create_usage_bucket_if_missing()}")
-    init_db_schema()
+    _init_db_schema()
     yield
 
 
@@ -670,7 +684,7 @@ async def paygate_webhook(request: Request):
 
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
-            event_processed = dispatch_stripe_event(cur, event)
+            event_processed = _dispatch_stripe_event(cur, event)
             if event_processed:
                 conn.commit()
             else:
@@ -968,7 +982,7 @@ def get_storage_quota(uid: int = Header(alias="X-User-Uid")):
     return row
 
 
-def checkout_plan(
+def _checkout_plan(
     plan_id: int,
     uid: int,
     success_url: str,
@@ -1084,7 +1098,7 @@ def checkout_plan(
                 }
             ]
 
-            stripe_locale = normalize_stripe_locale(locale)
+            stripe_locale = _normalize_stripe_locale(locale)
             if stripe_locale:
                 session_kwargs["locale"] = stripe_locale
 
@@ -1096,7 +1110,7 @@ def checkout_plan(
             return {"checkout_url": session.url}
 
 
-def modify_plan(
+def _modify_plan(
     target_plan,
     existing_sub,
     quantity: int,
@@ -1150,7 +1164,7 @@ def modify_plan(
 
         with psycopg.connect(DB_URL) as conn:
             with conn.cursor(row_factory=dict_row) as cur:
-                early_update_for_cancel_or_resume(cur, updated_sub)
+                _early_update_for_cancel_or_resume(cur, updated_sub)
                 conn.commit()
 
         return {"status": "success", "paygate_auto_renew": True}
@@ -1176,7 +1190,7 @@ def modify_plan(
             },
         },
     }
-    stripe_locale = normalize_stripe_locale(locale)
+    stripe_locale = _normalize_stripe_locale(locale)
     if stripe_locale:
         session_kwargs["locale"] = stripe_locale
     try:
@@ -1191,7 +1205,7 @@ class CancelSubscriptionRequest(BaseModel):
     immediate: bool = False
 
 
-def early_update_for_cancel_or_resume(cur, updated_sub):
+def _early_update_for_cancel_or_resume(cur, updated_sub):
     """
     Sync update database so that frontend doesn't need to poll while waiting for webhook
     """
@@ -1244,7 +1258,7 @@ def cancel_subscription(
                         cancel_at_period_end=True
                     )
 
-                early_update_for_cancel_or_resume(cur, updated_sub)
+                _early_update_for_cancel_or_resume(cur, updated_sub)
                 conn.commit()
             except Exception as e:
                 raise HTTPException(status_code=400, detail=str(e))
@@ -1341,7 +1355,7 @@ def switch_plan(
                 detail="unable_to_switch_unless_cancel"
             )
 
-        return modify_plan(
+        return _modify_plan(
             target_plan,
             existing_sub,
             payload.quantity,
@@ -1350,7 +1364,7 @@ def switch_plan(
         )
 
     else:
-        return checkout_plan(
+        return _checkout_plan(
             plan_id,
             uid,
             success_url=payload.success_url,
