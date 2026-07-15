@@ -25,11 +25,20 @@ DB_ENTITLEMENT_FIELDS=[
     "active_usage_bar__vps_unit"
 ]
 
-stripe.api_key = os.environ["STRIPE_SECRET_KEY"]
-STRIPE_WEBHOOK_SECRET = os.environ["STRIPE_WEBHOOK_SECRET"]
+ADMISSION_URL = os.environ.get("ADMISSION_URL", "http://admission:8000")
 LIKELY_ACTIVE_STATUSES = ("active", "trialing", "past_due")
 ENTITLED_STATUSES = ("active", "trialing")
 CHECKOUT_CAPACITY_LOCK_ID = 42001
+
+stripe.api_key = os.environ["STRIPE_SECRET_KEY"]
+STRIPE_WEBHOOK_SECRET = os.environ["STRIPE_WEBHOOK_SECRET"]
+STRIPE_SUPPORTED_LOCALES = frozenset({
+    "auto", "bg", "cs", "da", "de", "el", "en", "en-GB", "es",
+    "es-419", "et", "fi", "fil", "fr", "fr-CA", "hr", "hu", "id",
+    "it", "ja", "ko", "lt", "lv", "ms", "mt", "nb", "nl", "pl",
+    "pt", "pt-BR", "ro", "ru", "sk", "sl", "sv", "th", "tr", "vi",
+    "zh", "zh-HK", "zh-TW",
+})
 STRIPE_METADATA_TRIAL_HOURS_QUOTA_KEY = os.environ.get(
     "STRIPE_METADATA_TRIAL_HOURS_QUOTA_KEY", "monthly_quota__trial_hours"
 )
@@ -39,7 +48,27 @@ STRIPE_METADATA_S3_CENTS_QUOTA_KEY = os.environ.get(
 STRIPE_METADATA_VPS_UNIT_QUOTA_KEY = os.environ.get(
     "STRIPE_METADATA_VPS_UNIT_QUOTA_KEY", "active_usage_bar__vps_unit"
 )
-ADMISSION_URL = os.environ.get("ADMISSION_URL", "http://admission:8000")
+
+
+def normalize_stripe_locale(locale: str | None) -> str | None:
+    if not locale or not locale.strip():
+        return None
+
+    locale = locale.strip().replace("_", "-")
+    if locale.lower() == "auto":
+        return "auto"
+
+    parts = locale.split("-")
+    language = parts[0].lower()
+    normalized = language
+    if len(parts) > 1:
+        normalized = f"{language}-{parts[1].upper()}"
+
+    if normalized in STRIPE_SUPPORTED_LOCALES:
+        return normalized
+    if language in STRIPE_SUPPORTED_LOCALES:
+        return language
+    return "auto"
 
 
 def _admission_request(
@@ -1055,8 +1084,9 @@ def checkout_plan(
                 }
             ]
 
-            if locale:
-                session_kwargs["locale"] = locale
+            stripe_locale = normalize_stripe_locale(locale)
+            if stripe_locale:
+                session_kwargs["locale"] = stripe_locale
 
             try:
                 session = stripe.checkout.Session.create(**session_kwargs)
@@ -1146,8 +1176,9 @@ def modify_plan(
             },
         },
     }
-    if locale:
-        session_kwargs["locale"] = locale
+    stripe_locale = normalize_stripe_locale(locale)
+    if stripe_locale:
+        session_kwargs["locale"] = stripe_locale
     try:
         session = stripe.billing_portal.Session.create(**session_kwargs)
     except Exception as e:
