@@ -1,0 +1,265 @@
+# Get Started
+
+> **Internationalization requirement:** Every user-visible string on this
+> page must be i18n-aware and available in every supported console locale.
+> This includes headings, instructions, checklist labels, buttons, statuses,
+> loading and empty states, errors, and accessibility text. Dynamic values
+> must be interpolated through translation keys.
+
+The onboarding view is implemented in
+`app/ui_console/src/GetStartedView.vue` and registered at `/get-started`.
+Its compact drawer and toolbar label is localized as **Guide** (`导览`).
+
+The page is a read-only progress guide. It must not duplicate configuration
+owned by `SandboxView.vue` or `ConnectorsView.vue`: no resource selectors,
+binding controls, reload jobs, or configuration forms belong here. An
+incomplete item links the user to `/sandbox`, `/connectors?tab=models`, or
+`/connectors?tab=connectors`, where the existing workflow remains the single
+place that changes configuration.
+
+The vertical PrimeVue Stepper resumes at the first incomplete step. Completed
+steps use semantic PrimeVue theme tokens so their state remains visible in
+both light and dark mode.
+
+Set `VITE_UI_LAYOUT_DEBUG=true` to use local mock subscription, sandbox,
+model, connector, browser, and tutorial state. Debug mode renders the exact
+production layout, makes no Get Started API requests, adds no preview badge,
+and builds links from `window.location.origin` rather than a hard-coded host.
+
+## Step 1: Activate a plan
+
+Show an onboarding-specific plan card containing the same subscription data
+as the Plan card in `AccountView.vue`:
+
+- translated plan name;
+- translated subscription status;
+- trial-hours or subscribed-quantity note;
+- link to `/pricing` to subscribe or change plan.
+
+`AccountView.vue` remains unchanged and no shared `PlanSummary.vue` component
+is introduced. Its existing plan translation keys are reused, so all plan
+card text is already available in every supported locale.
+
+**Primary action:** Link to `/pricing`.
+
+**Completion condition:** `GET /billing/api/v1/subscription` returns a
+non-null `subscription` whose `paygate_status` is `active` or `trialing`.
+
+The fields are interpreted as follows:
+
+```js
+const planName =
+  data.intended_plan?.price_internal_key ||
+  data.plan?.price_internal_key
+
+const subscriptionStatus = data.subscription?.paygate_status
+const trialHours = data.plan?.monthly_quota__trial_hours
+const quantity = data.subscription?.quantity || 1
+```
+
+A request failure produces an unknown/retry state and must not be treated as
+proof that the user has no subscription. No backend change is required.
+
+## Step 2: Create a sandbox and bind a model
+
+Show three read-only checklist items:
+
+- **Sandbox created**
+- **Model config added**
+- **Model endpoint working**
+
+Render the next required route action before this checklist so the required
+action appears before its verification details.
+
+The page automatically chooses the most relevant ready sandbox. It uses the
+existing model and connector `used_by` data to prefer a sandbox that is
+already configured, then confirms its exact references and manager state.
+There is no sandbox or model dropdown.
+
+### Sandbox created
+
+**Primary action:** Link to `/sandbox`.
+
+**Completion condition:** The non-deleted provisions response contains at
+least one item:
+
+```text
+GET ${VITE_PROVISION_API_PREFIX}provisions
+    ?show_deleted=false&limit=100&page=0
+```
+
+The item may be marked complete while provisioning, but model binding and
+health verification wait for a proxy URL and a ready manager overview.
+
+### Model config added
+
+**Primary action:** Link to `/connectors?tab=models` when no model exists. If
+a model exists but is not bound, link to `/sandbox` for the existing sandbox
+configuration workflow.
+
+**Completion condition:** The authenticated Models API contains at least one
+item:
+
+```text
+GET ${VITE_CONNECTORS_API_PREFIX}models
+```
+
+For the automatically chosen sandbox, the bound model ID must also appear in:
+
+```text
+GET ${VITE_PROVISION_API_PREFIX}sandbox/reload/{provisionId}?table=Models
+```
+
+and `GET {hostUrl}/mgr/api/v1/overview` must report a configured model. Get
+Started never posts a sandbox reload or changes the binding.
+
+### Model endpoint working
+
+After a bound model is discovered, show a test container matching the Step 3
+exercise layout. Its first row contains **Test model provider API** on the
+left and **Send greeting** on the right. The quote block below displays the
+real assistant response, or **No response yet** before a successful test.
+
+Only clicking **Send greeting** sends the probe through the real Hermes path
+used by the file-browser chat. The hidden prompt is always written in English
+and asks for one brief plain-text greeting, forbids tool calls, and requests a
+reply in the current console locale:
+
+```text
+Respond with one brief, plain-text greeting to the user. Do not call tools.
+Reply in {locale}.
+```
+
+```text
+POST {hostUrl}/openai-endpoint/v1/responses
+```
+
+The request uses `model: "hermes-agent"`, `stream: false`, `store: false`, the
+fixed compatibility bearer `hermes-api-server-key`, and
+`withCredentials: true`. The bearer is not the authorization boundary: the
+central gateway verifies the user's login cookie, authorizes the sandbox,
+and proxies the request over mTLS.
+
+**Primary action:** Click **Send greeting**. This is a health-test action, not
+a model configuration action. Get Started never sends the probe
+automatically and contains no model binding controls.
+
+**Completion condition:** The response has `status: "completed"` and contains
+a non-empty assistant `output_text`. Display that exact text in the quote
+block, then mark **Model endpoint working** complete. If Hermes returns
+`X-Hermes-Session-Id`, delete that temporary health-check session as
+best-effort cleanup.
+
+This exercises provider-specific Hermes request construction, including
+Codex-based models. No new backend health endpoint is required.
+
+## Step 3: Create and bind a connector
+
+Show three read-only checklist items:
+
+- **Connector created**
+- **Connector bound to the sandbox**
+- **Google is open in the browser**
+
+Show the connector-created and connector-bound checks first. Once both are
+complete, place the short instruction exercise below them, followed by the
+Google-in-browser completion check. This keeps the prerequisites, task, and
+observable result in their natural order. When configuration is incomplete,
+show the next required route action before its checks.
+
+Get Started does not name, select, open, or explain how to access a particular
+communication provider. The user may access their already configured tool or
+app in their normal way.
+
+### Connector created
+
+**Primary action:** Link to `/connectors?tab=connectors`.
+
+**Completion condition:** The authenticated connector list contains at least
+one item:
+
+```text
+GET ${VITE_CONNECTORS_API_PREFIX}connectors
+```
+
+### Connector bound to the sandbox
+
+The page automatically looks for a connector whose ID is present in the
+sandbox refs and whose provider appears in the manager overview. It never
+shows a connector dropdown and never submits a binding operation.
+
+**Primary action:** If no binding is found, link to `/sandbox`.
+
+**Completion condition:** The same connector is reported by both:
+
+```text
+GET ${VITE_PROVISION_API_PREFIX}sandbox/reload/{provisionId}?table=Connectors
+GET {hostUrl}/mgr/api/v1/overview
+```
+
+### Google is open in the browser
+
+Present one compact line asking the user to test an instruction by directing
+the AI to complete the simple task below. Place the localized example “Please
+open Google in the browser” in a quote block immediately below it. Do not add
+another sending-method label. Do not include a URL, challenge code,
+`HighClaws`, provider name, or instructions for opening the user's
+communication app.
+
+Poll the sandbox overview while Step 3 is active:
+
+```text
+GET {hostUrl}/mgr/api/v1/overview
+```
+
+**Primary action:** Send the short prompt through the already bound tool or
+app. When a tab ID is reported, place **View browser** on the right side of
+the exercise container's first row, opposite the short instruction. Keep the
+quote block on the row below. The button must not appear as a separate action
+row or in Step 4.
+
+**Completion condition:** The selected sandbox reports
+`browser.status: "ok"` and `browser.tab_count > 0`. This is intentionally a
+beginner-friendly signal rather than strict proof of connector delivery.
+`browser.status: "ok"` alone is never completion; it only confirms that the
+always-running browser service is healthy. The completed checklist copy must
+refer to the requested browser tab, not to opening the browser itself.
+
+> **Implementation note:**
+>
+> - `app/web_browser/chromium-entrypoint.sh` now starts Chromium at
+>   `about:blank`, making a user-triggered first tab observable.
+> - `https://www.google.com/?gl=us&pws=0` avoids showing the sandbox server's
+>   inferred location. `app/sandbox_env_default/hermes/AGENTS.md` instructs
+>   the agent to use this canonical URL when the user asks to open Google.
+
+No new connector or browser-state backend endpoint is required.
+
+## Step 4: Everything is ready
+
+Keep the final panel deliberately minimal:
+
+- one localized, outcome-focused ready heading;
+- an optional **Open tutorial** button centered directly below that heading
+  inside the same content-width group;
+- **Previous step** navigation.
+
+Do not show a large success icon, repeated completion copy, resource summary,
+or browser link.
+
+Find the localized tutorial worktree in `disks.disks` from the sandbox
+overview using the same `tutorial:name` matching behavior as
+`SandboxView.vue`.
+
+**Primary action:** If the worktree exists, open:
+
+```text
+{hostUrl}/file-browser/{tutorialWorktreeName}?context=tutorial
+```
+
+Apply the current `lang` and `theme` query parameters. If the tutorial
+worktree was deleted, omit the button without showing an error or changing
+completion.
+
+**Completion condition:** Steps 1 through 3 are complete. The tutorial is
+optional. No new backend endpoint is required.

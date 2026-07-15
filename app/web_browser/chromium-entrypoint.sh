@@ -20,4 +20,4 @@ exec /usr/bin/chromium \
   --kiosk \
   --remote-debugging-port=9222 \
   --remote-allow-origins='*' \
-  'https://www.google.com/?gl=us&pws=0'
+  'about:blank'
