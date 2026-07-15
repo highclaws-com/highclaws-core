@@ -356,7 +356,7 @@ class StepOne {
     if (['past_due', 'incomplete'].includes(this.status)) return 'warn'
     return 'secondary'
   }
-  get actionLabel() { return t(this.status ? 'change_plan' : 'subscribe_plan') }
+  get actionLabel() { return t(this.complete ? 'change_plan' : 'subscribe_plan') }
   get note() {
     if (!this.plan) return ''
     const hours = this.subscription.plan?.monthly_quota__trial_hours
