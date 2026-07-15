@@ -4,6 +4,7 @@ import App from './App.vue'
 import SandboxView from './SandboxView.vue'
 import AccountView from './AccountView.vue'
 import ConnectorsView from './ConnectorsView.vue'
+import GetStartedView from './GetStartedView.vue'
 
 import i18next from 'i18next'
 import I18NextVue from 'i18next-vue'
@@ -79,7 +80,8 @@ import ptTranslation from './locales/pt-BR/translation.json'
 import tutorialTranslation from '../tutorial/translate.json'
 
 const routes = [
-  { path: '/', redirect: '/sandbox' },
+  { path: '/', redirect: () => localStorage.getItem('highclaws.get-started.complete') === 'true' ? '/sandbox' : '/get-started' },
+  { path: '/get-started', name: 'GetStarted', component: GetStartedView },
   { path: '/sandbox', name: 'Sandbox', component: SandboxView },
   { path: '/account', name: 'Account', component: AccountView },
   { path: '/connectors', name: 'Connectors', component: ConnectorsView },

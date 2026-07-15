@@ -15,11 +15,19 @@ owned by `SandboxView.vue` or `ConnectorsView.vue`: no resource selectors,
 binding controls, reload jobs, or configuration forms belong here. An
 incomplete item links the user to `/sandbox`, `/connectors?tab=models`, or
 `/connectors?tab=connectors`, where the existing workflow remains the single
-place that changes configuration.
+place that changes configuration. Incomplete configuration checks replace
+their completed-state copy with a localized, link-styled action that opens
+the owning workflow in a new tab. Do not render separate route-action buttons
+above the checklist.
 
 The vertical PrimeVue Stepper resumes at the first incomplete step. Completed
 steps use semantic PrimeVue theme tokens so their state remains visible in
 both light and dark mode.
+
+The console root route initially opens `/get-started`. Once Step 4 is reached,
+the page stores a local completion marker without navigating away. Later
+visits to the console root open `/sandbox`; `/get-started` remains directly
+available. Layout Debug never writes this marker.
 
 Set `VITE_UI_LAYOUT_DEBUG=true` to use local mock subscription, sandbox,
 model, connector, browser, and tutorial state. Debug mode renders the exact
@@ -68,8 +76,10 @@ Show three read-only checklist items:
 - **Model config added**
 - **Model endpoint working**
 
-Render the next required route action before this checklist so the required
-action appears before its verification details.
+For an incomplete configuration check, replace its completed-state label with
+the relevant link-styled action. Open `/sandbox` or
+`/connectors?tab=models` in a new tab. Once the check is complete, restore its
+completed-state label.
 
 The page automatically chooses the most relevant ready sandbox. It uses the
 existing model and connector `used_by` data to prefer a sandbox that is
@@ -165,7 +175,9 @@ Show the connector-created and connector-bound checks first. Once both are
 complete, place the short instruction exercise below them, followed by the
 Google-in-browser completion check. This keeps the prerequisites, task, and
 observable result in their natural order. When configuration is incomplete,
-show the next required route action before its checks.
+replace the affected check's completed-state label with the relevant
+link-styled action. Open `/sandbox` or `/connectors?tab=connectors` in a new
+tab, and restore the completed-state label once the check is complete.
 
 Get Started does not name, select, open, or explain how to access a particular
 communication provider. The user may access their already configured tool or
@@ -240,16 +252,15 @@ No new connector or browser-state backend endpoint is required.
 Keep the final panel deliberately minimal:
 
 - one localized, outcome-focused ready heading;
-- an optional **Open tutorial** button centered directly below that heading
-  inside the same content-width group;
+- an optional localized **Quick Start** button centered directly below that
+  heading inside the same content-width group;
 - **Previous step** navigation.
 
 Do not show a large success icon, repeated completion copy, resource summary,
 or browser link.
 
-Find the localized tutorial worktree in `disks.disks` from the sandbox
-overview using the same `tutorial:name` matching behavior as
-`SandboxView.vue`.
+Find the localized Quick Start worktree in `disks.disks` from the sandbox
+overview using the existing `tutorial:name` mapping used by `SandboxView.vue`.
 
 **Primary action:** If the worktree exists, open:
 
@@ -257,9 +268,9 @@ overview using the same `tutorial:name` matching behavior as
 {hostUrl}/file-browser/{tutorialWorktreeName}?context=tutorial
 ```
 
-Apply the current `lang` and `theme` query parameters. If the tutorial
+Apply the current `lang` and `theme` query parameters. If the Quick Start
 worktree was deleted, omit the button without showing an error or changing
 completion.
 
-**Completion condition:** Steps 1 through 3 are complete. The tutorial is
+**Completion condition:** Steps 1 through 3 are complete. Quick Start is
 optional. No new backend endpoint is required.
