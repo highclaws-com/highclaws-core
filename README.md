@@ -52,9 +52,8 @@ VITE_CDN_PREFIX= VITE_UI_LAYOUT_DEBUG=true VITE_AUTH_BASE_URL=/auth npm run dev
 
 cd app/ui_console
 VITE_CDN_PREFIX= VITE_UI_LAYOUT_DEBUG=true VITE_PROVISION_API_PREFIX=/ npm run dev
-```
+# here `VITE_GET_STARTED_DEBUG=true` can also be used to debug /get-started page.
 
-```sh
 cd app/ui_file_browser
 VITE_UI_LAYOUT_DEBUG=true \
 VITE_HERMES_API_BASE=http://localhost/openai-endpoint \
