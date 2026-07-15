@@ -350,6 +350,7 @@
     "step_sandbox_model": "Create a sandbox and bind an AI model",
     "sandbox_model_description": "Choose the sandbox and AI model you want to use, then send a small test request.",
     "sandbox_created": "Sandbox created",
+    "wait_for_sandbox_action": "Wait until the sandbox status is “{{status}}”, then {action}",
     "sandbox_menu_hint": "(click the {menu} dropdown menu at the far right of the sandbox row)",
     "model_bound": "Bound {{model}} to {{sandbox}} sandbox",
     "model_working": "Model endpoint working",

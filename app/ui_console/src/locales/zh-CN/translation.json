@@ -350,6 +350,7 @@
     "step_sandbox_model": "创建沙箱并绑定 AI 模型",
     "sandbox_model_description": "选择要使用的沙箱和 AI 模型，然后发送一个简短的测试请求。",
     "sandbox_created": "已创建沙箱",
+    "wait_for_sandbox_action": "等待沙箱{{status}}，{action}",
     "sandbox_menu_hint": "（点击沙箱最右侧的 {menu} 下拉菜单）",
     "model_bound": "已绑定 {{model}} 到 {{sandbox}} 沙箱",
     "model_working": "模型接口可用",

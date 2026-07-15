@@ -350,6 +350,7 @@
     "step_sandbox_model": "Créer une sandbox et associer un modèle d’IA",
     "sandbox_model_description": "Choisissez la sandbox et le modèle d'IA à utiliser, puis envoyez une petite requête de test.",
     "sandbox_created": "Sandbox créée",
+    "wait_for_sandbox_action": "Attendez que l’état de la sandbox soit « {{status}} », puis {action}",
     "sandbox_menu_hint": "(cliquez sur le menu déroulant {menu} tout à droite de la ligne de la sandbox)",
     "model_bound": "{{model}} associé à la sandbox {{sandbox}}",
     "model_working": "Point d'accès du modèle fonctionnel",

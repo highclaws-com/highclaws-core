@@ -36,9 +36,12 @@ instead of defining onboarding-specific action copy. The current shared keys
 are `create_first_sandbox`, `set_ai_model`, `create_first_connector`, and
 `connect_to_im`.
 
-For Sandbox actions hidden in the row action menu, prefix the linked label with
-a square, boxed vertical-ellipsis trigger. This visually identifies the menu
-while preserving the exact `set_ai_model` or `connect_to_im` label.
+For Sandbox actions hidden in the row action menu, preserve the exact
+`set_ai_model` or `connect_to_im` label as the link, then show a localized hint
+that identifies the square, boxed vertical ellipsis as the dropdown menu.
+
+The model-binding instruction tells the user to wait for the sandbox's shared
+`status_ready` status before using `set_ai_model`.
 
 The console root route initially opens `/get-started`. Once Step 4 is reached,
 the page stores a local completion marker without navigating away. Later

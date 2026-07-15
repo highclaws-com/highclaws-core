@@ -122,14 +122,24 @@
                       }) }}
                     </span>
                     <template v-else>
-                      <a
-                        class="checklist-action-link"
-                        href="/console/sandbox"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {{ $t('set_ai_model') }}
-                      </a>
+                      <span>
+                        <TranslationComponent
+                          :translation="$t('get_started.wait_for_sandbox_action', {
+                            status: $t('status_ready')
+                          })"
+                        >
+                          <template #action>
+                            <a
+                              class="checklist-action-link"
+                              href="/console/sandbox"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              {{ $t('set_ai_model') }}
+                            </a>
+                          </template>
+                        </TranslationComponent>
+                      </span>
                       <span class="action-help">
                         <TranslationComponent
                           :translation="$t('get_started.sandbox_menu_hint')"
