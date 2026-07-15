@@ -350,7 +350,7 @@
     "step_sandbox_model": "创建沙箱并绑定模型",
     "sandbox_model_description": "选择要使用的沙箱和 AI 模型，然后发送一个简短的测试请求。",
     "sandbox_created": "已创建沙箱",
-    "model_added": "已添加模型配置",
+    "model_bound": "已绑定 {{model}} 到 {{sandbox}} 沙箱",
     "model_working": "模型接口可用",
     "test_model_provider_api": "测试模型提供商 API",
     "send_greeting": "发送问候",
@@ -399,6 +399,6 @@
     "browser_not_open_yet": "浏览器中还没有打开标签页。发送消息后请再次检查。",
     "browser_check_failed": "无法检查浏览器状态，请重试。",
     "step_ready": "一切准备就绪",
-    "good_to_go": "一切准备就绪，开始让你的 AI 助手工作吧！"
+    "good_to_go": "一切准备就绪，\n开始让你的 AI 助手工作吧！"
   }
 }

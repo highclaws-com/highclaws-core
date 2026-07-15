@@ -742,6 +742,41 @@ def db_get_sandbox_reload_ref_rids(user_uid, provision_id, table):
         return [row[0] for row in cur.fetchall()]
 
 
+def db_get_any_live_sandbox_binding(user_uid, table):
+    if table not in valid_reload_tables:
+        raise ValueError(f"Invalid reload table: {table}")
+
+    with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
+        query = sql.SQL(
+            '''SELECT
+                    s.provision_id,
+                    s.name AS sandbox_name,
+                    COALESCE(
+                        proxy.result->>'hostUrl',
+                        proxy.result->>'host'
+                    ) AS host_url,
+                    ref.id AS binding_id,
+                    ref.name AS binding_name,
+                    ref.provider AS binding_provider
+                FROM "Sandbox" s
+                JOIN "ProvisionProxy" proxy
+                  ON proxy.user_uid = s.user_uid
+                 AND proxy.provision_id = s.provision_id
+                 AND proxy.status = 'success'
+                JOIN "SandboxReload" sr
+                  ON sr.user_uid = s.user_uid
+                 AND sr.provision_id = s.provision_id
+                 AND sr.ref_table = %s
+                 AND sr.status = 'success'
+                JOIN {} ref ON ref.id = sr.ref_rid
+                WHERE s.user_uid = %s
+                  AND s.status != 'deleted'
+                LIMIT 1'''
+        ).format(sql.Identifier(table))
+        cur.execute(query, (table, user_uid))
+        return cur.fetchone()
+
+
 def db_clear_sandbox_reload_refs(user_uid, provision_id, table):
     if table not in valid_reload_tables:
         raise ValueError(f"Invalid reload table: {table}")

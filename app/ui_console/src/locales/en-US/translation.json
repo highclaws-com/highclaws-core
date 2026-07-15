@@ -350,7 +350,7 @@
     "step_sandbox_model": "Create a sandbox and bind a model",
     "sandbox_model_description": "Choose the sandbox and AI model you want to use, then send a small test request.",
     "sandbox_created": "Sandbox created",
-    "model_added": "Model config added",
+    "model_bound": "Bound {{model}} to {{sandbox}} sandbox",
     "model_working": "Model endpoint working",
     "test_model_provider_api": "Test model provider API",
     "send_greeting": "Send greeting",

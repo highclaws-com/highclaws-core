@@ -13,9 +13,10 @@ Its compact drawer and toolbar label is localized as **Guide** (`导览`).
 The page is a read-only progress guide. It must not duplicate configuration
 owned by `SandboxView.vue` or `ConnectorsView.vue`: no resource selectors,
 binding controls, reload jobs, or configuration forms belong here. An
-incomplete item links the user to `/sandbox`, `/connectors?tab=models`, or
-`/connectors?tab=connectors`, where the existing workflow remains the single
-place that changes configuration. Incomplete configuration checks replace
+incomplete item links the user to `/console/sandbox`,
+`/console/connectors?tab=models`, or `/console/connectors?tab=connectors`, where
+the existing workflow remains the single place that changes configuration.
+Incomplete configuration checks replace
 their completed-state copy with a localized, link-styled action that opens
 the owning workflow in a new tab. Do not render separate route-action buttons
 above the checklist. These anchors use the production console paths
@@ -27,8 +28,8 @@ both light and dark mode.
 
 The console root route initially opens `/get-started`. Once Step 4 is reached,
 the page stores a local completion marker without navigating away. Later
-visits to the console root open `/sandbox`; `/get-started` remains directly
-available. Layout Debug never writes this marker.
+visits to the console root open `/console/sandbox`; `/console/get-started`
+remains directly available. Layout Debug never writes this marker.
 
 Set `VITE_UI_LAYOUT_DEBUG=true` to use local mock subscription, sandbox,
 model, connector, browser, and tutorial state. Debug mode renders the exact
@@ -74,29 +75,28 @@ proof that the user has no subscription. No backend change is required.
 Show three read-only checklist items:
 
 - **Sandbox created**
-- **Model config added**
+- **{Model name} bound to {sandbox name} sandbox**
 - **Model endpoint working**
 
 For an incomplete configuration check, replace its completed-state label with
-the relevant link-styled action. Open `/sandbox` or
-`/connectors?tab=models` in a new tab. Once the check is complete, restore its
-completed-state label.
+the relevant link-styled action. Open `/console/sandbox` or
+`/console/connectors?tab=models` in a new tab. Once the check is complete,
+restore its completed-state label.
 
-The page automatically chooses the most relevant ready sandbox. It uses the
-existing model and connector `used_by` data to prefer a sandbox that is
-already configured, then confirms its exact references and manager state.
-There is no sandbox or model dropdown.
+The page asks the central provisioning API for one user-owned sandbox with a
+loaded model and uses that sandbox for the remaining checks. There is no
+sandbox or model dropdown and no client-side sandbox pagination.
 
 ### Sandbox created
 
-**Primary action:** Link to `/sandbox`.
+**Primary action:** Link to `/console/sandbox`.
 
 **Completion condition:** The non-deleted provisions response contains at
 least one item:
 
 ```text
 GET ${VITE_PROVISION_API_PREFIX}provisions
-    ?show_deleted=false&limit=100&page=0
+    ?show_deleted=false&limit=1&page=0
 ```
 
 The item may be marked complete while provisioning, but model binding and
@@ -104,29 +104,35 @@ health verification wait for a proxy URL and a ready manager overview.
 Failure to reach the sandbox manager overview is expected while a new sandbox
 starts. Keep the sandbox in its checking state without showing the page-level
 load error. The page-level error remains reserved for failed central API
-requests, including billing, provisions, models, connectors, and binding refs.
+requests, including billing, provisions, connectors, and binding refs.
 
-### Model config added
+### Model bound to sandbox
 
-**Primary action:** Link to `/connectors?tab=models` when no model exists. If
-a model exists but is not bound, link to `/sandbox` for the existing sandbox
-configuration workflow.
+**Primary action:** When no binding is returned, link to `/console/sandbox` to
+bind a model. Beside it, mention that the user can connect their own model and
+link to `/console/connectors?tab=models`. Open both links in a new tab.
 
-**Completion condition:** The authenticated Models API contains at least one
-item:
-
-```text
-GET ${VITE_CONNECTORS_API_PREFIX}models
-```
-
-For the automatically chosen sandbox, the bound model ID must also appear in:
+**Completion condition:** The provisioning API returns a binding:
 
 ```text
-GET ${VITE_PROVISION_API_PREFIX}sandbox/reload/{provisionId}?table=Models
+GET ${VITE_PROVISION_API_PREFIX}sandbox/model-binding
 ```
 
-and `GET {hostUrl}/mgr/api/v1/overview` must report a configured model. Get
-Started never posts a sandbox reload or changes the binding.
+The backend uses `db_get_any_live_sandbox_binding(uid, "Models")`. The helper
+starts with a non-deleted `Sandbox` owned by `X-User-Uid`, joins its successful
+`SandboxReload` rows for the requested allowlisted table, and joins that table
+by the loaded record ID. The same helper can later query `Connectors` for an IM
+binding. The same SQL also joins the sandbox's successful `ProvisionProxy` and
+extracts its host, so the endpoint performs one database round trip. Model
+ownership is deliberately not filtered: a loaded model may belong either to
+the user or to admin UID 0 as a free model. One matching binding is returned
+directly as a flat row containing the sandbox, proxy, and binding fields. The
+UI interprets those fields; the endpoint returns the query result directly or
+`null` and does not reshape or wrap it.
+
+When complete, show the localized model and sandbox names in the checklist,
+for example **Bound {model name} to {sandbox name} sandbox**. Get Started never
+posts a sandbox reload or changes the binding.
 
 ### Model endpoint working
 
@@ -181,8 +187,9 @@ complete, place the short instruction exercise below them, followed by the
 Google-in-browser completion check. This keeps the prerequisites, task, and
 observable result in their natural order. When configuration is incomplete,
 replace the affected check's completed-state label with the relevant
-link-styled action. Open `/sandbox` or `/connectors?tab=connectors` in a new
-tab, and restore the completed-state label once the check is complete.
+link-styled action. Open `/console/sandbox` or
+`/console/connectors?tab=connectors` in a new tab, and restore the
+completed-state label once the check is complete.
 
 Get Started does not name, select, open, or explain how to access a particular
 communication provider. The user may access their already configured tool or
@@ -190,7 +197,7 @@ app in their normal way.
 
 ### Connector created
 
-**Primary action:** Link to `/connectors?tab=connectors`.
+**Primary action:** Link to `/console/connectors?tab=connectors`.
 
 **Completion condition:** The authenticated connector list contains at least
 one item:
@@ -205,7 +212,7 @@ The page automatically looks for a connector whose ID is present in the
 sandbox refs and whose provider appears in the manager overview. It never
 shows a connector dropdown and never submits a binding operation.
 
-**Primary action:** If no binding is found, link to `/sandbox`.
+**Primary action:** If no binding is found, link to `/console/sandbox`.
 
 **Completion condition:** The same connector is reported by both:
 

@@ -350,7 +350,7 @@
     "step_sandbox_model": "サンドボックスを作成してモデルを割り当てる",
     "sandbox_model_description": "使用するサンドボックスと AI モデルを選び、短いテストリクエストを送信します。",
     "sandbox_created": "サンドボックスを作成済み",
-    "model_added": "モデル設定を追加済み",
+    "model_bound": "{{model}} を {{sandbox}} サンドボックスに接続済み",
     "model_working": "モデルのエンドポイントが動作中",
     "test_model_provider_api": "モデルプロバイダー API をテスト",
     "send_greeting": "あいさつを送信",

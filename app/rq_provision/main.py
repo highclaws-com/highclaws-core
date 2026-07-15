@@ -30,6 +30,7 @@ from task_utils import (
     soft_delete_provision_records,
     hard_delete_provision_records,
     db_get_sandbox_reload_ref_rids,
+    db_get_any_live_sandbox_binding,
     db_guard_free_or_user_connectors,
     UserFacingError,
     valid_reload_tables,
@@ -456,6 +457,11 @@ def get_sandbox_reload_refs(
     # used by frontend to retrieve attached connectors
     require_sandbox_proxy(uid, provision_id)
     return {"rids": db_get_sandbox_reload_ref_rids(uid, provision_id, table)}
+
+
+@app.get("/api/v1/sandbox/model-binding")
+def get_sandbox_model_binding(uid: int = Header(alias="X-User-Uid")):
+    return db_get_any_live_sandbox_binding(uid, "Models")
 
 
 @app.post("/api/v1/sandbox/reload/{provision_id}")

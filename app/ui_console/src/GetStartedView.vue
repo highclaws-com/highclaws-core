@@ -109,19 +109,35 @@
                     </a>
                   </div>
                   <div class="checklist-item">
-                    <Checkbox :model-value="stepTwo.modelExists" binary disabled />
-                    <span v-if="stepTwo.modelExists">
-                      {{ $t('get_started.model_added') }}
+                    <Checkbox :model-value="stepTwo.modelBound" binary disabled />
+                    <span v-if="stepTwo.modelBound">
+                      {{ $t('get_started.model_bound', {
+                        model: stepTwo.boundModelName,
+                        sandbox: stepTwo.selectedSandbox.name
+                      }) }}
                     </span>
-                    <a
+                    <div
                       v-else
-                      class="checklist-action-link"
-                      href="/console/connectors?tab=models"
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      class="checklist-action-options"
                     >
-                      {{ $t('get_started.add_model') }}
-                    </a>
+                      <a
+                        class="checklist-action-link"
+                        href="/console/sandbox"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {{ $t('get_started.add_model') }}
+                      </a>
+                      <span aria-hidden="true">·</span>
+                      <a
+                        class="checklist-action-link"
+                        href="/console/connectors?tab=models"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {{ $t('create_first_model') }}
+                      </a>
+                    </div>
                   </div>
                 </div>
 
@@ -149,20 +165,11 @@
                       {{ $t('get_started.model_working') }}
                     </span>
                     <span
-                      v-else-if="stepTwo.sandboxExists && !stepTwo.sandboxReady"
+                      v-else-if="stepTwo.selectedSandbox && !stepTwo.sandboxReady"
                       class="action-help"
                     >
                       {{ $t('get_started.wait_sandbox_ready') }}
                     </span>
-                    <a
-                      v-else-if="stepTwo.modelExists && !stepTwo.modelBound"
-                      class="checklist-action-link"
-                      href="/console/sandbox"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {{ $t('get_started.continue_in_sandboxes') }}
-                    </a>
                     <span v-else>{{ $t('get_started.model_working') }}</span>
                   </div>
                 </div>
@@ -279,21 +286,20 @@
               <div class="step-panel-content ready-panel">
                 <div class="ready-heading-group">
                   <h2>{{ $t('get_started.good_to_go') }}</h2>
-                  <div v-if="tutorialUrl" class="tutorial-action">
-                    <Button
-                      :label="$t('tutorial:name')"
-                      icon="pi pi-book"
-                      @click="openExternal(tutorialUrl)"
-                    />
-                  </div>
                 </div>
 
-                <div class="panel-actions panel-actions-start">
+                <div class="panel-actions">
                   <Button
                     :label="$t('get_started.back')"
                     icon="pi pi-arrow-left"
                     severity="secondary"
                     @click="activateCallback('3')"
+                  />
+                  <Button
+                    v-if="tutorialUrl"
+                    :label="$t('tutorial:name')"
+                    icon="pi pi-book"
+                    @click="openExternal(tutorialUrl)"
                   />
                 </div>
               </div>
@@ -368,10 +374,9 @@ class StepOne {
 
 class StepTwo {
   sandboxes = []
-  models = []
+  sandboxCount = 0
   sandboxId = null
-  modelId = null
-  modelRefs = []
+  modelBinding = null
   overview = null
   modelHealthy = false
   modelResponse = ''
@@ -386,21 +391,21 @@ class StepTwo {
     return sandbox
   }
 
-  get sandboxExists() { return this.sandboxes.length > 0 }
-  get modelExists() { return this.models.length > 0 }
+  get sandboxExists() { return this.sandboxCount > 0 }
 
   get sandboxReady() {
     return this.selectedSandbox?.status === 'ready' && Boolean(this.selectedSandbox.hostUrl)
   }
 
-  get modelBound() {
-    if (this.modelId === null || !this.overview) return false
-    return this.modelRefs.some((id) => String(id) === String(this.modelId)) &&
-      this.overview.models.items.length > 0
+  get boundModelName() {
+    return this.modelBinding?.binding_name ??
+      this.modelBinding?.binding_provider
   }
 
+  get modelBound() { return this.modelBinding !== null }
+
   get modelWorking() { return this.modelBound && this.modelHealthy }
-  get complete() { return this.sandboxExists && this.modelExists && this.modelWorking }
+  get complete() { return this.sandboxExists && this.modelWorking }
 }
 
 class StepThree {
@@ -502,14 +507,6 @@ const normalizeHostUrl = (value) => {
   return /^https?:\/\//i.test(value) ? value.replace(/\/$/, '') : `https://${value}`
 }
 
-const parseProxyResult = (item) => {
-  if (!item.ProvisionProxy_result) return null
-  const value = typeof item.ProvisionProxy_result === 'string'
-    ? JSON.parse(item.ProvisionProxy_result)
-    : item.ProvisionProxy_result
-  return normalizeHostUrl(value.hostUrl ?? value.host)
-}
-
 const loadSubscription = async () => {
   try {
     const response = await axios.get('/billing/api/v1/subscription', {
@@ -525,27 +522,31 @@ const loadSubscription = async () => {
 
 const loadProvisions = async () => {
   const response = await axios.get(`${provisionApiPrefix}provisions`, {
-    params: { show_deleted: 'false', limit: 100, page: 0, sort_field: 'created_at', sort_order: -1 }
+    params: { show_deleted: 'false', limit: 1, page: 0 }
   })
-  stepTwo.sandboxes = response.data.items.map((item) => {
-    const hostUrl = parseProxyResult(item)
-    const failed = item.ProvisionVPS_status === 'failure' ||
-      item.ProvisionProxy_status === 'failure'
-    return {
-      provisionId: item.provision_id,
-      name: item.name,
-      hostUrl,
-      status: failed ? 'failure' : (hostUrl ? 'checking' : 'preparing'),
-      raw: item
-    }
-  })
+  stepTwo.sandboxCount = response.data.total_records
 }
 
-const loadModels = async () => {
-  const response = await axios.get(`${connectorsApiPrefix}models`, {
-    params: { limit: 50, offset: 0, sort_field: 'used_by_total', sort_order: 1 }
-  })
-  stepTwo.models = response.data.items
+const loadModelBinding = async () => {
+  const response = await axios.get(`${provisionApiPrefix}sandbox/model-binding`)
+  const binding = response.data
+  if (!binding) {
+    stepTwo.sandboxes = []
+    stepTwo.sandboxId = null
+    stepTwo.modelBinding = null
+    return
+  }
+
+  const sandbox = {
+    provisionId: binding.provision_id,
+    name: binding.sandbox_name,
+    hostUrl: normalizeHostUrl(binding.host_url),
+    overview: null,
+    status: binding.host_url ? 'checking' : 'preparing'
+  }
+  stepTwo.sandboxes = [sandbox]
+  stepTwo.sandboxId = sandbox.provisionId
+  stepTwo.modelBinding = binding
 }
 
 const loadConnectors = async () => {
@@ -567,45 +568,34 @@ const loadMocks = () => {
     hostUrl: window.location.origin,
     status: 'ready'
   }]
-  stepTwo.models = [{
-    id: 'model-demo',
-    name: 'gpt-4o-mini',
-    model_id: 'openai/gpt-4o-mini',
-    provider: 'openrouter'
-  }]
+  stepTwo.sandboxCount = 1
+  stepTwo.modelBinding = {
+    binding_id: 'model-demo',
+    binding_name: 'gpt-4o-mini',
+    binding_provider: 'openrouter'
+  }
   stepThree.connectors = [{ id: 'connector-demo', name: 'Telegram', provider: 'Telegram' }]
   stepTwo.sandboxId = 'sandbox-demo'
-  stepTwo.modelId = 'model-demo'
   stepThree.connectorId = 'connector-demo'
-  stepTwo.modelRefs = ['model-demo']
   stepThree.connectorRefs = ['connector-demo']
   stepTwo.overview = mockOverview()
   stepTwo.modelHealthy = true
   stepTwo.modelResponse = t('get_started.mock_model_response')
 }
 
-const chooseSandbox = () => {
-  const usesSandbox = (resource, sandboxName) => resource.used_by.some((usage) => (
-    String(typeof usage === 'string' ? usage : usage?.name) === String(sandboxName)
-  ))
-  const progressScore = (sandbox) => {
-    const ready = Boolean(sandbox.hostUrl) && sandbox.status !== 'failure'
-    const hasModel = stepTwo.models.some((model) => usesSandbox(model, sandbox.name))
-    const hasConnector = stepThree.connectors.some(
-      (connector) => usesSandbox(connector, sandbox.name)
-    )
-    return Number(ready) + (Number(hasModel) * 2) + (Number(hasConnector) * 2)
-  }
-  const mostProgressed = [...stepTwo.sandboxes].sort((a, b) => progressScore(b) - progressScore(a))
-  stepTwo.sandboxId = mostProgressed[0]?.provisionId ?? null
+const loadSandboxOverview = async (sandbox) => {
+  if (!sandbox?.hostUrl) return null
+  const response = await axios.get(`${sandbox.hostUrl}/mgr/api/v1/overview`, {
+    headers: { Accept: 'application/json' },
+    timeout: 7000,
+    withCredentials: true
+  })
+  sandbox.overview = response.data
+  sandbox.status = response.data.models?.status === 'reloading' ? 'preparing' : 'ready'
+  return response.data
 }
 
-const chooseBoundResources = () => {
-  const boundModel = stepTwo.models.find((model) => (
-    stepTwo.modelRefs.some((id) => String(id) === String(model.id))
-  ))
-  stepTwo.modelId = boundModel?.id ?? stepTwo.models[0]?.id ?? null
-
+const chooseBoundConnector = () => {
   const providers = stepTwo.overview?.connectors?.providers ?? []
   const configuredProviders = new Set(
     providers.map((provider) => provider.toLowerCase())
@@ -623,32 +613,23 @@ const chooseBoundResources = () => {
     null
 }
 
-const loadRefs = async (table) => {
+const loadConnectorRefs = async () => {
   if (!stepTwo.sandboxId) return []
   const response = await axios.get(
     `${provisionApiPrefix}sandbox/reload/${stepTwo.sandboxId}`,
-    { params: { table } }
+    { params: { table: 'Connectors' } }
   )
   return response.data.rids
 }
 
 const refreshOverview = async () => {
   if (isLayoutDebug) return
-  if (!stepTwo.selectedSandbox?.hostUrl) return
-  const response = await axios.get(`${stepTwo.selectedSandbox.hostUrl}/mgr/api/v1/overview`, {
-    headers: { Accept: 'application/json' },
-    timeout: 7000,
-    withCredentials: true
-  })
-  stepTwo.overview = response.data
-  stepTwo.selectedSandbox.status = response.data.models.status === 'reloading'
-    ? 'preparing'
-    : 'ready'
+  const overview = await loadSandboxOverview(stepTwo.selectedSandbox)
+  if (overview) stepTwo.overview = overview
 }
 
 const refreshSelectedState = async () => {
-  stepTwo.overview = null
-  stepTwo.modelRefs = []
+  stepTwo.overview = stepTwo.selectedSandbox?.overview ?? null
   stepThree.connectorRefs = []
   stepTwo.modelHealthy = false
   stepTwo.modelResponse = ''
@@ -656,15 +637,14 @@ const refreshSelectedState = async () => {
   if (!stepTwo.selectedSandbox) return
   const results = await Promise.allSettled([
     refreshOverview(),
-    loadRefs('Models'),
-    loadRefs('Connectors')
+    loadConnectorRefs()
   ])
-  if (results[1].status === 'fulfilled') stepTwo.modelRefs = results[1].value
-  if (results[2].status === 'fulfilled') stepThree.connectorRefs = results[2].value
-  if (results.slice(1).some((result) => result.status === 'rejected')) {
+  if (results[1].status === 'fulfilled') {
+    stepThree.connectorRefs = results[1].value
+  } else {
     loadFailed.value = true
   }
-  chooseBoundResources()
+  chooseBoundConnector()
 }
 
 const firstIncompleteStep = () => {
@@ -685,11 +665,10 @@ const refreshAll = async () => {
       const results = await Promise.allSettled([
         loadSubscription(),
         loadProvisions(),
-        loadModels(),
+        loadModelBinding(),
         loadConnectors()
       ])
       if (results.some((result) => result.status === 'rejected')) loadFailed.value = true
-      chooseSandbox()
       await refreshSelectedState()
     }
     if (!initialized.value) activeStep.value = firstIncompleteStep()
@@ -999,6 +978,18 @@ onUnmounted(() => {
   text-decoration: underline;
 }
 
+.checklist-action-options {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.checklist-action-options span {
+  color: var(--p-text-color-secondary);
+}
+
 .action-help {
   color: var(--p-text-color-secondary);
 }
@@ -1013,10 +1004,6 @@ onUnmounted(() => {
 
 .panel-actions-end {
   justify-content: flex-end;
-}
-
-.panel-actions-start {
-  justify-content: flex-start;
 }
 
 .exercise-box {
@@ -1060,23 +1047,24 @@ onUnmounted(() => {
   align-items: flex-start;
 }
 
+.ready-panel .panel-actions {
+  width: 100%;
+}
+
+.ready-heading-group {
+  box-sizing: border-box;
+  padding: 5rem;
+  text-align: center;
+  width: 100%;
+}
+
 .ready-panel h2 {
   color: var(--p-text-color);
-  display: block;
   font-size: clamp(1.4rem, 3vw, 1.9rem);
   font-weight: 400;
   line-height: 1.2;
   margin: 0;
-}
-
-.ready-heading-group {
-  display: inline-block;
-  max-width: 100%;
-}
-
-.tutorial-action {
-  margin-top: 0.75rem;
-  text-align: center;
+  white-space: pre-line;
 }
 
 @media (max-width: 700px) {
@@ -1101,9 +1089,13 @@ onUnmounted(() => {
 }
 
 @media (max-width: 480px) {
+  .ready-heading-group {
+    padding-inline: 1rem;
+  }
+
   .panel-actions {
     align-items: stretch;
-    flex-direction: column-reverse;
+    flex-direction: column;
   }
 
   .panel-actions :deep(.p-button) {

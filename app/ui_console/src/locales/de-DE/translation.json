@@ -349,7 +349,7 @@
     "step_sandbox_model": "Sandbox erstellen und Modell verbinden",
     "sandbox_model_description": "Wählen Sie die gewünschte Sandbox und das KI-Modell aus und senden Sie anschließend eine kleine Testanfrage.",
     "sandbox_created": "Sandbox erstellt",
-    "model_added": "Modellkonfiguration hinzugefügt",
+    "model_bound": "{{model}} mit der Sandbox {{sandbox}} verbunden",
     "model_working": "Modell-Endpunkt funktionsfähig",
     "test_model_provider_api": "API des Modellanbieters testen",
     "send_greeting": "Begrüßung senden",

@@ -349,7 +349,7 @@
     "step_sandbox_model": "Criar um sandbox e vincular um modelo",
     "sandbox_model_description": "Escolha o sandbox e o modelo de IA que deseja usar e envie uma pequena solicitação de teste.",
     "sandbox_created": "Sandbox criado",
-    "model_added": "Configuração de modelo adicionada",
+    "model_bound": "{{model}} vinculado ao sandbox {{sandbox}}",
     "model_working": "Endpoint do modelo funcionando",
     "test_model_provider_api": "Testar API do provedor do modelo",
     "send_greeting": "Enviar saudação",
