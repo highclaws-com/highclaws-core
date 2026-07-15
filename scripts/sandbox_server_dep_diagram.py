@@ -8,6 +8,9 @@ from pathlib import Path
 import yaml
 
 
+EXCLUDED_SERVICES = {"autoheal", "prometheus"}
+
+
 def parse_services(yaml_path: Path) -> dict[str, list[str]]:
     """Parse the compose YAML and return {service_name: [dependency, ...]}."""
     with open(yaml_path) as f:
@@ -15,26 +18,26 @@ def parse_services(yaml_path: Path) -> dict[str, list[str]]:
 
     services: dict[str, list[str]] = {}
     for name, cfg in data.get("services", {}).items():
+        if name in EXCLUDED_SERVICES:
+            continue
+
         deps: list[str] = []
         depends_on = cfg.get("depends_on")
         if isinstance(depends_on, list):
             deps = list(depends_on)
         elif isinstance(depends_on, dict):
             deps = list(depends_on.keys())
-        services[name] = deps
+        services[name] = [dep for dep in deps if dep not in EXCLUDED_SERVICES]
     return services
 
 
 def build_mermaid_graph(services: dict[str, list[str]]) -> list[str]:
-    """Build Mermaid graph lines. Unattached services link to ROOT."""
-    lines: list[str] = [
-        "graph TD",
-        "    ROOT((ROOT))",
-    ]
+    """Build Mermaid graph lines."""
+    lines: list[str] = ["graph TD"]
 
     for name, deps in sorted(services.items()):
         if not deps:
-            lines.append(f"    ROOT --> {name}")
+            lines.append(f"    {name}")
         else:
             for dep in sorted(deps):
                 lines.append(f"    {dep} --> {name}")
@@ -76,7 +79,7 @@ def main() -> None:
     html = template.replace("{{MERMAID_GRAPH}}", graph_block)
     args.output.write_text(html)
 
-    edge_count = sum(max(len(deps), 1) for deps in services.values())
+    edge_count = sum(len(deps) for deps in services.values())
     print(f"Generated {args.output} with {len(services)} services and {edge_count} edges.")
 
 

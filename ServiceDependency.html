@@ -27,16 +27,12 @@
     <div class="diagram-wrap">
         <div class="mermaid">
 graph TD
-    ROOT((ROOT))
-    ROOT --> autoheal
-    ROOT --> collabora_wopi
-    ROOT --> db
+    collabora_wopi
+    db
     web_browser --> devtool_proxy
-    ROOT --> etcd
+    etcd
     sandbox_event --> event_frontend
-    jfs_mount --> file_api
     webdav --> file_api
-    jfs_mount_bkup --> file_api_bkup
     webdav_bkup --> file_api_bkup
     collabora_wopi --> file_browser_frontend
     file_api --> file_browser_frontend
@@ -44,41 +40,31 @@ graph TD
     jfs_redis --> jfs_format_or_recover
     proxy --> jfs_format_or_recover
     jfs_format_or_recover --> jfs_init
-    proxy --> jfs_init
     jfs_init --> jfs_mount
-    proxy --> jfs_mount
     jfs_init --> jfs_mount_bkup
-    proxy --> jfs_mount_bkup
-    ROOT --> jfs_redis
-    gateway --> prometheus
-    service_discovery --> prometheus
+    jfs_redis
     wireguard-server --> proxy
     jfs_mount --> rsync
     jfs_mount --> sandbox_bkup
     jfs_mount_bkup --> sandbox_bkup
-    db --> sandbox_env
-    file_browser_frontend --> sandbox_env
-    rsync --> sandbox_env
+    file_api --> sandbox_env
     sandbox_event --> sandbox_env
     sandbox_model_proxy --> sandbox_env
     search_engine --> sandbox_env
-    web_browser_frontend --> sandbox_env
-    webdav --> sandbox_env
     db --> sandbox_event
     sandbox_env --> sandbox_mgr
-    ROOT --> sandbox_model_proxy
+    sandbox_model_proxy
     db --> search_engine
     jfs_mount --> search_engine
     tantivy --> search_engine
     gateway --> service_discovery
-    ROOT --> tantivy
+    tantivy
     jfs_mount --> web_browser
     devtool_proxy --> web_browser_frontend
-    jfs_mount --> webdav
     rsync --> webdav
     jfs_mount_bkup --> webdav_bkup
     rsync --> webdav_bkup
-    ROOT --> wireguard-server
+    wireguard-server
         </div>
     </div>
     <script type="module">

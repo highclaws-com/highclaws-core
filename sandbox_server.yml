@@ -206,8 +206,6 @@ services:
     depends_on:
       jfs_format_or_recover:
         condition: service_completed_successfully
-      proxy:
-        condition: service_started
     networks:
       - proxy_net
 
@@ -235,8 +233,6 @@ services:
     depends_on:
       jfs_init:
         condition: service_completed_successfully
-      proxy:
-        condition: service_started
     healthcheck:
       test: ["CMD-SHELL", "grep -Eq \"^[^ ]+ $${JFS_LOWER_MOUNT} .*juicefs\" /proc/mounts"]
       interval: 5s
@@ -274,8 +270,6 @@ services:
     depends_on:
       jfs_init:
         condition: service_completed_successfully
-      proxy:
-        condition: service_started
     healthcheck:
       test: ["CMD-SHELL", "grep -Eq \"^[^ ]+ $${JFS_BKUP_MOUNT} .*juicefs\" /proc/mounts"]
       interval: 5s
@@ -491,8 +485,6 @@ services:
         published: 8090
         mode: host
     depends_on:
-      jfs_mount:
-        condition: service_healthy
       rsync:
         condition: service_healthy
     networks:
@@ -554,8 +546,6 @@ services:
     entrypoint: ["/webdav_inject_rsync_token.sh"]
     command: ["node", "server.js"]
     depends_on:
-      jfs_mount:
-        condition: service_healthy
       webdav:
         condition: service_started
     networks:
@@ -591,8 +581,6 @@ services:
     entrypoint: ["/webdav_inject_rsync_token.sh"]
     command: ["node", "server.js"]
     depends_on:
-      jfs_mount_bkup:
-        condition: service_healthy
       webdav_bkup:
         condition: service_started
     networks:
@@ -834,23 +822,22 @@ services:
       - ${SANDBOX_AGENTS_FILE_PATH}:/home/agent/AGENTS.md
     ports:
       - "8000-8080:8000-8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "5", "http://127.0.0.1:8642/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
     labels:
+      autoheal: "true"
       gateway.route: openai-endpoint
       gateway.port: 8642
     depends_on:
-      db:
-        condition: service_started
-      rsync:
-        condition: service_healthy
-      webdav:
+      file_api:
         condition: service_started
       search_engine:
         condition: service_started
       sandbox_event:
-        condition: service_started
-      web_browser_frontend:
-        condition: service_started
-      file_browser_frontend:
         condition: service_started
       sandbox_model_proxy:
         condition: service_healthy
