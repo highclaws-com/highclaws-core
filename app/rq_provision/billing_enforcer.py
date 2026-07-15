@@ -189,7 +189,13 @@ def _reconcile_user_vps(uid, rows):
 
         quota = _get_vps_quota(uid)
         running_units = sum(row["vps_unit"] for row in rows)
-        while running_units > quota["total_vps_units"]:
+        quota_units = quota['total_vps_units']
+        print(
+            f"checking VPS units: uid={uid}, running_units={running_units}, "
+            f"quota_units={quota_units}",
+            flush=True,
+        )
+        while running_units > quota_units:
             row = rows.pop(0)
             to_delete.append(row)
             running_units -= row["vps_unit"]
@@ -198,6 +204,12 @@ def _reconcile_user_vps(uid, rows):
     deleted = 0
     from main import sandbox_provision_delete
     for row in to_delete:
+        print(
+            f"forcing sandbox deletion: uid={uid}, "
+            f"provision_id={row['provision_id']}, reason={reason}, "
+            f"preserve_bkt={preserve_bkt}",
+            flush=True,
+        )
         try:
             sandbox_provision_delete(
                 row["provision_id"],
