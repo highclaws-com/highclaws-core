@@ -248,12 +248,17 @@ GET {hostUrl}/mgr/api/v1/overview
 
 ### Google is open in the browser
 
-Present one compact line asking the user to test an instruction by directing
-the AI to complete the simple task below. Place the localized example “Please
-open Google in the browser” in a quote block immediately below it. Do not add
-another sending-method label. Do not include a URL, challenge code,
+Present one compact line asking the user to test sending an instruction to the
+AI assistant. Place the localized example “Please open Google in the browser”
+in a quote block immediately below it. Do not add another sending-method label.
+Do not include a URL, challenge code,
 `HighClaws`, provider name, or instructions for opening the user's
 communication app.
+
+Below the quote block, explain that the localized **View browser** action is
+only for observing the AI assistant. Tell the user to issue the task through
+their messaging tool and not to click the browser's localized **New tab**
+action manually.
 
 Poll the sandbox overview while Step 3 is active:
 

@@ -273,6 +273,17 @@
                     />
                   </div>
                   <blockquote>{{ $t('get_started.google_prompt') }}</blockquote>
+                  <Message
+                    severity="warn"
+                    size="small"
+                    icon="pi pi-exclamation-triangle"
+                    :closable="false"
+                    class="exercise-warning"
+                  >
+                    {{ $t('get_started.browser_observation_warning', {
+                      viewBrowser: $t('get_started.view_browser')
+                    }) }}
+                  </Message>
                 </div>
 
                 <div class="checklist">
@@ -1105,6 +1116,10 @@ onUnmounted(() => {
   overflow-wrap: anywhere;
   padding: 0.8rem 1rem;
   white-space: pre-wrap;
+}
+
+.exercise-warning {
+  margin-top: 1rem;
 }
 
 .ready-panel {
