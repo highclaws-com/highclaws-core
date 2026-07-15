@@ -266,11 +266,10 @@
                   <div class="exercise-header">
                     <p class="exercise-instruction">{{ $t('get_started.exercise_intro') }}</p>
                     <Button
-                      v-if="browserTargetUrl"
                       :label="$t('get_started.view_browser')"
                       icon="pi pi-external-link"
                       icon-pos="right"
-                      @click="openExternal(browserTargetUrl)"
+                      @click="openExternal(`${stepTwo.selectedSandbox.hostUrl}/web-browser/`)"
                     />
                   </div>
                   <blockquote>{{ $t('get_started.google_prompt') }}</blockquote>
@@ -460,10 +459,6 @@ class StepThree {
     if (!stepTwo.overview) return false
     return stepTwo.overview.browser.status === 'ok' && stepTwo.overview.browser.tab_count > 0
   }
-  get browserTargetId() {
-    if (!this.browserTaskComplete) return null
-    return stepTwo.overview.browser.top_tabs[0].id
-  }
   get complete() { return this.connectorExists && this.connectorBound && this.browserTaskComplete }
 }
 
@@ -506,13 +501,6 @@ const withPreferredSettings = (rawUrl) => {
   url.searchParams.set('theme', theme)
   return url.toString()
 }
-
-const browserTargetUrl = computed(() => {
-  if (!stepThree.browserTaskComplete) return null
-  const url = new URL(`${stepTwo.selectedSandbox.hostUrl}/web-browser/`)
-  url.searchParams.set('targetId', stepThree.browserTargetId)
-  return withPreferredSettings(url.toString())
-})
 
 const tutorialWorktree = computed(() => {
   currentLanguage.value

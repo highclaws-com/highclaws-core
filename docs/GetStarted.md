@@ -262,10 +262,10 @@ GET {hostUrl}/mgr/api/v1/overview
 ```
 
 **Primary action:** Send the short prompt through the already bound tool or
-app. When a tab ID is reported, place **View browser** on the right side of
-the exercise container's first row, opposite the short instruction. Keep the
-quote block on the row below. The button must not appear as a separate action
-row or in Step 4.
+app. Whenever the exercise is shown, place **View browser** on the right side
+of the exercise container's first row, opposite the short instruction. It
+opens `{hostUrl}/web-browser/`. Keep the quote block on the row below. The
+button must not appear as a separate action row or in Step 4.
 
 **Completion condition:** The selected sandbox reports
 `browser.status: "ok"` and `browser.tab_count > 0`. This is intentionally a
