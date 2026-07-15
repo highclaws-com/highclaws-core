@@ -346,7 +346,7 @@
     "step_plan": "Tarif aktivieren",
     "plan_description": "Ihr aktueller Tarif:",
     "subscription_unknown": "Der Abonnementstatus konnte nicht bestätigt werden. Aktualisieren Sie die Seite, bevor Sie fortfahren.",
-    "step_sandbox_model": "Sandbox erstellen und Modell verbinden",
+    "step_sandbox_model": "Sandbox erstellen und KI-Modell verbinden",
     "sandbox_model_description": "Wählen Sie die gewünschte Sandbox und das KI-Modell aus und senden Sie anschließend eine kleine Testanfrage.",
     "sandbox_created": "Sandbox erstellt",
     "model_bound": "{{model}} mit der Sandbox {{sandbox}} verbunden",

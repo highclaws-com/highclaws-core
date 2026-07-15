@@ -347,7 +347,7 @@
     "step_plan": "啟用方案",
     "plan_description": "你目前的方案：",
     "subscription_unknown": "目前無法確認訂閱狀態，請重新整理後再繼續。",
-    "step_sandbox_model": "建立沙盒並綁定模型",
+    "step_sandbox_model": "建立沙盒並綁定 AI 模型",
     "sandbox_model_description": "選擇要使用的沙盒和 AI 模型，然後傳送一個簡短的測試請求。",
     "sandbox_created": "已建立沙盒",
     "model_bound": "已綁定 {{model}} 到 {{sandbox}} 沙盒",

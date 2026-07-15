@@ -347,7 +347,7 @@
     "step_plan": "Activar un plan",
     "plan_description": "Tu plan actual:",
     "subscription_unknown": "No pudimos confirmar el estado de tu suscripción. Actualiza la página antes de continuar.",
-    "step_sandbox_model": "Crear una sandbox y vincular un modelo",
+    "step_sandbox_model": "Crear una sandbox y vincular un modelo de IA",
     "sandbox_model_description": "Elige la sandbox y el modelo de IA que quieres usar y envía una pequeña solicitud de prueba.",
     "sandbox_created": "Sandbox creada",
     "model_bound": "{{model}} vinculado a la sandbox {{sandbox}}",

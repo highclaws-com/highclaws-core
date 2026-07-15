@@ -347,7 +347,7 @@
     "step_plan": "激活套餐",
     "plan_description": "你当前套餐：",
     "subscription_unknown": "暂时无法确认订阅状态，请刷新后再继续。",
-    "step_sandbox_model": "创建沙箱并绑定模型",
+    "step_sandbox_model": "创建沙箱并绑定 AI 模型",
     "sandbox_model_description": "选择要使用的沙箱和 AI 模型，然后发送一个简短的测试请求。",
     "sandbox_created": "已创建沙箱",
     "model_bound": "已绑定 {{model}} 到 {{sandbox}} 沙箱",

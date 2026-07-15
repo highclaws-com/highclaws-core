@@ -347,7 +347,7 @@
     "step_plan": "プランを有効にする",
     "plan_description": "現在のプラン：",
     "subscription_unknown": "サブスクリプションの状態を確認できませんでした。更新してから続行してください。",
-    "step_sandbox_model": "サンドボックスを作成してモデルを割り当てる",
+    "step_sandbox_model": "サンドボックスを作成して AI モデルを割り当てる",
     "sandbox_model_description": "使用するサンドボックスと AI モデルを選び、短いテストリクエストを送信します。",
     "sandbox_created": "サンドボックスを作成済み",
     "model_bound": "{{model}} を {{sandbox}} サンドボックスに接続済み",

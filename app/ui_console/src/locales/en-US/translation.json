@@ -347,7 +347,7 @@
     "step_plan": "Activate a plan",
     "plan_description": "Your current plan:",
     "subscription_unknown": "We could not confirm your subscription status. Refresh before continuing.",
-    "step_sandbox_model": "Create a sandbox and bind a model",
+    "step_sandbox_model": "Create a sandbox and bind an AI model",
     "sandbox_model_description": "Choose the sandbox and AI model you want to use, then send a small test request.",
     "sandbox_created": "Sandbox created",
     "model_bound": "Bound {{model}} to {{sandbox}} sandbox",
