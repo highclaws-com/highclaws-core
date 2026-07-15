@@ -369,6 +369,7 @@
     "model_not_tested": "The model is bound and ready for a test.",
     "create_sandbox": "Create a sandbox",
     "add_model": "Connect an AI model",
+    "model_binding_options": "{bind-model} (optionally, {own-model})",
     "continue_in_sandboxes": "Go to Sandboxes and {{action}}",
     "review_model_config": "Review model setup",
     "bind_test_model": "Bind and test model",

@@ -369,6 +369,7 @@
     "model_not_tested": "模型已绑定，可以开始测试。",
     "create_sandbox": "创建沙箱",
     "add_model": "连接 AI 模型",
+    "model_binding_options": "{bind-model}（可以{own-model}）",
     "continue_in_sandboxes": "前往沙箱并{{action}}",
     "review_model_config": "检查模型配置",
     "bind_test_model": "绑定并测试模型",

@@ -368,6 +368,7 @@
     "model_not_tested": "Das Modell ist verbunden und kann getestet werden.",
     "create_sandbox": "Sandbox erstellen",
     "add_model": "KI-Modell verbinden",
+    "model_binding_options": "{bind-model} (optional: {own-model})",
     "continue_in_sandboxes": "Zu Sandboxes und {{action}}",
     "review_model_config": "Modelleinrichtung prüfen",
     "bind_test_model": "Modell verbinden und testen",

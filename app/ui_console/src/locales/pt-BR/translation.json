@@ -368,6 +368,7 @@
     "model_not_tested": "O modelo está vinculado e pronto para um teste.",
     "create_sandbox": "Criar um sandbox",
     "add_model": "Conectar um modelo de IA",
+    "model_binding_options": "{bind-model} (opcionalmente, {own-model})",
     "continue_in_sandboxes": "Ir para Sandboxes e {{action}}",
     "review_model_config": "Revisar configuração do modelo",
     "bind_test_model": "Vincular e testar modelo",

@@ -120,23 +120,28 @@
                       v-else
                       class="checklist-action-options"
                     >
-                      <a
-                        class="checklist-action-link"
-                        href="/console/sandbox"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {{ $t('get_started.add_model') }}
-                      </a>
-                      <span aria-hidden="true">·</span>
-                      <a
-                        class="checklist-action-link"
-                        href="/console/connectors?tab=models"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {{ $t('create_first_model') }}
-                      </a>
+                      <i18next :translation="$t('get_started.model_binding_options')">
+                        <template #bind-model>
+                          <a
+                            class="checklist-action-link"
+                            href="/console/sandbox"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {{ $t('get_started.add_model') }}
+                          </a>
+                        </template>
+                        <template #own-model>
+                          <a
+                            class="checklist-action-link"
+                            href="/console/connectors?tab=models"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {{ $t('create_first_model') }}
+                          </a>
+                        </template>
+                      </i18next>
                     </div>
                   </div>
                 </div>
@@ -1011,15 +1016,7 @@ onUnmounted(() => {
 }
 
 .checklist-action-options {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
   min-width: 0;
-}
-
-.checklist-action-options span {
-  color: var(--p-text-color-secondary);
 }
 
 .action-help {

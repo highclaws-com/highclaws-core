@@ -114,8 +114,9 @@ requests, including billing, provisions, connectors, and binding refs.
 ### Model bound to sandbox
 
 **Primary action:** When no binding is returned, link to `/console/sandbox` to
-bind a model. Beside it, mention that the user can connect their own model and
-link to `/console/connectors?tab=models`. Open both links in a new tab.
+bind a model. Follow it with a localized parenthetical optional action linking
+to `/console/connectors?tab=models` for the user's own model. Open both links
+in a new tab.
 
 **Completion condition:** The provisioning API returns a binding:
 
