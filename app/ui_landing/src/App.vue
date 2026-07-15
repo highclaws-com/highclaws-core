@@ -114,7 +114,14 @@
             />
           </div>
           <img
-            :src="isScrolled || isHoveringStart ? landingImg2 : landingImg1"
+            v-show="!isScrolledOrHoveringStart"
+            :src="landingImg1"
+            alt="Landing Graphic"
+            class="h-64 md:h-80 w-auto object-contain mt-8 mb-8 transition-all duration-300"
+          />
+          <img
+            v-show="isScrolledOrHoveringStart"
+            :src="landingImg2"
             alt="Landing Graphic"
             class="h-64 md:h-80 w-auto object-contain mt-8 mb-8 transition-all duration-300"
           />
@@ -825,6 +832,10 @@ const pricingSection = ref(null);
 const currentSectionKey = ref("hero_title");
 const isHoveringStart = ref(false);
 let observer = null;
+
+const isScrolledOrHoveringStart = computed(
+  () => isScrolled.value || isHoveringStart.value,
+);
 
 let scrollTimeout = null;
 
