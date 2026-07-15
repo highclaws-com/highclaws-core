@@ -653,8 +653,8 @@ import { usePrimeVue } from "primevue/config";
 import PricingSection from "./components/PricingSection.vue";
 
 import projectLogo from "@/assets/highclaws-icon.png";
-import landingImg1 from "@/assets/landing-1.png";
-import landingImg2 from "@/assets/landing-2.png";
+import landingImg1 from "@/assets/landing-1-resized.png";
+import landingImg2 from "@/assets/landing-2-resized.png";
 import sandboxConsoleImg from "@/assets/screenshot-sandbox-console.png";
 import freeModelsImg from "@/assets/screenshot-free-models.png";
 import webBrowserImg from "@/assets/screenshot-web-browser.png";
