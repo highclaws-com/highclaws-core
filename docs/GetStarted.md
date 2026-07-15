@@ -31,6 +31,11 @@ prerequisites are incomplete. Completion state may change the checkbox, copy,
 or action, but must never control whether the row is rendered. Exercises and
 controls may remain unavailable until their prerequisites are ready.
 
+When an action links to an existing workflow, reuse that workflow's i18n key
+instead of defining onboarding-specific action copy. The current shared keys
+are `create_first_sandbox`, `set_ai_model`, `create_first_connector`, and
+`connect_to_im`.
+
 The console root route initially opens `/get-started`. Once Step 4 is reached,
 the page stores a local completion marker without navigating away. Later
 visits to the console root open `/console/sandbox`; `/console/get-started`
@@ -114,9 +119,7 @@ requests, including billing, provisions, connectors, and binding refs.
 ### Model bound to sandbox
 
 **Primary action:** When no binding is returned, link to `/console/sandbox` to
-bind a model. Follow it with a localized parenthetical optional action linking
-to `/console/connectors?tab=models` for the user's own model. Open both links
-in a new tab.
+bind a model. Open the link in a new tab.
 
 **Completion condition:** The provisioning API returns a binding:
 

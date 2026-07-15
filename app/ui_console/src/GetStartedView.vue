@@ -105,7 +105,7 @@
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      {{ $t('get_started.create_sandbox') }}
+                      {{ $t('create_first_sandbox') }}
                     </a>
                   </div>
                   <div class="checklist-item">
@@ -116,33 +116,15 @@
                         sandbox: stepTwo.selectedSandbox.name
                       }) }}
                     </span>
-                    <div
+                    <a
                       v-else
-                      class="checklist-action-options"
+                      class="checklist-action-link"
+                      href="/console/sandbox"
+                      target="_blank"
+                      rel="noopener noreferrer"
                     >
-                      <i18next :translation="$t('get_started.model_binding_options')">
-                        <template #bind-model>
-                          <a
-                            class="checklist-action-link"
-                            href="/console/sandbox"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            {{ $t('get_started.add_model') }}
-                          </a>
-                        </template>
-                        <template #own-model>
-                          <a
-                            class="checklist-action-link"
-                            href="/console/connectors?tab=models"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            {{ $t('create_first_model') }}
-                          </a>
-                        </template>
-                      </i18next>
-                    </div>
+                      {{ $t('set_ai_model') }}
+                    </a>
                   </div>
                 </div>
 
@@ -221,7 +203,7 @@
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      {{ $t('get_started.create_connector') }}
+                      {{ $t('create_first_connector') }}
                     </a>
                   </div>
                   <div class="checklist-item">
@@ -236,9 +218,7 @@
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      {{ $t('get_started.continue_in_sandboxes', {
-                        action: $t('connect_to_im')
-                      }) }}
+                      {{ $t('connect_to_im') }}
                     </a>
                   </div>
                 </div>
@@ -1013,10 +993,6 @@ onUnmounted(() => {
 
 .checklist-action-link:hover {
   text-decoration: underline;
-}
-
-.checklist-action-options {
-  min-width: 0;
 }
 
 .action-help {
