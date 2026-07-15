@@ -148,6 +148,12 @@
                     <span v-if="stepTwo.modelWorking">
                       {{ $t('get_started.model_working') }}
                     </span>
+                    <span
+                      v-else-if="stepTwo.sandboxExists && !stepTwo.sandboxReady"
+                      class="action-help"
+                    >
+                      {{ $t('get_started.wait_sandbox_ready') }}
+                    </span>
                     <a
                       v-else-if="stepTwo.modelExists && !stepTwo.modelBound"
                       class="checklist-action-link"
@@ -157,12 +163,6 @@
                     >
                       {{ $t('get_started.continue_in_sandboxes') }}
                     </a>
-                    <span
-                      v-else-if="stepTwo.modelBound && !stepTwo.sandboxReady"
-                      class="action-help"
-                    >
-                      {{ $t('get_started.wait_sandbox_ready') }}
-                    </span>
                     <span v-else>{{ $t('get_started.model_working') }}</span>
                   </div>
                 </div>
@@ -606,8 +606,9 @@ const chooseBoundResources = () => {
   ))
   stepTwo.modelId = boundModel?.id ?? stepTwo.models[0]?.id ?? null
 
+  const providers = stepTwo.overview?.connectors?.providers ?? []
   const configuredProviders = new Set(
-    stepTwo.overview.connectors.providers.map((provider) => provider.toLowerCase())
+    providers.map((provider) => provider.toLowerCase())
   )
   const fullyBoundConnector = stepThree.connectors.find((connector) => (
     stepThree.connectorRefs.some((id) => String(id) === String(connector.id)) &&
@@ -660,7 +661,9 @@ const refreshSelectedState = async () => {
   ])
   if (results[1].status === 'fulfilled') stepTwo.modelRefs = results[1].value
   if (results[2].status === 'fulfilled') stepThree.connectorRefs = results[2].value
-  if (results.some((result) => result.status === 'rejected')) loadFailed.value = true
+  if (results.slice(1).some((result) => result.status === 'rejected')) {
+    loadFailed.value = true
+  }
   chooseBoundResources()
 }
 

@@ -101,6 +101,10 @@ GET ${VITE_PROVISION_API_PREFIX}provisions
 
 The item may be marked complete while provisioning, but model binding and
 health verification wait for a proxy URL and a ready manager overview.
+Failure to reach the sandbox manager overview is expected while a new sandbox
+starts. Keep the sandbox in its checking state without showing the page-level
+load error. The page-level error remains reserved for failed central API
+requests, including billing, provisions, models, connectors, and binding refs.
 
 ### Model config added
 
