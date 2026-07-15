@@ -1,7 +1,6 @@
 import json
 import os
 import time
-import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta
 
@@ -27,7 +26,6 @@ POLL_SECONDS = int(os.getenv("VPS_BILLING_ENFORCER_POLL_SECONDS", "60"))
 ACTIVE_SANDBOX_PAGE_SIZE = 100
 BILLING_API_URL = os.environ["BILLING_API_URL"].rstrip("/")
 BILLING_API_V1_URL = f"{BILLING_API_URL}/api/v1"
-RQ_API_V1_URL = f"{os.environ['RQ_API_URL'].rstrip('/')}/api/v1"
 
 
 ################################################################################
@@ -172,17 +170,6 @@ def _record_latest_user_disk_activity(uid, rows):
     return last_disk_activity_at
 
 
-def _delete_provision(uid, provision_id):
-    provision_id = urllib.parse.quote(str(provision_id), safe="")
-    req = urllib.request.Request(
-        f"{RQ_API_V1_URL}/provision/{provision_id}?preserve_bkt=true",
-        headers={"Accept": "application/json", "X-User-Uid": str(uid)},
-        method="DELETE",
-    )
-    with urllib.request.urlopen(req, timeout=10) as resp:
-        return json.loads(resp.read().decode("utf-8"))
-
-
 def _reconcile_user_vps(uid, rows):
 
     redis_conn, redis_queue = get_redis_connection()
@@ -194,9 +181,11 @@ def _reconcile_user_vps(uid, rows):
     if _free_trial_exhausted(uid):
         to_delete = rows
         reason = "trial_hours_exceeded"
+        preserve_bkt = False
     else:
         to_delete = []
         reason = "within_quota"
+        preserve_bkt = True
 
         quota = _get_vps_quota(uid)
         running_units = sum(row["vps_unit"] for row in rows)
@@ -207,9 +196,14 @@ def _reconcile_user_vps(uid, rows):
             reason = "vps_units_exceeded"
 
     deleted = 0
+    from main import sandbox_provision_delete
     for row in to_delete:
         try:
-            _delete_provision(uid, row["provision_id"])
+            sandbox_provision_delete(
+                row["provision_id"],
+                preserve_bkt=preserve_bkt,
+                uid=uid,
+            )
             deleted += 1
         except Exception as e:
             print(f"delete enqueue failed for {row['provision_id']}: {type(e).__name__}: {e}", flush=True)

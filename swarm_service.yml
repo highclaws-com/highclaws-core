@@ -550,7 +550,6 @@ services:
       - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
       - REDIS_URL=redis://rq_redis:6379
       - BILLING_API_URL=http://billing:8000
-      - RQ_API_URL=http://rq_api:8000
       - SANDBOX_INIT_DISK_NAME=${SANDBOX_INIT_DISK_NAME}
       - JWT_SECRET_URL=http://auth:19721/secret
       - JWT_COOKIE_NAME=JWT_Token
