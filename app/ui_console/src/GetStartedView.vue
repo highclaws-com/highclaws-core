@@ -34,7 +34,12 @@
           <span>{{ $t('get_started.loading') }}</span>
         </div>
 
-        <Stepper v-else v-model:value="activeStep" linear class="setup-stepper">
+        <Stepper
+          v-else
+          v-model:value="activeStep"
+          :linear="!isGetStartedDebug"
+          class="setup-stepper"
+        >
           <StepItem value="1">
             <Step value="1">
               <span class="step-title">
@@ -75,7 +80,7 @@
                     :label="$t('get_started.next')"
                     icon="pi pi-arrow-right"
                     icon-pos="right"
-                    :disabled="!stepOne.complete"
+                    :disabled="!isGetStartedDebug && !stepOne.complete"
                     @click="activateCallback('2')"
                   />
                 </div>
@@ -116,15 +121,27 @@
                         sandbox: stepTwo.selectedSandbox.name
                       }) }}
                     </span>
-                    <a
-                      v-else
-                      class="checklist-action-link"
-                      href="/console/sandbox"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {{ $t('set_ai_model') }}
-                    </a>
+                    <template v-else>
+                      <a
+                        class="checklist-action-link"
+                        href="/console/sandbox"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {{ $t('set_ai_model') }}
+                      </a>
+                      <span class="action-help">
+                        <TranslationComponent
+                          :translation="$t('get_started.sandbox_menu_hint')"
+                        >
+                          <template #menu>
+                            <span class="simulated-target-action-menu" aria-hidden="true">
+                              <i class="pi pi-ellipsis-v" />
+                            </span>
+                          </template>
+                        </TranslationComponent>
+                      </span>
+                    </template>
                   </div>
                 </div>
 
@@ -172,7 +189,7 @@
                     :label="$t('get_started.next')"
                     icon="pi pi-arrow-right"
                     icon-pos="right"
-                    :disabled="!stepTwo.complete"
+                    :disabled="!isGetStartedDebug && !stepTwo.complete"
                     :loading="stepThree.loading"
                     @click="activateStepThree(activateCallback)"
                   />
@@ -211,15 +228,27 @@
                     <span v-if="stepThree.connectorBound">
                       {{ $t('get_started.connector_bound') }}
                     </span>
-                    <a
-                      v-else
-                      class="checklist-action-link"
-                      href="/console/sandbox"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {{ $t('connect_to_im') }}
-                    </a>
+                    <template v-else>
+                      <a
+                        class="checklist-action-link"
+                        href="/console/sandbox"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {{ $t('connect_to_im') }}
+                      </a>
+                      <span class="action-help">
+                        <TranslationComponent
+                          :translation="$t('get_started.sandbox_menu_hint')"
+                        >
+                          <template #menu>
+                            <span class="simulated-target-action-menu" aria-hidden="true">
+                              <i class="pi pi-ellipsis-v" />
+                            </span>
+                          </template>
+                        </TranslationComponent>
+                      </span>
+                    </template>
                   </div>
                 </div>
 
@@ -255,7 +284,7 @@
                     :label="$t('get_started.next')"
                     icon="pi pi-arrow-right"
                     icon-pos="right"
-                    :disabled="!stepThree.complete"
+                    :disabled="!isGetStartedDebug && !stepThree.complete"
                     @click="activateCallback('4')"
                   />
                 </div>
@@ -302,7 +331,7 @@
 <script setup>
 import axios from 'axios'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
-import { useTranslation } from 'i18next-vue'
+import { TranslationComponent, useTranslation } from 'i18next-vue'
 
 import Button from 'primevue/button'
 import Card from 'primevue/card'
@@ -318,6 +347,7 @@ import Tag from 'primevue/tag'
 const { t, i18next } = useTranslation()
 
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
+const isGetStartedDebug = import.meta.env.VITE_GET_STARTED_DEBUG === 'true'
 const provisionApiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
 const connectorsApiPrefix = import.meta.env.VITE_CONNECTORS_API_PREFIX
 
@@ -614,7 +644,7 @@ const loadConnectorRefs = async () => {
 }
 
 const refreshOverview = async () => {
-  if (isLayoutDebug) return
+  if (isLayoutDebug || isGetStartedDebug) return
   const overview = await loadSandboxOverview(stepTwo.selectedSandbox)
   if (overview) stepTwo.overview = overview
 }
@@ -628,8 +658,13 @@ const refreshSelectedState = async () => {
   await refreshOverview()
 }
 
-const loadStepThreeState = async (force = false) => {
-  if (isLayoutDebug || stepThree.loading || (stepThree.loaded && !force)) return
+const loadStepThreeState = async () => {
+  if (
+    isLayoutDebug ||
+    isGetStartedDebug ||
+    stepThree.loading ||
+    stepThree.loaded
+  ) return
   stepThree.loading = true
   stepThree.connectors = []
   stepThree.connectorId = null
@@ -664,6 +699,11 @@ const firstIncompleteStep = () => {
 }
 
 const refreshAll = async () => {
+  if (isGetStartedDebug) {
+    loading.value = false
+    initialized.value = true
+    return
+  }
   if (loading.value && initialized.value) return
   loading.value = true
   loadFailed.value = false
@@ -682,11 +722,8 @@ const refreshAll = async () => {
       } catch (error) {
         console.error('Sandbox state refresh failed', error)
       }
-      if (['3', '4'].includes(activeStep.value)) {
-        await loadStepThreeState(true)
-      } else {
-        stepThree.loaded = false
-      }
+      stepThree.loaded = false
+      if (['3', '4'].includes(activeStep.value)) await loadStepThreeState()
     }
     if (!initialized.value) activeStep.value = firstIncompleteStep()
   } finally {
@@ -715,6 +752,7 @@ const getModelGreetingPrompt = () => {
 }
 
 const runModelHealthTest = async () => {
+  if (isGetStartedDebug) return
   if (stepTwo.testRunning || !stepTwo.modelBound || !stepTwo.sandboxReady) return
   stepTwo.testRunning = true
   stepTwo.modelHealthy = false
@@ -778,6 +816,7 @@ const stopBrowserPolling = () => {
 
 const scheduleBrowserPoll = () => {
   const shouldStopPolling = isLayoutDebug ||
+    isGetStartedDebug ||
     disposed.value ||
     stepThree.browserTaskComplete ||
     activeStep.value !== '3' ||
@@ -815,7 +854,12 @@ watch(
   ([step, planComplete, sandboxModelComplete, connectorComplete]) => {
     const reachedReadyStep = step === '4'
     const prerequisitesComplete = planComplete && sandboxModelComplete && connectorComplete
-    if (reachedReadyStep && prerequisitesComplete && !isLayoutDebug) {
+    if (
+      reachedReadyStep &&
+      prerequisitesComplete &&
+      !isLayoutDebug &&
+      !isGetStartedDebug
+    ) {
       localStorage.setItem('highclaws.get-started.complete', 'true')
     }
   }
@@ -976,9 +1020,13 @@ onUnmounted(() => {
 .checklist-item {
   align-items: center;
   display: flex;
-  gap: 0.875rem;
+  gap: 0.3rem;
   min-width: 0;
   padding: 0.5rem 0;
+}
+
+.checklist-item :deep(.p-checkbox) {
+  margin-right: 0.575rem;
 }
 
 .checklist-item span {
@@ -993,6 +1041,19 @@ onUnmounted(() => {
 
 .checklist-action-link:hover {
   text-decoration: underline;
+}
+
+.simulated-target-action-menu {
+  align-items: center;
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
+  color: var(--p-text-color-secondary);
+  display: inline-flex;
+  flex: 0 0 auto;
+  height: 1.4rem;
+  justify-content: center;
+  vertical-align: middle;
+  width: 1.4rem;
 }
 
 .action-help {

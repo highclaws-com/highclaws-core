@@ -350,6 +350,7 @@
     "step_sandbox_model": "Crear una sandbox y vincular un modelo de IA",
     "sandbox_model_description": "Elige la sandbox y el modelo de IA que quieres usar y envía una pequeña solicitud de prueba.",
     "sandbox_created": "Sandbox creada",
+    "sandbox_menu_hint": "(haz clic en el menú desplegable {menu} en el extremo derecho de la fila de la sandbox)",
     "model_bound": "{{model}} vinculado a la sandbox {{sandbox}}",
     "model_working": "Endpoint del modelo operativo",
     "test_model_provider_api": "Probar la API del proveedor del modelo",

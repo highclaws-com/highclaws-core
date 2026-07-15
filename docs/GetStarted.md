@@ -36,6 +36,10 @@ instead of defining onboarding-specific action copy. The current shared keys
 are `create_first_sandbox`, `set_ai_model`, `create_first_connector`, and
 `connect_to_im`.
 
+For Sandbox actions hidden in the row action menu, prefix the linked label with
+a square, boxed vertical-ellipsis trigger. This visually identifies the menu
+while preserving the exact `set_ai_model` or `connect_to_im` label.
+
 The console root route initially opens `/get-started`. Once Step 4 is reached,
 the page stores a local completion marker without navigating away. Later
 visits to the console root open `/console/sandbox`; `/console/get-started`
@@ -45,6 +49,12 @@ Set `VITE_UI_LAYOUT_DEBUG=true` to use local mock subscription, sandbox,
 model, connector, browser, and tutorial state. Debug mode renders the exact
 production layout, makes no Get Started API requests, adds no preview badge,
 and builds links from `window.location.origin` rather than a hard-coded host.
+
+Set `VITE_GET_STARTED_DEBUG=true` to use local incomplete state for every step
+and checklist item. This mode makes no Get Started API requests, permits moving
+between all steps without satisfying their completion gates, and never writes
+the local completion marker. If both debug flags are true, the incomplete Get
+Started state takes precedence.
 
 ## Step 1: Activate a plan
 
