@@ -32,14 +32,6 @@ def build_mermaid_graph(services: dict[str, list[str]]) -> list[str]:
         "    ROOT((ROOT))",
     ]
 
-    sandbox_env_deps = sorted(services.get("sandbox_env", []))
-    if sandbox_env_deps:
-        lines.append('    subgraph SANDBOX_ENV_DEPS["sandbox direct dependencies"]')
-        lines.append("        direction LR")
-        for dep in sandbox_env_deps:
-            lines.append(f"        {dep}")
-        lines.append("    end")
-
     for name, deps in sorted(services.items()):
         if not deps:
             lines.append(f"    ROOT --> {name}")

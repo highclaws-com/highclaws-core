@@ -28,17 +28,7 @@
         <div class="mermaid">
 graph TD
     ROOT((ROOT))
-    subgraph SANDBOX_ENV_DEPS["sandbox direct dependencies"]
-        direction LR
-        db
-        file_browser_frontend
-        rsync
-        sandbox_event
-        sandbox_model_proxy
-        search_engine
-        web_browser_frontend
-        webdav
-    end
+    ROOT --> autoheal
     ROOT --> collabora_wopi
     ROOT --> db
     web_browser --> devtool_proxy
@@ -46,6 +36,8 @@ graph TD
     sandbox_event --> event_frontend
     jfs_mount --> file_api
     webdav --> file_api
+    jfs_mount_bkup --> file_api_bkup
+    webdav_bkup --> file_api_bkup
     collabora_wopi --> file_browser_frontend
     file_api --> file_browser_frontend
     etcd --> gateway
@@ -80,10 +72,12 @@ graph TD
     tantivy --> search_engine
     gateway --> service_discovery
     ROOT --> tantivy
-    ROOT --> web_browser
+    jfs_mount --> web_browser
     devtool_proxy --> web_browser_frontend
     jfs_mount --> webdav
     rsync --> webdav
+    jfs_mount_bkup --> webdav_bkup
+    rsync --> webdav_bkup
     ROOT --> wireguard-server
         </div>
     </div>
