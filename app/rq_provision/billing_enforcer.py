@@ -38,7 +38,7 @@ def _get_vps_quota(uid):
         return json.loads(resp.read().decode("utf-8"))
 
 
-def _free_trial_exhaustion(uid):
+def _free_trial_exhausted(uid):
     req = urllib.request.Request(
         f"{os.environ['BILLING_API_URL'].rstrip('/')}/api/v1/quota/vps/free-trial-usage",
         headers={"Accept": "application/json", "X-User-Uid": str(uid)},
@@ -46,10 +46,10 @@ def _free_trial_exhaustion(uid):
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
             trial = json.loads(resp.read().decode("utf-8"))
-        return bool(trial["trial_exhausted"]), True
+        return bool(trial["trial_exhausted"])
     except Exception as e:
         print(f"VPS free trial check failed for uid={uid}: {type(e).__name__}: {e}", flush=True)
-        return True, False
+        return True
 
 
 def trial_heartbeat(uid):
@@ -68,8 +68,7 @@ def trial_heartbeat(uid):
 ################################################################################
 def require_avail_vps_quota(uid):
     quota = _get_vps_quota(uid)
-    trial_exhausted, _ = _free_trial_exhaustion(uid)
-    if quota["total_vps_units"] <= 0 or trial_exhausted:
+    if quota["total_vps_units"] <= 0 or _free_trial_exhausted(uid):
         raise UserFacingError("vps_quota_denied", "No available VPS quota")
     return quota
 
@@ -169,13 +168,9 @@ def _record_latest_user_disk_activity(uid, rows):
     return last_disk_activity_at
 
 
-def _delete_provision(uid, provision_id, preserve_bkt):
+def _delete_provision(uid, provision_id):
     from main import sandbox_provision_delete
-    return sandbox_provision_delete(
-        provision_id,
-        preserve_bkt=preserve_bkt,
-        uid=uid,
-    )
+    return sandbox_provision_delete(provision_id, preserve_bkt=True, uid=uid)
 
 
 def _reconcile_user_vps(uid, rows):
@@ -186,15 +181,12 @@ def _reconcile_user_vps(uid, rows):
     if not rows:
         return {"deleted": 0, "reason": "no_active_vps"}
 
-    trial_exhausted, trial_check_succeeded = _free_trial_exhaustion(uid)
-    if trial_exhausted:
+    if _free_trial_exhausted(uid):
         to_delete = rows
         reason = "trial_hours_exceeded"
-        preserve_bkt = False if trial_check_succeeded else True
     else:
         to_delete = []
         reason = "within_quota"
-        preserve_bkt = True
 
         quota = _get_vps_quota(uid)
         running_units = sum(row["vps_unit"] for row in rows)
@@ -207,11 +199,7 @@ def _reconcile_user_vps(uid, rows):
     deleted = 0
     for row in to_delete:
         try:
-            _delete_provision(
-                uid,
-                row["provision_id"],
-                preserve_bkt=preserve_bkt,
-            )
+            _delete_provision(uid, row["provision_id"])
             deleted += 1
         except Exception as e:
             print(f"delete enqueue failed for {row['provision_id']}: {type(e).__name__}: {e}", flush=True)
