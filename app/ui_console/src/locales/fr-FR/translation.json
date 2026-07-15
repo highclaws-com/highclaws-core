@@ -369,7 +369,7 @@
     "model_not_tested": "Le modèle est associé et prêt à être testé.",
     "create_sandbox": "Créer une sandbox",
     "add_model": "Connecter un modèle d'IA",
-    "continue_in_sandboxes": "Continuer dans Sandboxes",
+    "continue_in_sandboxes": "Accéder aux Sandboxes et {{action}}",
     "review_model_config": "Vérifier la configuration du modèle",
     "bind_test_model": "Associer et tester le modèle",
     "test_model": "Tester le modèle",

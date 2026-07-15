@@ -186,7 +186,8 @@
                     icon="pi pi-arrow-right"
                     icon-pos="right"
                     :disabled="!stepTwo.complete"
-                    @click="activateCallback('3')"
+                    :loading="stepThree.loading"
+                    @click="activateStepThree(activateCallback)"
                   />
                 </div>
               </div>
@@ -230,7 +231,9 @@
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      {{ $t('get_started.continue_in_sandboxes') }}
+                      {{ $t('get_started.continue_in_sandboxes', {
+                        action: $t('connect_to_im')
+                      }) }}
                     </a>
                   </div>
                 </div>
@@ -249,7 +252,7 @@
                   <blockquote>{{ $t('get_started.google_prompt') }}</blockquote>
                 </div>
 
-                <div v-if="stepThree.connectorBound" class="checklist">
+                <div class="checklist">
                   <div class="checklist-item">
                     <Checkbox :model-value="stepThree.browserTaskComplete" binary disabled />
                     <span>{{ $t('get_started.first_task') }}</span>
@@ -412,6 +415,8 @@ class StepThree {
   connectors = []
   connectorId = null
   connectorRefs = []
+  loaded = false
+  loading = false
 
   get selectedConnector() {
     if (this.connectorId === null) return null
@@ -575,6 +580,7 @@ const loadMocks = () => {
     binding_provider: 'openrouter'
   }
   stepThree.connectors = [{ id: 'connector-demo', name: 'Telegram', provider: 'Telegram' }]
+  stepThree.loaded = true
   stepTwo.sandboxId = 'sandbox-demo'
   stepThree.connectorId = 'connector-demo'
   stepThree.connectorRefs = ['connector-demo']
@@ -630,21 +636,39 @@ const refreshOverview = async () => {
 
 const refreshSelectedState = async () => {
   stepTwo.overview = stepTwo.selectedSandbox?.overview ?? null
-  stepThree.connectorRefs = []
   stepTwo.modelHealthy = false
   stepTwo.modelResponse = ''
   stepTwo.testRunning = false
   if (!stepTwo.selectedSandbox) return
-  const results = await Promise.allSettled([
-    refreshOverview(),
-    loadConnectorRefs()
-  ])
-  if (results[1].status === 'fulfilled') {
-    stepThree.connectorRefs = results[1].value
-  } else {
-    loadFailed.value = true
+  await refreshOverview()
+}
+
+const loadStepThreeState = async (force = false) => {
+  if (isLayoutDebug || stepThree.loading || (stepThree.loaded && !force)) return
+  stepThree.loading = true
+  stepThree.connectors = []
+  stepThree.connectorId = null
+  stepThree.connectorRefs = []
+  try {
+    const results = await Promise.allSettled([
+      loadConnectors(),
+      loadConnectorRefs()
+    ])
+    if (results[1].status === 'fulfilled') {
+      stepThree.connectorRefs = results[1].value
+    }
+    stepThree.loaded = results.every((result) => result.status === 'fulfilled')
+    if (!stepThree.loaded) loadFailed.value = true
+    chooseBoundConnector()
+  } finally {
+    stepThree.loading = false
   }
-  chooseBoundConnector()
+}
+
+const activateStepThree = async (activateCallback) => {
+  if (stepThree.loading) return
+  await loadStepThreeState()
+  activateCallback('3')
 }
 
 const firstIncompleteStep = () => {
@@ -665,11 +689,19 @@ const refreshAll = async () => {
       const results = await Promise.allSettled([
         loadSubscription(),
         loadProvisions(),
-        loadModelBinding(),
-        loadConnectors()
+        loadModelBinding()
       ])
       if (results.some((result) => result.status === 'rejected')) loadFailed.value = true
-      await refreshSelectedState()
+      try {
+        await refreshSelectedState()
+      } catch (error) {
+        console.error('Sandbox state refresh failed', error)
+      }
+      if (['3', '4'].includes(activeStep.value)) {
+        await loadStepThreeState(true)
+      } else {
+        stepThree.loaded = false
+      }
     }
     if (!initialized.value) activeStep.value = firstIncompleteStep()
   } finally {

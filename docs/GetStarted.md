@@ -26,6 +26,11 @@ The vertical PrimeVue Stepper resumes at the first incomplete step. Completed
 steps use semantic PrimeVue theme tokens so their state remains visible in
 both light and dark mode.
 
+Every checklist row in a step is always visible, including while its
+prerequisites are incomplete. Completion state may change the checkbox, copy,
+or action, but must never control whether the row is rendered. Exercises and
+controls may remain unavailable until their prerequisites are ready.
+
 The console root route initially opens `/get-started`. Once Step 4 is reached,
 the page stores a local completion marker without navigating away. Later
 visits to the console root open `/console/sandbox`; `/console/get-started`
@@ -176,18 +181,21 @@ Codex-based models. No new backend health endpoint is required.
 
 ## Step 3: Create and bind a connector
 
+Load the connector list and the selected sandbox's connector references only
+when the user enters Step 3. A page refresh reloads this state only while Step
+3 or Step 4 is active; Steps 1 and 2 do not make connector API requests.
+
 Show three read-only checklist items:
 
 - **Connector created**
 - **Connector bound to the sandbox**
 - **Google is open in the browser**
 
-Show the connector-created and connector-bound checks first. Once both are
-complete, place the short instruction exercise below them, followed by the
-Google-in-browser completion check. This keeps the prerequisites, task, and
-observable result in their natural order. When configuration is incomplete,
-replace the affected check's completed-state label with the relevant
-link-styled action. Open `/console/sandbox` or
+Always show all three checks, including before any prerequisite is complete.
+Show the short instruction exercise once the connector is bound. This keeps
+the full checklist visible while its completion state changes. When
+configuration is incomplete, replace the affected check's completed-state
+label with the relevant link-styled action. Open `/console/sandbox` or
 `/console/connectors?tab=connectors` in a new tab, and restore the
 completed-state label once the check is complete.
 

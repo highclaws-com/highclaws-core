@@ -369,7 +369,7 @@
     "model_not_tested": "模型已綁定，可以開始測試。",
     "create_sandbox": "建立沙盒",
     "add_model": "連接 AI 模型",
-    "continue_in_sandboxes": "前往沙盒",
+    "continue_in_sandboxes": "前往沙盒並{{action}}",
     "review_model_config": "檢查模型設定",
     "bind_test_model": "綁定並測試模型",
     "test_model": "測試模型",

@@ -369,7 +369,7 @@
     "model_not_tested": "モデルは割り当て済みで、テストできます。",
     "create_sandbox": "サンドボックスを作成",
     "add_model": "AI モデルを接続",
-    "continue_in_sandboxes": "サンドボックスへ移動",
+    "continue_in_sandboxes": "サンドボックスへ移動して{{action}}",
     "review_model_config": "モデル設定を確認",
     "bind_test_model": "モデルを割り当ててテスト",
     "test_model": "モデルをテスト",
