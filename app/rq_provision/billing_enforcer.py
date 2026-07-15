@@ -1,6 +1,7 @@
 import json
 import os
 import time
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta
 
@@ -11,6 +12,7 @@ from task_utils import (
     check_and_guard_workload,
     db_url,
     get_redis_connection,
+    provision_tables,
     provision_summary,
     relay_sandbox_mgr_request,
 )
@@ -23,7 +25,9 @@ DEAD_STATUSES = ("deleted", "deleting", "failure")
 dead_status_sql = "(" + ", ".join(f"'{status}'" for status in DEAD_STATUSES) + ")"
 POLL_SECONDS = int(os.getenv("VPS_BILLING_ENFORCER_POLL_SECONDS", "60"))
 ACTIVE_SANDBOX_PAGE_SIZE = 100
-provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
+BILLING_API_URL = os.environ["BILLING_API_URL"].rstrip("/")
+BILLING_API_V1_URL = f"{BILLING_API_URL}/api/v1"
+RQ_API_V1_URL = f"{os.environ['RQ_API_URL'].rstrip('/')}/api/v1"
 
 
 ################################################################################
@@ -31,7 +35,7 @@ provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
 ################################################################################
 def _get_vps_quota(uid):
     req = urllib.request.Request(
-        f"{os.environ['BILLING_API_URL'].rstrip('/')}/api/v1/quota/vps",
+        f"{BILLING_API_V1_URL}/quota/vps",
         headers={"Accept": "application/json", "X-User-Uid": str(uid)},
     )
     with urllib.request.urlopen(req, timeout=10) as resp:
@@ -40,7 +44,7 @@ def _get_vps_quota(uid):
 
 def _free_trial_exhausted(uid):
     req = urllib.request.Request(
-        f"{os.environ['BILLING_API_URL'].rstrip('/')}/api/v1/quota/vps/free-trial-usage",
+        f"{BILLING_API_V1_URL}/quota/vps/free-trial-usage",
         headers={"Accept": "application/json", "X-User-Uid": str(uid)},
     )
     try:
@@ -54,7 +58,7 @@ def _free_trial_exhausted(uid):
 
 def trial_heartbeat(uid):
     req = urllib.request.Request(
-        f"{os.environ['BILLING_API_URL'].rstrip('/')}/internal/vps/trial-heartbeat/{uid}",
+        f"{BILLING_API_URL}/internal/vps/trial-heartbeat/{uid}",
         data=b"",
         headers={"Accept": "application/json", "Content-Type": "application/json"},
         method="POST",
@@ -169,8 +173,14 @@ def _record_latest_user_disk_activity(uid, rows):
 
 
 def _delete_provision(uid, provision_id):
-    from main import sandbox_provision_delete
-    return sandbox_provision_delete(provision_id, preserve_bkt=True, uid=uid)
+    provision_id = urllib.parse.quote(str(provision_id), safe="")
+    req = urllib.request.Request(
+        f"{RQ_API_V1_URL}/provision/{provision_id}?preserve_bkt=true",
+        headers={"Accept": "application/json", "X-User-Uid": str(uid)},
+        method="DELETE",
+    )
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        return json.loads(resp.read().decode("utf-8"))
 
 
 def _reconcile_user_vps(uid, rows):
@@ -229,25 +239,14 @@ def _billing_enforcer_repeat():
     for uid in users:
         try:
             rows = _active_user_vps_rows(uid)
-        except Exception as e:
-            print(f"VPS billing active rows query failed for uid={uid}: {type(e).__name__}: {e}", flush=True)
-            continue
-
-        last_disk_activity_at = None
-        try:
             last_disk_activity_at = _record_latest_user_disk_activity(uid, rows)
-        except Exception as e:
-            print(f"billing activity record failed for uid={uid}: {type(e).__name__}: {e}", flush=True)
-
-        try:
-            try:
-                trial_heartbeat(uid)
-            except Exception as e:
-                print(f"VPS trial heartbeat failed for uid={uid}: {type(e).__name__}: {e}", flush=True)
-
+            trial_heartbeat(uid)
             results.append({
                 "uid": uid,
-                "last_disk_activity_at": last_disk_activity_at.isoformat() if last_disk_activity_at else None,
+                "last_disk_activity_at": (
+                    last_disk_activity_at.isoformat()
+                    if last_disk_activity_at else None
+                ),
                 **_reconcile_user_vps(uid, rows),
             })
         except Exception as e:

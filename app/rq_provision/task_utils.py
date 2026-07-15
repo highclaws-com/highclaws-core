@@ -419,6 +419,9 @@ def hard_delete_provision_records(table, user_uid, provision_id):
 #######################
 # Provision Interface
 #######################
+provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
+
+
 def provision_summary(user_uid, def_table, tables,
     result_src=None,
     provision_id=None,

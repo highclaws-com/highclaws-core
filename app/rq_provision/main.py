@@ -23,6 +23,7 @@ from task_utils import (
     get_redis_connection,
     run_provision,
     run_bare_task,
+    provision_tables,
     provision_summary,
     claim_prebuilt_node,
     assign_available,
@@ -51,7 +52,6 @@ from task_provision_proxy    import task_provision_mtls_proxy, task_teardown_mtl
 
 app = FastAPI()
 spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
-provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
 
 
 def task_teardown_vps_node(provider, **kwargs):
