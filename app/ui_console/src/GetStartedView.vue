@@ -101,7 +101,7 @@
                     <a
                       v-else
                       class="checklist-action-link"
-                      href="/sandbox"
+                      href="/console/sandbox"
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -116,7 +116,7 @@
                     <a
                       v-else
                       class="checklist-action-link"
-                      href="/connectors?tab=models"
+                      href="/console/connectors?tab=models"
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -151,7 +151,7 @@
                     <a
                       v-else-if="stepTwo.modelExists && !stepTwo.modelBound"
                       class="checklist-action-link"
-                      href="/sandbox"
+                      href="/console/sandbox"
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -204,7 +204,7 @@
                     <a
                       v-else
                       class="checklist-action-link"
-                      href="/connectors?tab=connectors"
+                      href="/console/connectors?tab=connectors"
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -219,7 +219,7 @@
                     <a
                       v-else
                       class="checklist-action-link"
-                      href="/sandbox"
+                      href="/console/sandbox"
                       target="_blank"
                       rel="noopener noreferrer"
                     >

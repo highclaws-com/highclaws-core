@@ -18,7 +18,8 @@ incomplete item links the user to `/sandbox`, `/connectors?tab=models`, or
 place that changes configuration. Incomplete configuration checks replace
 their completed-state copy with a localized, link-styled action that opens
 the owning workflow in a new tab. Do not render separate route-action buttons
-above the checklist.
+above the checklist. These anchors use the production console paths
+`/console/sandbox` and `/console/connectors?...`.
 
 The vertical PrimeVue Stepper resumes at the first incomplete step. Completed
 steps use semantic PrimeVue theme tokens so their state remains visible in
