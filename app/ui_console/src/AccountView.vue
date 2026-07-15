@@ -6,7 +6,14 @@
         <div class="account-layout">
           <section class="account-hero">
             <div class="identity-block">
-              <a href="https://gravatar.com/" target="_blank" rel="noopener noreferrer" class="avatar-link">
+              <a
+                href="https://gravatar.com/profile/avatars"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="avatar-link"
+                :aria-label="$t('change_avatar_tooltip')"
+                v-tooltip.top="$t('change_avatar_tooltip')"
+              >
                 <Avatar
                   :image="account.avatarUrl"
                   :label="account.avatarUrl ? null : avatarInitLetter"
