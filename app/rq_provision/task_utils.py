@@ -691,9 +691,8 @@ def generate_jwt(uid, minutes=10):
 
 
 ########################
-# Relay function
+# Connectors
 ########################
-cookie_name = os.getenv("JWT_COOKIE_NAME", "JWT_Token")
 max_rids_per_reload = int(os.getenv('MAX_RIDS_PER_RELOAD', '6'))
 valid_reload_tables = {'Models', 'Connectors'}
 
@@ -788,6 +787,35 @@ def db_clear_sandbox_reload_refs(user_uid, provision_id, table):
 
         return reload_rowcount
 
+
+def sandbox_reload_ref_update(user_uid: int, provision_id: str, table: str, rows: list[dict]):
+    if table not in valid_reload_tables:
+        raise ValueError(f"Invalid reload table: {table}")
+    init_timestamp = datetime.now(timezone.utc)
+    try:
+        with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+            for row in rows:
+                cur.execute(
+                    '''INSERT INTO "SandboxReload"
+                        (user_uid, provision_id, init_timestamp, last_timestamp, status, ref_table, ref_rid)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s)''',
+                    (user_uid, provision_id, init_timestamp, None, "success", table, row['id'])
+                )
+    except Exception:
+        with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+            for row in rows:
+                cur.execute(
+                    '''DELETE FROM "SandboxExclusiveKey"
+                        WHERE user_uid=%s AND provision_id=%s AND ref_table=%s AND ref_rid=%s''',
+                    (user_uid, provision_id, table, row['id'])
+                )
+        raise
+
+
+########################
+# Relay function
+########################
+cookie_name = os.getenv("JWT_COOKIE_NAME", "JWT_Token")
 
 def relay_sandbox_mgr_request(user_uid, dest_url, method, payload=None, restart=True):
     token = generate_jwt(user_uid, minutes=2)
@@ -956,30 +984,6 @@ def sandbox_reload_relay(
             raise RuntimeError("Failed to update reload reference fields")
 
     return result
-
-
-def sandbox_reload_ref_update(user_uid: int, provision_id: str, table: str, rows: list[dict]):
-    if table not in valid_reload_tables:
-        raise ValueError(f"Invalid reload table: {table}")
-    init_timestamp = datetime.now(timezone.utc)
-    try:
-        with psycopg.connect(db_url) as conn, conn.cursor() as cur:
-            for row in rows:
-                cur.execute(
-                    '''INSERT INTO "SandboxReload"
-                        (user_uid, provision_id, init_timestamp, last_timestamp, status, ref_table, ref_rid)
-                        VALUES (%s, %s, %s, %s, %s, %s, %s)''',
-                    (user_uid, provision_id, init_timestamp, None, "success", table, row['id'])
-                )
-    except Exception:
-        with psycopg.connect(db_url) as conn, conn.cursor() as cur:
-            for row in rows:
-                cur.execute(
-                    '''DELETE FROM "SandboxExclusiveKey"
-                        WHERE user_uid=%s AND provision_id=%s AND ref_table=%s AND ref_rid=%s''',
-                    (user_uid, provision_id, table, row['id'])
-                )
-        raise
 
 
 def sandbox_persona_prompt_relay(provision_id: str, prompt: str, host: str, **_vars):
