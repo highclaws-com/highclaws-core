@@ -116,7 +116,7 @@
     }
   },
   "change_email": "修改邮箱",
-  "err_load_provisions_failed": "无法获取沙箱信息，网络是否断开？",
+  "err_load_provisions_failed": "无法获取沙箱信息，请稍后再试。",
   "err_rename_failed": "重命名失败，请稍后再试。",
   "err_refresh_failed": "刷新失败，请稍后再试。",
   "err_create_model_failed": "创建模型失败，请稍后再试。",

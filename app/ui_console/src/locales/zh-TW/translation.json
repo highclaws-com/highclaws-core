@@ -116,7 +116,7 @@
     }
   },
   "change_email": "變更電子郵件",
-  "err_load_provisions_failed": "無法取得沙盒資訊。網路是否已中斷？",
+  "err_load_provisions_failed": "無法取得沙盒資訊，請稍後再試。",
   "err_rename_failed": "重新命名失敗，請稍後再試。",
   "err_refresh_failed": "重新整理失敗，請稍後再試。",
   "err_create_model_failed": "無法建立模型，請稍後再試。",

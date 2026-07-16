@@ -116,7 +116,7 @@
     }
   },
   "change_email": "Alterar e-mail",
-  "err_load_provisions_failed": "Não foi possível obter as informações do sandbox. A rede está desconectada?",
+  "err_load_provisions_failed": "Não foi possível obter as informações do sandbox. Tente novamente mais tarde.",
   "err_rename_failed": "Não foi possível renomear. Tente novamente mais tarde.",
   "err_refresh_failed": "Não foi possível atualizar. Tente novamente mais tarde.",
   "err_create_model_failed": "Não foi possível criar o modelo. Tente novamente mais tarde.",

@@ -116,7 +116,7 @@
     }
   },
   "change_email": "Changer l'e-mail",
-  "err_load_provisions_failed": "Impossible d'obtenir les informations du bac à sable, le réseau est-il déconnecté ?",
+  "err_load_provisions_failed": "Impossible d’obtenir les informations de la sandbox. Veuillez réessayer plus tard.",
   "err_rename_failed": "Échec du renommage, veuillez réessayer plus tard.",
   "err_refresh_failed": "Échec de l'actualisation, veuillez réessayer plus tard.",
   "err_create_model_failed": "Échec de la création du modèle, veuillez réessayer plus tard.",

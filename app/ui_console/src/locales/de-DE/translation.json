@@ -115,7 +115,7 @@
     }
   },
   "change_email": "E-Mail-Adresse ändern",
-  "err_load_provisions_failed": "Sandbox-Informationen konnten nicht geladen werden. Ist die Netzwerkverbindung getrennt?",
+  "err_load_provisions_failed": "Sandbox-Informationen konnten nicht geladen werden. Bitte versuchen Sie es später erneut.",
   "err_rename_failed": "Umbenennen fehlgeschlagen. Bitte versuchen Sie es später erneut.",
   "err_refresh_failed": "Aktualisieren fehlgeschlagen. Bitte versuchen Sie es später erneut.",
   "err_create_model_failed": "Modell konnte nicht erstellt werden. Bitte versuchen Sie es später erneut.",

@@ -116,7 +116,7 @@
     }
   },
   "change_email": "Change Email",
-  "err_load_provisions_failed": "Unable to get sandbox information. Is the network disconnected?",
+  "err_load_provisions_failed": "Unable to get sandbox information. Please try again later.",
   "err_rename_failed": "Failed to rename, please try again later.",
   "err_refresh_failed": "Failed to refresh, please try again later.",
   "err_create_model_failed": "Failed to create model, please try again later.",

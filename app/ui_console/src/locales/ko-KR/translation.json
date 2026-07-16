@@ -116,7 +116,7 @@
     }
   },
   "change_email": "이메일 변경",
-  "err_load_provisions_failed": "샌드박스 정보를 가져올 수 없습니다. 네트워크 연결이 끊어졌나요?",
+  "err_load_provisions_failed": "샌드박스 정보를 가져올 수 없습니다. 잠시 후 다시 시도해 주세요.",
   "err_rename_failed": "이름을 바꾸지 못했습니다. 나중에 다시 시도해 주세요.",
   "err_refresh_failed": "새로 고치지 못했습니다. 나중에 다시 시도해 주세요.",
   "err_create_model_failed": "모델을 생성하지 못했습니다. 나중에 다시 시도해 주세요.",
