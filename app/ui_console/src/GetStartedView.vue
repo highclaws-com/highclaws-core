@@ -101,15 +101,15 @@
                     <span v-if="stepTwo.sandboxExists">
                       {{ $t('get_started.sandbox_created') }}
                     </span>
-                    <a
+                    <RouterLink
                       v-else
                       class="checklist-action-link"
-                      href="/console/sandbox"
+                      :to="{ name: 'Sandbox' }"
                       target="_blank"
                       rel="noopener noreferrer"
                     >
                       {{ $t('create_first_sandbox') }}
-                    </a>
+                    </RouterLink>
                   </div>
                   <div class="checklist-item">
                     <Checkbox :model-value="stepTwo.modelBound" binary disabled />
@@ -127,14 +127,14 @@
                           })"
                         >
                           <template #action>
-                            <a
+                            <RouterLink
                               class="checklist-action-link"
-                              href="/console/sandbox"
+                              :to="{ name: 'Sandbox' }"
                               target="_blank"
                               rel="noopener noreferrer"
                             >
                               {{ $t('set_ai_model') }}
-                            </a>
+                            </RouterLink>
                           </template>
                         </TranslationComponent>
                       </span>
@@ -221,15 +221,15 @@
                     <span v-if="stepThree.connectorExists">
                       {{ $t('get_started.connector_created') }}
                     </span>
-                    <a
+                    <RouterLink
                       v-else
                       class="checklist-action-link"
-                      href="/console/connectors?tab=connectors"
+                      :to="{ name: 'Connectors', query: { tab: 'connectors' } }"
                       target="_blank"
                       rel="noopener noreferrer"
                     >
                       {{ $t('create_first_connector') }}
-                    </a>
+                    </RouterLink>
                   </div>
                   <div class="checklist-item">
                     <Checkbox :model-value="stepThree.connectorBound" binary disabled />
@@ -237,14 +237,14 @@
                       {{ $t('get_started.connector_bound') }}
                     </span>
                     <template v-else>
-                      <a
+                      <RouterLink
                         class="checklist-action-link"
-                        href="/console/sandbox"
+                        :to="{ name: 'Sandbox' }"
                         target="_blank"
                         rel="noopener noreferrer"
                       >
                         {{ $t('connect_to_im') }}
-                      </a>
+                      </RouterLink>
                       <span class="action-help">
                         <TranslationComponent
                           :translation="$t('get_started.sandbox_menu_hint')"
@@ -337,8 +337,8 @@
                     icon="pi pi-server"
                     severity="secondary"
                     outlined
-                    as="a"
-                    href="/console/sandbox"
+                    :as="RouterLink"
+                    :to="{ name: 'Sandbox' }"
                   />
                   <Button
                     v-if="tutorialUrl"
@@ -359,6 +359,7 @@
 <script setup>
 import axios from 'axios'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import { TranslationComponent, useTranslation } from 'i18next-vue'
 
 import Button from 'primevue/button'
