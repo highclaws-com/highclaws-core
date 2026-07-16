@@ -777,7 +777,7 @@ const runModelHealthTest = async () => {
       stepTwo.selectedSandbox.hostUrl,
       i18next.resolvedLanguage || i18next.language
     )
-    const assistantText = result.output_text.trim()
+    const assistantText = result.output[0].content[0].text.trim()
     if (result.status !== 'completed' || !assistantText) {
       throw new Error('Empty model response')
     }
