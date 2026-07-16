@@ -376,7 +376,7 @@
     "model_test_failed": "The bound model did not respond. Try again or bind a different model.",
     "step_connector": "Create and bind a connector",
     "connector_created": "Connector created",
-    "connector_bound": "Connector bound to the sandbox",
+    "connector_bound": "Bound {{connector}} to {{sandbox}} sandbox",
     "first_task": "Google is open in the browser",
     "choose_connector": "Messaging connector",
     "no_connector": "No messaging connector has been created yet.",

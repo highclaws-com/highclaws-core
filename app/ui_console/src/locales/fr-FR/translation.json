@@ -376,7 +376,7 @@
     "model_test_failed": "Le modèle associé n’a pas répondu. Réessayez ou associez un autre modèle.",
     "step_connector": "Créer et associer un connecteur",
     "connector_created": "Connecteur créé",
-    "connector_bound": "Connecteur associé à la sandbox",
+    "connector_bound": "{{connector}} associé à la sandbox {{sandbox}}",
     "first_task": "Google est ouvert dans le navigateur",
     "choose_connector": "Connecteur de messagerie",
     "no_connector": "Aucun connecteur de messagerie n'a encore été créé.",

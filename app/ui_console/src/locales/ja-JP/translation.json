@@ -376,7 +376,7 @@
     "model_test_failed": "接続されているモデルから応答がありません。もう一度お試しいただくか、別のモデルを接続してください。",
     "step_connector": "コネクターを作成して接続する",
     "connector_created": "コネクターを作成済み",
-    "connector_bound": "コネクターをサンドボックスに接続済み",
+    "connector_bound": "{{connector}} を {{sandbox}} サンドボックスに接続済み",
     "first_task": "ブラウザーで Google が開いている",
     "choose_connector": "メッセージコネクター",
     "no_connector": "メッセージコネクターはまだ作成されていません。",

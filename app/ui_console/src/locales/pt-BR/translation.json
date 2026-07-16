@@ -375,7 +375,7 @@
     "model_test_failed": "O modelo vinculado não respondeu. Tente novamente ou vincule outro modelo.",
     "step_connector": "Criar e vincular um conector",
     "connector_created": "Conector criado",
-    "connector_bound": "Conector vinculado ao sandbox",
+    "connector_bound": "{{connector}} vinculado ao sandbox {{sandbox}}",
     "first_task": "O Google está aberto no navegador",
     "choose_connector": "Conector de mensagens",
     "no_connector": "Nenhum conector de mensagens foi criado ainda.",

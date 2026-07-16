@@ -236,7 +236,10 @@
                   <div class="checklist-item">
                     <Checkbox :model-value="stepThree.connectorBound" binary disabled />
                     <span v-if="stepThree.connectorBound">
-                      {{ $t('get_started.connector_bound') }}
+                      {{ $t('get_started.connector_bound', {
+                        connector: stepThree.connectorBinding.connector_name,
+                        sandbox: stepTwo.selectedSandbox.name
+                      }) }}
                     </span>
                     <template v-else>
                       <RouterLink
@@ -495,25 +498,19 @@ class StepTwo {
 }
 
 class StepThree {
-  connectors = []
-  connectorId = null
-  connectorRefs = []
+  connectorCount = 0
+  connectorBinding = null
   loaded = false
   loading = false
 
-  get selectedConnector() {
-    if (this.connectorId === null) return null
-    const connector = this.connectors.find((item) => item.id === this.connectorId)
-    if (!connector) throw new Error(`Connector ${this.connectorId} is missing`)
-    return connector
-  }
-  get connectorExists() { return this.connectors.length > 0 }
+  get connectorExists() { return this.connectorCount > 0 }
 
   get connectorBound() {
-    if (!this.selectedConnector || !stepTwo.overview) return false
-    const provider = this.selectedConnector.provider.toLowerCase()
-    return this.connectorRefs.includes(this.connectorId) &&
-      stepTwo.overview.connectors.providers.some((item) => item.toLowerCase() === provider)
+    if (!stepTwo.overview || !this.connectorBinding) return false
+    const providers = stepTwo.overview.connectors.providers.map((provider) => (
+      provider.toLowerCase()
+    ))
+    return providers.includes(this.connectorBinding.connector_provider.toLowerCase())
   }
 
   get browserTaskComplete() {
@@ -581,11 +578,11 @@ const loadModelBinding = async () => {
   return binding
 }
 
-const loadConnectors = async () => {
+const loadConnectorCount = async () => {
   const response = await axios.get(`${connectorsApiPrefix}connectors`, {
-    params: { limit: 50, offset: 0, sort_field: 'used_by_total', sort_order: 1 }
+    params: { limit: 1 }
   })
-  return response.data.items
+  return response.data.total_records
 }
 
 const loadMocks = () => {
@@ -606,10 +603,13 @@ const loadMocks = () => {
     binding_name: 'gpt-4o-mini',
     binding_provider: 'openrouter'
   }
-  stepThree.connectors = [{ id: 'connector-demo', name: 'Telegram', provider: 'Telegram' }]
+  stepThree.connectorCount = 1
+  stepThree.connectorBinding = {
+    connector_id: 'connector-demo',
+    connector_name: 'Telegram',
+    connector_provider: 'Telegram'
+  }
   stepTwo.sandboxId = 'sandbox-demo'
-  stepThree.connectorId = 'connector-demo'
-  stepThree.connectorRefs = ['connector-demo']
   stepTwo.overview = {
     browser: {
       status: 'ok',
@@ -644,13 +644,12 @@ const loadSandboxOverview = async (hostUrl) => {
   return response.data
 }
 
-const loadConnectorRefs = async (sandboxId) => {
-  if (!sandboxId) return []
+const loadConnectorBinding = async (sandboxId) => {
+  if (!sandboxId) return null
   const response = await axios.get(
-    `${provisionApiPrefix}sandbox/reload/${sandboxId}`,
-    { params: { table: 'Connectors' } }
+    `${provisionApiPrefix}sandbox/${sandboxId}/connector-binding`
   )
-  return response.data.rids
+  return response.data
 }
 
 const refreshSelectedState = async (updateState) => {
@@ -677,29 +676,23 @@ const loadStepThreeState = async () => {
   if (stepThree.loading || (updateState && stepThree.loaded)) return
   stepThree.loading = true
   if (updateState) {
-    stepThree.connectors = []
-    stepThree.connectorId = null
-    stepThree.connectorRefs = []
+    stepThree.connectorCount = 0
+    stepThree.connectorBinding = null
   }
   try {
     const results = await Promise.allSettled([
-      loadConnectors(),
-      loadConnectorRefs(stepTwo.sandboxId)
+      loadConnectorCount(),
+      loadConnectorBinding(stepTwo.sandboxId)
     ])
     if (updateState && results[0].status === 'fulfilled') {
-      stepThree.connectors = results[0].value
+      stepThree.connectorCount = results[0].value
     }
     if (updateState && results[1].status === 'fulfilled') {
-      stepThree.connectorRefs = results[1].value
+      stepThree.connectorBinding = results[1].value
     }
     const loaded = results.every((result) => result.status === 'fulfilled')
     if (updateState) stepThree.loaded = loaded
     if (!loaded) showRefreshError()
-    if (updateState) {
-      stepThree.connectorId = stepThree.connectors.find((connector) => (
-        stepThree.connectorRefs.includes(connector.id)
-      ))?.id ?? null
-    }
   } finally {
     stepThree.loading = false
   }

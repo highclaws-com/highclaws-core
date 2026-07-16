@@ -198,14 +198,14 @@ Codex-based models. No new backend health endpoint is required.
 
 ## Step 3: Create and bind a connector
 
-Load the connector list and the selected sandbox's connector references only
-when the user enters Step 3. A page refresh reloads this state only while Step
-3 or Step 4 is active; Steps 1 and 2 do not make connector API requests.
+Load the connector count and the selected sandbox's latest connector binding
+only when the user enters Step 3. A page refresh reloads this state only while
+Step 3 or Step 4 is active; Steps 1 and 2 do not make connector API requests.
 
 Show three read-only checklist items:
 
 - **Connector created**
-- **Connector bound to the sandbox**
+- **{Connector name} bound to {sandbox name} sandbox**
 - **Google is open in the browser**
 
 Always show all three checks, including before any prerequisite is complete.
@@ -224,25 +224,29 @@ app in their normal way.
 
 **Primary action:** Link to `/console/connectors?tab=connectors`.
 
-**Completion condition:** The authenticated connector list contains at least
-one item:
+**Completion condition:** The authenticated connector count is greater than
+zero. Request one row and use `total_records`, so pagination does not affect
+the result:
 
 ```text
-GET ${VITE_CONNECTORS_API_PREFIX}connectors
+GET ${VITE_CONNECTORS_API_PREFIX}connectors?limit=1
 ```
 
 ### Connector bound to the sandbox
 
-The page automatically looks for a connector whose ID is present in the
-sandbox refs and whose provider appears in the manager overview. It never
-shows a connector dropdown and never submits a binding operation.
+The page loads the latest connector bound to the selected sandbox from the
+provision API and checks whether its provider appears in the manager overview.
+The database query is scoped by both user and provision ID and uses `LIMIT 1`.
+It never loads a paginated connector list for this join, shows a connector
+dropdown, or submits a binding operation. Once complete, show both the
+connector name and sandbox name in the checklist label.
 
 **Primary action:** If no binding is found, link to `/console/sandbox`.
 
 **Completion condition:** The same connector is reported by both:
 
 ```text
-GET ${VITE_PROVISION_API_PREFIX}sandbox/reload/{provisionId}?table=Connectors
+GET ${VITE_PROVISION_API_PREFIX}sandbox/{provisionId}/connector-binding
 GET {hostUrl}/mgr/api/v1/overview
 ```
 
@@ -260,7 +264,7 @@ only for observing the AI assistant. Tell the user to issue the task through
 their messaging tool and not to click the browser's localized **New tab**
 action manually.
 
-Poll the sandbox overview while Step 3 is active:
+Refresh the sandbox overview only when the user clicks **Refresh**:
 
 ```text
 GET {hostUrl}/mgr/api/v1/overview

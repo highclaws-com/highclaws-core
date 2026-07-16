@@ -376,7 +376,7 @@
     "model_test_failed": "연결된 모델이 응답하지 않았습니다. 다시 시도하거나 다른 모델을 연결해 보세요.",
     "step_connector": "커넥터 만들기 및 연결",
     "connector_created": "커넥터 생성 완료",
-    "connector_bound": "커넥터를 샌드박스에 연결 완료",
+    "connector_bound": "{{connector}}을(를) {{sandbox}} 샌드박스에 연결 완료",
     "first_task": "브라우저에 Google이 열려 있음",
     "choose_connector": "메신저 커넥터",
     "no_connector": "아직 메신저 커넥터를 만들지 않았습니다.",

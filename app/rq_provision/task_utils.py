@@ -742,6 +742,26 @@ def db_get_sandbox_reload_ref_rids(user_uid, provision_id, table):
         return [row[0] for row in cur.fetchall()]
 
 
+def db_get_sandbox_connector_binding(user_uid, provision_id):
+    with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(
+            '''SELECT
+                    c.id AS connector_id,
+                    c.name AS connector_name,
+                    c.provider AS connector_provider
+                FROM "SandboxReload" sr
+                JOIN "Connectors" c ON c.id = sr.ref_rid
+                WHERE sr.user_uid=%s
+                  AND sr.provision_id=%s
+                  AND sr.ref_table='Connectors'
+                  AND sr.status='success'
+                ORDER BY sr.init_timestamp DESC, sr.id DESC
+                LIMIT 1''',
+            (user_uid, provision_id)
+        )
+        return cur.fetchone()
+
+
 def db_get_any_live_sandbox_binding(user_uid, table):
     if table not in valid_reload_tables:
         raise ValueError(f"Invalid reload table: {table}")

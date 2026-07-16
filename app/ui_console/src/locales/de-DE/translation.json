@@ -375,7 +375,7 @@
     "model_test_failed": "Das verbundene Modell hat nicht geantwortet. Versuchen Sie es erneut oder binden Sie ein anderes Modell.",
     "step_connector": "Connector erstellen und verbinden",
     "connector_created": "Connector erstellt",
-    "connector_bound": "Connector mit der Sandbox verbunden",
+    "connector_bound": "{{connector}} mit der Sandbox {{sandbox}} verbunden",
     "first_task": "Google ist im Browser geöffnet",
     "choose_connector": "Messenger-Connector",
     "no_connector": "Es wurde noch kein Messenger-Connector erstellt.",

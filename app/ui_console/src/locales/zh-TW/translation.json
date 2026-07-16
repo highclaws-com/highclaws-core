@@ -376,7 +376,7 @@
     "model_test_failed": "已綁定的模型未回覆，請再試一次或嘗試更換綁定的模型。",
     "step_connector": "建立並綁定連接器",
     "connector_created": "已建立連接器",
-    "connector_bound": "已將連接器綁定到沙盒",
+    "connector_bound": "已綁定 {{connector}} 到 {{sandbox}} 沙盒",
     "first_task": "瀏覽器內已經開啟 Google",
     "choose_connector": "聊天連接器",
     "no_connector": "尚未建立聊天連接器。",
