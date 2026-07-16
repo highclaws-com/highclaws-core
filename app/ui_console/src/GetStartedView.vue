@@ -567,7 +567,7 @@ const loadModelBinding = async (updateState) => {
     name: binding.sandbox_name,
     hostUrl: `https://${binding.host_url}`,
     overview: null,
-    status: binding.host_url ? 'checking' : 'preparing'
+    status: 'checking'
   }
   stepTwo.sandboxes = [sandbox]
   stepTwo.sandboxId = sandbox.provisionId
@@ -661,7 +661,7 @@ const loadConnectorRefs = async () => {
 
 const refreshOverview = async (updateState) => {
   const overview = await loadSandboxOverview(stepTwo.selectedSandbox, updateState)
-  if (updateState && overview) stepTwo.overview = overview
+  if (updateState) stepTwo.overview = overview
 }
 
 const refreshSelectedState = async (updateState) => {
@@ -737,18 +737,6 @@ const refreshAll = async (initialLoad) => {
   }
 }
 
-const getAssistantResponseText = (data) => {
-  const directText = (data.output_text || '').trim()
-  if (directText) return directText
-  return data.output
-    .filter((item) => item.role === 'assistant')
-    .flatMap((item) => item.content)
-    .filter((part) => part.type === 'output_text')
-    .map((part) => part.text.trim())
-    .filter(Boolean)
-    .join('\n')
-}
-
 const runModelHealthTest = async () => {
   if (stepTwo.testRunning) return
   stepTwo.clearModelTest()
@@ -763,7 +751,7 @@ const runModelHealthTest = async () => {
         input: [{
           role: 'user',
           content: 'Respond with one brief, plain-text greeting to the user. Do not call tools. ' +
-            `Reply in ${i18next.resolvedLanguage || i18next.language || 'en-US'}.`
+            `Reply in ${i18next.resolvedLanguage || i18next.language}.`
         }]
       },
       {
@@ -776,7 +764,7 @@ const runModelHealthTest = async () => {
         }
       }
     )
-    const assistantText = getAssistantResponseText(response.data)
+    const assistantText = response.data.output_text.trim()
     if (response.data.status !== 'completed' || !assistantText) {
       throw new Error('Empty model response')
     }
