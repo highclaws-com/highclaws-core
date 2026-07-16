@@ -349,7 +349,7 @@
     "step_sandbox_model": "建立沙盒並綁定 AI 模型",
     "sandbox_model_description": "選擇要使用的沙盒和 AI 模型，然後傳送一個簡短的測試請求。",
     "sandbox_created": "已建立沙盒",
-    "wait_for_sandbox_action": "請耐心等待沙盒{{status}}，前往{action}",
+    "wait_for_sandbox_action": "請耐心等待沙盒{{status}}，然後前往{action}",
     "sandbox_menu_hint": "（點擊沙盒最右側的 {menu} 下拉選單）",
     "model_bound": "已綁定 {{model}} 到 {{sandbox}} 沙盒",
     "model_working": "模型端點可用",
