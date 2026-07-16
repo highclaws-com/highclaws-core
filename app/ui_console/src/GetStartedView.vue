@@ -41,7 +41,7 @@
             <Step value="1">
               <span class="step-title">
                 {{ $t('get_started.step_plan') }}
-                <i v-if="stepOne.complete" class="pi pi-check-circle step-complete-icon" />
+                <i v-if="steps[0].data.complete" class="pi pi-check-circle step-complete-icon" />
               </span>
             </Step>
             <StepPanel>
@@ -51,17 +51,19 @@
                   <div class="plan-icon" aria-hidden="true"><i class="pi pi-wallet" /></div>
                   <div class="plan-card-copy">
                     <div class="plan-card-heading">
-                      <span class="plan-name">{{ stepOne.name }}</span>
+                      <span class="plan-name">{{ steps[0].data.name }}</span>
                       <Tag
-                        :value="stepOne.translatedStatus"
-                        :severity="stepOne.statusSeverity"
+                        :value="steps[0].data.translatedStatus"
+                        :severity="steps[0].data.statusSeverity"
                         rounded
                       />
                     </div>
-                    <p v-if="stepOne.note" class="plan-card-note">{{ stepOne.note }}</p>
+                    <p v-if="steps[0].data.note" class="plan-card-note">
+                      {{ steps[0].data.note }}
+                    </p>
                   </div>
                   <Button
-                    :label="stepOne.actionLabel"
+                    :label="steps[0].data.actionLabel"
                     icon="pi pi-arrow-up-right"
                     icon-pos="right"
                     as="a"
@@ -73,7 +75,7 @@
                     :label="$t('get_started.next')"
                     icon="pi pi-arrow-right"
                     icon-pos="right"
-                    :disabled="!isLayoutDebug && !stepOne.complete"
+                    :disabled="!isLayoutDebug && !steps[0].data.complete"
                     @click="activeStep = '2'"
                   />
                 </div>
@@ -85,15 +87,15 @@
             <Step value="2">
               <span class="step-title">
                 {{ $t('get_started.step_sandbox_model') }}
-                <i v-if="stepTwo.complete" class="pi pi-check-circle step-complete-icon" />
+                <i v-if="steps[1].data.complete" class="pi pi-check-circle step-complete-icon" />
               </span>
             </Step>
             <StepPanel>
               <div class="step-panel-content">
                 <div class="checklist">
                   <div class="checklist-item">
-                    <Checkbox :model-value="stepTwo.sandboxExists" binary disabled />
-                    <span v-if="stepTwo.sandboxExists">
+                    <Checkbox :model-value="steps[1].data.sandboxExists" binary disabled />
+                    <span v-if="steps[1].data.sandboxExists">
                       {{ $t('get_started.sandbox_created') }}
                     </span>
                     <RouterLink
@@ -106,11 +108,11 @@
                     </RouterLink>
                   </div>
                   <div class="checklist-item">
-                    <Checkbox :model-value="stepTwo.modelBound" binary disabled />
-                    <span v-if="stepTwo.modelBound">
+                    <Checkbox :model-value="steps[1].data.modelBound" binary disabled />
+                    <span v-if="steps[1].data.modelBound">
                       {{ $t('get_started.model_bound', {
-                        model: stepTwo.boundModelName,
-                        sandbox: stepTwo.sandbox.name
+                        model: steps[1].data.boundModelName,
+                        sandbox: steps[1].data.sandbox.name
                       }) }}
                     </span>
                     <template v-else>
@@ -146,7 +148,10 @@
                   </div>
                 </div>
 
-                <div v-if="stepTwo.modelBound && stepTwo.sandboxReady" class="exercise-box">
+                <div
+                  v-if="steps[1].data.modelBound && steps[1].data.sandboxReady"
+                  class="exercise-box"
+                >
                   <div class="exercise-header">
                     <p class="exercise-instruction">
                       {{ $t('get_started.test_model_provider_api') }}
@@ -154,15 +159,15 @@
                     <Button
                       :label="$t('get_started.send_greeting')"
                       icon="pi pi-send"
-                      :loading="stepTwo.testRunning"
+                      :loading="steps[1].data.testRunning"
                       @click="runModelHealthTest"
                     />
                   </div>
                   <blockquote>
-                    {{ stepTwo.modelResponse || $t('get_started.no_model_response') }}
+                    {{ steps[1].data.modelResponse || $t('get_started.no_model_response') }}
                   </blockquote>
                   <Message
-                    v-if="stepTwo.modelTestFailed"
+                    v-if="steps[1].data.modelTestFailed"
                     severity="error"
                     size="small"
                     icon="pi pi-times-circle"
@@ -175,12 +180,12 @@
 
                 <div class="checklist">
                   <div class="checklist-item">
-                    <Checkbox :model-value="stepTwo.modelWorking" binary disabled />
-                    <span v-if="stepTwo.modelWorking">
+                    <Checkbox :model-value="steps[1].data.modelWorking" binary disabled />
+                    <span v-if="steps[1].data.modelWorking">
                       {{ $t('get_started.model_working') }}
                     </span>
                     <span
-                      v-else-if="stepTwo.sandbox && !stepTwo.sandboxReady"
+                      v-else-if="steps[1].data.sandbox && !steps[1].data.sandboxReady"
                       class="action-help"
                     >
                       {{ $t('get_started.wait_sandbox_ready') }}
@@ -200,9 +205,9 @@
                     :label="$t('get_started.next')"
                     icon="pi pi-arrow-right"
                     icon-pos="right"
-                    :disabled="!isLayoutDebug && !stepTwo.complete"
-                    :loading="stepThree.loading"
-                    @click="activeStep = '3'; loadStepThreeState()"
+                    :disabled="!isLayoutDebug && !steps[1].data.complete"
+                    :loading="steps[2].loading"
+                    @click="activeStep = '3'; refreshStep(2)"
                   />
                 </div>
               </div>
@@ -213,15 +218,15 @@
             <Step value="3">
               <span class="step-title">
                 {{ $t('get_started.step_connector') }}
-                <i v-if="stepThree.complete" class="pi pi-check-circle step-complete-icon" />
+                <i v-if="steps[2].data.complete" class="pi pi-check-circle step-complete-icon" />
               </span>
             </Step>
             <StepPanel>
               <div class="step-panel-content">
                 <div class="checklist">
                   <div class="checklist-item">
-                    <Checkbox :model-value="stepThree.connectorExists" binary disabled />
-                    <span v-if="stepThree.connectorExists">
+                    <Checkbox :model-value="steps[2].data.connectorExists" binary disabled />
+                    <span v-if="steps[2].data.connectorExists">
                       {{ $t('get_started.connector_created') }}
                     </span>
                     <RouterLink
@@ -234,11 +239,11 @@
                     </RouterLink>
                   </div>
                   <div class="checklist-item">
-                    <Checkbox :model-value="stepThree.connectorBound" binary disabled />
-                    <span v-if="stepThree.connectorBound">
+                    <Checkbox :model-value="steps[2].data.connectorBound" binary disabled />
+                    <span v-if="steps[2].data.connectorBound">
                       {{ $t('get_started.connector_bound', {
-                        connector: stepThree.connectorNames,
-                        sandbox: stepTwo.sandbox.name
+                        connector: steps[2].data.connectorNames,
+                        sandbox: steps[1].data.sandbox.name
                       }) }}
                     </span>
                     <template v-else>
@@ -264,7 +269,7 @@
                   </div>
                 </div>
 
-                <div v-if="stepThree.connectorBound" class="exercise-box">
+                <div v-if="steps[2].data.connectorBound" class="exercise-box">
                   <p class="exercise-instruction">{{ $t('get_started.exercise_intro') }}</p>
                   <blockquote>{{ $t('get_started.google_prompt') }}</blockquote>
                   <Message
@@ -282,10 +287,10 @@
 
                 <div class="checklist">
                   <div class="checklist-item">
-                    <Checkbox :model-value="stepThree.browserTaskComplete" binary disabled />
+                    <Checkbox :model-value="steps[2].data.browserTaskComplete" binary disabled />
                     <span class="checklist-item-label">{{ $t('get_started.first_task') }}</span>
                     <Button
-                      v-if="stepThree.connectorBound"
+                      v-if="steps[2].data.connectorBound"
                       :label="$t('get_started.view_browser')"
                       icon="pi pi-external-link"
                       icon-pos="right"
@@ -293,7 +298,7 @@
                       outlined
                       class="checklist-item-action"
                       as="a"
-                      :href="`${stepTwo.sandbox.hostUrl}/web-browser/`"
+                      :href="`${steps[1].data.sandbox.hostUrl}/web-browser/`"
                       v-bind="externalLink"
                     />
                   </div>
@@ -310,7 +315,7 @@
                     :label="$t('get_started.next')"
                     icon="pi pi-arrow-right"
                     icon-pos="right"
-                    :disabled="!isLayoutDebug && !stepThree.complete"
+                    :disabled="!isLayoutDebug && !steps[2].data.complete"
                     @click="activeStep = '4'"
                   />
                 </div>
@@ -322,7 +327,7 @@
             <Step value="4">
               <span class="step-title">
                 {{ $t('get_started.step_ready') }}
-                <i v-if="stepThree.complete" class="pi pi-check-circle step-complete-icon" />
+                <i v-if="steps[2].data.complete" class="pi pi-check-circle step-complete-icon" />
               </span>
             </Step>
             <StepPanel>
@@ -391,7 +396,7 @@ const isGetStartedDebug = import.meta.env.VITE_GET_STARTED_DEBUG === 'true'
 const provisionApiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
 const connectorsApiPrefix = import.meta.env.VITE_CONNECTORS_API_PREFIX
 
-class StepOne {
+class PlanData {
   subscription = null
 
   get plan() {
@@ -430,7 +435,7 @@ class StepOne {
   }
 }
 
-class StepTwo {
+class SandboxData {
   sandbox = null
   sandboxCount = 0
   modelBinding = null
@@ -461,32 +466,11 @@ class StepTwo {
     this.modelResponse = ''
     this.modelTestFailed = false
   }
-
-  setModelBinding(binding) {
-    this.sandbox = null
-    this.modelBinding = binding
-    this.overview = null
-    if (binding === null) return
-
-    this.sandbox = {
-      provisionId: binding.provision_id,
-      name: binding.sandbox_name,
-      hostUrl: `https://${binding.host_url}`,
-      status: 'checking'
-    }
-  }
-
-  setOverview(overview) {
-    this.sandbox.status = overview.models.status === 'reloading' ? 'preparing' : 'ready'
-    this.overview = overview
-  }
 }
 
-class StepThree {
+class ConnectorData {
   connectorCount = 0
   connectorBinding = null
-  loaded = false
-  loading = false
 
   get connectorExists() { return this.connectorCount > 0 }
 
@@ -501,15 +485,38 @@ class StepThree {
   }
 
   get browserTaskComplete() {
-    if (!stepTwo.overview) return false
-    return stepTwo.overview.browser.status === 'ok' && stepTwo.overview.browser.tab_count > 0
+    const overview = steps[1].data.overview
+    if (!overview) return false
+    return overview.browser.status === 'ok' && overview.browser.tab_count > 0
   }
   get complete() { return this.connectorExists && this.connectorBound && this.browserTaskComplete }
 }
 
-const stepOne = reactive(new StepOne())
-const stepTwo = reactive(new StepTwo())
-const stepThree = reactive(new StepThree())
+class StepState {
+  loading = false
+
+  constructor(data, load) {
+    this.data = data
+    this.load = load
+  }
+
+  async refresh(previousData, updateState) {
+    if (this.loading) return
+    this.loading = true
+    try {
+      const data = await this.load(previousData)
+      if (updateState) Object.assign(this.data, data)
+    } finally {
+      this.loading = false
+    }
+  }
+}
+
+const steps = reactive([
+  new StepState(new PlanData(), loadPlanData),
+  new StepState(new SandboxData(), loadSandboxData),
+  new StepState(new ConnectorData(), loadConnectorData)
+])
 
 const loading = ref(true)
 const activeStep = ref(null)
@@ -517,9 +524,9 @@ const currentLanguage = ref(i18next.language)
 const externalLink = { target: '_blank', rel: 'noopener noreferrer' }
 
 const tutorialWorktree = computed(() => {
-  if (!stepTwo.overview) return null
+  if (!steps[1].data.overview) return null
   const languages = [currentLanguage.value, ...i18next.languages]
-  return stepTwo.overview.disks.disks.find((disk) => (
+  return steps[1].data.overview.disks.disks.find((disk) => (
     languages.some(
       (language) => i18next.t('tutorial:name', { lng: language }) === disk.name
     )
@@ -527,10 +534,10 @@ const tutorialWorktree = computed(() => {
 })
 
 const tutorialUrl = computed(() => {
-  if (!tutorialWorktree.value || !stepTwo.sandbox) return null
+  if (!tutorialWorktree.value || !steps[1].data.sandbox) return null
   const name = encodeURIComponent(tutorialWorktree.value.name)
   const url = new URL(
-    `${stepTwo.sandbox.hostUrl}/file-browser/${name}?context=tutorial`,
+    `${steps[1].data.sandbox.hostUrl}/file-browser/${name}?context=tutorial`,
     window.location.origin
   )
   const language = i18next.resolvedLanguage || i18next.language
@@ -542,11 +549,11 @@ const tutorialUrl = computed(() => {
   return url.toString()
 })
 
-const loadSubscription = async () => {
+async function loadPlanData() {
   const response = await axios.get('/billing/api/v1/subscription', {
     headers: { Accept: 'application/json' }
   })
-  return response.data
+  return { subscription: response.data }
 }
 
 const loadProvisions = async () => {
@@ -573,37 +580,36 @@ const loadConnectorCount = async () => {
 }
 
 const loadMocks = () => {
-  stepOne.subscription = {
+  steps[0].data.subscription = {
     intended_plan: { price_internal_key: 'Standard' },
     plan: { price_internal_key: 'Standard', monthly_quota__trial_hours: null },
     subscription: { paygate_status: 'active', quantity: 1 }
   }
-  stepTwo.sandbox = {
+  steps[1].data.sandbox = {
     provisionId: 'sandbox-demo',
     name: 'My Sandbox',
     hostUrl: window.location.origin,
     status: 'ready'
   }
-  stepTwo.sandboxCount = 1
-  stepTwo.modelBinding = {
+  steps[1].data.sandboxCount = 1
+  steps[1].data.modelBinding = {
     binding_name: 'gpt-4o-mini'
   }
-  stepThree.connectorCount = 1
-  stepThree.connectorBinding = {
+  steps[2].data.connectorCount = 1
+  steps[2].data.connectorBinding = {
     connector_names: ['Telegram', 'Discord']
   }
-  stepTwo.overview = {
+  steps[1].data.overview = {
     browser: {
       status: 'ok',
       tab_count: 1
     },
-    models: { status: 'ready' },
     disks: {
       disks: [{ name: i18next.t('tutorial:name') }]
     }
   }
-  stepTwo.modelHealthy = true
-  stepTwo.modelResponse = t('get_started.mock_model_response')
+  steps[1].data.modelHealthy = true
+  steps[1].data.modelResponse = t('get_started.mock_model_response')
 }
 
 const loadSandboxOverview = async (hostUrl) => {
@@ -623,6 +629,34 @@ const loadConnectorBinding = async (sandboxId) => {
   return response.data
 }
 
+async function loadSandboxData() {
+  const [sandboxCount, modelBinding] = await Promise.all([
+    loadProvisions(),
+    loadModelBinding()
+  ])
+  if (modelBinding === null) {
+    return { sandboxCount, modelBinding, sandbox: null, overview: null }
+  }
+
+  const sandbox = {
+    provisionId: modelBinding.provision_id,
+    name: modelBinding.sandbox_name,
+    hostUrl: `https://${modelBinding.host_url}`,
+    status: 'checking'
+  }
+  const overview = await loadSandboxOverview(sandbox.hostUrl)
+  sandbox.status = overview.models.status === 'reloading' ? 'preparing' : 'ready'
+  return { sandboxCount, modelBinding, sandbox, overview }
+}
+
+async function loadConnectorData(previousData) {
+  const [connectorCount, connectorBinding] = await Promise.all([
+    loadConnectorCount(),
+    loadConnectorBinding(previousData.sandbox?.provisionId)
+  ])
+  return { connectorCount, connectorBinding }
+}
+
 const showRefreshError = () => {
   toast.add({
     severity: 'error',
@@ -632,38 +666,18 @@ const showRefreshError = () => {
   })
 }
 
-const loadStepThreeState = async () => {
-  const updateState = !isLayoutDebug
-  if (stepThree.loading || (updateState && stepThree.loaded)) return
-  stepThree.loading = true
-  if (updateState) {
-    stepThree.connectorCount = 0
-    stepThree.connectorBinding = null
-  }
+const refreshStep = async (index) => {
   try {
-    const results = await Promise.allSettled([
-      loadConnectorCount(),
-      loadConnectorBinding(stepTwo.sandbox?.provisionId)
-    ])
-    if (updateState && results[0].status === 'fulfilled') {
-      stepThree.connectorCount = results[0].value
-    }
-    if (updateState && results[1].status === 'fulfilled') {
-      stepThree.connectorBinding = results[1].value
-    }
-    const loaded = results.every((result) => result.status === 'fulfilled')
-    if (updateState) stepThree.loaded = loaded
-    if (!loaded) showRefreshError()
-  } finally {
-    stepThree.loading = false
+    await steps[index].refresh(steps[index - 1]?.data, !isLayoutDebug)
+  } catch (error) {
+    console.error(`Get started step ${index + 1} refresh failed`, error)
+    showRefreshError()
   }
 }
 
 const firstIncompleteStep = () => {
-  if (!stepOne.complete) return '1'
-  if (!stepTwo.complete) return '2'
-  if (!stepThree.complete) return '3'
-  return '4'
+  const index = steps.findIndex((step) => !step.data.complete)
+  return index === -1 ? '4' : String(index + 1)
 }
 
 const refreshAll = async (initialLoad) => {
@@ -672,26 +686,17 @@ const refreshAll = async (initialLoad) => {
   const updateState = !isLayoutDebug
   if (isLayoutDebug && !isGetStartedDebug) loadMocks()
   try {
-    const results = await Promise.allSettled([
-      loadSubscription(),
-      loadProvisions(),
-      loadModelBinding()
-    ])
-    if (updateState && results[0].status === 'fulfilled') {
-      stepOne.subscription = results[0].value
+    const results = await Promise.allSettled(
+      steps.slice(0, 2).map((step, index) => (
+        step.refresh(steps[index - 1]?.data, updateState)
+      ))
+    )
+    if (['3', '4'].includes(activeStep.value)) {
+      const connectorResults = await Promise.allSettled([
+        steps[2].refresh(steps[1].data, updateState)
+      ])
+      results.push(...connectorResults)
     }
-    if (updateState && results[1].status === 'fulfilled') {
-      stepTwo.sandboxCount = results[1].value
-    }
-    if (updateState && results[2].status === 'fulfilled') {
-      stepTwo.setModelBinding(results[2].value)
-    }
-    if (stepTwo.sandbox) {
-      const overview = await loadSandboxOverview(stepTwo.sandbox.hostUrl)
-      if (updateState) stepTwo.setOverview(overview)
-    }
-    if (updateState) stepThree.loaded = false
-    if (['3', '4'].includes(activeStep.value)) await loadStepThreeState()
     if (results.some((result) => result.status === 'rejected')) {
       throw new Error('Get started refresh failed')
     }
@@ -731,33 +736,32 @@ const sendModelGreeting = async (hostUrl, language) => {
 }
 
 const runModelHealthTest = async () => {
-  if (stepTwo.testRunning) return
-  stepTwo.clearModelTest()
-  stepTwo.testRunning = true
+  const data = steps[1].data
+  if (data.testRunning) return
+  data.clearModelTest()
+  data.testRunning = true
   try {
     const result = await sendModelGreeting(
-      stepTwo.sandbox.hostUrl,
+      data.sandbox.hostUrl,
       i18next.resolvedLanguage || i18next.language
     )
     const assistantText = result.output[0].content[0].text.trim()
     if (result.status !== 'completed' || !assistantText) {
       throw new Error('Empty model response')
     }
-    stepTwo.modelResponse = assistantText
-    stepTwo.modelHealthy = true
+    data.modelResponse = assistantText
+    data.modelHealthy = true
   } catch (error) {
-    stepTwo.modelTestFailed = true
+    data.modelTestFailed = true
     console.error('Model health check failed', error)
   } finally {
-    stepTwo.testRunning = false
+    data.testRunning = false
   }
 }
 
 watch(
   () => activeStep.value === '4' &&
-    stepOne.complete &&
-    stepTwo.complete &&
-    stepThree.complete,
+    steps.every((step) => step.data.complete),
   (complete) => {
     if (complete && !isLayoutDebug) {
       localStorage.setItem('highclaws.get-started.complete', 'true')
@@ -767,7 +771,6 @@ watch(
 
 const onLanguageChanged = (language) => { currentLanguage.value = language }
 
-let refreshTimer
 const onVisibilityChanged = () => {
   if (document.visibilityState === 'visible') refreshAll(false)
 }
@@ -775,14 +778,12 @@ const onVisibilityChanged = () => {
 onMounted(() => {
   i18next.on('languageChanged', onLanguageChanged)
   document.addEventListener('visibilitychange', onVisibilityChanged)
-  refreshTimer = window.setInterval(onVisibilityChanged, 15_000)
   refreshAll(true)
 })
 
 onUnmounted(() => {
   i18next.off('languageChanged', onLanguageChanged)
   document.removeEventListener('visibilitychange', onVisibilityChanged)
-  window.clearInterval(refreshTimer)
 })
 </script>
 
