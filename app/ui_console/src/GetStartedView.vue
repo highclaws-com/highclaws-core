@@ -469,6 +469,29 @@ class StepTwo {
     this.modelTestFailed = false
     this.testRunning = false
   }
+
+  setModelBinding(binding) {
+    this.sandboxes = []
+    this.sandboxId = null
+    this.modelBinding = binding
+    if (binding === null) return
+
+    const sandbox = {
+      provisionId: binding.provision_id,
+      name: binding.sandbox_name,
+      hostUrl: `https://${binding.host_url}`,
+      overview: null,
+      status: 'checking'
+    }
+    this.sandboxes = [sandbox]
+    this.sandboxId = sandbox.provisionId
+  }
+
+  setOverview(overview) {
+    this.selectedSandbox.overview = overview
+    this.selectedSandbox.status = overview.models.status === 'reloading' ? 'preparing' : 'ready'
+    this.overview = overview
+  }
 }
 
 class StepThree {
@@ -535,50 +558,34 @@ const tutorialUrl = computed(() => {
   return url.toString()
 })
 
-const loadSubscription = async (updateState) => {
+const loadSubscription = async () => {
   const response = await axios.get('/billing/api/v1/subscription', {
     headers: { Accept: 'application/json' }
   })
-  if (updateState) stepOne.subscription = response.data
+  return response.data
 }
 
-const loadProvisions = async (updateState) => {
+const loadProvisions = async () => {
   const response = await axios.get(`${provisionApiPrefix}provisions`, {
     params: { show_deleted: 'false', limit: 1, page: 0 }
   })
-  if (updateState) stepTwo.sandboxCount = response.data.total_records
+  return response.data.total_records
 }
 
-const loadModelBinding = async (updateState) => {
-  if (updateState) {
-    stepTwo.sandboxes = []
-    stepTwo.sandboxId = null
-    stepTwo.modelBinding = null
-  }
-
+const loadModelBinding = async () => {
   const response = await axios.get(`${provisionApiPrefix}sandbox/model-binding`)
   const binding = response.data
-  if (!updateState || binding === null) return
+  if (binding === null) return null
   if (!binding.provision_id) throw new Error('Model binding provision ID is missing')
   if (!binding.host_url) throw new Error('Sandbox host URL is missing')
-
-  const sandbox = {
-    provisionId: binding.provision_id,
-    name: binding.sandbox_name,
-    hostUrl: `https://${binding.host_url}`,
-    overview: null,
-    status: 'checking'
-  }
-  stepTwo.sandboxes = [sandbox]
-  stepTwo.sandboxId = sandbox.provisionId
-  stepTwo.modelBinding = binding
+  return binding
 }
 
-const loadConnectors = async (updateState) => {
+const loadConnectors = async () => {
   const response = await axios.get(`${connectorsApiPrefix}connectors`, {
     params: { limit: 50, offset: 0, sort_field: 'used_by_total', sort_order: 1 }
   })
-  if (updateState) stepThree.connectors = response.data.items
+  return response.data.items
 }
 
 const loadMocks = () => {
@@ -628,40 +635,22 @@ const loadMocks = () => {
   stepTwo.modelTestFailed = false
 }
 
-const showRefreshError = () => {
-  toast.add({
-    severity: 'error',
-    summary: t('error'),
-    detail: t('err_refresh_failed'),
-    life: 5000
-  })
-}
-
-const loadSandboxOverview = async (sandbox, updateState) => {
-  const response = await axios.get(`${sandbox.hostUrl}/mgr/api/v1/overview`, {
+const loadSandboxOverview = async (hostUrl) => {
+  const response = await axios.get(`${hostUrl}/mgr/api/v1/overview`, {
     headers: { Accept: 'application/json' },
     timeout: 7000,
     withCredentials: true
   })
-  if (updateState) {
-    sandbox.overview = response.data
-    sandbox.status = response.data.models.status === 'reloading' ? 'preparing' : 'ready'
-  }
   return response.data
 }
 
-const loadConnectorRefs = async () => {
-  if (!stepTwo.sandboxId) return []
+const loadConnectorRefs = async (sandboxId) => {
+  if (!sandboxId) return []
   const response = await axios.get(
-    `${provisionApiPrefix}sandbox/reload/${stepTwo.sandboxId}`,
+    `${provisionApiPrefix}sandbox/reload/${sandboxId}`,
     { params: { table: 'Connectors' } }
   )
   return response.data.rids
-}
-
-const refreshOverview = async (updateState) => {
-  const overview = await loadSandboxOverview(stepTwo.selectedSandbox, updateState)
-  if (updateState) stepTwo.overview = overview
 }
 
 const refreshSelectedState = async (updateState) => {
@@ -670,7 +659,17 @@ const refreshSelectedState = async (updateState) => {
     stepTwo.clearModelTest()
   }
   if (!stepTwo.selectedSandbox) return
-  await refreshOverview(updateState)
+  const overview = await loadSandboxOverview(stepTwo.selectedSandbox.hostUrl)
+  if (updateState) stepTwo.setOverview(overview)
+}
+
+const showRefreshError = () => {
+  toast.add({
+    severity: 'error',
+    summary: t('error'),
+    detail: t('err_refresh_failed'),
+    life: 5000
+  })
 }
 
 const loadStepThreeState = async () => {
@@ -684,9 +683,12 @@ const loadStepThreeState = async () => {
   }
   try {
     const results = await Promise.allSettled([
-      loadConnectors(updateState),
-      loadConnectorRefs()
+      loadConnectors(),
+      loadConnectorRefs(stepTwo.sandboxId)
     ])
+    if (updateState && results[0].status === 'fulfilled') {
+      stepThree.connectors = results[0].value
+    }
     if (updateState && results[1].status === 'fulfilled') {
       stepThree.connectorRefs = results[1].value
     }
@@ -715,12 +717,22 @@ const refreshAll = async (initialLoad) => {
   loading.value = true
   const updateState = !isLayoutDebug
   if (isLayoutDebug && !isGetStartedDebug) loadMocks()
+  if (updateState) stepTwo.setModelBinding(null)
   try {
     const results = await Promise.allSettled([
-      loadSubscription(updateState),
-      loadProvisions(updateState),
-      loadModelBinding(updateState)
+      loadSubscription(),
+      loadProvisions(),
+      loadModelBinding()
     ])
+    if (updateState && results[0].status === 'fulfilled') {
+      stepOne.subscription = results[0].value
+    }
+    if (updateState && results[1].status === 'fulfilled') {
+      stepTwo.sandboxCount = results[1].value
+    }
+    if (updateState && results[2].status === 'fulfilled') {
+      stepTwo.setModelBinding(results[2].value)
+    }
     await refreshSelectedState(updateState)
     if (updateState) stepThree.loaded = false
     if (['3', '4'].includes(activeStep.value)) await loadStepThreeState()
@@ -737,35 +749,43 @@ const refreshAll = async (initialLoad) => {
   }
 }
 
+const sendModelGreeting = async (hostUrl, language) => {
+  const response = await axios.post(
+    `${hostUrl}/openai-endpoint/v1/responses`,
+    {
+      model: 'hermes-agent',
+      stream: false,
+      store: false,
+      input: [{
+        role: 'user',
+        content: 'Respond with one brief, plain-text greeting to the user. Do not call tools. ' +
+          `Reply in ${language}.`
+      }]
+    },
+    {
+      withCredentials: true,
+      timeout: 60000,
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer hermes-api-server-key'
+      }
+    }
+  )
+  return response.data
+}
+
 const runModelHealthTest = async () => {
   if (stepTwo.testRunning) return
   stepTwo.clearModelTest()
   stepTwo.testRunning = true
   try {
-    const response = await axios.post(
-      `${stepTwo.selectedSandbox.hostUrl}/openai-endpoint/v1/responses`,
-      {
-        model: 'hermes-agent',
-        stream: false,
-        store: false,
-        input: [{
-          role: 'user',
-          content: 'Respond with one brief, plain-text greeting to the user. Do not call tools. ' +
-            `Reply in ${i18next.resolvedLanguage || i18next.language}.`
-        }]
-      },
-      {
-        withCredentials: true,
-        timeout: 60000,
-        headers: {
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-          Authorization: 'Bearer hermes-api-server-key'
-        }
-      }
+    const result = await sendModelGreeting(
+      stepTwo.selectedSandbox.hostUrl,
+      i18next.resolvedLanguage || i18next.language
     )
-    const assistantText = response.data.output_text.trim()
-    if (response.data.status !== 'completed' || !assistantText) {
+    const assistantText = result.output_text.trim()
+    if (result.status !== 'completed' || !assistantText) {
       throw new Error('Empty model response')
     }
     stepTwo.modelResponse = assistantText
