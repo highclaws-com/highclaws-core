@@ -30,13 +30,13 @@
           <ProgressSpinner stroke-width="4" />
           <span>{{ $t('get_started.loading') }}</span>
         </div>
-
-          <Stepper
-            v-else
-            v-model:value="activeStep"
-            :linear="!isLayoutDebug"
-            class="setup-stepper"
+        <Stepper
+          v-else
+          v-model:value="activeStep"
+          :linear="!isLayoutDebug"
+          class="setup-stepper"
         >
+
           <StepItem value="1">
             <Step value="1">
               <span class="step-title">
@@ -100,8 +100,7 @@
                       v-else
                       class="checklist-action-link"
                       :to="{ name: 'Sandbox' }"
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      v-bind="externalLink"
                     >
                       {{ $t('create_first_sandbox') }}
                     </RouterLink>
@@ -125,8 +124,7 @@
                             <RouterLink
                               class="checklist-action-link"
                               :to="{ name: 'Sandbox' }"
-                              target="_blank"
-                              rel="noopener noreferrer"
+                              v-bind="externalLink"
                             >
                               {{ $t('set_ai_model') }}
                             </RouterLink>
@@ -230,8 +228,7 @@
                       v-else
                       class="checklist-action-link"
                       :to="{ name: 'Connectors', query: { tab: 'connectors' } }"
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      v-bind="externalLink"
                     >
                       {{ $t('create_first_connector') }}
                     </RouterLink>
@@ -245,8 +242,7 @@
                       <RouterLink
                         class="checklist-action-link"
                         :to="{ name: 'Sandbox' }"
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        v-bind="externalLink"
                       >
                         {{ $t('connect_to_im') }}
                       </RouterLink>
@@ -295,8 +291,7 @@
                       class="checklist-item-action"
                       as="a"
                       :href="`${stepTwo.selectedSandbox?.hostUrl ?? window.location.origin}/web-browser/`"
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      v-bind="externalLink"
                     />
                   </div>
                 </div>
@@ -354,8 +349,7 @@
                     icon="pi pi-book"
                     as="a"
                     :href="tutorialUrl"
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    v-bind="externalLink"
                   />
                 </div>
               </div>
@@ -423,6 +417,7 @@ class StepOne {
     return 'secondary'
   }
   get actionLabel() { return t(this.complete ? 'change_plan' : 'subscribe_plan') }
+
   get note() {
     if (!this.plan) return ''
     const hours = this.subscription.plan?.monthly_quota__trial_hours
@@ -467,6 +462,13 @@ class StepTwo {
 
   get modelWorking() { return this.modelBound && this.modelHealthy }
   get complete() { return this.sandboxExists && this.modelWorking }
+
+  clearModelTest() {
+    this.modelHealthy = false
+    this.modelResponse = ''
+    this.modelTestFailed = false
+    this.testRunning = false
+  }
 }
 
 class StepThree {
@@ -483,12 +485,14 @@ class StepThree {
     return connector
   }
   get connectorExists() { return this.connectors.length > 0 }
+
   get connectorBound() {
     if (!this.selectedConnector || !stepTwo.overview) return false
     const provider = this.selectedConnector.provider.toLowerCase()
     return this.connectorRefs.some((id) => String(id) === String(this.connectorId)) &&
       stepTwo.overview.connectors.providers.some((item) => item.toLowerCase() === provider)
   }
+
   get browserTaskComplete() {
     if (!stepTwo.overview) return false
     return stepTwo.overview.browser.status === 'ok' && stepTwo.overview.browser.tab_count > 0
@@ -504,34 +508,7 @@ const loading = ref(true)
 const activeStep = ref('1')
 const initialized = ref(false)
 const currentLanguage = ref(i18next.language)
-
-const mockOverview = () => ({
-  browser: {
-    status: 'ok',
-    tab_count: 1,
-    top_tabs: [{
-      id: 'google-demo-tab',
-      title: 'Google',
-      url: 'https://www.google.com/?gl=us&pws=0'
-    }]
-  },
-  models: { status: 'ready', items: [{ provider: 'openrouter', model_name: 'gpt-4o-mini' }] },
-  connectors: { providers: ['Telegram'] },
-  disks: {
-    status: 'ready',
-    disks: [{ name: i18next.t('tutorial:name'), created_at: new Date().toISOString() }]
-  }
-})
-
-const withPreferredSettings = (rawUrl) => {
-  if (!rawUrl) return null
-  const url = new URL(rawUrl, window.location.origin)
-  const lang = i18next.resolvedLanguage || i18next.language
-  if (lang) url.searchParams.set('lang', lang)
-  const theme = document.documentElement.classList.contains('p-dark') ? 'dark' : 'light'
-  url.searchParams.set('theme', theme)
-  return url.toString()
-}
+const externalLink = { target: '_blank', rel: 'noopener noreferrer' }
 
 const tutorialWorktree = computed(() => {
   currentLanguage.value
@@ -546,9 +523,17 @@ const tutorialWorktree = computed(() => {
 const tutorialUrl = computed(() => {
   if (!tutorialWorktree.value || !stepTwo.selectedSandbox) return null
   const name = encodeURIComponent(tutorialWorktree.value.name)
-  return withPreferredSettings(
-    `${stepTwo.selectedSandbox.hostUrl}/file-browser/${name}?context=tutorial`
+  const url = new URL(
+    `${stepTwo.selectedSandbox.hostUrl}/file-browser/${name}?context=tutorial`,
+    window.location.origin
   )
+  const language = i18next.resolvedLanguage || i18next.language
+  if (language) url.searchParams.set('lang', language)
+  url.searchParams.set(
+    'theme',
+    document.documentElement.classList.contains('p-dark') ? 'dark' : 'light'
+  )
+  return url.toString()
 })
 
 const loadSubscription = async (updateState = true) => {
@@ -575,11 +560,12 @@ const loadModelBinding = async (updateState = true) => {
   const response = await axios.get(`${provisionApiPrefix}sandbox/model-binding`)
   const binding = response.data
   if (!updateState || !binding?.provision_id) return
+  if (!binding.host_url) throw new Error('Sandbox host URL is missing')
 
   const sandbox = {
     provisionId: binding.provision_id,
     name: binding.sandbox_name,
-    hostUrl: binding.host_url,
+    hostUrl: `https://${binding.host_url}`,
     overview: null,
     status: binding.host_url ? 'checking' : 'preparing'
   }
@@ -617,10 +603,38 @@ const loadMocks = () => {
   stepTwo.sandboxId = 'sandbox-demo'
   stepThree.connectorId = 'connector-demo'
   stepThree.connectorRefs = ['connector-demo']
-  stepTwo.overview = mockOverview()
+  stepTwo.overview = {
+    browser: {
+      status: 'ok',
+      tab_count: 1,
+      top_tabs: [{
+        id: 'google-demo-tab',
+        title: 'Google',
+        url: 'https://www.google.com/?gl=us&pws=0'
+      }]
+    },
+    models: {
+      status: 'ready',
+      items: [{ provider: 'openrouter', model_name: 'gpt-4o-mini' }]
+    },
+    connectors: { providers: ['Telegram'] },
+    disks: {
+      status: 'ready',
+      disks: [{ name: i18next.t('tutorial:name'), created_at: new Date().toISOString() }]
+    }
+  }
   stepTwo.modelHealthy = true
   stepTwo.modelResponse = t('get_started.mock_model_response')
   stepTwo.modelTestFailed = false
+}
+
+const showRefreshError = () => {
+  toast.add({
+    severity: 'error',
+    summary: t('error'),
+    detail: t('err_refresh_failed'),
+    life: 5000
+  })
 }
 
 const loadSandboxOverview = async (sandbox, updateState = true) => {
@@ -654,10 +668,7 @@ const refreshOverview = async (updateState = !isLayoutDebug) => {
 const refreshSelectedState = async (updateState = !isLayoutDebug) => {
   if (updateState) {
     stepTwo.overview = stepTwo.selectedSandbox?.overview ?? null
-    stepTwo.modelHealthy = false
-    stepTwo.modelResponse = ''
-    stepTwo.modelTestFailed = false
-    stepTwo.testRunning = false
+    stepTwo.clearModelTest()
   }
   if (!stepTwo.selectedSandbox) return
   await refreshOverview(updateState)
@@ -682,14 +693,7 @@ const loadStepThreeState = async () => {
     }
     const loaded = results.every((result) => result.status === 'fulfilled')
     if (updateState) stepThree.loaded = loaded
-    if (!loaded) {
-      toast.add({
-        severity: 'error',
-        summary: t('error'),
-        detail: t('err_refresh_failed'),
-        life: 5000
-      })
-    }
+    if (!loaded) showRefreshError()
     if (updateState) {
       stepThree.connectorId = stepThree.connectors.find((connector) => (
         stepThree.connectorRefs.includes(connector.id)
@@ -727,12 +731,7 @@ const refreshAll = async () => {
     if (!initialized.value) activeStep.value = firstIncompleteStep()
   } catch (error) {
     console.error('Get started refresh failed', error)
-    toast.add({
-      severity: 'error',
-      summary: t('error'),
-      detail: t('err_refresh_failed'),
-      life: 5000
-    })
+    showRefreshError()
   } finally {
     if (isLayoutDebug && !initialized.value) activeStep.value = firstIncompleteStep()
     loading.value = false
@@ -752,18 +751,10 @@ const getAssistantResponseText = (data) => {
     .join('\n')
 }
 
-const getModelGreetingPrompt = () => {
-  const locale = i18next.resolvedLanguage || i18next.language || 'en-US'
-  return 'Respond with one brief, plain-text greeting to the user. Do not call tools. ' +
-    `Reply in ${locale}.`
-}
-
 const runModelHealthTest = async () => {
   if (stepTwo.testRunning || !stepTwo.modelBound || !stepTwo.sandboxReady) return
+  stepTwo.clearModelTest()
   stepTwo.testRunning = true
-  stepTwo.modelHealthy = false
-  stepTwo.modelResponse = ''
-  stepTwo.modelTestFailed = false
   let sessionId = null
   try {
     const response = await axios.post(
@@ -772,7 +763,11 @@ const runModelHealthTest = async () => {
         model: 'hermes-agent',
         stream: false,
         store: false,
-        input: [{ role: 'user', content: getModelGreetingPrompt() }]
+        input: [{
+          role: 'user',
+          content: 'Respond with one brief, plain-text greeting to the user. Do not call tools. ' +
+            `Reply in ${i18next.resolvedLanguage || i18next.language || 'en-US'}.`
+        }]
       },
       {
         withCredentials: true,
