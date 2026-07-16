@@ -350,7 +350,7 @@
     "step_sandbox_model": "サンドボックスを作成して AI モデルを割り当てる",
     "sandbox_model_description": "使用するサンドボックスと AI モデルを選び、短いテストリクエストを送信します。",
     "sandbox_created": "サンドボックスを作成済み",
-    "wait_for_sandbox_action": "サンドボックスのステータスが「{{status}}」になるまで待ってから、{action}",
+    "wait_for_sandbox_action": "サンドボックスのステータスが「{{status}}」になるまでしばらくお待ちください。その後、{action}へ進んでください",
     "sandbox_menu_hint": "（サンドボックス行の右端にある {menu} ドロップダウンメニューをクリック）",
     "model_bound": "{{model}} を {{sandbox}} サンドボックスに接続済み",
     "model_working": "モデルのエンドポイントが動作中",
@@ -398,6 +398,7 @@
     "browser_not_open_yet": "ブラウザータブはまだ開いていません。メッセージを送ってから、もう一度確認してください。",
     "browser_check_failed": "ブラウザーの状態を確認できませんでした。もう一度お試しください。",
     "step_ready": "準備完了",
+    "go_to_sandbox": "サンドボックスへ移動",
     "good_to_go": "準備完了です。AI アシスタントに仕事を任せましょう！"
   }
 }

@@ -350,7 +350,7 @@
     "step_sandbox_model": "샌드박스를 만들고 AI 모델 연결",
     "sandbox_model_description": "사용할 샌드박스와 AI 모델을 선택한 다음 짧은 테스트 요청을 보내세요.",
     "sandbox_created": "샌드박스 생성 완료",
-    "wait_for_sandbox_action": "샌드박스 상태가 “{{status}}”으로 표시되면 {action}",
+    "wait_for_sandbox_action": "샌드박스 상태가 “{{status}}”이 될 때까지 잠시 기다린 후 {action}으로 이동하세요",
     "sandbox_menu_hint": "(샌드박스 행 맨 오른쪽의 {menu} 드롭다운 메뉴 클릭)",
     "model_bound": "{{sandbox}} 샌드박스에 {{model}} 모델 연결 완료",
     "model_working": "모델 엔드포인트 작동 중",
@@ -398,6 +398,7 @@
     "browser_not_open_yet": "아직 열린 브라우저 탭이 없습니다. 메시지를 보낸 다음 다시 확인해 주세요.",
     "browser_check_failed": "브라우저 상태를 확인하지 못했습니다. 다시 시도해 주세요.",
     "step_ready": "모든 준비가 끝났습니다",
+    "go_to_sandbox": "샌드박스로 이동",
     "good_to_go": "모든 준비가 끝났습니다. AI 어시스턴트가 일하게 하세요!"
   }
 }

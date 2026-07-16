@@ -350,7 +350,7 @@
     "step_sandbox_model": "Create a sandbox and bind an AI model",
     "sandbox_model_description": "Choose the sandbox and AI model you want to use, then send a small test request.",
     "sandbox_created": "Sandbox created",
-    "wait_for_sandbox_action": "Wait until the sandbox status is “{{status}}”, then {action}",
+    "wait_for_sandbox_action": "Please wait patiently until the sandbox status is “{{status}}”, then go to {action}",
     "sandbox_menu_hint": "(click the {menu} dropdown menu at the far right of the sandbox row)",
     "model_bound": "Bound {{model}} to {{sandbox}} sandbox",
     "model_working": "Model endpoint working",
@@ -398,6 +398,7 @@
     "browser_not_open_yet": "No browser tab is open yet. Send the message, then check again.",
     "browser_check_failed": "The browser state could not be checked. Try again.",
     "step_ready": "Everything is ready",
+    "go_to_sandbox": "Go to sandbox",
     "good_to_go": "Everything is ready—put your AI assistant to work!"
   }
 }

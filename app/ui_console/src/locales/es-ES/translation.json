@@ -350,7 +350,7 @@
     "step_sandbox_model": "Crear una sandbox y vincular un modelo de IA",
     "sandbox_model_description": "Elige la sandbox y el modelo de IA que quieres usar y envía una pequeña solicitud de prueba.",
     "sandbox_created": "Sandbox creada",
-    "wait_for_sandbox_action": "Espera hasta que el estado de la sandbox sea «{{status}}» y luego {action}",
+    "wait_for_sandbox_action": "Espera pacientemente hasta que el estado de la sandbox sea «{{status}}» y luego ve a {action}",
     "sandbox_menu_hint": "(haz clic en el menú desplegable {menu} en el extremo derecho de la fila de la sandbox)",
     "model_bound": "{{model}} vinculado a la sandbox {{sandbox}}",
     "model_working": "Endpoint del modelo operativo",
@@ -398,6 +398,7 @@
     "browser_not_open_yet": "Todavía no hay ninguna pestaña abierta. Envía el mensaje y vuelve a comprobarlo.",
     "browser_check_failed": "No se pudo comprobar el estado del navegador. Inténtalo de nuevo.",
     "step_ready": "Todo está listo",
+    "go_to_sandbox": "Ir a la sandbox",
     "good_to_go": "Todo está listo: ¡pon a trabajar a tu asistente de IA!"
   }
 }

@@ -67,8 +67,6 @@
                     :label="stepOne.actionLabel"
                     icon="pi pi-arrow-up-right"
                     icon-pos="right"
-                    severity="secondary"
-                    outlined
                     @click="openPricing"
                   />
                 </section>
@@ -263,22 +261,14 @@
                 </div>
 
                 <div v-if="stepThree.connectorBound" class="exercise-box">
-                  <div class="exercise-header">
-                    <p class="exercise-instruction">{{ $t('get_started.exercise_intro') }}</p>
-                    <Button
-                      :label="$t('get_started.view_browser')"
-                      icon="pi pi-external-link"
-                      icon-pos="right"
-                      @click="openExternal(`${stepTwo.selectedSandbox.hostUrl}/web-browser/`)"
-                    />
-                  </div>
+                  <p class="exercise-instruction">{{ $t('get_started.exercise_intro') }}</p>
                   <blockquote>{{ $t('get_started.google_prompt') }}</blockquote>
                   <Message
-                    severity="warn"
+                    severity="info"
                     size="small"
-                    icon="pi pi-exclamation-triangle"
+                    icon="pi pi-info-circle"
                     :closable="false"
-                    class="exercise-warning"
+                    class="exercise-info"
                   >
                     {{ $t('get_started.browser_observation_warning', {
                       viewBrowser: $t('get_started.view_browser')
@@ -289,7 +279,17 @@
                 <div class="checklist">
                   <div class="checklist-item">
                     <Checkbox :model-value="stepThree.browserTaskComplete" binary disabled />
-                    <span>{{ $t('get_started.first_task') }}</span>
+                    <span class="checklist-item-label">{{ $t('get_started.first_task') }}</span>
+                    <Button
+                      v-if="stepThree.connectorBound"
+                      :label="$t('get_started.view_browser')"
+                      icon="pi pi-external-link"
+                      icon-pos="right"
+                      severity="secondary"
+                      outlined
+                      class="checklist-item-action"
+                      @click="openExternal(`${stepTwo.selectedSandbox.hostUrl}/web-browser/`)"
+                    />
                   </div>
                 </div>
 
@@ -331,6 +331,14 @@
                     icon="pi pi-arrow-left"
                     severity="secondary"
                     @click="activateCallback('3')"
+                  />
+                  <Button
+                    :label="$t('get_started.go_to_sandbox')"
+                    icon="pi pi-server"
+                    severity="secondary"
+                    outlined
+                    as="a"
+                    href="/console/sandbox"
                   />
                   <Button
                     v-if="tutorialUrl"
@@ -986,9 +994,9 @@ onUnmounted(() => {
 
 .plan-icon {
   align-items: center;
-  background: var(--p-primary-color);
+  background: var(--p-content-hover-background);
   border-radius: 999px;
-  color: var(--p-primary-contrast-color);
+  color: var(--p-text-muted-color);
   display: flex;
   height: 2.75rem;
   justify-content: center;
@@ -1001,6 +1009,8 @@ onUnmounted(() => {
 
 .plan-card-note {
   color: var(--p-text-color-secondary);
+  font-size: 0.875rem;
+  margin: 0.3rem 0 0;
 }
 
 .plan-card-heading {
@@ -1013,11 +1023,6 @@ onUnmounted(() => {
 .plan-card-heading .plan-name {
   color: var(--p-text-color);
   font-size: 1.15rem;
-}
-
-.plan-card-note {
-  font-size: 0.875rem;
-  margin: 0.3rem 0 0;
 }
 
 .checklist {
@@ -1042,6 +1047,15 @@ onUnmounted(() => {
   overflow-wrap: anywhere;
 }
 
+.checklist-item-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.checklist-item-action {
+  flex: 0 0 auto;
+}
+
 .checklist-action-link {
   color: var(--p-primary-color);
   overflow-wrap: anywhere;
@@ -1049,7 +1063,8 @@ onUnmounted(() => {
 }
 
 .checklist-action-link:hover {
-  text-decoration: underline;
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
 }
 
 .simulated-target-action-menu {
@@ -1118,7 +1133,7 @@ onUnmounted(() => {
   white-space: pre-wrap;
 }
 
-.exercise-warning {
+.exercise-info {
   margin-top: 1rem;
 }
 

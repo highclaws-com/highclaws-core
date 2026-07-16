@@ -349,7 +349,7 @@
     "step_sandbox_model": "Sandbox erstellen und KI-Modell verbinden",
     "sandbox_model_description": "Wählen Sie die gewünschte Sandbox und das KI-Modell aus und senden Sie anschließend eine kleine Testanfrage.",
     "sandbox_created": "Sandbox erstellt",
-    "wait_for_sandbox_action": "Warten Sie, bis der Sandbox-Status „{{status}}“ lautet, und {action}",
+    "wait_for_sandbox_action": "Warten Sie bitte geduldig, bis der Sandbox-Status „{{status}}“ lautet, und rufen Sie anschließend {action} auf",
     "sandbox_menu_hint": "(klicken Sie ganz rechts in der Sandbox-Zeile auf das Dropdown-Menü {menu})",
     "model_bound": "{{model}} mit der Sandbox {{sandbox}} verbunden",
     "model_working": "Modell-Endpunkt funktionsfähig",
@@ -397,6 +397,7 @@
     "browser_not_open_yet": "Es ist noch kein Browser-Tab geöffnet. Senden Sie die Nachricht und prüfen Sie erneut.",
     "browser_check_failed": "Der Browserstatus konnte nicht geprüft werden. Versuchen Sie es erneut.",
     "step_ready": "Alles ist bereit",
+    "go_to_sandbox": "Zur Sandbox",
     "good_to_go": "Alles ist bereit – setzen Sie Ihren KI-Assistenten ein!"
   }
 }
