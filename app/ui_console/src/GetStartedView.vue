@@ -114,7 +114,7 @@
                     <span v-if="steps[1].data.modelBinding !== null">
                       {{ $t('get_started.model_bound', {
                         model: steps[1].data.modelBinding.binding_names[0],
-                        sandbox: steps[2].data.connectorBinding.sandbox_name
+                        sandbox: steps[1].data.modelBinding.sandbox_name
                       }) }}
                     </span>
                     <template v-else>
@@ -242,7 +242,7 @@
                     <span v-if="steps[2].data.connectorBound">
                       {{ $t('get_started.connector_bound', {
                         connector: steps[2].data.connectorNames,
-                        sandbox: steps[1].data.modelBinding.sandbox_name
+                        sandbox: steps[2].data.connectorBinding.sandbox_name
                       }) }}
                     </span>
                     <template v-else>
