@@ -15,7 +15,7 @@
               outlined
               size="small"
               :loading="loading"
-              @click="refreshAll"
+              @click="refreshAll(false)"
             />
           </div>
         </div>
@@ -290,7 +290,7 @@
                       outlined
                       class="checklist-item-action"
                       as="a"
-                      :href="`${stepTwo.selectedSandbox?.hostUrl ?? window.location.origin}/web-browser/`"
+                      :href="`${stepTwo.selectedSandbox.hostUrl}/web-browser/`"
                       v-bind="externalLink"
                     />
                   </div>
@@ -441,7 +441,7 @@ class StepTwo {
   get selectedSandbox() {
     if (this.sandboxId === null) return null
     const sandbox = this.sandboxes.find(
-      (item) => String(item.provisionId) === String(this.sandboxId)
+      (item) => item.provisionId === this.sandboxId
     )
     if (!sandbox) throw new Error(`Sandbox ${this.sandboxId} is missing`)
     return sandbox
@@ -480,7 +480,7 @@ class StepThree {
 
   get selectedConnector() {
     if (this.connectorId === null) return null
-    const connector = this.connectors.find((item) => String(item.id) === String(this.connectorId))
+    const connector = this.connectors.find((item) => item.id === this.connectorId)
     if (!connector) throw new Error(`Connector ${this.connectorId} is missing`)
     return connector
   }
@@ -489,7 +489,7 @@ class StepThree {
   get connectorBound() {
     if (!this.selectedConnector || !stepTwo.overview) return false
     const provider = this.selectedConnector.provider.toLowerCase()
-    return this.connectorRefs.some((id) => String(id) === String(this.connectorId)) &&
+    return this.connectorRefs.includes(this.connectorId) &&
       stepTwo.overview.connectors.providers.some((item) => item.toLowerCase() === provider)
   }
 
@@ -506,7 +506,6 @@ const stepThree = reactive(new StepThree())
 
 const loading = ref(true)
 const activeStep = ref('1')
-const initialized = ref(false)
 const currentLanguage = ref(i18next.language)
 const externalLink = { target: '_blank', rel: 'noopener noreferrer' }
 
@@ -536,21 +535,21 @@ const tutorialUrl = computed(() => {
   return url.toString()
 })
 
-const loadSubscription = async (updateState = true) => {
+const loadSubscription = async (updateState) => {
   const response = await axios.get('/billing/api/v1/subscription', {
     headers: { Accept: 'application/json' }
   })
   if (updateState) stepOne.subscription = response.data
 }
 
-const loadProvisions = async (updateState = true) => {
+const loadProvisions = async (updateState) => {
   const response = await axios.get(`${provisionApiPrefix}provisions`, {
     params: { show_deleted: 'false', limit: 1, page: 0 }
   })
   if (updateState) stepTwo.sandboxCount = response.data.total_records
 }
 
-const loadModelBinding = async (updateState = true) => {
+const loadModelBinding = async (updateState) => {
   if (updateState) {
     stepTwo.sandboxes = []
     stepTwo.sandboxId = null
@@ -559,7 +558,8 @@ const loadModelBinding = async (updateState = true) => {
 
   const response = await axios.get(`${provisionApiPrefix}sandbox/model-binding`)
   const binding = response.data
-  if (!updateState || !binding?.provision_id) return
+  if (!updateState || binding === null) return
+  if (!binding.provision_id) throw new Error('Model binding provision ID is missing')
   if (!binding.host_url) throw new Error('Sandbox host URL is missing')
 
   const sandbox = {
@@ -574,7 +574,7 @@ const loadModelBinding = async (updateState = true) => {
   stepTwo.modelBinding = binding
 }
 
-const loadConnectors = async (updateState = true) => {
+const loadConnectors = async (updateState) => {
   const response = await axios.get(`${connectorsApiPrefix}connectors`, {
     params: { limit: 50, offset: 0, sort_field: 'used_by_total', sort_order: 1 }
   })
@@ -637,8 +637,7 @@ const showRefreshError = () => {
   })
 }
 
-const loadSandboxOverview = async (sandbox, updateState = true) => {
-  if (!sandbox?.hostUrl) return null
+const loadSandboxOverview = async (sandbox, updateState) => {
   const response = await axios.get(`${sandbox.hostUrl}/mgr/api/v1/overview`, {
     headers: { Accept: 'application/json' },
     timeout: 7000,
@@ -646,7 +645,7 @@ const loadSandboxOverview = async (sandbox, updateState = true) => {
   })
   if (updateState) {
     sandbox.overview = response.data
-    sandbox.status = response.data.models?.status === 'reloading' ? 'preparing' : 'ready'
+    sandbox.status = response.data.models.status === 'reloading' ? 'preparing' : 'ready'
   }
   return response.data
 }
@@ -660,12 +659,12 @@ const loadConnectorRefs = async () => {
   return response.data.rids
 }
 
-const refreshOverview = async (updateState = !isLayoutDebug) => {
+const refreshOverview = async (updateState) => {
   const overview = await loadSandboxOverview(stepTwo.selectedSandbox, updateState)
   if (updateState && overview) stepTwo.overview = overview
 }
 
-const refreshSelectedState = async (updateState = !isLayoutDebug) => {
+const refreshSelectedState = async (updateState) => {
   if (updateState) {
     stepTwo.overview = stepTwo.selectedSandbox?.overview ?? null
     stepTwo.clearModelTest()
@@ -711,8 +710,8 @@ const firstIncompleteStep = () => {
   return '4'
 }
 
-const refreshAll = async () => {
-  if (loading.value && initialized.value) return
+const refreshAll = async (initialLoad) => {
+  if (loading.value && !initialLoad) return
   loading.value = true
   const updateState = !isLayoutDebug
   if (isLayoutDebug && !isGetStartedDebug) loadMocks()
@@ -728,34 +727,32 @@ const refreshAll = async () => {
     if (results.some((result) => result.status === 'rejected')) {
       throw new Error('Get started refresh failed')
     }
-    if (!initialized.value) activeStep.value = firstIncompleteStep()
+    if (initialLoad) activeStep.value = firstIncompleteStep()
   } catch (error) {
     console.error('Get started refresh failed', error)
     showRefreshError()
   } finally {
-    if (isLayoutDebug && !initialized.value) activeStep.value = firstIncompleteStep()
+    if (isLayoutDebug && initialLoad) activeStep.value = firstIncompleteStep()
     loading.value = false
-    initialized.value = true
   }
 }
 
 const getAssistantResponseText = (data) => {
-  const directText = String(data?.output_text || '').trim()
+  const directText = (data.output_text || '').trim()
   if (directText) return directText
-  return (data?.output || [])
-    .filter((item) => item?.role === 'assistant')
-    .flatMap((item) => item.content || [])
-    .filter((part) => part?.type === 'output_text')
-    .map((part) => String(part.text || '').trim())
+  return data.output
+    .filter((item) => item.role === 'assistant')
+    .flatMap((item) => item.content)
+    .filter((part) => part.type === 'output_text')
+    .map((part) => part.text.trim())
     .filter(Boolean)
     .join('\n')
 }
 
 const runModelHealthTest = async () => {
-  if (stepTwo.testRunning || !stepTwo.modelBound || !stepTwo.sandboxReady) return
+  if (stepTwo.testRunning) return
   stepTwo.clearModelTest()
   stepTwo.testRunning = true
-  let sessionId = null
   try {
     const response = await axios.post(
       `${stepTwo.selectedSandbox.hostUrl}/openai-endpoint/v1/responses`,
@@ -779,9 +776,8 @@ const runModelHealthTest = async () => {
         }
       }
     )
-    sessionId = response.headers?.['x-hermes-session-id']
     const assistantText = getAssistantResponseText(response.data)
-    if (response.data?.status !== 'completed' || !assistantText) {
+    if (response.data.status !== 'completed' || !assistantText) {
       throw new Error('Empty model response')
     }
     stepTwo.modelResponse = assistantText
@@ -791,18 +787,6 @@ const runModelHealthTest = async () => {
     console.error('Model health check failed', error)
   } finally {
     stepTwo.testRunning = false
-    if (sessionId) {
-      const sessionUrl = `${stepTwo.selectedSandbox.hostUrl}/openai-endpoint/api/sessions/` +
-        encodeURIComponent(sessionId)
-      axios.delete(
-        sessionUrl,
-        {
-          withCredentials: true,
-          timeout: 5000,
-          headers: { Authorization: 'Bearer hermes-api-server-key' }
-        }
-      ).catch(() => {})
-    }
   }
 }
 
@@ -822,7 +806,7 @@ const onLanguageChanged = (language) => { currentLanguage.value = language }
 
 onMounted(() => {
   i18next.on('languageChanged', onLanguageChanged)
-  refreshAll()
+  refreshAll(true)
 })
 
 onUnmounted(() => {
