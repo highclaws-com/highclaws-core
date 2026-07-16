@@ -374,7 +374,7 @@
     "test_model": "모델 테스트",
     "wait_sandbox_ready": "샌드박스를 준비 중입니다.",
     "model_test_success": "모델이 정상적으로 응답했습니다.",
-    "model_test_failed": "모델이 정상적으로 응답하지 않았습니다. 설정을 확인하고 다시 시도해 주세요.",
+    "model_test_failed": "연결된 모델이 응답하지 않았습니다. 다시 시도하거나 다른 모델을 연결해 보세요.",
     "step_connector": "커넥터 만들기 및 연결",
     "connector_created": "커넥터 생성 완료",
     "connector_bound": "커넥터를 샌드박스에 연결 완료",

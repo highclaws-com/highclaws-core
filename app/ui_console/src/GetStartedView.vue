@@ -1,5 +1,6 @@
 <template>
   <div class="get-started-view">
+    <Toast />
     <Card class="get-started-card">
       <template #title>
         <div class="page-heading">
@@ -25,10 +26,6 @@
       </template>
 
       <template #content>
-        <Message v-if="loadFailed" severity="error" :closable="false" class="page-message">
-          {{ $t('get_started.load_failed') }}
-        </Message>
-
         <div v-if="loading" class="loading-state">
           <ProgressSpinner stroke-width="4" />
           <span>{{ $t('get_started.loading') }}</span>
@@ -168,6 +165,16 @@
                   <blockquote>
                     {{ stepTwo.modelResponse || $t('get_started.no_model_response') }}
                   </blockquote>
+                  <Message
+                    v-if="stepTwo.modelTestFailed"
+                    severity="error"
+                    size="small"
+                    icon="pi pi-times-circle"
+                    :closable="false"
+                    class="exercise-message"
+                  >
+                    {{ $t('get_started.model_test_failed') }}
+                  </Message>
                 </div>
 
                 <div class="checklist">
@@ -268,7 +275,7 @@
                     size="small"
                     icon="pi pi-info-circle"
                     :closable="false"
-                    class="exercise-info"
+                    class="exercise-message"
                   >
                     {{ $t('get_started.browser_observation_warning', {
                       viewBrowser: $t('get_started.view_browser')
@@ -372,8 +379,11 @@ import StepItem from 'primevue/stepitem'
 import StepPanel from 'primevue/steppanel'
 import Stepper from 'primevue/stepper'
 import Tag from 'primevue/tag'
+import Toast from 'primevue/toast'
+import { useToast } from 'primevue/usetoast'
 
 const { t, i18next } = useTranslation()
+const toast = useToast()
 
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 const isGetStartedDebug = import.meta.env.VITE_GET_STARTED_DEBUG === 'true'
@@ -427,6 +437,7 @@ class StepTwo {
   overview = null
   modelHealthy = false
   modelResponse = ''
+  modelTestFailed = false
   testRunning = false
 
   get selectedSandbox() {
@@ -487,7 +498,6 @@ const stepTwo = reactive(new StepTwo())
 const stepThree = reactive(new StepThree())
 
 const loading = ref(true)
-const loadFailed = ref(false)
 const activeStep = ref('1')
 const initialized = ref(false)
 const disposed = ref(false)
@@ -620,6 +630,7 @@ const loadMocks = () => {
   stepTwo.overview = mockOverview()
   stepTwo.modelHealthy = true
   stepTwo.modelResponse = t('get_started.mock_model_response')
+  stepTwo.modelTestFailed = false
 }
 
 const loadSandboxOverview = async (sandbox) => {
@@ -671,6 +682,7 @@ const refreshSelectedState = async () => {
   stepTwo.overview = stepTwo.selectedSandbox?.overview ?? null
   stepTwo.modelHealthy = false
   stepTwo.modelResponse = ''
+  stepTwo.modelTestFailed = false
   stepTwo.testRunning = false
   if (!stepTwo.selectedSandbox) return
   await refreshOverview()
@@ -696,7 +708,14 @@ const loadStepThreeState = async () => {
       stepThree.connectorRefs = results[1].value
     }
     stepThree.loaded = results.every((result) => result.status === 'fulfilled')
-    if (!stepThree.loaded) loadFailed.value = true
+    if (!stepThree.loaded) {
+      toast.add({
+        severity: 'error',
+        summary: t('error'),
+        detail: t('err_refresh_failed'),
+        life: 5000
+      })
+    }
     chooseBoundConnector()
   } finally {
     stepThree.loading = false
@@ -724,7 +743,6 @@ const refreshAll = async () => {
   }
   if (loading.value && initialized.value) return
   loading.value = true
-  loadFailed.value = false
   try {
     if (isLayoutDebug) {
       loadMocks()
@@ -734,16 +752,22 @@ const refreshAll = async () => {
         loadProvisions(),
         loadModelBinding()
       ])
-      if (results.some((result) => result.status === 'rejected')) loadFailed.value = true
-      try {
-        await refreshSelectedState()
-      } catch (error) {
-        console.error('Sandbox state refresh failed', error)
-      }
+      await refreshSelectedState()
       stepThree.loaded = false
       if (['3', '4'].includes(activeStep.value)) await loadStepThreeState()
+      if (results.some((result) => result.status === 'rejected')) {
+        throw new Error('Get started refresh failed')
+      }
     }
     if (!initialized.value) activeStep.value = firstIncompleteStep()
+  } catch (error) {
+    console.error('Get started refresh failed', error)
+    toast.add({
+      severity: 'error',
+      summary: t('error'),
+      detail: t('err_refresh_failed'),
+      life: 5000
+    })
   } finally {
     loading.value = false
     initialized.value = true
@@ -775,6 +799,7 @@ const runModelHealthTest = async () => {
   stepTwo.testRunning = true
   stepTwo.modelHealthy = false
   stepTwo.modelResponse = ''
+  stepTwo.modelTestFailed = false
   if (isLayoutDebug) {
     stepTwo.modelResponse = t('get_started.mock_model_response')
     stepTwo.modelHealthy = true
@@ -809,6 +834,7 @@ const runModelHealthTest = async () => {
     stepTwo.modelResponse = assistantText
     stepTwo.modelHealthy = true
   } catch (error) {
+    stepTwo.modelTestFailed = true
     console.error('Model health check failed', error)
   } finally {
     stepTwo.testRunning = false
@@ -927,10 +953,6 @@ onUnmounted(() => {
   flex-wrap: wrap;
   gap: 0.5rem;
   justify-content: flex-end;
-}
-
-.page-message {
-  margin-bottom: 1rem;
 }
 
 .loading-state {
@@ -1134,7 +1156,7 @@ onUnmounted(() => {
   white-space: pre-wrap;
 }
 
-.exercise-info {
+.exercise-message {
   margin-top: 1rem;
 }
 

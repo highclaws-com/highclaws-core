@@ -374,7 +374,7 @@
     "test_model": "測試模型",
     "wait_sandbox_ready": "沙盒準備中。",
     "model_test_success": "模型已成功回覆。",
-    "model_test_failed": "模型未能成功回覆，請檢查設定後再試。",
+    "model_test_failed": "已綁定的模型未回覆，請再試一次或嘗試更換綁定的模型。",
     "step_connector": "建立並綁定連接器",
     "connector_created": "已建立連接器",
     "connector_bound": "已將連接器綁定到沙盒",

@@ -374,7 +374,7 @@
     "test_model": "Probar modelo",
     "wait_sandbox_ready": "La sandbox se está preparando.",
     "model_test_success": "El modelo respondió correctamente.",
-    "model_test_failed": "El modelo no respondió correctamente. Comprueba su configuración e inténtalo de nuevo.",
+    "model_test_failed": "El modelo vinculado no respondió. Inténtalo de nuevo o vincula otro modelo.",
     "step_connector": "Crear y vincular un conector",
     "connector_created": "Conector creado",
     "connector_bound": "Conector vinculado a la sandbox",

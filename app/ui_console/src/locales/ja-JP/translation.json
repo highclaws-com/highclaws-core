@@ -374,7 +374,7 @@
     "test_model": "モデルをテスト",
     "wait_sandbox_ready": "サンドボックスを準備中です。",
     "model_test_success": "モデルが正常に応答しました。",
-    "model_test_failed": "モデルが正常に応答しませんでした。設定を確認してもう一度お試しください。",
+    "model_test_failed": "接続されているモデルから応答がありません。もう一度お試しいただくか、別のモデルを接続してください。",
     "step_connector": "コネクターを作成して接続する",
     "connector_created": "コネクターを作成済み",
     "connector_bound": "コネクターをサンドボックスに接続済み",
