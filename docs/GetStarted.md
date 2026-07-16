@@ -262,7 +262,10 @@ only for observing the AI assistant. Tell the user to issue the task through
 their messaging tool and not to click the browser's localized **New tab**
 action manually.
 
-Refresh the sandbox overview only when the user clicks **Refresh**:
+Refresh the page state when the user clicks **Refresh**, every 15 seconds while
+the page is visible, and immediately when the page becomes visible again. A
+single page-level timer calls the same refresh path; there are no
+target-specific polling loops. This includes the sandbox overview:
 
 ```text
 GET {hostUrl}/mgr/api/v1/overview

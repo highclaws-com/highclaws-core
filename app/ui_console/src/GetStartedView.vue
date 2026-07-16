@@ -26,7 +26,7 @@
       </template>
 
       <template #content>
-        <div v-if="loading" class="loading-state">
+        <div v-if="activeStep === null" class="loading-state">
           <ProgressSpinner stroke-width="4" />
           <span>{{ $t('get_started.loading') }}</span>
         </div>
@@ -110,7 +110,7 @@
                     <span v-if="stepTwo.modelBound">
                       {{ $t('get_started.model_bound', {
                         model: stepTwo.boundModelName,
-                        sandbox: stepTwo.selectedSandbox.name
+                        sandbox: stepTwo.sandbox.name
                       }) }}
                     </span>
                     <template v-else>
@@ -180,7 +180,7 @@
                       {{ $t('get_started.model_working') }}
                     </span>
                     <span
-                      v-else-if="stepTwo.selectedSandbox && !stepTwo.sandboxReady"
+                      v-else-if="stepTwo.sandbox && !stepTwo.sandboxReady"
                       class="action-help"
                     >
                       {{ $t('get_started.wait_sandbox_ready') }}
@@ -238,7 +238,7 @@
                     <span v-if="stepThree.connectorBound">
                       {{ $t('get_started.connector_bound', {
                         connector: stepThree.connectorNames,
-                        sandbox: stepTwo.selectedSandbox.name
+                        sandbox: stepTwo.sandbox.name
                       }) }}
                     </span>
                     <template v-else>
@@ -293,7 +293,7 @@
                       outlined
                       class="checklist-item-action"
                       as="a"
-                      :href="`${stepTwo.selectedSandbox.hostUrl}/web-browser/`"
+                      :href="`${stepTwo.sandbox.hostUrl}/web-browser/`"
                       v-bind="externalLink"
                     />
                   </div>
@@ -431,9 +431,8 @@ class StepOne {
 }
 
 class StepTwo {
-  sandboxes = []
+  sandbox = null
   sandboxCount = 0
-  sandboxId = null
   modelBinding = null
   overview = null
   modelHealthy = false
@@ -441,19 +440,10 @@ class StepTwo {
   modelTestFailed = false
   testRunning = false
 
-  get selectedSandbox() {
-    if (this.sandboxId === null) return null
-    const sandbox = this.sandboxes.find(
-      (item) => item.provisionId === this.sandboxId
-    )
-    if (!sandbox) throw new Error(`Sandbox ${this.sandboxId} is missing`)
-    return sandbox
-  }
-
   get sandboxExists() { return this.sandboxCount > 0 }
 
   get sandboxReady() {
-    return this.selectedSandbox?.status === 'ready' && Boolean(this.selectedSandbox.hostUrl)
+    return this.sandbox?.status === 'ready'
   }
 
   get boundModelName() {
@@ -470,29 +460,24 @@ class StepTwo {
     this.modelHealthy = false
     this.modelResponse = ''
     this.modelTestFailed = false
-    this.testRunning = false
   }
 
   setModelBinding(binding) {
-    this.sandboxes = []
-    this.sandboxId = null
+    this.sandbox = null
     this.modelBinding = binding
+    this.overview = null
     if (binding === null) return
 
-    const sandbox = {
+    this.sandbox = {
       provisionId: binding.provision_id,
       name: binding.sandbox_name,
       hostUrl: `https://${binding.host_url}`,
-      overview: null,
       status: 'checking'
     }
-    this.sandboxes = [sandbox]
-    this.sandboxId = sandbox.provisionId
   }
 
   setOverview(overview) {
-    this.selectedSandbox.overview = overview
-    this.selectedSandbox.status = overview.models.status === 'reloading' ? 'preparing' : 'ready'
+    this.sandbox.status = overview.models.status === 'reloading' ? 'preparing' : 'ready'
     this.overview = overview
   }
 }
@@ -527,25 +512,25 @@ const stepTwo = reactive(new StepTwo())
 const stepThree = reactive(new StepThree())
 
 const loading = ref(true)
-const activeStep = ref('1')
+const activeStep = ref(null)
 const currentLanguage = ref(i18next.language)
 const externalLink = { target: '_blank', rel: 'noopener noreferrer' }
 
 const tutorialWorktree = computed(() => {
-  currentLanguage.value
   if (!stepTwo.overview) return null
+  const languages = [currentLanguage.value, ...i18next.languages]
   return stepTwo.overview.disks.disks.find((disk) => (
-    i18next.languages.some(
+    languages.some(
       (language) => i18next.t('tutorial:name', { lng: language }) === disk.name
     )
   ))
 })
 
 const tutorialUrl = computed(() => {
-  if (!tutorialWorktree.value || !stepTwo.selectedSandbox) return null
+  if (!tutorialWorktree.value || !stepTwo.sandbox) return null
   const name = encodeURIComponent(tutorialWorktree.value.name)
   const url = new URL(
-    `${stepTwo.selectedSandbox.hostUrl}/file-browser/${name}?context=tutorial`,
+    `${stepTwo.sandbox.hostUrl}/file-browser/${name}?context=tutorial`,
     window.location.origin
   )
   const language = i18next.resolvedLanguage || i18next.language
@@ -593,46 +578,32 @@ const loadMocks = () => {
     plan: { price_internal_key: 'Standard', monthly_quota__trial_hours: null },
     subscription: { paygate_status: 'active', quantity: 1 }
   }
-  stepTwo.sandboxes = [{
+  stepTwo.sandbox = {
     provisionId: 'sandbox-demo',
     name: 'My Sandbox',
     hostUrl: window.location.origin,
     status: 'ready'
-  }]
+  }
   stepTwo.sandboxCount = 1
   stepTwo.modelBinding = {
-    binding_id: 'model-demo',
-    binding_name: 'gpt-4o-mini',
-    binding_provider: 'openrouter'
+    binding_name: 'gpt-4o-mini'
   }
   stepThree.connectorCount = 1
   stepThree.connectorBinding = {
     connector_names: ['Telegram', 'Discord']
   }
-  stepTwo.sandboxId = 'sandbox-demo'
   stepTwo.overview = {
     browser: {
       status: 'ok',
-      tab_count: 1,
-      top_tabs: [{
-        id: 'google-demo-tab',
-        title: 'Google',
-        url: 'https://www.google.com/?gl=us&pws=0'
-      }]
+      tab_count: 1
     },
-    models: {
-      status: 'ready',
-      items: [{ provider: 'openrouter', model_name: 'gpt-4o-mini' }]
-    },
-    connectors: { providers: ['Telegram'] },
+    models: { status: 'ready' },
     disks: {
-      status: 'ready',
-      disks: [{ name: i18next.t('tutorial:name'), created_at: new Date().toISOString() }]
+      disks: [{ name: i18next.t('tutorial:name') }]
     }
   }
   stepTwo.modelHealthy = true
   stepTwo.modelResponse = t('get_started.mock_model_response')
-  stepTwo.modelTestFailed = false
 }
 
 const loadSandboxOverview = async (hostUrl) => {
@@ -650,16 +621,6 @@ const loadConnectorBinding = async (sandboxId) => {
     `${provisionApiPrefix}sandbox/${sandboxId}/connector-binding`
   )
   return response.data
-}
-
-const refreshSelectedState = async (updateState) => {
-  if (updateState) {
-    stepTwo.overview = stepTwo.selectedSandbox?.overview ?? null
-    stepTwo.clearModelTest()
-  }
-  if (!stepTwo.selectedSandbox) return
-  const overview = await loadSandboxOverview(stepTwo.selectedSandbox.hostUrl)
-  if (updateState) stepTwo.setOverview(overview)
 }
 
 const showRefreshError = () => {
@@ -682,7 +643,7 @@ const loadStepThreeState = async () => {
   try {
     const results = await Promise.allSettled([
       loadConnectorCount(),
-      loadConnectorBinding(stepTwo.sandboxId)
+      loadConnectorBinding(stepTwo.sandbox?.provisionId)
     ])
     if (updateState && results[0].status === 'fulfilled') {
       stepThree.connectorCount = results[0].value
@@ -710,7 +671,6 @@ const refreshAll = async (initialLoad) => {
   loading.value = true
   const updateState = !isLayoutDebug
   if (isLayoutDebug && !isGetStartedDebug) loadMocks()
-  if (updateState) stepTwo.setModelBinding(null)
   try {
     const results = await Promise.allSettled([
       loadSubscription(),
@@ -726,18 +686,20 @@ const refreshAll = async (initialLoad) => {
     if (updateState && results[2].status === 'fulfilled') {
       stepTwo.setModelBinding(results[2].value)
     }
-    await refreshSelectedState(updateState)
+    if (stepTwo.sandbox) {
+      const overview = await loadSandboxOverview(stepTwo.sandbox.hostUrl)
+      if (updateState) stepTwo.setOverview(overview)
+    }
     if (updateState) stepThree.loaded = false
     if (['3', '4'].includes(activeStep.value)) await loadStepThreeState()
     if (results.some((result) => result.status === 'rejected')) {
       throw new Error('Get started refresh failed')
     }
-    if (initialLoad) activeStep.value = firstIncompleteStep()
   } catch (error) {
     console.error('Get started refresh failed', error)
     showRefreshError()
   } finally {
-    if (isLayoutDebug && initialLoad) activeStep.value = firstIncompleteStep()
+    if (initialLoad) activeStep.value = firstIncompleteStep()
     loading.value = false
   }
 }
@@ -774,7 +736,7 @@ const runModelHealthTest = async () => {
   stepTwo.testRunning = true
   try {
     const result = await sendModelGreeting(
-      stepTwo.selectedSandbox.hostUrl,
+      stepTwo.sandbox.hostUrl,
       i18next.resolvedLanguage || i18next.language
     )
     const assistantText = result.output[0].content[0].text.trim()
@@ -805,13 +767,22 @@ watch(
 
 const onLanguageChanged = (language) => { currentLanguage.value = language }
 
+let refreshTimer
+const onVisibilityChanged = () => {
+  if (document.visibilityState === 'visible') refreshAll(false)
+}
+
 onMounted(() => {
   i18next.on('languageChanged', onLanguageChanged)
+  document.addEventListener('visibilitychange', onVisibilityChanged)
+  refreshTimer = window.setInterval(onVisibilityChanged, 15_000)
   refreshAll(true)
 })
 
 onUnmounted(() => {
   i18next.off('languageChanged', onLanguageChanged)
+  document.removeEventListener('visibilitychange', onVisibilityChanged)
+  window.clearInterval(refreshTimer)
 })
 </script>
 
