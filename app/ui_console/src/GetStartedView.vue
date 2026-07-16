@@ -67,7 +67,7 @@
                     :label="steps[0].data.actionLabel"
                     icon="pi pi-arrow-up-right"
                     icon-pos="right"
-                    @click="window.location.href = '/pricing'"
+                    @click="$event.view.location.href = '/pricing'"
                   />
                 </section>
                 <div class="step-actions step-actions-end">
@@ -409,10 +409,10 @@ class PlanData {
   }
 
   get plan() {
-    return this.subscription.intended_plan.price_internal_key
+    return this.subscription.intended_plan?.price_internal_key
   }
 
-  get status() { return this.subscription.subscription.paygate_status }
+  get status() { return this.subscription.subscription?.paygate_status }
 
   get complete() { return ['active', 'trialing', 'past_due'].includes(this.status) }
 
@@ -623,11 +623,12 @@ const externalLink = { target: '_blank', rel: 'noopener noreferrer' }
 const tutorialUrl = computed(() => {
   if (steps[1].data.modelBinding === null) return null
   const languages = [currentLanguage.value, ...i18next.languages]
-  const worktree = steps[1].data.overview.disks.disks.find((disk) => (
+  const worktree = steps[1].data.overview.disks.disks?.find((disk) => (
     languages.some(
       (language) => i18next.t('tutorial:name', { lng: language }) === disk.name
     )
   ))
+  if (!worktree) return null
   const name = encodeURIComponent(worktree.name)
   const url = new URL(
     `${steps[1].data.hostUrl}/file-browser/${name}?context=tutorial`,
