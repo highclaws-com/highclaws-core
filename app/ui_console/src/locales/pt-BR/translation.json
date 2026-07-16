@@ -345,7 +345,6 @@
     "back": "Etapa anterior",
     "step_plan": "Ativar um plano",
     "plan_description": "Seu plano atual:",
-    "subscription_unknown": "Não foi possível confirmar o status da sua assinatura. Atualize antes de continuar.",
     "step_sandbox_model": "Criar um sandbox e vincular um modelo de IA",
     "sandbox_model_description": "Escolha o sandbox e o modelo de IA que deseja usar e envie uma pequena solicitação de teste.",
     "sandbox_created": "Sandbox criado",

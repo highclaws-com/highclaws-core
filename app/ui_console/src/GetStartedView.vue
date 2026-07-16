@@ -31,11 +31,11 @@
           <span>{{ $t('get_started.loading') }}</span>
         </div>
 
-        <Stepper
-          v-else
-          v-model:value="activeStep"
-          :linear="!isGetStartedDebug"
-          class="setup-stepper"
+          <Stepper
+            v-else
+            v-model:value="activeStep"
+            :linear="!isLayoutDebug"
+            class="setup-stepper"
         >
           <StepItem value="1">
             <Step value="1">
@@ -44,7 +44,7 @@
                 <i v-if="stepOne.complete" class="pi pi-check-circle step-complete-icon" />
               </span>
             </Step>
-            <StepPanel v-slot="{ activateCallback }">
+            <StepPanel>
               <div class="step-panel-content">
                 <p class="step-description">{{ $t('get_started.plan_description') }}</p>
                 <section class="onboarding-plan-card">
@@ -64,19 +64,17 @@
                     :label="stepOne.actionLabel"
                     icon="pi pi-arrow-up-right"
                     icon-pos="right"
-                    @click="openPricing"
+                    as="a"
+                    href="/pricing"
                   />
                 </section>
-                <Message v-if="stepOne.loadError" severity="warn" :closable="false">
-                  {{ $t('get_started.subscription_unknown') }}
-                </Message>
                 <div class="panel-actions panel-actions-end">
                   <Button
                     :label="$t('get_started.next')"
                     icon="pi pi-arrow-right"
                     icon-pos="right"
-                    :disabled="!isGetStartedDebug && !stepOne.complete"
-                    @click="activateCallback('2')"
+                    :disabled="!isLayoutDebug && !stepOne.complete"
+                    @click="activeStep = '2'"
                   />
                 </div>
               </div>
@@ -90,7 +88,7 @@
                 <i v-if="stepTwo.complete" class="pi pi-check-circle step-complete-icon" />
               </span>
             </Step>
-            <StepPanel v-slot="{ activateCallback }">
+            <StepPanel>
               <div class="step-panel-content">
                 <div class="checklist">
                   <div class="checklist-item">
@@ -198,15 +196,15 @@
                     :label="$t('get_started.back')"
                     icon="pi pi-arrow-left"
                     severity="secondary"
-                    @click="activateCallback('1')"
+                    @click="activeStep = '1'"
                   />
                   <Button
                     :label="$t('get_started.next')"
                     icon="pi pi-arrow-right"
                     icon-pos="right"
-                    :disabled="!isGetStartedDebug && !stepTwo.complete"
+                    :disabled="!isLayoutDebug && !stepTwo.complete"
                     :loading="stepThree.loading"
-                    @click="activateStepThree(activateCallback)"
+                    @click="activeStep = '3'; loadStepThreeState()"
                   />
                 </div>
               </div>
@@ -220,7 +218,7 @@
                 <i v-if="stepThree.complete" class="pi pi-check-circle step-complete-icon" />
               </span>
             </Step>
-            <StepPanel v-slot="{ activateCallback }">
+            <StepPanel>
               <div class="step-panel-content">
                 <div class="checklist">
                   <div class="checklist-item">
@@ -295,7 +293,10 @@
                       severity="secondary"
                       outlined
                       class="checklist-item-action"
-                      @click="openExternal(`${stepTwo.selectedSandbox.hostUrl}/web-browser/`)"
+                      as="a"
+                      :href="`${stepTwo.selectedSandbox?.hostUrl ?? window.location.origin}/web-browser/`"
+                      target="_blank"
+                      rel="noopener noreferrer"
                     />
                   </div>
                 </div>
@@ -305,14 +306,14 @@
                     :label="$t('get_started.back')"
                     icon="pi pi-arrow-left"
                     severity="secondary"
-                    @click="activateCallback('2')"
+                    @click="activeStep = '2'"
                   />
                   <Button
                     :label="$t('get_started.next')"
                     icon="pi pi-arrow-right"
                     icon-pos="right"
-                    :disabled="!isGetStartedDebug && !stepThree.complete"
-                    @click="activateCallback('4')"
+                    :disabled="!isLayoutDebug && !stepThree.complete"
+                    @click="activeStep = '4'"
                   />
                 </div>
               </div>
@@ -326,7 +327,7 @@
                 <i v-if="stepThree.complete" class="pi pi-check-circle step-complete-icon" />
               </span>
             </Step>
-            <StepPanel v-slot="{ activateCallback }">
+            <StepPanel>
               <div class="step-panel-content ready-panel">
                 <div class="ready-heading-group">
                   <h2>{{ $t('get_started.good_to_go') }}</h2>
@@ -337,7 +338,7 @@
                     :label="$t('get_started.back')"
                     icon="pi pi-arrow-left"
                     severity="secondary"
-                    @click="activateCallback('3')"
+                    @click="activeStep = '3'"
                   />
                   <Button
                     :label="$t('get_started.go_to_sandbox')"
@@ -351,7 +352,10 @@
                     v-if="tutorialUrl"
                     :label="$t('tutorial:name')"
                     icon="pi pi-book"
-                    @click="openExternal(tutorialUrl)"
+                    as="a"
+                    :href="tutorialUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
                   />
                 </div>
               </div>
@@ -392,7 +396,6 @@ const connectorsApiPrefix = import.meta.env.VITE_CONNECTORS_API_PREFIX
 
 class StepOne {
   subscription = null
-  loadError = false
 
   get plan() {
     return this.subscription?.intended_plan?.price_internal_key ??
@@ -500,9 +503,7 @@ const stepThree = reactive(new StepThree())
 const loading = ref(true)
 const activeStep = ref('1')
 const initialized = ref(false)
-const disposed = ref(false)
 const currentLanguage = ref(i18next.language)
-let browserPollTimer = null
 
 const mockOverview = () => ({
   browser: {
@@ -550,45 +551,35 @@ const tutorialUrl = computed(() => {
   )
 })
 
-const normalizeHostUrl = (value) => {
-  if (!value) return null
-  return /^https?:\/\//i.test(value) ? value.replace(/\/$/, '') : `https://${value}`
+const loadSubscription = async (updateState = true) => {
+  const response = await axios.get('/billing/api/v1/subscription', {
+    headers: { Accept: 'application/json' }
+  })
+  if (updateState) stepOne.subscription = response.data
 }
 
-const loadSubscription = async () => {
-  try {
-    const response = await axios.get('/billing/api/v1/subscription', {
-      headers: { Accept: 'application/json' }
-    })
-    stepOne.subscription = response.data
-    stepOne.loadError = false
-  } catch (error) {
-    stepOne.loadError = true
-    throw error
-  }
-}
-
-const loadProvisions = async () => {
+const loadProvisions = async (updateState = true) => {
   const response = await axios.get(`${provisionApiPrefix}provisions`, {
     params: { show_deleted: 'false', limit: 1, page: 0 }
   })
-  stepTwo.sandboxCount = response.data.total_records
+  if (updateState) stepTwo.sandboxCount = response.data.total_records
 }
 
-const loadModelBinding = async () => {
-  const response = await axios.get(`${provisionApiPrefix}sandbox/model-binding`)
-  const binding = response.data
-  if (!binding) {
+const loadModelBinding = async (updateState = true) => {
+  if (updateState) {
     stepTwo.sandboxes = []
     stepTwo.sandboxId = null
     stepTwo.modelBinding = null
-    return
   }
+
+  const response = await axios.get(`${provisionApiPrefix}sandbox/model-binding`)
+  const binding = response.data
+  if (!updateState || !binding?.provision_id) return
 
   const sandbox = {
     provisionId: binding.provision_id,
     name: binding.sandbox_name,
-    hostUrl: normalizeHostUrl(binding.host_url),
+    hostUrl: binding.host_url,
     overview: null,
     status: binding.host_url ? 'checking' : 'preparing'
   }
@@ -597,11 +588,11 @@ const loadModelBinding = async () => {
   stepTwo.modelBinding = binding
 }
 
-const loadConnectors = async () => {
+const loadConnectors = async (updateState = true) => {
   const response = await axios.get(`${connectorsApiPrefix}connectors`, {
     params: { limit: 50, offset: 0, sort_field: 'used_by_total', sort_order: 1 }
   })
-  stepThree.connectors = response.data.items
+  if (updateState) stepThree.connectors = response.data.items
 }
 
 const loadMocks = () => {
@@ -623,7 +614,6 @@ const loadMocks = () => {
     binding_provider: 'openrouter'
   }
   stepThree.connectors = [{ id: 'connector-demo', name: 'Telegram', provider: 'Telegram' }]
-  stepThree.loaded = true
   stepTwo.sandboxId = 'sandbox-demo'
   stepThree.connectorId = 'connector-demo'
   stepThree.connectorRefs = ['connector-demo']
@@ -633,34 +623,18 @@ const loadMocks = () => {
   stepTwo.modelTestFailed = false
 }
 
-const loadSandboxOverview = async (sandbox) => {
+const loadSandboxOverview = async (sandbox, updateState = true) => {
   if (!sandbox?.hostUrl) return null
   const response = await axios.get(`${sandbox.hostUrl}/mgr/api/v1/overview`, {
     headers: { Accept: 'application/json' },
     timeout: 7000,
     withCredentials: true
   })
-  sandbox.overview = response.data
-  sandbox.status = response.data.models?.status === 'reloading' ? 'preparing' : 'ready'
+  if (updateState) {
+    sandbox.overview = response.data
+    sandbox.status = response.data.models?.status === 'reloading' ? 'preparing' : 'ready'
+  }
   return response.data
-}
-
-const chooseBoundConnector = () => {
-  const providers = stepTwo.overview?.connectors?.providers ?? []
-  const configuredProviders = new Set(
-    providers.map((provider) => provider.toLowerCase())
-  )
-  const fullyBoundConnector = stepThree.connectors.find((connector) => (
-    stepThree.connectorRefs.some((id) => String(id) === String(connector.id)) &&
-    configuredProviders.has(connector.provider.toLowerCase())
-  ))
-  const referencedConnector = stepThree.connectors.find((connector) => (
-    stepThree.connectorRefs.some((id) => String(id) === String(connector.id))
-  ))
-  stepThree.connectorId = fullyBoundConnector?.id ??
-    referencedConnector?.id ??
-    stepThree.connectors[0]?.id ??
-    null
 }
 
 const loadConnectorRefs = async () => {
@@ -672,43 +646,43 @@ const loadConnectorRefs = async () => {
   return response.data.rids
 }
 
-const refreshOverview = async () => {
-  if (isLayoutDebug || isGetStartedDebug) return
-  const overview = await loadSandboxOverview(stepTwo.selectedSandbox)
-  if (overview) stepTwo.overview = overview
+const refreshOverview = async (updateState = !isLayoutDebug) => {
+  const overview = await loadSandboxOverview(stepTwo.selectedSandbox, updateState)
+  if (updateState && overview) stepTwo.overview = overview
 }
 
-const refreshSelectedState = async () => {
-  stepTwo.overview = stepTwo.selectedSandbox?.overview ?? null
-  stepTwo.modelHealthy = false
-  stepTwo.modelResponse = ''
-  stepTwo.modelTestFailed = false
-  stepTwo.testRunning = false
+const refreshSelectedState = async (updateState = !isLayoutDebug) => {
+  if (updateState) {
+    stepTwo.overview = stepTwo.selectedSandbox?.overview ?? null
+    stepTwo.modelHealthy = false
+    stepTwo.modelResponse = ''
+    stepTwo.modelTestFailed = false
+    stepTwo.testRunning = false
+  }
   if (!stepTwo.selectedSandbox) return
-  await refreshOverview()
+  await refreshOverview(updateState)
 }
 
 const loadStepThreeState = async () => {
-  if (
-    isLayoutDebug ||
-    isGetStartedDebug ||
-    stepThree.loading ||
-    stepThree.loaded
-  ) return
+  const updateState = !isLayoutDebug
+  if (stepThree.loading || (updateState && stepThree.loaded)) return
   stepThree.loading = true
-  stepThree.connectors = []
-  stepThree.connectorId = null
-  stepThree.connectorRefs = []
+  if (updateState) {
+    stepThree.connectors = []
+    stepThree.connectorId = null
+    stepThree.connectorRefs = []
+  }
   try {
     const results = await Promise.allSettled([
-      loadConnectors(),
+      loadConnectors(updateState),
       loadConnectorRefs()
     ])
-    if (results[1].status === 'fulfilled') {
+    if (updateState && results[1].status === 'fulfilled') {
       stepThree.connectorRefs = results[1].value
     }
-    stepThree.loaded = results.every((result) => result.status === 'fulfilled')
-    if (!stepThree.loaded) {
+    const loaded = results.every((result) => result.status === 'fulfilled')
+    if (updateState) stepThree.loaded = loaded
+    if (!loaded) {
       toast.add({
         severity: 'error',
         summary: t('error'),
@@ -716,16 +690,14 @@ const loadStepThreeState = async () => {
         life: 5000
       })
     }
-    chooseBoundConnector()
+    if (updateState) {
+      stepThree.connectorId = stepThree.connectors.find((connector) => (
+        stepThree.connectorRefs.includes(connector.id)
+      ))?.id ?? null
+    }
   } finally {
     stepThree.loading = false
   }
-}
-
-const activateStepThree = async (activateCallback) => {
-  if (stepThree.loading) return
-  await loadStepThreeState()
-  activateCallback('3')
 }
 
 const firstIncompleteStep = () => {
@@ -736,28 +708,21 @@ const firstIncompleteStep = () => {
 }
 
 const refreshAll = async () => {
-  if (isGetStartedDebug) {
-    loading.value = false
-    initialized.value = true
-    return
-  }
   if (loading.value && initialized.value) return
   loading.value = true
+  const updateState = !isLayoutDebug
+  if (isLayoutDebug && !isGetStartedDebug) loadMocks()
   try {
-    if (isLayoutDebug) {
-      loadMocks()
-    } else {
-      const results = await Promise.allSettled([
-        loadSubscription(),
-        loadProvisions(),
-        loadModelBinding()
-      ])
-      await refreshSelectedState()
-      stepThree.loaded = false
-      if (['3', '4'].includes(activeStep.value)) await loadStepThreeState()
-      if (results.some((result) => result.status === 'rejected')) {
-        throw new Error('Get started refresh failed')
-      }
+    const results = await Promise.allSettled([
+      loadSubscription(updateState),
+      loadProvisions(updateState),
+      loadModelBinding(updateState)
+    ])
+    await refreshSelectedState(updateState)
+    if (updateState) stepThree.loaded = false
+    if (['3', '4'].includes(activeStep.value)) await loadStepThreeState()
+    if (results.some((result) => result.status === 'rejected')) {
+      throw new Error('Get started refresh failed')
     }
     if (!initialized.value) activeStep.value = firstIncompleteStep()
   } catch (error) {
@@ -769,9 +734,9 @@ const refreshAll = async () => {
       life: 5000
     })
   } finally {
+    if (isLayoutDebug && !initialized.value) activeStep.value = firstIncompleteStep()
     loading.value = false
     initialized.value = true
-    updateBrowserPolling()
   }
 }
 
@@ -794,18 +759,11 @@ const getModelGreetingPrompt = () => {
 }
 
 const runModelHealthTest = async () => {
-  if (isGetStartedDebug) return
   if (stepTwo.testRunning || !stepTwo.modelBound || !stepTwo.sandboxReady) return
   stepTwo.testRunning = true
   stepTwo.modelHealthy = false
   stepTwo.modelResponse = ''
   stepTwo.modelTestFailed = false
-  if (isLayoutDebug) {
-    stepTwo.modelResponse = t('get_started.mock_model_response')
-    stepTwo.modelHealthy = true
-    stepTwo.testRunning = false
-    return
-  }
   let sessionId = null
   try {
     const response = await axios.post(
@@ -853,57 +811,13 @@ const runModelHealthTest = async () => {
   }
 }
 
-const stopBrowserPolling = () => {
-  if (browserPollTimer) clearTimeout(browserPollTimer)
-  browserPollTimer = null
-}
-
-const scheduleBrowserPoll = () => {
-  const shouldStopPolling = isLayoutDebug ||
-    isGetStartedDebug ||
-    disposed.value ||
-    stepThree.browserTaskComplete ||
-    activeStep.value !== '3' ||
-    !stepThree.connectorBound
-  if (shouldStopPolling) {
-    stopBrowserPolling()
-    return
-  }
-  browserPollTimer = setTimeout(async () => {
-    try {
-      await refreshOverview()
-    } catch (error) {
-      console.error('Browser state refresh failed', error)
-    } finally {
-      scheduleBrowserPoll()
-    }
-  }, 4000)
-}
-
-const updateBrowserPolling = () => {
-  stopBrowserPolling()
-  scheduleBrowserPoll()
-}
-
-const openPricing = () => { window.location.href = '/pricing' }
-
-const openExternal = (url) => { if (url) window.open(url, '_blank', 'noopener,noreferrer') }
-
-watch(activeStep, updateBrowserPolling)
-
-watch(() => stepThree.browserTaskComplete, (complete) => { if (complete) stopBrowserPolling() })
-
 watch(
-  [activeStep, () => stepOne.complete, () => stepTwo.complete, () => stepThree.complete],
-  ([step, planComplete, sandboxModelComplete, connectorComplete]) => {
-    const reachedReadyStep = step === '4'
-    const prerequisitesComplete = planComplete && sandboxModelComplete && connectorComplete
-    if (
-      reachedReadyStep &&
-      prerequisitesComplete &&
-      !isLayoutDebug &&
-      !isGetStartedDebug
-    ) {
+  () => activeStep.value === '4' &&
+    stepOne.complete &&
+    stepTwo.complete &&
+    stepThree.complete,
+  (complete) => {
+    if (complete && !isLayoutDebug) {
       localStorage.setItem('highclaws.get-started.complete', 'true')
     }
   }
@@ -917,8 +831,6 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  disposed.value = true
-  stopBrowserPolling()
   i18next.off('languageChanged', onLanguageChanged)
 })
 </script>
