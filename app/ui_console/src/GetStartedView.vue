@@ -67,8 +67,7 @@
                     :label="steps[0].data.actionLabel"
                     icon="pi pi-arrow-up-right"
                     icon-pos="right"
-                    as="a"
-                    href="/pricing"
+                    @click="window.location.href = '/pricing'"
                   />
                 </section>
                 <div class="step-actions step-actions-end">
@@ -94,9 +93,10 @@
             <StepPanel>
               <div class="step-panel-content">
                 <div class="checklist">
+
                   <div class="checklist-item">
-                    <Checkbox :model-value="steps[1].data.sandboxExists" binary disabled />
-                    <span v-if="steps[1].data.sandboxExists">
+                    <Checkbox :model-value="steps[1].data.sandboxCount > 0" binary disabled />
+                    <span v-if="steps[1].data.sandboxCount > 0">
                       {{ $t('get_started.sandbox_created') }}
                     </span>
                     <RouterLink
@@ -108,12 +108,13 @@
                       {{ $t('create_first_sandbox') }}
                     </RouterLink>
                   </div>
+
                   <div class="checklist-item">
-                    <Checkbox :model-value="steps[1].data.modelBound" binary disabled />
-                    <span v-if="steps[1].data.modelBound">
+                    <Checkbox :model-value="steps[1].data.modelBinding !== null" binary disabled />
+                    <span v-if="steps[1].data.modelBinding !== null">
                       {{ $t('get_started.model_bound', {
-                        model: steps[1].data.boundModelName,
-                        sandbox: steps[1].data.sandbox.name
+                        model: steps[1].data.modelBinding.binding_name,
+                        sandbox: steps[1].data.modelBinding.sandbox_name
                       }) }}
                     </span>
                     <template v-else>
@@ -147,10 +148,11 @@
                       </span>
                     </template>
                   </div>
+
                 </div>
 
                 <div
-                  v-if="steps[1].data.modelBound && steps[1].data.sandboxReady"
+                  v-if="steps[1].data.modelBinding !== null"
                   class="exercise"
                 >
                   <div class="exercise-header">
@@ -161,14 +163,14 @@
                       :label="$t('get_started.send_greeting')"
                       icon="pi pi-send"
                       :loading="steps[1].data.testRunning"
-                      @click="runModelHealthTest"
+                      @click="steps[1].data.runModelHealthTest()"
                     />
                   </div>
                   <blockquote>
                     {{ steps[1].data.modelResponse || $t('get_started.no_model_response') }}
                   </blockquote>
                   <Message
-                    v-if="steps[1].data.modelTestFailed"
+                    v-if="steps[1].data.modelHealthy === false"
                     severity="error"
                     size="small"
                     icon="pi pi-times-circle"
@@ -181,15 +183,9 @@
 
                 <div class="checklist">
                   <div class="checklist-item">
-                    <Checkbox :model-value="steps[1].data.modelWorking" binary disabled />
-                    <span v-if="steps[1].data.modelWorking">
+                    <Checkbox :model-value="steps[1].data.modelHealthy" binary disabled />
+                    <span v-if="steps[1].data.modelHealthy">
                       {{ $t('get_started.model_working') }}
-                    </span>
-                    <span
-                      v-else-if="steps[1].data.sandbox && !steps[1].data.sandboxReady"
-                      class="checklist-help"
-                    >
-                      {{ $t('get_started.wait_sandbox_ready') }}
                     </span>
                     <span v-else>{{ $t('get_started.model_working') }}</span>
                   </div>
@@ -225,9 +221,10 @@
             <StepPanel>
               <div class="step-panel-content">
                 <div class="checklist">
+
                   <div class="checklist-item">
-                    <Checkbox :model-value="steps[2].data.connectorExists" binary disabled />
-                    <span v-if="steps[2].data.connectorExists">
+                    <Checkbox :model-value="steps[2].data.connectorCount > 0" binary disabled />
+                    <span v-if="steps[2].data.connectorCount > 0">
                       {{ $t('get_started.connector_created') }}
                     </span>
                     <RouterLink
@@ -239,12 +236,13 @@
                       {{ $t('create_first_connector') }}
                     </RouterLink>
                   </div>
+
                   <div class="checklist-item">
                     <Checkbox :model-value="steps[2].data.connectorBound" binary disabled />
                     <span v-if="steps[2].data.connectorBound">
                       {{ $t('get_started.connector_bound', {
                         connector: steps[2].data.connectorNames,
-                        sandbox: steps[1].data.sandbox.name
+                        sandbox: steps[1].data.modelBinding.sandbox_name
                       }) }}
                     </span>
                     <template v-else>
@@ -301,7 +299,7 @@
                       outlined
                       class="browser-task-action"
                       as="a"
-                      :href="`${steps[1].data.sandbox.hostUrl}/web-browser/`"
+                      :href="`${steps[1].data.hostUrl}/web-browser/`"
                       v-bind="externalLink"
                     />
                   </div>
@@ -330,7 +328,8 @@
             <Step value="4">
               <span class="step-title">
                 {{ $t('get_started.step_ready') }}
-                <i v-if="steps[2].data.complete" class="pi pi-check-circle step-complete-icon" />
+                <i v-if="steps.every((step) => step.data.complete)"
+                  class="pi pi-check-circle step-complete-icon"/>
               </span>
             </Step>
             <StepPanel>
@@ -355,7 +354,7 @@
                     :to="{ name: 'Sandbox' }"
                   />
                   <Button
-                    v-if="tutorialUrl"
+                    v-if="activeStep === String(steps.length + 1) && tutorialUrl"
                     :label="$t('tutorial:name')"
                     icon="pi pi-book"
                     as="a"
@@ -402,13 +401,20 @@ const connectorsApiPrefix = import.meta.env.VITE_CONNECTORS_API_PREFIX
 class PlanData {
   subscription = null
 
-  get plan() {
-    return this.subscription?.intended_plan?.price_internal_key ??
-      this.subscription?.plan?.price_internal_key
+  async load() {
+    const response = await axios.get('/billing/api/v1/subscription', {
+      headers: { Accept: 'application/json' }
+    })
+    return { subscription: response.data }
   }
 
-  get status() { return this.subscription?.subscription?.paygate_status }
-  get complete() { return ['active', 'trialing'].includes(this.status) }
+  get plan() {
+    return this.subscription.intended_plan.price_internal_key
+  }
+
+  get status() { return this.subscription.subscription.paygate_status }
+
+  get complete() { return ['active', 'trialing', 'past_due'].includes(this.status) }
 
   get name() {
     return this.plan
@@ -423,10 +429,11 @@ class PlanData {
   }
 
   get statusSeverity() {
-    if (this.complete) return 'success'
     if (['past_due', 'incomplete'].includes(this.status)) return 'warn'
+    if (this.complete) return 'success'
     return 'secondary'
   }
+
   get actionLabel() { return t(this.complete ? 'change_plan' : 'subscribe_plan') }
 
   get note() {
@@ -439,35 +446,95 @@ class PlanData {
 }
 
 class SandboxData {
-  sandbox = null
   sandboxCount = 0
   modelBinding = null
   overview = null
-  modelHealthy = false
-  modelResponse = ''
-  modelTestFailed = false
+
   testRunning = false
+  modelHealthy = null
+  modelResponse = ''
 
-  get sandboxExists() { return this.sandboxCount > 0 }
-
-  get sandboxReady() {
-    return this.sandbox?.status === 'ready'
+  async loadProvisions() {
+    const response = await axios.get(`${provisionApiPrefix}provisions`, {
+      params: { show_deleted: 'false', limit: 1, page: 0 }
+    })
+    return response.data.total_records
   }
 
-  get boundModelName() {
-    return this.modelBinding?.binding_name ??
-      this.modelBinding?.binding_provider
+  async loadModelBinding() {
+    const response = await axios.get(`${provisionApiPrefix}sandbox/model-binding`)
+    return response.data
   }
 
-  get modelBound() { return this.modelBinding !== null }
+  async loadOverview(hostUrl) {
+    const response = await axios.get(`${hostUrl}/mgr/api/v1/overview`, {
+      headers: { Accept: 'application/json' },
+      timeout: 7000,
+      withCredentials: true
+    })
+    return response.data
+  }
 
-  get modelWorking() { return this.modelBound && this.modelHealthy }
-  get complete() { return this.sandboxExists && this.modelWorking }
+  async load() {
+    const [sandboxCount, modelBinding] = await Promise.all([
+      this.loadProvisions(),
+      this.loadModelBinding()
+    ])
+    if (modelBinding === null) {
+      return { sandboxCount, modelBinding: null, overview: null }
+    }
 
-  clearModelTest() {
-    this.modelHealthy = false
+    const overview = await this.loadOverview(`https://${modelBinding.host_url}`)
+    return { sandboxCount, modelBinding, overview }
+  }
+
+  get hostUrl() {
+    return `https://${this.modelBinding.host_url}`
+  }
+
+  get complete() { return this.sandboxCount > 0 && this.modelHealthy === true }
+
+  async runModelHealthTest() {
+    if (this.testRunning) return
+    this.modelHealthy = null
     this.modelResponse = ''
-    this.modelTestFailed = false
+    this.testRunning = true
+    try {
+      const response = await axios.post(
+        `${this.hostUrl}/openai-endpoint/v1/responses`,
+        {
+          model: 'hermes-agent',
+          stream: false,
+          store: false,
+          input: [{
+            role: 'user',
+            content: 'Respond with one brief, plain-text greeting to the user. ' +
+              `Do not call tools. Reply in ${currentLanguage.value}.`
+          }]
+        },
+        {
+          withCredentials: true,
+          timeout: 15000,
+          headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer hermes-api-server-key'
+          }
+        }
+      )
+      const result = response.data
+      const assistantText = result.output[0].content[0].text.trim()
+      if (result.status !== 'completed' || !assistantText) {
+        throw new Error('Empty model response')
+      }
+      this.modelResponse = assistantText
+      this.modelHealthy = true
+    } catch (error) {
+      this.modelHealthy = false
+      console.error('Model health check failed', error)
+    } finally {
+      this.testRunning = false
+    }
   }
 }
 
@@ -475,10 +542,31 @@ class ConnectorData {
   connectorCount = 0
   connectorBinding = null
 
-  get connectorExists() { return this.connectorCount > 0 }
+  async loadConnectorCount() {
+    const response = await axios.get(`${connectorsApiPrefix}connectors`, {
+      params: { limit: 1 }
+    })
+    return response.data.total_records
+  }
+
+  async loadConnectorBinding(sandboxId) {
+    if (!sandboxId) return null
+    const response = await axios.get(
+      `${provisionApiPrefix}sandbox/${sandboxId}/connector-binding`
+    )
+    return response.data
+  }
+
+  async load(previousData) {
+    const [connectorCount, connectorBinding] = await Promise.all([
+      this.loadConnectorCount(),
+      this.loadConnectorBinding(previousData.modelBinding?.provision_id)
+    ])
+    return { connectorCount, connectorBinding }
+  }
 
   get connectorNames() {
-    return new Intl.ListFormat(i18next.resolvedLanguage).format(
+    return new Intl.ListFormat(currentLanguage.value).format(
       this.connectorBinding.connector_names
     )
   }
@@ -488,27 +576,28 @@ class ConnectorData {
   }
 
   get browserTaskComplete() {
-    const overview = steps[1].data.overview
-    if (!overview) return false
-    return overview.browser.status === 'ok' && overview.browser.tab_count > 0
+    const browser = steps[1].data.overview?.browser
+    return browser?.status === 'ok' && browser.tab_count > 0
   }
-  get complete() { return this.connectorExists && this.connectorBound && this.browserTaskComplete }
+
+  get complete() {
+    return this.connectorCount > 0 && this.connectorBound && this.browserTaskComplete
+  }
 }
 
 class StepState {
   loading = false
 
-  constructor(data, load) {
+  constructor(data) {
     this.data = data
-    this.load = load
   }
 
-  async refresh(previousData, updateState) {
+  async refresh(previousData) {
     if (this.loading) return
     this.loading = true
     try {
-      const data = await this.load(previousData)
-      if (updateState) Object.assign(this.data, data)
+      const data = await this.data.load(previousData)
+      if (!isLayoutDebug) Object.assign(this.data, data)
     } finally {
       this.loading = false
     }
@@ -516,43 +605,35 @@ class StepState {
 }
 
 const steps = reactive([
-  new StepState(new PlanData(), loadPlanData),
-  new StepState(new SandboxData(), loadSandboxData),
-  new StepState(new ConnectorData(), loadConnectorData)
+  new StepState(new PlanData()),
+  new StepState(new SandboxData()),
+  new StepState(new ConnectorData())
 ])
-
-const viewSteps = [
+const dependencies = [
   [0],
   [1],
   [1, 2],
   [0, 1, 2]
 ]
-
-const loading = ref(true)
+const loading = ref(false)
 const activeStep = ref(null)
 const currentLanguage = ref(i18next.language)
 const externalLink = { target: '_blank', rel: 'noopener noreferrer' }
-let refreshTimer
 
-const tutorialWorktree = computed(() => {
-  if (!steps[1].data.overview) return null
+const tutorialUrl = computed(() => {
+  if (steps[1].data.modelBinding === null) return null
   const languages = [currentLanguage.value, ...i18next.languages]
-  return steps[1].data.overview.disks.disks.find((disk) => (
+  const worktree = steps[1].data.overview.disks.disks.find((disk) => (
     languages.some(
       (language) => i18next.t('tutorial:name', { lng: language }) === disk.name
     )
   ))
-})
-
-const tutorialUrl = computed(() => {
-  if (!tutorialWorktree.value || !steps[1].data.sandbox) return null
-  const name = encodeURIComponent(tutorialWorktree.value.name)
+  const name = encodeURIComponent(worktree.name)
   const url = new URL(
-    `${steps[1].data.sandbox.hostUrl}/file-browser/${name}?context=tutorial`,
+    `${steps[1].data.hostUrl}/file-browser/${name}?context=tutorial`,
     window.location.origin
   )
-  const language = i18next.resolvedLanguage || i18next.language
-  if (language) url.searchParams.set('lang', language)
+  url.searchParams.set('lang', currentLanguage.value)
   url.searchParams.set(
     'theme',
     document.documentElement.classList.contains('p-dark') ? 'dark' : 'light'
@@ -560,112 +641,39 @@ const tutorialUrl = computed(() => {
   return url.toString()
 })
 
-async function loadPlanData() {
-  const response = await axios.get('/billing/api/v1/subscription', {
-    headers: { Accept: 'application/json' }
-  })
-  return { subscription: response.data }
-}
-
-const loadProvisions = async () => {
-  const response = await axios.get(`${provisionApiPrefix}provisions`, {
-    params: { show_deleted: 'false', limit: 1, page: 0 }
-  })
-  return response.data.total_records
-}
-
-const loadModelBinding = async () => {
-  const response = await axios.get(`${provisionApiPrefix}sandbox/model-binding`)
-  const binding = response.data
-  if (binding === null) return null
-  if (!binding.provision_id) throw new Error('Model binding provision ID is missing')
-  if (!binding.host_url) throw new Error('Sandbox host URL is missing')
-  return binding
-}
-
-const loadConnectorCount = async () => {
-  const response = await axios.get(`${connectorsApiPrefix}connectors`, {
-    params: { limit: 1 }
-  })
-  return response.data.total_records
-}
-
 const loadMocks = () => {
+  const complete = !isGetStartedDebug
   steps[0].data.subscription = {
     intended_plan: { price_internal_key: 'Standard' },
     plan: { price_internal_key: 'Standard', monthly_quota__trial_hours: null },
-    subscription: { paygate_status: 'active', quantity: 1 }
+    subscription: { paygate_status: complete ? 'active' : 'inactive', quantity: 1 }
   }
-  steps[1].data.sandbox = {
-    provisionId: 'sandbox-demo',
-    name: 'My Sandbox',
-    hostUrl: window.location.origin,
-    status: 'ready'
-  }
-  steps[1].data.sandboxCount = 1
-  steps[1].data.modelBinding = {
-    binding_name: 'gpt-4o-mini'
-  }
-  steps[2].data.connectorCount = 1
-  steps[2].data.connectorBinding = {
-    connector_names: ['Telegram', 'Discord']
-  }
-  steps[1].data.overview = {
-    browser: {
-      status: 'ok',
-      tab_count: 1
-    },
-    disks: {
-      disks: [{ name: i18next.t('tutorial:name') }]
-    }
-  }
-  steps[1].data.modelHealthy = true
-  steps[1].data.modelResponse = t('get_started.mock_model_response')
-}
-
-const loadSandboxOverview = async (hostUrl) => {
-  const response = await axios.get(`${hostUrl}/mgr/api/v1/overview`, {
-    headers: { Accept: 'application/json' },
-    timeout: 7000,
-    withCredentials: true
-  })
-  return response.data
-}
-
-const loadConnectorBinding = async (sandboxId) => {
-  if (!sandboxId) return null
-  const response = await axios.get(
-    `${provisionApiPrefix}sandbox/${sandboxId}/connector-binding`
-  )
-  return response.data
-}
-
-async function loadSandboxData() {
-  const [sandboxCount, modelBinding] = await Promise.all([
-    loadProvisions(),
-    loadModelBinding()
-  ])
-  if (modelBinding === null) {
-    return { sandboxCount, modelBinding, sandbox: null, overview: null }
-  }
-
-  const sandbox = {
-    provisionId: modelBinding.provision_id,
-    name: modelBinding.sandbox_name,
-    hostUrl: `https://${modelBinding.host_url}`,
-    status: 'checking'
-  }
-  const overview = await loadSandboxOverview(sandbox.hostUrl)
-  sandbox.status = overview.models.status === 'reloading' ? 'preparing' : 'ready'
-  return { sandboxCount, modelBinding, sandbox, overview }
-}
-
-async function loadConnectorData(previousData) {
-  const [connectorCount, connectorBinding] = await Promise.all([
-    loadConnectorCount(),
-    loadConnectorBinding(previousData.sandbox?.provisionId)
-  ])
-  return { connectorCount, connectorBinding }
+  steps[1].data.sandboxCount = complete ? 1 : 0
+  steps[1].data.modelBinding = complete
+    ? {
+        binding_name: 'gpt-4o-mini',
+        provision_id: 'sandbox-demo',
+        sandbox_name: 'My Sandbox',
+        host_url: window.location.host
+      }
+    : null
+  steps[1].data.overview = complete
+    ? {
+        browser: {
+          status: 'ok',
+          tab_count: 1
+        },
+        disks: {
+          disks: [{ name: i18next.t('tutorial:name') }]
+        }
+      }
+    : null
+  steps[1].data.modelHealthy = complete ? true : null
+  steps[1].data.modelResponse = complete ? t('get_started.mock_model_response') : ''
+  steps[2].data.connectorCount = complete ? 1 : 0
+  steps[2].data.connectorBinding = complete
+    ? { connector_names: ['Telegram', 'Discord'] }
+    : null
 }
 
 const showRefreshError = () => {
@@ -677,18 +685,14 @@ const showRefreshError = () => {
   })
 }
 
-const refreshStep = async (index) => {
-  try {
-    await steps[index].refresh(steps[index - 1]?.data, !isLayoutDebug)
-  } catch (error) {
-    console.error(`Get started step ${index + 1} refresh failed`, error)
-    showRefreshError()
-  }
-}
-
-const refreshView = async (index) => {
-  for (const stepIndex of viewSteps[index]) {
-    await refreshStep(stepIndex)
+const refreshView = async (index = dependencies.length - 1) => {
+  for (const stepIndex of dependencies[index]) {
+    try {
+      await steps[stepIndex].refresh(steps[stepIndex - 1]?.data)
+    } catch (error) {
+      console.error(`Get started step ${stepIndex + 1} refresh failed`, error)
+      showRefreshError()
+    }
   }
 }
 
@@ -697,26 +701,13 @@ const activateView = (index) => {
   refreshView(index)
 }
 
-const firstIncompleteStep = () => {
-  const index = steps.findIndex((step) => !step.data.complete)
-  return index === -1 ? '4' : String(index + 1)
-}
-
 const refreshAll = async (initialLoad) => {
-  if (loading.value && !initialLoad) return
+  if (loading.value) return
   loading.value = true
-  const updateState = !isLayoutDebug
-  if (isLayoutDebug && !isGetStartedDebug) loadMocks()
+  if (isLayoutDebug) loadMocks()
   try {
     if (initialLoad) {
-      const results = await Promise.allSettled(
-        steps.slice(0, 2).map((step, index) => (
-          step.refresh(steps[index - 1]?.data, updateState)
-        ))
-      )
-      if (results.some((result) => result.status === 'rejected')) {
-        throw new Error('Get started refresh failed')
-      }
+      await refreshView()
     } else {
       await refreshView(Number(activeStep.value) - 1)
     }
@@ -724,73 +715,18 @@ const refreshAll = async (initialLoad) => {
     console.error('Get started refresh failed', error)
     showRefreshError()
   } finally {
-    if (initialLoad) activeStep.value = firstIncompleteStep()
+    if (initialLoad) {
+      const firstIncompleteStep = steps.findIndex((step) => !step.data.complete)
+      activeStep.value = firstIncompleteStep === -1
+        ? String(steps.length + 1)
+        : String(firstIncompleteStep + 1)
+    }
     loading.value = false
   }
 }
 
-const sendModelGreeting = async (hostUrl, language) => {
-  const response = await axios.post(
-    `${hostUrl}/openai-endpoint/v1/responses`,
-    {
-      model: 'hermes-agent',
-      stream: false,
-      store: false,
-      input: [{
-        role: 'user',
-        content: 'Respond with one brief, plain-text greeting to the user. Do not call tools. ' +
-          `Reply in ${language}.`
-      }]
-    },
-    {
-      withCredentials: true,
-      timeout: 60000,
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer hermes-api-server-key'
-      }
-    }
-  )
-  return response.data
-}
-
-const runModelHealthTest = async () => {
-  const data = steps[1].data
-  if (data.testRunning) return
-  data.clearModelTest()
-  data.testRunning = true
-  try {
-    const result = await sendModelGreeting(
-      data.sandbox.hostUrl,
-      i18next.resolvedLanguage || i18next.language
-    )
-    const assistantText = result.output[0].content[0].text.trim()
-    if (result.status !== 'completed' || !assistantText) {
-      throw new Error('Empty model response')
-    }
-    data.modelResponse = assistantText
-    data.modelHealthy = true
-  } catch (error) {
-    data.modelTestFailed = true
-    console.error('Model health check failed', error)
-  } finally {
-    data.testRunning = false
-  }
-}
-
-watch(
-  () => activeStep.value === '4' &&
-    steps.every((step) => step.data.complete),
-  (complete) => {
-    if (complete && !isLayoutDebug) {
-      localStorage.setItem('highclaws.get-started.complete', 'true')
-    }
-  }
-)
-
+let refreshTimer
 const onLanguageChanged = (language) => { currentLanguage.value = language }
-
 const onVisibilityChanged = () => {
   if (document.visibilityState === 'visible') refreshAll(false)
 }
@@ -807,6 +743,16 @@ onUnmounted(() => {
   document.removeEventListener('visibilitychange', onVisibilityChanged)
   window.clearInterval(refreshTimer)
 })
+
+watch(
+  () => activeStep.value === String(steps.length + 1) &&
+    steps.every((step) => step.data.complete),
+  (complete) => {
+    if (complete && !isLayoutDebug) {
+      localStorage.setItem('highclaws.get-started.complete', 'true')
+    }
+  }
+)
 </script>
 
 <style scoped>

@@ -50,14 +50,15 @@ remains directly available. Layout Debug never writes this marker.
 
 Set `VITE_UI_LAYOUT_DEBUG=true` to use local mock subscription, sandbox,
 model, connector, browser, and tutorial state. Debug mode renders the exact
-production layout, makes no Get Started API requests, adds no preview badge,
-and builds links from `window.location.origin` rather than a hard-coded host.
+production layout, adds no preview badge, and builds sandbox links from the
+local browser host. Get Started API requests still run so failed-request toasts
+can be tested, but their responses do not overwrite the mock layout state.
 
-Set `VITE_GET_STARTED_DEBUG=true` to use local incomplete state for every step
-and checklist item. This mode makes no Get Started API requests, permits moving
-between all steps without satisfying their completion gates, and never writes
-the local completion marker. If both debug flags are true, the incomplete Get
-Started state takes precedence.
+With layout debug enabled, leave `VITE_GET_STARTED_DEBUG` unset or set it to
+`false` to render every step and checklist item as checked. Set it to `true` to
+render every step and checklist item as unchecked. Layout debug permits moving
+between all steps without satisfying their completion gates and never writes
+the local completion marker.
 
 ## Step 1: Activate a plan
 

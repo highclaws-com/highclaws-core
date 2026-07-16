@@ -356,7 +356,7 @@
     "step_connector": "Criar e vincular um conector",
     "connector_created": "Conector criado",
     "connector_bound": "{{connector}} vinculado ao sandbox {{sandbox}}",
-    "browser_task_complete": "O Google está aberto no navegador",
+    "browser_task_complete": "Uma página da web está aberta no navegador",
     "browser_test_intro": "No aplicativo de mensagens vinculado na etapa anterior, envie a seguinte instrução ao seu assistente de IA:",
     "google_prompt": "Por favor, abra o Google no navegador.",
     "browser_test_note": "A instrução não precisa ser exatamente igual à acima. Você pode usar suas próprias palavras para orientar o assistente de IA neste teste simples.",

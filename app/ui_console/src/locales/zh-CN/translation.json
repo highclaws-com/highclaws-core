@@ -357,7 +357,7 @@
     "step_connector": "创建并绑定连接器",
     "connector_created": "已创建连接器",
     "connector_bound": "已绑定 {{connector}} 到 {{sandbox}} 沙箱",
-    "browser_task_complete": "浏览器内已经打开 Google",
+    "browser_task_complete": "浏览器内已打开一个网页",
     "browser_test_intro": "请在上一步绑定的通讯工具中向 AI 助手发送以下指令：",
     "google_prompt": "请在浏览器里打开 Google。",
     "browser_test_note": "指令不要求完全和上面一致，你可以用自己的表述指挥 AI 助手完成这个简单测试。",

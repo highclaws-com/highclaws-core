@@ -356,7 +356,7 @@
     "step_connector": "Connector erstellen und verbinden",
     "connector_created": "Connector erstellt",
     "connector_bound": "{{connector}} mit der Sandbox {{sandbox}} verbunden",
-    "browser_task_complete": "Google ist im Browser geöffnet",
+    "browser_task_complete": "Eine Webseite ist im Browser geöffnet",
     "browser_test_intro": "Senden Sie Ihrem KI-Assistenten in der im vorherigen Schritt verbundenen Messaging-App die folgende Anweisung:",
     "google_prompt": "Bitte öffne Google im Browser.",
     "browser_test_note": "Ihre Anweisung muss nicht genau mit der obigen übereinstimmen. Sie können den KI-Assistenten mit eigenen Worten durch diesen einfachen Test führen.",

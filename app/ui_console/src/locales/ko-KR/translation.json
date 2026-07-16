@@ -357,7 +357,7 @@
     "step_connector": "커넥터 만들기 및 연결",
     "connector_created": "커넥터 생성 완료",
     "connector_bound": "{{connector}}을(를) {{sandbox}} 샌드박스에 연결 완료",
-    "browser_task_complete": "브라우저에 Google이 열려 있음",
+    "browser_task_complete": "브라우저에 웹페이지가 열려 있음",
     "browser_test_intro": "이전 단계에서 연결한 메신저 앱에서 AI 어시스턴트에게 다음 지시를 보내세요:",
     "google_prompt": "브라우저에서 Google을 열어 주세요.",
     "browser_test_note": "지시가 위 문구와 완전히 같을 필요는 없습니다. 원하는 표현으로 AI 어시스턴트에게 이 간단한 테스트를 수행하도록 지시할 수 있습니다.",

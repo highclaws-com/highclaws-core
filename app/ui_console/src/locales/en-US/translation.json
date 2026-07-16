@@ -357,7 +357,7 @@
     "step_connector": "Create and bind a connector",
     "connector_created": "Connector created",
     "connector_bound": "Bound {{connector}} to {{sandbox}} sandbox",
-    "browser_task_complete": "Google is open in the browser",
+    "browser_task_complete": "A webpage is open in the browser",
     "browser_test_intro": "In the messaging app bound in the previous step, send your AI assistant the following instruction:",
     "google_prompt": "Please open Google in the browser.",
     "browser_test_note": "Your instruction does not need to match the one above exactly. You can use your own words to guide the AI assistant through this simple test.",

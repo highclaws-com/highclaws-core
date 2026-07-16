@@ -357,7 +357,7 @@
     "step_connector": "コネクターを作成して接続する",
     "connector_created": "コネクターを作成済み",
     "connector_bound": "{{connector}} を {{sandbox}} サンドボックスに接続済み",
-    "browser_task_complete": "ブラウザーで Google が開いている",
+    "browser_task_complete": "ブラウザーでウェブページが開いている",
     "browser_test_intro": "前のステップで接続したメッセージアプリから、AI アシスタントに次の指示を送信してください：",
     "google_prompt": "ブラウザーで Google を開いてください。",
     "browser_test_note": "指示は上記と完全に同じでなくても構いません。自分の言葉で AI アシスタントにこの簡単なテストを実行するよう指示できます。",

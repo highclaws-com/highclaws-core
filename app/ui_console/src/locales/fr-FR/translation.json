@@ -357,7 +357,7 @@
     "step_connector": "Créer et associer un connecteur",
     "connector_created": "Connecteur créé",
     "connector_bound": "{{connector}} associé à la sandbox {{sandbox}}",
-    "browser_task_complete": "Google est ouvert dans le navigateur",
+    "browser_task_complete": "Une page web est ouverte dans le navigateur",
     "browser_test_intro": "Dans l’application de messagerie associée à l’étape précédente, envoyez l’instruction suivante à votre assistant IA :",
     "google_prompt": "Ouvre Google dans le navigateur, s'il te plaît.",
     "browser_test_note": "Votre instruction ne doit pas nécessairement être identique à celle ci-dessus. Vous pouvez employer vos propres mots pour guider l’assistant IA dans ce test simple.",

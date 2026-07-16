@@ -56,7 +56,9 @@ VITE_UI_BASE="/" \
 VITE_UI_LAYOUT_DEBUG=true \
 VITE_PROVISION_API_PREFIX="/" \
 npm run dev
-# here `VITE_GET_STARTED_DEBUG=true` can also be used to debug /get-started page.
+# Add `VITE_GET_STARTED_DEBUG=true` for the unchecked Get Started layout.
+# Leave it unset or set it to false for the checked layout. Get Started API
+# requests still run in both modes so request-failure messages can be tested.
 
 cd app/ui_file_browser
 VITE_UI_LAYOUT_DEBUG=true \
