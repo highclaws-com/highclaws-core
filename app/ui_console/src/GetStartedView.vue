@@ -520,6 +520,7 @@ const steps = reactive([
   new StepState(new SandboxData(), loadSandboxData),
   new StepState(new ConnectorData(), loadConnectorData)
 ])
+
 const viewSteps = [
   [0],
   [1],
@@ -531,6 +532,7 @@ const loading = ref(true)
 const activeStep = ref(null)
 const currentLanguage = ref(i18next.language)
 const externalLink = { target: '_blank', rel: 'noopener noreferrer' }
+let refreshTimer
 
 const tutorialWorktree = computed(() => {
   if (!steps[1].data.overview) return null
@@ -796,12 +798,14 @@ const onVisibilityChanged = () => {
 onMounted(() => {
   i18next.on('languageChanged', onLanguageChanged)
   document.addEventListener('visibilitychange', onVisibilityChanged)
+  refreshTimer = window.setInterval(() => refreshAll(false), 15000)
   refreshAll(true)
 })
 
 onUnmounted(() => {
   i18next.off('languageChanged', onLanguageChanged)
   document.removeEventListener('visibilitychange', onVisibilityChanged)
+  window.clearInterval(refreshTimer)
 })
 </script>
 
