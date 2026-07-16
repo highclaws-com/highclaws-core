@@ -747,7 +747,7 @@ def db_get_any_live_sandbox_binding(user_uid, table):
             '''SELECT
                     s.provision_id,
                     s.name AS sandbox_name,
-                    proxy.result->>'host' AS host_url,
+                    proxy.result->>'host' AS host,
                     ARRAY_AGG(ref.name) OVER (
                         PARTITION BY s.provision_id
                     ) AS binding_names

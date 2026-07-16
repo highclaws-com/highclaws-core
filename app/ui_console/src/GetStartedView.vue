@@ -15,7 +15,7 @@
               outlined
               size="small"
               :loading="loading"
-              @click="refreshAll(false)"
+              @click="refreshAll"
             />
           </div>
         </div>
@@ -184,10 +184,7 @@
                 <div class="checklist">
                   <div class="checklist-item">
                     <Checkbox :model-value="steps[1].data.modelHealthy" binary disabled />
-                    <span v-if="steps[1].data.modelHealthy">
-                      {{ $t('get_started.model_working') }}
-                    </span>
-                    <span v-else>{{ $t('get_started.model_working') }}</span>
+                    <span>{{ $t('get_started.model_working') }}</span>
                   </div>
                 </div>
 
@@ -299,7 +296,7 @@
                       outlined
                       class="browser-task-action"
                       as="a"
-                      :href="`https://${steps[2].data.connectorBinding.host_url}/web-browser/`"
+                      :href="`https://${steps[2].data.connectorBinding.host}/web-browser/`"
                       v-bind="externalLink"
                     />
                   </div>
@@ -448,7 +445,6 @@ class PlanData {
 class SandboxData {
   sandboxCount = 0
   modelBinding = null
-  overview = null
 
   testRunning = false
   modelHealthy = null
@@ -466,30 +462,16 @@ class SandboxData {
     return response.data
   }
 
-  async loadOverview(hostUrl) {
-    const response = await axios.get(`${hostUrl}/mgr/api/v1/overview`, {
-      headers: { Accept: 'application/json' },
-      timeout: 15000,
-      withCredentials: true
-    })
-    return response.data
-  }
-
   async load() {
     const [sandboxCount, modelBinding] = await Promise.all([
       this.loadProvisions(),
       this.loadModelBinding()
     ])
-    if (modelBinding === null) {
-      return { sandboxCount, modelBinding: null, overview: null }
-    }
-
-    const overview = await this.loadOverview(`https://${modelBinding.host_url}`)
-    return { sandboxCount, modelBinding, overview }
+    return { sandboxCount, modelBinding }
   }
 
   get hostUrl() {
-    return `https://${this.modelBinding.host_url}`
+    return `https://${this.modelBinding.host}`
   }
 
   get complete() { return this.sandboxCount > 0 && this.modelHealthy === true }
@@ -572,7 +554,7 @@ class ConnectorData {
     if (connectorBinding === null) {
       return { connectorCount, connectorBinding: null, overview: null }
     }
-    const overview = await this.loadOverview(`https://${connectorBinding.host_url}`)
+    const overview = await this.loadOverview(`https://${connectorBinding.host}`)
     return { connectorCount, connectorBinding, overview }
   }
 
@@ -626,9 +608,9 @@ const currentLanguage = ref(i18next.language)
 const externalLink = { target: '_blank', rel: 'noopener noreferrer' }
 
 const tutorialUrl = computed(() => {
-  if (steps[1].data.modelBinding === null) return null
+  if (steps[2].data.overview === null) return null
   const languages = [currentLanguage.value, ...i18next.languages]
-  const worktree = steps[1].data.overview.disks.disks?.find((disk) => (
+  const worktree = steps[2].data.overview.disks.disks?.find((disk) => (
     languages.some(
       (language) => i18next.t('tutorial:name', { lng: language }) === disk.name
     )
@@ -636,9 +618,10 @@ const tutorialUrl = computed(() => {
   if (!worktree) return null
   const name = encodeURIComponent(worktree.name)
   const url = new URL(
-    `${steps[1].data.hostUrl}/file-browser/${name}?context=tutorial`,
+    `https://${steps[2].data.connectorBinding.host}/file-browser/${name}`,
     window.location.origin
   )
+  url.searchParams.set('context', 'tutorial')
   url.searchParams.set('lang', currentLanguage.value)
   url.searchParams.set(
     'theme',
@@ -660,14 +643,7 @@ const loadMocks = () => {
         binding_names: ['gpt-4o-mini'],
         provision_id: 'sandbox-demo',
         sandbox_name: 'My Sandbox',
-        host_url: window.location.host
-      }
-    : null
-  steps[1].data.overview = complete
-    ? {
-        disks: {
-          disks: [{ name: i18next.t('tutorial:name') }]
-        }
+        host: window.location.host
       }
     : null
   steps[1].data.modelHealthy = complete ? true : null
@@ -677,21 +653,15 @@ const loadMocks = () => {
     ? {
         binding_names: ['Telegram', 'Discord'],
         sandbox_name: 'Connector Sandbox',
-        host_url: window.location.host
+        host: window.location.host
       }
     : null
   steps[2].data.overview = complete
-    ? { browser: { status: 'ok', tab_count: 1 } }
+    ? {
+        browser: { status: 'ok', tab_count: 1 },
+        disks: { disks: [{ name: i18next.t('tutorial:name') }] }
+      }
     : null
-}
-
-const showRefreshError = () => {
-  toast.add({
-    severity: 'error',
-    summary: t('error'),
-    detail: t('err_refresh_failed'),
-    life: 5000
-  })
 }
 
 const refreshView = async (index = steps.length) => {
@@ -702,7 +672,12 @@ const refreshView = async (index = steps.length) => {
       await steps[stepIndex].refresh()
     } catch (error) {
       console.error(`Get started step ${stepIndex + 1} refresh failed`, error)
-      showRefreshError()
+      toast.add({
+        severity: 'error',
+        summary: t('error'),
+        detail: t('err_refresh_failed'),
+        life: 5000
+      })
     }
   }
 }
@@ -712,8 +687,9 @@ const activateView = (index) => {
   refreshView(index)
 }
 
-const refreshAll = async (initialLoad) => {
+const refreshAll = async () => {
   if (loading.value) return
+  const initialLoad = activeStep.value === null
   loading.value = true
   if (isLayoutDebug) loadMocks()
   try {
@@ -722,9 +698,6 @@ const refreshAll = async (initialLoad) => {
     } else {
       await refreshView(Number(activeStep.value) - 1)
     }
-  } catch (error) {
-    console.error('Get started refresh failed', error)
-    showRefreshError()
   } finally {
     if (initialLoad) {
       const firstIncompleteStep = steps.findIndex((step) => !step.data.complete)
@@ -739,14 +712,14 @@ const refreshAll = async (initialLoad) => {
 let refreshTimer
 const onLanguageChanged = (language) => { currentLanguage.value = language }
 const onVisibilityChanged = () => {
-  if (document.visibilityState === 'visible') refreshAll(false)
+  if (document.visibilityState === 'visible') refreshAll()
 }
 
 onMounted(() => {
   i18next.on('languageChanged', onLanguageChanged)
   document.addEventListener('visibilitychange', onVisibilityChanged)
-  refreshTimer = window.setInterval(() => refreshAll(false), 15000)
-  refreshAll(true)
+  refreshTimer = window.setInterval(refreshAll, 15000)
+  refreshAll()
 })
 
 onUnmounted(() => {
