@@ -742,52 +742,27 @@ def db_get_sandbox_reload_ref_rids(user_uid, provision_id, table):
         return [row[0] for row in cur.fetchall()]
 
 
-def db_get_sandbox_connector_binding(user_uid, provision_id):
-    with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(
-            '''SELECT
-                    ARRAY_AGG(c.name) AS connector_names
-                FROM "SandboxReload" sr
-                JOIN "Connectors" c ON c.id = sr.ref_rid
-                WHERE sr.user_uid=%s
-                  AND sr.provision_id=%s
-                  AND sr.ref_table='Connectors'
-                  AND sr.status='success'
-                HAVING COUNT(*) > 0''',
-            (user_uid, provision_id)
-        )
-        return cur.fetchone()
-
-
 def db_get_any_live_sandbox_binding(user_uid, table):
-    if table not in valid_reload_tables:
-        raise ValueError(f"Invalid reload table: {table}")
-
     with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
         query = sql.SQL(
             '''SELECT
                     s.provision_id,
                     s.name AS sandbox_name,
-                    COALESCE(
-                        proxy.result->>'hostUrl',
-                        proxy.result->>'host'
-                    ) AS host_url,
-                    ref.id AS binding_id,
-                    ref.name AS binding_name,
-                    ref.provider AS binding_provider
+                    proxy.result->>'host' AS host_url,
+                    ARRAY_AGG(ref.name) OVER (
+                        PARTITION BY s.provision_id
+                    ) AS binding_names
                 FROM "Sandbox" s
                 JOIN "ProvisionProxy" proxy
-                  ON proxy.user_uid = s.user_uid
-                 AND proxy.provision_id = s.provision_id
+                  ON proxy.provision_id = s.provision_id
                  AND proxy.status = 'success'
                 JOIN "SandboxReload" sr
-                  ON sr.user_uid = s.user_uid
-                 AND sr.provision_id = s.provision_id
+                  ON sr.provision_id = s.provision_id
                  AND sr.ref_table = %s
                  AND sr.status = 'success'
                 JOIN {} ref ON ref.id = sr.ref_rid
                 WHERE s.user_uid = %s
-                  AND s.status != 'deleted'
+                  AND s.status = 'success'
                 LIMIT 1'''
         ).format(sql.Identifier(table))
         cur.execute(query, (table, user_uid))
