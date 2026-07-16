@@ -237,7 +237,7 @@
                     <Checkbox :model-value="stepThree.connectorBound" binary disabled />
                     <span v-if="stepThree.connectorBound">
                       {{ $t('get_started.connector_bound', {
-                        connector: stepThree.connectorBinding.connector_name,
+                        connector: stepThree.connectorNames,
                         sandbox: stepTwo.selectedSandbox.name
                       }) }}
                     </span>
@@ -505,12 +505,14 @@ class StepThree {
 
   get connectorExists() { return this.connectorCount > 0 }
 
+  get connectorNames() {
+    return new Intl.ListFormat(i18next.resolvedLanguage).format(
+      this.connectorBinding.connector_names
+    )
+  }
+
   get connectorBound() {
-    if (!stepTwo.overview || !this.connectorBinding) return false
-    const providers = stepTwo.overview.connectors.providers.map((provider) => (
-      provider.toLowerCase()
-    ))
-    return providers.includes(this.connectorBinding.connector_provider.toLowerCase())
+    return this.connectorBinding !== null
   }
 
   get browserTaskComplete() {
@@ -605,9 +607,7 @@ const loadMocks = () => {
   }
   stepThree.connectorCount = 1
   stepThree.connectorBinding = {
-    connector_id: 'connector-demo',
-    connector_name: 'Telegram',
-    connector_provider: 'Telegram'
+    connector_names: ['Telegram', 'Discord']
   }
   stepTwo.sandboxId = 'sandbox-demo'
   stepTwo.overview = {

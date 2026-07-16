@@ -198,14 +198,14 @@ Codex-based models. No new backend health endpoint is required.
 
 ## Step 3: Create and bind a connector
 
-Load the connector count and the selected sandbox's latest connector binding
+Load the connector count and the selected sandbox's connector bindings
 only when the user enters Step 3. A page refresh reloads this state only while
 Step 3 or Step 4 is active; Steps 1 and 2 do not make connector API requests.
 
 Show three read-only checklist items:
 
 - **Connector created**
-- **{Connector name} bound to {sandbox name} sandbox**
+- **{Connector names} bound to {sandbox name} sandbox**
 - **Google is open in the browser**
 
 Always show all three checks, including before any prerequisite is complete.
@@ -234,20 +234,18 @@ GET ${VITE_CONNECTORS_API_PREFIX}connectors?limit=1
 
 ### Connector bound to the sandbox
 
-The page loads the latest connector bound to the selected sandbox from the
-provision API and checks whether its provider appears in the manager overview.
-The database query is scoped by both user and provision ID and uses `LIMIT 1`.
-It never loads a paginated connector list for this join, shows a connector
-dropdown, or submits a binding operation. Once complete, show both the
-connector name and sandbox name in the checklist label.
+The page loads the connectors bound to the selected sandbox from the provision
+API. The database query is scoped by both user and provision ID and aggregates
+all names into one result row. It never loads a paginated connector list for
+this join, shows a connector dropdown, or submits a binding operation. Once
+complete, show all connector names and the sandbox name in the checklist label.
 
 **Primary action:** If no binding is found, link to `/console/sandbox`.
 
-**Completion condition:** The same connector is reported by both:
+**Completion condition:** The provision API returns a connector binding:
 
 ```text
 GET ${VITE_PROVISION_API_PREFIX}sandbox/{provisionId}/connector-binding
-GET {hostUrl}/mgr/api/v1/overview
 ```
 
 ### Google is open in the browser
