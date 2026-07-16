@@ -32,9 +32,10 @@
         </div>
         <Stepper
           v-else
-          v-model:value="activeStep"
+          :value="activeStep"
           :linear="!isLayoutDebug"
           class="setup-stepper"
+          @update:value="activateView(Number($event) - 1)"
         >
 
           <StepItem value="1">
@@ -46,8 +47,8 @@
             </Step>
             <StepPanel>
               <div class="step-panel-content">
-                <p class="step-description">{{ $t('get_started.plan_description') }}</p>
-                <section class="onboarding-plan-card">
+                <p class="plan-description">{{ $t('get_started.plan_description') }}</p>
+                <section class="plan-card">
                   <div class="plan-icon" aria-hidden="true"><i class="pi pi-wallet" /></div>
                   <div class="plan-card-copy">
                     <div class="plan-card-heading">
@@ -70,13 +71,13 @@
                     href="/pricing"
                   />
                 </section>
-                <div class="panel-actions panel-actions-end">
+                <div class="step-actions step-actions-end">
                   <Button
                     :label="$t('get_started.next')"
                     icon="pi pi-arrow-right"
                     icon-pos="right"
                     :disabled="!isLayoutDebug && !steps[0].data.complete"
-                    @click="activeStep = '2'"
+                    @click="activateView(1)"
                   />
                 </div>
               </div>
@@ -133,7 +134,7 @@
                           </template>
                         </TranslationComponent>
                       </span>
-                      <span class="action-help">
+                      <span class="checklist-help">
                         <TranslationComponent
                           :translation="$t('get_started.sandbox_menu_hint')"
                         >
@@ -150,7 +151,7 @@
 
                 <div
                   v-if="steps[1].data.modelBound && steps[1].data.sandboxReady"
-                  class="exercise-box"
+                  class="exercise"
                 >
                   <div class="exercise-header">
                     <p class="exercise-instruction">
@@ -186,7 +187,7 @@
                     </span>
                     <span
                       v-else-if="steps[1].data.sandbox && !steps[1].data.sandboxReady"
-                      class="action-help"
+                      class="checklist-help"
                     >
                       {{ $t('get_started.wait_sandbox_ready') }}
                     </span>
@@ -194,12 +195,12 @@
                   </div>
                 </div>
 
-                <div class="panel-actions">
+                <div class="step-actions">
                   <Button
                     :label="$t('get_started.back')"
                     icon="pi pi-arrow-left"
                     severity="secondary"
-                    @click="activeStep = '1'"
+                    @click="activateView(0)"
                   />
                   <Button
                     :label="$t('get_started.next')"
@@ -207,7 +208,7 @@
                     icon-pos="right"
                     :disabled="!isLayoutDebug && !steps[1].data.complete"
                     :loading="steps[2].loading"
-                    @click="activeStep = '3'; refreshStep(2)"
+                    @click="activateView(2)"
                   />
                 </div>
               </div>
@@ -254,7 +255,7 @@
                       >
                         {{ $t('connect_to_im') }}
                       </RouterLink>
-                      <span class="action-help">
+                      <span class="checklist-help">
                         <TranslationComponent
                           :translation="$t('get_started.sandbox_menu_hint')"
                         >
@@ -269,8 +270,10 @@
                   </div>
                 </div>
 
-                <div v-if="steps[2].data.connectorBound" class="exercise-box">
-                  <p class="exercise-instruction">{{ $t('get_started.exercise_intro') }}</p>
+                <div v-if="steps[2].data.connectorBound" class="exercise">
+                  <p class="exercise-instruction">
+                    {{ $t('get_started.browser_test_intro') }}
+                  </p>
                   <blockquote>{{ $t('get_started.google_prompt') }}</blockquote>
                   <Message
                     severity="info"
@@ -279,16 +282,16 @@
                     :closable="false"
                     class="exercise-message"
                   >
-                    {{ $t('get_started.browser_observation_warning', {
-                      viewBrowser: $t('get_started.view_browser')
-                    }) }}
+                    {{ $t('get_started.browser_test_note') }}
                   </Message>
                 </div>
 
                 <div class="checklist">
                   <div class="checklist-item">
                     <Checkbox :model-value="steps[2].data.browserTaskComplete" binary disabled />
-                    <span class="checklist-item-label">{{ $t('get_started.first_task') }}</span>
+                    <span class="browser-task-label">
+                      {{ $t('get_started.browser_task_complete') }}
+                    </span>
                     <Button
                       v-if="steps[2].data.connectorBound"
                       :label="$t('get_started.view_browser')"
@@ -296,7 +299,7 @@
                       icon-pos="right"
                       severity="secondary"
                       outlined
-                      class="checklist-item-action"
+                      class="browser-task-action"
                       as="a"
                       :href="`${steps[1].data.sandbox.hostUrl}/web-browser/`"
                       v-bind="externalLink"
@@ -304,19 +307,19 @@
                   </div>
                 </div>
 
-                <div class="panel-actions">
+                <div class="step-actions">
                   <Button
                     :label="$t('get_started.back')"
                     icon="pi pi-arrow-left"
                     severity="secondary"
-                    @click="activeStep = '2'"
+                    @click="activateView(1)"
                   />
                   <Button
                     :label="$t('get_started.next')"
                     icon="pi pi-arrow-right"
                     icon-pos="right"
                     :disabled="!isLayoutDebug && !steps[2].data.complete"
-                    @click="activeStep = '4'"
+                    @click="activateView(3)"
                   />
                 </div>
               </div>
@@ -331,17 +334,17 @@
               </span>
             </Step>
             <StepPanel>
-              <div class="step-panel-content ready-panel">
+              <div class="step-panel-content">
                 <div class="ready-heading-group">
                   <h2>{{ $t('get_started.good_to_go') }}</h2>
                 </div>
 
-                <div class="panel-actions">
+                <div class="step-actions">
                   <Button
                     :label="$t('get_started.back')"
                     icon="pi pi-arrow-left"
                     severity="secondary"
-                    @click="activeStep = '3'"
+                    @click="activateView(2)"
                   />
                   <Button
                     :label="$t('get_started.go_to_sandbox')"
@@ -517,6 +520,12 @@ const steps = reactive([
   new StepState(new SandboxData(), loadSandboxData),
   new StepState(new ConnectorData(), loadConnectorData)
 ])
+const viewSteps = [
+  [0],
+  [1],
+  [1, 2],
+  [0, 1, 2]
+]
 
 const loading = ref(true)
 const activeStep = ref(null)
@@ -675,6 +684,17 @@ const refreshStep = async (index) => {
   }
 }
 
+const refreshView = async (index) => {
+  for (const stepIndex of viewSteps[index]) {
+    await refreshStep(stepIndex)
+  }
+}
+
+const activateView = (index) => {
+  activeStep.value = String(index + 1)
+  refreshView(index)
+}
+
 const firstIncompleteStep = () => {
   const index = steps.findIndex((step) => !step.data.complete)
   return index === -1 ? '4' : String(index + 1)
@@ -686,19 +706,17 @@ const refreshAll = async (initialLoad) => {
   const updateState = !isLayoutDebug
   if (isLayoutDebug && !isGetStartedDebug) loadMocks()
   try {
-    const results = await Promise.allSettled(
-      steps.slice(0, 2).map((step, index) => (
-        step.refresh(steps[index - 1]?.data, updateState)
-      ))
-    )
-    if (['3', '4'].includes(activeStep.value)) {
-      const connectorResults = await Promise.allSettled([
-        steps[2].refresh(steps[1].data, updateState)
-      ])
-      results.push(...connectorResults)
-    }
-    if (results.some((result) => result.status === 'rejected')) {
-      throw new Error('Get started refresh failed')
+    if (initialLoad) {
+      const results = await Promise.allSettled(
+        steps.slice(0, 2).map((step, index) => (
+          step.refresh(steps[index - 1]?.data, updateState)
+        ))
+      )
+      if (results.some((result) => result.status === 'rejected')) {
+        throw new Error('Get started refresh failed')
+      }
+    } else {
+      await refreshView(Number(activeStep.value) - 1)
     }
   } catch (error) {
     console.error('Get started refresh failed', error)
@@ -859,14 +877,13 @@ onUnmounted(() => {
   width: 100%;
 }
 
-.step-description {
+.plan-description {
   color: var(--p-text-color-secondary);
   line-height: 1.6;
   margin: 0;
-  max-width: 52rem;
 }
 
-.onboarding-plan-card {
+.plan-card {
   align-items: center;
   background: var(--p-content-background);
   border: 1px solid var(--p-content-border-color);
@@ -874,7 +891,6 @@ onUnmounted(() => {
   display: grid;
   gap: 1rem;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  max-width: 46rem;
   padding: 1rem;
   width: 100%;
 }
@@ -934,12 +950,12 @@ onUnmounted(() => {
   overflow-wrap: anywhere;
 }
 
-.checklist-item-label {
+.browser-task-label {
   flex: 1 1 auto;
   min-width: 0;
 }
 
-.checklist-item-action {
+.browser-task-action {
   flex: 0 0 auto;
 }
 
@@ -967,11 +983,11 @@ onUnmounted(() => {
   width: 1.4rem;
 }
 
-.action-help {
+.checklist-help {
   color: var(--p-text-color-secondary);
 }
 
-.panel-actions {
+.step-actions {
   align-items: center;
   display: flex;
   gap: 0.75rem;
@@ -979,15 +995,14 @@ onUnmounted(() => {
   padding-top: 0.5rem;
 }
 
-.panel-actions-end {
+.step-actions-end {
   justify-content: flex-end;
 }
 
-.exercise-box {
+.exercise {
   background: var(--p-content-background);
   border: 1px solid var(--p-content-border-color);
   border-radius: var(--p-border-radius);
-  max-width: 46rem;
   padding: 1.5rem;
   width: 100%;
 }
@@ -1002,13 +1017,16 @@ onUnmounted(() => {
 
 .exercise-instruction {
   color: var(--p-text-color);
-  flex: 1 1 24rem;
   line-height: 1.65;
   margin: 0;
   min-width: 0;
 }
 
-.exercise-box blockquote {
+.exercise-header .exercise-instruction {
+  flex: 1 1 24rem;
+}
+
+.exercise blockquote {
   background: var(--p-content-hover-background);
   border-left: 3px solid var(--p-primary-color);
   border-radius: 0 var(--p-border-radius) var(--p-border-radius) 0;
@@ -1024,14 +1042,6 @@ onUnmounted(() => {
   margin-top: 1rem;
 }
 
-.ready-panel {
-  align-items: flex-start;
-}
-
-.ready-panel .panel-actions {
-  width: 100%;
-}
-
 .ready-heading-group {
   box-sizing: border-box;
   padding: 5rem;
@@ -1039,7 +1049,7 @@ onUnmounted(() => {
   width: 100%;
 }
 
-.ready-panel h2 {
+.ready-heading-group h2 {
   color: var(--p-text-color);
   font-size: clamp(1.4rem, 3vw, 1.9rem);
   font-weight: 400;
@@ -1058,12 +1068,12 @@ onUnmounted(() => {
     justify-content: flex-start;
   }
 
-  .onboarding-plan-card {
+  .plan-card {
     align-items: flex-start;
     grid-template-columns: auto minmax(0, 1fr);
   }
 
-  .onboarding-plan-card > .p-button {
+  .plan-card > .p-button {
     grid-column: 1 / -1;
     width: 100%;
   }
@@ -1074,12 +1084,12 @@ onUnmounted(() => {
     padding-inline: 1rem;
   }
 
-  .panel-actions {
+  .step-actions {
     align-items: stretch;
     flex-direction: column;
   }
 
-  .panel-actions :deep(.p-button) {
+  .step-actions :deep(.p-button) {
     justify-content: center;
     width: 100%;
   }
