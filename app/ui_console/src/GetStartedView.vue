@@ -113,8 +113,8 @@
                     <Checkbox :model-value="steps[1].data.modelBinding !== null" binary disabled />
                     <span v-if="steps[1].data.modelBinding !== null">
                       {{ $t('get_started.model_bound', {
-                        model: steps[1].data.modelBinding.binding_name,
-                        sandbox: steps[1].data.modelBinding.sandbox_name
+                        model: steps[1].data.modelBinding.binding_names[0],
+                        sandbox: steps[2].data.connectorBinding.sandbox_name
                       }) }}
                     </span>
                     <template v-else>
@@ -299,7 +299,7 @@
                       outlined
                       class="browser-task-action"
                       as="a"
-                      :href="`${steps[1].data.hostUrl}/web-browser/`"
+                      :href="`https://${steps[2].data.connectorBinding.host_url}/web-browser/`"
                       v-bind="externalLink"
                     />
                   </div>
@@ -462,14 +462,14 @@ class SandboxData {
   }
 
   async loadModelBinding() {
-    const response = await axios.get(`${provisionApiPrefix}sandbox/model-binding`)
+    const response = await axios.get(`${provisionApiPrefix}sandbox/binding/Models`)
     return response.data
   }
 
   async loadOverview(hostUrl) {
     const response = await axios.get(`${hostUrl}/mgr/api/v1/overview`, {
       headers: { Accept: 'application/json' },
-      timeout: 7000,
+      timeout: 15000,
       withCredentials: true
     })
     return response.data
@@ -541,6 +541,7 @@ class SandboxData {
 class ConnectorData {
   connectorCount = 0
   connectorBinding = null
+  overview = null
 
   async loadConnectorCount() {
     const response = await axios.get(`${connectorsApiPrefix}connectors`, {
@@ -549,25 +550,35 @@ class ConnectorData {
     return response.data.total_records
   }
 
-  async loadConnectorBinding(sandboxId) {
-    if (!sandboxId) return null
-    const response = await axios.get(
-      `${provisionApiPrefix}sandbox/${sandboxId}/connector-binding`
-    )
+  async loadConnectorBinding() {
+    const response = await axios.get(`${provisionApiPrefix}sandbox/binding/Connectors`)
     return response.data
   }
 
-  async load(previousData) {
+  async loadOverview(hostUrl) {
+    const response = await axios.get(`${hostUrl}/mgr/api/v1/overview`, {
+      headers: { Accept: 'application/json' },
+      timeout: 15000,
+      withCredentials: true
+    })
+    return response.data
+  }
+
+  async load() {
     const [connectorCount, connectorBinding] = await Promise.all([
       this.loadConnectorCount(),
-      this.loadConnectorBinding(previousData.modelBinding?.provision_id)
+      this.loadConnectorBinding()
     ])
-    return { connectorCount, connectorBinding }
+    if (connectorBinding === null) {
+      return { connectorCount, connectorBinding: null, overview: null }
+    }
+    const overview = await this.loadOverview(`https://${connectorBinding.host_url}`)
+    return { connectorCount, connectorBinding, overview }
   }
 
   get connectorNames() {
     return new Intl.ListFormat(currentLanguage.value).format(
-      this.connectorBinding.connector_names
+      this.connectorBinding.binding_names
     )
   }
 
@@ -576,7 +587,7 @@ class ConnectorData {
   }
 
   get browserTaskComplete() {
-    const browser = steps[1].data.overview?.browser
+    const browser = this.overview?.browser
     return browser?.status === 'ok' && browser.tab_count > 0
   }
 
@@ -592,11 +603,11 @@ class StepState {
     this.data = data
   }
 
-  async refresh(previousData) {
+  async refresh() {
     if (this.loading) return
     this.loading = true
     try {
-      const data = await this.data.load(previousData)
+      const data = await this.data.load()
       if (!isLayoutDebug) Object.assign(this.data, data)
     } finally {
       this.loading = false
@@ -609,12 +620,6 @@ const steps = reactive([
   new StepState(new SandboxData()),
   new StepState(new ConnectorData())
 ])
-const dependencies = [
-  [0],
-  [1],
-  [1, 2],
-  [0, 1, 2]
-]
 const loading = ref(false)
 const activeStep = ref(null)
 const currentLanguage = ref(i18next.language)
@@ -652,7 +657,7 @@ const loadMocks = () => {
   steps[1].data.sandboxCount = complete ? 1 : 0
   steps[1].data.modelBinding = complete
     ? {
-        binding_name: 'gpt-4o-mini',
+        binding_names: ['gpt-4o-mini'],
         provision_id: 'sandbox-demo',
         sandbox_name: 'My Sandbox',
         host_url: window.location.host
@@ -660,10 +665,6 @@ const loadMocks = () => {
     : null
   steps[1].data.overview = complete
     ? {
-        browser: {
-          status: 'ok',
-          tab_count: 1
-        },
         disks: {
           disks: [{ name: i18next.t('tutorial:name') }]
         }
@@ -673,7 +674,14 @@ const loadMocks = () => {
   steps[1].data.modelResponse = complete ? t('get_started.mock_model_response') : ''
   steps[2].data.connectorCount = complete ? 1 : 0
   steps[2].data.connectorBinding = complete
-    ? { connector_names: ['Telegram', 'Discord'] }
+    ? {
+        binding_names: ['Telegram', 'Discord'],
+        sandbox_name: 'Connector Sandbox',
+        host_url: window.location.host
+      }
+    : null
+  steps[2].data.overview = complete
+    ? { browser: { status: 'ok', tab_count: 1 } }
     : null
 }
 
@@ -686,10 +694,12 @@ const showRefreshError = () => {
   })
 }
 
-const refreshView = async (index = dependencies.length - 1) => {
-  for (const stepIndex of dependencies[index]) {
+const refreshView = async (index = steps.length) => {
+  const finalIndex = steps.length
+  const stepIndexes = index === finalIndex ? steps.keys() : [index]
+  for (const stepIndex of stepIndexes) {
     try {
-      await steps[stepIndex].refresh(steps[stepIndex - 1]?.data)
+      await steps[stepIndex].refresh()
     } catch (error) {
       console.error(`Get started step ${stepIndex + 1} refresh failed`, error)
       showRefreshError()
