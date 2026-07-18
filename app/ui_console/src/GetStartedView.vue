@@ -166,8 +166,8 @@
                       @click="steps[1].data.runModelHealthTest()"
                     />
                   </div>
-                  <blockquote>
-                    {{ steps[1].data.modelResponse || $t('get_started.no_model_response') }}
+                  <blockquote v-if="steps[1].data.modelResponse">
+                    {{ steps[1].data.modelResponse }}
                   </blockquote>
                   <Message
                     v-if="steps[1].data.modelHealthy === false"
