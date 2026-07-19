@@ -659,7 +659,10 @@ if __name__ == "__main__":
         indexes=[('name', 'name'), ('node_id', 'node_id')]
     )
 
-    db_create_tables_if_not_exists(provision_tables)
+    db_create_tables_if_not_exists(
+        provision_tables,
+        indexes=[('status', 'status')]
+    )
 
     db_create_tables_if_not_exists(
         tables=['SandboxExclusiveKey'],

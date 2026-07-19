@@ -386,11 +386,11 @@ def soft_delete_provision_records(redis_queue, table, rid, teardown_fn, dep_jobs
     if dep_jobs is None:
         dep_jobs = []
 
-    # conditional modify: avoid assigning "deleting" label if it is "deleted".
+    # Avoid enqueueing another teardown while deletion is already in progress.
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         cur.execute(
             f"""UPDATE "{table}" SET status='deleting', last_timestamp=%s
-                WHERE id=%s AND status NOT IN ('deleting', 'deleted')""",
+                WHERE id=%s AND status NOT IN ('deleting', 'cleanup', 'deleted')""",
             (datetime.now(timezone.utc), rid)
         )
         if cur.rowcount == 0:
