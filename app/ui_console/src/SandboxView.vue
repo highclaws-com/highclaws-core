@@ -1808,7 +1808,7 @@ const activeActionItems = computed(() => {
             method: 'post',
             url: `${node.data.hostUrl}/mgr/api/v1/clone/${node.data.name}/${createForm.name}`,
             headers: { 'Accept': 'application/json' },
-            timeout: 5000,
+            timeout: 15000,
             withCredentials: true
           });
           createForm.error = null;
