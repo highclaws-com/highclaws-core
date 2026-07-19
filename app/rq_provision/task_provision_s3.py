@@ -141,7 +141,11 @@ def cleanup_s3(client):
                 LIMIT %s
             ''', (S3_CLEANUP_DB_ROWS_LIMIT,))
 
-        for rid, bucket_name, bucket_key in cur.fetchall():
+        rows = cur.fetchall()
+        if rows:
+            print(f"S3 cleanup candidates found: count={len(rows)}", flush=True)
+
+        for rid, bucket_name, bucket_key in rows:
             try:
                 has_more = delete_s3_prefix_up_to_limit(
                     client, bucket_name, bucket_key, S3_CLEANUP_OBJ_LIMIT
@@ -159,6 +163,7 @@ def cleanup_s3(client):
 if __name__ == "__main__":
     provider = parse_spec_configs(SPEC_CFG_PATH, "provider")["s3"]
     tiers = get_all_s3_tiers(SPEC_CFG_PATH, provider)
+    print(f"S3 cleanup patrol started: provider={provider}, tiers={tiers}", flush=True)
     while True:
         for tier in tiers:
             try:
