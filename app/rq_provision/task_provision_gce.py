@@ -135,9 +135,9 @@ def task_teardown_gce_node(node_name, data_center, **kwargs):
     if node:
         update_job_meta("progress", f"Node found, destroying {node_name}")
         driver.destroy_node(node, ex_sync=True)
-        return {"status": "destroyed", "name": node_name}
+        return {"status": "deleted", "name": node_name}
     else:
-        return {"status": "not_found", "name": node_name}
+        return {"error": "not_found", "name": node_name}
 
 
 if __name__ == "__main__":

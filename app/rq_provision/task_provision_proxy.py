@@ -158,9 +158,9 @@ def task_teardown_mtls_proxy(route_id, **kwargs):
     admin_url = f"{gateway_admin_url}/routes/{route_id}"
     response = requests.delete(admin_url, headers=headers, timeout=10)
 
-    # Ignore 404s if it's already deleted
-    if response.status_code != 404:
-        response.raise_for_status()
+    if response.status_code == 404:
+        return {"error": "not_found", "route_id": route_id}
+    response.raise_for_status()
 
     update_job_meta("progress", "route successfully deleted")
     return {"status": "deleted", "route_id": route_id}

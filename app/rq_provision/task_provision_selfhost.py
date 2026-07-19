@@ -328,5 +328,6 @@ def task_teardown_selfhost_node(pve_ip, pve_node, vmid, **kwargs):
         delete_vm(prox, pve_node, vmid)
     except Exception as error:
         update_job_meta("progress", f"VM teardown warning: {type(error).__name__}: {error}")
+        return {"error": str(error), "vmid": vmid}
 
-    return {"status": "destroyed", "vmid": vmid}
+    return {"status": "deleted", "vmid": vmid}

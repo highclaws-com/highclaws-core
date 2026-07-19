@@ -1,18 +1,24 @@
 import os
+import time
+
 import boto3
 from botocore.config import Config
 from botocore.exceptions import ClientError
+import psycopg
 
-from task_utils import update_job_meta, parse_spec_configs
+from task_utils import db_url, get_all_s3_tiers, update_job_meta, parse_spec_configs
 
-spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
-s3_secrets_ini_path = os.getenv('S3_SECRET_INI', "/secrets/s3.ini")
-project_bucket_name = os.getenv("PROJECT_BUCKET_NAME", "test-bucket")
+SPEC_CFG_PATH = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
+S3_SECRETS_INI_PATH = os.getenv('S3_SECRET_INI', "/secrets/s3.ini")
+PROJECT_BUCKET_NAME = os.getenv("PROJECT_BUCKET_NAME", "test-bucket")
+S3_CLEANUP_OBJ_LIMIT = int(os.getenv("S3_CLEANUP_OBJ_LIMIT", "1000"))
+S3_CLEANUP_DB_ROWS_LIMIT = int(os.getenv("S3_CLEANUP_DB_ROWS_LIMIT", "100"))
+S3_CLEANUP_INTERVAL = int(os.getenv("S3_CLEANUP_INTERVAL", "60"))
 
 
 def connect_bucket(tier, provider):
-    s3_secrets = parse_spec_configs(s3_secrets_ini_path, provider)
-    s3_specs = parse_spec_configs(spec_cfg_path, f'{provider}.{tier}')
+    s3_secrets = parse_spec_configs(S3_SECRETS_INI_PATH, provider)
+    s3_specs = parse_spec_configs(SPEC_CFG_PATH, f'{provider}.{tier}')
     s3_resource = boto3.resource(
         service_name='s3',
         aws_access_key_id=s3_secrets['s3_access_key'],
@@ -34,13 +40,13 @@ def task_attach_s3_bucket(bucket_key, tier, provider='r2', **_vars):
     mummy_metadata_key = f"{bucket_key}/mummy/metadata.json"
     mummy_metadata_url = s3_client.generate_presigned_url(
         ClientMethod='get_object',
-        Params={'Bucket': project_bucket_name, 'Key': mummy_metadata_key},
+        Params={'Bucket': PROJECT_BUCKET_NAME, 'Key': mummy_metadata_key},
         ExpiresIn=3600
     )
 
     update_job_meta("progress", "Attached storage successfully")
     return dict(
-        bucket_name=project_bucket_name,
+        bucket_name=PROJECT_BUCKET_NAME,
         bucket_key=bucket_key,
         provider=provider,
         tier=tier,
@@ -56,7 +62,7 @@ def task_provision_s3_bucket(tier, provider='r2', **_vars):
         s3_resource, s3_specs, s3_secrets = connect_bucket(tier, provider)
 
         update_job_meta("progress", "Creating bucket")
-        bucket_name = project_bucket_name
+        bucket_name = PROJECT_BUCKET_NAME
         try:
             bucket = s3_resource.Bucket(bucket_name)
             bucket.create()
@@ -89,28 +95,75 @@ def task_provision_s3_bucket(tier, provider='r2', **_vars):
         raise
 
 
+def delete_s3_prefix_up_to_limit(s3_client, bucket_name, bucket_key, limit):
+    prefix = bucket_key.rstrip("/") + "/"
+    page = s3_client.list_objects_v2(
+        Bucket=bucket_name,
+        Prefix=prefix,
+        MaxKeys=limit,
+    )
+    objects = page.get("Contents", [])
+
+    if objects:
+        response = s3_client.delete_objects(
+            Bucket=bucket_name,
+            Delete={"Objects": [{"Key": obj["Key"]} for obj in objects]},
+        )
+        if response.get("Errors"):
+            return True
+
+    return page.get("IsTruncated", False)
+
+
 def task_teardown_s3_bucket(tier, provider, bucket_name, bucket_key, **kwargs):
     update_job_meta("progress", "Connecting S3")
+    status = "cleanup"
     try:
         s3_resource, _, _ = connect_bucket(tier, provider)
-        bucket = s3_resource.Bucket(bucket_name)
-
         update_job_meta("progress", "Deleting bucket files")
-        # filter().delete() handles batching and pagination automatically
-        folder_name = bucket_key + "/"
-        bucket.objects.filter(Prefix=folder_name).delete()
-
-        return {"status": "destroyed", "name": bucket_key}
+        has_more = delete_s3_prefix_up_to_limit(
+            s3_resource.meta.client, bucket_name, bucket_key, S3_CLEANUP_OBJ_LIMIT
+        )
+        status = "cleanup" if has_more else "deleted"
 
     except Exception as e:
-        errmsg = f"{type(e).__name__}: {str(e)}"
-        update_job_meta("progress", errmsg)
+        update_job_meta("progress", f"{type(e).__name__}: {e}")
+
+    return {"status": status, "name": bucket_key}
+
+
+def cleanup_s3(client):
+    with psycopg.connect(db_url, autocommit=True) as conn, conn.cursor() as cur:
+        cur.execute('''
+                SELECT id, result->>'bucket_name', result->>'bucket_key'
+                FROM "ProvisionBkt"
+                WHERE status = 'cleanup'
+                LIMIT %s
+            ''', (S3_CLEANUP_DB_ROWS_LIMIT,))
+
+        for rid, bucket_name, bucket_key in cur.fetchall():
+            try:
+                has_more = delete_s3_prefix_up_to_limit(
+                    client, bucket_name, bucket_key, S3_CLEANUP_OBJ_LIMIT
+                )
+                if not has_more:
+                    cur.execute('''
+                        UPDATE "ProvisionBkt" SET status = 'deleted'
+                        WHERE id = %s AND status = 'cleanup'
+                    ''', (rid,))
+                print(f"S3 cleanup: key={bucket_key}, has_more={has_more}", flush=True)
+            except Exception as e:
+                print(f"S3 cleanup failed: key={bucket_key}, error={e}", flush=True)
 
 
 if __name__ == "__main__":
-    import time
-    bucket = task_provision_s3_bucket('sandbox_low_tier1')
-    if bucket:
-        print('deleting in 5 sec...')
-        time.sleep(5)
-        task_teardown_s3_bucket(**bucket)
+    provider = parse_spec_configs(SPEC_CFG_PATH, "provider")["s3"]
+    tiers = get_all_s3_tiers(SPEC_CFG_PATH, provider)
+    while True:
+        for tier in tiers:
+            try:
+                s3_resource, _, _ = connect_bucket(tier, provider)
+                cleanup_s3(s3_resource.meta.client)
+            except Exception as e:
+                print(f"S3 cleanup patrol failed: tier={tier}, error={e}", flush=True)
+            time.sleep(S3_CLEANUP_INTERVAL)

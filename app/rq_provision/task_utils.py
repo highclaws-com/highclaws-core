@@ -45,6 +45,20 @@ def parse_spec_configs(path, tier):
     return dict(config[tier])
 
 
+def get_all_s3_tiers(path, provider):
+    config = configparser.ConfigParser()
+    config.read(path)
+    prefix = provider + "."
+    tiers = [
+        section.removeprefix(prefix)
+        for section in config.sections()
+        if section.startswith(prefix)
+    ]
+    if not tiers:
+        raise RuntimeError(f"No tier configured for S3 provider {provider}")
+    return tiers
+
+
 def new_uuid(prefix_nbytes):
     random_prefix = secrets.token_hex(prefix_nbytes)
     timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -358,9 +372,10 @@ def run_bare_task(redis_queue, func, dep_jobs=None):
     return redis_queue.enqueue(func, **enqueue_kwargs)
 
 
-def task_with_db_mark_deleted(job, connection, result, *args, **kwargs):
+def task_with_db_mark_teardown_status(job, connection, result, *args, **kwargs):
     table, rid = job.meta.get('table'), job.meta.get('rid')
-    db_update_field(table, rid, dict(status='deleted'))
+    status = result.get('status', 'deleted') if result else 'deleted'
+    db_update_field(table, rid, dict(status=status))
 
 
 def noob_teardown(**kwargs):
@@ -387,7 +402,7 @@ def soft_delete_provision_records(redis_queue, table, rid, teardown_fn, dep_jobs
             table=table,
             rid=rid
         ),
-        on_success=task_with_db_mark_deleted,
+        on_success=task_with_db_mark_teardown_status,
         job_timeout=max_provision_timeout,
         result_ttl=max_broker_job_ttl,
         failure_ttl=max_broker_job_ttl
