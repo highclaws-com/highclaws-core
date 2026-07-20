@@ -34,6 +34,13 @@ services:
 
   grafana:
     image: grafana/grafana:11.6.16
+    user: root
+    entrypoint:
+      - sh
+      - -euc
+      - |
+        chown -R 472:472 /data
+        exec su grafana -s /bin/sh -c "/run.sh"
     restart: always
     environment:
       - GF_PATHS_DATA=/data
