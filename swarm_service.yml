@@ -654,13 +654,15 @@ services:
       - sh
       - -c
       - |
-        pip install rq-dashboard-fast
+        pip install rq-dashboard-fast==0.9.2
         set -x
         rq-dashboard-fast \
           --host 0.0.0.0 \
           --port 5001 \
           --redis-url redis://rq_redis:6379 \
           --prefix /rq
+    environment:
+      - FORWARDED_ALLOW_IPS=*
     deploy:
       labels:
         gateway.route: rq
