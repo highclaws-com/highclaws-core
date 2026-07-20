@@ -17,10 +17,41 @@ services:
   prometheus:
     image: prom/prometheus:v2.25.0
     restart: always
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=7d'
+      - '--storage.tsdb.retention.size=5GB'
     volumes:
+      - prometheus_data:/prometheus
       - ./app/gateway/prometheus.yml:/etc/prometheus/prometheus.yml
+    deploy:
+      resources:
+        limits:
+          memory: 1G
     networks:
-      gateway_net:
+      - gateway_net
+
+  grafana:
+    image: grafana/grafana:11.6.16
+    restart: always
+    environment:
+      - GF_PATHS_DATA=/data
+      - GF_SERVER_SERVE_FROM_SUB_PATH=true
+      - GF_SERVER_ROOT_URL=/grafana
+      - GF_SECURITY_ADMIN_PASSWORD=${GATEWAY_VIEWER_KEY}
+    volumes:
+      - grafana_data:/data
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+      labels:
+        gateway.route: grafana
+        gateway.preserve_uri: 'true'
+        gateway.port: 3000
+    networks:
+      - gateway_net
 
   step_ca:
     image: smallstep/step-ca
@@ -64,9 +95,9 @@ services:
         mode: host
 
       # expose for DEBUG only! Admin API, or /ui for a WebUI
-      - target: 9180
-        published: 9180
-        mode: ingress
+      #- target: 9180
+      #  published: 9180
+      #  mode: ingress
 
       # Prometheus metrics, /apisix/prometheus/metrics
       #- "9091:9091/tcp"
@@ -661,3 +692,5 @@ volumes:
   etcd_data:
   acme_data:
   step_data:
+  grafana_data:
+  prometheus_data:
