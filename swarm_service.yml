@@ -46,6 +46,7 @@ services:
       - GF_PATHS_DATA=/data
       - GF_SERVER_SERVE_FROM_SUB_PATH=true
       - GF_SERVER_ROOT_URL=/grafana
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_NAME}
       - GF_SECURITY_ADMIN_PASSWORD=${GATEWAY_VIEWER_KEY}
     volumes:
       - grafana_data:/data
