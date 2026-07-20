@@ -654,9 +654,13 @@ services:
       - sh
       - -c
       - |
-        pip install rq-dashboard
+        pip install rq-dashboard-fast
         set -x
-        rq-dashboard -b 0.0.0.0 -p 5001 -u redis://rq_redis:6379 --url-prefix /rq
+        rq-dashboard-fast \
+          --host 0.0.0.0 \
+          --port 5001 \
+          --redis-url redis://rq_redis:6379 \
+          --prefix /rq
     deploy:
       labels:
         gateway.route: rq
