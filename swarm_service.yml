@@ -32,6 +32,33 @@ services:
     networks:
       - gateway_net
 
+  node_exporter:
+    image: prom/node-exporter:v1.12.0
+    restart: always
+    command:
+      - '--path.rootfs=/host'
+    volumes:
+      - /:/host:ro,rslave
+    networks:
+      - gateway_net
+    deploy:
+      mode: global
+      resources:
+        limits:
+          memory: 128M
+
+  rq_exporter:
+    image: mdawar/rq-exporter:v3.0.0
+    restart: always
+    environment:
+      - RQ_REDIS_HOST=rq_redis
+    networks:
+      - gateway_net
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
   grafana:
     image: grafana/grafana:11.6.16
     user: root
