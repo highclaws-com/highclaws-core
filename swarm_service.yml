@@ -48,10 +48,11 @@ services:
           memory: 128M
 
   rq_exporter:
-    image: mdawar/rq-exporter:v3.0.0
+    image: rq_provision:latest
     restart: always
+    command: ["python", "rq_exporter.py"]
     environment:
-      - RQ_REDIS_HOST=rq_redis
+      - REDIS_URL=redis://rq_redis:6379
     networks:
       - gateway_net
     deploy:
