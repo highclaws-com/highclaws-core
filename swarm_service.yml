@@ -11,6 +11,11 @@ services:
       ETCD_LISTEN_CLIENT_URLS: "http://0.0.0.0:2379"
       ETCD_AUTO_COMPACTION_MODE: "revision"
       ETCD_AUTO_COMPACTION_RETENTION: "1"
+    deploy:
+      mode: global # Enforce singleton on the sole control node.
+      placement:
+        constraints:
+          - node.labels.control == true
     networks:
       - gateway_net
 
@@ -26,9 +31,13 @@ services:
       - prometheus_data:/prometheus
       - ./app/gateway/prometheus.yml:/etc/prometheus/prometheus.yml
     deploy:
+      mode: global # Enforce singleton on the sole control node.
       resources:
         limits:
           memory: 1G
+      placement:
+        constraints:
+          - node.labels.control == true
     networks:
       - gateway_net
 
@@ -56,9 +65,13 @@ services:
     networks:
       - gateway_net
     deploy:
+      mode: global # Enforce singleton on the sole control node.
       resources:
         limits:
           memory: 128M
+      placement:
+        constraints:
+          - node.labels.control == true
 
   grafana:
     image: grafana/grafana:11.6.16
@@ -79,6 +92,7 @@ services:
     volumes:
       - grafana_data:/data
     deploy:
+      mode: global # Enforce singleton on the sole control node.
       resources:
         limits:
           memory: 512M
@@ -86,6 +100,9 @@ services:
         gateway.route: grafana
         gateway.preserve_uri: 'true'
         gateway.port: 3000
+      placement:
+        constraints:
+          - node.labels.control == true
     networks:
       - gateway_net
 
@@ -108,11 +125,15 @@ services:
     # ports:
     #   - "9000:9000"
     deploy:
+      mode: global # Enforce singleton on the sole control node.
       labels:
         gateway.route: root,provisioners,sign,renew,revoke,acme
         gateway.preserve_uri: 'true'
         gateway.port: 9000
         gateway.scheme: https
+      placement:
+        constraints:
+          - node.labels.control == true
     networks:
       - gateway_net
     healthcheck:
@@ -198,6 +219,11 @@ services:
         sh entry.sh daemon
     depends_on:
       - service_discovery
+    deploy:
+      mode: global # Enforce singleton on the sole control node.
+      placement:
+        constraints:
+          - node.labels.control == true
 
   #well_known:
   #  image: busybox:stable
@@ -249,9 +275,11 @@ services:
         npm install dockerode axios
         node discovery.js
     deploy:
+      mode: global # Enforce singleton on the sole control node.
       placement:
         constraints:
           - node.role == manager
+          - node.labels.control == true
 
   echo1:
     image: echo:latest
@@ -444,6 +472,13 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    volumes:
+      - rq_redis_data:/data
+    deploy:
+      mode: global # Enforce singleton on the sole control node.
+      placement:
+        constraints:
+          - node.labels.control == true
     networks:
       - gateway_net
 
@@ -510,8 +545,6 @@ services:
       - STRIPE_METADATA_S3_CENTS_QUOTA_KEY=${STRIPE_METADATA_S3_CENTS_QUOTA_KEY}
     depends_on:
       - billing
-    deploy:
-      replicas: 1
     networks:
       - gateway_net
       - proxy_net
@@ -549,10 +582,14 @@ services:
       - CONNECTORS_API_URL=http://connectors:8000/api/v1
       - BILLING_API_URL=http://billing:8000
     deploy:
+      replicas: ${RQ_API_REPLICAS}
       labels:
         gateway.route: provision
         gateway.protect: '["/"]'
         gateway.port: 8000
+      placement:
+        constraints:
+          - node.labels.control == true
     volumes:
       - ./app/rq_provision/cloud-init:/cloud-init
       - step_data:/step
@@ -614,6 +651,8 @@ services:
       - proxy_net
 
   rq_s3_cleanup:
+    # Singleton: cleanup rows are not claimed with a DB lock; multiple
+    # instances could process the same S3 prefix concurrently.
     image: rq_provision:latest
     build:
       context: ./app/rq_provision
@@ -628,11 +667,16 @@ services:
       - ./app/rq_provision/cloud-init:/cloud-init:ro
       - ./secrets/provision:/secrets:ro
     deploy:
-      replicas: 1
+      mode: global # Enforce singleton on the sole control node.
+      placement:
+        constraints:
+          - node.labels.control == true
     networks:
       - proxy_net
 
   rq_billing_enforcer:
+    # Singleton: the recurring reconciliation loop has no DB-wide lock and
+    # relies on one fixed RQ job ID to avoid duplicate scheduling.
     image: rq_provision:latest
     build:
       context: ./app/rq_provision
@@ -650,7 +694,10 @@ services:
       - billing
       - rq_redis
     deploy:
-      replicas: 1
+      mode: global # Enforce singleton on the sole control node.
+      placement:
+        constraints:
+          - node.labels.control == true
     networks:
       - gateway_net
       - proxy_net
@@ -677,6 +724,9 @@ services:
         gateway.protect: '["/"]'
         gateway.require_role: admin
         gateway.port: 5001
+      placement:
+        constraints:
+          - node.labels.control == true
     networks:
       - gateway_net
 
@@ -703,6 +753,8 @@ services:
       - proxy_net
 
   admission_worker:
+    # Singleton: waitlist candidates are selected without SKIP LOCKED;
+    # multiple instances could send duplicate invitation emails.
     image: admission:latest
     build:
       context: ./app/admission
@@ -722,7 +774,10 @@ services:
     depends_on:
       - admission
     deploy:
-      replicas: 1
+      mode: global # Enforce singleton on the sole control node.
+      placement:
+        constraints:
+          - node.labels.control == true
     networks:
       - gateway_net
       - proxy_net
@@ -742,3 +797,4 @@ volumes:
   step_data:
   grafana_data:
   prometheus_data:
+  rq_redis_data:
