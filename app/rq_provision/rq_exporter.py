@@ -46,7 +46,7 @@ def generate_metrics(r):
         qkey_str = qkey.decode() if isinstance(qkey, bytes) else qkey
         qname = qkey_str.removeprefix("rq:queue:")
         queued = r.llen(f"rq:queue:{qname}")
-        started = r.zcard(f"rq:started:{qname}")
+        started = r.zcard(f"rq:wip:{qname}")
         failed = r.zcard(f"rq:failed:{qname}")
         lines.append(f'rq_jobs{{queue="{qname}",status="queued"}} {queued}')
         lines.append(f'rq_jobs{{queue="{qname}",status="started"}} {started}')
