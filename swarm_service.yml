@@ -89,6 +89,13 @@ services:
     networks:
       - gateway_net
 
+  # Step CA only serves HTTPS — its TLS cert must include SANs for
+  # every hostname used to reach it. Minimum required names:
+  #   step_ca   — Docker service name (used by gateway, rq_provision, rq_worker)
+  #   localhost — used by Step CA's own entrypoint during init bootstrap
+  # The gateway also exposes Step CA publicly via gateway.route
+  # (root, provisioners, sign, renew, revoke, acme), so the public
+  # STEPCA_CA_SNI may also need to be included.
   step_ca:
     image: smallstep/step-ca
     volumes:
@@ -97,7 +104,6 @@ services:
       - DOCKER_STEPCA_INIT_NAME=SmallStepCA
       - DOCKER_STEPCA_INIT_DNS_NAMES=${GATEWAY_CA_NAMES}
       - DOCKER_STEPCA_INIT_PASSWORD=${STEPCA_INIT_PASSWORD}
-
     # # expose for DEBUG only!
     # ports:
     #   - "9000:9000"
