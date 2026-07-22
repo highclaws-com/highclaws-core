@@ -23,9 +23,28 @@ jobs:
       run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
     - name: Build and push
+      env:
+        CONFIG_ENV: ${{ secrets.CONFIG_ENV }}
       run: |
         VERSION="${GITHUB_REF_NAME//\//-}"
-        [ "$VERSION" = deploy ] && VERSION=latest
+        if [ "$VERSION" = deploy ]; then
+          VERSION=latest
+        fi
+
+        if [ -z "$CONFIG_ENV" ]; then
+          echo "::error::CONFIG_ENV secret is empty"
+          exit 1
+        fi
+
+        mkdir -p secrets
+        printf '%s\n' "$CONFIG_ENV" > secrets/config.env
+        chmod 600 secrets/config.env
+        unset CONFIG_ENV
+        trap 'rm -f secrets/config.env' EXIT
+
+        source config.env
+
+        docker compose -f swarm_service.yml build
 
         for DOCKERFILE in $(git ls-files 'app/*/Dockerfile'); do
           APP="${DOCKERFILE#app/}"
@@ -33,6 +52,6 @@ jobs:
 
           IMAGE="ghcr.io/${{ github.repository_owner }}/service-${APP//_/-}"
           IMAGE="${IMAGE,,}"
-          docker build "app/$APP" --tag "$IMAGE:$VERSION"
+          docker tag "$APP:latest" "$IMAGE:$VERSION"
           docker push "$IMAGE:$VERSION"
         done
