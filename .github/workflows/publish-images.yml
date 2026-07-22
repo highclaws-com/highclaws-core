@@ -61,6 +61,8 @@ jobs:
 
           IMAGE="ghcr.io/${{ github.repository_owner }}/service-${APP//_/-}"
           IMAGE="${IMAGE,,}"
-          docker tag "$APP:latest" "$IMAGE:$VERSION"
+          if [ "$VERSION" != latest ]; then
+            docker tag "$IMAGE:latest" "$IMAGE:$VERSION"
+          fi
           docker push "$IMAGE:$VERSION"
         done
