@@ -1,0 +1,38 @@
+name: Publish images
+
+on:
+  push:
+    branches: [ deploy ]
+    tags: [ '*' ]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v6
+
+    - name: Checkout tutorial
+      run: git submodule update --init --depth 1 app/ui_console/tutorial
+
+    - name: Log in to ghcr
+      run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+    - name: Build and push
+      run: |
+        VERSION="${GITHUB_REF_NAME//\//-}"
+        [ "$VERSION" = deploy ] && VERSION=latest
+
+        for DOCKERFILE in $(git ls-files 'app/*/Dockerfile'); do
+          APP="${DOCKERFILE#app/}"
+          APP="${APP%/Dockerfile}"
+
+          IMAGE="ghcr.io/${{ github.repository_owner }}/service-${APP//_/-}"
+          IMAGE="${IMAGE,,}"
+          docker build "app/$APP" --tag "$IMAGE:$VERSION"
+          docker push "$IMAGE:$VERSION"
+        done
