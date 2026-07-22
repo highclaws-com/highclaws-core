@@ -44,7 +44,16 @@ jobs:
 
         source config.env
 
-        docker compose -f swarm_service.yml build
+        docker compose -f swarm_service.yml build \
+          auth \
+          ui_landing \
+          ui_login \
+          ui_404 \
+          ui_console \
+          connectors \
+          billing \
+          rq_api \
+          admission
 
         for DOCKERFILE in $(git ls-files 'app/*/Dockerfile'); do
           APP="${DOCKERFILE#app/}"
