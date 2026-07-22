@@ -5,8 +5,11 @@ import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from fastapi import Body, FastAPI, Header, HTTPException, Query
+from fastapi.responses import Response
+from prometheus_client import CONTENT_TYPE_LATEST
 from pydantic import BaseModel, Field
 
+from metrics import generate_metrics
 from utils import (
     LIKELY_ACTIVE_STATUSES,
     get_host_candidates,
@@ -114,6 +117,12 @@ with psycopg.connect(DB_URL, autocommit=True) as conn:
 
 
 app = FastAPI()
+
+
+@app.get("/internal/metrics")
+def metrics():
+    content = generate_metrics(_hosts)
+    return Response(content, media_type=CONTENT_TYPE_LATEST)
 
 
 @app.post("/api/v1/host/toggle-status/{host}")
