@@ -634,7 +634,7 @@
             <span class="font-bold">{{ t("app_title") }}</span>
           </div>
           <div class="mt-4 text-sm text-surface-500">
-            🚧 Vibe-coded & in beta. For those who Dare to Be First.
+            Every sandbox believes it is the real world. 🪐👁️
           </div>
         </footer>
       </template>
