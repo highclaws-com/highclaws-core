@@ -40,19 +40,21 @@ class HostStateCollector:
         with psycopg.connect(DB_URL) as conn:
             with conn.cursor() as cur:
                 cur.execute('''
+                    SELECT COUNT(*)
+                    FROM "Sandbox"
+                    WHERE status = 'success'
+                ''')
+                active_sandboxes = cur.fetchone()[0]
+
+                cur.execute('''
                     SELECT
-                        (
-                            SELECT COUNT(*)
-                            FROM "Sandbox"
-                            WHERE status NOT IN ('deleted', 'deleting', 'failure')
-                        ),
                         COUNT(*),
                         COUNT(*) FILTER (WHERE plan.price_cents = 0)
                     FROM "BillingSubs" sub
                     JOIN "BillingPlans" plan ON sub.plan_id = plan.id
                     WHERE sub.paygate_status = ANY(%s)
                 ''', (LIKELY_ACTIVE_STATUSES,))
-                active_sandboxes, active_plans, free_plans = cur.fetchone()
+                active_plans, free_plans = cur.fetchone()
 
         sandboxes = GaugeMetricFamily(
             "admission_sandboxes_active",
