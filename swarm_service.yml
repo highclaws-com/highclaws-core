@@ -73,6 +73,24 @@ services:
         constraints:
           - node.labels.control == true
 
+  pgbouncer_exporter:
+    image: prometheuscommunity/pgbouncer-exporter:v0.12.1
+    restart: always
+    environment:
+      PGBOUNCER_EXPORTER_CONNECTION_STRING: >-
+        postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/pgbouncer?sslmode=disable
+    networks:
+      - gateway_net
+      - proxy_net
+    deploy:
+      mode: global # Enforce singleton on the sole control node.
+      resources:
+        limits:
+          memory: 64M
+      placement:
+        constraints:
+          - node.labels.control == true
+
   grafana:
     image: grafana/grafana:11.6.16
     user: root
