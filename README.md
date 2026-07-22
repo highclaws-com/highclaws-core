@@ -35,8 +35,7 @@ docker compose -f my_compose.yml build
 # docker-compose way to build, start, or update container(s)
 docker compose -f my_compose.yml -p my_project up --build
 docker compose -f my_compose.yml -p my_project up --force-recreate my_container --no-deps
-# docker-swarm way to start services or update a service
-docker stack deploy --prune --compose-file my_compose.yml my_project --detach=false
+# docker-swarm way to update a service
 docker service update --force my_project_my_container
 ```
 
@@ -304,7 +303,8 @@ When `g_proxy_net` is ready, we can start swarm services, e.g., `swarm-1`:
 ```sh
 docker stack rm swarm-1
 docker compose -f swarm_service.yml build && \
-docker stack deploy --prune --compose-file swarm_service.yml swarm-1 --detach=false
+docker stack deploy --prune --compose-file swarm_service.yml swarm-1 \
+    --detach=false --resolve-image never
 ```
 
 ### Reset users in auth database
@@ -384,10 +384,20 @@ Continue to the provisioned node and finally deploy the stack:
 sudo su
 source config.env
 docker compose -f swarm_service.yml build && \
-docker stack deploy --prune --compose-file swarm_service.yml swarm-1
+docker stack deploy --prune --compose-file swarm_service.yml swarm-1 \
+    --detach=false --resolve-image never
 # test the connection from a swarm service to DB:
 docker exec -it $(docker ps -q --filter "name=auth\.") \
     node database.js --lookup-user-by AuthUser.uid 1
+```
+
+To deploy pre-built images (e.g., by CI/CD):
+```sh
+source config.env
+echo "$DOCKER_ACCESS_TOKEN" | docker login ghcr.io \
+    --username "$DOCKER_USER_NAME" --password-stdin
+docker stack deploy --prune --compose-file swarm_service.yml swarm-1 \
+    --detach=false --with-registry-auth
 ```
 
 ### Testing
@@ -436,11 +446,6 @@ docker service scale swarm-1_rq_worker=1
 docker compose -f swarm_service.yml build && \
 docker service update --force swarm-1_rq_api && \
 docker service update --force swarm-1_rq_worker
-# double check config updates:
-docker exec $(docker ps -q --filter "name=rq_worker"|head -1) cat /config.env
-# otherwise, re-run deploy (and then force service update):
-docker compose -f swarm_service.yml build && \
-docker stack deploy --prune -c swarm_service.yml swarm-1 --detach=false
 ```
 
 ```sh
@@ -705,8 +710,7 @@ ssh -T $SSH_ADDR < ./scripts/pve_sandboxer.sh
 
 export HOST_CAPACITY_SPARE_GIB=0
 export GENERAL_ADMISSION_RESERVE_UNITS=1
-docker compose -f swarm_service.yml build && \
-docker stack deploy --prune --compose-file swarm_service.yml swarm-1 --detach=false
+# (deploy the stack) ...
 
 # admission APIs
 docker exec $(docker ps -q --filter "name=admission[^_]") \
