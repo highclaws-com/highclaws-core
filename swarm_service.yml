@@ -57,7 +57,7 @@ services:
           memory: 128M
 
   rq_exporter:
-    image: rq_provision:latest
+    image: ghcr.io/highclaws-com/service-rq-provision:latest
     restart: always
     command: ["python", "rq_exporter.py"]
     environment:
@@ -344,7 +344,7 @@ services:
         gateway.internal: '["/internal"]'
 
   auth:
-    image: auth:latest
+    image: ghcr.io/highclaws-com/service-auth:latest
     build:
       context: ./app/auth
       dockerfile: Dockerfile
@@ -375,7 +375,7 @@ services:
       - proxy_net
 
   auth_test:
-    image: auth:latest
+    image: ghcr.io/highclaws-com/service-auth:latest
     build:
       context: ./app/auth
       dockerfile: Dockerfile
@@ -395,7 +395,7 @@ services:
       - gateway_net
 
   ui_landing:
-    image: ui_landing:latest
+    image: ghcr.io/highclaws-com/service-ui-landing:latest
     build:
       context: ./app/ui_landing
       dockerfile: Dockerfile
@@ -414,7 +414,7 @@ services:
       - gateway_net
 
   ui_login:
-    image: ui_login:latest
+    image: ghcr.io/highclaws-com/service-ui-login:latest
     build:
       context: ./app/ui_login
       dockerfile: Dockerfile
@@ -436,7 +436,7 @@ services:
       - gateway_net
 
   ui_404:
-    image: ui_404:latest
+    image: ghcr.io/highclaws-com/service-ui-404:latest
     build:
       context: ./app/ui_404
       dockerfile: Dockerfile
@@ -456,7 +456,7 @@ services:
       - gateway_net
 
   ui_console:
-    image: ui_console:latest
+    image: ghcr.io/highclaws-com/service-ui-console:latest
     build:
       context: ./app/ui_console
       dockerfile: Dockerfile
@@ -501,7 +501,7 @@ services:
       - gateway_net
 
   connectors:
-    image: connectors:latest
+    image: ghcr.io/highclaws-com/service-connectors:latest
     build:
       context: ./app/connectors
       dockerfile: Dockerfile
@@ -518,7 +518,7 @@ services:
       - proxy_net
 
   billing:
-    image: billing:latest
+    image: ghcr.io/highclaws-com/service-billing:latest
     build:
       context: ./app/billing
       dockerfile: Dockerfile
@@ -547,7 +547,7 @@ services:
       - proxy_net
 
   billing_worker:
-    image: billing:latest
+    image: ghcr.io/highclaws-com/service-billing:latest
     build:
       context: ./app/billing
       dockerfile: Dockerfile
@@ -568,7 +568,7 @@ services:
       - proxy_net
 
   rq_api:
-    image: rq_provision:latest
+    image: ghcr.io/highclaws-com/service-rq-provision:latest
     build:
       context: ./app/rq_provision
       dockerfile: Dockerfile
@@ -619,7 +619,7 @@ services:
       - proxy_net
 
   rq_worker:
-    image: rq_provision:latest
+    image: ghcr.io/highclaws-com/service-rq-provision:latest
     build:
       context: ./app/rq_provision
       dockerfile: Dockerfile
@@ -671,7 +671,7 @@ services:
   rq_s3_cleanup:
     # Singleton: cleanup rows are not claimed with a DB lock; multiple
     # instances could process the same S3 prefix concurrently.
-    image: rq_provision:latest
+    image: ghcr.io/highclaws-com/service-rq-provision:latest
     build:
       context: ./app/rq_provision
       dockerfile: Dockerfile
@@ -695,7 +695,7 @@ services:
   rq_billing_enforcer:
     # Singleton: the recurring reconciliation loop has no DB-wide lock and
     # relies on one fixed RQ job ID to avoid duplicate scheduling.
-    image: rq_provision:latest
+    image: ghcr.io/highclaws-com/service-rq-provision:latest
     build:
       context: ./app/rq_provision
       dockerfile: Dockerfile
@@ -749,7 +749,7 @@ services:
       - gateway_net
 
   admission:
-    image: admission:latest
+    image: ghcr.io/highclaws-com/service-admission:latest
     build:
       context: ./app/admission
       dockerfile: Dockerfile
@@ -773,7 +773,7 @@ services:
   admission_worker:
     # Singleton: waitlist candidates are selected without SKIP LOCKED;
     # multiple instances could send duplicate invitation emails.
-    image: admission:latest
+    image: ghcr.io/highclaws-com/service-admission:latest
     build:
       context: ./app/admission
       dockerfile: Dockerfile
