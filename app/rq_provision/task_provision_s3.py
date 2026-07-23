@@ -13,7 +13,8 @@ S3_SECRETS_INI_PATH = os.getenv('S3_SECRET_INI', "/secrets/s3.ini")
 PROJECT_BUCKET_NAME = os.getenv("PROJECT_BUCKET_NAME", "test-bucket")
 S3_CLEANUP_OBJ_LIMIT = int(os.getenv("S3_CLEANUP_OBJ_LIMIT", "1000"))
 S3_CLEANUP_DB_ROWS_LIMIT = int(os.getenv("S3_CLEANUP_DB_ROWS_LIMIT", "100"))
-S3_CLEANUP_INTERVAL = int(os.getenv("S3_CLEANUP_INTERVAL", "60"))
+S3_CLEANUP_IDLE_INTERVAL = int(os.getenv("S3_CLEANUP_IDLE_INTERVAL", "60"))
+S3_CLEANUP_ACTIVE_INTERVAL = float(os.getenv("S3_CLEANUP_ACTIVE_INTERVAL", "1"))
 
 
 def connect_bucket(tier, provider):
@@ -159,16 +160,24 @@ def cleanup_s3(client):
             except Exception as e:
                 print(f"S3 cleanup failed: key={bucket_key}, error={e}", flush=True)
 
+        return bool(rows)
+
 
 if __name__ == "__main__":
     provider = parse_spec_configs(SPEC_CFG_PATH, "provider")["s3"]
     tiers = get_all_s3_tiers(SPEC_CFG_PATH, provider)
     print(f"S3 cleanup patrol started: provider={provider}, tiers={tiers}", flush=True)
     while True:
+        has_cleanup_rows = False
         for tier in tiers:
             try:
                 s3_resource, _, _ = connect_bucket(tier, provider)
-                cleanup_s3(s3_resource.meta.client)
+                has_cleanup_rows = cleanup_s3(s3_resource.meta.client) or has_cleanup_rows
             except Exception as e:
                 print(f"S3 cleanup patrol failed: tier={tier}, error={e}", flush=True)
-            time.sleep(S3_CLEANUP_INTERVAL)
+        interval = (
+            S3_CLEANUP_ACTIVE_INTERVAL
+            if has_cleanup_rows
+            else S3_CLEANUP_IDLE_INTERVAL
+        )
+        time.sleep(interval)
