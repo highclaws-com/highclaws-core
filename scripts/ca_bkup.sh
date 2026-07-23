@@ -22,7 +22,8 @@ containers=$(docker ps -q --filter "volume=$volume")
 trap 'docker unpause $containers >/dev/null' EXIT
 docker pause $containers >/dev/null
 tar --numeric-owner -czf "$archive" \
-    -C "$(docker volume inspect --format '{{ .Mountpoint }}' "$volume")" .
+    -C "$(docker volume inspect --format '{{ .Mountpoint }}' "$volume")" \
+    config secrets certs
 chown "$owner" "$archive"
 chmod 600 "$archive"
 REMOTE
