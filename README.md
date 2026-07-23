@@ -67,8 +67,8 @@ npm run dev
 
 And for logging:
 ```sh
-# service level logs
-docker service logs -ft --tail 50 my_project_my_container
+# service logs (add `--since` to rule out old logs from dead containers)
+docker service logs -f --since 1m my_project_my_container
 # inspect an immediately crashed service
 docker service ps my_project_my_container --no-trunc
 # alternative, container level logs:
