@@ -143,6 +143,15 @@ services:
       - DOCKER_STEPCA_INIT_NAME=SmallStepCA
       - DOCKER_STEPCA_INIT_DNS_NAMES=${GATEWAY_CA_NAMES}
       - DOCKER_STEPCA_INIT_PASSWORD=${STEPCA_INIT_PASSWORD}
+      - DOCKER_STEPCA_INIT_PROVISIONER_NAME=admin
+    command:
+      - /bin/bash
+      - -ec
+      - |
+        step ca provisioner update admin --allow-renewal-after-expiry \
+            --ca-config /home/step/config/ca.json
+        exec step-ca --password-file /home/step/secrets/password \
+            /home/step/config/ca.json
     # # expose for DEBUG only!
     # ports:
     #   - "9000:9000"
