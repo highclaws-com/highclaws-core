@@ -197,6 +197,10 @@ docker exec $(docker ps -qf "name=wireguard-server") nc -zv 10.8.0.1 5432 # DB
 docker exec $(docker ps -qf "name=wireguard-server") curl 10.8.0.2:8333   # S3
 ```
 
+Note: Since wireguard-server is not the endpoint where services actually use
+(they proxy the requests via a `g-proxy-1` container), you should test the
+end-to-end connections using the test method in the following Testing section.
+
 ### Full sandbox service
 (Only for testing. Skip this section if running a bootstrap)
 
@@ -316,7 +320,9 @@ docker exec -it $(docker ps -q --filter "name=auth\.") node database.js \
 
 ### Bootstrap the remote swarm
 Because `config.env` will be the template source of the provisioning `.env`, ensure:
-* `WG_SERVER_ID` should be changed to a different and a greater number than the current one, i.e., `docker exec -it g-wireguard-server-1 sh -c 'echo $WG_SERVER_ID'`.
+* `WG_SERVER_ID` should be changed to a different and a greater number than the
+current one, i.e., `docker exec -it g-wireguard-server-1 sh -c 'echo
+$WG_SERVER_ID'`.
 * `WG_DB_IP` should be the same WireGuard IP of what you have assigned for the database node.
 
 > [!CAUTION]
@@ -396,6 +402,7 @@ To deploy pre-built images (e.g., by CI/CD):
 source config.env
 echo "$DOCKER_ACCESS_TOKEN" | docker login ghcr.io \
     --username "$DOCKER_USER_NAME" --password-stdin
+docker compose -f swarm_service.yml pull --policy always
 docker stack deploy --prune --compose-file swarm_service.yml swarm-1 \
     --detach=false --with-registry-auth
 ```
@@ -429,10 +436,9 @@ curl -k --resolve your_domain.com:your_ip \
     https://your_domain.com
 ```
 
-Testing end-to-end DB connection:
+Testing the end-to-end DB connection via `g-proxy-1`:
 ```sh
-docker restart g-proxy-1
-docker exec g-wireguard-server-1 nc -zv 10.8.0.1 5432
+# Optional: docker restart g-proxy-1
 docker run --rm --network g_proxy_net postgres:18 psql \
     postgresql://$DB_USER:$DB_PASS@wireguard-server:5432/backend_db \
     -c "\dt"
@@ -446,15 +452,10 @@ docker service scale swarm-1_rq_worker=1
 docker compose -f swarm_service.yml build && \
 docker service update --force swarm-1_rq_api && \
 docker service update --force swarm-1_rq_worker
-```
 
-```sh
 # testing Redis
 docker exec $(docker ps -q --filter "name=rq_api") \
     bash -c "echo -en 'PING\r\nQUIT\r\n' | nc rq_redis 6379"
-# testing DB
-docker exec $(docker ps -q --filter "name=rq_api") \
-    nc -zv wireguard-server 5432
 # testing prebuilt and on-demand provisioning via Web API
 docker exec $(docker ps -q --filter "name=rq_api") \
     curl -H "X-User-Uid: 1" -X POST http://localhost:8000/api/v1/job/sandbox_low_tier1/prebuilt
