@@ -81,18 +81,10 @@ Step root CA fingerprint
 
 The fingerprint prevents a MITM from substituting a different private CA.
 
-Get the private root fingerprint:
+List the private roots and identify the active one:
 
 ```sh
-docker exec -it $(docker ps -q --filter "name=step_ca") \
-    step certificate fingerprint certs/root_ca.crt
-```
-
-Inspect the private root certificate:
-
-```sh
-docker exec -it $(docker ps -q --filter "name=step_ca") \
-    step certificate inspect certs/root_ca.crt
+sudo scripts/ca_root_rotate.py --list
 ```
 
 Check the names configured for the Step CA server:
@@ -265,5 +257,5 @@ Inspect the remote Step CA endpoint using Step trust roots:
 
 ```sh
 step certificate inspect https://$STEPCA_CA_SNI --bundle \
-    --roots $(step path)/certs/root_ca.crt
+    --roots $(step path)/certs/roots.pem
 ```

@@ -129,8 +129,12 @@ services:
   #   step_ca   — Docker service name (used by gateway, rq_provision, rq_worker)
   #   localhost — used by Step CA's own entrypoint during init bootstrap
   # The gateway also exposes Step CA publicly via gateway.route
-  # (root, provisioners, sign, renew, revoke, acme), so the public
+  # (root, roots.pem, provisioners, sign, renew), so the public
   # STEPCA_CA_SNI may also need to be included.
+  #
+  # Do not put generic gateway authentication in front of these routes.
+  # root, roots.pem, and provisioners are public bootstrap metadata;
+  # sign uses a short-lived provisioner token and renew uses mTLS.
   step_ca:
     image: smallstep/step-ca@sha256:a2b17872915c193259b75a5474c398326f41bd199f0842093e52cf4182bc8270
     volumes:
@@ -145,7 +149,7 @@ services:
     deploy:
       mode: global # Enforce singleton on the sole control node.
       labels:
-        gateway.route: root,provisioners,sign,renew,revoke,acme
+        gateway.route: root,roots.pem,provisioners,sign,renew
         gateway.preserve_uri: 'true'
         gateway.port: 9000
         gateway.scheme: https
