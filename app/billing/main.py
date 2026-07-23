@@ -490,7 +490,7 @@ def _handle_subscription_checkout(cur, session):
     return True
 
 
-def _handle_subscription_rolling(cur, subscription):
+def _handle_subscription_rolling(cur, subscription, event_id):
     # Stripe webhooks may arrive out of order; always sync the current state.
     subscription = stripe.Subscription.retrieve(subscription.id)
     cur.execute(
@@ -569,7 +569,8 @@ def _handle_subscription_rolling(cur, subscription):
     ):
         subscription = stripe.Subscription.modify(
             subscription.id,
-            cancel_at_period_end=False
+            cancel_at_period_end=False,
+            idempotency_key=f"{event_id}_subscription_resume"
         )
 
     # if webhook asks to change plan? then update intended_plan_id with caution!
@@ -644,7 +645,7 @@ def _dispatch_stripe_event(cur, event):
         event_processed = True
 
     elif event_type in ("customer.subscription.updated", "customer.subscription.deleted"):
-        event_processed = _handle_subscription_rolling(cur, data_object)
+        event_processed = _handle_subscription_rolling(cur, data_object, event.id)
 
     elif event_type == "customer.updated":
         event_processed = _handle_customer_updated(cur, data_object)
@@ -653,7 +654,10 @@ def _dispatch_stripe_event(cur, event):
         invoice = data_object
         if invoice.status == "draft" and invoice.total < 0:
             # if we don't finalize invoice, it default to take 1hr draft to credit user
-            stripe.Invoice.finalize_invoice(invoice.id)
+            stripe.Invoice.finalize_invoice(
+                invoice.id,
+                idempotency_key=f"{event.id}_invoice_finalize"
+            )
             print(f"Finalized negative draft invoice {invoice.id} for customer credit")
         event_processed = True
 
