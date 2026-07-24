@@ -26,8 +26,11 @@ if docker volume inspect "$volume" >/dev/null 2>&1; then
 fi
 
 docker volume create --label "com.docker.stack.namespace=$stack" "$volume"
-tar --numeric-owner -xzf "$bkup" \
-    -C "$(docker volume inspect --format '{{ .Mountpoint }}' "$volume")"
+
+mountpoint=$(docker volume inspect --format '{{ .Mountpoint }}' "$volume")
+tar --numeric-owner -xzf "$bkup" -C "$mountpoint"
+chown "$(stat -c '%u:%g' "$mountpoint/config")" "$mountpoint"
+
 rm -f "$bkup"
 REMOTE
 
