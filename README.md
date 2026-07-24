@@ -81,6 +81,7 @@ All client services will share a host disk mount point at `./mnt`.
 
 To nuke an existing host, assuming all running containers are targeted:
 ```sh
+docker stack rm swarm-1
 docker stop $(docker ps -q)
 docker rm -f $(docker ps -aq)
 docker container prune -f
@@ -307,7 +308,7 @@ docker compose -f sandbox_server.yml -p $BOOTSTRAP_NODE_ID up \
 ## Swarm Services
 When `g_proxy_net` is ready, we can start swarm services, e.g., `swarm-1`:
 ```sh
-docker stack rm swarm-1
+export ENABLE_ACME=false
 docker compose -f swarm_service.yml build && \
 docker stack deploy --prune --compose-file swarm_service.yml swarm-1 \
     --detach=false --resolve-image never

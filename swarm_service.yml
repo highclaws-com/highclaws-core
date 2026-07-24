@@ -224,10 +224,16 @@ services:
       - DOMAIN=${GATEWAY_DOMAIN}
       - CF_Token=${CF_DNS_API_TOKEN}
       - CF_Zone_ID=${CF_ZONE_ID}
+      - ENABLE_ACME=${ENABLE_ACME:-true}
     entrypoint:
       - "sh"
       - "-c"
       - |
+        if [ "$${ENABLE_ACME}" = "false" ]; then
+          echo "ACME is disabled for local testing."
+          exec tail -f /dev/null
+        fi
+
         if [ ! -f "/acme.sh/$${DOMAIN}_ecc/fullchain.cer" ] && [ ! -f "/acme.sh/$${DOMAIN}/fullchain.cer" ]; then
 
           # Method-1: verify domain ownership by creating .well-known/acme-challenge at /acme.sh
