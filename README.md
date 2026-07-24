@@ -333,6 +333,13 @@ $WG_SERVER_ID'`.
 > `config.env` inside the container. So make sure you force rebuild and update the `rq_workers`.
 > Double check the `WG_SERVER_ID`:
 ```sh
+docker service scale swarm-1_rq_worker=1
+docker compose -f swarm_service.yml build && \
+docker service update --force swarm-1_rq_api && \
+docker service update --force swarm-1_rq_worker && \
+docker service update --force swarm-1_rq_billing_enforcer && \
+docker service update --force swarm-1_rq_s3_cleanup
+
 docker exec $(docker ps -q --filter "name=rq_worker" | head -1) cat /config.env | grep WG
 ```
 
@@ -458,13 +465,6 @@ docker run --rm --network g_proxy_net postgres:18 psql \
 
 Testing sandbox provisioning:
 ```sh
-# down scale to a single replica for easy logging
-docker service scale swarm-1_rq_worker=1
-# if .yml file is not changed:
-docker compose -f swarm_service.yml build && \
-docker service update --force swarm-1_rq_api && \
-docker service update --force swarm-1_rq_worker
-
 # testing Redis
 docker exec $(docker ps -q --filter "name=rq_api") \
     bash -c "echo -en 'PING\r\nQUIT\r\n' | nc rq_redis 6379"
