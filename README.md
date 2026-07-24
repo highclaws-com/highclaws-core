@@ -29,6 +29,20 @@ Print docker container resource usage.
 docker stats --no-stream
 ```
 
+Swarm cluster inspection:
+```sh
+# to print where is a service replicas placed on swarm nodes:
+docker service ps <service_name>
+# to print specific node on every container assigned to it:
+docker node ls
+docker node ps <node_name_or_id>
+# to have a bird's-eye view:
+docker stack ps <stack_name>
+# sproof request to specifi gateway (bypass DNS and keeping domain SNI):
+curl -v --resolve $GATEWAY_DOMAIN:443:<gateway_ip> https://$GATEWAY_DOMAIN
+```
+
+For building and updating services:
 ```sh
 # rebuild
 docker compose -f my_compose.yml build
@@ -328,10 +342,14 @@ current one, i.e., `docker exec -it g-wireguard-server-1 sh -c 'echo
 $WG_SERVER_ID'`.
 * `WG_DB_IP` should be the same WireGuard IP of what you have assigned for the database node.
 
+In case you need to add more swarm nodes as workers, the swarm advertise address and its token
+can be found via `cat docker-swarm.log` or `docker swarm join-token worker` if token has expired.
+And you need to further change `BOOTSTRAP_MASTER_AD_PRIVATE_ADDR` and `BOOTSTRAP_SWARM_TOKEN`.
+
 > [!CAUTION]
 > Updating `config.env` may change the host inode of the "file", not updating the bind-mounted
 > `config.env` inside the container. So make sure you force rebuild and update the `rq_workers`.
-> Double check the `WG_SERVER_ID`:
+> Double check whether environment variables are updated:
 ```sh
 docker service scale swarm-1_rq_worker=1
 docker compose -f swarm_service.yml build && \
@@ -372,10 +390,8 @@ cd /opt/sandbox
 ./scripts/pve_save_secrets.sh root <PVE-IP>
 # (to be continued)
 ```
-In case you need to add more swarm nodes as workers, the swarm advertise address and its token
-can be found via `cat docker-swarm.log`.
 
-Back on the original bootstrap node, establish the WireGuard connection:
+Back on the original bootstrap node, establish the WireGuard connection (unless it is not the control node):
 ```sh
 ./app/wg_customized/connect.sh sandbox $IP \
     g-wireguard-server-1 db_1-wireguard_client-1 \
@@ -394,31 +410,22 @@ In addition, ensure that the VPS firewall allows the following ports open:
 * `tcp:873` for sandbox rsync;
 * `tcp:8079` for sandbox webdav;
 * And for agent to build website, open range `tcp:8000` to `tcp:8080` by convention.
+* Providers like GCE uses internal IPs globally, no ports need to be exposed for swarm.
 
-Optionally, change `config.env`:
-* `BOOTSTRAP_MASTER_AD_PRIVATE_ADDR` and `BOOTSTRAP_SWARM_TOKEN` should be set according to the provisioned node cluster IP, and provision additional swarm worker(s) as you wish.
-
-Continue to the provisioned node and finally deploy the stack:
+Finally deploy the stack for the control node:
 ```sh
 # (continuing on the provisioned node)
 sudo su
-source config.env
-docker compose -f swarm_service.yml build && \
-docker stack deploy --prune --compose-file swarm_service.yml swarm-1 \
-    --detach=false --resolve-image never
-# test the connection from a swarm service to DB:
-docker exec -it $(docker ps -q --filter "name=auth\.") \
-    node database.js --lookup-user-by AuthUser.uid 1
-```
-
-To deploy pre-built images (e.g., by CI/CD):
-```sh
 source config.env
 echo "$DOCKER_ACCESS_TOKEN" | docker login ghcr.io \
     --username "$DOCKER_USER_NAME" --password-stdin
 docker compose -f swarm_service.yml pull --policy always
 docker stack deploy --prune --compose-file swarm_service.yml swarm-1 \
     --detach=false --with-registry-auth
+
+# test the connection from a swarm service to DB:
+docker exec -it $(docker ps -q --filter "name=auth\.") \
+    node database.js --lookup-user-by AuthUser.uid 1
 ```
 
 ### Testing
