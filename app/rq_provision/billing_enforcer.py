@@ -235,7 +235,7 @@ def _billing_enforcer_repeat():
                 SELECT DISTINCT def.user_uid
                 FROM "Sandbox" def
                 JOIN "ProvisionVPS" vps ON def.provision_id = vps.provision_id
-                WHERE def.user_uid != 1
+                WHERE def.user_uid NOT IN (0, 1)
                   AND def.status NOT IN {dead_status_sql}
                   AND vps.status NOT IN {dead_status_sql}
             ''')
