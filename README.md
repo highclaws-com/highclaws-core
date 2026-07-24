@@ -159,9 +159,11 @@ $S3 rb s3://test-bucket
 
 ## Sandbox Services
 Public service runs on a publicly hosted server.
-The server requires docker swarm to be installed:
+The server requires docker swarm to be installed and to be labeled as the `control` node:
 ```sh
 docker swarm init
+docker node update --label-add control=true $HOSTNAME
+docker node inspect testbench --pretty | grep -A1 Labels
 ```
 
 ### Proxy-only service
