@@ -180,10 +180,10 @@ However, if we are restarting a swarm proxy services, set this to 51.
 
 On the client service side, manually establish WireGuard connections via:
 ```sh
-./app/wg_customized/connect.sh REMOTE_USER REMOTE_IP g-wireguard-server-1 db_1-wireguard_client-1
-./app/wg_customized/connect.sh REMOTE_USER REMOTE_IP g-wireguard-server-1 s3_2-wireguard_client-1
+./app/wg_customized/connect.sh USR HOST g-wireguard-server-1 db_1-wireguard_client-1
+./app/wg_customized/connect.sh USR HOST g-wireguard-server-1 s3_2-wireguard_client-1
 ```
-(REMOTE_IP should be not be `localhost`, nor a hostname if both endpoints are at the same host)
+(HOST should be not be `localhost`, nor a hostname if both endpoints are at the same host)
 
 Append command line arguments `"ssh -i ./secrets/provision/id_ed25519" "sudo docker"` if needed.
 
@@ -331,6 +331,10 @@ $WG_SERVER_ID'`.
 > [!CAUTION]
 > Updating `config.env` may change the host inode of the "file", not updating the bind-mounted
 > `config.env` inside the container. So make sure you force rebuild and update the `rq_workers`.
+> Double check the `WG_SERVER_ID`:
+```sh
+docker exec $(docker ps -q --filter "name=rq_worker" | head -1) cat /config.env | grep WG
+```
 
 Head to `http://localhost/auth-test/login` to perform a test login as `admin`.
 Now, you should be able to visit `http://localhost/rq/` to exam provision jobs.
