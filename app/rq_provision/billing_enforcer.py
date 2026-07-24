@@ -76,6 +76,7 @@ def require_avail_vps_quota(uid):
 
 
 def guard_units(cur, uid, quota, vps_unit):
+    if quota is None: return
     cur.execute("SELECT pg_advisory_xact_lock(%s, %s)", (LOCK_CLASS, uid))
     cur.execute(f'''
         SELECT COALESCE(SUM(def.vps_unit), 0)

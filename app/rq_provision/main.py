@@ -112,18 +112,19 @@ def sandbox_provision_start(
         )
 
     provider_specs = parse_spec_configs(spec_cfg_path, "provider")
-    vps_provider = provider_specs["vps"]
+    vps_provider = provider_specs["vps"] if uid != 0 else provider_specs["gateway"]
     s3_provider = provider_specs["s3"]
     try:
         # how many billing units does this tier count for
-        vps_unit = int(parse_spec_configs(spec_cfg_path, f"{vps_provider}.{tier}")["vps_unit"])
+        tier_config = parse_spec_configs(spec_cfg_path, f"{vps_provider}.{tier}")
+        vps_unit = int(tier_config.get("vps_unit", 1))
         if vps_unit != 1:
             raise ValueError(f"Unsupported VPS unit: {vps_unit}")
     except Exception:
         raise HTTPException(status_code=400, detail=f"Unsupported VPS tier: {tier}")
 
     quota = None
-    if uid != 1:
+    if uid not in [0, 1]:
         try:
             quota = billing_enforcer.require_avail_vps_quota(uid)
             billing_enforcer.trial_heartbeat(uid)
