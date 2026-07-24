@@ -421,6 +421,11 @@ for i in {1..3}; do curl -sI http://localhost/test_conn_limit & done
 for i in {1..3}; do curl -sI http://localhost/test_rate_limit & done
 ```
 
+To inspect CA volume:
+```sh
+docker volume inspect --format '{{ .Mountpoint }}' swarm-1_step_data
+```
+
 Testing login/logout via `http://localhost/auth-test/login`, and test gateway route protection:
 ```sh
 curl -sI http://localhost/test_route_protect/internal/peek
