@@ -128,9 +128,9 @@ state without errors.
 Look for the `issuer` matching the new intermediate CA, and verify that the
 `notBefore` timestamp reflects the time of the recent restart.
 
-*(Optional) Establish a dummy mTLS connection as a final sanity check:*
+**Verify (mTLS):**
 ```sh
-./scripts/ca_root_rotate.py swarm --verify <NEW_ROOT_HASH> <SANDBOX_DOMAIN>:10004
+./scripts/ca_root_rotate.py swarm --verify <NEW_ROOT_HASH> <SANDBOX_DOMAIN> <SANDBOX_IP> <SANDBOX_PORT>
 ```
 
 ## Step 6: Decommission the Old Root

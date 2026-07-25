@@ -260,57 +260,9 @@ step certificate inspect https://$STEPCA_CA_SNI --bundle \
     --roots $(step path)/certs/roots.pem
 ```
 
-## Testing Root Rotation
+## Root CA Rotation
 
-There is no need to shorten the leaf certificate lifetime. The current code can
-renew immediately with `--force`:
+The operational runbook for rotating the private Step CA root without downtime is
+documented separately.
 
-```sh
-step ca renew --force --mtls=false \
-    ~/sandbox.crt ~/sandbox.key
-```
-
-In addition, `app/gateway/entrypoint.sh` already performs one forced renewal
-every time the gateway starts. Therefore, the complete root rotation test
-process is:
-
-1. Create a new root without activating it:
-
-```sh
-sudo scripts/ca_root_rotate.py --create 87600h
-sudo scripts/ca_root_rotate.py --list
-```
-
-2. Restart every gateway so that it runs `certs_renew.sh` and downloads
-   `roots.pem` containing both the old and new roots:
-
-```sh
-docker service update --force swarm-1_gateway
-```
-
-On every sandbox:
-
-```sh
-docker compose -f sandbox_server.yml restart gateway
-```
-
-3. Activate the new root:
-
-```sh
-sudo scripts/ca_root_rotate.py --activate <NEW_FINGERPRINT>
-```
-
-4. Restart the gateways and sandbox gateways again. `--force` immediately
-   issues leaf certificates signed by the new root chain, without waiting for
-   the existing leaf certificates to approach expiration.
-
-5. Verify bidirectional mTLS with the new root:
-
-```sh
-sudo scripts/ca_root_rotate.py \
-    --verify <NEW_FINGERPRINT> https://<sandbox-domain>
-```
-
-The key requirement is that every sandbox must run `certs_renew.sh` once before
-activation to expand its trust bundle. Otherwise, after activation, old
-sandboxes will reject client certificates signed by the new root.
+See [CARotate.md](CARotate.md) for step-by-step instructions.

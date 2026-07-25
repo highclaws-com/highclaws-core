@@ -19,7 +19,7 @@ swarm_op.add_argument("--list", action="store_true")
 swarm_op.add_argument("--create", nargs="?", const="87600h", metavar="DURATION")
 swarm_op.add_argument("--activate", metavar="CERT_SHA256")
 swarm_op.add_argument("--remove", metavar="CERT_SHA256")
-swarm_op.add_argument("--verify", nargs=2, metavar=("CERT_SHA256", "SANDBOX_DOMAIN"))
+swarm_op.add_argument("--verify", nargs=4, metavar=("CERT_SHA256", "SANDBOX_DOMAIN", "SANDBOX_IP", "SANDBOX_PORT"))
 swarm_op.add_argument("--force-update-trust-or-renew-certs", action="store_true")
 swarm_parser.add_argument("--force", action="store_true")
 
@@ -264,7 +264,7 @@ def remove_cert(fingerprint_sha256, force):
     print(f"Removed: {fingerprint_sha256}")
 
 
-def verify_cert(fingerprint_sha256, sandbox_domain):
+def verify_cert(fingerprint_sha256, sandbox_domain, sandbox_ip, sandbox_port):
     root_result = avail_root_certs()[fingerprint_sha256]
     _, _, intermediate_path, intermediate_key_path = _cert_files(root_result)
     name = uuid.uuid4().hex
@@ -284,16 +284,18 @@ def verify_cert(fingerprint_sha256, sandbox_domain):
             "--no-password",  # generate plain private key without a password for curl to read
             "--insecure",     # Override the CA's security check that forbids unencrypted keys
         )
-        subprocess.run(
-            [
-                "curl", "-sS", "-o", "/dev/null",
-                "--cert", str(CA_MOUNT / Path(client_cert_path).relative_to("/home/step")),
-                "--key", str(CA_MOUNT / Path(client_key_path).relative_to("/home/step")),
-                "--cacert", str(CA_MOUNT / Path(root_result["path"]).relative_to("/home/step")),
-                sandbox_domain if "://" in sandbox_domain else f"https://{sandbox_domain}",
-            ],
-            check=True,
-        )
+
+        url = f"https://{sandbox_domain}:{sandbox_port}"
+        curl_cmd = [
+            "curl", "-sS", "-o", "/dev/null",
+            "--cert", str(CA_MOUNT / Path(client_cert_path).relative_to("/home/step")),
+            "--key", str(CA_MOUNT / Path(client_key_path).relative_to("/home/step")),
+            "--cacert", str(CA_MOUNT / Path(root_result["path"]).relative_to("/home/step")),
+        ]
+        curl_cmd.extend(["--resolve", f"{sandbox_domain}:{sandbox_port}:{sandbox_ip}"])
+        curl_cmd.append(url)
+
+        subprocess.run(curl_cmd, check=True)
     finally:
         subprocess.run(
             ["docker", "exec", CA_CONTAINER, "rm", "-f", client_cert_path, client_key_path]
