@@ -223,13 +223,23 @@ def show_trust_bundle():
             print(f"Error inspecting trust bundle: {result.stderr.strip()}")
 
 
-def force_update_trust_or_renew_certs():
-    if not GATEWAY_CONTAINERS:
-        raise RuntimeError("No gateway containers found.")
+def force_update_trust_or_renew_certs(mode, stack=None):
+    if mode == "swarm":
+        subprocess.run(
+            [
+                "docker", "service", "update", "--force",
+                "--update-order", "stop-first", f"{stack}_gateway"
+            ],
+            check=True
+        )
+        print(f"Restarted swarm gateway service: {stack}_gateway")
+    elif mode == "sandbox":
+        if not GATEWAY_CONTAINERS:
+            raise RuntimeError("No gateway containers found.")
 
-    for container in GATEWAY_CONTAINERS:
-        subprocess.run(["docker", "restart", container], check=True)
-        print(f"Restarted gateway container: {container}")
+        for container in GATEWAY_CONTAINERS:
+            subprocess.run(["docker", "restart", container], check=True)
+            print(f"Restarted gateway container: {container}")
 
 
 def remove_cert(fingerprint_sha256, force):
@@ -305,17 +315,10 @@ try:
         elif args.verify:
             verify_cert(*args.verify)
         elif args.force_update_trust_or_renew_certs:
-            subprocess.run(
-                [
-                    "docker", "service", "update", "--force",
-                    "--update-order", "stop-first", f"{args.stack}_gateway"
-                ],
-                check=True
-            )
-            print(f"Restarted swarm gateway service: {args.stack}_gateway")
+            force_update_trust_or_renew_certs(mode="swarm", stack=args.stack)
     elif args.subcommand == "sandbox":
         if args.force_update_trust_or_renew_certs:
-            force_update_trust_or_renew_certs()
+            force_update_trust_or_renew_certs(mode="sandbox")
         elif args.show_trust_bundle:
             show_trust_bundle()
 
