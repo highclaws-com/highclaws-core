@@ -64,9 +64,6 @@ GATEWAY_CONTAINERS = subprocess.run(
     text=True,
 ).stdout.strip().split()
 
-CA_JSON = CA_MOUNT / "config/ca.json"
-DEFAULTS_JSON = CA_MOUNT / "config/defaults.json"
-
 
 def _load_srv_config():
     srv_config = json.loads(CA_JSON.read_text())
