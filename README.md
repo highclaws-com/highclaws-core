@@ -40,6 +40,8 @@ docker node ps <node_name_or_id>
 docker stack ps <stack_name>
 # sproof request to specifi gateway (bypass DNS and keeping domain SNI):
 curl -v --resolve $GATEWAY_DOMAIN:443:<gateway_ip> https://$GATEWAY_DOMAIN
+# trigger round-robin among replicas after scaled up
+curl -Z -s "https://$GATEWAY_DOMAIN/test_route_protect?[1-10]" | grep Hostname
 ```
 
 For building and updating services:
@@ -373,14 +375,14 @@ For `User-Uid=1`, it will be used as a prebuilt provision node, and will be clai
 a new on-demand node is requested to be created)
 
 On success, set your domain name DNS A record to point to this IP (assuming it is `$IP`), including:
+* (control node only!) an A type `ca` hostname **without a proxy**;
+* optionally, an CNAME type `www` hostname.
 * an A type `@` root;
-* an A type `ca` hostname **without a proxy**;
 * an A type `*` hostname (without a proxy as CF prohibits video streaming);
-* optionally, an A type `www` hostname.
 * For wildcards certificate (required for DNS-only proxy for wildcards domain):
-  * Copy the following from `CF Domain Overview -> API` to `secrets/config.env`:
-  * Create Token -> + Zone/Edit Permission and Include specific domain in Zone.
-  * Zone ID
+    * Copy the following from `CF Domain Overview -> API` to `secrets/config.env`:
+    * Create Token -> + Zone/Edit Permission and Include specific domain in Zone.
+    * Zone ID
 
 And manually scp secrets and ssh to the provisioned node:
 ```sh
