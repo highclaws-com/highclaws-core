@@ -306,7 +306,10 @@ try:
             verify_cert(*args.verify)
         elif args.force_update_trust_or_renew_certs:
             subprocess.run(
-                ["docker", "service", "update", "--force", f"{args.stack}_gateway"],
+                [
+                    "docker", "service", "update", "--force",
+                    "--update-order", "stop-first", f"{args.stack}_gateway"
+                ],
                 check=True
             )
             print(f"Restarted swarm gateway service: {args.stack}_gateway")
