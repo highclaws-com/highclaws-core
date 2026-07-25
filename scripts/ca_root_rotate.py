@@ -16,12 +16,13 @@ operation.add_argument("--list", action="store_true")
 operation.add_argument("--create", metavar="DURATION")
 operation.add_argument("--activate", metavar="CERT_SHA256")
 operation.add_argument("--force-update-trust-or-renew-certs", action="store_true")
+operation.add_argument("--show-trust-bundle", action="store_true")
 operation.add_argument("--remove", metavar="CERT_SHA256")
 operation.add_argument("--verify", nargs=2, metavar=("CERT_SHA256", "SANDBOX_DOMAIN"))
 parser.add_argument("--force", action="store_true")
 args = parser.parse_args()
 
-CONTAINER = subprocess.run(
+CA_CONTAINER = subprocess.run(
     [
         "docker", "ps", "-q", "--filter",
         f"label=com.docker.swarm.service.name={args.stack}_step_ca",
@@ -31,7 +32,7 @@ CONTAINER = subprocess.run(
     text=True,
 ).stdout.strip()
 
-MOUNT = Path(
+CA_MOUNT = Path(
     subprocess.run(
         [
             "docker", "volume", "inspect", "--format", "{{ .Mountpoint }}",
@@ -43,8 +44,18 @@ MOUNT = Path(
     ).stdout.strip()
 )
 
-CA_JSON = MOUNT / "config/ca.json"
-DEFAULTS_JSON = MOUNT / "config/defaults.json"
+GATEWAY_CONTAINERS = subprocess.run(
+    [
+        "docker", "ps", "-q", "--filter",
+        "name=gateway",
+    ],
+    check=True,
+    capture_output=True,
+    text=True,
+).stdout.strip().split()
+
+CA_JSON = CA_MOUNT / "config/ca.json"
+DEFAULTS_JSON = CA_MOUNT / "config/defaults.json"
 
 
 def _load_srv_config():
@@ -57,7 +68,7 @@ def _load_srv_config():
 
 def _step_cli(*args, raise_error=True):
     return subprocess.run(
-        ["docker", "exec", CONTAINER, "step", *args],
+        ["docker", "exec", CA_CONTAINER, "step", *args],
         check=raise_error,
         capture_output=True,
         text=True,
@@ -95,7 +106,7 @@ def avail_root_certs():
 
 def _step_reload():
     subprocess.run(
-        ["docker", "kill", "--signal", "HUP", CONTAINER],
+        ["docker", "kill", "--signal", "HUP", CA_CONTAINER],
         check=True,
         capture_output=True,
     )
@@ -134,7 +145,7 @@ def new_cert_to_trust(expire_after):
     except Exception:
         subprocess.run(
             [
-                "docker", "exec", CONTAINER, "rm", "-f",
+                "docker", "exec", CA_CONTAINER, "rm", "-f",
                 root_path, root_key_path, intermediate_path, intermediate_key_path,
             ]
         )
@@ -184,21 +195,31 @@ def activate_cert_for_signing(fingerprint_sha256, activating_result):
     print(f"Activated: {fingerprint_sha256}")
 
 
-def force_update_trust_or_renew_certs():
-    containers = subprocess.run(
-        [
-            "docker", "ps", "-q", "--filter",
-            "name=gateway",
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout.strip().split()
-
-    if not containers:
+def show_trust_bundle():
+    if not GATEWAY_CONTAINERS:
         raise RuntimeError("No gateway containers found.")
 
-    for container in containers:
+    for container in GATEWAY_CONTAINERS:
+        result = subprocess.run(
+            [
+                "docker", "exec", container,
+                "step", "certificate", "inspect",
+                "/home/apisix/.step/certs/roots.pem", "--bundle", "--short"
+            ],
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode == 0:
+            print(result.stdout.strip())
+        else:
+            print(f"Error inspecting trust bundle: {result.stderr.strip()}")
+
+
+def force_update_trust_or_renew_certs():
+    if not GATEWAY_CONTAINERS:
+        raise RuntimeError("No gateway containers found.")
+
+    for container in GATEWAY_CONTAINERS:
         subprocess.run(["docker", "restart", container], check=True)
         print(f"Restarted gateway container: {container}")
 
@@ -221,7 +242,7 @@ def remove_cert(fingerprint_sha256, force):
     _step_reload()
 
     for path in _cert_files(root_result):
-        (MOUNT / Path(path).relative_to("/home/step")).unlink(missing_ok=True)
+        (CA_MOUNT / Path(path).relative_to("/home/step")).unlink(missing_ok=True)
     print(f"Removed: {fingerprint_sha256}")
 
 
@@ -248,16 +269,16 @@ def verify_cert(fingerprint_sha256, sandbox_domain):
         subprocess.run(
             [
                 "curl", "-sS", "-o", "/dev/null",
-                "--cert", str(MOUNT / Path(client_cert_path).relative_to("/home/step")),
-                "--key", str(MOUNT / Path(client_key_path).relative_to("/home/step")),
-                "--cacert", str(MOUNT / Path(root_result["path"]).relative_to("/home/step")),
+                "--cert", str(CA_MOUNT / Path(client_cert_path).relative_to("/home/step")),
+                "--key", str(CA_MOUNT / Path(client_key_path).relative_to("/home/step")),
+                "--cacert", str(CA_MOUNT / Path(root_result["path"]).relative_to("/home/step")),
                 sandbox_domain if "://" in sandbox_domain else f"https://{sandbox_domain}",
             ],
             check=True,
         )
     finally:
         subprocess.run(
-            ["docker", "exec", CONTAINER, "rm", "-f", client_cert_path, client_key_path]
+            ["docker", "exec", CA_CONTAINER, "rm", "-f", client_cert_path, client_key_path]
         )
 
     print(f"mTLS verified in both directions: {fingerprint_sha256}")
@@ -270,6 +291,8 @@ try:
         new_cert_to_trust(args.create)
     elif args.activate:
         activate_cert_for_signing(args.activate, avail_root_certs()[args.activate])
+    elif args.show_trust_bundle:
+        show_trust_bundle()
     elif args.force_update_trust_or_renew_certs:
         force_update_trust_or_renew_certs()
     elif args.remove:
