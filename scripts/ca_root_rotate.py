@@ -20,6 +20,7 @@ swarm_op.add_argument("--create", nargs="?", const="87600h", metavar="DURATION")
 swarm_op.add_argument("--activate", metavar="CERT_SHA256")
 swarm_op.add_argument("--remove", metavar="CERT_SHA256")
 swarm_op.add_argument("--verify", nargs=2, metavar=("CERT_SHA256", "SANDBOX_DOMAIN"))
+swarm_op.add_argument("--force-update-trust-or-renew-certs", action="store_true")
 swarm_parser.add_argument("--force", action="store_true")
 
 sandbox_parser = subparsers.add_parser("sandbox")
@@ -303,6 +304,12 @@ try:
             remove_cert(args.remove, args.force)
         elif args.verify:
             verify_cert(*args.verify)
+        elif args.force_update_trust_or_renew_certs:
+            subprocess.run(
+                ["docker", "service", "update", "--force", f"{args.stack}_gateway"],
+                check=True
+            )
+            print(f"Restarted swarm gateway service: {args.stack}_gateway")
     elif args.subcommand == "sandbox":
         if args.force_update_trust_or_renew_certs:
             force_update_trust_or_renew_certs()
