@@ -9,40 +9,50 @@ from pathlib import Path
 
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--stack", default="swarm-1")
-parser.add_argument("--volume")
-operation = parser.add_mutually_exclusive_group(required=True)
-operation.add_argument("--list", action="store_true")
-operation.add_argument("--create", metavar="DURATION")
-operation.add_argument("--activate", metavar="CERT_SHA256")
-operation.add_argument("--force-update-trust-or-renew-certs", action="store_true")
-operation.add_argument("--show-trust-bundle", action="store_true")
-operation.add_argument("--remove", metavar="CERT_SHA256")
-operation.add_argument("--verify", nargs=2, metavar=("CERT_SHA256", "SANDBOX_DOMAIN"))
-parser.add_argument("--force", action="store_true")
+subparsers = parser.add_subparsers(dest="subcommand", required=True)
+
+swarm_parser = subparsers.add_parser("swarm")
+swarm_parser.add_argument("--stack", default="swarm-1")
+swarm_parser.add_argument("--volume")
+swarm_op = swarm_parser.add_mutually_exclusive_group(required=True)
+swarm_op.add_argument("--list", action="store_true")
+swarm_op.add_argument("--create", metavar="DURATION")
+swarm_op.add_argument("--activate", metavar="CERT_SHA256")
+swarm_op.add_argument("--remove", metavar="CERT_SHA256")
+swarm_op.add_argument("--verify", nargs=2, metavar=("CERT_SHA256", "SANDBOX_DOMAIN"))
+swarm_parser.add_argument("--force", action="store_true")
+
+sandbox_parser = subparsers.add_parser("sandbox")
+sandbox_op = sandbox_parser.add_mutually_exclusive_group(required=True)
+sandbox_op.add_argument("--force-update-trust-or-renew-certs", action="store_true")
+sandbox_op.add_argument("--show-trust-bundle", action="store_true")
+
 args = parser.parse_args()
 
-CA_CONTAINER = subprocess.run(
-    [
-        "docker", "ps", "-q", "--filter",
-        f"label=com.docker.swarm.service.name={args.stack}_step_ca",
-    ],
-    check=True,
-    capture_output=True,
-    text=True,
-).stdout.strip()
-
-CA_MOUNT = Path(
-    subprocess.run(
+if args.subcommand == "swarm":
+    CA_CONTAINER = subprocess.run(
         [
-            "docker", "volume", "inspect", "--format", "{{ .Mountpoint }}",
-            args.volume or f"{args.stack}_step_data",
+            "docker", "ps", "-q", "--filter",
+            f"label=com.docker.swarm.service.name={args.stack}_step_ca",
         ],
         check=True,
         capture_output=True,
         text=True,
     ).stdout.strip()
-)
+
+    CA_MOUNT = Path(
+        subprocess.run(
+            [
+                "docker", "volume", "inspect", "--format", "{{ .Mountpoint }}",
+                args.volume or f"{args.stack}_step_data",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+    )
+    CA_JSON = CA_MOUNT / "config/ca.json"
+    DEFAULTS_JSON = CA_MOUNT / "config/defaults.json"
 
 GATEWAY_CONTAINERS = subprocess.run(
     [
@@ -285,20 +295,22 @@ def verify_cert(fingerprint_sha256, sandbox_domain):
 
 
 try:
-    if args.list:
-        print(json.dumps(avail_root_certs(), indent=2))
-    elif args.create:
-        new_cert_to_trust(args.create)
-    elif args.activate:
-        activate_cert_for_signing(args.activate, avail_root_certs()[args.activate])
-    elif args.show_trust_bundle:
-        show_trust_bundle()
-    elif args.force_update_trust_or_renew_certs:
-        force_update_trust_or_renew_certs()
-    elif args.remove:
-        remove_cert(args.remove, args.force)
-    else:
-        verify_cert(*args.verify)
+    if args.subcommand == "swarm":
+        if args.list:
+            print(json.dumps(avail_root_certs(), indent=2))
+        elif args.create:
+            new_cert_to_trust(args.create)
+        elif args.activate:
+            activate_cert_for_signing(args.activate, avail_root_certs()[args.activate])
+        elif args.remove:
+            remove_cert(args.remove, args.force)
+        elif args.verify:
+            verify_cert(*args.verify)
+    elif args.subcommand == "sandbox":
+        if args.force_update_trust_or_renew_certs:
+            force_update_trust_or_renew_certs()
+        elif args.show_trust_bundle:
+            show_trust_bundle()
 
 except (RuntimeError, subprocess.CalledProcessError, ValueError) as error:
     print(f"error: {error}", file=sys.stderr)
