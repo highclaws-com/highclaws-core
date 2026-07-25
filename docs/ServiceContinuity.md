@@ -33,3 +33,22 @@ Both planned blue/green deployments and disaster recovery converge on the follow
     *   Run `sandbox_proxy_restore.sh` to recreate sandbox APISIX routes from the production database.
 6.  **Validate**: Verify production authentication, central mTLS, replayed sandbox routes, and end-to-end sandbox connectivity.
 7.  **Move Public Traffic**: Only after internal validation passes, update the Cloudflare origin or DNS to point to the new cluster. When stable, retire the old cluster.
+
+## 4. Alternative: Rolling Node Migration
+
+For zero-downtime infrastructure upgrades within the same environment (e.g., replacing expiring GCE nodes), you can perform a rolling migration by joining new Swarm managers to the existing cluster. Since the production database is external, this is seamless except for two major stateful caveats: local Docker volumes and WireGuard peering.
+
+### Migration Sequence
+
+1.  **Provision New Node:** Spin up the replacement GCE manager and join it to the Swarm (`docker swarm join --manager`).
+2.  **Parallel WireGuard Peering:** You must establish a parallel WireGuard proxy on the new node *before* scheduling services. Spin up the standalone proxy stack using a different ID (e.g., `WG_SERVER_ID=51`) to avoid IP/routing conflicts. See `README.md` (Proxy-only service) for the exact commands to spin up the proxy and authorize the new manager's public key with the external DB and S3 endpoints.
+3.  **Local Volume Sync (CRITICAL):** Before allowing Docker to schedule services onto the new manager, you **must** transfer the CA data using `scripts/ca_bkup.sh` and `scripts/ca_restore.sh`.
+4.  **Transfer the Control Label (Database Safety):** To guarantee that two clusters do not write to the production database concurrently, you must strip the control label from the old node *before* adding it to the new one. This ensures a clean failover, though it incurs a brief downtime:
+    *   Drain old node: `docker node update --label-rm control <OLD_NODE>`
+    *   Activate new node: `docker node update --label-add control=true <NEW_NODE>`
+    *   Docker will instantly schedule the central services (like `step_ca` and `gateway`) on the new node.
+5.  **Restore Dynamic Routes:** The new manager's local `etcd` starts empty, so its APISIX gateway has no sandbox routes. Rebuild its routing table by running:
+    ```sh
+    ./scripts/sandbox_proxy_restore.sh
+    ```
+6.  **Cleanup:** Once you've verified the new manager is handling traffic correctly, sever the old manager's WireGuard peering on the DB side and terminate the old instance.
