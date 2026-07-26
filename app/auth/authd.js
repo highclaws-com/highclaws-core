@@ -48,6 +48,7 @@ function getCookieOptions(req, maxAgeSeconds = null) {
   if (maxAgeSeconds !== null) {
     options.maxAge = maxAgeSeconds * 1000;
   }
+  // Prefix a likely-valid domain with a dot to allow cookie sharing across subdomains.
   const reqHost = req.hostname;
   if (reqHost && reqHost.includes('.')) {
     options.domain = `.${reqHost}`;
@@ -388,11 +389,13 @@ app.post('/email/code', async (req, res) => {
   return res.json({ pass: true, email });
 });
 
+// Endpoint to test gateway IP forwarding
 app.get('/ip', (req, res) => {
   const ip_addr = req.headers['x-real-ip'] || req.ip || "127.0.0.1";
   res.json({ ip: ip_addr });
 });
 
+// Bypass HTTP-Only restriction: allow frontend to read validated JWT payload
 app.get('/session', requireAuth, async (req, res) => {
   res.json(req.user); /* echo middleware verified user */
 });
