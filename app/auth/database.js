@@ -62,6 +62,7 @@ async function initializeDB(reset = false) {
         table.jsonb('info').defaultTo('{}');
         table.timestamp('created_at').defaultTo(db.fn.now());
         table.primary(['provider', 'sub']); // Composite primary key
+        table.index(['uid']); // Needed for getOAuth2Accounts and ON DELETE CASCADE
       });
     }
 
@@ -97,9 +98,9 @@ async function initializeDB(reset = false) {
         table.boolean('successful').notNullable();
         table.timestamp('timestamp').defaultTo(db.fn.now());
 
-        // Indexes for efficient lookups
-        table.index(['ip_address', 'uid']);
-        table.index(['uid']);
+        // Indexes for efficient time-series lookups (used by getLoginAttempts)
+        table.index(['ip_address', 'timestamp']);
+        table.index(['uid', 'timestamp']);
         table.index(['timestamp']); // Useful for time-based cleanup/queries
       });
     }
