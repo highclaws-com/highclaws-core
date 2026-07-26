@@ -627,14 +627,61 @@
 
         <!-- Footer -->
         <footer
-          class="w-full py-12 border-t border-surface-800 mt-20 text-center"
+          id="site-footer"
+          class="site-footer mt-20 w-full border-t"
         >
-          <div class="flex items-center justify-center gap-3">
-            <img :src="projectLogo" alt="Logo" class="w-6 h-6 object-contain" />
-            <span class="font-bold">{{ t("app_title") }}</span>
-          </div>
-          <div class="mt-4 text-sm text-surface-500">
-            Every sandbox believes it is the real world. 🪐👁️
+          <div
+            class="relative mx-auto flex max-w-6xl flex-col gap-3 px-6 py-3 sm:px-8 md:flex-row md:items-center md:justify-between"
+          >
+            <div class="flex items-center gap-3">
+              <img
+                :src="projectLogo"
+                alt=""
+                class="h-6 w-6 object-contain"
+              />
+              <div>
+                <div
+                  class="site-footer-brand text-[11px] leading-tight"
+                >
+                  {{ t("app_title") }} © {{ currentYear }}
+                </div>
+                <div
+                  class="site-footer-copy text-[11px] leading-tight"
+                >
+                  Every sandbox believes it is the real world. 🪐👁️
+                </div>
+              </div>
+            </div>
+
+            <nav
+              class="flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px]"
+              :aria-label="t('legal_links')"
+            >
+              <a
+                href="https://legal.highclaws.com/terms/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="site-footer-link inline-flex items-center gap-1.5 hover:underline"
+              >
+                {{ t("terms_of_service") }}
+                <i
+                  class="pi pi-arrow-up-right text-[0.55rem]"
+                  aria-hidden="true"
+                ></i>
+              </a>
+              <a
+                href="https://legal.highclaws.com/privacy/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="site-footer-link inline-flex items-center gap-1.5 hover:underline"
+              >
+                {{ t("privacy_policy") }}
+                <i
+                  class="pi pi-arrow-up-right text-[0.55rem]"
+                  aria-hidden="true"
+                ></i>
+              </a>
+            </nav>
           </div>
         </footer>
       </template>
@@ -674,6 +721,7 @@ import supportingImImg from "@/assets/picture-supporting-many-im.png";
 
 const { t } = useTranslation();
 const primevue = usePrimeVue();
+const currentYear = new Date().getFullYear();
 
 const CONSOLE_URL = "/console";
 const normalizedPath = window.location.pathname.replace(/\/+$/, "");

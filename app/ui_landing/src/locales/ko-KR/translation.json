@@ -1,5 +1,8 @@
 {
   "app_title": "highclaws.com",
+  "legal_links": "법적 고지",
+  "terms_of_service": "서비스 이용약관",
+  "privacy_policy": "개인정보 처리방침",
   "nav_features": "기능",
   "nav_pricing": "요금",
   "nav_qa": "자주 묻는 질문",
