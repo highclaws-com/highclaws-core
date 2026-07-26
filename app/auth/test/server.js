@@ -36,6 +36,9 @@ app.get(['/busybot.mjs', '/login/busybot.mjs'], (req, res) => {
     res.sendFile(path.join(__dirname, '..', 'node_modules', 'busybot', 'index.mjs'));
 });
 
+// Although the API gateway can protect this route and pass X-User-Uid, we still
+// need requireAuthByGatewayOnly here to decode the full JWT. This allows the test
+// UI to render and inspect the entire payload (email, role, provider, etc.).
 app.get('/private', requireAuthByGatewayOnly, (req, res) => {
     res.send(renderTestHtml(req, req.user));
 });
