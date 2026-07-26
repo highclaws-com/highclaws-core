@@ -7,6 +7,7 @@ RUN npm ci
 
 COPY . .
 ARG VITE_CDN_PREFIX
+ARG VITE_LEGAL_BASE_URL
 RUN npm run build
 
 FROM node:20-alpine

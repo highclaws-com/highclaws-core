@@ -62,7 +62,7 @@
     },
     {
       "q": "Quais canais de suporte e atendimento o HighClaws oferece?",
-      "a": "O HighClaws está na fase BETA. Para sugestões, comentários ou suporte, visite o GitHub Discussions: <a href=\"https://github.com/orgs/highclaws-com/discussions\" target=\"_blank\" class=\"text-orange-600 hover:underline\">https://github.com/orgs/highclaws-com/discussions</a>. Canais de mensagem direta e e-mail de feedback serão criados; futuramente também podem existir fóruns ou uma comunidade no Discord."
+      "a": "Para atendimento ao cliente e suporte ao produto, envie um e-mail para <a href=\"mailto:help@highclaws.com\" class=\"text-orange-600 hover:underline\">help@highclaws.com</a>. Para solicitar recursos, enviar comentários e participar da comunidade, acesse nossas <a href=\"https://github.com/orgs/highclaws-com/discussions\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-orange-600 hover:underline\">GitHub Discussions</a>."
     }
   ],
   "browser_desc": [

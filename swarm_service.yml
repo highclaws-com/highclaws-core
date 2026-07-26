@@ -421,6 +421,7 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_CDN_PREFIX: ${CDN_URL}/cdn-ui-landing@sha-${SOURCE_GIT_SHA}
+        VITE_LEGAL_BASE_URL: https://legal.${GATEWAY_DOMAIN}
     volumes:
       - ./assets/apple-touch-icon.png:/app/dist/assets/apple-touch-icon.png:ro
       - ./assets/favicon-32x32.png:/app/dist/assets/favicon-32x32.png:ro

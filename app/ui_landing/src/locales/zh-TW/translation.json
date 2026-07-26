@@ -62,7 +62,7 @@
     },
     {
       "q": "HighClaws 提供哪些支援與客服管道？",
-      "a": "HighClaws 目前處於 BETA 階段，許多功能仍在規劃中。如有建議、意見回饋或產品支援需求，請前往 GitHub Discussions：<a href=\"https://github.com/orgs/highclaws-com/discussions\" target=\"_blank\" class=\"text-orange-600 hover:underline\">https://github.com/orgs/highclaws-com/discussions</a>。我們將建立直接訊息與回饋電子郵件；未來若使用者規模足夠，也會開設專屬論壇或 Discord 社群。現階段請先在論壇發文申請直接聯絡管道。"
+      "a": "如需客戶服務或產品支援，請寄信至 <a href=\"mailto:help@highclaws.com\" class=\"text-orange-600 hover:underline\">help@highclaws.com</a>。如需提交功能建議、意見回饋或參與社群討論，請前往我們的 <a href=\"https://github.com/orgs/highclaws-com/discussions\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-orange-600 hover:underline\">GitHub Discussions</a>。"
     }
   ],
   "browser_desc": [

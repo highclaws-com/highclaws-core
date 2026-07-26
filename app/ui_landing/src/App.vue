@@ -658,7 +658,7 @@
               :aria-label="t('legal_links')"
             >
               <a
-                href="https://legal.highclaws.com/terms/"
+                :href="LEGAL_TERMS_URL"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="site-footer-link inline-flex items-center gap-1.5 hover:underline"
@@ -670,7 +670,7 @@
                 ></i>
               </a>
               <a
-                href="https://legal.highclaws.com/privacy/"
+                :href="LEGAL_PRIVACY_URL"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="site-footer-link inline-flex items-center gap-1.5 hover:underline"
@@ -724,6 +724,12 @@ const primevue = usePrimeVue();
 const currentYear = new Date().getFullYear();
 
 const CONSOLE_URL = "/console";
+const LEGAL_BASE_URL = import.meta.env.VITE_LEGAL_BASE_URL;
+if (!LEGAL_BASE_URL) {
+  throw new Error("VITE_LEGAL_BASE_URL is required");
+}
+const LEGAL_TERMS_URL = `${LEGAL_BASE_URL}/terms/`;
+const LEGAL_PRIVACY_URL = `${LEGAL_BASE_URL}/privacy/`;
 const normalizedPath = window.location.pathname.replace(/\/+$/, "");
 const isPricingRoute = normalizedPath === "/pricing";
 
