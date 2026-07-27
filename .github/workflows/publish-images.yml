@@ -16,6 +16,55 @@ jobs:
     steps:
     - uses: actions/checkout@v6
 
+    - name: Detect changed images
+      id: changed
+      shell: bash
+      run: |
+        declare -a SERVICES=()
+        declare -a IMAGES=()
+
+        # Tags always rebuild every image to publish a complete versioned set.
+        if [ "$GITHUB_REF_TYPE" = tag ]; then
+          CHANGED_ALL=true
+        else
+          CHANGED_ALL=false
+          # GITHUB_EVENT_PATH lists changes since the last push, not just the last commit.
+          CHANGED="$(jq -r '
+            .commits[]? |
+            (.added[]?, .modified[]?, .removed[]?)
+          ' "$GITHUB_EVENT_PATH" | sort -u)"
+        fi
+
+        add_if_changed() {
+          local app="$1"
+          local service="$2"
+          local image="$3"
+
+          if [ "$CHANGED_ALL" = false ]; then
+            if ! grep -q "^app/${app}/" <<<"${CHANGED:-}"; then
+              return
+            fi
+          fi
+
+          SERVICES+=("$service")
+          IMAGES+=("$image")
+        }
+
+        add_if_changed auth auth service-auth
+        add_if_changed ui_landing ui_landing service-ui-landing
+        add_if_changed ui_login ui_login service-ui-login
+        add_if_changed ui_404 ui_404 service-ui-404
+        add_if_changed ui_console ui_console service-ui-console
+        add_if_changed connectors connectors service-connectors
+        add_if_changed billing billing service-billing
+        add_if_changed rq_provision rq_api service-rq-provision
+        add_if_changed admission admission service-admission
+
+        {
+          echo "services=${SERVICES[*]}"
+          echo "images=${IMAGES[*]}"
+        } >> "$GITHUB_OUTPUT"
+
     - name: Checkout tutorial
       run: git submodule update --init --depth 1 app/ui_console/tutorial
 
@@ -26,6 +75,11 @@ jobs:
       env:
         CONFIG_ENV: ${{ secrets.CONFIG_ENV }}
       run: |
+        if [ -z "${{ steps.changed.outputs.services }}" ]; then
+          echo "No image changes"
+          exit 0
+        fi
+
         VERSION="${GITHUB_REF_NAME//\//-}"
         if [ "$VERSION" = deploy ]; then
           VERSION=latest
@@ -44,22 +98,10 @@ jobs:
 
         source config.env
 
-        docker compose -f swarm_service.yml build \
-          auth \
-          ui_landing \
-          ui_login \
-          ui_404 \
-          ui_console \
-          connectors \
-          billing \
-          rq_api \
-          admission
+        docker compose -f swarm_service.yml build ${{ steps.changed.outputs.services }}
 
-        for DOCKERFILE in $(git ls-files 'app/*/Dockerfile'); do
-          APP="${DOCKERFILE#app/}"
-          APP="${APP%/Dockerfile}"
-
-          IMAGE="ghcr.io/${{ github.repository_owner }}/service-${APP//_/-}"
+        for IMAGE in ${{ steps.changed.outputs.images }}; do
+          IMAGE="ghcr.io/${{ github.repository_owner }}/$IMAGE"
           IMAGE="${IMAGE,,}"
           if [ "$VERSION" != latest ]; then
             docker tag "$IMAGE:latest" "$IMAGE:$VERSION"
