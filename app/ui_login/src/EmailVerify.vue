@@ -171,14 +171,14 @@ const sendCode = async ($form) => {
     await new Promise(resolve => setTimeout(resolve, 50))
 
     infoKey.value = 'solving_challenge'
-    const { challenge, signature } = challengeData
+    const { challenge, challengeToken } = challengeData
     const solution = await solve(challenge)
 
     infoKey.value = 'sending_email'
     const emailResult = await axios.post(`${authBase}/email`, {
       email: $form.email.value,
       challenge,
-      signature,
+      challengeToken,
       solution
     })
 

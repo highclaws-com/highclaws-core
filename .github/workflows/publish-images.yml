@@ -19,6 +19,8 @@ jobs:
     - name: Detect changed images
       id: changed
       shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
       run: |
         declare -a SERVICES=()
         declare -a IMAGES=()
@@ -26,14 +28,28 @@ jobs:
         # Tags always rebuild every image to publish a complete versioned set.
         if [ "$GITHUB_REF_TYPE" = tag ]; then
           CHANGED_ALL=true
+          echo "Tag push detected; selecting all images"
         else
           CHANGED_ALL=false
-          # GITHUB_EVENT_PATH lists changes since the last push, not just the last commit.
-          CHANGED="$(jq -r '
-            .commits[]? |
-            (.added[]?, .modified[]?, .removed[]?)
-          ' "$GITHUB_EVENT_PATH" | sort -u)"
+          BEFORE="${{ github.event.before }}"
+
+          echo "Comparing push range:"
+          echo "  before: $BEFORE"
+          echo "  after:  $GITHUB_SHA"
+
+          COMPARE_URL="repos/$GITHUB_REPOSITORY/compare/$BEFORE...$GITHUB_SHA"
+          CHANGED_FILE="$RUNNER_TEMP/changed-files"
+
+          if gh api "$COMPARE_URL" --jq '.files[].filename' > "$CHANGED_FILE"; then
+            CHANGED="$(<"$CHANGED_FILE")"
+          else
+            echo "::warning::Unable to compare push range; selecting all images"
+            CHANGED_ALL=true
+          fi
         fi
+
+        echo "Changed files:"
+        echo "${CHANGED:-all}"
 
         add_if_changed() {
           local app="$1"
@@ -59,6 +75,9 @@ jobs:
         add_if_changed billing billing service-billing
         add_if_changed rq_provision rq_api service-rq-provision
         add_if_changed admission admission service-admission
+
+        echo "Selected services: ${SERVICES[*]}"
+        echo "Selected images: ${IMAGES[*]}"
 
         {
           echo "services=${SERVICES[*]}"

@@ -14,7 +14,7 @@ const spentSalts = new Set();
 
 /**
  * Generate a signed PoW challenge
- * @returns {Promise<Object>} { challenge, signature }
+ * @returns {Promise<Object>} { challenge, challengeToken }
  */
 async function generatePowChallenge(secret) {
   /* generate a random busybot challenge */
@@ -26,27 +26,27 @@ async function generatePowChallenge(secret) {
   const salt = crypto.randomBytes(16).toString('hex');
 
   // Sign the challenge and a salt
-  const signature = jwt.sign({
-    salt: salt, /* to make it even harder to re-use a signature */
+  const challengeToken = jwt.sign({
+    salt: salt, /* to make it even harder to re-use a challenge token */
     challenge: challenge,
     exp: Math.floor(Date.now() / 1000) + (POW_EXP_MINUTES * 60)
   }, secret, { algorithm: 'HS256' });
 
-  return { challenge, signature };
+  return { challenge, challengeToken };
 }
 
 /**
  * Verify a PoW solution and prevent replay
  * @param {string} secret
  * @param {Object} challenge
- * @param {string} signature
+ * @param {string} challengeToken
  * @param {any} solution
  * @returns {Promise<[boolean, string|null]>}
  */
-async function verifyPowSolution(secret, challenge, signature, solution) {
+async function verifyPowSolution(secret, challenge, challengeToken, solution) {
   try {
-    // 1. Verify the signature and expiration
-    const decoded = jwt.verify(signature, secret, { algorithms: ['HS256'] });
+    // 1. Verify the challenge token and expiration
+    const decoded = jwt.verify(challengeToken, secret, { algorithms: ['HS256'] });
 
     // 2. Check if this specific challenge instance was already spent (Replay Protection)
     if (spentSalts.has(decoded.salt)) {

@@ -147,11 +147,11 @@
                 const challengeData = await chalResp.json();
 
                 showResult("Solving challenge ...");
-                const { challenge, signature } = challengeData;
+                const { challenge, challengeToken } = challengeData;
                 const solution = await solve(challenge);
 
                 const emailResult = await submitRequest(`${AUTH_BASE_URL}/email`, {
-                    email, challenge, signature, solution
+                    email, challenge, challengeToken, solution
                 }, true);
                 if (emailResult.pass) {
                     emailSalt = emailResult.salt;

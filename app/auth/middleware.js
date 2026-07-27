@@ -68,16 +68,16 @@ async function getJwtSecret() {
 
 /**
  * Express middleware to verify a PoW solution before allowing an expensive action.
- * Expects challenge, signature, and solution in req.body.
+ * Expects challenge, challengeToken, and solution in req.body.
  */
 async function requirePoW(req, res, next) {
-    const { challenge, signature, solution } = req.body;
+    const { challenge, challengeToken, solution } = req.body;
 
-    if (!challenge || !signature || !solution) {
+    if (!challenge || !challengeToken || !solution) {
         return res.status(400).json({
             pass: false,
             reason: 'missing_pow',
-            errmsg: 'PoW (challenge, signature, solution) required.'
+            errmsg: 'PoW (challenge, challengeToken, solution) required.'
         });
     }
 
@@ -91,7 +91,7 @@ async function requirePoW(req, res, next) {
         return res.status(500).send("Internal Server Error: PoW Module Unavailable");
     }
 
-    const [isValid, salt] = await pow.verifyPowSolution(secret, challenge, signature, solution);
+    const [isValid, salt] = await pow.verifyPowSolution(secret, challenge, challengeToken, solution);
 
     if (isValid) {
       /* Pass salt back to backend which stores into database and sends to user,

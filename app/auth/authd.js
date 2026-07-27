@@ -418,8 +418,8 @@ app.get('/profile', requireAuth, async (req, res) => {
 app.get('/challenge', async (req, res) => {
   try {
     const secret = await database.getJwtSecret();
-    const { challenge, signature } = await generatePowChallenge(secret);
-    res.json({ challenge, signature });
+    const { challenge, challengeToken } = await generatePowChallenge(secret);
+    res.json({ challenge, challengeToken });
   } catch (err) {
     res.status(500).json({
       pass: false,
