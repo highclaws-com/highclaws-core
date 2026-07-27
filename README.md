@@ -6,10 +6,16 @@ git submodule update --init --recursive
 
 Copy and fill in `./secrets` from `./templates`.
 
-Modify `config.env`, and run Portainer (modify DOCKER_SOCK as needed):
+Modify `config.env`, and run Portainer (modify `DOCKER_SOCK` as needed):
 ```sh
 source config.env
-DOCKER_SOCK=$XDG_RUNTIME_DIR/docker.sock docker compose -f portainer.yml up --remove-orphans
+DOCKER_SOCK=$XDG_RUNTIME_DIR/docker.sock \
+docker compose -f portainer.yml up --remove-orphans
+```
+
+To reduce risk, only visit `https://127.0.0.1:9443/` from forwarded HTTPS port over SSH:
+```sh
+ssh -i secrets/provision/id_ed25519 -N -L 9443:127.0.0.1:9443 sandbox@$IP
 ```
 
 Read `./docs/CDN.md` to set up CDN repository secrets.
