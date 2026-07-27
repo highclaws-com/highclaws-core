@@ -71,6 +71,19 @@ import clawNormalImage from '@/assets/cute-claw-normal.png'
 import clawUsernameImage from '@/assets/cute-claw-username.png'
 import clawPasswordImage from '@/assets/cute-claw-password.png'
 
+// Begin loading every pose during setup instead of waiting until it is displayed.
+const clawImagePreloaders = [
+  clawNormalImage,
+  clawUsernameImage,
+  clawPasswordImage
+].map((src) => {
+  const image = new Image()
+  image.decoding = 'async'
+  image.fetchPriority = 'high'
+  image.src = src
+  return image
+})
+
 const clawImage = ref(clawNormalImage)
 const clawNormalTop = '-82px'
 const clawUsernameTop = '-82px'
