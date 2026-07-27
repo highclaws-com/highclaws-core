@@ -37,6 +37,7 @@ jobs:
           echo "  before: $BEFORE"
           echo "  after:  $GITHUB_SHA"
 
+          # Compare remotely because the shallow checkout does not contain the previous commit.
           COMPARE_URL="repos/$GITHUB_REPOSITORY/compare/$BEFORE...$GITHUB_SHA"
           CHANGED_FILE="$RUNNER_TEMP/changed-files"
 
