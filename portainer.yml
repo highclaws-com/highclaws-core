@@ -4,9 +4,8 @@ services:
     container_name: portainer
     restart: always
     ports:
-      - "9443:9443" # HTTPS WebUI
-      #- "8000:8000" # HTTP WebUI
-      - "9000:9000"
+      - "9443:9443" # HTTPS web UI and API
+      - "9000:9000" # Legacy HTTP web UI and API
     privileged: true
     volumes:
       - ${DOCKER_SOCK:-/var/run/docker.sock}:/var/run/docker.sock
