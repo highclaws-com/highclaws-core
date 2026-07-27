@@ -85,12 +85,22 @@ const routes = [
     component: EmailPasswordAndOAuth2
   },
   {
+    /*
+     * Flow Differences:
+     * - signup: Calls /auth/login (method: email_and_verify), redirects to /signup/password
+     * - signin: Calls /auth/login (method: email_and_verify), redirects to /change/password
+     * - change: Calls /auth/bind (method: email), redirects directly to `next` URL
+     */
     path: '/:action(signup|signin|change)/email',
     name: 'EmailVerify',
     component: EmailVerify
   },
   {
-    /* action=login if this component is embedded in EmailPasswordAndOAuth2 */
+    /*
+     * Flow Differences:
+     * - Both signup & change routes share identical core logic,
+     *   both exist only for semantic understanding.
+     */
     path: '/:action(signup|change)/password',
     name: 'EmailPassword',
     component: EmailPassword
