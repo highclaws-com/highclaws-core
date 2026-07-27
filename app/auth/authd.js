@@ -503,7 +503,8 @@ app.post('/login', async (req, res) => {
   }
 
   if (msg.pass) {
-    await grantTokenAsSetCookie(req, res, msg);
+    const claims = msg;
+    await grantTokenAsSetCookie(req, res, claims);
   }
   res.json(msg);
 });
