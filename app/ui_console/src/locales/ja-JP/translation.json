@@ -291,7 +291,7 @@
   "no_active_plan": "有効なプランなし",
   "plan_note_trial": "毎月 {{hours}} 時間連続の無料トライアルを含む",
   "plan_note_quantity": "数量: {{quantity}}",
-  "backup_usage_label": "月間クオータを使い切るとバックアップが停止します",
+  "backup_usage_label": "月間クォータを使い切るとバックアップが停止します",
   "trial_started_ago": "{{time}}前に開始、合計 {{total}} 時間",
   "trial_not_started": "未開始、合計 {{total}} 時間",
   "vps_usage_caption": "{{total}} 個の並列サンドボックスのうち {{used}} 個が使用中",
