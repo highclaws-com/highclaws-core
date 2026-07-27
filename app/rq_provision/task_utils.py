@@ -115,6 +115,7 @@ def cloud_init_inject(cloud_init, inject_files, inject_vars, EX):
 #####################
 max_queue_per_worker =  int(os.getenv('MAX_QUEUE_PER_WORKER', '1'))
 max_provision_timeout = int(os.getenv('MAX_PROVISION_TIMEOUT', '600')) # 10 min
+max_teardown_timeout = int(os.getenv('MAX_TEARDOWN_TIMEOUT', '30'))
 max_broker_job_ttl =    int(os.getenv('BROKER_JOB_TTL', '86400')) # 1 day
 redis_url = os.getenv('REDIS_URL', 'redis://localhost:6379')
 
@@ -403,7 +404,7 @@ def soft_delete_provision_records(redis_queue, table, rid, teardown_fn, dep_jobs
             rid=rid
         ),
         on_success=task_with_db_mark_teardown_status,
-        job_timeout=max_provision_timeout,
+        job_timeout=max_teardown_timeout,
         result_ttl=max_broker_job_ttl,
         failure_ttl=max_broker_job_ttl
     )
