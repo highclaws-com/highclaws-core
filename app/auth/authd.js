@@ -43,6 +43,7 @@ function getCookieOptions(req, maxAgeSeconds = null) {
   const isDev = process.env.NODE_ENV === 'development';
   const options = {
     httpOnly: !isDev,
+    secure: !isDev,
     sameSite: 'Lax'
   };
   if (maxAgeSeconds !== null) {
