@@ -6,6 +6,7 @@ import LanguageDetector from 'i18next-browser-languagedetector'
 import PrimeVue from 'primevue/config'
 import { definePreset } from '@primeuix/themes'
 import Nora from '@primeuix/themes/nora'
+import { initCookieConsent } from './cookieConsent.js'
 import 'primeicons/primeicons.css'
 import './style.css'
 
@@ -29,9 +30,9 @@ import koPlans from './locales/ko-KR/plans.json'
 import esPlans from './locales/es-ES/plans.json'
 import ptPlans from './locales/pt-BR/plans.json'
 
-  i18next
-    .use(LanguageDetector)
-    .init({
+i18next
+  .use(LanguageDetector)
+  .init({
       fallbackLng: 'en-US',
       returnNull: true,
       returnEmptyString: true,
@@ -51,7 +52,8 @@ import ptPlans from './locales/pt-BR/plans.json'
         lookupQuerystring: 'lang',
         caches: ['localStorage', 'cookie'],
       },
-    })
+  })
+  .then(() => initCookieConsent(i18next))
 
 import ToastService from 'primevue/toastservice'
 import Tooltip from 'primevue/tooltip'

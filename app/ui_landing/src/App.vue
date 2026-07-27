@@ -681,6 +681,13 @@
                   aria-hidden="true"
                 ></i>
               </a>
+              <button
+                type="button"
+                data-cc="show-preferencesModal"
+                class="site-footer-link inline-flex items-center gap-1.5 hover:underline"
+              >
+                {{ t("cookie_settings") }}
+              </button>
             </nav>
           </div>
         </footer>
@@ -932,6 +939,7 @@ const onLangClick = (event) => {
 
 const applyTheme = (dark) => {
   document.documentElement.classList.toggle("p-dark", dark);
+  document.documentElement.classList.toggle("cc--darkmode", dark);
 };
 
 const toggleTheme = () => {
