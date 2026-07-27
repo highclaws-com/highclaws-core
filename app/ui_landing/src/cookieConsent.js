@@ -209,6 +209,7 @@ export function initCookieConsent(i18next) {
 
   const cookieDomain = String(import.meta.env.VITE_COOKIE_DOMAIN || '').trim()
   CookieConsent.run({
+    autoShow: false,
     mode: 'opt-in',
     revision: 1,
     cookie: {
