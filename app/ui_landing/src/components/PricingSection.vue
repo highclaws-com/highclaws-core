@@ -365,14 +365,14 @@ const redirectToLogin = () => {
 
 const mockPlanRows = [
   { id: 1, price_internal_key: "free_trial", price_cents: 0, recurring: false },
-  { id: 2, price_internal_key: "standard", price_cents: 599, recurring: true },
+  { id: 2, price_internal_key: "standard", price_cents: 12300, recurring: true },
   {
     id: 3,
     price_internal_key: "one_month_trial",
-    price_cents: 599,
+    price_cents: 12300,
     recurring: false,
   },
-  { id: 4, price_internal_key: "yearly", price_cents: 6000, recurring: true },
+  { id: 4, price_internal_key: "yearly", price_cents: 32100, recurring: true },
 ];
 
 const mockSubscription = {
