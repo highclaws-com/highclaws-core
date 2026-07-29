@@ -265,7 +265,7 @@
                   <div class="flex justify-center bg-[#18181b] p-4 md:p-6">
                     <img
                       :src="freeModelsImg"
-                      class="w-full aspect-[8/5] object-contain rounded-sm"
+                      class="w-[82%] aspect-[8/5] object-contain rounded-sm"
                       alt="Free Models"
                       loading="lazy"
                     />
