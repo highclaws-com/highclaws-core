@@ -21,16 +21,20 @@
     "Modelos de IA gratuitos prontos para uso e suporte aos seus próprios modelos e chaves, protegidos por isolamento de sandbox em contêiner",
     "Preços muito abaixo da média do mercado para tornar um assistente de IA realmente acessível"
   ],
-  "cost_comparison_title": "Comparação mensal de custos (on-line 24/7)",
-  "sandbox_features_title": "Configuração poderosa de sandbox sem abrir mão do valor",
+  "cost_comparison_title": "Mensalidade acessível, ótimo valor",
+  "cost_comparison_chart_title": [
+    "Assistentes de IA na nuvem com navegador",
+    "e créditos de modelos incluídos · disponíveis 24/7"
+  ],
+  "sandbox_features_title": "Sandbox potente, mais pelo seu dinheiro",
   "free_models_title": "Modelos gratuitos prontos para usar",
   "browser_title": "Interação simples, compartilhamento fácil",
-  "browser_img_title": "Compartilhe o navegador com seu assistente de IA em tempo real",
-  "file_browser_img_title": "Navegador de arquivos na nuvem com sincronização entre dispositivos por protocolos abertos",
-  "file_viewer_img_title": "Veja vários formatos de arquivo sem reenviá-los",
-  "cronjob_list_img_title": "Lista de tarefas agendadas e inspeção de execução",
-  "scheduled_backup_img_title": "Backup completo e agendado de todos os arquivos",
-  "supporting_im_img_title": "Converse com seu assistente de IA pelos mensageiros que você já conhece",
+  "browser_img_title": "Compartilhe seu navegador com a IA",
+  "file_browser_img_title": "Arquivos na nuvem sincronizados",
+  "file_viewer_img_title": "Ver e editar arquivos",
+  "cronjob_list_img_title": "Tarefas agendadas e histórico de execução",
+  "scheduled_backup_img_title": "Backups completos e agendados",
+  "supporting_im_img_title": "Converse com IA nos seus apps",
   "qa_title": "Perguntas frequentes",
   "qa_items": [
     {

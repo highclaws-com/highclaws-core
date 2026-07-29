@@ -21,16 +21,20 @@
     "Provides limited free AI models ready out of the box. It also supports bringing your own models (Bring Your Own Key), and we provide container-level sandbox isolation to ensure your keys are secure",
     "All while offering prices far below the market average, making your AI assistant truly accessible"
   ],
-  "cost_comparison_title": "Monthly Cost Comparison (24/7 Online)",
-  "sandbox_features_title": "Powerful Sandbox Configuration, No Compromise on Value",
-  "free_models_title": "Free Models, Ready Out of the Box",
+  "cost_comparison_title": "Affordable Monthly Plans, Great Value",
+  "cost_comparison_chart_title": [
+    "Cloud AI Assistants with Browser Access",
+    "and Model Credits Included · 24/7 Online"
+  ],
+  "sandbox_features_title": "Powerful Sandbox, More for Your Money",
+  "free_models_title": "Free Models, Ready to Use",
   "browser_title": "Simple interaction, easy sharing",
-  "browser_img_title": "Share the browser with your AI assistant in real-time",
-  "file_browser_img_title": "Cloud file browser, syncing across devices via open protocols",
-  "file_viewer_img_title": "Browse various file formats without repeatedly uploading",
-  "cronjob_list_img_title": "Scheduled task list and execution process inspection",
-  "scheduled_backup_img_title": "Scheduled full backup of all files",
-  "supporting_im_img_title": "Chat with your AI assistant using familiar messaging apps",
+  "browser_img_title": "Share Your Browser with AI",
+  "file_browser_img_title": "Cloud Files Synced Across Devices",
+  "file_viewer_img_title": "View and Edit Files",
+  "cronjob_list_img_title": "Scheduled Tasks and Run History",
+  "scheduled_backup_img_title": "Scheduled Full Backups of Everything",
+  "supporting_im_img_title": "Chat with AI in Familiar Apps",
   "qa_title": "Frequently Asked Questions",
   "qa_items": [
     {

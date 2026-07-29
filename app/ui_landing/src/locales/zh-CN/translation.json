@@ -21,16 +21,20 @@
     "提供限量的免费模型，开箱即用。同时支持接入你自己的模型（Bring Your Own Key）。我们提供容器级别的沙箱隔离确保你的密钥安全",
     "提供远低于市场平均的价格，让高级 AI 助理变得真正亲民"
   ],
-  "cost_comparison_title": "月付费比较（24 小时在线）",
-  "sandbox_features_title": "强大的沙箱配置，加量不加价",
+  "cost_comparison_title": "亲民月费，物超所值",
+  "cost_comparison_chart_title": [
+    "包含浏览器和模型额度的",
+    "云端 AI 助手（24 小时在线）"
+  ],
+  "sandbox_features_title": "强大沙箱，配置拉满",
   "free_models_title": "免费模型，开箱即用",
   "browser_title": "简单的交互，轻松共享",
-  "browser_img_title": "和 AI 助手实时共享浏览器",
-  "file_browser_img_title": "云端文件浏览器，通过开放协议同步到不同设备",
-  "file_viewer_img_title": "浏览各种文件格式，不再来回上传下载文件",
-  "cronjob_list_img_title": "定时任务列表和运行过程检查",
-  "scheduled_backup_img_title": "定时全量备份所有文件",
-  "supporting_im_img_title": "使用熟悉的聊天软件和 AI 助手对话",
+  "browser_img_title": "与 AI 实时共享浏览器",
+  "file_browser_img_title": "云端文件，多端同步",
+  "file_viewer_img_title": "查看和编辑文件",
+  "cronjob_list_img_title": "定时任务与运行记录",
+  "scheduled_backup_img_title": "所有文件定时全量备份",
+  "supporting_im_img_title": "用熟悉的软件与 AI 对话",
   "qa_title": "常见问题",
   "qa_items": [
     {

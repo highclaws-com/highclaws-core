@@ -21,16 +21,20 @@
     "開箱即用的免費 AI 模型，也支援自備模型與金鑰；容器層級的沙盒隔離可保護你的金鑰",
     "價格遠低於市場平均，讓 AI 助理真正人人可用"
   ],
-  "cost_comparison_title": "每月成本比較（全天候在線）",
-  "sandbox_features_title": "強大的沙盒配置，不犧牲性價比",
+  "cost_comparison_title": "親民月費，物超所值",
+  "cost_comparison_chart_title": [
+    "包含瀏覽器與模型額度的",
+    "雲端 AI 助理（24 小時在線）"
+  ],
+  "sandbox_features_title": "強大沙盒，配置拉滿",
   "free_models_title": "免費模型，開箱即用",
   "browser_title": "互動簡單，輕鬆分享",
-  "browser_img_title": "即時與你的 AI 助理分享瀏覽器",
-  "file_browser_img_title": "雲端檔案瀏覽器，透過開放協定跨裝置同步",
-  "file_viewer_img_title": "瀏覽多種檔案格式，不必反覆上傳",
-  "cronjob_list_img_title": "排程工作清單與執行過程檢視",
-  "scheduled_backup_img_title": "定期完整備份所有檔案",
-  "supporting_im_img_title": "透過熟悉的通訊軟體與 AI 助理聊天",
+  "browser_img_title": "與 AI 即時共享瀏覽器",
+  "file_browser_img_title": "雲端檔案，多端同步",
+  "file_viewer_img_title": "檢視與編輯檔案",
+  "cronjob_list_img_title": "排程工作與執行記錄",
+  "scheduled_backup_img_title": "所有檔案定時完整備份",
+  "supporting_im_img_title": "用熟悉的軟體與 AI 對話",
   "qa_title": "常見問題",
   "qa_items": [
     {

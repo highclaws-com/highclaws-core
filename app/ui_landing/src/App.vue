@@ -777,19 +777,19 @@ const chartData = computed(() => {
     labels: [
       "Daytona",
       "Dedalus Machines",
+      "Clawly",
       "Kimi Claw",
       "MyClaw",
       "ClawSimple",
       "MaxClaw",
       "ChatGPT Work",
       "MiMo Claw",
-      "Clawly",
       "HighClaws",
     ],
     datasets: [
       {
         label: "$",
-        data: [72.5, 65.32, 31, 29, 25, 25, 20, 20, 19, 11.99],
+        data: [72.5, 65.32, 39, 31, 29, 25, 25, 20, 20, 11.99],
         backgroundColor: [
           "#ea580c", // Competitors
           "#ea580c",
@@ -819,6 +819,11 @@ const chartOptions = computed(() => {
     plugins: {
       legend: {
         display: false,
+      },
+      title: {
+        display: true,
+        text: t("cost_comparison_chart_title", { returnObjects: true }),
+        color: textColor,
       },
       tooltip: {
         callbacks: {

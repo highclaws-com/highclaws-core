@@ -21,16 +21,20 @@
     "無料モデルを限定的に提供し、すぐに使用可能です。独自モデルの持ち込み（Bring Your Own Key）にも対応しており、コンテナレベルのサンドボックス分離によりキーの安全性を確保します",
     "市場平均を大きく下回る価格設定で、高度なAIアシスタントを誰もが利用しやすくしました"
   ],
-  "cost_comparison_title": "月額料金比較（24時間オンライン）",
-  "sandbox_features_title": "強力なサンドボックス構成、追加料金なしでさらに便利に",
-  "free_models_title": "無料モデル、すぐに使用可能",
+  "cost_comparison_title": "手頃な月額、価格以上の価値",
+  "cost_comparison_chart_title": [
+    "ブラウザとモデルクレジットを含む",
+    "クラウドAIアシスタント（24時間稼働）"
+  ],
+  "sandbox_features_title": "高性能サンドボックス、価格以上の価値",
+  "free_models_title": "無料モデル、すぐに利用可能",
   "browser_title": "シンプルな操作、簡単な共有",
-  "browser_img_title": "AIアシスタントとリアルタイムでブラウザを共有",
-  "file_browser_img_title": "クラウドファイルブラウザ、オープンプロトコルでデバイス間同期",
-  "file_viewer_img_title": "さまざまなファイル形式を閲覧、ファイルのアップロードやダウンロードを繰り返す必要はありません",
-  "cronjob_list_img_title": "スケジュールタスクリストと実行プロセスの確認",
-  "scheduled_backup_img_title": "すべてのファイルの定期完全バックアップ",
-  "supporting_im_img_title": "使い慣れたチャットアプリでAIアシスタントと会話",
+  "browser_img_title": "AIとブラウザをリアルタイム共有",
+  "file_browser_img_title": "クラウドファイルを端末間で同期",
+  "file_viewer_img_title": "ファイルの閲覧・編集",
+  "cronjob_list_img_title": "スケジュールタスクと実行履歴",
+  "scheduled_backup_img_title": "全ファイルの定期完全バックアップ",
+  "supporting_im_img_title": "使い慣れたアプリでAIと会話",
   "qa_title": "よくある質問",
   "qa_items": [
     {

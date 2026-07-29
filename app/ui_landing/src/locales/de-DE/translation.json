@@ -21,16 +21,20 @@
     "Enthält sofort nutzbare kostenlose KI-Modelle. Eigene Modelle und Schlüssel werden ebenfalls unterstützt; die Container-Isolation schützt deine Schlüssel",
     "Und das zu Preisen weit unter dem Marktdurchschnitt, damit ein KI-Assistent wirklich zugänglich wird"
   ],
-  "cost_comparison_title": "Monatlicher Kostenvergleich (rund um die Uhr online)",
-  "sandbox_features_title": "Leistungsstarke Sandbox-Konfiguration ohne Kompromisse beim Preis-Leistungs-Verhältnis",
+  "cost_comparison_title": "Monatlich günstig, viel Leistung",
+  "cost_comparison_chart_title": [
+    "Cloud-KI-Assistenten mit Browserzugriff",
+    "und Modellguthaben inklusive · 24/7 verfügbar"
+  ],
+  "sandbox_features_title": "Starke Sandbox, mehr fürs Geld",
   "free_models_title": "Kostenlose Modelle, sofort einsatzbereit",
   "browser_title": "Einfache Zusammenarbeit, leicht zu teilen",
-  "browser_img_title": "Teile den Browser in Echtzeit mit deinem KI-Assistenten",
-  "file_browser_img_title": "Cloud-Dateibrowser mit geräteübergreifender Synchronisierung über offene Protokolle",
-  "file_viewer_img_title": "Viele Dateiformate durchsuchen, ohne sie immer wieder hochzuladen",
-  "cronjob_list_img_title": "Liste geplanter Aufgaben und Einsicht in deren Ausführung",
-  "scheduled_backup_img_title": "Regelmäßige vollständige Sicherung aller Dateien",
-  "supporting_im_img_title": "Unterhalte dich mit deinem KI-Assistenten über vertraute Messenger",
+  "browser_img_title": "Browser live mit KI teilen",
+  "file_browser_img_title": "Cloud-Dateien auf allen Geräten synchron",
+  "file_viewer_img_title": "Dateien ansehen und bearbeiten",
+  "cronjob_list_img_title": "Geplante Aufgaben und Ausführungsverlauf",
+  "scheduled_backup_img_title": "Geplante Vollbackups aller Dateien",
+  "supporting_im_img_title": "Mit KI in vertrauten Apps chatten",
   "qa_title": "Häufig gestellte Fragen",
   "qa_items": [
     {
