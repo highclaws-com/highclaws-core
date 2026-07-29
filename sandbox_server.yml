@@ -376,6 +376,16 @@ services:
     command: -L tcp://:9223/127.0.0.1:9222
     depends_on:
       - web_browser
+    labels:
+      autoheal: "true"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -qO- http://127.0.0.1:9223/json/version >/dev/null || exit 1
+      interval: 5s
+      timeout: 3s
+      retries: 1
+      start_period: 20s
 
   #web_browser_test:
   #  image: node:20-slim
