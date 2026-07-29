@@ -1246,6 +1246,7 @@ const modelProviderIcon = (provider) => {
     openrouter: openrouterIcon,
     nous: nousIcon,
     'opencode-zen': opencodeZenIcon,
+    'opencode-go': opencodeZenIcon,
     'openai-codex': openaiIcon,
     'mimo-tokenplan': mimoIcon,
   }

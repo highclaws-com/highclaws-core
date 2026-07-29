@@ -538,6 +538,7 @@ const modelProviderIcon = (provider) => {
     openrouter: openrouterIcon,
     nous: nousIcon,
     'opencode-zen': opencodeZenIcon,
+    'opencode-go': opencodeZenIcon,
     'openai-codex': openaiIcon,
     'mimo-tokenplan': mimoIcon,
   }
@@ -780,6 +781,15 @@ const modelProviderOptions = [
   {
     label: 'OpenCode Zen',
     value: 'opencode-zen',
+    authMethod: 'token',
+    keysSchema: {
+      api_token: { required: true, validator: '^.+$' },
+      model_id: { required: true, validator: '^.+$' }
+    }
+  },
+  {
+    label: 'OpenCode Go',
+    value: 'opencode-go',
     authMethod: 'token',
     keysSchema: {
       api_token: { required: true, validator: '^.+$' },

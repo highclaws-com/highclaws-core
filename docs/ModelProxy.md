@@ -1,75 +1,141 @@
-# Hermes & Model Proxy Connector Architecture
+# Model Proxy
 
-This document outlines the system architecture for how Discord messages are handled, processed by Hermes, and routed through the Model Proxy, specifically focusing on the `openai-codex` OAuth integration. It also documents a debugging case study regarding Server-Sent Events (SSE) streaming translation and the workflow for patching and deploying hotfixes to the Docker containers.
+The model proxy gives sandbox clients one internal OpenAI-compatible endpoint
+while keeping upstream credentials out of Hermes.
 
-## Overall Architecture
+## Request flow
 
-The system is orchestrated via Docker Compose (`sandbox_server.yml`). The core components involved in handling a user message are:
-
-1. **Discord:** The user sends a message to the Discord bot.
-2. **Hermes (`sandbox_env` service):**
-   - Acts as the main conversational agent.
-   - Receives the message from Discord via its configured bot token.
-   - For main chat interactions, it streams the response back to the user.
-   - For background "auxiliary tasks" (like `title_generation` to name the chat session), it sends a synchronous, non-streaming (`stream: false`) request to the LLM.
-3. **Model Proxy (`sandbox_model_proxy` service):**
-   - An instance of `clawshell` running as a proxy between Hermes and external LLM providers.
-   - In the case of the `openai-codex` provider, it routes requests to OpenAI's ChatGPT/Codex endpoints using an OAuth token.
-   - **Crucial limitation of Codex:** The upstream OpenAI ChatGPT/Codex endpoint *only* accepts streaming requests (`stream: true`).
-   - The proxy intercepts non-streaming requests from Hermes, modifies the payload to request a stream, buffers the SSE (Server-Sent Events) chunks returned by OpenAI, and translates them back into a standard, non-streaming JSON completion object before returning it to Hermes.
-4. **Upstream Provider (OpenAI):** Processes the prompt and returns the generated text.
-
-## Debugging Case Study: Codex SSE Translation
-
-### The Problem
-Hermes was crashing during the `title_generation` auxiliary task. The error log in Discord showed:
+```text
+Hermes or curl
+  -> sandbox_model_proxy:18790
+  -> resolve virtual key
+  -> scan/redact request
+  -> select upstream and inject its credential
+  -> forward request
+  -> translate provider-specific responses when required
+  -> scan/redact response and record usage
+  -> client
 ```
-Auxiliary title generation failed: Auxiliary title_generation: LLM returned invalid response (type=str): 'event: response.created\ndata: {"type":"response.created",...'. Expected object...
+
+`sandbox_model_proxy` runs ClawShell and is defined in
+`sandbox_server.yml`. It is reachable by other containers on `untrusted_net`
+but does not publish a host port.
+
+The proxy reads:
+
+- `app/sandbox_model_proxy/clawshell.toml`: upstream URLs and key mappings;
+- `secrets/models/`: OAuth credentials;
+- `mnt/clawshell/stats.json`: persisted request and token counters.
+
+## Routing
+
+Clients authenticate with a virtual key, not the provider's real credential:
+
+```http
+Authorization: Bearer vk-provider-name
 ```
-Hermes expected a parsed JSON object (a standard Chat Completion) because it sent a `stream: false` request. However, it received raw SSE string chunks.
 
-### Root Cause Analysis
-The issue was localized to the `clawshell` Model Proxy, involving two distinct bugs that prevented it from correctly translating the forced stream back into a static JSON response:
+A static mapping in `clawshell.toml` has this shape:
 
-1. **Flawed Original Request Detection:**
-   Clawshell needs to know if the *original* client (Hermes) requested a stream. However, it was checking the *transformed* request body for the `"stream"` flag. Since the Codex fixup forcefully injected `"stream": true` into the body before this check occurred, Clawshell mistakenly concluded that Hermes wanted a stream, and passed the raw SSE chunks straight through.
+```toml
+[upstream]
+provider_url = "https://provider.example.com"
 
-2. **Missing Upstream Content-Type Header:**
-   After fixing the first issue (so Clawshell knew to buffer the response), the translation still failed internally (`Response translation failed, returning original error=json error: expected value at line 1 column 1`). Clawshell relied strictly on the `Content-Type: text/event-stream` header to identify SSE streams. The OpenAI Responses API omitted this header. Consequently, Clawshell attempted to parse the raw `event: ... \n data: ...` text as standard JSON, failed, and fell back to returning the raw text.
+[[keys]]
+virtual_key = "vk-provider-name"
+real_key = "unset"
+provider = "openai:provider_url"
+```
 
-### The Fixes
-1. **Fix 1 (`src/app.rs`):** Updated the `stream_requested` logic to inspect the original `body_bytes` rather than the mutated JSON payload.
-2. **Fix 2 (`src/app.rs`):** Added a fallback detection mechanism. If the `Content-Type` header doesn't explicitly state it's an event stream, Clawshell checks if the buffered response body starts with `event: ` or `data: ` before deciding how to translate it.
+The value before `:` selects the wire/authentication behavior. The optional
+value after `:` selects a custom URL from `[upstream]`. The proxy appends the
+incoming path, such as `/v1/chat/completions`, to that base URL.
 
-## Hotfix & Deployment Workflow
+OAuth mappings use `auth = "oauth"` and an `oauth_provider` instead of a
+`real_key`. Provider adapters may rewrite paths or translate request and
+response formats. For example, the Codex adapter presents Chat Completions to
+Hermes while using the upstream Responses API.
 
-During development and debugging, you can hot-swap the compiled Rust binary directly into the running Docker container without needing to completely rebuild and restart the entire heavy image image from scratch every time.
+The management console and `sandbox_mgr` normally configure the selected model
+and credential. Do not commit a populated `real_key`.
 
-### 1. Build the Binary Locally
-First, compile the `clawshell` binary in release mode on the host machine:
+## Test the proxy
+
+Run these commands from the repository root. The matching provider credential
+must already be configured in `clawshell.toml` or its OAuth secret file.
+
+### Start only the proxy
+
 ```bash
-cd app/sandbox_model_proxy/clawshell
-cargo build --release --locked
+source ./sandbox.debug.env
+virtual_key="vk-opencode-go"
+model_id="glm-5.2"
+
+docker compose -f sandbox_server.yml -p "$BOOTSTRAP_NODE_ID" \
+  up -d --build --no-deps --wait sandbox_model_proxy
 ```
 
-### 2. Copy to the Container
-Copy the freshly compiled binary from the `target/release/` directory directly into the running proxy container, overwriting the existing executable:
+### List models
+
 ```bash
-docker cp target/release/clawshell sandbox-51-sandbox_model_proxy-1:/usr/local/bin/clawshell
+docker compose -f sandbox_server.yml -p "$BOOTSTRAP_NODE_ID" \
+  exec -T sandbox_model_proxy \
+  curl --fail-with-body -sS \
+    http://127.0.0.1:18790/v1/models \
+    -H "Authorization: Bearer ${virtual_key}"
 ```
 
-### 3. Restart the Container
-Restart the specific container to force it to pick up the new binary:
+Some providers expose a nonstandard model-list route. Use the path required by
+that provider while keeping the same proxy address and virtual key.
+
+### Test a non-streaming completion
+
 ```bash
-docker restart sandbox-51-sandbox_model_proxy-1
+request_body="$(
+  printf '{"model":"%s","messages":[{"role":"user","content":"Reply with exactly: MODEL_PROXY_OK"}],"stream":false}' \
+    "$model_id"
+)"
+
+docker compose -f sandbox_server.yml -p "$BOOTSTRAP_NODE_ID" \
+  exec -T sandbox_model_proxy \
+  curl --fail-with-body -sS \
+    http://127.0.0.1:18790/v1/chat/completions \
+    -H "Authorization: Bearer ${virtual_key}" \
+    -H 'Content-Type: application/json' \
+    -d "$request_body"
 ```
 
-### 4. Verification
-You can verify the proxy's behavior by executing a curl request directly inside the container, mimicking Hermes:
+A successful response is a JSON Chat Completion whose assistant message
+contains `MODEL_PROXY_OK`.
+
+### Test streaming
+
 ```bash
-docker exec sandbox-51-sandbox_model_proxy-1 curl -s http://127.0.0.1:18790/v1/chat/completions \
-  -H 'Authorization: Bearer vk-openai-codex' \
-  -H 'Content-Type: application/json' \
-  -d '{"model": "openai/gpt-5.4-mini", "messages": [{"role": "user", "content": "hi"}], "stream": false}'
+request_body="$(
+  printf '{"model":"%s","messages":[{"role":"user","content":"Reply with exactly: MODEL_PROXY_STREAM_OK"}],"stream":true}' \
+    "$model_id"
+)"
+
+docker compose -f sandbox_server.yml -p "$BOOTSTRAP_NODE_ID" \
+  exec -T sandbox_model_proxy \
+  curl --fail-with-body -sS -N \
+    http://127.0.0.1:18790/v1/chat/completions \
+    -H "Authorization: Bearer ${virtual_key}" \
+    -H 'Content-Type: application/json' \
+    -d "$request_body"
 ```
-This should now return a properly formatted JSON chat completion object rather than raw SSE chunks.
+
+A successful streaming response contains SSE `data:` records and terminates
+normally.
+
+## Common failures
+
+- Local `401 Unknown API key`: the virtual key is absent from
+  `clawshell.toml`.
+- Upstream `401` or `403`: the mapped real credential is missing, invalid, or
+  lacks access.
+- Upstream `404`: the base URL, request path, or model API mode is wrong.
+- Upstream `400`: inspect the returned body and proxy logs for unsupported
+  request fields.
+- Raw SSE returned for a non-streaming request: the provider adapter or
+  response translation does not match that route.
