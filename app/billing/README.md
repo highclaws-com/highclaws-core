@@ -46,23 +46,33 @@ The recurring match uses these fields:
 - `monthly_quota__s3_cents`
 - `active_usage_bar__vps_unit`
 
-Because the database does not enforce uniqueness for equivalent recurring plans, the Stripe catalog should contain only one recurring price for each one-time price/quota combination.
+The Stripe catalog should contain only one recurring price for each one-time
+price/quota combination.
+
+When a lookup key moves to a new Stripe Price, billing clears the old
+`BillingPlans.price_internal_key` and inserts the new row under the lookup key.
+Existing subscriptions continue to reference the old row.
+`BillingPlans.name` also stores the lookup key so historical plans retain their
+display name.
 
 ## Stripe Setup
 1. Create a Stripe sandbox for testing, or directly set the production account up.
 2. Settings -> Business -> business-details tab -> ensure business website is ready for review
 3. Settings -> Payments -> payment-methods tab -> enable [cards, Alipay, Apple Pay, Google Pay]
-4. Product catalog -> Add a product (Plan rows are immutable, you need to change pricing or quotas by creating a new product in the future):
+4. Product catalog -> Add the products and prices:
     * Free Trial, one-off (user-facing) and monthly (under hood), 0$
-    * One Month Trial, one-off, flat rate, 5.99 USD per unit
-    * Sandbox Go, unit label "sandbox", recurring monthly, 5.99 USD per unit
-    * Under Sandbox Go, add another pricing: recurring yearly, 60 USD per unit
+    * One Month Trial, one-off, flat rate, X$ per unit
+    * Sandbox Go, unit label "sandbox", recurring monthly, X$ per unit
+    * Under Sandbox Go, add another pricing: recurring yearly, Y$ per unit
 5. For each product, add quota to the product metadata:
     * `quota_hours: 4` (free trial)
     * `capacity_vps_units: 1`
     * `quota_s3_cents: 100`
 6. For each price, set a stable `lookup_key`:
     * one of `free_trial`, `standard`, `one_month_trial`, `yearly`
+   When the amount or quota changes, create a new Stripe Price, archive the old
+   Price, and move its lookup key to the new active Price before redeploying
+   billing.
 7. Developers -> Webhook -> point the following events to `https://DOMAIN/billing/webhook/stripe`:
     * `checkout.session.completed`
     * `checkout.session.async_payment_succeeded`

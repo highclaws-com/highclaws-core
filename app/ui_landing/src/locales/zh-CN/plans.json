@@ -4,7 +4,6 @@
     "tag": "免费",
     "highlight": true,
     "name": "试用",
-    "price": "$0",
     "period": "",
     "features": [
       "包含所有标准版功能",
@@ -21,7 +20,6 @@
     "tag": "最流行",
     "highlight": true,
     "name": "标准版",
-    "price": "$5.99",
     "period": " / 月 / 沙箱",
     "features": [
       "25G 存储 + 4G 内存 沙箱随时在线",
@@ -41,7 +39,6 @@
     "tag": "",
     "highlight": false,
     "name": "单月试用",
-    "price": "$5.99",
     "period": " / 月 / 沙箱",
     "features": [
       "包含所有标准版功能",
@@ -60,7 +57,6 @@
     "tag": "最省钱",
     "highlight": false,
     "name": "按年订阅",
-    "price": "$60",
     "period": " / 年 / 沙箱",
     "features": [
       "包含所有标准版功能",

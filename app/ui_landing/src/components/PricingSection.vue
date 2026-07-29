@@ -111,6 +111,19 @@
     </div>
 
     <div
+      v-if="hasUnlistedActivePlan"
+      class="mt-14 flex justify-center"
+    >
+      <Button
+        :label="t('cancel_old_subscription')"
+        severity="danger"
+        size="large"
+        class="min-w-56 font-bold"
+        @click="openCancelDialog()"
+      />
+    </div>
+
+    <div
       v-if="
         admission &&
         !inviteCodeFromUrl &&
@@ -575,6 +588,25 @@ const canSelectPaidRecurringPlan = (cardPlan, activePlan) => {
   return isCurrentActiveRecurring(true) || isCurrentActiveRecurring(false);
 };
 
+const formatPlanPrice = (plan) => {
+  const fractionDigits = plan.price_cents % 100 === 0 ? 0 : 2;
+  return new Intl.NumberFormat(i18next.language, {
+    style: "currency",
+    currency: "USD",
+    currencyDisplay: "narrowSymbol",
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  }).format(plan.price_cents / 100);
+};
+
+const hasUnlistedActivePlan = computed(() => {
+  const cards = t("plans:items", { returnObjects: true });
+  return (
+    hasPlanAndIsActive.value &&
+    !cards.some((card) => card.id === currentPlanRow.value?.price_internal_key)
+  );
+});
+
 const pricingCards = computed(() => {
   const cards = t("plans:items", { returnObjects: true });
   if (!Array.isArray(cards)) return [];
@@ -586,9 +618,8 @@ const pricingCards = computed(() => {
     isCurrentActiveRecurring(false) && isPaidRecurring(activePlan);
 
   return cards.map((card) => {
-    const cardPlanId = billingPlanRowByInternalKey(card.id)?.id || null;
-    const cardPlan = billingPlanRowById(cardPlanId);
-    const isCurrent = activePlanId === cardPlanId;
+    const cardPlan = billingPlanRowByInternalKey(card.id);
+    const isCurrent = activePlanId === cardPlan.id;
     const featureItems = [
       ...card.features.map((label) => ({ label, warn: false })),
       ...(card.warnings ?? []).map((label) => ({ label, warn: true })),
@@ -598,11 +629,14 @@ const pricingCards = computed(() => {
       isCurrent ||
       admission.value?.general_avail !== 0 ||
       !!inviteCodeFromUrl;
-    const enabled = cardPlan &&
+    const canSelectCard =
+      isCurrent ||
+      !hasPlanAndIsActive.value ||
+      canSelectPaidRecurringPlan(cardPlan, activePlan);
+    const enabled = !hasUnlistedActivePlan.value &&
+      cardPlan &&
       slotAvailable &&
-      (isCurrent ||
-        !hasPlanAndIsActive.value ||
-        canSelectPaidRecurringPlan(cardPlan, activePlan));
+      canSelectCard;
     let disabled = !enabled;
 
     const cardIsResumable = isCurrent && isResumable;
@@ -641,6 +675,7 @@ const pricingCards = computed(() => {
 
     return {
       ...card,
+      price: formatPlanPrice(cardPlan),
       cardPlan,
       featureItems,
       isCurrent,
@@ -738,17 +773,7 @@ const checkoutOrChangePlan = async (
   onError = null,
   onFinally = null,
 ) => {
-  const planId = billingPlanRowByInternalKey(cardId)?.id || null;
-  if (!planId) {
-    if (onFinally) onFinally();
-    toast.add({
-      severity: "error",
-      summary: t("error"),
-      detail: t("error_config_missing"),
-      life: 5000,
-    });
-    return;
-  }
+  const planId = billingPlanRowByInternalKey(cardId).id;
 
   const addFromStripeParam = (urlStr) => {
     const url = new URL(urlStr);
@@ -1050,6 +1075,21 @@ const isConfirmDisabled = computed(() => {
   return validator ? validator() : false;
 });
 
+const openCancelDialog = (cardId = null) => {
+  const plan = cardId
+    ? pricingCardFor(cardId).cardPlan
+    : currentPlanRow.value;
+  confirmDialog.value.error = null;
+  confirmDialog.value.intent = "cancel";
+  confirmDialog.value.checkbox = plan.recurring === false;
+  confirmDialog.value.checkboxDisabled = plan.recurring === false;
+  confirmDialog.value.cardId = cardId;
+  confirmDialog.value.quantity = 1;
+  confirmDialog.value.email = null;
+  confirmDialog.value.emails = [];
+  confirmDialog.value.visible = true;
+};
+
 const handleCardBtnClicked = (cardId) => {
   const card = pricingCardFor(cardId);
   if (!admission.value) {
@@ -1059,15 +1099,7 @@ const handleCardBtnClicked = (cardId) => {
   if (card.disabled) return;
 
   if (card.isCurrent && !card.isResumable) {
-    confirmDialog.value.error = null;
-    confirmDialog.value.intent = "cancel";
-    confirmDialog.value.checkbox = card.cardPlan?.recurring === false;
-    confirmDialog.value.checkboxDisabled = card.cardPlan?.recurring === false;
-    confirmDialog.value.cardId = cardId;
-    confirmDialog.value.quantity = 1;
-    confirmDialog.value.email = null;
-    confirmDialog.value.emails = [];
-    confirmDialog.value.visible = true;
+    openCancelDialog(cardId);
     return;
   }
 

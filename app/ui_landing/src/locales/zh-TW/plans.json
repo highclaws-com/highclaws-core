@@ -4,7 +4,6 @@
     "tag": "免費",
     "highlight": true,
     "name": "試用方案",
-    "price": "$0",
     "period": "",
     "features": [
       "包含所有 Standard 功能",
@@ -21,7 +20,6 @@
     "tag": "熱門",
     "highlight": true,
     "name": "Standard",
-    "price": "$5.99",
     "period": " / 月 / 沙盒",
     "features": [
       "25GB 儲存空間 + 4GB RAM 全天候在線沙盒",
@@ -41,7 +39,6 @@
     "tag": "",
     "highlight": false,
     "name": "單月試用",
-    "price": "$5.99",
     "period": " / 月 / 沙盒",
     "features": [
       "包含所有 Standard 功能",
@@ -60,7 +57,6 @@
     "tag": "最超值",
     "highlight": false,
     "name": "年度方案",
-    "price": "$60",
     "period": " / 年 / 沙盒",
     "features": [
       "包含所有 Standard 功能",

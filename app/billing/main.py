@@ -122,69 +122,69 @@ def _redeem_checkout_invite_code(session):
 
 
 def _seed_billing_plans_from_stripe(cur):
-    try:
-        products = stripe.Product.list(active=True)
-        for product in products.data:
-            metadata = product.metadata
-            trial_hours = getattr(
-                metadata, STRIPE_METADATA_TRIAL_HOURS_QUOTA_KEY, None
-            )
-            trial_hours = int(trial_hours) if trial_hours else None
-            s3_cents = int(getattr(metadata, STRIPE_METADATA_S3_CENTS_QUOTA_KEY, 0))
-            vps_unit = int(getattr(metadata, STRIPE_METADATA_VPS_UNIT_QUOTA_KEY, 0))
-            print(
-                '[quota]',
-                f'trial_hours={trial_hours}, '
-                f's3_cents=${s3_cents}, '
-                f'vps_unit={vps_unit}'
-            )
+    products = stripe.Product.list(active=True)
+    for product in products.data:
+        metadata = product.metadata
+        trial_hours = getattr(
+            metadata, STRIPE_METADATA_TRIAL_HOURS_QUOTA_KEY, None
+        )
+        trial_hours = int(trial_hours) if trial_hours else None
+        s3_cents = int(getattr(metadata, STRIPE_METADATA_S3_CENTS_QUOTA_KEY, 0))
+        vps_unit = int(getattr(metadata, STRIPE_METADATA_VPS_UNIT_QUOTA_KEY, 0))
+        print(
+            '[quota]',
+            f'trial_hours={trial_hours}, '
+            f's3_cents=${s3_cents}, '
+            f'vps_unit={vps_unit}'
+        )
 
-            for price in stripe.Price.list(product=product.id, active=True).data:
-                print('[seed plan]', product.name, price.unit_amount, price.type)
-                if price.type not in ("recurring", "one_time"):
-                    continue
-                billing_cycle = price.recurring.interval if price.recurring else None
-                price_internal_key = price.lookup_key
-                if not price_internal_key:
-                    raise ValueError(
-                        f"Stripe price {price.id} is missing lookup_key"
-                    )
-
-                updates = [
-                    "name = EXCLUDED.name",
-                    "paygate_price_id = EXCLUDED.paygate_price_id",
-                    "recurring = EXCLUDED.recurring",
-                    "price_cents = EXCLUDED.price_cents",
-                    "billing_cycle = EXCLUDED.billing_cycle"
-                ] + [
-                    f"{f} = EXCLUDED.{f}" for f in DB_ENTITLEMENT_FIELDS
-                ]
-
-                values = (
-                    product.name, price_internal_key, price.id,
-                    price.type == "recurring", price.unit_amount, billing_cycle,
-                    trial_hours, s3_cents, vps_unit
+        for price in stripe.Price.list(product=product.id, active=True).data:
+            print('[seed plan]', product.name, price.unit_amount, price.type)
+            if price.type not in ("recurring", "one_time"):
+                continue
+            billing_cycle = price.recurring.interval if price.recurring else None
+            price_internal_key = price.lookup_key
+            if not price_internal_key:
+                raise ValueError(
+                    f"Stripe price {price.id} is missing lookup_key"
                 )
-                cur.execute(f'''
-                    INSERT INTO "BillingPlans" (
-                        name,
-                        price_internal_key,
-                        paygate_price_id,
-                        recurring,
-                        price_cents,
-                        billing_cycle,
-                        {",".join(DB_ENTITLEMENT_FIELDS)}
-                    )
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-                    ON CONFLICT (price_internal_key) DO UPDATE SET
-                        {", ".join(updates)}
-                ''', values)
-        print("Successfully seeded billing plans from Stripe.")
 
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        print(f"Failed to seed billing plans from Stripe: {e}")
+            cur.execute('''
+                UPDATE "BillingPlans"
+                SET price_internal_key = NULL
+                WHERE price_internal_key = %s
+                  AND paygate_price_id != %s
+            ''', (price_internal_key, price.id))
+
+            updates = [
+                "name = EXCLUDED.name",
+                "price_internal_key = EXCLUDED.price_internal_key",
+                "recurring = EXCLUDED.recurring",
+                "price_cents = EXCLUDED.price_cents",
+                "billing_cycle = EXCLUDED.billing_cycle"
+            ] + [
+                f"{f} = EXCLUDED.{f}" for f in DB_ENTITLEMENT_FIELDS
+            ]
+            values = (
+                price_internal_key, price_internal_key, price.id,
+                price.type == "recurring", price.unit_amount, billing_cycle,
+                trial_hours, s3_cents, vps_unit
+            )
+            cur.execute(f'''
+                INSERT INTO "BillingPlans" (
+                    name,
+                    price_internal_key,
+                    paygate_price_id,
+                    recurring,
+                    price_cents,
+                    billing_cycle,
+                    {",".join(DB_ENTITLEMENT_FIELDS)}
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (paygate_price_id) DO UPDATE SET
+                    {", ".join(updates)}
+            ''', values)
+    print("Successfully seeded billing plans from Stripe.")
 
 
 def _init_db_schema():
@@ -195,7 +195,7 @@ def _init_db_schema():
                     CREATE TABLE IF NOT EXISTS "BillingPlans" (
                         id SERIAL PRIMARY KEY,
                         name TEXT NOT NULL,
-                        price_internal_key TEXT NOT NULL UNIQUE,
+                        price_internal_key TEXT UNIQUE,
                         paygate_price_id TEXT NOT NULL UNIQUE,
                         recurring BOOLEAN NOT NULL,
                         price_cents INTEGER NOT NULL,
@@ -299,7 +299,8 @@ def _init_db_schema():
                     WHERE period_closed_at IS NULL
                 ''')
 
-                _seed_billing_plans_from_stripe(cur)
+                with conn.transaction():
+                    _seed_billing_plans_from_stripe(cur)
 
     except Exception as e:
         print(f"Failed to initialize database tables: {e}")
@@ -309,6 +310,7 @@ def _init_db_schema():
 def _equivalent_recurring_plan(cur, plan_id):
     conditions = [
         "recurring.recurring = TRUE",
+        "recurring.price_internal_key IS NOT NULL",
         "recurring.price_cents = one_time.price_cents"
     ]
 
@@ -998,7 +1000,11 @@ def _checkout_plan(
 ):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
-            cur.execute('SELECT * FROM "BillingPlans" WHERE id = %s', (plan_id,))
+            cur.execute('''
+                SELECT * FROM "BillingPlans"
+                WHERE id = %s
+                  AND price_internal_key IS NOT NULL
+            ''', (plan_id,))
             plan = cur.fetchone()
             if not plan:
                 raise HTTPException(status_code=404, detail="plan_not_found")
@@ -1293,7 +1299,11 @@ def switch_plan(
 ):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
-            cur.execute('SELECT * FROM "BillingPlans" WHERE id = %s', (plan_id,))
+            cur.execute('''
+                SELECT * FROM "BillingPlans"
+                WHERE id = %s
+                  AND price_internal_key IS NOT NULL
+            ''', (plan_id,))
             target_plan = cur.fetchone()
             if not target_plan:
                 raise HTTPException(status_code=404, detail="plan_not_found")

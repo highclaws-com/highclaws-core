@@ -4,7 +4,6 @@
     "tag": "無料",
     "highlight": true,
     "name": "お試し",
-    "price": "$0",
     "period": "",
     "features": [
       "Standard機能すべてを含む",
@@ -21,7 +20,6 @@
     "tag": "一番人気",
     "highlight": true,
     "name": "Standard",
-    "price": "$5.99",
     "period": " / 月 / サンドボックス",
     "features": [
       "25GBストレージ + 4GBメモリの常時オンラインサンドボックス",
@@ -41,7 +39,6 @@
     "tag": "",
     "highlight": false,
     "name": "1ヶ月お試し",
-    "price": "$5.99",
     "period": " / 月 / サンドボックス",
     "features": [
       "Standard機能すべてを含む",
@@ -60,7 +57,6 @@
     "tag": "一番お得",
     "highlight": false,
     "name": "年間サブスク",
-    "price": "$60",
     "period": " / 年 / サンドボックス",
     "features": [
       "Standard機能すべてを含む",

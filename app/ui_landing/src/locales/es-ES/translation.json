@@ -87,6 +87,7 @@
   "pricing_desc_footnote": "¿Un mes sin actividad? Podemos pausar tu facturación a tiempo.",
   "success": "Correcto",
   "cancel_plan_button": "Cancelar",
+  "cancel_old_subscription": "Cancelar plan anterior",
   "resume_plan_button": "Reanudar",
   "subscribe_or_pay": "Suscribirse o pagar",
   "cancel_plan_title": "Cancelar plan",

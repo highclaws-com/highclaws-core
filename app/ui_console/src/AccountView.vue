@@ -580,7 +580,7 @@ const loadSubscription = async () => {
   const sub = data.subscription
   const usage = data.current_usage || {}
 
-  account.plan = intendedPlan?.price_internal_key || null
+  account.plan = intendedPlan?.name
   account.subscriptionStatus = sub?.paygate_status || null
   account.planTrialHours = plan?.monthly_quota__trial_hours
   account.planQuantity = sub?.quantity

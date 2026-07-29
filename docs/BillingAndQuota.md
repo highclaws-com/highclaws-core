@@ -7,15 +7,19 @@ maintains quota for storage and compute.
 
 Billing state is centered around three tables created by `app/billing/main.py`.
 
-`BillingPlans` stores Stripe-backed plan metadata and quota entitlements:
+`BillingPlans` stores Stripe-backed prices and their quota entitlements:
 
+- `name`: stable plan name copied from the Stripe Price `lookup_key`.
 - `monthly_quota__trial_hours`: free-plan VPS trial duration. `NULL` means no
 free-trial hour limit applies.
 - `monthly_quota__s3_cents`: monthly S3 budget in cents.
 - `active_usage_bar__vps_unit`: active VPS unit quota per subscription
 quantity.
-- `price_internal_key`: stable product UI key seeded from Stripe price
-`lookup_key`.
+- `price_internal_key`: the current Stripe lookup key used by the UI.
+- `paygate_price_id`: the exact Stripe Price ID.
+
+When a lookup key moves to a new Stripe Price, the old row remains with a
+`NULL` `price_internal_key` and a new row receives the lookup key.
 
 `BillingSubs` stores the user's current Stripe subscription state:
 

@@ -4,7 +4,6 @@
     "tag": "Free",
     "highlight": true,
     "name": "Trial",
-    "price": "$0",
     "period": "",
     "features": [
       "Includes all Standard features",
@@ -21,7 +20,6 @@
     "tag": "POPULAR",
     "highlight": true,
     "name": "Standard",
-    "price": "$5.99",
     "period": " / month / sandbox",
     "features": [
       "25GB Storage + 4GB RAM always-online sandbox",
@@ -41,7 +39,6 @@
     "tag": "",
     "highlight": false,
     "name": "One-Month Trial",
-    "price": "$5.99",
     "period": " / month / sandbox",
     "features": [
       "Includes all Standard features",
@@ -60,7 +57,6 @@
     "tag": "BEST VALUE",
     "highlight": false,
     "name": "Yearly",
-    "price": "$60",
     "period": " / year / sandbox",
     "features": [
       "Includes all Standard features",
