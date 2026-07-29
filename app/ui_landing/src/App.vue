@@ -731,12 +731,9 @@ const primevue = usePrimeVue();
 const currentYear = new Date().getFullYear();
 
 const CONSOLE_URL = "/console";
-const LEGAL_BASE_URL = import.meta.env.VITE_LEGAL_BASE_URL;
-if (!LEGAL_BASE_URL) {
-  throw new Error("VITE_LEGAL_BASE_URL is required");
-}
-const LEGAL_TERMS_URL = `${LEGAL_BASE_URL}/terms/`;
-const LEGAL_PRIVACY_URL = `${LEGAL_BASE_URL}/privacy/`;
+const LEGAL_BASE_URL = `${(import.meta.env.VITE_LEGAL_BASE_URL || "/").replace(/\/+$/, "")}/`;
+const LEGAL_TERMS_URL = `${LEGAL_BASE_URL}terms/`;
+const LEGAL_PRIVACY_URL = `${LEGAL_BASE_URL}privacy/`;
 const normalizedPath = window.location.pathname.replace(/\/+$/, "");
 const isPricingRoute = normalizedPath === "/pricing";
 
@@ -782,21 +779,19 @@ const chartData = computed(() => {
       "Dedalus Machines",
       "ClawSimple",
       "Amazon Quick",
+      "MiMo Claw",
       "Clawly",
       "MyClaw",
       "MiniMax",
       "KimiClaw",
-      "GenSpark",
-      "MiMo Claw",
       "HighClaws",
     ],
     datasets: [
       {
         label: "$",
-        data: [72.5, 65.32, 25, 20, 19, 16.6, 16, 15, 9.99, 6, 5.99],
+        data: [72.5, 65.32, 25, 20, 20, 19, 16.6, 16, 15, 10.99],
         backgroundColor: [
           "#ea580c", // Competitors
-          "#ea580c",
           "#ea580c",
           "#ea580c",
           "#ea580c",
