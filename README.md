@@ -24,6 +24,12 @@ Note: `SOURCE_GIT_SHA` is calculated when `config.env` is loaded. After pulling 
 code, load it again before building so the UI references the matching CDN tag:
 
 ## Tips
+Allow git-grep to search submodules:
+```sh
+git config --global submodule.recurse true
+git grep estimate_R2_cost_cents
+```
+
 Some commonly-used docker tricks and oneliners:
 ```sh
 # nice print containers
