@@ -777,19 +777,19 @@ const chartData = computed(() => {
     labels: [
       "Daytona",
       "Dedalus Machines",
+      "Kimi Claw",
+      "MyClaw",
       "ClawSimple",
-      "Amazon Quick",
+      "MaxClaw",
+      "ChatGPT Work",
       "MiMo Claw",
       "Clawly",
-      "MyClaw",
-      "MiniMax",
-      "KimiClaw",
       "HighClaws",
     ],
     datasets: [
       {
         label: "$",
-        data: [72.5, 65.32, 25, 20, 20, 19, 16.6, 16, 15, 10.99],
+        data: [72.5, 65.32, 31, 29, 25, 25, 20, 20, 19, 11.99],
         backgroundColor: [
           "#ea580c", // Competitors
           "#ea580c",
