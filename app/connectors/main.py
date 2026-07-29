@@ -16,6 +16,7 @@ from weixin_plugin import router as weixin_router
 
 DB_URL = os.environ.get("DB_URL")
 MAX_PERSONA_PROMPTS_PER_USER = int(os.environ.get("MAX_PERSONA_PROMPTS_PER_USER", "10"))
+MAX_FREE_MODELS_TO_OFFER = int(os.environ.get("MAX_FREE_MODELS_TO_OFFER", "3"))
 
 
 def init_db():
@@ -143,10 +144,6 @@ def validate_name(name):
         raise HTTPException(status_code=400, detail="Name must be 128 characters or fewer")
     if not all(c.isalnum() or c in "-_/.:" for c in name):
         raise HTTPException(status_code=400, detail="Name can only contain letters, numbers, hyphens, underscores, slashes, dots, and colons")
-
-
-def clamp_limit(limit):
-    return min(limit, 50)
 
 
 def sort_clause(table_alias, sort_field, sort_order, provider_columns):
@@ -345,7 +342,7 @@ def get_models(
     sort_field: str = Query("created_at"),
     sort_order: int = Query(-1, ge=-1, le=1)
 ):
-    limit = clamp_limit(limit)
+    limit = min(limit, 50)
     order_by = sort_clause("m", sort_field, sort_order, ["provider", "model_id"])
     used_by_sql = used_by_clause("m", "Models")
     try:
@@ -371,10 +368,8 @@ def get_models(
 
 @app.get("/api/v1/free_models")
 def get_free_models(
-    limit: int = Query(5, ge=1),
     offset: int = Query(0, ge=0),
 ):
-    limit = clamp_limit(limit)
     used_by_sql = used_by_clause("m", "Models")
     try:
         with psycopg.connect(DB_URL) as conn:
@@ -389,7 +384,7 @@ def get_free_models(
                     ORDER BY used_by_total ASC, m.created_at DESC
                     LIMIT %s OFFSET %s
                 """
-                cur.execute(query, (limit, offset))
+                cur.execute(query, (MAX_FREE_MODELS_TO_OFFER, offset))
                 rows = cur.fetchall()
                 total_records = rows[0]['total_count'] if rows else 0
                 return {"items": rows, "total_records": total_records}
@@ -464,7 +459,7 @@ def get_connectors(
     sort_field: str = Query("created_at"),
     sort_order: int = Query(-1, ge=-1, le=1)
 ):
-    limit = clamp_limit(limit)
+    limit = min(limit, 50)
     order_by = sort_clause("c", sort_field, sort_order, ["provider"])
     used_by_sql = used_by_clause("c", "Connectors")
     try:

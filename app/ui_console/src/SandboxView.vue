@@ -1467,8 +1467,7 @@ const activeActionItems = computed(() => {
             } else {
               try {
                 createForm.availableModels = await fetchAttachableModels({
-                  userLimit: maxRidsPerReload,
-                  freeLimit: 2
+                  userLimit: maxRidsPerReload
                 })
               } catch (e) {
                 console.error(e)
@@ -1915,14 +1914,12 @@ const connectImButtonLabel = computed(() => {
   return t('create')
 })
 
-const fetchAttachableModels = async ({ userLimit, freeLimit }) => {
+const fetchAttachableModels = async ({ userLimit }) => {
   const [userRes, freeRes] = await Promise.all([
     axios.get(`${connectorsApiPrefix}models`, {
       params: { limit: userLimit, sort_field: 'used_by_total', sort_order: 1 }
     }),
-    axios.get(`${connectorsApiPrefix}free_models`, {
-      params: { limit: freeLimit }
-    })
+    axios.get(`${connectorsApiPrefix}free_models`)
   ])
 
   const userModels = (userRes.data.items || []).map(m => ({ ...m, isFree: false }))
@@ -1995,8 +1992,7 @@ const createSandbox = async () => {
   } else {
     try {
       createForm.initialAvailableModels = await fetchAttachableModels({
-        userLimit: 5,
-        freeLimit: 2
+        userLimit: 5
       })
     } catch (e) {
       console.error('Failed to fetch models:', e)
