@@ -26,7 +26,7 @@
     "包含瀏覽器與高階 AI 模型額度的",
     "雲端 AI 助理（24 小時在線）"
   ],
-  "sandbox_features_title": "強大沙盒，配置拉滿",
+  "sandbox_features_title": "強大沙盒，效能滿載",
   "free_models_title": "免費模型，開箱即用",
   "browser_title": "互動簡單，輕鬆分享",
   "browser_img_title": "與 AI 即時共享瀏覽器",
@@ -120,7 +120,7 @@
   "has_invite_code": "我有邀請碼",
   "free_trial_checkout_note": "你將被導向安全的第三方支付平台。注意：試用方案完全免費，此流程僅用於確認試用方案已啟用。",
   "invite_code_label": "邀請碼或優惠碼（選填）",
-  "invite_code_valid": "邀請碼已驗證。",
+  "invite_code_valid": "邀請碼可用。",
   "waitlist_join_success": "有名額時我們會通知你。",
   "waitlist_leave_success": "你將不再收到名額通知。",
   "admission_error_invalid_code": "此邀請碼無效。"

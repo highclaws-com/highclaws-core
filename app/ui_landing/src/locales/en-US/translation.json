@@ -97,7 +97,7 @@
   "cancel_plan_success": "The subscription or purchased plan has been successfully canceled.",
   "quantity_input_title": "Please select the maximum number of sandboxes you want to run concurrently (this determines the quantity to purchase).",
   "continue": "Continue",
-  "reconsider": "Think Again",
+  "reconsider": "Go Back",
   "error": "Error",
   "error_config_missing": "Configuration for this plan is missing, please try again later.",
   "disabled_plan_switch_tooltip": "Fully cancel your current plan before choosing this option.",
