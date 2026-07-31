@@ -2,9 +2,11 @@ import json
 import os
 import time
 import urllib.request
+from collections import Counter
 from datetime import datetime, timedelta
 
 import psycopg
+from psycopg.types.json import Jsonb
 
 from task_utils import (
     UserFacingError,
@@ -119,40 +121,18 @@ def _active_user_vps_rows(uid):
     return rows
 
 
-def _latest_user_disk_activity(uid, rows):
-    latest = None
-    for row in rows:
-        if row.get("ProvisionProxy_status") in DEAD_STATUSES:
-            continue
-
-        proxy = row.get("ProvisionProxy_result") or {}
-        host = proxy.get("host")
-        if not host:
-            continue
-
-        try:
-            overview = relay_sandbox_mgr_request(
-                uid,
-                f"https://{host}/mgr/api/v1/overview",
-                "GET",
+def _record_latest_user_disk_activity(uid, overviews):
+    last_disk_activity_at = None
+    for overview in overviews:
+        for disk in overview.get("disks", {}).get("disks", []):
+            if not disk.get("last_accessed_at"):
+                continue
+            accessed_at = datetime.fromisoformat(
+                str(disk["last_accessed_at"]).replace("Z", "+00:00")
             )
-            disks = overview.get("disks", {}).get("disks", [])
-            for disk in disks:
-                if not disk.get("last_accessed_at"):
-                    continue
-                accessed_at = datetime.fromisoformat(
-                    str(disk["last_accessed_at"]).replace("Z", "+00:00")
-                )
-                if latest is None or accessed_at > latest:
-                    latest = accessed_at
-        except Exception as e:
-            print(f"sandbox overview failed: uid={uid}, host={host}: {e}", flush=True)
-            continue
-    return latest
+            if last_disk_activity_at is None or accessed_at > last_disk_activity_at:
+                last_disk_activity_at = accessed_at
 
-
-def _record_latest_user_disk_activity(uid, rows):
-    last_disk_activity_at = _latest_user_disk_activity(uid, rows)
     if last_disk_activity_at is None:
         return None
 
@@ -169,6 +149,34 @@ def _record_latest_user_disk_activity(uid, rows):
               AND month_end > now()
         ''', (last_disk_activity_at, last_disk_activity_at, uid))
     return last_disk_activity_at
+
+
+def _record_latest_user_model_usage(uid, overviews):
+    usage_id = overviews[0]["modelproxy"]["usage_id"]
+    if any(
+        overview["modelproxy"]["usage_id"] != usage_id
+        for overview in overviews
+    ):
+        return
+
+    total_used = {}
+    for overview in overviews:
+        for model, used in overview["modelproxy"]["usage"].items():
+            total_used[model] = Counter(total_used.get(model)) + Counter(used)
+
+    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        cur.execute('''
+            UPDATE "BillingUsage"
+            SET used_quota__model_tokens = %s
+            WHERE id = %s
+              AND uid = %s
+              AND period_closed_at IS NULL
+        ''', (
+            Jsonb(total_used),
+            usage_id,
+            uid,
+        ))
+    return total_used
 
 
 def _reconcile_user_vps(uid, rows):
@@ -246,7 +254,38 @@ def _billing_enforcer_repeat():
     for uid in users:
         try:
             rows = _active_user_vps_rows(uid)
-            last_disk_activity_at = _record_latest_user_disk_activity(uid, rows)
+        except Exception as e:
+            print(
+                f"Active sandbox query failed for uid={uid}: "
+                f"{type(e).__name__}: {e}",
+                flush=True,
+            )
+            continue
+
+        last_disk_activity_at = None
+        model_usage = None
+        try:
+            overviews = [
+                relay_sandbox_mgr_request(
+                    uid,
+                    f'https://{row["ProvisionProxy_result"]["host"]}/mgr/api/v1/overview',
+                    "GET",
+                )
+                for row in rows
+            ]
+
+            last_disk_activity_at = _record_latest_user_disk_activity(uid, overviews)
+
+            model_usage = _record_latest_user_model_usage(uid, overviews)
+
+        except Exception as e:
+            print(
+                f"Sandbox usage reconcile failed for uid={uid}: "
+                f"{type(e).__name__}: {e}",
+                flush=True,
+            )
+
+        try:
             trial_heartbeat(uid)
             results.append({
                 "uid": uid,
@@ -254,7 +293,8 @@ def _billing_enforcer_repeat():
                     last_disk_activity_at.isoformat()
                     if last_disk_activity_at else None
                 ),
-                **_reconcile_user_vps(uid, rows),
+                "model_usage": model_usage,
+                **_reconcile_user_vps(uid, rows.copy()),
             })
         except Exception as e:
             print(f"VPS billing reconcile failed for uid={uid}: {type(e).__name__}: {e}", flush=True)

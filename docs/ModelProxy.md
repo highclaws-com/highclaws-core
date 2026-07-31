@@ -13,19 +13,21 @@ Hermes or curl
   -> select upstream and inject its credential
   -> forward request
   -> translate provider-specific responses when required
-  -> scan/redact response and record usage
+  -> scan/redact response and update stats.json
   -> client
 ```
 
-`sandbox_model_proxy` runs ClawShell and is defined in
-`sandbox_server.yml`. It is reachable by other containers on `untrusted_net`
-but does not publish a host port.
+`sandbox_model_proxy` runs unmodified ClawShell.
 
 The proxy reads:
 
 - `app/sandbox_model_proxy/clawshell.toml`: upstream URLs and key mappings;
 - `secrets/models/`: OAuth credentials;
 - `mnt/clawshell/stats.json`: persisted request and token counters.
+
+`sandbox_mgr` reports saved model usage plus the current `stats.json` counters.
+On model changes it stops ClawShell, saves the final counters under the old
+model, and resets `stats.json` for the next model.
 
 ## Routing
 

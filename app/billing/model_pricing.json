@@ -1,0 +1,14 @@
+{
+  "quota_per_plan_quantity": {
+    "_": 60000000,
+    "free_trial": 10000000
+  },
+  "_": {
+    "input_price": 0.01652,
+    "output_price": 0.28
+  },
+  "opencode-go/mimo-v2.5-pro": {
+    "input_price": 0.0467625,
+    "output_price": 0.87
+  }
+}

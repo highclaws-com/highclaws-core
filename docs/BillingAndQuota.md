@@ -39,6 +39,7 @@ When a lookup key moves to a new Stripe Price, the old row remains with a
 - `month_trial_started_at`: first free-trial VPS usage timestamp for this
 period.
 - `used_quota__s3_cents`: last refreshed storage usage cost.
+- `used_quota__model_tokens`: raw token counters keyed by `provider/model_id`.
 
 Stripe webhook handling calls `upsert_subscription()` when checkout completes
 or a subscription changes. That function saves `BillingSubs`, calls
@@ -89,6 +90,25 @@ The user-facing storage quota API is `GET /api/v1/quota/storage`. It returns:
 - `total_quota_s3_cents`
 - `used_s3_cents`
 - `quantity`
+
+## Shared Model Quota
+
+`sandbox_mgr` reports saved model usage plus the current ClawShell `stats.json`.
+When the configured model changes, it saves those counters under the old model
+and resets `stats.json`. The billing worker sums the raw tokens by provider/model
+and overwrites `BillingUsage.used_quota__model_tokens`; prices are not stored.
+
+`app/billing/model_pricing.json` defines dollar-per-million-token prices; its
+`_` entry is the fallback for models
+without an explicit entry. The public
+`GET /public/model-quota/{provision_id}` endpoint calculates:
+
+```text
+quota_per_plan_quantity[plan.name] × subscription quantity - user usage
+```
+
+`sandbox_mgr` polls this quota and stops ClawShell when its local ledger reaches
+the limit.
 
 ## VPS Compute Quota Maintenance
 

@@ -1,4 +1,7 @@
+import json
+import math
 import os
+
 import psycopg
 from psycopg.rows import dict_row
 from s3 import query_s3_usage_cents, publish_s3_quota_file
@@ -158,6 +161,62 @@ def mock_s3_usage(uid, used_s3_cents):
         usage["month_start"],
         used_s3_cents,
     )
+
+
+def get_sandbox_model_quota(provision_id: str):
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                """
+                SELECT
+                    usage.id AS usage_id,
+                    usage.month_start AS period_start,
+                    usage.used_quota__model_tokens,
+                    sub.quantity AS plan_quantity,
+                    plan.name AS plan_name
+                FROM "Sandbox" sandbox
+                JOIN "BillingSubs" sub ON sub.uid = sandbox.user_uid
+                JOIN "BillingPlans" plan ON plan.id = sub.intended_plan_id
+                JOIN "BillingUsage" usage ON usage.sub_id = sub.id
+                    AND usage.period_closed_at IS NULL
+                WHERE sandbox.provision_id = %s
+                  AND sandbox.status NOT IN ('deleted', 'deleting', 'failure')
+                  AND sub.paygate_status IN ('active', 'trialing', 'past_due')
+                ORDER BY usage.month_start DESC
+                LIMIT 1
+                """,
+                (provision_id,),
+            )
+            row = cur.fetchone()
+            if row is None:
+                return None
+
+    with open(
+        os.environ.get("MODEL_PRICING_PATH", "/app/model_pricing.json"),
+        encoding="utf-8",
+    ) as f:
+        pricing = json.load(f)
+
+    plan_quota = pricing["quota_per_plan_quantity"]
+    quota_per_plan = plan_quota.get(row["plan_name"], plan_quota["_"])
+
+    total_used = 0
+    for model, used in row["used_quota__model_tokens"].items():
+        model_pricing = pricing.get(model, pricing["_"])
+        total_used += (
+            used["input_tokens"] * model_pricing["input_price"]
+            + used["output_tokens"] * model_pricing["output_price"]
+        )
+
+    remaining = (
+        quota_per_plan * row["plan_quantity"] - math.ceil(total_used)
+    )
+    return {
+        "usage_id": row["usage_id"],
+        "period_start": row["period_start"],
+        "microdollars": max(0, remaining),
+        "pricing": pricing,
+    }
 
 
 if __name__ == "__main__":
