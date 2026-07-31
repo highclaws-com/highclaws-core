@@ -204,8 +204,8 @@ def get_sandbox_model_quota(provision_id: str):
     for model, used in row["used_quota__model_tokens"].items():
         model_pricing = pricing.get(model, pricing["_"])
         total_used += (
-            used["input_tokens"] * model_pricing["input_price"]
-            + used["output_tokens"] * model_pricing["output_price"]
+            used.get("input_tokens", 0) * model_pricing["input_price"]
+            + used.get("output_tokens", 0) * model_pricing["output_price"]
         )
 
     remaining = (

@@ -2,7 +2,7 @@ import json
 import os
 import time
 import urllib.request
-from collections import Counter
+from collections import defaultdict
 from datetime import datetime, timedelta
 
 import psycopg
@@ -159,10 +159,11 @@ def _record_latest_user_model_usage(uid, overviews):
     ):
         return
 
-    total_used = {}
+    total_used = defaultdict(lambda: {"input_tokens": 0, "output_tokens": 0})
     for overview in overviews:
         for model, used in overview["modelproxy"]["usage"].items():
-            total_used[model] = Counter(total_used.get(model)) + Counter(used)
+            total_used[model]["input_tokens"] += used.get("input_tokens", 0)
+            total_used[model]["output_tokens"] += used.get("output_tokens", 0)
 
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         cur.execute('''
