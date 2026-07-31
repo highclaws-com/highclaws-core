@@ -833,11 +833,21 @@ uv run --with requests --with proxmoxer -- \
     --cloud-init app/rq_provision/cloud-init/selfhost-debian-trixie.hello.yml
 ```
 
+### Update sandbox service
 To log in to a sandbox:
 ```sh
-# checking the port mapping offline:
+# list the port mapping offline or obtain the SSH via database:
 python ./scripts/pve_netw_mapping.py
 # assuming sandbox ssh port is mapped to PVE port $PORT
 ssh-keygen -R "[$IP]:$PORT"
 ssh -i secrets/provision/id_ed25519 -p $PORT sandbox@$IP
+```
+
+Go to `/opt/sandbox` and switch to root:
+```sh
+docker compose -f swarm_service.yml pull --policy always
+source .env
+export SANDBOX_JWT=""
+docker compose --progress=plain -f sandbox_server.yml -p $BOOTSTRAP_NODE_ID up \
+    --detach --remove-orphans --quiet-pull --pull missing
 ```
