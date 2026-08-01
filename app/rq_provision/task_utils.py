@@ -282,21 +282,30 @@ def task_with_db_mark_success(job, connection, result, *args, **kwargs):
     db_update_field(table, rid, dict(status='success'))
 
 
+def db_release_claimed_bkts(bkt_rids, uid, claimed_by_provision_id):
+    if not bkt_rids:
+        return
+    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        cur.execute('''
+            UPDATE "ProvisionBkt"
+            SET status = 'success', result = result - 'claimed_by_provision_id'
+            WHERE id = ANY(%s)
+              AND user_uid = %s
+              AND status = 'claimed'
+              AND result->>'claimed_by_provision_id' = %s
+        ''', (bkt_rids, uid, claimed_by_provision_id))
+
+
 def task_with_db_mark_failure(job, connection, type, value, tb):
-    table, rid = job.meta.get('table'), job.meta.get('rid')
+    table, rid, uid, provision_id = (
+        job.meta.get('table'), job.meta.get('rid'),
+        job.meta.get('user_uid'), job.meta.get('provision_id')
+    )
     db_update_field(table, rid, dict(status='failure'))
 
     if release_claimed := job.meta.get('release_claimed_on_failure'):
         try:
-            with psycopg.connect(db_url) as conn, conn.cursor() as cur:
-                for claimed_table, claimed_rid in release_claimed:
-                    cur.execute(
-                        sql.SQL('''UPDATE {}
-                            SET status = 'success'
-                            WHERE id = %s AND user_uid = %s AND status = 'claimed' ''')
-                            .format(sql.Identifier(claimed_table)),
-                        (claimed_rid, job.meta.get('user_uid'))
-                    )
+            db_release_claimed_bkts(release_claimed, uid, provision_id)
         except Exception as e:
             print(f"Failed to release claimed resources {release_claimed}: {e}")
 
@@ -552,10 +561,12 @@ def db_get_orphan_bkts(
         return cur.fetchall()
 
 
-def db_claim_orphan_bkt(user_uid: int, provision_id: str):
+def db_claim_orphan_bkt(user_uid: int, provision_id: str,
+                        claimed_by_provision_id: str):
     query = '''
         UPDATE "ProvisionBkt" bkt
-        SET status = 'claimed'
+        SET status = 'claimed', result = bkt.result ||
+            jsonb_build_object('claimed_by_provision_id', %s)
         FROM "Sandbox" def
         WHERE def.provision_id = bkt.provision_id
           AND def.user_uid = %s
@@ -565,7 +576,7 @@ def db_claim_orphan_bkt(user_uid: int, provision_id: str):
         RETURNING bkt.id AS bkt_rid, bkt.result AS bkt_result
     '''
     with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(query, (user_uid, provision_id))
+        cur.execute(query, (claimed_by_provision_id, user_uid, provision_id))
         return cur.fetchone()
 
 

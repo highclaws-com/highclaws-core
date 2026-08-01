@@ -13,6 +13,7 @@ import billing_enforcer
 import target_router
 from task_utils import (
     db_create_tables_if_not_exists,
+    db_release_claimed_bkts,
     db_update_field,
     certs_cli_bootstrap,
     parse_spec_configs,
@@ -155,14 +156,14 @@ def sandbox_provision_start(
     node_id = new_uuid(4)
 
     if recover_provision_id:
-        res = db_claim_orphan_bkt(uid, recover_provision_id)
+        res = db_claim_orphan_bkt(uid, recover_provision_id, provision_id)
         if not res:
             raise HTTPException(
                 status_code=400,
                 detail=f"Source provision not found or not an orphan: {recover_provision_id}"
         )
         bkt_key = res['bkt_result']['bucket_key']
-        claimed_bkt.append(("ProvisionBkt", res['bkt_rid']))
+        claimed_bkt.append(res['bkt_rid'])
 
     if uid == 1:
         def_job = run_provision(redis_queue, "Sandbox", uid, provision_id,
@@ -195,10 +196,14 @@ def sandbox_provision_start(
                     dict(name=name, node_id=node_id, vps_unit=vps_unit),
                     in_transaction=lambda cur: billing_enforcer.guard_units(cur, uid, quota, vps_unit)
                 )
-            except UserFacingError as e:
-                for tab, rid in claimed_bkt:
-                    db_update_field(tab, rid, {"status": "success"}, allows_user=uid)
-                raise HTTPException(status_code=403, detail={"code": e.code, "message": str(e)})
+            except Exception as e:
+                db_release_claimed_bkts(claimed_bkt, uid, provision_id)
+                if isinstance(e, UserFacingError):
+                    raise HTTPException(
+                        status_code=403,
+                        detail={"code": e.code, "message": str(e)}
+                    )
+                raise
             if bkt_key:
                 bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
                                         partial(task_attach_s3_bucket, bkt_key, tier, s3_provider),
@@ -329,7 +334,7 @@ def list_provisions(uid: int = Header(alias="X-User-Uid"),
         raise HTTPException(status_code=500, detail=str(e))
 
 
-def should_skip_teardown_bkt_on_failed_recovery(provision, table):
+def should_keep_bkup_bkt_on_failed_recovery(provision, table):
     bkt_result = provision.get('ProvisionBkt_result') or {}
     return (
         table == 'ProvisionBkt'
@@ -369,7 +374,7 @@ def sandbox_provision_delete(
             continue
 
         kwargs = provision.get(f'{tab}_result') or {}
-        teardown_fn = None if should_skip_teardown_bkt_on_failed_recovery(
+        teardown_fn = None if should_keep_bkup_bkt_on_failed_recovery(
             provision, tab
         ) else partial(
             provision_tables_teardown_fn_table[tab], **kwargs
