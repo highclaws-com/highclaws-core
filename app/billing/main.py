@@ -904,6 +904,7 @@ def get_vps_free_trial_usage(uid: int = Header(alias="X-User-Uid")):
                 FROM "BillingSubs" sub
                 JOIN "BillingPlans" plan ON sub.plan_id = plan.id
                 LEFT JOIN "BillingUsage" usage ON usage.uid = ANY(%s)
+                    AND usage.period_closed_at IS NULL
                     AND usage.month_trial_started_at IS NOT NULL
                     -- The lookback window dynamically scales to accommodate "super benefit" trial ext.
                     -- (> 30 days) to prevent the initial trial start date from prematurely aging out.
