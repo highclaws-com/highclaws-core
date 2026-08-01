@@ -251,6 +251,42 @@
         </div>
       </Popover>
 
+      <!-- Model Usage History Dialog -->
+      <Dialog v-model:visible="modelHistoryDialog.visible" modal :header="$t('model_usage_history')" :style="{ width: '48rem', maxWidth: '90vw' }">
+        <div class="model-history-content">
+          <section class="model-history-section">
+            <div class="model-history-heading">
+              <span>{{ $t('input_tokens') }}</span>
+              <span>{{ formatTokenCount(modelHistoryStats.inputTotal) }}</span>
+            </div>
+            <MeterGroup
+              :value="modelHistoryStats.inputMeters"
+              :max="modelHistoryStats.inputTotal || 1"
+              labelOrientation="vertical"
+            />
+          </section>
+
+          <section class="model-history-section">
+            <div class="model-history-heading">
+              <span>{{ $t('output_tokens') }}</span>
+              <span>{{ formatTokenCount(modelHistoryStats.outputTotal) }}</span>
+            </div>
+            <MeterGroup
+              :value="modelHistoryStats.outputMeters"
+              :max="modelHistoryStats.outputTotal || 1"
+              labelOrientation="vertical"
+            />
+          </section>
+
+          <section class="model-history-section">
+            <div class="model-history-heading">
+              <span>{{ $t('model_quota') }}</span>
+            </div>
+            <MeterGroup :value="modelHistoryStats.quotaMeter" :max="100" labelOrientation="vertical" />
+          </section>
+        </div>
+      </Dialog>
+
       <!-- Create Dialog -->
       <Dialog v-model:visible="createForm.visible" modal :header="$t(createForm.headerKey)" :style="{ width: '28rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
@@ -730,7 +766,7 @@ const mockNodes = [
     key: '0',
     data: { type: 'sandbox', name: 'very-long-sandbox-name-up-to-32c', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 3, created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectorProviderNames: [] },
     children: [
-      { key: '0-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-0', hostUrl: 'https://example.com', provider: 'openrouter', model_name: 'gpt-4o', requests_total: 42, prompt_tokens_total: 123456, completion_tokens_total: 7890, total_tokens_used: 131346 }, children: [] },
+      { key: '0-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-0', hostUrl: 'https://example.com', provider: 'openrouter', model_name: 'gpt-4o', requests_total: 42, prompt_tokens_total: 2909005, completion_tokens_total: 40227, total_tokens_used: 2949232, historical_used_microdollars: 3864200, historical_quota_microdollars: 10000000, historical_usage: { 'openrouter/gpt-4o': { input_tokens: 1240000, output_tokens: 18500 }, 'opencode-go/mimo-v2.5-pro': { input_tokens: 1058000, output_tokens: 14381 }, 'opencode-go/deepseek-v4-pro': { input_tokens: 611005, output_tokens: 7346 } } }, children: [] },
       { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', tabCount: 2, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'], tabIds: ['mock-google', 'mock-github'] } },
       { key: '0-1-disk', data: { type: 'worktree', name: 'thirty-two-chars-long-worktree-1', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString(), usage_bytes: 1024 * 1024 * 150, usage_others: 1024 * 1024 * 250 } },
       { key: '0-2-db', data: { type: 'database', name: 'foo', status: 'ready', hostUrl: 'https://example.com', tableCount: 2, tables: ['users', 'sessions'], created_at: new Date(Date.now() - 1000 * 60 * 60).toISOString(), username: 'user_e3f2', password: 'mockpassword123', db_host: 'db', db_port: 5432 } }
@@ -834,7 +870,10 @@ const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp, mappedPort
         requests_total: ov.data.modelproxy?.requests_total || 0,
         prompt_tokens_total: promptTokens,
         completion_tokens_total: completionTokens,
-        total_tokens_used: promptTokens + completionTokens
+        total_tokens_used: promptTokens + completionTokens,
+        historical_used_microdollars: ov.data.modelproxy?.used_microdollars || 0,
+        historical_quota_microdollars: ov.data.modelproxy?.quota_microdollars || 0,
+        historical_usage: ov.data.modelproxy?.usage || {}
       },
       children: []
     })
@@ -1645,6 +1684,17 @@ const activeActionItems = computed(() => {
           }
         }
       },
+      {
+        key: 'model_usage_history',
+        label: t('model_usage_history'),
+        icon: 'pi pi-chart-bar',
+        command: () => {
+          modelHistoryDialog.usage = node.data.historical_usage || {}
+          modelHistoryDialog.usedMicrodollars = node.data.historical_used_microdollars || 0
+          modelHistoryDialog.quotaMicrodollars = node.data.historical_quota_microdollars || 0
+          modelHistoryDialog.visible = true
+        }
+      },
       { key: 'sep', separator: true },
       {
         key: 'disconnect_ai_model',
@@ -1856,6 +1906,57 @@ const openActionMenu = async (event, node) => {
 
 
 // --- Dialogs ---
+const MODEL_USAGE_COLORS = [
+  'var(--p-blue-500)',
+  'var(--p-cyan-500)',
+  'var(--p-orange-500)',
+  'var(--p-purple-500)',
+  'var(--p-green-500)',
+  'var(--p-pink-500)'
+]
+
+const modelHistoryDialog = reactive({
+  visible: false,
+  usage: {},
+  usedMicrodollars: 0,
+  quotaMicrodollars: 0
+})
+
+const modelHistoryStats = computed(() => {
+  const inputMeters = []
+  const outputMeters = []
+
+  Object.entries(modelHistoryDialog.usage).forEach(([model, usage], index) => {
+    const meter = {
+      label: model,
+      color: MODEL_USAGE_COLORS[index % MODEL_USAGE_COLORS.length]
+    }
+    inputMeters.push({ ...meter, value: Number(usage?.input_tokens || 0) })
+    outputMeters.push({ ...meter, value: Number(usage?.output_tokens || 0) })
+  })
+
+  const inputTotal = inputMeters.reduce((total, meter) => total + meter.value, 0)
+  const outputTotal = outputMeters.reduce((total, meter) => total + meter.value, 0)
+  const quotaPercentage = modelHistoryDialog.quotaMicrodollars
+    ? Math.min(100, Math.round(modelHistoryDialog.usedMicrodollars / modelHistoryDialog.quotaMicrodollars * 100))
+    : 0
+
+  return {
+    inputMeters,
+    outputMeters,
+    inputTotal,
+    outputTotal,
+    quotaMeter: [{
+      label: t('model_quota_usage', {
+        used: `$${(Number(modelHistoryDialog.usedMicrodollars) / 1000000).toFixed(2)}`,
+        quota: `$${(Number(modelHistoryDialog.quotaMicrodollars) / 1000000).toFixed(2)}`
+      }),
+      color: 'var(--p-primary-color)',
+      value: quotaPercentage
+    }]
+  }
+})
+
 const createForm = reactive({
   visible: false,
   subject: 'sandbox',
@@ -2744,6 +2845,33 @@ const onPageChange = (event) => {
   align-items: center;
   justify-content: flex-end;
   width: 100%;
+}
+
+.model-history-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  padding: 0.5rem 0 1rem;
+}
+
+.model-history-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.model-history-heading {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 600;
+}
+
+.model-history-section :deep(.p-metergroup-label-list) {
+  gap: 0.5rem;
+}
+
+.model-history-section :deep(.p-metergroup-label-text) {
+  overflow-wrap: anywhere;
 }
 
 .file-access-mode-selector {
