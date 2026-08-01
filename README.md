@@ -15,7 +15,7 @@ docker compose -f portainer.yml up --remove-orphans
 
 To reduce risk, only visit `https://127.0.0.1:9443/` from forwarded HTTPS port over SSH:
 ```sh
-ssh -i secrets/provision/id_ed25519 -N -L 9443:127.0.0.1:9443 sandbox@$IP
+ssh -i secrets/provision/id_ed25519 -N -L 9443:127.0.0.1:9443 sandbox@$SWARM_IP
 ```
 
 Read `./docs/CDN.md` to set up CDN repository secrets.
@@ -803,18 +803,17 @@ installimage
 # In the editor, click "10 Quit"
 # Install... (~15 min)
 reboot
-# assuming PVE IP is $IP
-./scripts/pve_setup.sh $IP
+# assuming PVE IP is $PVE_IP
+./scripts/pve_setup.sh $PVE_IP
 # to allow swarm access
-./scripts/pve_firewall.sh root $IP <swarm-ip>
+./scripts/pve_firewall.sh root $PVE_IP <swarm-ip-1> <swarm-ip-2> ...
 # test access
-curl --insecure https://$IP:8006/ | head -10
+curl --insecure https://$PVE_IP:8006/ | head -10
 ```
 
 On the swarm nodes:
 ```sh
-# assuming PVE IP is $IP
-./scripts/pve_save_secrets.sh root $IP
+./scripts/pve_save_secrets.sh root $PVE_IP
 ```
 
 (Optional) Utilize the PVE firewall setup script to secure swarm nodes as well:
@@ -827,12 +826,12 @@ Update and pre-build a VM template
 URL_PREFIX=https://cloud.debian.org/images/cloud
 URL_PATH=trixie/20260623-2518
 URL_IMG=debian-13-genericcloud-amd64-20260623-2518.qcow2
-./scripts/pve_template_roll.sh $IP \
+./scripts/pve_template_roll.sh $PVE_IP \
     ${URL_PREFIX}/${URL_PATH}/${URL_IMG}
 # To test a hello-world provisioning:
 uv run --with requests --with proxmoxer -- \
     scripts/pve_test.py \
-    --pve-ip $IP \
+    --pve-ip $PVE_IP \
     --assign-ip 10.20.0.65/24 \
     --cloud-init app/rq_provision/cloud-init/selfhost-debian-trixie.hello.yml
 ```
@@ -843,8 +842,8 @@ To log in to a sandbox:
 # list the port mapping offline or obtain the SSH via database:
 python ./scripts/pve_netw_mapping.py
 # assuming sandbox ssh port is mapped to PVE port $PORT
-ssh-keygen -R "[$IP]:$PORT"
-ssh -i secrets/provision/id_ed25519 -p $PORT sandbox@$IP
+ssh-keygen -R "[$PVE_IP]:$PORT"
+ssh -i secrets/provision/id_ed25519 -p $PORT sandbox@$PVE_IP
 ```
 
 Go to `/opt/sandbox` and switch to root:
