@@ -661,8 +661,8 @@ const onInvoicePageChange = async (event) => {
     console.error('Failed to load invoices', error)
     toast.add({
       severity: 'error',
-      summary: 'Error',
-      detail: 'Failed to load invoices.',
+      summary: t('error'),
+      detail: t('err_refresh_failed'),
       life: 5000
     })
   }
@@ -693,8 +693,8 @@ const refreshAccount = async () => {
     console.error('Failed to load account', error)
     toast.add({
       severity: 'error',
-      summary: 'Error',
-      detail: 'Failed to refresh account information.',
+      summary: t('error'),
+      detail: t('err_refresh_failed'),
       life: 5000
     })
   } finally {
