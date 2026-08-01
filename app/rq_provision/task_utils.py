@@ -566,7 +566,7 @@ def db_claim_orphan_bkt(user_uid: int, provision_id: str,
     query = '''
         UPDATE "ProvisionBkt" bkt
         SET status = 'claimed', result = bkt.result ||
-            jsonb_build_object('claimed_by_provision_id', %s)
+            jsonb_build_object('claimed_by_provision_id', %s::text)
         FROM "Sandbox" def
         WHERE def.provision_id = bkt.provision_id
           AND def.user_uid = %s
