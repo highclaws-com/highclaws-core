@@ -281,15 +281,15 @@ def redeem_admission_code(
                     detail="active_subscription_required"
                 )
 
-            # Reset the trial clock so the redeemed hours start fresh.
+            # Reset the trial clock and free model quota.
             # The next heartbeat re-stamps month_trial_started_at to now().
             cur.execute(
                 '''
                 UPDATE "BillingUsage"
-                SET month_trial_started_at = NULL
+                SET month_trial_started_at = NULL,
+                    used_quota__model_tokens = '{}'::jsonb
                 WHERE uid = %s
                   AND period_closed_at IS NULL
-                  AND month_trial_started_at IS NOT NULL
                 ''',
                 (uid,)
             )
