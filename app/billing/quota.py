@@ -208,13 +208,11 @@ def get_sandbox_model_quota(provision_id: str):
             + used.get("output_tokens", 0) * model_pricing["output_price"]
         )
 
-    remaining = (
-        quota_per_plan * row["plan_quantity"] - math.ceil(total_used)
-    )
     return {
         "usage_id": row["usage_id"],
         "period_start": row["period_start"],
-        "microdollars": max(0, remaining),
+        "used_microdollars": math.ceil(total_used),
+        "quota_microdollars": quota_per_plan * row["plan_quantity"],
         "pricing": pricing,
     }
 
