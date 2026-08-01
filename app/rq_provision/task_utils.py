@@ -392,7 +392,7 @@ def noob_teardown(**kwargs):
     return None
 
 
-def soft_delete_provision_records(redis_queue, table, rid, teardown_fn, dep_jobs=None):
+def soft_delete_provision_records(redis_queue, table, rid, teardown_fn, dep_jobs=None, enqueue=True):
     if dep_jobs is None:
         dep_jobs = []
 
@@ -407,26 +407,30 @@ def soft_delete_provision_records(redis_queue, table, rid, teardown_fn, dep_jobs
             raise HTTPException(status_code=409, detail="deletion conflict.")
         conn.commit()
 
-    enqueue_kwargs = dict(
+    job_kwargs = dict(
         meta=dict(
             table=table,
             rid=rid
         ),
         on_success=task_with_db_mark_teardown_status,
         on_failure=task_with_db_mark_teardown_status,
-        job_timeout=max_teardown_timeout,
+        timeout=max_teardown_timeout,
         result_ttl=max_broker_job_ttl,
         failure_ttl=max_broker_job_ttl
     )
 
     if dep_jobs:
-        enqueue_kwargs['depends_on'] = Dependency(
+        job_kwargs['depends_on'] = Dependency(
             jobs=dep_jobs,
             allow_failure=True # allow failure, to avoid getting stuck in "deleting" state
         )
 
     fn = noob_teardown if teardown_fn is None else teardown_fn
-    return redis_queue.enqueue(fn, **enqueue_kwargs)
+    job = redis_queue.create_job(fn, **job_kwargs)
+    if enqueue:
+        return redis_queue.enqueue_job(job)
+    job.save()
+    return job
 
 
 def hard_delete_provision_records(table, user_uid, provision_id):

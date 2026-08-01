@@ -379,7 +379,9 @@ def sandbox_provision_delete(
         ) else partial(
             provision_tables_teardown_fn_table[tab], **kwargs
         )
-        job = soft_delete_provision_records(redis_queue, tab, rid, teardown_fn)
+        job = soft_delete_provision_records(
+            redis_queue, tab, rid, teardown_fn, enqueue=False
+        )
         job_ids[tab] = job.id
         dep_jobs.append(job)
 
@@ -391,6 +393,8 @@ def sandbox_provision_delete(
     job = soft_delete_provision_records(
         redis_queue, "Sandbox", provision.get('id'), None, dep_jobs
     )
+    for dep_job in dep_jobs:
+        redis_queue.enqueue_job(dep_job)
 
     return {
         "provision_id": provision_id, "delete_job_id": job.id, "jobs": job_ids, "message": "Deletion enqueued"
