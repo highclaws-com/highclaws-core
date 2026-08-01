@@ -191,17 +191,6 @@
               </div>
             </div>
 
-            <div class="usage-panel">
-              <div class="panel-heading">
-                <div>
-                  <h3>{{ $t('backup_usage') }}</h3>
-                </div>
-                <span class="usage-percent">{{ backupPercent }}%</span>
-              </div>
-              <ProgressBar :value="backupPercent" :showValue="false" class="usage-progress" />
-              <div class="usage-caption">{{ $t('backup_usage_label') }}</div>
-            </div>
-
             <div v-if="account.showTrial" class="usage-panel">
               <div class="panel-heading">
                 <div>
@@ -232,6 +221,17 @@
               </div>
               <ProgressBar :value="vpsPercent" :showValue="false" class="usage-progress" />
               <div class="usage-caption">{{ $t('vps_usage_caption', { used: account.vpsUsed, total: account.vpsQuota }) }}</div>
+            </div>
+
+            <div class="usage-panel">
+              <div class="panel-heading">
+                <div>
+                  <h3>{{ $t('backup_usage') }}</h3>
+                </div>
+                <span class="usage-percent">{{ backupPercent }}%</span>
+              </div>
+              <ProgressBar :value="backupPercent" :showValue="false" class="usage-progress" />
+              <div class="usage-caption">{{ $t('backup_usage_label') }}</div>
             </div>
 
             <div class="usage-panel model-quota-panel">
