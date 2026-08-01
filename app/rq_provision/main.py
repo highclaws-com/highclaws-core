@@ -329,6 +329,19 @@ def list_provisions(uid: int = Header(alias="X-User-Uid"),
         raise HTTPException(status_code=500, detail=str(e))
 
 
+def should_skip_teardown_bkt_on_failed_recovery(provision, table):
+    bkt_result = provision.get('ProvisionBkt_result') or {}
+    return (
+        table == 'ProvisionBkt'
+        and bool(bkt_result.get('mummy_metadata_url'))
+        and any(
+            provision.get(f'{tab}_rid') is not None
+            and provision.get(f'{tab}_status') != 'success'
+            for tab in provision_tables
+        )
+    )
+
+
 @app.delete("/api/v1/provision/{provision_id}")
 def sandbox_provision_delete(
     provision_id: str,
@@ -356,9 +369,10 @@ def sandbox_provision_delete(
             continue
 
         kwargs = provision.get(f'{tab}_result') or {}
-        teardown_fn = partial(
-            provision_tables_teardown_fn_table[tab],
-            **kwargs
+        teardown_fn = None if should_skip_teardown_bkt_on_failed_recovery(
+            provision, tab
+        ) else partial(
+            provision_tables_teardown_fn_table[tab], **kwargs
         )
         job = soft_delete_provision_records(redis_queue, tab, rid, teardown_fn)
         job_ids[tab] = job.id
