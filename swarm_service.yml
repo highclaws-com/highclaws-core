@@ -504,6 +504,7 @@ services:
         - VITE_UI_LAYOUT_DEBUG=${UI_LAYOUT_DEBUG}
         - VITE_PROVISION_API_PREFIX=/provision/api/v1/
         - VITE_CONNECTORS_API_PREFIX=/connectors/api/v1/
+        - VITE_BILLING_API_PREFIX=/billing/api/v1/
         - VITE_MAX_RIDS_PER_RELOAD=${MAX_RIDS_PER_RELOAD}
     volumes:
       - ./assets/apple-touch-icon.png:/app/dist/apple-touch-icon.png:ro

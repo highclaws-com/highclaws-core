@@ -278,6 +278,7 @@
   "credit": "Saldo",
   "credit_caption": "Se aplicará a futuras suscripciones",
   "backup_usage": "Uso de copias de seguridad",
+  "model_quota_usage_summary": "Cuota de modelos gratuitos",
   "free_trial_hours": "Horas de prueba gratuita",
   "sandbox_units": "Cupos de sandbox",
   "invoices": "Historial de facturación",

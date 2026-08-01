@@ -278,6 +278,7 @@
   "credit": "残高",
   "credit_caption": "今後のサブスクリプションに適用されます",
   "backup_usage": "バックアップ使用量",
+  "model_quota_usage_summary": "無料モデルクォータ",
   "free_trial_hours": "無料トライアル時間",
   "sandbox_units": "サンドボックス枠",
   "invoices": "請求履歴",

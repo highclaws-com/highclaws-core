@@ -163,6 +163,32 @@ def mock_s3_usage(uid, used_s3_cents):
     )
 
 
+def _calculate_model_quota(used_model_tokens, plan_quantity, plan_name):
+    with open(
+        os.environ.get("MODEL_PRICING_PATH", "/app/model_pricing.json"),
+        encoding="utf-8",
+    ) as f:
+        pricing = json.load(f)
+
+    used_microdollars = 0
+    for model, used in used_model_tokens.items():
+        model_pricing = pricing.get(model, pricing["_"])
+        used_microdollars += (
+            used.get("input_tokens", 0) * model_pricing["input_price"]
+            + used.get("output_tokens", 0) * model_pricing["output_price"]
+        )
+
+    plan_quota = pricing["quota_per_plan_quantity"]
+    return {
+        "used_microdollars": math.ceil(used_microdollars),
+        "quota_microdollars": (
+            plan_quota.get(plan_name, plan_quota["_"])
+            * plan_quantity
+        ),
+        "pricing": pricing,
+    }
+
+
 def get_sandbox_model_quota(provision_id: str):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
@@ -191,29 +217,54 @@ def get_sandbox_model_quota(provision_id: str):
             if row is None:
                 return None
 
-    with open(
-        os.environ.get("MODEL_PRICING_PATH", "/app/model_pricing.json"),
-        encoding="utf-8",
-    ) as f:
-        pricing = json.load(f)
-
-    plan_quota = pricing["quota_per_plan_quantity"]
-    quota_per_plan = plan_quota.get(row["plan_name"], plan_quota["_"])
-
-    total_used = 0
-    for model, used in row["used_quota__model_tokens"].items():
-        model_pricing = pricing.get(model, pricing["_"])
-        total_used += (
-            used.get("input_tokens", 0) * model_pricing["input_price"]
-            + used.get("output_tokens", 0) * model_pricing["output_price"]
-        )
-
     return {
         "usage_id": row["usage_id"],
         "period_start": row["period_start"],
-        "used_microdollars": math.ceil(total_used),
-        "quota_microdollars": quota_per_plan * row["plan_quantity"],
-        "pricing": pricing,
+        **_calculate_model_quota(
+            used_model_tokens=row["used_quota__model_tokens"],
+            plan_quantity=row["plan_quantity"],
+            plan_name=row["plan_name"],
+        ),
+    }
+
+
+def get_user_model_quota(uid: int):
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                '''
+                SELECT
+                    usage.used_quota__model_tokens,
+                    sub.quantity AS plan_quantity,
+                    plan.name AS plan_name
+                FROM "BillingSubs" sub
+                JOIN "BillingPlans" plan ON plan.id = sub.intended_plan_id
+                JOIN "BillingUsage" usage ON usage.sub_id = sub.id
+                    AND usage.period_closed_at IS NULL
+                WHERE sub.uid = %s
+                  AND sub.paygate_status IN ('active', 'trialing', 'past_due')
+                ORDER BY usage.month_start DESC
+                LIMIT 1
+                ''',
+                (uid,),
+            )
+            row = cur.fetchone()
+            if row is None:
+                return {
+                    "used_quota__model_tokens": {},
+                    "used_microdollars": 0,
+                    "quota_microdollars": 0,
+                }
+
+    quota = _calculate_model_quota(
+        used_model_tokens=row["used_quota__model_tokens"],
+        plan_quantity=row["plan_quantity"],
+        plan_name=row["plan_name"],
+    )
+    return {
+        "used_quota__model_tokens": row["used_quota__model_tokens"],
+        "used_microdollars": quota["used_microdollars"],
+        "quota_microdollars": quota["quota_microdollars"],
     }
 
 

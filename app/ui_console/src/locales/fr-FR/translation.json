@@ -278,6 +278,7 @@
   "credit": "Crédit",
   "credit_caption": "Sera appliqué aux futurs abonnements",
   "backup_usage": "Utilisation de la sauvegarde",
+  "model_quota_usage_summary": "Quota des modèles gratuits",
   "free_trial_hours": "Heures d'essai gratuit",
   "sandbox_units": "Emplacements de sandbox",
   "invoices": "Historique de facturation",

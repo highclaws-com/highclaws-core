@@ -233,6 +233,16 @@
               <ProgressBar :value="vpsPercent" :showValue="false" class="usage-progress" />
               <div class="usage-caption">{{ $t('vps_usage_caption', { used: account.vpsUsed, total: account.vpsQuota }) }}</div>
             </div>
+
+            <div class="usage-panel model-quota-panel">
+              <div class="panel-heading">
+                <div>
+                  <h3>{{ $t('model_quota_usage_summary') }}</h3>
+                </div>
+                <span class="usage-percent">{{ account.modelQuotaPercent }}%</span>
+              </div>
+              <MeterGroup :value="modelQuotaMeters" :max="100" />
+            </div>
           </section>
 
           <section class="invoice-section">
@@ -350,6 +360,7 @@ import DataTable from 'primevue/datatable'
 import Dialog from 'primevue/dialog'
 import InputOtp from 'primevue/inputotp'
 import Message from 'primevue/message'
+import MeterGroup from 'primevue/metergroup'
 import Paginator from 'primevue/paginator'
 import Popover from 'primevue/popover'
 import ProgressBar from 'primevue/progressbar'
@@ -372,6 +383,7 @@ const invoiceTotalRecords = ref(0)
 const isRefreshing = ref(false)
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 const provisionApiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
+const billingApiPrefix = import.meta.env.VITE_BILLING_API_PREFIX
 
 const mockAccount = {
   email: 'ada@example.com',
@@ -385,6 +397,12 @@ const mockAccount = {
   showCredit: true,
   backupUsed: 42,
   backupTotal: 100,
+  modelQuotaPercent: 39,
+  modelQuotaTokens: {
+    'openrouter/gpt-4o': { input_tokens: 1240000, output_tokens: 18500 },
+    'opencode-go/mimo-v2.5-pro': { input_tokens: 1058000, output_tokens: 14381 },
+    'opencode-go/deepseek-v4-pro': { input_tokens: 611005, output_tokens: 7346 }
+  },
 
   trialUsedSeconds: 5.5 * 60 * 60,
   trialTotalSeconds: 24 * 60 * 60,
@@ -467,6 +485,8 @@ const defaultAccount = {
   showCredit: false,
   backupUsed: 0,
   backupTotal: 0,
+  modelQuotaPercent: 0,
+  modelQuotaTokens: {},
 
   trialUsedSeconds: 0,
   trialTotalSeconds: 0,
@@ -493,6 +513,28 @@ const percent = (used, total) => total > 0 ? Math.min(100, Math.round((used / to
 const backupPercent = computed(() => percent(account.backupUsed, account.backupTotal))
 const trialPercent = computed(() => percent(account.trialUsedSeconds, account.trialTotalSeconds))
 const vpsPercent = computed(() => percent(account.vpsUsed, account.vpsQuota))
+const modelQuotaMeters = computed(() => {
+  const colors = [
+    'var(--p-blue-500)',
+    'var(--p-cyan-500)',
+    'var(--p-orange-500)',
+    'var(--p-purple-500)',
+    'var(--p-green-500)',
+    'var(--p-pink-500)'
+  ]
+  const models = Object.entries(account.modelQuotaTokens)
+    .filter(([, usage]) => Number(usage.output_tokens || 0) > 0)
+  const totalDecode = models.reduce(
+    (total, [, usage]) => total + Number(usage.output_tokens || 0),
+    0
+  )
+
+  return models.map(([model, usage], index) => ({
+    label: model,
+    color: colors[index % colors.length],
+    value: account.modelQuotaPercent * Number(usage.output_tokens || 0) / totalDecode
+  }))
+})
 
 const openActionMenu = async (event) => {
   actionPopover.value.hide()
@@ -606,6 +648,12 @@ const loadStorageQuota = async () => {
   account.backupTotal = quota.total_quota_s3_cents || 0
 }
 
+const loadFreeModelQuota = async () => {
+  const quota = await fetchJson(`${billingApiPrefix}quota/free-model`)
+  account.modelQuotaPercent = percent(quota.used_microdollars, quota.quota_microdollars)
+  account.modelQuotaTokens = quota.used_quota__model_tokens || {}
+}
+
 const loadTrialUsage = async () => {
   const trial = await fetchJson('/billing/api/v1/quota/vps/free-trial-usage')
   account.showTrial = trial.monthly_trial_seconds !== null && trial.monthly_trial_seconds !== undefined
@@ -678,6 +726,7 @@ const loadAccount = async () => {
     loadProfile(),
     loadSubscription(),
     loadStorageQuota(),
+    loadFreeModelQuota(),
     loadTrialUsage(),
     loadVpsUsage(),
     loadInvoices()
@@ -1041,6 +1090,11 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 0.875rem;
+}
+
+.model-quota-panel {
+  flex-basis: 100%;
+  max-width: 100%;
 }
 
 .panel-heading h3,

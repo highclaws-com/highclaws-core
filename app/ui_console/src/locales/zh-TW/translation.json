@@ -278,6 +278,7 @@
   "credit": "餘額",
   "credit_caption": "將用於折抵日後的訂閱費用",
   "backup_usage": "備份用量",
+  "model_quota_usage_summary": "免費模型額度",
   "free_trial_hours": "免費試用時數",
   "sandbox_units": "沙盒名額",
   "invoices": "帳單記錄",

@@ -278,6 +278,7 @@
   "credit": "Guthaben",
   "credit_caption": "Wird auf zukünftige Abonnements angerechnet",
   "backup_usage": "Sicherungsnutzung",
+  "model_quota_usage_summary": "Kostenloses Modellkontingent",
   "free_trial_hours": "Kostenlose Teststunden",
   "sandbox_units": "Sandbox-Plätze",
   "invoices": "Abrechnungsverlauf",

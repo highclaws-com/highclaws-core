@@ -37,6 +37,7 @@ jobs:
           VITE_UI_LAYOUT_DEBUG: false
           VITE_PROVISION_API_PREFIX: /provision/api/v1/
           VITE_CONNECTORS_API_PREFIX: /connectors/api/v1/
+          VITE_BILLING_API_PREFIX: /billing/api/v1/
           VITE_MAX_RIDS_PER_RELOAD: 5
 
     steps:
@@ -64,6 +65,7 @@ jobs:
         VITE_UI_LAYOUT_DEBUG: ${{ matrix.VITE_UI_LAYOUT_DEBUG }}
         VITE_PROVISION_API_PREFIX: ${{ matrix.VITE_PROVISION_API_PREFIX }}
         VITE_CONNECTORS_API_PREFIX: ${{ matrix.VITE_CONNECTORS_API_PREFIX }}
+        VITE_BILLING_API_PREFIX: ${{ matrix.VITE_BILLING_API_PREFIX }}
         VITE_MAX_RIDS_PER_RELOAD: ${{ matrix.VITE_MAX_RIDS_PER_RELOAD }}
         VITE_LEGAL_BASE_URL: ${{ matrix.VITE_LEGAL_BASE_URL }}
       run: |

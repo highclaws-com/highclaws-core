@@ -262,7 +262,6 @@
             <MeterGroup
               :value="modelHistoryStats.inputMeters"
               :max="modelHistoryStats.inputTotal || 1"
-              labelOrientation="vertical"
             />
           </section>
 
@@ -274,7 +273,6 @@
             <MeterGroup
               :value="modelHistoryStats.outputMeters"
               :max="modelHistoryStats.outputTotal || 1"
-              labelOrientation="vertical"
             />
           </section>
 
@@ -282,7 +280,7 @@
             <div class="model-history-heading">
               <span>{{ $t('model_quota') }}</span>
             </div>
-            <MeterGroup :value="modelHistoryStats.quotaMeter" :max="100" labelOrientation="vertical" />
+            <MeterGroup :value="modelHistoryStats.quotaMeter" :max="100" />
           </section>
         </div>
       </Dialog>
@@ -2864,14 +2862,6 @@ const onPageChange = (event) => {
   display: flex;
   justify-content: space-between;
   font-weight: 600;
-}
-
-.model-history-section :deep(.p-metergroup-label-list) {
-  gap: 0.5rem;
-}
-
-.model-history-section :deep(.p-metergroup-label-text) {
-  overflow-wrap: anywhere;
 }
 
 .file-access-mode-selector {
