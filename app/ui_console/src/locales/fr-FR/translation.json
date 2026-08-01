@@ -323,6 +323,7 @@
   "auto_cancel_update_success": "Préférence de résiliation automatique mise à jour.",
   "auto_cancel_update_failed": "Impossible de mettre à jour la résiliation automatique.",
   "redeem_more": "Utiliser plus",
+  "redeem_trial_reset_warning": "L'utilisation d'un code réinitialisera vos heures d'essai gratuites existantes.",
   "redeem": "Utiliser",
   "redeem_success": "Code d'invitation utilisé avec succès.",
   "redeem_failed": "Échec de l'utilisation du code d'invitation, veuillez réessayer plus tard.",

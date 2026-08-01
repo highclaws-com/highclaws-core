@@ -323,6 +323,7 @@
   "auto_cancel_update_success": "已更新自動取消訂閱設定。",
   "auto_cancel_update_failed": "無法更新自動取消訂閱設定。",
   "redeem_more": "兌換更多",
+  "redeem_trial_reset_warning": "兌換邀請碼將會重置您現有的免費試用時數。",
   "redeem": "兌換",
   "redeem_success": "已成功兌換邀請碼。",
   "redeem_failed": "無法兌換邀請碼，請稍後再試。",

@@ -103,6 +103,9 @@
               >
                 {{ $t(redeemDialog.errorKey) }}
               </Message>
+              <Message severity="warn" size="small" icon="pi pi-exclamation-triangle">
+                {{ $t('redeem_trial_reset_warning') }}
+              </Message>
             </div>
             <template #footer>
               <div class="flex" style="justify-content: center; width: 100%;">

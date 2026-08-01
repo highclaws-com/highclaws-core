@@ -323,6 +323,7 @@
   "auto_cancel_update_success": "Einstellung für automatische Kündigung aktualisiert.",
   "auto_cancel_update_failed": "Einstellung für automatische Kündigung konnte nicht aktualisiert werden.",
   "redeem_more": "Weitere Codes einlösen",
+  "redeem_trial_reset_warning": "Das Einlösen eines Codes setzt Ihre bestehenden kostenlosen Teststunden zurück.",
   "redeem": "Einlösen",
   "redeem_success": "Einladungscode erfolgreich eingelöst.",
   "redeem_failed": "Einladungscode konnte nicht eingelöst werden. Bitte versuchen Sie es später erneut.",

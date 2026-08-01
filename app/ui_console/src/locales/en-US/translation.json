@@ -323,6 +323,7 @@
   "auto_cancel_update_success": "Auto-cancel preference updated.",
   "auto_cancel_update_failed": "Failed to update auto-cancel preference.",
   "redeem_more": "Redeem More",
+  "redeem_trial_reset_warning": "Redeeming a code will reset your existing free trial hours.",
   "redeem": "Redeem",
   "redeem_success": "Invite code successfully redeemed.",
   "redeem_failed": "Failed to redeem invite code, please try again later.",

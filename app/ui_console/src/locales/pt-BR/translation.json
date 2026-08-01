@@ -323,6 +323,7 @@
   "auto_cancel_update_success": "Preferência de cancelamento automático atualizada.",
   "auto_cancel_update_failed": "Não foi possível atualizar a preferência de cancelamento automático.",
   "redeem_more": "Resgatar mais",
+  "redeem_trial_reset_warning": "Resgatar um código redefinirá suas horas de teste gratuitas existentes.",
   "redeem": "Resgatar",
   "redeem_success": "Código de convite resgatado com sucesso.",
   "redeem_failed": "Não foi possível resgatar o código de convite. Tente novamente mais tarde.",

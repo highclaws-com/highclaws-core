@@ -323,6 +323,7 @@
   "auto_cancel_update_success": "La preferencia de cancelación automática se ha actualizado.",
   "auto_cancel_update_failed": "No se pudo actualizar la preferencia de cancelación automática.",
   "redeem_more": "Canjear más",
+  "redeem_trial_reset_warning": "Canjear un código restablecerá sus horas de prueba gratuitas existentes.",
   "redeem": "Canjear",
   "redeem_success": "El código de invitación se ha canjeado correctamente.",
   "redeem_failed": "No se pudo canjear el código de invitación. Inténtalo de nuevo más tarde.",
