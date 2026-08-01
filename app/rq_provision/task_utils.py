@@ -384,7 +384,7 @@ def run_bare_task(redis_queue, func, dep_jobs=None):
 
 def task_with_db_mark_teardown_status(job, connection, result, *args, **kwargs):
     table, rid = job.meta.get('table'), job.meta.get('rid')
-    status = result.get('status', 'deleted') if result else 'deleted'
+    status = result.get('status', 'deleted') if isinstance(result, dict) else 'deleted'
     db_update_field(table, rid, dict(status=status))
 
 
@@ -413,6 +413,7 @@ def soft_delete_provision_records(redis_queue, table, rid, teardown_fn, dep_jobs
             rid=rid
         ),
         on_success=task_with_db_mark_teardown_status,
+        on_failure=task_with_db_mark_teardown_status,
         job_timeout=max_teardown_timeout,
         result_ttl=max_broker_job_ttl,
         failure_ttl=max_broker_job_ttl
