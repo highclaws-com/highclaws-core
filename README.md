@@ -756,13 +756,17 @@ docker exec $(docker ps -q --filter "name=admission[^_]") \
     curl -H 'X-User-Uid: 1' http://localhost:8000/api/v1/general_availability | jq
 
 # generate and validate invite code
-docker exec $(docker ps -q --filter "name=admission[^_]") \
-    curl -s -X POST http://localhost:8000/api/v1/code/generate \
-    -H 'X-User-Uid: 1' -H 'Content-Type: application/json' \
-    -d '{"max_uses": 1, "expiry_hours": 24, "trial_hours_addition": 10}'
-docker exec $(docker ps -q --filter "name=admission[^_]") \
-    curl -s -X GET -H 'X-User-Uid: 3' -H 'Content-Type: application/json' \
-    http://localhost:8000/api/v1/code/validate/42F2C636
+source config.env
+curl -s -X POST https://$GATEWAY_DOMAIN/auth/login \
+    -H 'Content-Type: application/json' \
+    -d '{"method": "email_and_password", "email": "admin", "password": "pass"}' \
+    -c secrets/cookies.txt
+curl -s -X POST https://$GATEWAY_DOMAIN/admission/api/v1/code/generate \
+    -b secrets/cookies.txt -H 'Content-Type: application/json' \
+    -d '{"max_uses": 1, "expiry_hours": 42, "trial_hours_addition": 300}'
+curl -s -X GET https://$GATEWAY_DOMAIN/admission/api/v1/code/validate/42F2C636 \
+    -b secrets/cookies.txt -H 'Content-Type: application/json' \
+    -d '{"max_uses": 1, "expiry_hours": 42, "trial_hours_addition": 300}'
 
 # join / quit the waitlist
 docker exec $(docker ps -q --filter "name=admission[^_]") \
