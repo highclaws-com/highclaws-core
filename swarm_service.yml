@@ -1,6 +1,8 @@
 services:
 
   etcd:
+    # Singleton: this is a single-member etcd deployment backed by one data
+    # volume; extra unclustered instances would split the gateway config state.
     image: bitnamilegacy/etcd:3.5.11
     restart: always
     volumes:
@@ -20,6 +22,8 @@ services:
       - gateway_net
 
   prometheus:
+    # Singleton: Prometheus writes one local TSDB; multiple instances would
+    # maintain divergent scrape histories instead of forming an HA pair.
     image: prom/prometheus:v2.25.0
     restart: always
     command:
@@ -57,6 +61,8 @@ services:
           memory: 128M
 
   rq_exporter:
+    # Singleton: one read-only exporter is sufficient for the shared RQ Redis;
+    # extra instances would duplicate collectors for the same queue backend.
     image: ghcr.io/highclaws-com/service-rq-provision:latest
     restart: always
     command: ["python", "rq_exporter.py"]
@@ -74,6 +80,8 @@ services:
           - node.labels.control == true
 
   pgbouncer_exporter:
+    # Singleton: one exporter covers the shared PgBouncer endpoint; additional
+    # instances would only expose duplicate metrics for the same backend.
     image: prometheuscommunity/pgbouncer-exporter:v0.12.1
     restart: always
     environment:
@@ -92,6 +100,8 @@ services:
           - node.labels.control == true
 
   grafana:
+    # Singleton: Grafana stores its state in one local data volume (including
+    # its SQLite database), which is not safe for concurrent replicas.
     image: grafana/grafana:11.6.16
     user: root
     entrypoint:
@@ -136,6 +146,8 @@ services:
   # root, roots.pem, roots, and provisioners are public bootstrap metadata;
   # sign uses a short-lived provisioner token and renew uses mTLS.
   step_ca:
+    # Singleton: Step CA owns one persistent CA state directory and rewrites its
+    # config during startup; concurrent replicas could race on that shared state.
     image: smallstep/step-ca@sha256:a2b17872915c193259b75a5474c398326f41bd199f0842093e52cf4182bc8270
     volumes:
       - step_data:/home/step
@@ -217,6 +229,8 @@ services:
       mode: global
 
   acme:
+    # Singleton: one renewal daemon owns the shared ACME account and certificate
+    # files; multiple daemons could race issuance and renewal operations.
     image: neilpang/acme.sh:3.1.4
     volumes:
       - acme_data:/acme.sh
@@ -285,6 +299,8 @@ services:
   #    - gateway_net
 
   service_discovery:
+    # Singleton: this process continuously reconciles shared APISIX routes;
+    # multiple reconcilers could race and overwrite each other's route updates.
     image: node:20-slim
     working_dir: /app
     volumes:
@@ -503,6 +519,8 @@ services:
       - gateway_net
 
   rq_redis:
+    # Singleton: this is a standalone Redis instance backed by one data volume;
+    # extra unclustered instances would split queues, jobs, and worker state.
     image: redis:8.8.0-trixie
     restart: always
     command: >
@@ -771,6 +789,8 @@ services:
       - gateway_net
 
   admission:
+    # Singleton: host capacity and usage are held in process-local memory;
+    # multiple replicas can return inconsistent candidates after load balancing.
     image: ghcr.io/highclaws-com/service-admission:latest
     build:
       context: ./app/admission
@@ -783,11 +803,15 @@ services:
       - ./secrets/provision:/secrets:ro
       - ./app/rq_provision/cloud-init:/cloud-init:ro
     deploy:
+      mode: global # Enforce singleton on the sole control node.
       labels:
         gateway.route: admission
         gateway.protect: '["/api"]'
         gateway.internal: '["/internal"]'
         gateway.port: 8000
+      placement:
+        constraints:
+          - node.labels.control == true
     networks:
       - gateway_net
       - proxy_net
