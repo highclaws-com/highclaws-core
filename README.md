@@ -810,6 +810,9 @@ reboot
 # test access
 curl --insecure https://$PVE_IP:8006/ | head -10
 ```
+where we have to allow **ALL swarm nodes** to access PVE because `rq_worker`
+could be placed on any node. However, setting incorrect swarm IPs can be
+nicely used to test the deletion of failed provisions.
 
 On the swarm nodes:
 ```sh
