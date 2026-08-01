@@ -257,16 +257,22 @@ def redeem_admission_code(
             if not admission_code:
                 raise HTTPException(status_code=400, detail="invalid_code")
 
-            bonus = admission_code["bonus"] or {}
+            code_bonus = admission_code["bonus"] or {}
+            code_trial_hours = code_bonus.get("trial_hours_addition", 0)
+
             cur.execute(
                 '''
                 UPDATE "BillingSubs"
-                SET bonus = bonus || %s::jsonb
+                SET bonus = jsonb_set(
+                    COALESCE(bonus, '{}'::jsonb),
+                    '{trial_hours_addition}',
+                    to_jsonb(%s::integer)
+                )
                 WHERE uid = %s
                   AND paygate_status = ANY(%s)
                 RETURNING bonus
                 ''',
-                (Jsonb(bonus), uid, LIKELY_ACTIVE_STATUSES)
+                (code_trial_hours, uid, LIKELY_ACTIVE_STATUSES)
             )
             sub = cur.fetchone()
             if not sub:
@@ -274,6 +280,19 @@ def redeem_admission_code(
                     status_code=404,
                     detail="active_subscription_required"
                 )
+
+            # Reset the trial clock so the redeemed hours start fresh.
+            # The next heartbeat re-stamps month_trial_started_at to now().
+            cur.execute(
+                '''
+                UPDATE "BillingUsage"
+                SET month_trial_started_at = NULL
+                WHERE uid = %s
+                  AND period_closed_at IS NULL
+                  AND month_trial_started_at IS NOT NULL
+                ''',
+                (uid,)
+            )
 
             cur.execute(
                 '''
