@@ -1001,6 +1001,14 @@ const fetchSandboxStatus = async (item) => {
   if (item.ProvisionVPS_status !== 'success') {
     if (item.ProvisionVPS_status === 'failure') {
       status = 'failure'
+      if (detailedStates.value[item.provision_id]?.status !== 'failure') {
+        toast.add({
+          severity: 'error',
+          summary: t('error'),
+          detail: t('error_code_host_capacity_unavailable'),
+          life: 7000
+        })
+      }
       return result()
     }
     if (!item.ProvisionVPS_job_id) {
