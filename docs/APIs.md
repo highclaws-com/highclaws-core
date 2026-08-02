@@ -1,17 +1,27 @@
 # HighClaws Core - External API Documentation
 
-This document provides a comprehensive summary of all externally callable APIs within the HighClaws Core repository (including submodules), grouped by functional categories and showing their actual external authentication requirements as enforced by the APISIX gateways.
+This document summarizes the production HTTP APIs implemented by HighClaws Core (including checked-out submodules), grouped by service and showing the external authentication requirements enforced by the APISIX gateways and the upstream service.
+
+The paths below are the client-visible paths after gateway routing. Static SPA fallbacks, framework-generated FastAPI `/docs`, `/redoc`, and `/openapi.json` routes, test-only services, and the full API surfaces of third-party images such as Grafana, RQ Dashboard, Collabora, and PostgreSQL are outside this document. Internal or blocked endpoints are included only where they form an intentional control-plane contract; private implementation services are listed at the end so their non-public status is explicit.
+
+Authentication labels used below:
+
+- **JWT**: the central gateway validates the `JWT_Token` cookie and supplies `X-User-Uid` to the upstream.
+- **JWT (Owner)**: the per-sandbox gateway additionally verifies that the JWT user owns the sandbox.
+- **Blocked**: APISIX `uri-blocker` prevents access through the public gateway; the route is callable only on the internal service network.
+- **Bearer key / provider signature**: the upstream service performs an additional authentication check after gateway routing.
 
 ---
 
 ## 1. Authentication & Identity Service (`/auth`)
 
-Defined in: [authd.js](file:///home/tk/Desktop/highclaws-core/app/auth/authd.js)
+Defined in: [authd.js](../app/auth/authd.js)
 
 These routes run on the central server and handle user registration, logins, and session validation.
 
 | Method | Path | External Auth | Description |
 | :--- | :--- | :--- | :--- |
+| **GET** | `/auth/` | None (Public) | Returns the authentication service status page. |
 | **GET** | `/auth/oauth2/:provider` | None (Public) | Initiates OAuth2 flow with the specified provider (e.g. `google`, `github`). Supports query parameter `next` for redirects. |
 | **GET** | `/auth/oauth2/:provider/callback` | None (Public) | Callback URL for OAuth2 provider. Issues JWT cookie and redirects to `next`. |
 | **GET** | `/auth/ip` | None (Public) | Returns the requester's IP address. |
@@ -30,7 +40,7 @@ These routes run on the central server and handle user registration, logins, and
 
 ## 2. Billing & Subscriptions Service (`/billing`)
 
-Defined in: [main.py](file:///home/tk/Desktop/highclaws-core/app/billing/main.py)
+Defined in: [main.py](../app/billing/main.py)
 
 Exposed on the central server. The gateway enforces JWT validation on all paths under `/billing/api/*`.
 
@@ -38,6 +48,8 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | :--- | :--- | :--- | :--- |
 | **POST** | `/billing/webhook/stripe` | None (Public) | Receives Stripe webhook events. |
 | **GET** | `/billing/public/plans` | None (Public) | Lists all available subscription plans. |
+| **GET** | `/billing/public/model-quota/{provision_id}` | None (Public) | Returns the current model-usage period, pricing, used amount, and quota for an active sandbox. Used by the sandbox manager; returns 404 when unavailable. |
+| **GET** | `/billing/api/v1/quota/free-model` | **JWT** | Returns the current user's per-model token usage and aggregate model quota in microdollars. |
 | **GET** | `/billing/api/v1/subscription` | **JWT** | Gets the current user's active/intended plans and usage. |
 | **GET** | `/billing/api/v1/invoices` | **JWT** | Lists Stripe invoices for the logged-in user. |
 | **GET** | `/billing/api/v1/quota/vps` | **JWT** | Gets total allowed VPS units. |
@@ -55,7 +67,7 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 
 ## 3. Sandbox Provisioning Service (`/provision`)
 
-Defined in: [main.py](file:///home/tk/Desktop/highclaws-core/app/rq_provision/main.py)
+Defined in: [main.py](../app/rq_provision/main.py)
 
 Exposed on the central server. The gateway enforces JWT validation on all paths under `/provision/*`.
 
@@ -75,13 +87,14 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **DELETE**| `/provision/api/v1/orphan-bkt/{provision_id}` | **JWT** | Deletes an orphaned bucket. |
 | **POST** | `/provision/api/v1/sandbox/rename/{provision_id}/{new_name}` | **JWT** | Renames a sandbox. |
 | **GET** | `/provision/api/v1/certs_token/{subject}` | **JWT** | Obtains step-ca cert token for mTLS. |
+| **GET** | `/provision/api/v1/certs_token/{subject}/{alt_subject}` | **JWT** | Obtains a step-ca cert token containing both a primary and alternate subject. |
 | **GET** | `/provision/api/v1/jwt/{user_uid}` | **JWT (Admin)** | Generates a sandbox JWT. Admin role required (UID=1). |
 
 ---
 
 ## 4. Models & Connectors Configuration (`/connectors`)
 
-Defined in: [main.py](file:///home/tk/Desktop/highclaws-core/app/connectors/main.py) & [weixin_plugin.py](file:///home/tk/Desktop/highclaws-core/app/connectors/weixin_plugin.py)
+Defined in: [main.py](../app/connectors/main.py) & [weixin_plugin.py](../app/connectors/weixin_plugin.py)
 
 Exposed on the central server. The gateway enforces JWT validation on all paths under `/connectors/*`.
 
@@ -106,7 +119,7 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 
 ## 5. Admission & Waitlist Service (`/admission`)
 
-Defined in: [main.py](file:///home/tk/Desktop/highclaws-core/app/admission/main.py)
+Defined in: [main.py](../app/admission/main.py)
 
 Exposed on the central server. The gateway enforces JWT validation on all paths under `/admission/api/*`.
 
@@ -121,14 +134,15 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **DELETE**| `/admission/api/v1/host/{host}` | **JWT (Admin)** | Deletes host (Admin only). |
 | **GET** | `/admission/api/v1/host/state` | **JWT (Admin)** | Gets host resource allocation/usage state (Admin only). |
 | **POST** | `/admission/api/v1/code/generate` | **JWT (Admin)** | Generates an invite code (Admin only). |
-| **GET** | `/admission/api/v1/general_availability` | **JWT (Admin)** | Gets general availability stats (Admin only). |
+| **GET** | `/admission/api/v1/general_availability` | **JWT** | Gets general availability and the current user's waitlist status. Supports `quick_check`. |
+| **GET** | `/admission/internal/metrics` | **Blocked** | Exposes Prometheus host-capacity and allocation metrics to internal monitoring. |
 | **POST** | `/admission/internal/sync-usage` | **Blocked** | Receive resource usage heartbeat. Blocked externally. |
 
 ---
 
 ## 6. Sandbox Internal Manager (`/mgr`)
 
-Defined in: [main.py](file:///home/tk/Desktop/highclaws-core/app/sandbox_mgr/main.py)
+Defined in: [main.py](../app/sandbox_mgr/main.py)
 
 Runs inside the sandbox instance. Routed externally via the sandbox gateway under `https://<node_id>.highclaws.com/mgr/*`.
 - **Authentication**: **JWT (Sandbox Owner only)**. The sandbox gateway verifies the client's JWT cookie and checks that the user ID matches the sandbox owner.
@@ -136,23 +150,23 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | Method | Path | External Auth | Description |
 | :--- | :--- | :--- | :--- |
 | **GET** | `/mgr/api/v1/ready` | **JWT (Owner)** | Readiness probe for JFS mount and server. |
-| **GET** | `/mgr/api/v1/overview` | **JWT (Owner)** | Fetches container statuses, CPU/memory, processes, etc. |
+| **GET** | `/mgr/api/v1/overview` | **JWT (Owner)** | Aggregates worktrees, browser tabs, databases, configured models/connectors, model usage, and scheduled-task unread count. |
 | **GET** | `/mgr/api/v1/disks` | **JWT (Owner)** | Lists JuiceFS worktree folders. |
 | **POST** | `/mgr/api/v1/disk/{name}` | **JWT (Owner)** | Creates a new worktree directory. |
 | **POST** | `/mgr/api/v1/clone/{old}/{new}` | **JWT (Owner)** | Clones a worktree folder. |
 | **POST** | `/mgr/api/v1/rename/{old}/{new}` | **JWT (Owner)** | Renames a worktree folder. |
 | **DELETE**| `/mgr/api/v1/disk/{name}` | **JWT (Owner)** | Removes a worktree folder. |
 | **GET** | `/mgr/api/v1/rsync/token` | **JWT (Owner)** | Retrieves the active rsync token. |
-| **POST** | `/mgr/api/v1/rsync/token` | **JWT (Owner)** | Updates/sets rsync token value. |
+| **POST** | `/mgr/api/v1/rsync/token` | **JWT (Owner)** | Rotates the rsync token and restarts the file-access services that consume it. |
 | **GET** | `/mgr/api/v1/browser/tabs` | **JWT (Owner)** | Lists CDP browser tabs. |
-| **DELETE**| `/mgr/api/v1/browser/tabs` | **JWT (Owner)** | Closes specified CDP tab(s). |
-| **POST** | `/mgr/api/v1/db/{name}` | **JWT (Owner)** | Creates user Postgres database + credentials. |
+| **DELETE**| `/mgr/api/v1/browser/tabs` | **JWT (Owner)** | Closes all current page tabs and opens one blank tab. |
+| **POST** | `/mgr/api/v1/db/{name}` | **JWT (Owner)** | Creates a user Postgres database and credentials. The default per-sandbox limit is two databases. |
 | **DELETE**| `/mgr/api/v1/db/{name}` | **JWT (Owner)** | Deletes user Postgres database. |
 | **GET** | `/mgr/api/v1/db` | **JWT (Owner)** | Lists custom databases. |
 | **GET** | `/mgr/api/v1/reload/models` | **JWT (Owner)** | Lists models configured in Clawshell. |
 | **POST** | `/mgr/api/v1/reload/models` | **JWT (Owner)** | Overwrites Clawshell model configs. |
 | **DELETE**| `/mgr/api/v1/reload/models` | **JWT (Owner)** | Removes Clawshell model credentials. |
-| **GET** | `/mgr/api/v1/modelproxy/status` | **JWT (Owner)** | Checks Clawshell logs, latency stats. |
+| **GET** | `/mgr/api/v1/modelproxy/status` | **JWT (Owner)** | Returns model token usage, quota, pricing, and quota-exhaustion state. |
 | **GET** | `/mgr/api/v1/reload/connectors` | **JWT (Owner)** | Lists loaded connector configs. |
 | **POST** | `/mgr/api/v1/reload/connectors` | **JWT (Owner)** | Overwrites sandbox connector configs. |
 | **DELETE**| `/mgr/api/v1/reload/connectors` | **JWT (Owner)** | Clears sandbox connector configs. |
@@ -166,12 +180,15 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 
 ## 7. File API & Collabora WOPI (`/file-api`)
 
-Defined in: [server.js](file:///home/tk/Desktop/highclaws-core/app/file_api/server.js), [wopi.js](file:///home/tk/Desktop/highclaws-core/app/file_api/wopi.js), [multer.js](file:///home/tk/Desktop/highclaws-core/app/file_api/multer.js), & [hls.js](file:///home/tk/Desktop/highclaws-core/app/file_api/hls.js)
+Defined in: [server.js](../app/file_api/server.js), [wopi.js](../app/file_api/wopi.js), [multer.js](../app/file_api/multer.js), & [hls.js](../app/file_api/hls.js)
 
 Runs inside the sandbox instance. Routed externally via the sandbox gateway under `https://<node_id>.highclaws.com/file-api/*`.
 
+The same file API is also routed at `/file-api-bkup/*` against the preserved backup mount. Its read endpoints have the same contract; write operations are not supported by the read-only backup mount. The special gateway WOPI-token bypass applies only to `/file-api/wopi/*`, not `/file-api-bkup/wopi/*`.
+
 | Method | Path | External Auth | Description |
 | :--- | :--- | :--- | :--- |
+| **GET** | `/file-api/api/healthz` | **JWT (Owner)** | Returns `{ "ok": true }` when the file API process is available. |
 | **GET** | `/file-api/api/files` | **JWT (Owner)** | Reads a sorted list of files (paginated). |
 | **GET** | `/file-api/api/locate` | **JWT (Owner)** | Locates a specific file within paginated lists. |
 | **GET** | `/file-api/api/file/content` | **JWT (Owner)** | Downloads file content. |
@@ -190,12 +207,15 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | **POST** | `/file-api/wopi/files/:id` | **WOPI Token** | Performs locks/unlocks. Bypasses JWT, requires `Authorization: Bearer <wopi_token>`. |
 | **GET** | `/file-api/wopi/files/:id/contents` | **WOPI Token** | Retrieves file binary content. Bypasses JWT, requires `Authorization: Bearer <wopi_token>`. |
 | **POST** | `/file-api/wopi/files/:id/contents`| **WOPI Token** | Saves updated file content. Bypasses JWT, requires `Authorization: Bearer <wopi_token>`. |
+| **GET** | `/file-browser/wopi-token` | **JWT (Owner)** | Returns the sandbox WOPI token to the authenticated file-browser frontend with `Cache-Control: no-store`. |
+
+For the backup mount, replace `/file-api` above with `/file-api-bkup`. Backup WOPI requests require both the sandbox-owner JWT at the gateway and the WOPI bearer token at the upstream.
 
 ---
 
 ## 8. WebDAV File Storage Service (`/webdav`)
 
-Defined in: [main.go](file:///home/tk/Desktop/highclaws-core/app/webdav/main.go)
+Defined in: [main.go](../app/webdav/main.go)
 
 Runs inside the sandbox instance. Routed externally via the sandbox gateway under `https://<node_id>.highclaws.com/webdav/*`.
 - **Authentication**: **WebDAV Token**. Bypasses JWT at the gateway level. The Go server directly validates `Authorization: Bearer <token>` or Basic authentication password against `WEBDAV_TOKEN` / `RSYNC_SECRETS_FILE`.
@@ -203,13 +223,14 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | Method | Path | External Auth | Description |
 | :--- | :--- | :--- | :--- |
 | **OPTIONS / PROPFIND / MKCOL / GET / HEAD / DELETE / PUT / PROPPATCH / COPY / MOVE / LOCK / UNLOCK** | `/webdav/*` | WebDAV Token | Exposes standard WebDAV protocol verbs for direct file storage system mounts. |
-| **GET** | `/webdav/healthz` | None (Public) | Health check probe. |
+
+The WebDAV process has an internal `/healthz` probe, but because the public gateway preserves the `/webdav` prefix, that probe is not exposed as `/webdav/healthz`.
 
 ---
 
 ## 9. Hybrid Search Engine API (`/search-api`)
 
-Defined in: [daemon.py](file:///home/tk/Desktop/highclaws-core/app/search_engine/src/daemon.py)
+Defined in: [daemon.py](../app/search_engine/src/daemon.py)
 
 Runs inside the sandbox instance. Routed externally via the sandbox gateway under `https://<node_id>.highclaws.com/search-api/*`.
 - **Authentication**: **JWT (Sandbox Owner only)**. Enforced by the sandbox gateway.
@@ -229,7 +250,7 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 
 ## 10. Web Browser Control API (`/web-browser`)
 
-Defined in: [server.js](file:///home/tk/Desktop/highclaws-core/app/ui_web_browser/server.js)
+Defined in: [server.js](../app/ui_web_browser/server.js)
 
 Runs inside the sandbox instance. Routed externally via the sandbox gateway under `https://<node_id>.highclaws.com/web-browser/*`.
 - **Authentication**: **JWT (Sandbox Owner only)**. Enforced by the sandbox gateway.
@@ -254,18 +275,19 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 
 ## 11. Hermes Agent API (`/openai-endpoint`)
 
-Defined in: [web_server.py](file:///home/tk/Desktop/highclaws-core/app/sandbox_env_default/hermes/fork/hermes_cli/web_server.py) & [api_server.py](file:///home/tk/Desktop/highclaws-core/app/sandbox_env_default/hermes/fork/gateway/platforms/api_server.py)
+Defined in: [api_server.py](../app/sandbox_env_default/hermes/fork/gateway/platforms/api_server.py)
 
 Runs inside the sandbox instance. Routed externally via the sandbox gateway under `https://<node_id>.highclaws.com/openai-endpoint/*`.
-- **Authentication**: **JWT (Sandbox Owner only)**. Enforced by the sandbox gateway.
+- **Gateway authentication**: **JWT (Sandbox Owner only)** on every route.
+- **Upstream authentication**: every route except `/health`, `/health/detailed`, and `/v1/health` additionally requires `Authorization: Bearer <API_SERVER_KEY>`. Hermes refuses to start this API server without that key.
 
-| Method | Path | External Auth | Description |
+| Method | Path | Gateway Auth | Description |
 | :--- | :--- | :--- | :--- |
 | **GET** | `/openai-endpoint/health` | **JWT (Owner)** | Returns basic API server status. |
 | **GET** | `/openai-endpoint/health/detailed`| **JWT (Owner)** | Detailed system resource and status checks. |
 | **GET** | `/openai-endpoint/v1/health` | **JWT (Owner)** | OpenAI-compatible health status endpoint. |
-| **GET** | `/openai-endpoint/v1/models` | **JWT (Owner)** | Lists models configured in clawshell. |
-| **GET** | `/openai-endpoint/v1/capabilities` | **JWT (Owner)** | Lists AI capabilities and skill availability. |
+| **GET** | `/openai-endpoint/v1/models` | **JWT (Owner)** | Advertises the Hermes agent as an OpenAI-compatible model. Requires the upstream bearer key. |
+| **GET** | `/openai-endpoint/v1/capabilities` | **JWT (Owner)** | Describes the stable API surface and enabled features. Requires the upstream bearer key. |
 | **GET** | `/openai-endpoint/v1/skills` | **JWT (Owner)** | Lists active agent skills. |
 | **GET** | `/openai-endpoint/v1/toolsets` | **JWT (Owner)** | Lists available toolsets. |
 | **GET** | `/openai-endpoint/api/sessions` | **JWT (Owner)** | Lists active chat sessions. |
@@ -297,43 +319,48 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 
 ---
 
-## 12. Dynamic Messaging Webhooks (`/webhooks` / `/openai-endpoint`)
+## 12. Dynamic Messaging Webhook Listeners
 
-Defined in: platforms adapters in [gateway/platforms](file:///home/tk/Desktop/highclaws-core/app/sandbox_env_default/hermes/fork/gateway/platforms)
+Defined in: platform adapters under [gateway/platforms](../app/sandbox_env_default/hermes/fork/gateway/platforms) and bundled platform plugins under [plugins/platforms](../app/sandbox_env_default/hermes/fork/plugins/platforms).
 
-These endpoints are dynamically mounted on the Hermes agent's gateway web server when their respective platform integrations are enabled.
-- **Authentication**: **None (Public)**. Webhook endpoints must be publicly accessible by platforms (e.g. Twilio, Feishu) to receive external triggers.
+These listeners are created only when their platform integration is enabled. They run on adapter-specific ports and are **not** published under `/openai-endpoint` by the standard sandbox APISIX route; deployment normally requires an explicit reverse proxy or tunnel. Authentication is performed by each adapter using the provider's signature or shared secret.
 
 | Method | Path | External Auth | Description |
 | :--- | :--- | :--- | :--- |
-| **POST** | `/webhooks/{route_name}` | None (Public) | Generic incoming HTTP webhooks adapter for external triggers. |
-| **POST** | `/webhooks/twilio` | None (Public) | Handles incoming SMS / MMS webhook callbacks from Twilio. |
-| **POST** | `/:path` | None (Public) | WeCom callback verification and notification handler. |
-| **POST** | `/:webhook_path` | None (Public) | Handles incoming events from Feishu (Lark) bots. |
-| **POST** | `/:webhook_path` | None (Public) | Handles MS Graph / Outlook webhook notification triggers. |
-| **POST** | `/:webhook_path` | None (Public) | Handles incoming iMessage hooks via BlueBubbles. |
+| **POST** | `/webhooks/{route_name}` | HMAC/provider signature | Generic webhook adapter; each route requires a secret and validates GitHub, GitLab, Svix, or generic HMAC signatures. |
+| **POST** | `/webhooks/twilio` | Twilio signature | Handles incoming SMS/MMS callbacks and validates `X-Twilio-Signature`. |
+| **GET / POST** | `{configured WeCom path}` | WeCom signature/encryption | Verifies the callback URL and handles encrypted WeCom notifications. |
+| **POST** | `{configured Feishu path}` | Feishu token/signature | Handles Feishu/Lark events using a verification token and/or encrypt-key signature. |
+| **GET / POST** | `{configured MS Graph path}` | Validation token / `clientState` | Handles Microsoft Graph subscription validation and Outlook notifications. |
+| **POST** | `{configured BlueBubbles path}` | BlueBubbles password token | Handles incoming iMessage events. |
+| **POST** | `{configured Telegram path}` | Telegram secret token | Handles Telegram webhook updates when webhook mode is enabled. |
+| **POST** | `/api/messages` | Microsoft Bot Framework credentials | Handles incoming Microsoft Teams activities when the Teams plugin is enabled. |
+| **POST** | `/line/webhook` | LINE signature | Handles LINE events and validates `X-Line-Signature`. |
+| **GET** | `/line/webhook/health` | None | Health probe for an explicitly exposed LINE listener. |
+| **GET** | `/line/media/{token}/{filename}` | Opaque media token | Serves short-lived media generated for LINE delivery. |
+| **GET** | `/health` or `{configured health path}` | None | Health probe exposed by the generic webhook, Twilio, WeCom, MS Graph, BlueBubbles, and Teams listeners. |
 
 ---
 
 ## 13. Sandbox Model Proxy (`clawshell` / port 18790)
 
-Defined in: [app.rs](file:///home/tk/Desktop/highclaws-core/app/sandbox_model_proxy/clawshell/src/app.rs)
+Defined in: [app.rs](../app/sandbox_model_proxy/clawshell/src/app.rs)
 
 Runs on port 18790 inside the sandbox instance. Acts as a secure local model proxy and agent email interface.
-- **Authentication**: **None (Public)**. However, since the container is not exposed via the APISIX gateway, it is only callable internally or via other sandbox services.
+- **Exposure**: internal service network only; the container has no APISIX route.
 
-| Method | Path | External Auth | Description |
+| Method | Path | Upstream Auth | Description |
 | :--- | :--- | :--- | :--- |
-| **GET** | `/v1/email/messages` | None | Lists secure incoming emails for the AI agent workspace (e.g. from IMAP accounts). |
-| **GET** | `/v1/email/messages/{id}` | None | Gets the raw or parsed content of a specific secure email. |
-| **GET** | `/admin/stats` | None | Fetches Clawshell request logs, model usage stats, and latency metrics. |
-| **ANY** | `/` or `/{*path}` | Key | Intercepts standard OpenAI/Anthropic/OpenRouter requests and proxies them using secure keys. |
+| **GET** | `/v1/email/messages` | Authorized virtual bearer key | Lists secure incoming emails for the key's configured IMAP account, subject to sender policy. |
+| **GET** | `/v1/email/messages/{id}` | Authorized virtual bearer key | Gets the parsed content of a permitted secure email message. |
+| **GET** | `/admin/stats` | Loopback source address | Returns running request, model-usage, and email-filter counters; non-loopback callers receive 403. |
+| **ANY** | `/` or `/{*path}` | Virtual bearer key | Intercepts OpenAI/Anthropic/OpenRouter-compatible requests, resolves the virtual key, and injects the protected upstream credential. |
 
 ---
 
 ## 14. Sandbox Event & Notification Service (`/event`)
 
-Defined in: [main.py](file:///home/tk/Desktop/highclaws-core/app/sandbox_event/main.py)
+Defined in: [main.py](../app/sandbox_event/main.py)
 
 Runs inside the sandbox instance. Routed externally via the sandbox gateway under `https://<node_id>.highclaws.com/event/*`.
 - **Authentication**: **JWT (Sandbox Owner only)**. Enforced by the sandbox gateway.
@@ -355,18 +382,19 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 
 ## 15. Certificate Authority Service (`step_ca` / port 9000)
 
-Exposed by Apisix directly onto `/root`, `/provisioners`, `/sign`, `/renew`, `/revoke`, and `/acme`.
-- **Authentication**: **None (Public)**. Publicly accessible by design for ACME certificate issuance.
+APISIX exposes only `/root`, `/roots.pem`, `/roots`, `/provisioners`, `/sign`, and `/renew` from the Smallstep CA API. Other CA endpoints, including `/revoke` and `/acme`, are not routed publicly by this deployment.
 
 | Method | Path | External Auth | Description |
 | :--- | :--- | :--- | :--- |
-| **GET / POST**| `/root/*` / `/acme/*` / etc. | None (Public) | Exposes the Smallstep CA endpoints for managing bootstrap tokens, signing, renewing, and revoking HTTPS/mTLS certificates. |
+| **GET** | `/root/*`, `/roots.pem`, `/roots`, `/provisioners/*` | None (Public) | Returns CA roots and provisioner metadata used during certificate bootstrap. |
+| **POST** | `/sign` | Smallstep provisioner token | Signs a certificate signing request after Smallstep validates the one-time provisioner token. |
+| **POST** | `/renew` | Existing client certificate (mTLS) | Renews an existing certificate authenticated by mutual TLS. |
 
 ---
 
 ## 16. Backup Service (`/backup`)
 
-Defined in: [backup.py](file:///home/tk/Desktop/highclaws-core/app/sandbox_bkup/backup.py)
+Defined in: [backup.py](../app/sandbox_bkup/backup.py)
 
 Runs inside the sandbox instance. Routed externally via the sandbox gateway under `https://<node_id>.highclaws.com/backup/*`.
 - **Authentication**: **JWT (Sandbox Owner only)**. Enforced by the sandbox gateway.
@@ -375,3 +403,18 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | :--- | :--- | :--- | :--- |
 | **GET** | `/backup/api/v1/last_time` | **JWT (Owner)** | Returns start/finish timestamps of the last backup run, and quota warnings. |
 | **POST** | `/backup/api/v1/trigger` | **JWT (Owner)** | Explicitly wakes the backup daemon worker thread to start backup. |
+
+---
+
+## 17. Private Implementation Endpoints
+
+The following production processes expose HTTP endpoints only on the internal service network. They have no APISIX route and are not client-facing contracts.
+
+Defined in: [rq_exporter.py](../app/rq_provision/rq_exporter.py) and [Tantivy wrapper](../app/search_engine/tantivy_wrapper/src/main.rs).
+
+| Service | Method | Internal Path | Exposure | Purpose |
+| :--- | :--- | :--- | :--- | :--- |
+| RQ exporter | **GET** | `/metrics` | Internal only | Exposes provisioning queue metrics to Prometheus. |
+| Tantivy wrapper | **POST** | `/index_docs` | Internal only | Adds documents supplied by the search-engine daemon to the full-text index. |
+| Tantivy wrapper | **POST** | `/delete` | Internal only | Removes a document from the full-text index. |
+| Tantivy wrapper | **POST** | `/search` | Internal only | Executes the full-text portion of a sandbox search request. |
