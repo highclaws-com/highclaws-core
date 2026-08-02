@@ -194,6 +194,8 @@ def _record_latest_user_model_usage(uid, overviews):
             return
 
         accumulated_used = row[0] or {}
+        # Sandbox ledgers are volatile and reset on recreation. Accumulate only
+        # positive deltas so a fresh local counter cannot lower durable usage.
         for model in accumulated_used.keys() | current_used.keys():
             current = current_used[model]
             accumulated = accumulated_used.get(model, current)
