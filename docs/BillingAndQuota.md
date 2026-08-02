@@ -39,7 +39,9 @@ When a lookup key moves to a new Stripe Price, the old row remains with a
 - `month_trial_started_at`: first free-trial VPS usage timestamp for this
 period.
 - `used_quota__s3_cents`: last refreshed storage usage cost.
-- `used_quota__model_tokens`: raw token counters keyed by `provider/model_id`.
+- `used_quota__model_tokens`: accumulated token counters and reconciliation
+checkpoints keyed by `provider/model_id`.
+- `model_usage_reset_at`: version timestamp for an explicit model-usage reset.
 
 Stripe webhook handling calls `upsert_subscription()` when checkout completes
 or a subscription changes. That function saves `BillingSubs`, calls
@@ -95,12 +97,50 @@ The user-facing storage quota API is `GET /api/v1/quota/storage`. It returns:
 
 `sandbox_mgr` reports saved model usage plus the current ClawShell `stats.json`.
 When the configured model changes, it saves those counters under the old model
-and resets `stats.json`. The billing worker sums the raw tokens by provider/model
-and overwrites `BillingUsage.used_quota__model_tokens`; prices are not stored.
+and resets `stats.json`.
+
+The billing enforcer sums the current counters from all active sandboxes for a
+user. `BillingUsage.used_quota__model_tokens` stores both the durable accumulated
+usage and the previous active-sandbox snapshot:
+
+```json
+{
+  "provider/model_id": {
+    "input_tokens": 100,
+    "output_tokens": 20,
+    "last": {
+      "input_tokens": 10,
+      "output_tokens": 2
+    }
+  }
+}
+```
+
+`input_tokens` and `output_tokens` are the durable accumulated counters. `last`
+is the previous aggregate reported by the currently active sandboxes. Under a
+row lock, each reconciliation applies only the positive delta:
+
+```text
+accumulated += max(0, current - last)
+last = current
+```
+
+This keeps accumulated usage when a sandbox is deleted while allowing a newly
+created sandbox to start its local counters at zero. Reconciliation processes
+the union of accumulated and current model names, so `last` is also reset to
+zero for a model that disappears from all active sandboxes. Existing rows
+without `last` use their accumulated counters as the initial checkpoint.
+
+The update is guarded by `usage_id`, `uid`, the open-period state, and
+`model_usage_reset_at`. An explicit reset clears the JSON and changes
+`model_usage_reset_at`; a billing-period change creates a new usage row and
+changes `period_start`. `sandbox_mgr` clears its local ledger when either reset
+version changes.
 
 `app/billing/model_pricing.json` defines dollar-per-million-token prices; its
-`_` entry is the fallback for models
-without an explicit entry. The public
+`_` entry is the fallback for models without an explicit entry. Pricing reads
+only `input_tokens` and `output_tokens`, so the nested `last` checkpoint is not
+billed. The public
 `GET /public/model-quota/{provision_id}` endpoint calculates:
 
 ```text
@@ -108,7 +148,9 @@ quota_per_plan_quantity[plan.name] × subscription quantity - user usage
 ```
 
 `sandbox_mgr` polls this quota and stops ClawShell when its local ledger reaches
-the limit.
+the limit. `GET /api/v1/quota/free-model` returns the raw model-usage JSON, so
+clients should read the documented token counters and ignore reconciliation
+metadata they do not use.
 
 ## VPS Compute Quota Maintenance
 
