@@ -1053,8 +1053,7 @@ const fetchSandboxStatus = async (item) => {
       const resObj = typeof item.ProvisionProxy_result === 'string'
         ? JSON.parse(item.ProvisionProxy_result)
         : item.ProvisionProxy_result
-      if (resObj && resObj.hostUrl) hostUrl = `https://${resObj.hostUrl}`
-      else if (resObj && resObj.host) hostUrl = `https://${resObj.host}`
+      if (resObj && resObj.host) hostUrl = `https://${resObj.host}`
       if (resObj && resObj.upstream_ip) upstreamIp = resObj.upstream_ip
     } catch (e) {
       // ignore
@@ -1175,15 +1174,7 @@ onUnmounted(() => {
 // --- Tooltip (v-tooltip and v-focus) ---
 const vTooltip = Tooltip
 const vFocus = {
-  mounted: (el) => {
-    if (el.tagName === 'INPUT') {
-      el.focus()
-    } else {
-      const input = el.querySelector('input')
-      if (input) input.focus()
-      else el.focus()
-    }
-  }
+  mounted: (el) => el.focus()
 }
 
 // --- Table Options ---
@@ -1367,6 +1358,21 @@ const progressPercentage = (s) => {
 // --- Action Popover ---
 const actionPopover = ref()
 const selectedActionNode = ref(null)
+
+const parseErrorDetail = (err, fallbackKey) => {
+  const detail = err?.response?.data?.detail || err?.detail
+  const code =
+    detail?.code ||                      // FastAPI HTTP error
+    err?.response?.data?.error_code ||   // Alternative HTTP error shape
+    err?.data?.error_code ||             // Axios Response wrapper around job
+    err?.error_code                      // Raw job dict
+
+  if (code && i18next.exists(`error_code_${code}`)) {
+    return t(`error_code_${code}`)
+  }
+
+  return t(fallbackKey || 'error')
+}
 
 const activeActionItems = computed(() => {
   const node = selectedActionNode.value
@@ -2222,21 +2228,6 @@ const isTimezoneInvalid = computed(() => (
   !timezoneDialog.timezone ||
   timezoneDialog.timezone === timezoneDialog.remoteTimezone
 ))
-
-const parseErrorDetail = (err, fallbackKey) => {
-  const detail = err?.response?.data?.detail || err?.detail
-  const code =
-    detail?.code ||                      // FastAPI HTTP error
-    err?.response?.data?.error_code ||   // Alternative HTTP error shape
-    err?.data?.error_code ||             // Axios Response wrapper around job
-    err?.error_code                      // Raw job dict
-
-  if (code && i18next.exists(`error_code_${code}`)) {
-    return t(`error_code_${code}`)
-  }
-
-  return t(fallbackKey || 'error')
-}
 
 const reloadJobToast = (toastConfig) => (res) => {
   const jobIds = [
