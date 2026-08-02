@@ -153,8 +153,11 @@ def _record_latest_user_disk_activity(uid, overviews):
 
 def _record_latest_user_model_usage(uid, overviews):
     usage_id = overviews[0]["modelproxy"]["usage_id"]
+    usage_ver = overviews[0]["modelproxy"].get("model_usage_reset_at")
     if any(
         overview["modelproxy"]["usage_id"] != usage_id
+        or overview["modelproxy"].get("model_usage_reset_at")
+        != usage_ver
         for overview in overviews
     ):
         return
@@ -172,10 +175,12 @@ def _record_latest_user_model_usage(uid, overviews):
             WHERE id = %s
               AND uid = %s
               AND period_closed_at IS NULL
+              AND model_usage_reset_at IS NOT DISTINCT FROM %s
         ''', (
             Jsonb(total_used),
             usage_id,
             uid,
+            usage_ver,
         ))
     return total_used
 

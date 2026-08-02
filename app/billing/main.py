@@ -258,6 +258,7 @@ def _init_db_schema():
                         last_disk_activity_at TIMESTAMP WITH TIME ZONE,
                         used_quota__s3_cents INTEGER NOT NULL DEFAULT 0,
                         used_quota__model_tokens JSONB NOT NULL DEFAULT '{}'::jsonb,
+                        model_usage_reset_at TIMESTAMP WITH TIME ZONE,
                         UNIQUE (sub_id, month_start),
                         CHECK (month_end > month_start),
                         CHECK (used_quota__s3_cents >= 0)

@@ -197,6 +197,7 @@ def get_sandbox_model_quota(provision_id: str):
                 SELECT
                     usage.id AS usage_id,
                     usage.month_start AS period_start,
+                    usage.model_usage_reset_at,
                     usage.used_quota__model_tokens,
                     sub.quantity AS plan_quantity,
                     plan.name AS plan_name
@@ -220,6 +221,7 @@ def get_sandbox_model_quota(provision_id: str):
     return {
         "usage_id": row["usage_id"],
         "period_start": row["period_start"],
+        "model_usage_reset_at": row["model_usage_reset_at"],
         **_calculate_model_quota(
             used_model_tokens=row["used_quota__model_tokens"],
             plan_quantity=row["plan_quantity"],

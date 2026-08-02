@@ -287,7 +287,8 @@ def redeem_admission_code(
                 '''
                 UPDATE "BillingUsage"
                 SET month_trial_started_at = NULL,
-                    used_quota__model_tokens = '{}'::jsonb
+                    used_quota__model_tokens = '{}'::jsonb,
+                    model_usage_reset_at = now()
                 WHERE uid = %s
                   AND period_closed_at IS NULL
                 ''',
