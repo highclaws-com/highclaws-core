@@ -162,27 +162,57 @@ def _record_latest_user_model_usage(uid, overviews):
     ):
         return
 
-    total_used = defaultdict(lambda: {"input_tokens": 0, "output_tokens": 0})
+    current_used = defaultdict(
+        lambda: {"input_tokens": 0, "output_tokens": 0}
+    )
     for overview in overviews:
         for model, used in overview["modelproxy"]["usage"].items():
-            total_used[model]["input_tokens"] += used.get("input_tokens", 0)
-            total_used[model]["output_tokens"] += used.get("output_tokens", 0)
+            current_used[model]["input_tokens"] += used.get("input_tokens", 0)
+            current_used[model]["output_tokens"] += used.get("output_tokens", 0)
 
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         cur.execute('''
-            UPDATE "BillingUsage"
-            SET used_quota__model_tokens = %s
+            SELECT used_quota__model_tokens
+            FROM "BillingUsage"
             WHERE id = %s
               AND uid = %s
               AND period_closed_at IS NULL
               AND model_usage_reset_at IS NOT DISTINCT FROM %s
+            FOR UPDATE
         ''', (
-            Jsonb(total_used),
             usage_id,
             uid,
             usage_ver,
         ))
-    return total_used
+        row = cur.fetchone()
+        if row is None:
+            print(
+                f"Model usage row unavailable: uid={uid}, "
+                f"usage_id={usage_id}, usage_ver={usage_ver}",
+                flush=True,
+            )
+            return
+
+        accumulated_used = row[0] or {}
+        for model in accumulated_used.keys() | current_used.keys():
+            current = current_used[model]
+            accumulated = accumulated_used.get(model, current)
+            last = accumulated.get("last", accumulated)
+            accumulated_used[model] = {
+                t: accumulated[t] + max(0, current[t] - last[t])
+                for t in ("input_tokens", "output_tokens")
+            }
+            accumulated_used[model]["last"] = current
+
+        cur.execute('''
+            UPDATE "BillingUsage"
+            SET used_quota__model_tokens = %s
+            WHERE id = %s
+        ''', (
+            Jsonb(accumulated_used),
+            usage_id,
+        ))
+    return accumulated_used
 
 
 def _reconcile_user_vps(uid, rows):
