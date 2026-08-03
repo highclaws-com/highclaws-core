@@ -403,7 +403,7 @@
         <div class="flex" style="gap: 2rem; justify-content: center;">
           <Button type="button" :label="tr('cancel')" severity="secondary" @click="createForm.visible = false" :disabled="createForm.loading"></Button>
           <Button type="button" :label="tr('connect')" @click="onDialogConfirmClick(createForm)"
-            :disabled="createForm.loading || !isCreateFormReady" :loading="createForm.loading"></Button>
+            :disabled="createForm.loading || !isCreateFormValid" :loading="createForm.loading"></Button>
         </div>
       </Dialog>
 
@@ -743,15 +743,7 @@ const onPageChange = (event) => {
 // --- Tooltip ---
 const vTooltip = Tooltip
 const vFocus = {
-  mounted: (el) => {
-    if (el.tagName === 'INPUT') {
-      el.focus()
-    } else {
-      const input = el.querySelector('input')
-      if (input) input.focus()
-      else el.focus()
-    }
-  }
+  mounted: (el) => el.focus()
 }
 
 // --- Form State ---
@@ -965,7 +957,7 @@ const onCreateClick = () => {
   createForm.visible = true
 }
 
-const isCreateFormReady = computed(() => {
+const isCreateFormValid = computed(() => {
   if (!createForm.provider) return false
   createForm.error = null
   createForm.errorField = ''
@@ -1210,6 +1202,7 @@ const confirmDialog = reactive({
 
 const onDialogConfirmClick = async (dialogState) => {
   if (dialogState.loading) return
+  if (dialogState === createForm && !isCreateFormValid.value) return
 
   if (dialogState === createForm && activeTabKey.value === 'Connectors' && createForm.provider === 'Weixin') {
     await startWeixinBind()
