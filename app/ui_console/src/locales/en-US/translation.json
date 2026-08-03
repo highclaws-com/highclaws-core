@@ -298,7 +298,7 @@
   "backup_usage_label": "Backups stop after the monthly quota is used up",
   "trial_started_ago": "Started {{time}} ago, total {{total}} hours",
   "trial_not_started": "Not started, total {{total}} hours",
-  "vps_usage_caption": "{{used}} of {{total}} concurrent sandboxes in use",
+  "vps_usage_caption": "{{used}} sandbox enabled; your current plan supports up to {{total}} sandboxes running concurrently.",
   "invoice_status_paid": "Settled",
   "invoice_status_open": "Open",
   "invoice_status_void": "Void",

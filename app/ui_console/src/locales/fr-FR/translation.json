@@ -298,7 +298,7 @@
   "backup_usage_label": "Les sauvegardes s'arrêtent lorsque le quota mensuel est épuisé",
   "trial_started_ago": "Commencé il y a {{time}}, total {{total}} heures",
   "trial_not_started": "Pas commencé, total {{total}} heures",
-  "vps_usage_caption": "{{used}} sandbox sur {{total}} utilisées simultanément",
+  "vps_usage_caption": "{{used}} sandbox activée ; votre offre actuelle permet d'activer jusqu'à {{total}} sandboxes en parallèle.",
   "invoice_status_paid": "Réglé",
   "invoice_status_open": "Ouvert",
   "invoice_status_void": "Annulée",

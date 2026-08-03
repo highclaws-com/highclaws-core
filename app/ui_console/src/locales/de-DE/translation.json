@@ -298,7 +298,7 @@
   "backup_usage_label": "Sicherungen werden nach Verbrauch des monatlichen Kontingents angehalten",
   "trial_started_ago": "Begann vor {{time}}, insgesamt {{total}} Stunden",
   "trial_not_started": "Nicht begonnen, insgesamt {{total}} Stunden",
-  "vps_usage_caption": "{{used}} von {{total}} gleichzeitigen Sandboxes in Verwendung",
+  "vps_usage_caption": "{{used}} Sandbox ist aktiviert; mit deinem aktuellen Tarif kannst du bis zu {{total}} Sandboxes gleichzeitig aktivieren.",
   "invoice_status_paid": "Beglichen",
   "invoice_status_open": "Offen",
   "invoice_status_void": "Ungültig",

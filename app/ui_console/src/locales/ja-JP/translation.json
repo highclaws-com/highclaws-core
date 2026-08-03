@@ -298,7 +298,7 @@
   "backup_usage_label": "月間クォータを使い切るとバックアップが停止します",
   "trial_started_ago": "{{time}}前に開始、合計 {{total}} 時間",
   "trial_not_started": "未開始、合計 {{total}} 時間",
-  "vps_usage_caption": "{{total}} 個の並列サンドボックスのうち {{used}} 個が使用中",
+  "vps_usage_caption": "{{used}} 個のサンドボックスを有効にしています。現在のプランでは最大 {{total}} 個のサンドボックスを並行して有効にできます。",
   "invoice_status_paid": "決済済み",
   "invoice_status_open": "未払い",
   "invoice_status_void": "無効",

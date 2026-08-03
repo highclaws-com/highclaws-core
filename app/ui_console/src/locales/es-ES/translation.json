@@ -298,7 +298,7 @@
   "backup_usage_label": "Las copias de seguridad se detienen cuando se agota la cuota mensual",
   "trial_started_ago": "Comenzó hace {{time}}, total: {{total}} horas",
   "trial_not_started": "No ha comenzado, total: {{total}} horas",
-  "vps_usage_caption": "{{used}} de {{total}} sandboxes simultáneos en uso",
+  "vps_usage_caption": "{{used}} sandbox habilitado; tu plan actual permite habilitar hasta {{total}} sandboxes en paralelo.",
   "invoice_status_paid": "Liquidado",
   "invoice_status_open": "Abierto",
   "invoice_status_void": "Anulado",

@@ -298,7 +298,7 @@
   "backup_usage_label": "Os backups param quando a cota mensal é usada",
   "trial_started_ago": "Iniciado há {{time}}, total de {{total}} horas",
   "trial_not_started": "Não iniciado, total de {{total}} horas",
-  "vps_usage_caption": "{{used}} de {{total}} sandboxes simultâneos em uso",
+  "vps_usage_caption": "{{used}} sandbox ativado; seu plano atual permite ativar até {{total}} sandboxes em paralelo.",
   "invoice_status_paid": "Liquidada",
   "invoice_status_open": "Em aberto",
   "invoice_status_void": "Anulada",

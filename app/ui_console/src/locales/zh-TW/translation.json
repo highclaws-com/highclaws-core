@@ -298,7 +298,7 @@
   "backup_usage_label": "每月配額用盡後將停止備份",
   "trial_started_ago": "於 {{time}} 前開始，共 {{total}} 小時",
   "trial_not_started": "尚未開始，共 {{total}} 小時",
-  "vps_usage_caption": "已使用 {{used}} / {{total}} 個平行沙盒",
+  "vps_usage_caption": "已開啟 {{used}} 個沙盒，目前方案可同時開啟 {{total}} 個沙盒。",
   "invoice_status_paid": "已結清",
   "invoice_status_open": "未結清",
   "invoice_status_void": "已作廢",
