@@ -22,10 +22,15 @@ jobs:
           repository: cdn-ui-landing
           VITE_LANDING_NAME: HighClaws
           VITE_LEGAL_BASE_URL: https://legal.highclaws.com
+          VITE_SUPPORT_EMAIL: help@highclaws.com
         - app: app/ui_404
           repository: cdn-ui-404
           VITE_REDIRECT_URL: /
           VITE_REDIRECT_TIMEOUT: 10
+        - app: app/ui_notice
+          repository: cdn-ui-notice
+          VITE_UI_LAYOUT_DEBUG: false
+          VITE_SUPPORT_EMAIL: help@highclaws.com
         - app: app/ui_login
           repository: cdn-ui-login
           VITE_AUTH_BASE_URL: /auth
@@ -70,6 +75,7 @@ jobs:
         VITE_MAX_RIDS_PER_RELOAD: ${{ matrix.VITE_MAX_RIDS_PER_RELOAD }}
         VITE_LANDING_NAME: ${{ matrix.VITE_LANDING_NAME }}
         VITE_LEGAL_BASE_URL: ${{ matrix.VITE_LEGAL_BASE_URL }}
+        VITE_SUPPORT_EMAIL: ${{ matrix.VITE_SUPPORT_EMAIL }}
       run: |
         VITE_CDN_PREFIX="${CDN_URL}/${{ matrix.repository }}@${CDN_REF}"
         export VITE_CDN_PREFIX
@@ -97,3 +103,46 @@ jobs:
         git push --force origin \
           "HEAD:refs/tags/$CDN_REF" \
           "HEAD:$GITHUB_REF"
+
+  deploy-ui-notice-worker:
+    needs: publish
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v6
+
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 24
+
+    - name: Deploy notice Worker
+      env:
+        CONFIG_ENV: ${{ secrets.CONFIG_ENV }}
+      run: |
+        if [ -z "$CONFIG_ENV" ]; then
+          echo "::error::CONFIG_ENV secret is empty"
+          exit 1
+        fi
+
+        CONFIG_FILE="$RUNNER_TEMP/config.env"
+        printf '%s\n' "$CONFIG_ENV" > "$CONFIG_FILE"
+        chmod 600 "$CONFIG_FILE"
+        source "$CONFIG_FILE"
+        unset CONFIG_ENV
+
+        if [ -z "${CF_ACCOUNT_ID:-}" ]; then
+          echo "::error::CF_ACCOUNT_ID is missing from CONFIG_ENV"
+          exit 1
+        fi
+        if [ -z "${GATEWAY_DOMAIN:-}" ]; then
+          echo "::error::GATEWAY_DOMAIN is missing from CONFIG_ENV"
+          exit 1
+        fi
+        CDN_REF="sha-${GITHUB_SHA:0:12}"
+
+        CLOUDFLARE_API_TOKEN="$CF_DNS_API_TOKEN" \
+        CLOUDFLARE_ACCOUNT_ID="$CF_ACCOUNT_ID" \
+          npx --yes wrangler@4 deploy \
+            --config app/ui_notice/wrangler.jsonc \
+            --route "${GATEWAY_DOMAIN}/*" \
+            --var "NOTICE_CDN_PREFIX:${CDN_URL}/cdn-ui-notice@$CDN_REF"

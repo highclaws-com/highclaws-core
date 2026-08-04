@@ -6,6 +6,13 @@ git submodule update --init --recursive
 
 Copy and fill in `./secrets` from `./templates`.
 
+On Cloudflare Domain -> Get your API token:
+- add Zone.DNS Edit permission
+- add Account.Workers-Scripts Edit permission
+- add Zone.Workers-Routes Edit permission
+- select Account and Zone Resources to the right account and domain
+- set `CF_*` variables in `./secrets/config.env`
+
 On Github core repository, go to `Repo settings` -> `Secrets and variables` -> `Actions`.
 In `Repository secrets`, add
 - `CDN_REPO_TOKEN` (a fine-grained PAT token, see `./docs/CDN.md`)
@@ -58,27 +65,6 @@ docker service update --force my_project_my_container
 For debugging, it is useful to convert an existing declaration into a noop service:
 ```yml
 entrypoint: ["tail", "-f", "/dev/null"]
-```
-
-For UI layout, dev mode is obviously more convenient:
-```sh
-cd app/ui_login
-VITE_CDN_PREFIX= VITE_UI_LAYOUT_DEBUG=true VITE_AUTH_BASE_URL=/auth npm run dev
-
-cd app/ui_console
-VITE_CDN_PREFIX= \
-VITE_UI_BASE="/" \
-VITE_UI_LAYOUT_DEBUG=true \
-VITE_PROVISION_API_PREFIX="/" \
-npm run dev
-# Add `VITE_GET_STARTED_DEBUG=true` for the unchecked Get Started layout.
-# Leave it unset or set it to false for the checked layout. Get Started API
-# requests still run in both modes so request-failure messages can be tested.
-
-cd app/ui_file_browser
-VITE_UI_LAYOUT_DEBUG=true \
-VITE_HERMES_API_BASE=http://localhost/openai-endpoint \
-npm run dev
 ```
 
 And for logging:

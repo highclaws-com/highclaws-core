@@ -1,0 +1,47 @@
+{
+  "en-US": {
+    "title": "Website Maintenance",
+    "maintenance": "The world is a little broken, and our website is getting patched up too. 🛠️\nPlease come back later 👋",
+    "support": "Customer service:"
+  },
+  "de-DE": {
+    "title": "Wartungsarbeiten",
+    "maintenance": "Die Welt ist ein bisschen kaputt – und auch unsere Website wird gerade wieder zusammengeflickt. 🛠️\nBitte schauen Sie später noch einmal vorbei 👋",
+    "support": "Kundenservice:"
+  },
+  "fr-FR": {
+    "title": "Maintenance en cours",
+    "maintenance": "Le monde part un peu en morceaux, et notre site aussi est en train de se refaire une beauté. 🛠️\nRevenez nous voir un peu plus tard 👋",
+    "support": "Service client :"
+  },
+  "zh-CN": {
+    "title": "网站维护中",
+    "maintenance": "世界破破烂烂，网站也在修修补补 🛠️\n请之后再来 👋",
+    "support": "客服邮箱："
+  },
+  "zh-TW": {
+    "title": "網站維護中",
+    "maintenance": "世界破破爛爛，網站也在修修補補 🛠️\n請稍後再來 👋",
+    "support": "客服信箱："
+  },
+  "ja-JP": {
+    "title": "メンテナンス中",
+    "maintenance": "世界はあちこち綻びだらけ。ウェブサイトもただいま繕い中です。 🛠️\nまたあとでお越しください 👋",
+    "support": "カスタマーサポート："
+  },
+  "ko-KR": {
+    "title": "웹사이트 점검 중",
+    "maintenance": "세상도 여기저기 고장 나고, 우리 웹사이트도 지금 열심히 수리 중이에요. 🛠️\n나중에 다시 찾아와 주세요 👋",
+    "support": "고객 지원:"
+  },
+  "es-ES": {
+    "title": "Sitio en mantenimiento",
+    "maintenance": "El mundo está un poco hecho pedazos, y nuestra web también anda poniéndose parches. 🛠️\nVuelve a visitarnos más tarde 👋",
+    "support": "Atención al cliente:"
+  },
+  "pt-BR": {
+    "title": "Site em manutenção",
+    "maintenance": "O mundo anda meio quebrado, e nosso site também está recebendo uns remendos. 🛠️\nVolte mais tarde 👋",
+    "support": "Atendimento ao cliente:"
+  }
+}
