@@ -30,6 +30,8 @@ import koPlans from './locales/ko-KR/plans.json'
 import esPlans from './locales/es-ES/plans.json'
 import ptPlans from './locales/pt-BR/plans.json'
 
+const supportEmail = String(import.meta.env.VITE_SUPPORT_EMAIL || '').trim()
+
 i18next
   .use(LanguageDetector)
   .init({
@@ -51,6 +53,9 @@ i18next
         order: ['querystring', 'cookie', 'localStorage', 'navigator'],
         lookupQuerystring: 'lang',
         caches: ['localStorage', 'cookie'],
+      },
+      interpolation: {
+        defaultVariables: { supportEmail },
       },
   })
   .then(() => initCookieConsent(i18next))

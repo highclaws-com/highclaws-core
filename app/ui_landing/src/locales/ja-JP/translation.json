@@ -66,7 +66,7 @@
     },
     {
       "q": "HighClawsはどのようなサポートおよびカスタマーサービスチャネルを提供していますか？",
-      "a": "カスタマーサービスおよび製品サポートについては、<a href=\"mailto:help@highclaws.com\" class=\"text-orange-600 hover:underline\">help@highclaws.com</a> までメールでお問い合わせください。機能のご要望、フィードバック、コミュニティでの交流には、<a href=\"https://github.com/orgs/highclaws-com/discussions\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-orange-600 hover:underline\">GitHub Discussions</a> をご利用ください。"
+      "a": "カスタマーサービスおよび製品サポートについては、<a href=\"mailto:{{supportEmail}}\" class=\"text-orange-600 hover:underline\">{{supportEmail}}</a> までメールでお問い合わせください。機能のご要望、フィードバック、コミュニティでの交流には、<a href=\"https://github.com/orgs/highclaws-com/discussions\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-orange-600 hover:underline\">GitHub Discussions</a> をご利用ください。"
     }
   ],
   "browser_desc": [

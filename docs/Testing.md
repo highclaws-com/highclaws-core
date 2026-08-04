@@ -1,4 +1,15 @@
 ## Testing
+
+### Previewing UI layouts locally
+
+Run the layout preview from any `app/ui_*` directory:
+
+```sh
+cd app/ui_login
+npm ci
+npm run preview:layout
+```
+
 Listing gateway routes:
 ```sh
 docker exec $(docker ps -q --filter "name=gateway") \

@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "preview:layout": "VITE_UI_LAYOUT_DEBUG=true VITE_CDN_PREFIX=. vite",
     "start": "node server.js"
   },
   "dependencies": {

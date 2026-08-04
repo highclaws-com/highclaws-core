@@ -439,6 +439,7 @@ services:
         VITE_LANDING_NAME: ${LANDING_NAME}
         VITE_CDN_PREFIX: ${CDN_URL}/cdn-ui-landing@sha-${SOURCE_GIT_SHA}
         VITE_LEGAL_BASE_URL: https://legal.${GATEWAY_DOMAIN}
+        VITE_SUPPORT_EMAIL: help@highclaws.com
         VITE_COOKIE_DOMAIN: ${GATEWAY_DOMAIN}
     volumes:
       - ./assets/apple-touch-icon.png:/app/dist/assets/apple-touch-icon.png:ro
