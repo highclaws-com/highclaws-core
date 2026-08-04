@@ -796,7 +796,7 @@ const chartData = computed(() => {
       "ClawSimple",
       "MaxClaw",
       "ChatGPT Work",
-      "MiMo Claw",
+      "Hermes Cloud",
       "HighClaws",
     ],
     datasets: [
