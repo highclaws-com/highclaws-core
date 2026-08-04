@@ -94,19 +94,14 @@
           class="flex flex-col items-center justify-center text-center px-4 py-20 min-h-[60vh]"
         >
           <h1
-            class="text-5xl md:text-7xl font-extrabold tracking-tight mb-4 max-w-4xl text-orange-600"
-          >
-            {{ LANDING_NAME }}
-          </h1>
-          <p
-            class="text-3xl md:text-4xl font-extrabold tracking-tight mb-6 max-w-4xl"
+            class="text-5xl md:text-7xl font-extrabold tracking-tight mb-6 max-w-4xl"
           >
             {{ t("hero_title_prefix")
             }}<span class="text-[var(--p-primary-color)]">{{
               t("hero_title_highlight")
             }}</span
             >{{ t("hero_title_suffix") }}
-          </p>
+          </h1>
           <p
             class="text-xl md:text-2xl text-surface-400 mb-10 max-w-2xl whitespace-pre-line"
           >
