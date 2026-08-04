@@ -42,8 +42,7 @@ export default {
         element(body) {
           body.prepend(`
             <div style="
-              position: fixed;
-              inset: 0 0 auto;
+              position: relative;
               z-index: 9999;
               padding: 10px 16px;
               background: #f5b942;
