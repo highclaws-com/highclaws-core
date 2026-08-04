@@ -7,7 +7,7 @@ x-logging: &bounded-logs
 services:
 
   wireguard_client:
-    image: lscr.io/linuxserver/wireguard
+    image: linuxserver/wireguard:1.0.20250521
     mem_limit: 64m
     cap_add:
       - NET_ADMIN
@@ -26,7 +26,7 @@ services:
       - db_net
 
   proxy:
-    image: gogost/gost
+    image: gogost/gost:3.2
     mem_limit: 64m
     restart: always
     network_mode: service:wireguard_client
@@ -85,7 +85,7 @@ services:
       - db_net
 
   db:
-    image: edoburu/pgbouncer:latest
+    image: edoburu/pgbouncer:v1.25.2-p0
     mem_limit: 64m
     restart: unless-stopped
     environment:
@@ -124,7 +124,7 @@ services:
       - db_net
 
   db_webui:
-    image: sosedoff/pgweb
+    image: sosedoff/pgweb:0.17.0
     mem_limit: 96m
     restart: always
     ports:

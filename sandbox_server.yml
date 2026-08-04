@@ -763,7 +763,7 @@ services:
       - untrusted_net
 
   #db_webui:
-  #  image: sosedoff/pgweb
+  #  image: sosedoff/pgweb:0.17.0
   #  restart: always
   #  labels:
   #    gateway.route: database
