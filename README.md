@@ -6,22 +6,10 @@ git submodule update --init --recursive
 
 Copy and fill in `./secrets` from `./templates`.
 
-Modify `config.env`, and run Portainer (modify `DOCKER_SOCK` as needed):
-```sh
-source config.env
-DOCKER_SOCK=$XDG_RUNTIME_DIR/docker.sock \
-docker compose -f portainer.yml up --remove-orphans
-```
-
-To reduce risk, only visit `https://127.0.0.1:9443/` from forwarded HTTPS port over SSH:
-```sh
-ssh -i secrets/provision/id_ed25519 -N -L 9443:127.0.0.1:9443 sandbox@$SWARM_IP
-```
-
-Read `./docs/CDN.md` to set up CDN repository secrets.
-
-Note: `SOURCE_GIT_SHA` is calculated when `config.env` is loaded. After pulling new
-code, load it again before building so the UI references the matching CDN tag:
+On Github core repository, go to `Repo settings` -> `Secrets and variables` -> `Actions`.
+In `Repository secrets`, add
+- `CDN_REPO_TOKEN` (a fine-grained PAT token, see `./docs/CDN.md`)
+- `CONFIG_ENV` (essentially `./secrets/config.env`)
 
 ## Tips
 Allow git-grep to search submodules:
@@ -102,6 +90,15 @@ docker service ps my_project_my_container --no-trunc
 # alternative, container level logs:
 docker logs -ft $(docker ps -q --filter "name=gateway")
 ```
+
+When adding or renaming a build-time variable, check whether to update:
+- project top-level yaml files
+- `templates/config.env`, `config.env`, and the GitHub `CONFIG_ENV` secret;
+- every workflow that runs `npm run build` directly, such as
+  `publish-jsdelivr.yml`;
+
+For `.github/workflows/publish-images.yml`, this workflow decides which
+Docker images are rebuilt on a push.
 
 ## Client Services (Storage Providers)
 Before hosting a client service, double check if an existing one is running.
@@ -449,6 +446,16 @@ docker stack deploy --prune --compose-file swarm_service.yml swarm-1 \
 # test the connection from a swarm service to DB:
 docker exec -it $(docker ps -q --filter "name=auth\.") \
     node database.js --lookup-user-by AuthUser.uid 1
+```
+
+Run Portainer for easy deployment of specific services:
+```sh
+docker compose -f portainer.yml up --remove-orphans
+```
+
+To reduce risk, only visit `https://127.0.0.1:9443/` from forwarded HTTPS port over SSH:
+```sh
+ssh -i secrets/provision/id_ed25519 -N -L 9443:127.0.0.1:9443 sandbox@$SWARM_IP
 ```
 
 ### Testing
