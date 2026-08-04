@@ -1,7 +1,7 @@
 // Maintenance:
 //   MODE   — "off": normal; "notice": inject NOTICE; "maintenance": show maintenance page.
 //   NOTICE — complete, trusted banner HTML. Update both, deploy, then return MODE to "off".
-const MODE = 'off'
+const MODE = 'notice'
 const NOTICE = 'This website will undergo maintenance soon.'
 
 // The following are worker code, no need to change.
