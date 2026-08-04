@@ -311,6 +311,9 @@ docker exec $(docker ps -q --filter "name=admission[^_]") \
 docker exec $(docker ps -q --filter "name=admission[^_]") \
     curl -H 'X-User-Uid: 1' http://localhost:8000/api/v1/general_availability | jq
 
+# allow user to create more sandboxes (pgweb)
+UPDATE "BillingSubs" SET quantity = 2 WHERE uid = 123456;
+
 # generate and validate invite code
 source config.env
 curl -s -X POST https://$GATEWAY_DOMAIN/auth/login \
