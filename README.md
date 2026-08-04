@@ -191,8 +191,6 @@ Public service runs on a publicly hosted server.
 The server requires docker swarm to be installed and to be labeled as the `control` node:
 ```sh
 docker swarm init
-docker node update --label-add control=true $HOSTNAME
-docker node inspect testbench --pretty | grep -A1 Labels
 ```
 
 ### Proxy-only service
@@ -405,7 +403,7 @@ cd /opt/sandbox
 # (to be continued)
 ```
 
-Back on the original bootstrap node, establish the WireGuard connection (unless it is not the control node):
+Back on the DB client node, establish the WireGuard connection (unless it is not the control node):
 ```sh
 ./app/wg_customized/connect.sh sandbox $IP \
     g-wireguard-server-1 db_1-wireguard_client-1 \
@@ -415,8 +413,14 @@ Back on the original bootstrap node, establish the WireGuard connection (unless 
 docker exec db_1-wireguard_client-1 ping 10.8.0.51
 ```
 
+And on the swarm node, double check if the database is actually connected:
+```sh
+docker run --rm --network container:$(docker ps -qf "name=wireguard-server") \
+    postgres:18 psql postgresql://$DB_USER:$DB_PASS@$WG_DB_IP:5432/backend_db -c "\dt"
+```
+
 If remote IP is not reachable, you may need to configure remote VPS firewall
-to allow all UDP ingress.
+to **allow all UDP ingress** (for WireGuard and WebRTC).
 
 In addition, ensure that the VPS firewall allows the following ports open:
 * Gateway `tcp:443` and `tcp:80`, optionally `tcp:9180` for APISIX Admin API/UI;
@@ -434,6 +438,11 @@ source config.env
 echo "$DOCKER_ACCESS_TOKEN" | docker login ghcr.io \
     --username "$DOCKER_USER_NAME" --password-stdin
 docker compose -f swarm_service.yml pull --policy always
+docker node update --label-add control=true \
+    "$(sudo docker info --format '{{.Swarm.NodeID}}')"
+docker node inspect testbench --pretty | grep -A1 Labels
+
+# Reminder: restore CA volumes here if you are restoring a swarm
 docker stack deploy --prune --compose-file swarm_service.yml swarm-1 \
     --detach=false --with-registry-auth
 
