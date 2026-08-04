@@ -436,6 +436,7 @@ services:
       context: ./app/ui_landing
       dockerfile: Dockerfile
       args:
+        VITE_LANDING_NAME: ${LANDING_NAME}
         VITE_CDN_PREFIX: ${CDN_URL}/cdn-ui-landing@sha-${SOURCE_GIT_SHA}
         VITE_LEGAL_BASE_URL: https://legal.${GATEWAY_DOMAIN}
         VITE_COOKIE_DOMAIN: ${GATEWAY_DOMAIN}

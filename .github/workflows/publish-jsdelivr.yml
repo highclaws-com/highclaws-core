@@ -20,6 +20,7 @@ jobs:
         include:
         - app: app/ui_landing
           repository: cdn-ui-landing
+          VITE_LANDING_NAME: HighClaws
           VITE_LEGAL_BASE_URL: https://legal.highclaws.com
         - app: app/ui_404
           repository: cdn-ui-404
@@ -67,6 +68,7 @@ jobs:
         VITE_CONNECTORS_API_PREFIX: ${{ matrix.VITE_CONNECTORS_API_PREFIX }}
         VITE_BILLING_API_PREFIX: ${{ matrix.VITE_BILLING_API_PREFIX }}
         VITE_MAX_RIDS_PER_RELOAD: ${{ matrix.VITE_MAX_RIDS_PER_RELOAD }}
+        VITE_LANDING_NAME: ${{ matrix.VITE_LANDING_NAME }}
         VITE_LEGAL_BASE_URL: ${{ matrix.VITE_LEGAL_BASE_URL }}
       run: |
         VITE_CDN_PREFIX="${CDN_URL}/${{ matrix.repository }}@${CDN_REF}"

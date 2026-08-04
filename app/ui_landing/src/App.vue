@@ -17,13 +17,26 @@
           :href="CONSOLE_URL"
         />
         <div v-else class="title-block flex items-center gap-3">
-          <img :src="projectLogo" alt="Logo" class="w-6 h-6 object-contain" />
+          <img
+            :src="projectLogo"
+            :alt="LANDING_NAME"
+            class="w-6 h-6 object-contain"
+          />
           <div
             v-if="currentSectionKey === 'hero_title'"
             class="flex items-center"
           >
-            <span class="text-xl text-[var(--p-primary-color)]">High</span>
-            <span class="font-black text-xl ml-0 text-orange-600">Claws</span>
+            <span
+              v-for="(word, index) in landingNameWords"
+              :key="word"
+              :class="[
+                'text-xl',
+                index === 0
+                  ? 'text-[var(--p-primary-color)]'
+                  : 'font-black ml-0 text-orange-600',
+              ]"
+              >{{ word }}</span
+            >
             <sup
               class="text-[0.65rem] font-bold text-surface-400 ml-1 uppercase tracking-wider"
               >Beta</sup
@@ -81,14 +94,19 @@
           class="flex flex-col items-center justify-center text-center px-4 py-20 min-h-[60vh]"
         >
           <h1
-            class="text-5xl md:text-7xl font-extrabold tracking-tight mb-6 max-w-4xl"
+            class="text-5xl md:text-7xl font-extrabold tracking-tight mb-4 max-w-4xl text-orange-600"
+          >
+            {{ LANDING_NAME }}
+          </h1>
+          <p
+            class="text-3xl md:text-4xl font-extrabold tracking-tight mb-6 max-w-4xl"
           >
             {{ t("hero_title_prefix")
             }}<span class="text-[var(--p-primary-color)]">{{
               t("hero_title_highlight")
             }}</span
             >{{ t("hero_title_suffix") }}
-          </h1>
+          </p>
           <p
             class="text-xl md:text-2xl text-surface-400 mb-10 max-w-2xl whitespace-pre-line"
           >
@@ -636,14 +654,14 @@
             <div class="flex items-center gap-3">
               <img
                 :src="projectLogo"
-                alt=""
+                :alt="LANDING_NAME"
                 class="h-6 w-6 object-contain"
               />
               <div>
                 <div
                   class="site-footer-brand text-[11px] leading-tight"
                 >
-                  {{ t("app_title") }} © {{ currentYear }}
+                  {{ LANDING_NAME }} © {{ currentYear }}
                 </div>
                 <div
                   class="site-footer-copy text-[11px] leading-tight"
@@ -697,7 +715,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watchEffect, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useTranslation } from "i18next-vue";
 import i18next from "i18next";
 import Toolbar from "primevue/toolbar";
@@ -729,6 +747,10 @@ import supportingImImg from "@/assets/picture-supporting-many-im.png";
 const { t } = useTranslation();
 const primevue = usePrimeVue();
 const currentYear = new Date().getFullYear();
+const LANDING_NAME = String(import.meta.env.VITE_LANDING_NAME || "").trim();
+const landingNameWords = computed(() =>
+  LANDING_NAME.split(/(?=[A-Z])/).filter(Boolean),
+);
 
 const CONSOLE_URL = "/console";
 const LEGAL_BASE_URL = `${(import.meta.env.VITE_LEGAL_BASE_URL || "/").replace(/\/+$/, "")}/`;
@@ -736,15 +758,6 @@ const LEGAL_TERMS_URL = `${LEGAL_BASE_URL}terms/`;
 const LEGAL_PRIVACY_URL = `${LEGAL_BASE_URL}privacy/`;
 const normalizedPath = window.location.pathname.replace(/\/+$/, "");
 const isPricingRoute = normalizedPath === "/pricing";
-
-watchEffect(() => {
-  const prefix = t("hero_title_prefix") || "";
-  const highlight = t("hero_title_highlight") || "";
-  const suffix = t("hero_title_suffix") || "";
-  if (prefix || highlight || suffix) {
-    document.title = "HighClaws - " + prefix + highlight + suffix;
-  }
-});
 
 watch(
   () => i18next.language,

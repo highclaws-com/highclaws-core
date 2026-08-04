@@ -3,6 +3,8 @@ import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath, URL } from 'node:url'
 
+process.env.VITE_LANDING_NAME ||= 'BarBaz'
+
 export default defineConfig({
   base: `${process.env.VITE_CDN_PREFIX || ''}${process.env.VITE_UI_BASE || '/'}`,
   plugins: [
