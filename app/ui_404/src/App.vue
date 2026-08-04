@@ -107,7 +107,7 @@ const redirectNow = () => {
   text-align: center;
 }
 
-:global(.p-dark) .error-content {
+.p-dark .error-content {
   background: var(--p-surface-800);
   border-color: color-mix(in srgb, var(--p-surface-700) 30%, transparent);
 }
@@ -133,7 +133,7 @@ const redirectNow = () => {
   font-size: 1.1rem;
 }
 
-:global(.p-dark) .countdown-box p {
+.p-dark .countdown-box p {
   color: var(--p-surface-0);
 }
 
@@ -142,7 +142,7 @@ const redirectNow = () => {
   font-size: 0.95rem;
 }
 
-:global(.p-dark) .redirect-action {
+.p-dark .redirect-action {
   color: var(--p-surface-400);
 }
 
