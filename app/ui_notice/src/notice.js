@@ -43,12 +43,12 @@ if (noticeSha && localStorage.getItem(STORAGE_KEY) !== noticeSha) {
             severity: 'warn',
             summary: i18next.t('injected_notice_summary'),
             detail: i18next.t('injected_notice_detail'),
+            sticky: true,
             closable: true
           }))
 
           return () => h(Toast, {
-            position: 'top-left',
-            baseZIndex: 2147483647,
+            position: 'center',
             onClose: () => localStorage.setItem(STORAGE_KEY, noticeSha)
           })
         }
