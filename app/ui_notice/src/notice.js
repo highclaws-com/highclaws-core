@@ -3,14 +3,35 @@ import PrimeVue from 'primevue/config'
 import Toast from 'primevue/toast'
 import ToastService from 'primevue/toastservice'
 import { useToast } from 'primevue/usetoast'
-import Nora from '@primeuix/themes/nora'
-import { INJECTED_NOTICE } from '../notice.config.js'
+import i18next from 'i18next'
+import LanguageDetector from 'i18next-browser-languagedetector'
+import translations from './translate.json'
 
+const STORAGE_KEY = 'notice-dismissed'
+
+// HTML standard maps data-notice-sha to dataset.noticeSha.
 const script = document.querySelector('script[data-notice-toast]')
-// HTML maps data-notice-key to dataset.noticeKey.
-const noticeKey = script?.dataset.noticeKey
+const noticeSha = script?.dataset.noticeSha
 
-if (noticeKey && !localStorage.getItem(noticeKey)) {
+if (noticeSha && localStorage.getItem(STORAGE_KEY) !== noticeSha) {
+  await i18next
+    .use(LanguageDetector)
+    .init({
+      fallbackLng: 'en-US',
+      resources: Object.fromEntries(
+        Object.entries(translations).map(([locale, translation]) => [locale, { translation }])
+      ),
+      detection: {
+        order: ['querystring', 'cookie', 'localStorage', 'navigator'],
+        lookupQuerystring: 'lang',
+        caches: ['localStorage', 'cookie'],
+        cookieOptions: { path: '/', sameSite: 'strict' }
+      },
+      interpolation: {
+        escapeValue: false
+      }
+    })
+
   const root = document.createElement('div')
   document.body.append(root)
 
@@ -20,19 +41,22 @@ if (noticeKey && !localStorage.getItem(noticeKey)) {
 
       onMounted(() => toast.add({
         severity: 'warn',
-        detail: INJECTED_NOTICE,
+        summary: i18next.t('injected_notice_summary'),
+        detail: i18next.t('injected_notice_detail'),
         closable: true
       }))
 
       return () => h(Toast, {
         position: 'top-left',
-        onClose: () => localStorage.setItem(noticeKey, 'dismissed')
+        baseZIndex: 2147483647,
+        onClose: () => localStorage.setItem(STORAGE_KEY, noticeSha)
       })
     }
   })
 
   createApp(NoticeToast)
-    .use(PrimeVue, { theme: { preset: Nora } })
+    // Reuse the host page's PrimeVue theme; injecting a new one would override its CSS variables.
+    .use(PrimeVue, { theme: 'none' })
     .use(ToastService)
     .mount(root)
 }

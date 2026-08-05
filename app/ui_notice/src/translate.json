@@ -2,46 +2,64 @@
   "en-US": {
     "title": "Website Maintenance",
     "maintenance_notice": "The world is a little broken, and our website is getting patched up too. 🛠️\nPlease come back later 👋",
+    "injected_notice_summary": "Scheduled Maintenance",
+    "injected_notice_detail": "This website will undergo maintenance soon.",
     "support": "Customer service:"
   },
   "de-DE": {
     "title": "Wartungsarbeiten",
     "maintenance_notice": "Die Welt ist ein bisschen kaputt – und auch unsere Website wird gerade wieder zusammengeflickt. 🛠️\nBitte schauen Sie später noch einmal vorbei 👋",
+    "injected_notice_summary": "Geplante Wartung",
+    "injected_notice_detail": "Diese Website wird in Kürze gewartet.",
     "support": "Kundenservice:"
   },
   "fr-FR": {
     "title": "Maintenance en cours",
     "maintenance_notice": "Le monde part un peu en morceaux, et notre site aussi est en train de se refaire une beauté. 🛠️\nRevenez nous voir un peu plus tard 👋",
+    "injected_notice_summary": "Maintenance prévue",
+    "injected_notice_detail": "Ce site sera bientôt en maintenance.",
     "support": "Service client :"
   },
   "zh-CN": {
     "title": "网站维护中",
     "maintenance_notice": "世界破破烂烂，网站也在修修补补 🛠️\n请之后再来 👋",
+    "injected_notice_summary": "维护预告",
+    "injected_notice_detail": "本网站即将进行维护。",
     "support": "客服邮箱："
   },
   "zh-TW": {
     "title": "網站維護中",
     "maintenance_notice": "世界破破爛爛，網站也在修修補補 🛠️\n請稍後再來 👋",
+    "injected_notice_summary": "維護預告",
+    "injected_notice_detail": "本網站即將進行維護。",
     "support": "客服信箱："
   },
   "ja-JP": {
     "title": "メンテナンス中",
     "maintenance_notice": "世界はあちこち綻びだらけ。ウェブサイトもただいま繕い中です。 🛠️\nまたあとでお越しください 👋",
+    "injected_notice_summary": "メンテナンス予定",
+    "injected_notice_detail": "当サイトはまもなくメンテナンスに入ります。",
     "support": "カスタマーサポート："
   },
   "ko-KR": {
     "title": "웹사이트 점검 중",
     "maintenance_notice": "세상도 여기저기 고장 나고, 우리 웹사이트도 지금 열심히 수리 중이에요. 🛠️\n나중에 다시 찾아와 주세요 👋",
+    "injected_notice_summary": "점검 예정 안내",
+    "injected_notice_detail": "곧 웹사이트 점검이 진행될 예정입니다.",
     "support": "고객 지원:"
   },
   "es-ES": {
     "title": "Sitio en mantenimiento",
     "maintenance_notice": "El mundo está un poco hecho pedazos, y nuestra web también anda poniéndose parches. 🛠️\nVuelve a visitarnos más tarde 👋",
+    "injected_notice_summary": "Mantenimiento programado",
+    "injected_notice_detail": "Este sitio web entrará en mantenimiento próximamente.",
     "support": "Atención al cliente:"
   },
   "pt-BR": {
     "title": "Site em manutenção",
     "maintenance_notice": "O mundo anda meio quebrado, e nosso site também está recebendo uns remendos. 🛠️\nVolte mais tarde 👋",
+    "injected_notice_summary": "Manutenção programada",
+    "injected_notice_detail": "Este site passará por manutenção em breve.",
     "support": "Atendimento ao cliente:"
   }
 }

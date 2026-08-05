@@ -17,11 +17,15 @@ export const INJECTED_NOTICE = 'This website will undergo maintenance soon.'
 ## Announce maintenance
 
 1. Set `MODE` to `notice`.
-2. Write the complete announcement in `INJECTED_NOTICE`.
+2. Update `injected_notice_summary` and `injected_notice_detail` in
+   [`app/ui_notice/src/translate.json`](../app/ui_notice/src/translate.json).
 3. Deploy the commit through the `Publish to jsDelivr` workflow.
 
-Closing the Toast writes the current deployment SHA to `localStorage`. A new
-deployment SHA displays the Toast again.
+The Toast is i18n-aware and resolves the user's language via `i18next-browser-languagedetector`
+(querystring → cookie → localStorage → navigator).
+
+Closing the Toast writes the current deployment SHA to `localStorage` under
+`notice-dismissed`. A new deployment SHA displays the Toast again.
 
 ## Start maintenance
 

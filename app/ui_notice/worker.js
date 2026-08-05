@@ -28,7 +28,7 @@ export default {
     if (!isHtmlPage(request, response)) return response
 
     const cdnPrefix = env.NOTICE_CDN_PREFIX.replace(/\/$/, '')
-    const noticeKey = cdnPrefix.split('@').pop()
+    const noticeSha = cdnPrefix.split('@').pop()
     const headers = new Headers(response.headers)
     for (const [name, value] of Object.entries(NO_CACHE)) headers.set(name, value)
 
@@ -43,7 +43,7 @@ export default {
               type="module"
               src="${cdnPrefix}/assets/notice.js"
               data-notice-toast
-              data-notice-key="${noticeKey}"
+              data-notice-sha="${noticeSha}"
             ></script>
           `, { html: true })
         }
