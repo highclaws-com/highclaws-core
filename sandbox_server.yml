@@ -764,12 +764,7 @@ services:
       timeout: 3s
       retries: 10
       start_period: 10s
-    command: >
-      bash -c "
-      echo 'Waiting for Tantivy daemon to initialize...';
-      sleep 3;
-      python src/daemon.py
-      "
+    command: ["python", "src/daemon.py"]
     networks:
       - sandbox_net
       - untrusted_net
@@ -915,6 +910,7 @@ services:
       - DB_NAME=postgres
       - AGENT_UID=1000
       - AGENT_GID=1000
+      - SEARCH_ENGINE_URL=http://search_engine:8000
     depends_on:
       sandbox_env:
         condition: service_started
