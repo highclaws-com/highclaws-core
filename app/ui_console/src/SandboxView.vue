@@ -970,7 +970,7 @@ const fetchSandboxProgress = async (provisionId) => {
   const stage2 = parseInt(progressRes.data.stage2)
   const total = Math.max(10, stage1 + stage2)
   // progress estimate
-  return `${total}/${37 + 31}`
+  return `${total}/${46 + 30}`
 }
 
 const fetchSandboxStatus = async (item) => {
