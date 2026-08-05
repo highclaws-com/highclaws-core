@@ -104,7 +104,7 @@ jobs:
           "HEAD:refs/tags/$CDN_REF" \
           "HEAD:$GITHUB_REF"
 
-  deploy-ui-notice-worker:
+  deploy-notice-worker:
     needs: publish
     runs-on: ubuntu-latest
 
