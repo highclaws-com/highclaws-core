@@ -853,7 +853,7 @@ services:
       file_api:
         condition: service_started
       search_engine:
-        condition: service_started
+        condition: service_healthy
       sandbox_event:
         condition: service_started
       sandbox_model_proxy:
