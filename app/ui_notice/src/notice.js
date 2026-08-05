@@ -35,6 +35,10 @@ if (noticeSha && localStorage.getItem(STORAGE_KEY) !== noticeSha) {
       const root = document.createElement('div')
       document.body.append(root)
 
+      const style = document.createElement('style')
+      style.textContent = '.injected-notice-toast { z-index: 2147483647 !important; }'
+      document.head.append(style)
+
       const NoticeToast = defineComponent({
         setup() {
           const toast = useToast()
@@ -49,6 +53,7 @@ if (noticeSha && localStorage.getItem(STORAGE_KEY) !== noticeSha) {
 
           return () => h(Toast, {
             position: 'center',
+            pt: { root: { class: 'injected-notice-toast' } },
             onClose: () => localStorage.setItem(STORAGE_KEY, noticeSha)
           })
         }
