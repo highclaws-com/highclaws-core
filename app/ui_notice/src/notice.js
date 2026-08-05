@@ -52,7 +52,7 @@ if (noticeSha && localStorage.getItem(STORAGE_KEY) !== noticeSha) {
           }))
 
           return () => h(Toast, {
-            position: 'center',
+            position: 'top-center',
             pt: { root: { class: 'injected-notice-toast' } },
             onClose: () => localStorage.setItem(STORAGE_KEY, noticeSha)
           })
