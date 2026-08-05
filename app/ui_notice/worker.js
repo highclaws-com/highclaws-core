@@ -1,8 +1,4 @@
-// Maintenance:
-//   MODE   — "off": normal; "notice": inject NOTICE; "maintenance": show maintenance page.
-//   NOTICE — complete, trusted banner HTML. Update both, deploy, then return MODE to "off".
-const MODE = 'notice'
-const NOTICE = 'This website will undergo maintenance soon.'
+import { MODE } from './notice.config.js'
 
 // The following are worker code, no need to change.
 const NO_CACHE = {
@@ -31,6 +27,8 @@ export default {
     if (MODE !== 'notice') return response
     if (!isHtmlPage(request, response)) return response
 
+    const cdnPrefix = env.NOTICE_CDN_PREFIX.replace(/\/$/, '')
+    const noticeKey = cdnPrefix.split('@').pop()
     const headers = new Headers(response.headers)
     for (const [name, value] of Object.entries(NO_CACHE)) headers.set(name, value)
 
@@ -41,14 +39,12 @@ export default {
       .on('body', {
         element(body) {
           body.prepend(`
-            <div style="
-              position: relative;
-              z-index: 9999;
-              padding: 10px 16px;
-              background: #f5b942;
-            ">
-              ${NOTICE}
-            </div>
+            <script
+              type="module"
+              src="${cdnPrefix}/assets/notice.js"
+              data-notice-toast
+              data-notice-key="${noticeKey}"
+            ></script>
           `, { html: true })
         }
       })

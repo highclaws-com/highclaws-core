@@ -24,6 +24,11 @@ export default defineConfig({
     outDir: 'dist',
     minify: 'esbuild',
     rollupOptions: {
+      // Vite supports multiple Rollup entry points, each emitted as an independent bundle.
+      input: {
+        index: fileURLToPath(new URL('./index.html', import.meta.url)),
+        notice: fileURLToPath(new URL('./src/notice.js', import.meta.url))
+      },
       output: {
         entryFileNames: 'assets/[name].js',
         chunkFileNames: 'assets/[name].js',

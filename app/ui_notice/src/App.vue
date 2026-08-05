@@ -31,7 +31,7 @@
       </div>
 
       <div class="notice-box">
-        <p>{{ $t('translation:maintenance') }}</p>
+        <p>{{ $t('translation:maintenance_notice') }}</p>
         <small v-if="supportEmail" class="support-line">
           {{ $t('translation:support') }}
           <a :href="`mailto:${supportEmail}`">{{ supportEmail }}</a>
