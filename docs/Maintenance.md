@@ -5,13 +5,12 @@ Maintenance behavior is configured in
 
 ```js
 export const MODE = 'off'
-export const INJECTED_NOTICE = 'This website will undergo maintenance soon.'
 ```
 
 `MODE` supports:
 
 - `off`: Pass requests through unchanged.
-- `notice`: Inject a persistent PrimeVue warning Toast in the top-left corner.
+- `notice`: Inject a persistent PrimeVue warning Toast in the top-center.
 - `maintenance`: Return the maintenance page with HTTP `503`.
 
 ## Announce maintenance
