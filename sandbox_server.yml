@@ -726,6 +726,12 @@ services:
       dockerfile: Dockerfile
     volumes:
       - ./mnt/tantivy_index:/tantivy_index
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health > /dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
     networks:
       - sandbox_net
 
@@ -751,7 +757,13 @@ services:
       db:
         condition: service_healthy
       tantivy:
-        condition: service_started
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8000/api/v1/status > /dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
     command: >
       bash -c "
       echo 'Waiting for Tantivy daemon to initialize...';
