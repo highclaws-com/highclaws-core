@@ -213,6 +213,7 @@
   "db_info_prompt": "Sie können mit den folgenden Informationen eine lokale PostgreSQL-Datenbank verbinden.\nDatenbank: db_{{dbName}}\nHost: db:5432\nBenutzername: {{username}}\nPasswort: {{password}}\n\nHier ist ein Beispielbefehl für die psql-Verbindung:\npsql postgresql://{{username}}:{{password}}@db:5432/db_{{dbName}}",
   "prompt_copied_successfully": "Prompt wurde erfolgreich in die Zwischenablage kopiert.",
   "reload_job_pending": "Sandbox-Neuladen läuft. Sie werden nach Abschluss benachrichtigt.",
+  "delete_job_pending": "Löschung läuft, Sie werden nach Abschluss benachrichtigt.",
   "reload_job_success": "Sandbox-Neuladen abgeschlossen.",
   "reload_job_failed": "Sandbox-Neuladen fehlgeschlagen. Bitte versuchen Sie es später erneut.",
   "error_code_reload_conflicting_binding": "Verknüpfungskonflikt",

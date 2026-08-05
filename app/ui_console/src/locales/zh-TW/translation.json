@@ -213,6 +213,7 @@
   "db_info_prompt": "您可以使用以下資訊連接至本機 PostgreSQL 資料庫。\n資料庫：db_{{dbName}}\n主機：db:5432\n使用者名稱：{{username}}\n密碼：{{password}}\n\n以下為 psql 連接指令範例：\npsql postgresql://{{username}}:{{password}}@db:5432/db_{{dbName}}",
   "prompt_copied_successfully": "已成功將提示詞複製到剪貼簿。",
   "reload_job_pending": "沙盒重新載入正在執行。完成時將通知您。",
+  "delete_job_pending": "刪除操作正在執行，完成後會通知你。",
   "reload_job_success": "沙盒重新載入已完成。",
   "reload_job_failed": "沙盒重新載入失敗，請稍後再試。",
   "error_code_reload_conflicting_binding": "綁定衝突",

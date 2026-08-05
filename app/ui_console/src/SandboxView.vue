@@ -970,7 +970,7 @@ const fetchSandboxProgress = async (provisionId) => {
   const stage2 = parseInt(progressRes.data.stage2)
   const total = Math.max(10, stage1 + stage2)
   // progress estimate
-  return `${total}/${37 + 30}`
+  return `${total}/${37 + 31}`
 }
 
 const fetchSandboxStatus = async (item) => {
@@ -1398,6 +1398,7 @@ const activeActionItems = computed(() => {
         confirmDialog.error = null
         confirmDialog.errorKey = 'err_delete_bkt_failed'
         confirmDialog.click_off_toast = reloadJobToast({
+          pendingKey: 'delete_job_pending',
           successKey: 'success_delete_bkt',
           errorKey: 'err_delete_bkt_failed'
         })
@@ -1428,6 +1429,7 @@ const activeActionItems = computed(() => {
         confirmDialog.error = null
         confirmDialog.errorKey = 'err_delete_sandbox_failed'
         confirmDialog.click_off_toast = reloadJobToast({
+          pendingKey: 'delete_job_pending',
           successKey: 'success_delete_sandbox',
           errorKey: 'err_delete_sandbox_failed'
         })

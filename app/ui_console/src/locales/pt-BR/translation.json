@@ -213,6 +213,7 @@
   "db_info_prompt": "Você pode se conectar a um banco de dados PostgreSQL local usando as informações abaixo.\nBanco de dados: db_{{dbName}}\nHost: db:5432\nUsuário: {{username}}\nSenha: {{password}}\n\nExemplo de comando de conexão psql:\npsql postgresql://{{username}}:{{password}}@db:5432/db_{{dbName}}",
   "prompt_copied_successfully": "Prompt copiado para a área de transferência.",
   "reload_job_pending": "A recarga do sandbox está em andamento. Você será avisado quando ela terminar.",
+  "delete_job_pending": "A exclusão está em andamento, você será notificado quando concluído.",
   "reload_job_success": "A recarga do sandbox foi concluída.",
   "reload_job_failed": "A recarga do sandbox falhou. Tente novamente mais tarde.",
   "error_code_reload_conflicting_binding": "Conflito de vinculação",

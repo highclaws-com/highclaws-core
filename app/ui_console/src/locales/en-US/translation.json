@@ -213,6 +213,7 @@
   "db_info_prompt": "You can connect to a local PostgreSQL database using the following information.\nDatabase: db_{{dbName}}\nHost: db:5432\nUsername: {{username}}\nPassword: {{password}}\n\nHere is an example psql connection command:\npsql postgresql://{{username}}:{{password}}@db:5432/db_{{dbName}}",
   "prompt_copied_successfully": "Prompt copied to clipboard successfully.",
   "reload_job_pending": "Sandbox reload is running. You will be notified when it finishes.",
+  "delete_job_pending": "Deletion is in progress, you will be notified when finished.",
   "reload_job_success": "Sandbox reload completed.",
   "reload_job_failed": "Sandbox reload failed, please try again later.",
   "error_code_reload_conflicting_binding": "Binding conflict",

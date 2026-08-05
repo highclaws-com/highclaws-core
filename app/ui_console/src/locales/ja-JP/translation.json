@@ -213,6 +213,7 @@
   "db_info_prompt": "以下の情報を使用して、ローカルの PostgreSQL データベースに接続できます。\nデータベース名：db_{{dbName}}\nホスト：db:5432\nユーザー名：{{username}}\nパスワード：{{password}}\n\npsql 接続コマンドの例：\npsql postgresql://{{username}}:{{password}}@db:5432/db_{{dbName}}",
   "prompt_copied_successfully": "プロンプトをクリップボードに正常にコピーしました。",
   "reload_job_pending": "サンドボックスのリロードを実行中です。完了時に通知します。",
+  "delete_job_pending": "削除が進行中です。完了後に通知されます。",
   "reload_job_success": "サンドボックスのリロードが完了しました。",
   "reload_job_failed": "サンドボックスの再読み込みに失敗しました。しばらくしてからもう一度お試しください。",
   "error_code_reload_conflicting_binding": "既存の関連付けと競合しています",
