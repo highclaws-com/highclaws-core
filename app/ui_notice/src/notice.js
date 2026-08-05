@@ -14,7 +14,7 @@ const script = document.querySelector('script[data-notice-toast]')
 const noticeSha = script?.dataset.noticeSha
 
 if (noticeSha && localStorage.getItem(STORAGE_KEY) !== noticeSha) {
-  await i18next
+  i18next
     .use(LanguageDetector)
     .init({
       fallbackLng: 'en-US',
@@ -31,32 +31,33 @@ if (noticeSha && localStorage.getItem(STORAGE_KEY) !== noticeSha) {
         escapeValue: false
       }
     })
+    .then(() => {
+      const root = document.createElement('div')
+      document.body.append(root)
 
-  const root = document.createElement('div')
-  document.body.append(root)
+      const NoticeToast = defineComponent({
+        setup() {
+          const toast = useToast()
 
-  const NoticeToast = defineComponent({
-    setup() {
-      const toast = useToast()
+          onMounted(() => toast.add({
+            severity: 'warn',
+            summary: i18next.t('injected_notice_summary'),
+            detail: i18next.t('injected_notice_detail'),
+            closable: true
+          }))
 
-      onMounted(() => toast.add({
-        severity: 'warn',
-        summary: i18next.t('injected_notice_summary'),
-        detail: i18next.t('injected_notice_detail'),
-        closable: true
-      }))
-
-      return () => h(Toast, {
-        position: 'top-left',
-        baseZIndex: 2147483647,
-        onClose: () => localStorage.setItem(STORAGE_KEY, noticeSha)
+          return () => h(Toast, {
+            position: 'top-left',
+            baseZIndex: 2147483647,
+            onClose: () => localStorage.setItem(STORAGE_KEY, noticeSha)
+          })
+        }
       })
-    }
-  })
 
-  createApp(NoticeToast)
-    // Reuse the host page's PrimeVue theme; injecting a new one would override its CSS variables.
-    .use(PrimeVue, { theme: 'none' })
-    .use(ToastService)
-    .mount(root)
+      createApp(NoticeToast)
+        // Reuse the host page's PrimeVue theme; injecting a new one would override its CSS variables.
+        .use(PrimeVue, { theme: 'none' })
+        .use(ToastService)
+        .mount(root)
+    })
 }
