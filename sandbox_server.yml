@@ -14,16 +14,16 @@ services:
     networks:
       - sandbox_net
 
-  prometheus:
-    image: prom/prometheus:v2.25.0
-    restart: always
-    volumes:
-      - ./app/gateway/prometheus.yml:/etc/prometheus/prometheus.yml
-    depends_on:
-      - gateway
-      - service_discovery
-    networks:
-      sandbox_net:
+  #prometheus:
+  #  image: prom/prometheus:v2.25.0
+  #  restart: always
+  #  volumes:
+  #    - ./app/gateway/prometheus.yml:/etc/prometheus/prometheus.yml
+  #  depends_on:
+  #    - gateway
+  #    - service_discovery
+  #  networks:
+  #    sandbox_net:
 
   gateway:
     image: "ghcr.io/highclaws-com/service-gateway:latest"
