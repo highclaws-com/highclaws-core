@@ -29,7 +29,7 @@
       <div class="login-box">
 
         <!-- Cute Claw -->
-        <div class="claw-wrapper" :style="{ top: clawTop }">
+        <div class="claw-wrapper" :class="clawStateClass">
           <img :src="clawImage" class="claw-img" :alt="$t('claw_alt')" />
         </div>
 
@@ -85,10 +85,7 @@ const clawImagePreloaders = [
 })
 
 const clawImage = ref(clawNormalImage)
-const clawNormalTop = '-82px'
-const clawUsernameTop = '-82px'
-const clawPasswordTop = '-89px'
-const clawTop = ref(clawNormalTop)
+const clawStateClass = ref('claw-normal')
 
 const actionTitle = computed(() => {
   const action = route.params.action || 'login'
@@ -115,16 +112,16 @@ watch(() => i18next.language, () => {
 const handleClawFocus = (field) => {
   if (field === 'username') {
     clawImage.value = clawUsernameImage
-    clawTop.value = clawUsernameTop
+    clawStateClass.value = 'claw-username'
   } else if (field === 'password') {
     clawImage.value = clawPasswordImage
-    clawTop.value = clawPasswordTop
+    clawStateClass.value = 'claw-password'
   }
 }
 
 const handleClawBlur = () => {
   clawImage.value = clawNormalImage
-  clawTop.value = clawNormalTop
+  clawStateClass.value = 'claw-normal'
 }
 
 // State
@@ -233,6 +230,14 @@ onMounted(async () => {
   justify-content: center;
 }
 
+.claw-normal, .claw-username {
+  top: -82px;
+}
+
+.claw-password {
+  top: -89px;
+}
+
 .claw-img {
   width: 120px;
   height: auto;
@@ -274,6 +279,14 @@ onMounted(async () => {
 
   .claw-img {
     width: 110px;
+  }
+
+  .claw-normal, .claw-username {
+    top: -75px;
+  }
+
+  .claw-password {
+    top: -82px;
   }
 
   .actions-group {
