@@ -913,7 +913,7 @@ services:
       - HOST_ENV_DEFAULT_DIR=/host_app/sandbox_env_default
       - MODEL_PROXY_STATS_FILE=/mnt/clawshell/stats.json
       - BROWSER_EGRESS_CONFIG_FILE=/mnt/browser_egress/wg_ip
-      - SANDBOX_BROWSER_EGRESS_WG_IP=${SANDBOX_BROWSER_EGRESS_WG_IP:?}
+      - BROWSER_EGRESS_WG_IP=${SANDBOX_BROWSER_EGRESS_WG_IP}
       - MODEL_QUOTA_URL=https://${SANDBOX_CA_DOMAIN}/billing/public/model-quota/${SANDBOX_PROVISION_ID}
       - BROWSER_HOST=web_browser
       - BROWSER_PORT=9223
