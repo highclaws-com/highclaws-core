@@ -435,7 +435,11 @@
             <small class="text-surface-500 dark:text-surface-400">{{ $t(`enter_${createForm.subject}_name`) }}</small>
           </template>
           <Message v-if="createForm.error" size="small" severity="error" variant="simple">
-            {{ createForm.error }}
+            <TranslationComponent :translation="createForm.error">
+              <template #pricing_link>
+                <a href="/pricing" class="text-primary-500 hover:underline">{{ $t('view_plans') }}</a>
+              </template>
+            </TranslationComponent>
           </Message>
         </div>
         <div class="flex" style="gap: 2rem; justify-content: center;">
@@ -639,7 +643,7 @@ import { ref, reactive, computed, nextTick, onMounted, onUnmounted, watch } from
 import { useRouter } from 'vue-router'
 import axios from 'axios'
 import dayjs from 'dayjs'
-import { useTranslation } from 'i18next-vue'
+import { TranslationComponent, useTranslation } from 'i18next-vue'
 import Toolbar from 'primevue/toolbar'
 import Button from 'primevue/button'
 import ButtonGroup from 'primevue/buttongroup'
