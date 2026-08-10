@@ -258,7 +258,7 @@
   "success_trigger_backup": "バックアップを開始しました。",
   "err_trigger_backup": "バックアップを開始できませんでした。しばらくしてからもう一度お試しください。",
   "orphan_storage": "ファイルバックアップ",
-  "error_code_vps_quota_exceeded": "サンドボックスの上限に達しました（{pricing_link}）。",
+  "error_code_vps_quota_exceeded": "サンドボックスの上限に達しました（{pricing-link}）。",
   "error_code_vps_quota_denied": "プランに登録していないか、今月の試用時間を使い切りました。",
   "error_code_host_capacity_unavailable": "サーバー容量が一時的に不足しています。しばらくしてからもう一度お試しください。",
   "log_off": "ログアウト",

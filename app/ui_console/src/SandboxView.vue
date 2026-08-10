@@ -436,7 +436,7 @@
           </template>
           <Message v-if="createForm.error" size="small" severity="error" variant="simple">
             <TranslationComponent :translation="createForm.error">
-              <template #pricing_link>
+              <template #pricing-link>
                 <a href="/pricing" class="text-primary-500 hover:underline">{{ $t('view_plans') }}</a>
               </template>
             </TranslationComponent>
