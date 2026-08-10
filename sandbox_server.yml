@@ -121,6 +121,7 @@ services:
     restart: always
     networks:
       - proxy_net
+      - browser_egress_net
 
   proxy:
     image: gogost/gost:3.2
@@ -128,9 +129,18 @@ services:
     network_mode: service:wireguard-server
     environment:
       - GOST_LOGGER_LEVEL=warn
+    volumes:
+      - ./mnt/browser_egress:/browser_egress:ro
+    entrypoint: ["/bin/sh", "-c"]
     command:
-      - "-L=tcp://:8333/${WG_S3_IP}:8333"
-      - "-L=tcp://:5432/${WG_DB_IP}:5432"
+      - |
+        set -- \
+          "-L=tcp://:8333/${WG_S3_IP}:8333" \
+          "-L=tcp://:5432/${WG_DB_IP}:5432"
+        if [ -s /browser_egress/wg_ip ]; then
+          set -- "$$@" "-L=tcp://:1080/$$(cat /browser_egress/wg_ip):1080"
+        fi
+        exec gost "$$@"
     depends_on:
       wireguard-server:
         condition: service_started
@@ -349,6 +359,7 @@ services:
       - ./app/web_browser/chromium-entrypoint.sh:/etc/neko/chromium-entrypoint.sh:ro
       - ./app/web_browser/policies.json:/etc/chromium/policies/managed/policies.json:ro
       - ./app/web_browser/index.html:/var/www/index.html:ro
+      - ./mnt/browser_egress:/browser_egress:ro
       - ./assets/apple-touch-icon.png:/var/www/apple-touch-icon.png:ro
       - ./assets/favicon-32x32.png:/var/www/favicon-32x32.png:ro
       - ./assets/favicon-16x16.png:/var/www/favicon-16x16.png:ro
@@ -357,6 +368,7 @@ services:
     networks:
       - sandbox_net
       - untrusted_net
+      - browser_egress_net
     depends_on:
       jfs_mount:
         condition: service_healthy
@@ -872,6 +884,7 @@ services:
       - ./mnt/jfs:/mnt/jfs:rslave
       - ./mnt/rsync:/mnt/rsync
       - ./mnt/clawshell:/mnt/clawshell
+      - ./mnt/browser_egress:/mnt/browser_egress
       - ./secrets/models:/host_secrets
       - ./app/sandbox_model_proxy:/host_app/sandbox_model_proxy
       - ./app/sandbox_env_default:/host_app/sandbox_env_default
@@ -899,6 +912,8 @@ services:
       - HOST_MODEL_PROXY_DIR=/host_app/sandbox_model_proxy
       - HOST_ENV_DEFAULT_DIR=/host_app/sandbox_env_default
       - MODEL_PROXY_STATS_FILE=/mnt/clawshell/stats.json
+      - BROWSER_EGRESS_CONFIG_FILE=/mnt/browser_egress/wg_ip
+      - SANDBOX_BROWSER_EGRESS_WG_IP=${SANDBOX_BROWSER_EGRESS_WG_IP:?}
       - MODEL_QUOTA_URL=https://${SANDBOX_CA_DOMAIN}/billing/public/model-quota/${SANDBOX_PROVISION_ID}
       - BROWSER_HOST=web_browser
       - BROWSER_PORT=9223
@@ -931,6 +946,10 @@ networks:
   proxy_net:
     attachable: true
     driver: overlay
+
+  browser_egress_net:
+    driver: bridge
+    internal: true
 
   sandbox_net:
     driver: bridge

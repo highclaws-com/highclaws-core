@@ -327,6 +327,7 @@ def list_provisions(uid: int = Header(alias="X-User-Uid"),
                 "progress": vps.get("progress_port", 8912),
                 "webdav": vps.get("webdav_port", 8090),
                 "rsync": vps.get("rsync_port", 873),
+                "wireguard": vps.get("sandbox_public_wg_port", 51820),
             }
         total_records = rows[0]['total_count'] if rows else 0
         return {"items": rows, "total_records": total_records}

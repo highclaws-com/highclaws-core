@@ -38,6 +38,8 @@ PORT_BLOCK_BASE = 10000
 PORT_BLOCK_SIZE = 256
 WEBRTC_PORT_OFFSET_START = 128
 WEBRTC_PORT_COUNT = PORT_BLOCK_SIZE - WEBRTC_PORT_OFFSET_START
+# WireGuard uses UDP, while SANDBOX_PORTS generates TCP-only mappings.
+WG_PORT_OFFSET = WEBRTC_PORT_OFFSET_START - 1
 SANDBOX_PORTS = {
     22: 0,
     8912: 1,
@@ -63,6 +65,10 @@ def public_port(slot, guest_port):
 def public_webrtc_port_range(slot):
     start = PORT_BLOCK_BASE + ((slot - 2) * PORT_BLOCK_SIZE) + WEBRTC_PORT_OFFSET_START
     return f"{start}-{start + WEBRTC_PORT_COUNT - 1}"
+
+
+def public_wg_port(slot):
+    return PORT_BLOCK_BASE + ((slot - 2) * PORT_BLOCK_SIZE) + WG_PORT_OFFSET
 
 
 def connect_pve(pve_ip):
@@ -268,6 +274,7 @@ def task_provision_selfhost_node(tier, init_model_rids, node_id, **_vars):
                 slot = find_free_slot(prox, node)
                 assign_ip = f"{GUEST_NET_PREFIX}.{slot}"
                 exchange_kwargs["sandbox_webrtc_epr"] = public_webrtc_port_range(slot)
+                exchange_kwargs["sandbox_public_wg_port"] = public_wg_port(slot)
                 exchange_kwargs["public_port_8000"] = public_port(slot, 8000)
                 exchange_kwargs["public_port_8080"] = public_port(slot, 8080)
                 cloud_init = render_cloud_init(spec_configs, ssh_pubkey, exchange_kwargs)

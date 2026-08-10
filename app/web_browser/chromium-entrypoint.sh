@@ -6,7 +6,7 @@ rm -rf "$profile/Sessions"
 rm -f "$profile/Current Tabs" "$profile/Last Tabs"
 rm -f "$profile/Current Session" "$profile/Last Session"
 
-exec /usr/bin/chromium \
+set -- \
   --no-sandbox \
   --window-position=0,0 \
   --display="$DISPLAY" \
@@ -19,5 +19,13 @@ exec /usr/bin/chromium \
   --disable-dev-shm-usage \
   --kiosk \
   --remote-debugging-port=9222 \
-  --remote-allow-origins='*' \
-  'about:blank'
+  --remote-allow-origins='*'
+
+if [ -s /browser_egress/wg_ip ]; then
+  set -- "$@" \
+    --proxy-server=socks5://wireguard-server:1080 \
+    --disable-quic \
+    --force-webrtc-ip-handling-policy=disable_non_proxied_udp
+fi
+
+exec /usr/bin/chromium "$@" 'about:blank'

@@ -23,6 +23,7 @@ table ip sandbox_nat {
     chain prerouting {
         type nat hook prerouting priority -100; policy accept;
         iifname "{{PHYSICAL_NIC}}" meta l4proto tcp dnat ip to tcp dport map @port_to_service
+{{WG_DNAT_RULES}}
 {{WEBRTC_DNAT_RULES}}
     }
 }
@@ -36,6 +37,9 @@ PORT_BLOCK_BASE = 10000
 PORT_BLOCK_SIZE = 256
 WEBRTC_PORT_OFFSET_START = 128
 WEBRTC_PORT_COUNT = PORT_BLOCK_SIZE - WEBRTC_PORT_OFFSET_START
+# WireGuard uses UDP, while SANDBOX_PORTS generates TCP-only mappings.
+WG_PORT_OFFSET = WEBRTC_PORT_OFFSET_START - 1
+WG_GUEST_PORT = 51820
 SANDBOX_PORTS = {
     22:   0,
     8912: 1,
@@ -58,6 +62,11 @@ def public_webrtc_port_range(slot):
     sandbox_id = slot - 2
     start = PORT_BLOCK_BASE + (sandbox_id * PORT_BLOCK_SIZE) + WEBRTC_PORT_OFFSET_START
     return start, start + WEBRTC_PORT_COUNT - 1
+
+
+def public_wg_port(slot):
+    sandbox_id = slot - 2
+    return PORT_BLOCK_BASE + (sandbox_id * PORT_BLOCK_SIZE) + WG_PORT_OFFSET
 
 
 def port_to_ip_elements():
@@ -84,6 +93,14 @@ def webrtc_dnat_rules():
     return "\n".join(rules)
 
 
+def wg_dnat_rules():
+    return "\n".join(
+        f'{INDENT}iifname "{{{{PHYSICAL_NIC}}}}" udp dport {public_wg_port(slot)} '
+        f'dnat to 10.20.0.{slot}:{WG_GUEST_PORT}'
+        for slot in SANDBOX_SLOTS
+    )
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--physical-nic", default="eth0")
@@ -92,6 +109,7 @@ if __name__ == "__main__":
 
     text = NFT_TEMPLATE
     text = text.replace("{{PORT_TO_IP_ELEMENTS}}", port_to_ip_elements())
+    text = text.replace("{{WG_DNAT_RULES}}", wg_dnat_rules())
     text = text.replace("{{WEBRTC_DNAT_RULES}}", webrtc_dnat_rules())
     text = text.replace("{{PHYSICAL_NIC}}", args.physical_nic)
     if args.output:
