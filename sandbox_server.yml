@@ -310,7 +310,12 @@ services:
     volumes:
       - ./mnt/jfs:/mnt/jfs:rslave
       - ./mnt/jfs-bkup:/mnt/jfs-bkup:rslave
-    entrypoint: ["python3", "/app/backup.py"]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        mount | grep -q 'on /mnt/jfs type fuse.juicefs' || exit 1
+        mount | grep -q 'on /mnt/jfs-bkup type fuse.juicefs' || exit 1
+        exec python3 /app/backup.py
     depends_on:
       jfs_mount:
         condition: service_healthy
@@ -353,6 +358,11 @@ services:
     mem_limit: 3g
     memswap_limit: 3g
     shm_size: "1gb"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        mount | grep -q 'on /home/neko/Downloads type fuse.juicefs' || exit 1
+        exec /usr/bin/supervisord -c /etc/neko/supervisord.conf
     volumes:
       - web_browser_config:/home/neko/.config/chromium
       # Let the browser upload from and download into the user-facing worktree.
@@ -452,6 +462,8 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
+        mount | grep -q 'on /mnt/jfs type fuse.juicefs' || exit 1
+
         secrets_file=/mnt/rsync/rsyncd.secrets
         cat <<EOF > /etc/rsyncd.conf
         uid = 1000
@@ -505,7 +517,12 @@ services:
       - AGENT_UID=1000
       - AGENT_GID=1000
     entrypoint: ["/webdav_inject_rsync_token.sh"]
-    command: ["su-exec", "agent", "webdav"]
+    command:
+      - /bin/sh
+      - -c
+      - |
+        mount | grep -q 'on /data type fuse.juicefs' || exit 1
+        exec su-exec agent webdav
     ports:
       - target: 8090
         published: 8090
@@ -542,7 +559,12 @@ services:
       - RSYNC_SECRETS_FILE=/mnt/rsync/rsyncd.secrets
       - MAX_BODY_MB=${DIRECT_MAX_UPLOAD_MB}
     entrypoint: ["/webdav_inject_rsync_token.sh"]
-    command: ["su-exec", "agent", "webdav"]
+    command:
+      - /bin/sh
+      - -c
+      - |
+        mount | grep -q 'on /data type fuse.juicefs' || exit 1
+        exec su-exec agent webdav
     depends_on:
       jfs_mount_bkup:
         condition: service_healthy
@@ -790,7 +812,11 @@ services:
       timeout: 3s
       retries: 10
       start_period: 10s
-    command: ["python", "src/daemon.py"]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        mount | grep -q 'on /data type fuse.juicefs' || exit 1
+        exec python src/daemon.py
     networks:
       - sandbox_net
       - untrusted_net
@@ -873,6 +899,12 @@ services:
       timeout: 5s
       retries: 6
       start_period: 30s
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        mount | grep -q 'on /worktrees type fuse.juicefs' || exit 1
+        mount | grep -q 'on /home/agent/.supervisor type fuse.juicefs' || exit 1
+        exec /usr/local/bin/sandbox-entrypoint.sh supervisord -c /etc/supervisor/supervisord.conf -n
     labels:
       autoheal: "true"
       gateway.route: openai-endpoint
