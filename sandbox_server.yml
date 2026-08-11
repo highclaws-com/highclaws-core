@@ -68,6 +68,7 @@ services:
 
   service_discovery:
     image: "ghcr.io/highclaws-com/service-discovery:latest"
+    restart: always
     build:
       context: ./app/gateway
       dockerfile: discovery.Dockerfile
@@ -168,6 +169,7 @@ services:
 
   jfs_format_or_recover:
     image: ghcr.io/highclaws-com/juicefs-fork:latest
+    restart: "no"
     entrypoint: ["/bin/sh", "/jfs_mount/format_or_recover.sh"]
     environment:
       - JFS_META_URL=redis://jfs_redis:6379/1
@@ -294,7 +296,7 @@ services:
     build:
       context: ./app/sandbox_bkup
       dockerfile: Dockerfile
-    restart: "no"
+    restart: always
     environment:
       - BKUP_SRC=/mnt/jfs
       - BKUP_DST=/mnt/jfs-bkup
@@ -419,6 +421,7 @@ services:
 
   web_browser_frontend:
     image: "ghcr.io/highclaws-com/service-ui-web-browser:latest"
+    restart: always
     build:
       context: ./app/ui_web_browser
       dockerfile: Dockerfile
@@ -485,6 +488,7 @@ services:
 
   webdav:
     image: "ghcr.io/highclaws-com/service-webdav:latest"
+    restart: always
     build:
       context: ./app/webdav
       dockerfile: Dockerfile
@@ -518,6 +522,7 @@ services:
 
   webdav_bkup:
     image: "ghcr.io/highclaws-com/service-webdav:latest"
+    restart: always
     build:
       context: ./app/webdav
       dockerfile: Dockerfile
@@ -548,6 +553,7 @@ services:
 
   file_api:
     image: "ghcr.io/highclaws-com/service-file-api:latest"
+    restart: always
     build:
       context: ./app/file_api
       dockerfile: Dockerfile
@@ -578,6 +584,7 @@ services:
 
   file_api_bkup:
     image: "ghcr.io/highclaws-com/service-file-api:latest"
+    restart: always
     build:
       context: ./app/file_api
       dockerfile: Dockerfile
@@ -613,6 +620,7 @@ services:
 
   collabora_wopi:
     image: collabora/code:25.04.9.4.1
+    restart: always
     environment:
       - username=admin
       - password=${GATEWAY_ADMIN_KEY}
@@ -629,6 +637,7 @@ services:
 
   file_browser_frontend:
     image: "ghcr.io/highclaws-com/service-ui-file-browser:latest"
+    restart: always
     build:
       context: ./app/ui_file_browser
       dockerfile: Dockerfile
@@ -657,6 +666,7 @@ services:
 
   db:
     image: pgvector/pgvector:pg18
+    restart: always
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${SANDBOX_DB_PASSWORD}
@@ -675,6 +685,7 @@ services:
 
   sandbox_event:
     image: "ghcr.io/highclaws-com/service-sandbox-event:latest"
+    restart: always
     build:
       context: ./app/sandbox_event
       dockerfile: Dockerfile
@@ -694,6 +705,7 @@ services:
 
   event_frontend:
     image: "ghcr.io/highclaws-com/service-ui-event:latest"
+    restart: always
     build:
       context: ./app/ui_event
       dockerfile: Dockerfile
@@ -733,6 +745,7 @@ services:
 
   tantivy:
     image: "ghcr.io/highclaws-com/service-tantivy-wrapper:latest"
+    restart: always
     build:
       context: app/search_engine/tantivy_wrapper
       dockerfile: Dockerfile
@@ -749,6 +762,7 @@ services:
 
   search_engine:
     image: "ghcr.io/highclaws-com/service-search-engine:latest"
+    restart: always
     build:
       context: ./app/search_engine
       dockerfile: Dockerfile
@@ -802,6 +816,7 @@ services:
 
   sandbox_model_proxy:
     image: "ghcr.io/highclaws-com/service-sandbox-model-proxy:latest"
+    restart: always
     build:
       context: ./app/sandbox_model_proxy
       dockerfile: Dockerfile
@@ -833,6 +848,7 @@ services:
 
   sandbox_env:
     image: "ghcr.io/highclaws-com/service-sandbox-env-default:latest"
+    restart: always
     build:
       context: app/sandbox_env_default
       dockerfile: Dockerfile
