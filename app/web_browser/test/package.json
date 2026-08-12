@@ -1,9 +1,0 @@
-{
-  "name": "web-browser-demo",
-  "version": "1.0.0",
-  "type": "module",
-  "dependencies": {
-    "express": "^4.18.2",
-    "chrome-remote-interface": "^0.33.0"
-  }
-}
