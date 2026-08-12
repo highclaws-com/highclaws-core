@@ -14,8 +14,6 @@ set -- \
   --no-first-run \
   --start-maximized \
   --bwsi \
-  --disable-gpu \
-  --disable-software-rasterizer \
   --disable-dev-shm-usage \
   --kiosk \
   --remote-debugging-port=9222 \
@@ -28,4 +26,20 @@ if [ -s /browser_egress/wg_ip ]; then
     --force-webrtc-ip-handling-policy=disable_non_proxied_udp
 fi
 
-exec /usr/bin/chromium "$@" 'about:blank'
+# CloakBrowser-specific configuration.
+set -- "$@" \
+  --fingerprint-platform=windows \
+  --ignore-gpu-blocklist
+
+browser_timezone=${TZ:-}
+if [ -f /browser_egress/timezone ]; then
+  browser_timezone=$(cat /browser_egress/timezone)
+fi
+if [ -n "$browser_timezone" ]; then
+  export TZ="$browser_timezone"
+  set -- "$@" "--fingerprint-timezone=$browser_timezone"
+fi
+
+export LD_LIBRARY_PATH="/opt/cloakbrowser${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+exec /opt/cloakbrowser/chrome "$@" 'about:blank'

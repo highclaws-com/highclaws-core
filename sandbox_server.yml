@@ -329,7 +329,10 @@ services:
       gateway.port: 8000
 
   web_browser:
-    image: "ghcr.io/m1k1o/neko/chromium:3.0.10"
+    image: "ghcr.io/highclaws-com/service-web-browser:latest"
+    build:
+      context: ./app/web_browser
+      dockerfile: Dockerfile
     restart: always
     labels:
       autoheal: "true"
@@ -353,6 +356,7 @@ services:
       - NEKO_WEBRTC_EPR=${SANDBOX_WEBRTC_EPR} # WebRTC Ephemeral Port Range
       - NEKO_WEBRTC_ICELITE=1 # Neko: You figure out how to reach me!
       - NEKO_SESSION_IMPLICIT_HOSTING=true # automatically grants control
+      - TZ=${SANDBOX_INIT_TIME_ZONE}
     cap_add:
       - SYS_ADMIN
     mem_limit: 3g
@@ -961,6 +965,7 @@ services:
       - HOST_ENV_DEFAULT_DIR=/host_app/sandbox_env_default
       - MODEL_PROXY_STATS_FILE=/mnt/clawshell/stats.json
       - BROWSER_EGRESS_CONFIG_FILE=/mnt/browser_egress/wg_ip
+      - BROWSER_TIMEZONE_CONFIG_FILE=/mnt/browser_egress/timezone
       - BROWSER_EGRESS_WG_IP=${SANDBOX_BROWSER_EGRESS_WG_IP}
       - MODEL_QUOTA_URL=https://${SANDBOX_CA_DOMAIN}/billing/public/model-quota/${SANDBOX_PROVISION_ID}
       - BROWSER_HOST=web_browser
