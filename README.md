@@ -509,7 +509,7 @@ Go to `/opt/sandbox` and switch to root:
 ```sh
 docker compose -f swarm_service.yml pull --policy always
 source .env
-export SANDBOX_JWT=""
+export SANDBOX_INIT_TIME_ZONE=America/Toronto
 docker compose --progress=plain -f sandbox_server.yml -p $BOOTSTRAP_NODE_ID up \
     --detach --remove-orphans --quiet-pull --pull missing
 ```
