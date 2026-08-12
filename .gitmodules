@@ -44,3 +44,6 @@
 [submodule "app/legal"]
 	path = app/legal
 	url = git@github.com:highclaws-com/legal.git
+[submodule "app/web_browser"]
+	path = app/web_browser
+	url = git@github.com:highclaws-com/service-web-browser.git
