@@ -272,7 +272,7 @@
   "err_trigger_backup": "無法啟動備份，請稍後再試。",
   "orphan_storage": "檔案備份",
   "error_code_vps_quota_exceeded": "您的沙盒配額已用盡（{pricing-link}）。",
-  "error_code_vps_quota_denied": "您尚未訂閱任何方案，或每月試用時數已用盡。",
+  "error_code_vps_quota_denied": "您尚未訂閱任何方案，或每月試用時數已用盡（{pricing-link}）。",
   "error_code_host_capacity_unavailable": "伺服器容量暫時無法使用，請稍後再試。",
   "log_off": "登出",
   "change_plan": "變更方案",
