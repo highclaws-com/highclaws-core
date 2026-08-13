@@ -555,9 +555,9 @@
             <label for="browser_egress_switch">{{ $t('egress_switch_status') }}</label>
             <ToggleSwitch
               inputId="browser_egress_switch"
-              :modelValue="browserEgressDialog.switch.enabled === true"
+              v-model="browserEgressDialog.switch.enabled"
               :disabled="browserEgressDialog.loading || !browserEgressDialog.clientPublicKey.trim()"
-              @update:modelValue="setBrowserEgressEnabled"
+              @change="setBrowserEgressEnabled(browserEgressDialog.switch.enabled)"
             />
             <Tag
               style="margin-left: auto;"
@@ -2358,8 +2358,9 @@ const openBrowserEgressDialog = async (node) => {
 
 const setBrowserEgressEnabled = async (enabled) => {
   const publicKey = browserEgressDialog.clientPublicKey.trim()
-  if (browserEgressDialog.loading || !publicKey || enabled === browserEgressDialog.switch.enabled) return
+  if (browserEgressDialog.loading || !publicKey) return
 
+  const previousEnabled = !enabled
   browserEgressDialog.loading = true
   browserEgressDialog.error = null
   let errorKey = 'err_connect_egress_proxy'
@@ -2379,6 +2380,7 @@ const setBrowserEgressEnabled = async (enabled) => {
         await browserEgressRequest('post', 'connect', { public_key: publicKey })
       ).data
       if (!browserEgressDialog.connection.healthy) {
+        browserEgressDialog.switch.enabled = previousEnabled
         browserEgressDialog.error = t('err_connect_egress_proxy')
         return
       }
@@ -2390,6 +2392,7 @@ const setBrowserEgressEnabled = async (enabled) => {
     ).data
   } catch (error) {
     console.error('Failed to update browser egress switch:', error)
+    browserEgressDialog.switch.enabled = previousEnabled
     browserEgressDialog.error = parseErrorDetail(error, errorKey)
   } finally {
     browserEgressDialog.loading = false
