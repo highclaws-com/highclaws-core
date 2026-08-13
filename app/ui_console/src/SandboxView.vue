@@ -527,6 +527,51 @@
         </div>
       </Dialog>
 
+      <!-- Browser Egress Proxy Dialog -->
+      <Dialog v-model:visible="browserEgressDialog.visible" modal :header="$t('egress_proxy')" :style="{ width: '32rem', maxWidth: '90vw' }">
+        <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
+          <Message size="small" icon="pi pi-info-circle">
+            {{ $t('egress_proxy_description') }}
+          </Message>
+          <div class="flex flex-col gap-2 w-full">
+            <label for="browser_egress_endpoint">{{ $t('wireguard_endpoint') }}</label>
+            <div class="flex gap-2 w-full">
+              <InputText id="browser_egress_endpoint" :value="browserEgressEndpoint || '-'" autocomplete="off" disabled style="flex: 1; min-width: 0;" />
+              <Button icon="pi pi-copy" @click="copyBrowserEgressValue(browserEgressEndpoint, 'address_copied_successfully')" :disabled="!browserEgressEndpoint" v-tooltip.top="$t('copy')" />
+            </div>
+          </div>
+          <div class="flex flex-col gap-2 w-full">
+            <label for="browser_egress_public_key">{{ $t('sandbox_wireguard_public_key') }}</label>
+            <div class="flex gap-2 w-full">
+              <InputText id="browser_egress_public_key" :value="browserEgressDialog.connection.wg_local_public_key || '-'" autocomplete="off" disabled style="flex: 1; min-width: 0;" />
+              <Button icon="pi pi-copy" @click="copyBrowserEgressValue(browserEgressDialog.connection.wg_local_public_key, 'wireguard_public_key_copied_successfully')" :disabled="!browserEgressDialog.connection.wg_local_public_key" v-tooltip.top="$t('copy')" />
+            </div>
+          </div>
+          <div class="flex flex-col gap-2 w-full">
+            <label for="browser_egress_client_public_key">{{ $t('client_wireguard_public_key') }}</label>
+            <InputText id="browser_egress_client_public_key" v-model="browserEgressDialog.clientPublicKey" autocomplete="off" :disabled="browserEgressDialog.loading" fluid />
+          </div>
+          <div class="flex items-center" style="gap: 0.75rem;">
+            <label for="browser_egress_switch">{{ $t('egress_switch_status') }}</label>
+            <ToggleSwitch
+              inputId="browser_egress_switch"
+              :modelValue="browserEgressDialog.switch.enabled === true"
+              :disabled="browserEgressDialog.loading || !browserEgressDialog.clientPublicKey.trim()"
+              @update:modelValue="setBrowserEgressEnabled"
+            />
+            <Tag
+              style="margin-left: auto;"
+              :severity="browserEgressStatus.severity"
+              :icon="browserEgressStatus.icon"
+              :value="$t(browserEgressStatus.label)"
+            />
+          </div>
+          <Message v-if="browserEgressDialog.error" size="small" severity="error" icon="pi pi-times-circle" variant="simple">
+            {{ browserEgressDialog.error }}
+          </Message>
+        </div>
+      </Dialog>
+
       <!-- Confirm Dialog -->
       <Dialog v-model:visible="confirmDialog.visible" modal :header="$t(confirmDialog.headerKey)" :style="{ width: '32rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
@@ -769,8 +814,8 @@ const mockNodes = [
     data: { type: 'sandbox', name: 'very-long-sandbox-name-up-to-32c', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 3, created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectorProviderNames: [] },
     children: [
       { key: '0-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-0', hostUrl: 'https://example.com', provider: 'openrouter', model_name: 'gpt-4o', requests_total: 42, prompt_tokens_total: 2909005, completion_tokens_total: 40227, total_tokens_used: 2949232, historical_used_microdollars: 3864200, historical_quota_microdollars: 10000000, historical_usage: { 'openrouter/gpt-4o': { input_tokens: 1240000, output_tokens: 18500 }, 'opencode-go/mimo-v2.5-pro': { input_tokens: 1058000, output_tokens: 14381 }, 'opencode-go/deepseek-v4-pro': { input_tokens: 611005, output_tokens: 7346 } } }, children: [] },
-      { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', tabCount: 2, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'], tabIds: ['mock-google', 'mock-github'] } },
-      { key: '0-1-disk', data: { type: 'worktree', name: 'thirty-two-chars-long-worktree-1', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString(), usage_bytes: 1024 * 1024 * 150, usage_others: 1024 * 1024 * 250 } },
+      { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '203.0.113.10', mapped_ports: { wireguard: 10127 }, egress: { connection: { wg_local_public_key: 'B+5FWhPCzyIhOnEgUSGbJZvy9g0LpjcDkFFTCruW/0A=', wg_remote_public_key: '8lMxCT1VcHYsGsaRV1cOMYur+5+AkRYM99/FU/Sjjg4=', healthy: true }, switch: { enabled: true } }, tabCount: 2, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'], tabIds: ['mock-google', 'mock-github'] } },
+      { key: '0-1-disk', data: { type: 'worktree', name: 'thirty-two-chars-long-worktree-1', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', mapped_ports: { webdav: 10080, rsync: 10073 }, created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString(), usage_bytes: 1024 * 1024 * 150, usage_others: 1024 * 1024 * 250 } },
       { key: '0-2-db', data: { type: 'database', name: 'foo', status: 'ready', hostUrl: 'https://example.com', tableCount: 2, tables: ['users', 'sessions'], created_at: new Date(Date.now() - 1000 * 60 * 60).toISOString(), username: 'user_e3f2', password: 'mockpassword123', db_host: 'db', db_port: 5432 } }
     ]
   },
@@ -778,7 +823,7 @@ const mockNodes = [
     key: '1',
     data: { type: 'sandbox', name: 'B', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 23, created_at: new Date(Date.now() - 1000 * 60 * 10).toISOString(), connectorProviderNames: [] },
     children: [
-      { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', tabCount: 1, favicons: [], tabIds: ['mock-b'] } }
+      { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '203.0.113.11', mapped_ports: { wireguard: 10128 }, tabCount: 1, favicons: [], tabIds: ['mock-b'] } }
     ]
   },
   {
@@ -894,6 +939,8 @@ const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp, mappedPort
         name: 'web_browser', // Use translation key
         status: 'ready',
         hostUrl: hostUrl,
+        upstream_ip: upstreamIp,
+        mapped_ports: mappedPorts,
         tabCount: ov.data.browser.tab_count,
         favicons: favicons,
         tabIds: tabIds
@@ -1792,6 +1839,12 @@ const activeActionItems = computed(() => {
         icon: 'pi pi-external-link',
         command: () => { openUrl(withPreferredSettings(`${node.data.hostUrl}/web-browser/`)) }
       },
+      {
+        key: 'egress_proxy',
+        label: t('egress_proxy'),
+        icon: 'pi pi-reply',
+        command: () => openBrowserEgressDialog(node)
+      },
       { key: 'sep', separator: true },
       {
         key: 'clear_up_tabs',
@@ -2235,6 +2288,114 @@ const isTimezoneInvalid = computed(() => (
   timezoneDialog.timezone === timezoneDialog.remoteTimezone
 ))
 
+const browserEgressDialog = reactive({
+  visible: false,
+  node: {},
+  connection: {},
+  switch: {},
+  clientPublicKey: '',
+  loading: false,
+  error: null
+})
+
+const browserEgressEndpoint = computed(() => {
+  const host = browserEgressDialog.node.upstream_ip
+  const port = browserEgressDialog.node.mapped_ports?.wireguard
+  if (!host || !port) return ''
+  return `${host}:${port}`
+})
+
+const browserEgressStatus = computed(() => {
+  if (browserEgressDialog.loading) {
+    return { severity: 'secondary', icon: 'pi pi-spin pi-spinner', label: 'status_reloading' }
+  }
+  if (browserEgressDialog.connection.healthy && browserEgressDialog.switch.enabled) {
+    return { severity: 'success', icon: 'pi pi-check-circle', label: 'egress_status_connected' }
+  }
+  if (browserEgressDialog.connection.healthy) {
+    return { severity: 'info', icon: 'pi pi-circle-fill', label: 'egress_status_ready' }
+  }
+  return { severity: 'secondary', icon: 'pi pi-minus-circle', label: 'egress_status_disconnected' }
+})
+
+const browserEgressRequest = (method, action, data) => axios({
+  method,
+  url: `${browserEgressDialog.node.hostUrl}/mgr/api/v1/browser/egress-${action}`,
+  data,
+  headers: { 'Accept': 'application/json' },
+  timeout: method === 'get' ? 5000 : 65000,
+  withCredentials: true
+})
+
+const openBrowserEgressDialog = async (node) => {
+  const egress = isLayoutDebug ? node.data.egress || {} : {}
+  Object.assign(browserEgressDialog, {
+    visible: true,
+    node: node.data,
+    connection: egress.connection || {},
+    switch: egress.switch || {},
+    clientPublicKey: egress.connection?.wg_remote_public_key || '',
+    loading: !isLayoutDebug,
+    error: null
+  })
+  if (isLayoutDebug) return
+
+  try {
+    const [connection, switchState] = await Promise.all([
+      browserEgressRequest('get', 'connect'),
+      browserEgressRequest('get', 'switch')
+    ])
+    browserEgressDialog.connection = connection.data
+    browserEgressDialog.switch = switchState.data
+    browserEgressDialog.clientPublicKey = connection.data.wg_remote_public_key || ''
+  } catch (error) {
+    console.error('Failed to fetch browser egress status:', error)
+    browserEgressDialog.error = parseErrorDetail(error, 'err_fetch_egress_status')
+  } finally {
+    browserEgressDialog.loading = false
+  }
+}
+
+const setBrowserEgressEnabled = async (enabled) => {
+  const publicKey = browserEgressDialog.clientPublicKey.trim()
+  if (browserEgressDialog.loading || !publicKey || enabled === browserEgressDialog.switch.enabled) return
+
+  browserEgressDialog.loading = true
+  browserEgressDialog.error = null
+  let errorKey = 'err_connect_egress_proxy'
+  try {
+    if (isLayoutDebug) {
+      browserEgressDialog.connection = {
+        ...browserEgressDialog.connection,
+        wg_remote_public_key: publicKey,
+        healthy: enabled
+      }
+      browserEgressDialog.switch = { enabled }
+      return
+    }
+
+    if (enabled) {
+      browserEgressDialog.connection = (
+        await browserEgressRequest('post', 'connect', { public_key: publicKey })
+      ).data
+      if (!browserEgressDialog.connection.healthy) {
+        browserEgressDialog.error = t('err_connect_egress_proxy')
+        return
+      }
+    }
+
+    errorKey = 'err_update_egress_switch'
+    browserEgressDialog.switch = (
+      await browserEgressRequest(enabled ? 'put' : 'delete', 'switch')
+    ).data
+  } catch (error) {
+    console.error('Failed to update browser egress switch:', error)
+    browserEgressDialog.error = parseErrorDetail(error, errorKey)
+  } finally {
+    browserEgressDialog.loading = false
+  }
+}
+
 const reloadJobToast = (toastConfig) => (res) => {
   const jobIds = [
     res.data?.clear_job_id,
@@ -2502,6 +2663,21 @@ const copyFileAccessAddress = async () => {
     });
   } catch (err) {
     console.error('Failed to copy file access address:', err);
+  }
+}
+
+const copyBrowserEgressValue = async (value, copiedKey) => {
+  if (!value) return;
+  try {
+    await copyToClipboard(value);
+    toast.add({
+      severity: 'success',
+      summary: t('success'),
+      detail: t(copiedKey),
+      life: 3000
+    });
+  } catch (err) {
+    console.error('Failed to copy browser egress value:', err);
   }
 }
 
