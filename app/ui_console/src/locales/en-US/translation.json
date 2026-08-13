@@ -213,7 +213,7 @@
   "change_ai_model": "Change AI Model",
   "select_model": "Select Model",
   "select_initial_model": "Initial AI Model",
-  "free_model_notice": "Note: Free models may be unstable and are intended for getting started.",
+  "free_model_notice": "Your plan includes models with sufficient quota. If one has issues, switch models manually.",
   "model_option_tooltip": "Model: {{name}}\nFree: {{free}}\nShared by {{count}} sandboxes",
   "enter_connect_model_name": "Select an AI model to use in this sandbox.",
   "err_fetch_models": "Failed to fetch models, please try again later.",

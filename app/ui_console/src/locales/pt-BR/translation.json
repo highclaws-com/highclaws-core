@@ -213,7 +213,7 @@
   "change_ai_model": "Alterar modelo de IA",
   "select_model": "Selecionar modelo",
   "select_initial_model": "Modelo de IA inicial",
-  "free_model_notice": "Observação: modelos gratuitos podem ser instáveis e são destinados aos primeiros passos.",
+  "free_model_notice": "Seu plano oferece modelos com cota suficiente. Se houver algum problema, troque de modelo manualmente.",
   "model_option_tooltip": "Modelo: {{name}}\nGratuito: {{free}}\nCompartilhado por {{count}} sandboxes",
   "enter_connect_model_name": "Selecione um modelo de IA para usar neste sandbox.",
   "err_fetch_models": "Não foi possível buscar os modelos. Tente novamente mais tarde.",

@@ -213,7 +213,7 @@
   "change_ai_model": "KI-Modell ändern",
   "select_model": "Modell auswählen",
   "select_initial_model": "Anfängliches KI-Modell",
-  "free_model_notice": "Hinweis: Kostenlose Modelle können instabil sein und sind für den Einstieg gedacht.",
+  "free_model_notice": "Ihr Tarif bietet Modelle mit ausreichendem Kontingent. Bei Problemen wechseln Sie bitte manuell das Modell.",
   "model_option_tooltip": "Modell: {{name}}\nKostenlos: {{free}}\nVon {{count}} Sandboxes gemeinsam genutzt",
   "enter_connect_model_name": "Wählen Sie ein KI-Modell für diese Sandbox aus.",
   "err_fetch_models": "Modelle konnten nicht geladen werden. Bitte versuchen Sie es später erneut.",

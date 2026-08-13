@@ -213,7 +213,7 @@
   "change_ai_model": "Changer le modèle IA",
   "select_model": "Sélectionner un modèle",
   "select_initial_model": "Modèle IA initial",
-  "free_model_notice": "Remarque : Les modèles gratuits peuvent être instables et sont destinés à la découverte.",
+  "free_model_notice": "Votre forfait propose des modèles avec un quota suffisant. En cas de problème, changez de modèle manuellement.",
   "model_option_tooltip": "Modèle : {{name}}\nGratuit : {{free}}\nPartagé par {{count}} sandboxes",
   "enter_connect_model_name": "Sélectionnez un modèle IA à utiliser dans cette sandbox.",
   "err_fetch_models": "Échec de la récupération des modèles, veuillez réessayer plus tard.",

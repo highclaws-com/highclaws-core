@@ -213,7 +213,7 @@
   "change_ai_model": "變更 AI 模型",
   "select_model": "選擇模型",
   "select_initial_model": "初始 AI 模型",
-  "free_model_notice": "注意：免費模型可能不穩定，僅供初次使用時參考。",
+  "free_model_notice": "根據你的方案，我們保證有足夠額度的模型供你選擇。如遇模型問題，請手動切換。",
   "model_option_tooltip": "模型：{{name}}\n免費：{{free}}\n由 {{count}} 個沙盒共用",
   "enter_connect_model_name": "選擇要在此沙盒中使用的 AI 模型。",
   "err_fetch_models": "無法取得模型，請稍後再試。",

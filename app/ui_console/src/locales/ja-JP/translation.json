@@ -213,7 +213,7 @@
   "change_ai_model": "AIモデルを変更",
   "select_model": "モデルを選択",
   "select_initial_model": "初期AIモデル",
-  "free_model_notice": "注意：無料モデルは不安定な場合があり、体験用です。",
+  "free_model_notice": "プランに応じて、十分な利用枠のあるモデルを選べます。問題がある場合は、手動でモデルを切り替えてください。",
   "model_option_tooltip": "モデル: {{name}}\n無料: {{free}}\n{{count}} 個のサンドボックスで共有利用中",
   "enter_connect_model_name": "このサンドボックスで使用するAIモデルを選択してください。",
   "err_fetch_models": "モデルを取得できませんでした。しばらくしてからもう一度お試しください。",
