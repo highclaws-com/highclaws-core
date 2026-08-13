@@ -40,8 +40,12 @@ services:
         published: 443 # HTTPS
         mode: host
       # DEBUG sandbox locally
+      # Keep the HTTP listener reachable from the sandbox host only.
+      # Public sandbox traffic, especially privileged /mgr APIs, must use
+      # HTTPS on port 443 where the sandbox gateway enforces client mTLS.
       - target: 80
         published: 80 # HTTP
+        host_ip: 127.0.0.1
         mode: host
     environment:
       - APISIX_ADMIN_KEY=${GATEWAY_ADMIN_KEY}

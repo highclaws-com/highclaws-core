@@ -35,11 +35,14 @@ def task_provision_mtls_proxy(**_vars):
     # wopi_token is generated on-the-flow in specs.ini for sandbox-only nodes
     wopi_token = _vars['dep_result']['ProvisionVPS'].get('wopi_token', "NA")
 
+    # WOPI and WebDAV use their own authentication.
     auth_bypass_meta = {
         "filter": [
             ["uri", "!", "~~", "^(/file-api/wopi/|/webdav(/|$))"]
         ]
     }
+    # The relay_sandbox_mgr_request uses http://gateway/... to bypass Cloudflare, so
+    # we skip http2https for /mgr requests. But /mgr keeps requiring JWT.
     http_bypass_meta = {
         "filter": [
             ["uri", "!", "~~", "^/mgr"]

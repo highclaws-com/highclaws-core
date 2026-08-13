@@ -855,7 +855,8 @@ def relay_sandbox_mgr_request(user_uid, dest_url, method, payload=None, restart=
     parsed_url = urllib.parse.urlparse(dest_url)
     host = parsed_url.netloc
 
-    # Route internally to bypass Cloudflare WAF/Bot Protection.
+    # Route internally to bypass Cloudflare WAF/Bot Protection. The gateway
+    # service receives the request; the original Host selects the sandbox route.
     internal_url = f"http://gateway{parsed_url.path}"
     query_parts = [parsed_url.query] if parsed_url.query else []
     if method == 'DELETE':
@@ -865,6 +866,7 @@ def relay_sandbox_mgr_request(user_uid, dest_url, method, payload=None, restart=
 
     headers = {
         "Cookie": f"{cookie_name}={token}",
+        # APISIX matches this hostname against the per-sandbox route.
         "Host": host
     }
 
