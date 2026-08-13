@@ -642,7 +642,7 @@
             <div class="flex gap-2 w-full">
               <InputText id="file_access_secret" :value="fileAccessDialog.secret" autocomplete="off" disabled style="flex: 1; min-width: 0;" />
               <ButtonGroup>
-                <Button icon="pi pi-refresh" severity="secondary" @click="rotateFileAccessSecret" :loading="fileAccessDialog.loading" v-tooltip.top="$t('rotate_token')"/>
+                <Button icon="pi pi-refresh" severity="danger" @click="rotateFileAccessSecret" :loading="fileAccessDialog.loading" v-tooltip.top="$t('rotate_token')"/>
                 <Button icon="pi pi-copy" @click="copyFileAccessSecret" :disabled="!fileAccessDialog.secret" v-tooltip.top="$t('copy')" autofocus/>
               </ButtonGroup>
             </div>
