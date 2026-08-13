@@ -3,20 +3,29 @@
 The client connects to the sandbox with WireGuard and exposes SOCKS5 at
 `10.8.255.254:1080`.
 
-Required values:
+Open **Browser -> Actions -> Egress Proxy** to get:
 
 - `<SANDBOX_WG_ENDPOINT>`: public endpoint, such as `host:10127`.
 - `<SANDBOX_WG_PUBLIC_KEY>`: sandbox WireGuard public key.
 
-## Backend placeholder
+## Backend
 
-The future HighClaws client will generate the client key, call
-`POST /api/v1/browser/egress-connect`, start WireGuard and SOCKS5, wait for
-`GET /api/v1/browser/egress-connect` to report `healthy: true`, and then call
-`PUT /api/v1/browser/egress-switch`.
+The Egress Proxy dialog uses these sandbox manager APIs:
 
-On disconnect it must call `DELETE /api/v1/browser/egress-switch` first. The
-client private key must never leave the device.
+| API | Purpose |
+| --- | --- |
+| `GET /mgr/api/v1/browser/egress-connect` | Get the server key, registered client key, handshake, and health. |
+| `POST /mgr/api/v1/browser/egress-connect` | Register or replace the client key using `{"public_key":"<CLIENT_WG_PUBLIC_KEY>"}`. |
+| `GET /mgr/api/v1/browser/egress-switch` | Get the browser egress switch state. |
+| `PUT /mgr/api/v1/browser/egress-switch` | Route the browser through the client SOCKS5 proxy. |
+| `DELETE /mgr/api/v1/browser/egress-switch` | Disable the proxy route. |
+
+To enable it, WireGuard and SOCKS5 must already be running. The dialog posts
+the client public key and enables the switch only when the response reports
+`healthy: true`. Health means the sandbox can reach `10.8.255.254:1080`.
+
+There is no connect DELETE endpoint; a later POST replaces the registered peer.
+The client private key must never leave the device.
 
 ## Windows
 
@@ -49,7 +58,7 @@ application. No command line is required on Windows.
    PersistentKeepalive = 25
    ```
 
-5. Copy the public key shown by WireGuard and register it with the backend.
+5. Copy the public key shown by WireGuard.
 6. Click **Activate**. A recent handshake means the tunnel is connected.
 
 ### Start 3proxy
@@ -68,10 +77,10 @@ application. No command line is required on Windows.
 3. Double-click `3proxy.exe`. For x64 and ARM64 it is normally in `bin64`; for
    x86 it is in `bin`.
 4. If Windows Firewall asks, click **Allow access**.
-5. Complete the backend health check and switch. Keep the 3proxy window open.
+5. Return to the Egress Proxy dialog, paste the client public key,
+   and turn on the switch. Keep the 3proxy window open.
 
-Close the 3proxy window and deactivate WireGuard only after disabling the
-backend switch.
+Turn off the Egress Proxy switch before closing 3proxy or deactivating WireGuard.
 
 ## macOS
 
@@ -80,7 +89,7 @@ from the Mac App Store.
 
 WireGuard configuration needs no command line. 3proxy has no ready-made macOS
 GUI or official macOS binary, so its one-time test setup requires Terminal. A
-production HighClaws app should bundle 3proxy so customers never see Terminal.
+production client should bundle 3proxy so customers never see Terminal.
 
 ### Configure WireGuard
 
@@ -88,7 +97,7 @@ production HighClaws app should bundle 3proxy so customers never see Terminal.
 2. Click **Add Empty Tunnel**.
 3. Name it `hc-egress`. Keep the generated `PrivateKey` line.
 4. Paste the same WireGuard configuration shown in the Windows section.
-5. Copy the displayed public key and register it with the backend.
+5. Copy the displayed public key.
 6. Click **Activate** and approve **Add VPN Configuration** if macOS asks.
 
 ### Build and start 3proxy for testing
@@ -139,10 +148,11 @@ In Terminal:
    sudo /usr/local/bin/3proxy /usr/local/etc/3proxy/3proxy.cfg
    ```
 
-6. Complete the backend health check and switch. Keep Terminal open.
+6. Return to the Egress Proxy dialog, paste the client public key,
+   and turn on the switch. Keep Terminal open.
 
-After disabling the backend switch, press **Control + C** in Terminal to stop
-3proxy, then click **Deactivate** in WireGuard.
+After turning off the Egress Proxy switch, press **Control + C** in Terminal to
+stop 3proxy, then click **Deactivate** in WireGuard.
 
 ## Linux (Arch Linux)
 
@@ -153,12 +163,13 @@ sudo pacman -S --needed wireguard-tools microsocks
 ```
 
 Generate a keypair and create `/etc/wireguard/hc-egress.conf` using the same
-address, peer, endpoint, and allowed IPs shown above. Register the client public
-key, then run:
+address, peer, endpoint, and allowed IPs shown above. Copy the client public key,
+then run:
 
 ```bash
 sudo wg-quick up hc-egress
 microsocks -i 10.8.255.254 -p 1080
 ```
 
-Enable the backend switch only after the connection is healthy.
+Paste the client public key into the Egress Proxy dialog and turn on
+the switch.
