@@ -255,7 +255,7 @@
   "success_persona_prompt_updated": "El prompt de personalidad se ha actualizado.",
   "timezone": "Zona horaria",
   "set_timezone": "Establecer zona horaria",
-  "timezone_note": "Determina la hora de referencia cuando la IA te ayuda a programar tareas",
+  "timezone_note": "Determina la hora de referencia de las tareas programadas y la huella digital del navegador integrado",
   "select_timezone": "Selecciona tu zona horaria",
   "err_fetch_timezone": "No se pudo obtener la zona horaria. Inténtalo de nuevo más tarde.",
   "err_update_timezone_failed": "No se pudo actualizar la zona horaria. Inténtalo de nuevo más tarde.",

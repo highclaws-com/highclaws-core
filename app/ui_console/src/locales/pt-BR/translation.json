@@ -255,7 +255,7 @@
   "success_persona_prompt_updated": "Prompt de persona atualizado.",
   "timezone": "Fuso horário",
   "set_timezone": "Definir fuso horário",
-  "timezone_note": "Determina a hora de referência quando a IA ajuda a configurar tarefas agendadas",
+  "timezone_note": "Define o horário de referência das tarefas agendadas e a impressão digital do navegador integrado",
   "select_timezone": "Selecionar seu fuso horário",
   "err_fetch_timezone": "Não foi possível buscar o fuso horário. Tente novamente mais tarde.",
   "err_update_timezone_failed": "Não foi possível atualizar o fuso horário. Tente novamente mais tarde.",

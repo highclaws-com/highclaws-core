@@ -255,7 +255,7 @@
   "success_persona_prompt_updated": "Persona-Prompt aktualisiert.",
   "timezone": "Zeitzone",
   "set_timezone": "Zeitzone festlegen",
-  "timezone_note": "Bestimmt die Referenzzeit, wenn die KI geplante Aufgaben einrichtet",
+  "timezone_note": "Legt die Referenzzeit für geplante Aufgaben und den Fingerabdruck des integrierten Browsers fest",
   "select_timezone": "Wählen Sie Ihre Zeitzone aus",
   "err_fetch_timezone": "Zeitzone konnte nicht geladen werden. Bitte versuchen Sie es später erneut.",
   "err_update_timezone_failed": "Zeitzone konnte nicht aktualisiert werden. Bitte versuchen Sie es später erneut.",

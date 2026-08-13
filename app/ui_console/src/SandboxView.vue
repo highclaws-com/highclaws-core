@@ -1598,6 +1598,43 @@ const activeActionItems = computed(() => {
           }
         },
         {
+          key: 'timezone',
+          label: t('set_timezone'),
+          icon: 'pi pi-clock',
+          command: async () => {
+            timezoneDialog.hostUrl = node.data.hostUrl
+            timezoneDialog.timezone = null
+            timezoneDialog.remoteTimezone = null
+            timezoneDialog.error = null
+            timezoneDialog.loading = true
+            timezoneDialog.visible = true
+            timezoneDialog.apiParams = () => ({
+              method: 'post',
+              url: `${provisionApiPrefix}sandbox/timezone/${node.key}`,
+              data: { timezone: timezoneDialog.timezone }
+            })
+            timezoneDialog.click_off_toast = reloadJobToast({
+              successKey: 'success_timezone_updated',
+              errorKey: 'err_update_timezone_failed'
+            })
+
+            try {
+              const res = await axios.get(`${node.data.hostUrl}/mgr/api/v1/timezone`, {
+                headers: { 'Accept': 'application/json' },
+                timeout: 5000,
+                withCredentials: true
+              })
+              timezoneDialog.timezone = res.data.timezone || null
+              timezoneDialog.remoteTimezone = res.data.timezone || null
+            } catch (e) {
+              console.error(e)
+              timezoneDialog.error = parseErrorDetail(e, 'err_fetch_timezone')
+            } finally {
+              timezoneDialog.loading = false
+            }
+          }
+        },
+        {
           key: 'scheduled_tasks',
           label: t('scheduled_tasks'),
           icon: 'pi pi-calendar',
@@ -1709,43 +1746,6 @@ const activeActionItems = computed(() => {
             personaDialog.error = parseErrorDetail(e, 'err_fetch_persona_prompt')
           } finally {
             personaDialog.loading = false
-          }
-        }
-      },
-      {
-        key: 'timezone',
-        label: t('set_timezone'),
-        icon: 'pi pi-clock',
-        command: async () => {
-          timezoneDialog.hostUrl = node.data.hostUrl
-          timezoneDialog.timezone = null
-          timezoneDialog.remoteTimezone = null
-          timezoneDialog.error = null
-          timezoneDialog.loading = true
-          timezoneDialog.visible = true
-          timezoneDialog.apiParams = () => ({
-            method: 'post',
-            url: `${provisionApiPrefix}sandbox/timezone/${node.data.provision_id}`,
-            data: { timezone: timezoneDialog.timezone }
-          })
-          timezoneDialog.click_off_toast = reloadJobToast({
-            successKey: 'success_timezone_updated',
-            errorKey: 'err_update_timezone_failed'
-          })
-
-          try {
-            const res = await axios.get(`${node.data.hostUrl}/mgr/api/v1/timezone`, {
-              headers: { 'Accept': 'application/json' },
-              timeout: 5000,
-              withCredentials: true
-            })
-            timezoneDialog.timezone = res.data.timezone || null
-            timezoneDialog.remoteTimezone = res.data.timezone || null
-          } catch (e) {
-            console.error(e)
-            timezoneDialog.error = parseErrorDetail(e, 'err_fetch_timezone')
-          } finally {
-            timezoneDialog.loading = false
           }
         }
       },

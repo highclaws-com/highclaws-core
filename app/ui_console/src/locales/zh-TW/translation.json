@@ -255,7 +255,7 @@
   "success_persona_prompt_updated": "角色提示詞已更新。",
   "timezone": "時區",
   "set_timezone": "設定時區",
-  "timezone_note": "決定 AI 協助您設定排程工作時所使用的參考時間",
+  "timezone_note": "決定排程工作的參考時間和內建瀏覽器的指紋",
   "select_timezone": "選擇您的時區",
   "err_fetch_timezone": "無法取得時區，請稍後再試。",
   "err_update_timezone_failed": "無法更新時區，請稍後再試。",

@@ -255,7 +255,7 @@
   "success_persona_prompt_updated": "Persona prompt updated.",
   "timezone": "Timezone",
   "set_timezone": "Set Timezone",
-  "timezone_note": "Determines the reference time when AI helps you set scheduled tasks",
+  "timezone_note": "Determines the reference time for scheduled tasks and the built-in browser fingerprint",
   "select_timezone": "Select your timezone",
   "err_fetch_timezone": "Failed to fetch timezone, please try again later.",
   "err_update_timezone_failed": "Failed to update timezone, please try again later.",
