@@ -286,7 +286,7 @@ refer to the requested browser tab, not to opening the browser itself.
 
 > **Implementation note:**
 >
-> - `app/web_browser/chromium-entrypoint.sh` now starts Chromium at
+> - `app/web_browser/entrypoint.sh` now starts CloakBrowser at
 >   `about:blank`, making a user-triggered first tab observable.
 > - `https://www.google.com/?gl=us&pws=0` avoids showing the sandbox server's
 >   inferred location. `app/sandbox_env_default/hermes/AGENTS.md` instructs

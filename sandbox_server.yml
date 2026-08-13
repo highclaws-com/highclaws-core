@@ -375,8 +375,9 @@ services:
       - web_browser_config:/home/neko/.config/chromium
       # Let the browser upload from and download into the user-facing worktree.
       - ./mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/home/neko/Downloads
-      - ./app/web_browser/chromium.conf:/etc/neko/supervisord/chromium.conf:ro
-      - ./app/web_browser/chromium-entrypoint.sh:/etc/neko/chromium-entrypoint.sh:ro
+      # Override the image's stock Chromium program with our browser config.
+      - ./app/web_browser/supervisor.conf:/etc/neko/supervisord/chromium.conf:ro
+      - ./app/web_browser/entrypoint.sh:/etc/neko/entrypoint.sh:ro
       - ./app/web_browser/policies.json:/etc/chromium/policies/managed/policies.json:ro
       - ./app/web_browser/index.html:/var/www/index.html:ro
       - ./mnt/browser_egress:/browser_egress:ro
