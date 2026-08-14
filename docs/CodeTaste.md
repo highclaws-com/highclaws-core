@@ -32,6 +32,44 @@ Each layer should own the decisions it is responsible for.
 
 Example: the UI may disable a button for a clearly unsupported action, but the backend should still own whether a billing request becomes checkout, portal, modification, or rejection.
 
+## Keep Mock Data Out Of Normal Flow
+
+Mock data should have the same shape as normal data. It must not add mock-only fields, request adapters, handlers, or branches that make production code harder to understand.
+
+- Define complete mock and normal states separately.
+- Select one state at the debug boundary instead of adding conditionals to individual fields.
+- Keep normal fetch and mutation handlers focused exclusively on the normal flow.
+- Do not simulate interactive backend behavior for a static layout preview unless that interaction is explicitly under test.
+
+Prefer clear separation, even when it repeats a small state shape:
+
+```js
+let dialog
+
+if (isLayoutDebug) {
+  dialog = reactive({
+    visible: false,
+    connection: mockConnection,
+    loading: false
+  })
+} else {
+  dialog = reactive({
+    visible: false,
+    connection: {},
+    loading: false
+  })
+}
+```
+
+Avoid mixing both modes inside one object or leaking mock behavior into normal handlers:
+
+```js
+const dialog = reactive({
+  connection: isLayoutDebug ? mockConnection : {},
+  readOnly: isLayoutDebug
+})
+```
+
 ## Name Things By What They Are
 
 Names should reveal the actual shape and layer of a value.

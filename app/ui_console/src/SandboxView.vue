@@ -536,16 +536,21 @@
           <div class="flex flex-col gap-2 w-full">
             <label for="browser_egress_endpoint">{{ $t('wireguard_endpoint') }}</label>
             <div class="flex gap-2 w-full">
-              <InputText id="browser_egress_endpoint" :value="browserEgressEndpoint || '-'" autocomplete="off" disabled style="flex: 1; min-width: 0;" />
+              <InputText
+                id="browser_egress_endpoint"
+                :value="browserEgressDialog.endpoint"
+                autocomplete="off"
+                disabled
+                style="flex: 1; min-width: 0;"
+              />
               <Button
                 icon="pi pi-copy"
                 @click="
                   copyToClipboardWithToast(
-                    browserEgressEndpoint,
+                    browserEgressDialog.endpoint,
                     'address_copied_successfully'
                   )
                 "
-                :disabled="!browserEgressEndpoint"
                 v-tooltip.top="$t('copy')"
               />
             </div>
@@ -569,15 +574,24 @@
           </div>
           <div class="flex flex-col gap-2 w-full">
             <label for="browser_egress_client_public_key">{{ $t('client_wireguard_public_key') }}</label>
-            <InputText id="browser_egress_client_public_key" v-model="browserEgressDialog.clientPublicKey" autocomplete="off" :disabled="browserEgressDialog.loading" fluid />
+            <InputText
+              id="browser_egress_client_public_key"
+              v-model="browserEgressDialog.clientPublicKey"
+              autocomplete="off"
+              :disabled="browserEgressDialog.loading"
+              fluid
+            />
           </div>
           <div class="flex items-center" style="gap: 0.75rem;">
             <label for="browser_egress_switch">{{ $t('egress_switch_status') }}</label>
             <ToggleSwitch
               inputId="browser_egress_switch"
-              v-model="browserEgressDialog.switch.enabled"
-              :disabled="browserEgressDialog.loading || !browserEgressDialog.clientPublicKey.trim()"
-              @change="setBrowserEgressEnabled(browserEgressDialog.switch.enabled)"
+              :modelValue="browserEgressDialog.switch.enabled"
+              :disabled="
+                browserEgressDialog.loading ||
+                !browserEgressDialog.clientPublicKey.trim()
+              "
+              @update:modelValue="toggleBrowserEgress"
             />
             <Tag
               style="margin-left: auto;"
@@ -875,7 +889,7 @@ const mockNodes = [
     data: { type: 'sandbox', name: 'very-long-sandbox-name-up-to-32c', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 3, created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectorProviderNames: [] },
     children: [
       { key: '0-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-0', hostUrl: 'https://example.com', provider: 'openrouter', model_name: 'gpt-4o', requests_total: 42, prompt_tokens_total: 2909005, completion_tokens_total: 40227, total_tokens_used: 2949232, historical_used_microdollars: 3864200, historical_quota_microdollars: 10000000, historical_usage: { 'openrouter/gpt-4o': { input_tokens: 1240000, output_tokens: 18500 }, 'opencode-go/mimo-v2.5-pro': { input_tokens: 1058000, output_tokens: 14381 }, 'opencode-go/deepseek-v4-pro': { input_tokens: 611005, output_tokens: 7346 } } }, children: [] },
-      { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '203.0.113.10', mapped_ports: { wireguard: 10127 }, egress: { connection: { wg_local_public_key: 'B+5FWhPCzyIhOnEgUSGbJZvy9g0LpjcDkFFTCruW/0A=', wg_remote_public_key: '8lMxCT1VcHYsGsaRV1cOMYur+5+AkRYM99/FU/Sjjg4=', healthy: true }, switch: { enabled: true } }, tabCount: 2, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'], tabIds: ['mock-google', 'mock-github'] } },
+      { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '203.0.113.10', mapped_ports: { wireguard: 10127 }, tabCount: 2, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'], tabIds: ['mock-google', 'mock-github'] } },
       { key: '0-1-disk', data: { type: 'worktree', name: 'thirty-two-chars-long-worktree-1', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', mapped_ports: { webdav: 10080, rsync: 10073 }, created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString(), usage_bytes: 1024 * 1024 * 150, usage_others: 1024 * 1024 * 250 } },
       { key: '0-2-db', data: { type: 'database', name: 'foo', status: 'ready', hostUrl: 'https://example.com', tableCount: 2, tables: ['users', 'sessions'], created_at: new Date(Date.now() - 1000 * 60 * 60).toISOString(), username: 'user_e3f2', password: 'mockpassword123', db_host: 'db', db_port: 5432 } }
     ]
@@ -2349,22 +2363,38 @@ const isTimezoneInvalid = computed(() => (
   timezoneDialog.timezone === timezoneDialog.remoteTimezone
 ))
 
-const browserEgressDialog = reactive({
-  visible: false,
-  node: {},
-  connection: {},
-  switch: {},
-  clientPublicKey: '',
-  loading: false,
-  error: null
-})
-
-const browserEgressEndpoint = computed(() => {
-  const host = browserEgressDialog.node.upstream_ip
-  const port = browserEgressDialog.node.mapped_ports?.wireguard
-  if (!host || !port) return ''
-  return `${host}:${port}`
-})
+let browserEgressDialog
+if (isLayoutDebug) {
+  browserEgressDialog = reactive({
+    visible: false,
+    node: {
+      hostUrl: 'https://example.com',
+      upstream_ip: '203.0.113.10',
+      mapped_ports: { wireguard: 10127 }
+    },
+    endpoint: '203.0.113.10:10127',
+    connection: {
+      wg_local_public_key: 'B+5FWhPCzyIhOnEgUSGbJZvy9g0LpjcDkFFTCruW/0A=',
+      wg_remote_public_key: '8lMxCT1VcHYsGsaRV1cOMYur+5+AkRYM99/FU/Sjjg4=',
+      healthy: true
+    },
+    switch: { enabled: true },
+    clientPublicKey: '8lMxCT1VcHYsGsaRV1cOMYur+5+AkRYM99/FU/Sjjg4=',
+    loading: false,
+    error: null
+  })
+} else {
+  browserEgressDialog = reactive({
+    visible: false,
+    node: {},
+    endpoint: '',
+    connection: {},
+    switch: {},
+    clientPublicKey: '',
+    loading: false,
+    error: null
+  })
+}
 
 const browserEgressStatus = computed(() => {
   if (browserEgressDialog.loading) {
@@ -2381,30 +2411,29 @@ const browserEgressStatus = computed(() => {
 
 const browserEgressRequest = (method, action, data) => axios({
   method,
-  url: `${browserEgressDialog.node.hostUrl}/mgr/api/v1/browser/egress-${action}`,
+  url: `${browserEgressDialog.node.hostUrl}/mgr/api/v1/browser/${action}`,
   data,
   headers: { 'Accept': 'application/json' },
-  timeout: method === 'get' ? 5000 : 65000,
+  timeout: method === 'get' ? 5000 : 15000,
   withCredentials: true
 })
 
 const openBrowserEgressDialog = async (node) => {
-  const egress = isLayoutDebug ? node.data.egress || {} : {}
   Object.assign(browserEgressDialog, {
     visible: true,
     node: node.data,
-    connection: egress.connection || {},
-    switch: egress.switch || {},
-    clientPublicKey: egress.connection?.wg_remote_public_key || '',
-    loading: !isLayoutDebug,
+    endpoint: `${node.data.upstream_ip}:${node.data.mapped_ports.wireguard}`,
+    connection: {},
+    switch: {},
+    clientPublicKey: '',
+    loading: true,
     error: null
   })
-  if (isLayoutDebug) return
 
   try {
     const [connection, switchState] = await Promise.all([
-      browserEgressRequest('get', 'connect'),
-      browserEgressRequest('get', 'switch')
+      browserEgressRequest('get', 'egress-connect'),
+      browserEgressRequest('get', 'egress-switch')
     ])
     browserEgressDialog.connection = connection.data
     browserEgressDialog.switch = switchState.data
@@ -2417,31 +2446,18 @@ const openBrowserEgressDialog = async (node) => {
   }
 }
 
-const setBrowserEgressEnabled = async (enabled) => {
+const toggleBrowserEgress = async (enabled) => {
   const publicKey = browserEgressDialog.clientPublicKey.trim()
-  if (browserEgressDialog.loading || !publicKey) return
 
-  const previousEnabled = !enabled
   browserEgressDialog.loading = true
   browserEgressDialog.error = null
   let errorKey = 'err_connect_egress_proxy'
   try {
-    if (isLayoutDebug) {
-      browserEgressDialog.connection = {
-        ...browserEgressDialog.connection,
-        wg_remote_public_key: publicKey,
-        healthy: enabled
-      }
-      browserEgressDialog.switch = { enabled }
-      return
-    }
-
     if (enabled) {
       browserEgressDialog.connection = (
-        await browserEgressRequest('post', 'connect', { public_key: publicKey })
+        await browserEgressRequest('post', 'egress-connect', { public_key: publicKey })
       ).data
       if (!browserEgressDialog.connection.healthy) {
-        browserEgressDialog.switch.enabled = previousEnabled
         browserEgressDialog.error = t('err_connect_egress_proxy')
         return
       }
@@ -2449,11 +2465,10 @@ const setBrowserEgressEnabled = async (enabled) => {
 
     errorKey = 'err_update_egress_switch'
     browserEgressDialog.switch = (
-      await browserEgressRequest(enabled ? 'put' : 'delete', 'switch')
+      await browserEgressRequest(enabled ? 'put' : 'delete', 'egress-switch')
     ).data
   } catch (error) {
     console.error('Failed to update browser egress switch:', error)
-    browserEgressDialog.switch.enabled = previousEnabled
     browserEgressDialog.error = parseErrorDetail(error, errorKey)
   } finally {
     browserEgressDialog.loading = false
@@ -2706,7 +2721,6 @@ const writeToClipboard = async (text) => {
 }
 
 const copyToClipboardWithToast = async (text, successMessageKey) => {
-  if (!text) return
   try {
     await writeToClipboard(text)
     toast.add({
