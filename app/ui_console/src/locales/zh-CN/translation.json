@@ -165,6 +165,7 @@
   "rsync_token": "令牌",
   "rotate_token": "轮换令牌",
   "copy": "复制",
+  "copy_to_clipboard_failed": "无法复制到剪贴板。",
   "success": "成功",
   "token_copied_successfully": "令牌已成功复制到剪贴板。",
   "password_copied_successfully": "密码已成功复制到剪贴板。",

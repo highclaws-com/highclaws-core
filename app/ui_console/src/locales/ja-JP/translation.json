@@ -165,6 +165,7 @@
   "rsync_token": "トークン",
   "rotate_token": "トークンを再発行",
   "copy": "コピー",
+  "copy_to_clipboard_failed": "クリップボードへのコピーに失敗しました。",
   "success": "成功",
   "token_copied_successfully": "トークンをクリップボードに正常にコピーしました。",
   "password_copied_successfully": "パスワードをクリップボードに正常にコピーしました。",

@@ -165,6 +165,7 @@
   "rsync_token": "Token",
   "rotate_token": "Rotar token",
   "copy": "Copiar",
+  "copy_to_clipboard_failed": "No se pudo copiar al portapapeles.",
   "success": "Correcto",
   "token_copied_successfully": "El token se ha copiado correctamente en el portapapeles.",
   "password_copied_successfully": "La contraseña se ha copiado correctamente en el portapapeles.",

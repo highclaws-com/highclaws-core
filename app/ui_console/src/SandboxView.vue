@@ -537,14 +537,34 @@
             <label for="browser_egress_endpoint">{{ $t('wireguard_endpoint') }}</label>
             <div class="flex gap-2 w-full">
               <InputText id="browser_egress_endpoint" :value="browserEgressEndpoint || '-'" autocomplete="off" disabled style="flex: 1; min-width: 0;" />
-              <Button icon="pi pi-copy" @click="copyBrowserEgressValue(browserEgressEndpoint, 'address_copied_successfully')" :disabled="!browserEgressEndpoint" v-tooltip.top="$t('copy')" />
+              <Button
+                icon="pi pi-copy"
+                @click="
+                  copyToClipboardWithToast(
+                    browserEgressEndpoint,
+                    'address_copied_successfully'
+                  )
+                "
+                :disabled="!browserEgressEndpoint"
+                v-tooltip.top="$t('copy')"
+              />
             </div>
           </div>
           <div class="flex flex-col gap-2 w-full">
             <label for="browser_egress_public_key">{{ $t('sandbox_wireguard_public_key') }}</label>
             <div class="flex gap-2 w-full">
               <InputText id="browser_egress_public_key" :value="browserEgressDialog.connection.wg_local_public_key || '-'" autocomplete="off" disabled style="flex: 1; min-width: 0;" />
-              <Button icon="pi pi-copy" @click="copyBrowserEgressValue(browserEgressDialog.connection.wg_local_public_key, 'wireguard_public_key_copied_successfully')" :disabled="!browserEgressDialog.connection.wg_local_public_key" v-tooltip.top="$t('copy')" />
+              <Button
+                icon="pi pi-copy"
+                @click="
+                  copyToClipboardWithToast(
+                    browserEgressDialog.connection.wg_local_public_key,
+                    'wireguard_public_key_copied_successfully'
+                  )
+                "
+                :disabled="!browserEgressDialog.connection.wg_local_public_key"
+                v-tooltip.top="$t('copy')"
+              />
             </div>
           </div>
           <div class="flex flex-col gap-2 w-full">
@@ -634,7 +654,17 @@
             <label for="file_access_address" class="text-sm">{{ $t('webdav_address') }}</label>
             <div class="flex gap-2 w-full">
               <InputText id="file_access_address" :value="currentFileAccessMode.accessAddress" autocomplete="off" disabled style="flex: 1; min-width: 0;" />
-              <Button icon="pi pi-copy" @click="copyFileAccessAddress" :disabled="!currentFileAccessMode.accessAddress" v-tooltip.top="$t('copy')" />
+              <Button
+                icon="pi pi-copy"
+                @click="
+                  copyToClipboardWithToast(
+                    currentFileAccessMode.accessAddress,
+                    'address_copied_successfully'
+                  )
+                "
+                :disabled="!currentFileAccessMode.accessAddress"
+                v-tooltip.top="$t('copy')"
+              />
             </div>
           </div>
           <div class="flex flex-col gap-2 w-full">
@@ -643,7 +673,18 @@
               <InputText id="file_access_secret" :value="fileAccessDialog.secret" autocomplete="off" disabled style="flex: 1; min-width: 0;" />
               <ButtonGroup>
                 <Button icon="pi pi-refresh" severity="danger" @click="rotateFileAccessSecret" :loading="fileAccessDialog.loading" v-tooltip.top="$t('rotate_token')"/>
-                <Button icon="pi pi-copy" @click="copyFileAccessSecret" :disabled="!fileAccessDialog.secret" v-tooltip.top="$t('copy')" autofocus/>
+                <Button
+                  icon="pi pi-copy"
+                  @click="
+                    copyToClipboardWithToast(
+                      fileAccessDialog.secret,
+                      currentFileAccessMode.copiedKey
+                    )
+                  "
+                  :disabled="!fileAccessDialog.secret"
+                  v-tooltip.top="$t('copy')"
+                  autofocus
+                />
               </ButtonGroup>
             </div>
           </div>
@@ -656,7 +697,16 @@
                     <span class="cmd-text">{{ line }}</span>
                   </div>
                 </div>
-                <Button icon="pi pi-copy" @click="copyRsyncCommand" v-tooltip.top="$t('copy')"/>
+                <Button
+                  icon="pi pi-copy"
+                  @click="
+                    copyToClipboardWithToast(
+                      getRsyncCommandLines().join('\n'),
+                      'command_copied_successfully'
+                    )
+                  "
+                  v-tooltip.top="$t('copy')"
+                />
              </div>
            </div>
 
@@ -675,7 +725,18 @@
         </div>
         <div class="flex" style="gap: 2rem; justify-content: center;">
           <Select v-model="dbInfoDialog.promptLang" :options="dbPromptLangs" optionLabel="name" optionValue="code" :emptyMessage="$t('no_available_options')" style="flex: 0 0 20%; max-width: 14rem;" />
-          <Button :label="$t('copy')" icon="pi pi-copy" @click="copyDbInfoPrompt" style="flex: 0 0 20%; max-width: 14rem; justify-content: center;" autofocus />
+          <Button
+            :label="$t('copy')"
+            icon="pi pi-copy"
+            @click="
+              copyToClipboardWithToast(
+                getDbInfoPromptText(),
+                'prompt_copied_successfully'
+              )
+            "
+            style="flex: 0 0 20%; max-width: 14rem; justify-content: center;"
+            autofocus
+          />
         </div>
       </Dialog>
 
@@ -2622,7 +2683,7 @@ const fetchFileAccessSecret = async () => {
   }
 }
 
-const copyToClipboard = async (text) => {
+const writeToClipboard = async (text) => {
   if (navigator.clipboard && navigator.clipboard.writeText) {
     await navigator.clipboard.writeText(text);
     return;
@@ -2633,54 +2694,35 @@ const copyToClipboard = async (text) => {
   el.style.position = 'fixed';
   el.style.opacity = '0';
   document.body.appendChild(el);
-  el.focus();
-  el.select();
-  document.execCommand('copy');
-  document.body.removeChild(el);
-}
-
-const copyFileAccessSecret = async () => {
-  if (!fileAccessDialog.secret) return;
   try {
-    await copyToClipboard(fileAccessDialog.secret);
-    toast.add({
-      severity: 'success',
-      summary: t('success'),
-      detail: t(currentFileAccessMode.value.copiedKey),
-      life: 3000
-    });
-  } catch (err) {
-    console.error('Failed to copy file access secret:', err);
+    el.focus();
+    el.select();
+    if (!document.execCommand('copy')) {
+      throw new Error('Clipboard copy command failed');
+    }
+  } finally {
+    document.body.removeChild(el);
   }
 }
 
-const copyFileAccessAddress = async () => {
-  if (!currentFileAccessMode.value.accessAddress) return;
+const copyToClipboardWithToast = async (text, successMessageKey) => {
+  if (!text) return
   try {
-    await copyToClipboard(currentFileAccessMode.value.accessAddress);
+    await writeToClipboard(text)
     toast.add({
       severity: 'success',
       summary: t('success'),
-      detail: t('address_copied_successfully'),
+      detail: t(successMessageKey),
       life: 3000
-    });
+    })
   } catch (err) {
-    console.error('Failed to copy file access address:', err);
-  }
-}
-
-const copyBrowserEgressValue = async (value, copiedKey) => {
-  if (!value) return;
-  try {
-    await copyToClipboard(value);
+    console.error('Failed to copy to clipboard:', err)
     toast.add({
-      severity: 'success',
-      summary: t('success'),
-      detail: t(copiedKey),
-      life: 3000
-    });
-  } catch (err) {
-    console.error('Failed to copy browser egress value:', err);
+      severity: 'error',
+      summary: t('error'),
+      detail: t('copy_to_clipboard_failed'),
+      life: 5000
+    })
   }
 }
 
@@ -2691,39 +2733,6 @@ const getRsyncCommandLines = () => {
     `export RSYNC_PASSWORD=${fileAccessDialog.secret || ''}`,
     `rsync rsync://rsync@${mode.accessAddress}/data/${mode.disk_name}`
   ];
-}
-
-const copyRsyncCommand = async () => {
-  const lines = getRsyncCommandLines();
-  if (!lines.length) return;
-  const cmd = lines.join('\n');
-  try {
-    await copyToClipboard(cmd);
-    toast.add({
-      severity: 'success',
-      summary: t('success'),
-      detail: t('command_copied_successfully'),
-      life: 3000
-    });
-  } catch (err) {
-    console.error('Failed to copy command:', err);
-  }
-}
-
-const copyDbInfoPrompt = async () => {
-  const text = getDbInfoPromptText();
-  if (!text) return;
-  try {
-    await copyToClipboard(text);
-    toast.add({
-      severity: 'success',
-      summary: t('success'),
-      detail: t('prompt_copied_successfully'),
-      life: 3000
-    });
-  } catch (err) {
-    console.error('Failed to copy db info:', err);
-  }
 }
 
 const rotateFileAccessSecret = async () => {

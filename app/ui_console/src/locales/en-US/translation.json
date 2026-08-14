@@ -165,6 +165,7 @@
   "rsync_token": "Token",
   "rotate_token": "Rotate Token",
   "copy": "Copy",
+  "copy_to_clipboard_failed": "Failed to copy to clipboard.",
   "success": "Success",
   "token_copied_successfully": "Token copied to clipboard successfully.",
   "password_copied_successfully": "Password copied to clipboard successfully.",

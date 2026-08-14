@@ -165,6 +165,7 @@
   "rsync_token": "토큰",
   "rotate_token": "토큰 변경",
   "copy": "복사",
+  "copy_to_clipboard_failed": "클립보드에 복사하지 못했습니다.",
   "success": "성공",
   "token_copied_successfully": "토큰이 클립보드에 복사되었습니다.",
   "password_copied_successfully": "비밀번호가 클립보드에 복사되었습니다.",

@@ -165,6 +165,7 @@
   "rsync_token": "Token",
   "rotate_token": "Token erneuern",
   "copy": "Kopieren",
+  "copy_to_clipboard_failed": "Kopieren in die Zwischenablage fehlgeschlagen.",
   "success": "Erfolg",
   "token_copied_successfully": "Token wurde erfolgreich in die Zwischenablage kopiert.",
   "password_copied_successfully": "Passwort wurde erfolgreich in die Zwischenablage kopiert.",

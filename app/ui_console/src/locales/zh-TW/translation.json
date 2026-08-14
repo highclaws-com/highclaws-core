@@ -165,6 +165,7 @@
   "rsync_token": "Token",
   "rotate_token": "輪換 Token",
   "copy": "複製",
+  "copy_to_clipboard_failed": "無法複製到剪貼簿。",
   "success": "成功",
   "token_copied_successfully": "已成功將 Token 複製到剪貼簿。",
   "password_copied_successfully": "已成功將密碼複製到剪貼簿。",

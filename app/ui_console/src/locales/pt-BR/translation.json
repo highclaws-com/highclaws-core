@@ -165,6 +165,7 @@
   "rsync_token": "Token",
   "rotate_token": "Alterar token",
   "copy": "Copiar",
+  "copy_to_clipboard_failed": "Não foi possível copiar para a área de transferência.",
   "success": "Sucesso",
   "token_copied_successfully": "Token copiado para a área de transferência.",
   "password_copied_successfully": "Senha copiada para a área de transferência.",
