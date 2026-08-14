@@ -522,8 +522,10 @@ const modelQuotaMeters = computed(() => {
     'var(--p-green-500)',
     'var(--p-pink-500)'
   ]
+
   const models = Object.entries(account.modelQuotaTokens)
     .filter(([, usage]) => Number(usage.output_tokens || 0) > 0)
+
   const totalDecode = models.reduce(
     (total, [, usage]) => total + Number(usage.output_tokens || 0),
     0

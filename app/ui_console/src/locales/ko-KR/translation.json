@@ -293,7 +293,7 @@
   "credit": "크레딧",
   "credit_caption": "향후 구독에 적용됩니다",
   "backup_usage": "백업 사용량",
-  "model_quota_usage_summary": "무료 모델 할당량",
+  "model_quota_usage_summary": "요금제 모델 사용 한도",
   "free_trial_hours": "무료 체험 시간",
   "sandbox_units": "샌드박스 슬롯",
   "invoices": "결제 내역",
