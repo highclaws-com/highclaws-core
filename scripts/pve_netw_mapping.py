@@ -17,12 +17,14 @@ table ip sandbox_nat {
 
     chain postrouting {
         type nat hook postrouting priority 100; policy accept;
+{{HAIRPIN_SNAT_RULE}}
         ip saddr 10.20.0.0/24 oifname "{{PHYSICAL_NIC}}" masquerade
     }
 
     chain prerouting {
         type nat hook prerouting priority -100; policy accept;
         iifname "{{PHYSICAL_NIC}}" meta l4proto tcp dnat ip to tcp dport map @port_to_service
+{{HAIRPIN_DNAT_RULE}}
 {{WG_DNAT_RULES}}
 {{WEBRTC_DNAT_RULES}}
     }
@@ -104,6 +106,7 @@ def wg_dnat_rules():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--physical-nic", default="eth0")
+    parser.add_argument("--public-ip")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
 
@@ -112,6 +115,12 @@ if __name__ == "__main__":
     text = text.replace("{{WG_DNAT_RULES}}", wg_dnat_rules())
     text = text.replace("{{WEBRTC_DNAT_RULES}}", webrtc_dnat_rules())
     text = text.replace("{{PHYSICAL_NIC}}", args.physical_nic)
+    text = text.replace("{{HAIRPIN_DNAT_RULE}}", (
+        f"{INDENT}ip saddr 10.20.0.0/24 ip daddr {args.public_ip} meta l4proto tcp dnat ip to tcp dport map @port_to_service"
+    ) if args.public_ip else "")
+    text = text.replace("{{HAIRPIN_SNAT_RULE}}", (
+        f"{INDENT}ip saddr 10.20.0.0/24 ip daddr 10.20.0.0/24 ct status dnat masquerade"
+    ) if args.public_ip else "")
     if args.output:
         args.output.write_text(text)
     else:

@@ -23,6 +23,7 @@ ntf=`mktemp`
 PHYSICAL_NIC=$(echo $default_route | awk '{print $5}' | head -n 1)
 python ./scripts/pve_netw_mapping.py \
 	--physical-nic "$PHYSICAL_NIC" \
+	--public-ip "$PVE_IP" \
 	--output $ntf
 scp $SSH_OPTS $ntf $SSH_ADDR:/etc/nftables/sandbox.nft
 
