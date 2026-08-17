@@ -132,7 +132,10 @@
             </div>
             <div v-else-if="slotProps.node.data.type === 'ai_model'" class="flex items-center gap-2" style="color: var(--p-text-color-secondary); font-size: 0.875rem;">
               <i class="pi pi-chart-line" style="color: var(--p-surface-400);"></i>
-              <span v-tooltip.top="$t('prompt_tokens', { count: formatTokenCount(slotProps.node.data.prompt_tokens_total || 0) }) + '\n' + $t('completion_tokens', { count: formatTokenCount(slotProps.node.data.completion_tokens_total || 0) })" style="white-space: pre-line;">{{ formatTokenCount(slotProps.node.data.total_tokens_used || 0) }}</span>
+              <span
+                v-tooltip.top="tokenUsageTooltip(slotProps.node.data)"
+                style="white-space: pre-line;"
+              >{{ formatBigCount(slotProps.node.data.total_tokens_used || 0) }}</span>
             </div>
           </template>
         </Column>
@@ -166,10 +169,12 @@
             </template>
             <template v-else-if="slotProps.node.data.type === 'ai_model'">
               <div style="display: flex; gap: 0.5rem; align-items: center; color: var(--p-text-color-secondary);">
-                <template v-if="!modelProviderIcon(slotProps.node.data.provider).startsWith('pi ')">
-                  <img :src="modelProviderIcon(slotProps.node.data.provider)" :alt="slotProps.node.data.provider" class="model-provider-icon" v-tooltip.top="`${slotProps.node.data.provider}/${slotProps.node.data.model_name}`" />
-                </template>
-                <i v-else :class="modelProviderIcon(slotProps.node.data.provider)" class="model-provider-icon" style="display: inline-flex; align-items: center; justify-content: center; font-size: 1.125rem;" v-tooltip.top="`${slotProps.node.data.provider}/${slotProps.node.data.model_name}`"></i>
+                <img
+                  :src="modelProviderIcon(slotProps.node.data.provider)"
+                  :alt="slotProps.node.data.provider"
+                  class="model-provider-icon"
+                  v-tooltip.top="modelProviderIconTooltip(slotProps.node.data)"
+                />
               </div>
             </template>
             <template v-else-if="slotProps.node.data.type === 'worktree'">
@@ -257,7 +262,7 @@
           <section class="model-history-section">
             <div class="model-history-heading">
               <span>{{ $t('input_tokens') }}</span>
-              <span>{{ formatTokenCount(modelHistoryStats.inputTotal) }}</span>
+              <span>{{ formatBigCount(modelHistoryStats.inputTotal) }}</span>
             </div>
             <MeterGroup
               :value="modelHistoryStats.inputMeters"
@@ -268,7 +273,7 @@
           <section class="model-history-section">
             <div class="model-history-heading">
               <span>{{ $t('output_tokens') }}</span>
-              <span>{{ formatTokenCount(modelHistoryStats.outputTotal) }}</span>
+              <span>{{ formatBigCount(modelHistoryStats.outputTotal) }}</span>
             </div>
             <MeterGroup
               :value="modelHistoryStats.outputMeters"
@@ -839,7 +844,7 @@ const formatDetailedTime = (date) => {
   return new Date(date).toLocaleString(i18next.language)
 }
 
-const formatTokenCount = (value) => {
+const formatBigCount = (value) => {
   const tokens = Number(value || 0)
   if (tokens <= 0) return '0'
   const units = ['', 'K', 'M', 'B', 'T']
@@ -989,6 +994,7 @@ const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp, mappedPort
         hostUrl: hostUrl,
         provider: model.provider,
         model_name: model.model_name,
+        context_length: model.context_length,
         requests_total: ov.data.modelproxy?.requests_total || 0,
         prompt_tokens_total: promptTokens,
         completion_tokens_total: completionTokens,
@@ -1401,6 +1407,18 @@ const connectorIcon = (c) => {
     line: lineIcon,
   }
   return icons[c] || 'pi pi-link'
+}
+
+const tokenUsageTooltip = (data) => {
+  const prompt = t('prompt_tokens', { count: formatBigCount(data.prompt_tokens_total || 0) })
+  const completion = t('completion_tokens', { count: formatBigCount(data.completion_tokens_total || 0) })
+  return `${prompt}\n${completion}`
+}
+
+const modelProviderIconTooltip = (data) => {
+  const ctx = data.context_length ? formatBigCount(data.context_length) : '?'
+  const icon = '<i class="pi pi-book" style="font-size: 0.75rem;"></i>'
+  return { value: `${data.provider}/${data.model_name} (${icon} ${ctx})`, escape: false }
 }
 
 const modelProviderIcon = (provider) => {
