@@ -913,7 +913,7 @@ services:
       - |
         mount | grep -q 'on /worktrees type fuse.juicefs' || exit 1
         mount | grep -q 'on /home/agent/.supervisor type fuse.juicefs' || exit 1
-        exec /usr/local/bin/sandbox-entrypoint.sh supervisord -c /etc/supervisor/supervisord.conf -n
+        exec /usr/local/bin/sandbox-entrypoint.sh
     labels:
       autoheal: "true"
       gateway.route: openai-endpoint
