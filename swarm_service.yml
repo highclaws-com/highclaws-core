@@ -554,7 +554,7 @@ services:
     deploy:
       labels:
         gateway.route: connectors
-        gateway.protect: '["/"]'
+        gateway.protect: '["/api"]'
         gateway.port: 8000
     networks:
       - gateway_net
