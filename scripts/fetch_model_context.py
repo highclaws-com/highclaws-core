@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Fetch https://models.dev/api.json into app/sandbox_mgr/models_context.json.
+"""Fetch https://models.dev/api.json into app/connectors/models_context.json.
 
-Providers are matched purely by base URL: every [upstream] entry in
-clawshell.toml is matched (longest first) against the `api` field of
-models.dev providers.
+Provider names come from the [[keys]] virtual keys in clawshell.toml (that's
+what sandbox_mgr sends as `provider`); the models.dev block for each key is
+matched by the base URL of its upstream entry.
 """
 import json
 import tomllib
@@ -26,29 +26,33 @@ def norm_url(url: str) -> str:
 
 
 def main() -> None:
-    upstream = tomllib.loads(CLAWSHELL.read_text())["upstream"]
+    config = tomllib.loads(CLAWSHELL.read_text())
+    keys = config.get("keys", [])
+    upstream = config["upstream"]
 
-    req = urllib.request.Request(MODELS_DEV_URL, headers={"User-Agent": "Mozilla/5.0"})
+    req = urllib.request.Request(MODELS_DEV_URL, headers={"User-Agent": "curl/8.5.0"})
     with urllib.request.urlopen(req, timeout=30) as resp:
         registry = json.loads(resp.read().decode("utf-8"))
 
-    # provider name -> models.dev block, matched by base URL (longest first)
+    # models.dev providers indexed by base URL (longest first)
     by_url = sorted(
         ((norm_url(b.get("api", "")), b) for b in registry.values() if b.get("api")),
         key=lambda t: -len(t[0]),
     )
+
     out = {}
     missed = []
-    for name, url in upstream.items():
-        provider = name.removesuffix("_base_url").removesuffix("_url").replace("_", "-")
-        url = norm_url(url)
-        block = next((b for u, b in by_url if url.startswith(u)), None)
-        # native providers (openai, anthropic) have no `api` URL in models.dev;
-        # fall back to the upstream name itself as the models.dev provider id
+    for key in keys:
+        provider = key.get("virtual_key", "").removeprefix("vk-")
+        # "opencode:opencode_zen_base_url" -> "opencode_zen_base_url";
+        # oauth keys have a bare dialect name ("openai") with no upstream ref
+        upstream_name = key.get("provider", "").rsplit(":", 1)[-1]
+        url = norm_url(upstream.get(upstream_name, ""))
+        block = next((b for u, b in by_url if url and url.startswith(u)), None)
         if block is None:
-            block = registry.get(provider.split("-")[0], {})
+            block = registry.get(upstream_name.split("_", 1)[0], {})
         ctxs = {}
-        for mid, entry in (block or {}).get("models", {}).items():
+        for mid, entry in block.get("models", {}).items():
             ctx = (entry.get("limit") or {}).get("context")
             if isinstance(ctx, int) and ctx > 0:
                 ctxs[mid] = ctx

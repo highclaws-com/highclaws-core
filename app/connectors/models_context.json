@@ -1,19 +1,4 @@
 {
-  "anthropic": {
-    "claude-fable-5": 1000000,
-    "claude-haiku-4-5": 200000,
-    "claude-haiku-4-5-20251001": 200000,
-    "claude-opus-4-5": 200000,
-    "claude-opus-4-5-20251101": 200000,
-    "claude-opus-4-6": 1000000,
-    "claude-opus-4-7": 1000000,
-    "claude-opus-4-8": 1000000,
-    "claude-opus-5": 1000000,
-    "claude-sonnet-4-5": 1000000,
-    "claude-sonnet-4-5-20250929": 1000000,
-    "claude-sonnet-4-6": 1000000,
-    "claude-sonnet-5": 1000000
-  },
   "mimo-tokenplan": {
     "mimo-v2-pro": 1048576,
     "mimo-v2-tts": 8192,
@@ -23,23 +8,7 @@
     "mimo-v2.5-tts-voiceclone": 8192,
     "mimo-v2.5-tts-voicedesign": 8192
   },
-  "minimax": {
-    "MiniMax-M2": 196608,
-    "MiniMax-M2.1": 204800,
-    "MiniMax-M2.5": 204800,
-    "MiniMax-M2.5-highspeed": 204800,
-    "MiniMax-M2.7": 204800,
-    "MiniMax-M2.7-highspeed": 204800,
-    "MiniMax-M3": 1000000,
-    "minimax-m2": 196608,
-    "minimax-m2.1": 204800,
-    "minimax-m2.5": 204800,
-    "minimax-m2.5-highspeed": 204800,
-    "minimax-m2.7": 204800,
-    "minimax-m2.7-highspeed": 204800,
-    "minimax-m3": 1000000
-  },
-  "openai": {
+  "openai-codex": {
     "gpt-3.5-turbo": 16385,
     "gpt-4": 8192,
     "gpt-4-turbo": 128000,
