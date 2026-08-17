@@ -973,6 +973,7 @@ services:
       - BROWSER_TIMEZONE_CONFIG_FILE=/mnt/browser_egress/timezone
       - BROWSER_EGRESS_WG_IP=${SANDBOX_BROWSER_EGRESS_WG_IP}
       - MODEL_QUOTA_URL=https://${SANDBOX_CA_DOMAIN}/billing/public/model-quota/${SANDBOX_PROVISION_ID}
+      - MODEL_CONTEXT_URL=https://${SANDBOX_CA_DOMAIN}/connectors/public/model-context
       - BROWSER_HOST=web_browser
       - BROWSER_PORT=9223
       - EVENT_API_BASE_URL=http://sandbox_event:8000
