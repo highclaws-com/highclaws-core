@@ -17,6 +17,7 @@ from weixin_plugin import router as weixin_router
 DB_URL = os.environ.get("DB_URL")
 MAX_PERSONA_PROMPTS_PER_USER = int(os.environ.get("MAX_PERSONA_PROMPTS_PER_USER", "10"))
 MAX_FREE_MODELS_TO_OFFER = int(os.environ.get("MAX_FREE_MODELS_TO_OFFER", "3"))
+MODELS_CONTEXT_FILE = os.path.join(os.path.dirname(__file__), "models_context.json")
 
 
 def init_db():
@@ -498,6 +499,12 @@ def delete_connector(row_id: int, uid: int = Header(alias="X-User-Uid")):
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/public/model-context")
+def get_model_context():
+    with open(MODELS_CONTEXT_FILE) as f:
+        return json.load(f)
 
 
 if __name__ == "__main__":
