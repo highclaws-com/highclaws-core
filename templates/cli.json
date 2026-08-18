@@ -1,0 +1,27 @@
+{
+  "swarm": [
+    {
+      "ip": "1.2.3.4",
+      "ssh_key": "~/.ssh/id_ed25519",
+      "ssh_usr": "sandbox",
+      "src_path": "/opt/sandbox",
+      "manager": true
+    }
+  ],
+  "pve": [
+    {
+      "ip": "1.2.3.5",
+      "ssh_key": "~/.ssh/id_ed25519",
+      "ssh_usr": "root",
+      "web_port": 8006,
+      "web_pass": "changeme!"
+    }
+  ],
+  "db": {
+    "ip": "1.2.3.6",
+    "container": "db",
+    "ssh_key": "~/.ssh/id_ed25519",
+    "ssh_usr": "changeme",
+    "web_port": 5433
+  }
+}
