@@ -19,4 +19,4 @@ ssh -i "$key" ${user}@${ip} $SUDO rm -rf /home/${user}/secret_source.bkup
 ssh -i "$key" ${user}@${ip} $SUDO mv -f /home/${user}/secret_source /home/${user}/secret_source.bkup 2>/dev/null || true
 scp -i "$key" -r ./secrets ${user}@${ip}:/home/${user}/secret_source
 ssh -i "$key" ${user}@${ip} $SUDO ln -sf /home/${user}/secret_source /home/${user}/secrets
-ssh -i "$key" ${user}@${ip} $SUDO ln -sf /home/${user}/secret_source /opt/${user}/secrets
+ssh -i "$key" ${user}@${ip} "[ -d /opt/${user} ] && $SUDO ln -sf /home/${user}/secret_source /opt/${user}/secrets || true"
