@@ -17,6 +17,21 @@ DEFAULT_CLAWSHELL_CONFIG = "app/sandbox_model_proxy/clawshell.toml"
 TIMEOUT_SECONDS = 30
 
 
+def delete_rows(ids: list[int], args: argparse.Namespace) -> None:
+    ids_sql = ",".join(map(str, ids))
+    query = f'DELETE FROM "Models" WHERE user_uid = 1 AND id IN ({ids_sql});'
+    proc = subprocess.run(
+        [
+            "docker", "exec", args.container, "psql", "-d", args.sql_link,
+            "-v", "ON_ERROR_STOP=1", "-X", "-q", "-c", query,
+        ],
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(proc.stderr.strip() or "psql failed")
+
+
 def endpoint_for(row: dict, config: dict) -> str:
     virtual_key = f"vk-{row['provider']}"
     for item in config.get("keys", []):
@@ -89,6 +104,11 @@ def main() -> int:
     p.add_argument("--container", default=DEFAULT_CONTAINER)
     p.add_argument("--clawshell-config", default=DEFAULT_CLAWSHELL_CONFIG)
     p.add_argument("--delete-row-ids", action="append", type=int)
+    p.add_argument(
+        "--prune",
+        action="store_true",
+        help="delete every failed row at the end of the scan (like --delete-row-ids, for all rows that fail)",
+    )
     if any(arg in ("-h", "--help") for arg in sys.argv[1:]):
         p.print_help()
         print()
@@ -97,18 +117,7 @@ def main() -> int:
     args = p.parse_args()
 
     if args.delete_row_ids:
-        ids_sql = ",".join(map(str, args.delete_row_ids))
-        query = f'DELETE FROM "Models" WHERE user_uid = 1 AND id IN ({ids_sql});'
-        proc = subprocess.run(
-            [
-                "docker", "exec", args.container, "psql", "-d", args.sql_link,
-                "-v", "ON_ERROR_STOP=1", "-X", "-q", "-c", query,
-            ],
-            capture_output=True,
-            text=True,
-        )
-        if proc.returncode != 0:
-            raise RuntimeError(proc.stderr.strip() or "psql failed")
+        delete_rows(args.delete_row_ids, args)
         return 0
 
     config = tomli.loads(Path(args.clawshell_config).read_text())
@@ -154,6 +163,9 @@ def main() -> int:
         failed_ids.append(row["id"])
         if error:
             print(f"  error: {error}", flush=True)
+        if args.prune:
+            print(f"🧹 pruning row #{row['id']}", flush=True)
+            delete_rows([row["id"]], args)
 
     stderr = proc.stderr.read() if proc.stderr else ""
     if proc.wait() != 0:
