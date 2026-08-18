@@ -1,5 +1,8 @@
 {
   "domain": "example.com",
+  "dashboards": {
+    "github": { "url": "https://github.com/highclaws-com/highclaws-core", "memo": "changeme" }
+  },
   "swarm": [
     {
       "ip": "1.2.3.4",
