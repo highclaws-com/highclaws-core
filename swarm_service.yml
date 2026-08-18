@@ -482,7 +482,7 @@ services:
       dockerfile: Dockerfile
       args:
         - VITE_CDN_PREFIX=${CDN_URL}/cdn-ui-404@sha-${SOURCE_GIT_SHA}
-        - VITE_REDIRECT_URL=/
+        - VITE_REDIRECT_URL=https://${GATEWAY_DOMAIN}/
         - VITE_REDIRECT_TIMEOUT=10
     volumes:
       - ./assets/apple-touch-icon.png:/app/dist/apple-touch-icon.png:ro

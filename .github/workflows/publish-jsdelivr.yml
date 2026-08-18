@@ -25,7 +25,7 @@ jobs:
           VITE_SUPPORT_EMAIL: help@highclaws.com
         - app: app/ui_404
           repository: cdn-ui-404
-          VITE_REDIRECT_URL: /
+          VITE_REDIRECT_URL: https://highclaws.com/
           VITE_REDIRECT_TIMEOUT: 10
         - app: app/ui_notice
           repository: cdn-ui-notice
