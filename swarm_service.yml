@@ -356,7 +356,8 @@ services:
         order: start-first
         failure_action: rollback
       labels:
-        gateway.route: model-pools
+        gateway.route: _root_
+        gateway.host: model-pool.${GATEWAY_DOMAIN}
         gateway.port: 8317
         gateway.limits: '{"rate":20,"burst":40,"conn":150}'
         gateway.limit_count: '{"count":60,"time_window":60,"key":"http_authorization"}'
