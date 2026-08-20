@@ -540,6 +540,7 @@ const modelProviderIcon = (provider) => {
     'opencode-zen': opencodeZenIcon,
     'opencode-go': opencodeZenIcon,
     'openai-codex': openaiIcon,
+    'openai-codex-pool': openaiIcon,
     'mimo-tokenplan': mimoIcon,
   }
   return icons[provider] || openaiIcon
@@ -755,6 +756,7 @@ const modelProviderOptions = [
   {
     label: 'OpenRouter',
     value: 'openrouter',
+    provider: 'openrouter',
     authMethod: 'token',
     keysSchema: {
       api_token: { required: true, validator: '^.+$' },
@@ -764,6 +766,7 @@ const modelProviderOptions = [
   {
     label: 'Nous Research',
     value: 'nous',
+    provider: 'nous',
     authMethod: 'token',
     keysSchema: {
       api_token: { required: true, validator: '^.+$' },
@@ -773,6 +776,7 @@ const modelProviderOptions = [
   {
     label: 'OpenCode Zen',
     value: 'opencode-zen',
+    provider: 'opencode-zen',
     authMethod: 'token',
     keysSchema: {
       api_token: { required: true, validator: '^.+$' },
@@ -782,6 +786,7 @@ const modelProviderOptions = [
   {
     label: 'OpenCode Go',
     value: 'opencode-go',
+    provider: 'opencode-go',
     authMethod: 'token',
     keysSchema: {
       api_token: { required: true, validator: '^.+$' },
@@ -791,6 +796,7 @@ const modelProviderOptions = [
   {
     label: 'OpenAI Codex (OAuth)',
     value: 'openai-codex',
+    provider: 'openai-codex',
     authMethod: 'oauth_codex',
     keysSchema: {
       oauth_token: { required: true, validator: '^[\\s\\S]+$', multiline: true },
@@ -798,8 +804,19 @@ const modelProviderOptions = [
     }
   },
   {
+    label: 'OpenAI Codex (OAuth Pool)',
+    value: 'openai-codex-pool',
+    provider: 'openai-codex',
+    authMethod: 'token',
+    keysSchema: {
+      api_token: { required: true, validator: '^.+$' },
+      model_id: { required: true, validator: '^.+/.+$' }
+    }
+  },
+  {
     label: 'Mimo (Token Plan)',
     value: 'mimo-tokenplan',
+    provider: 'mimo-tokenplan',
     authMethod: 'token',
     keysSchema: {
       api_token: { required: true, validator: '^.+$' },
@@ -908,7 +925,8 @@ const onCreateClick = () => {
   createForm.loading = false
   createForm.apiParams = () => {
     if (activeTabKey.value === 'Models') {
-      const authMethod = getProviderOption(modelProviderOptions, createForm.provider).authMethod
+      const providerOption = getProviderOption(modelProviderOptions, createForm.provider)
+      const authMethod = providerOption.authMethod
       const modelId = createForm.keyValues.model_id.trim()
       const authValue = String(createForm.keyValues.oauth_token || createForm.keyValues.api_token || '').trim()
       let key
@@ -926,7 +944,7 @@ const onCreateClick = () => {
         url: `${apiPrefix}models`,
         data: {
           name: modelId.split('/').pop(),
-          provider: createForm.provider,
+          provider: providerOption.provider,
           model_id: modelId,
           auth_method: authMethod,
           key
