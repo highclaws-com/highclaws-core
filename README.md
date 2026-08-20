@@ -375,6 +375,7 @@ On success, set your domain name DNS A record to point to this IP (assuming it i
 * (control node only!) an A type `ca` hostname **without a proxy**;
 * optionally, an CNAME type `www` hostname.
 * an A type `@` root;
+* an A type `model-pool` hostname pointing to the gateway;
 * an A type `*` hostname (without a proxy as CF prohibits video streaming);
 * For wildcards certificate (required for DNS-only proxy for wildcards domain):
     * Copy the following from `CF Domain Overview -> API` to `secrets/config.env`:
