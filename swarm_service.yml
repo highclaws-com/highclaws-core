@@ -335,6 +335,29 @@ services:
           - node.role == manager
           - node.labels.control == true
 
+  model_pool:
+    image: eceasy/cli-proxy-api:latest
+    environment:
+      - PGSTORE_DSN=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
+      - PGSTORE_SCHEMA=model_pool
+      - PGSTORE_LOCAL_PATH=/tmp/cli-proxy-api
+      - MANAGEMENT_PASSWORD=${MODEL_POOL_MANAGEMENT_PASSWORD}
+    volumes:
+      - ./app/model_pool/config.yaml:/CLIProxyAPI/config.example.yaml:ro
+    networks:
+      - gateway_net
+      - proxy_net
+    deploy:
+      mode: replicated
+      replicas: 1
+      labels:
+        gateway.route: model-pools
+        gateway.port: 8317
+        gateway.limits: '{"rate":20,"burst":40,"conn":150}'
+        gateway.limit_count: '{"count":60,"time_window":60,"key":"http_authorization"}'
+        gateway.upstream_chash: '{"hash_on":"header","key":"Authorization"}'
+      endpoint_mode: dnsrr
+
   echo1:
     image: ghcr.io/highclaws-com/service-echo:latest
     build:

@@ -1,0 +1,18 @@
+host: ""
+port: 8317
+
+remote-management:
+  allow-remote: true
+  secret-key: ""
+  disable-control-panel: false
+
+auth-dir: "/root/.cli-proxy-api"
+
+api-keys:
+  - "unset"
+
+usage-statistics-enabled: true
+
+routing:
+  strategy: "round-robin"
+  session-affinity: true
