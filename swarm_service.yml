@@ -350,6 +350,11 @@ services:
     deploy:
       mode: replicated
       replicas: 1
+      update_config:
+        parallelism: 1
+        delay: 10s
+        order: start-first
+        failure_action: rollback
       labels:
         gateway.route: model-pools
         gateway.port: 8317
