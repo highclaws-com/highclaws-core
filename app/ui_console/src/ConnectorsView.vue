@@ -810,7 +810,7 @@ const modelProviderOptions = [
     authMethod: 'token',
     keysSchema: {
       api_token: { required: true, validator: '^.+$' },
-      model_id: { required: true, validator: '^.+/.+$' }
+      model_id: { required: true, validator: '^.+$' }
     }
   },
   {
