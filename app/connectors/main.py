@@ -296,9 +296,6 @@ def rename_table_record(
 @app.post("/api/v1/models")
 def add_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
     validate_name(payload.name)
-    # Route admin-managed token models through the shared CPA model pool.
-    if uid == 1 and payload.auth_method == "token":
-        payload.key["key"] = f"vk-selfhost-{payload.key['key']}"
 
     try:
         exclusive_key, redacted_token = adaptors.model_keys(
