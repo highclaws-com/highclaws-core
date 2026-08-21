@@ -12,6 +12,7 @@ On Cloudflare Domain -> Get your API token:
 - add Zone.Workers-Routes Edit permission
 - select Account and Zone Resources to the right account and domain
 - set `CF_*` variables in `./secrets/config.env`
+- Go to domain Security -> Settings -> Disable Block AI bots (Blocks AI Bots scope: Do not block (off))
 
 On Github core repository, go to `Repo settings` -> `Secrets and variables` -> `Actions`.
 In `Repository secrets`, add
