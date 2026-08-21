@@ -189,47 +189,6 @@ def _calculate_model_quota(used_model_tokens, plan_quantity, plan_name):
     }
 
 
-def get_sandbox_model_quota(provision_id: str):
-    with psycopg.connect(DB_URL) as conn:
-        with conn.cursor(row_factory=dict_row) as cur:
-            cur.execute(
-                """
-                SELECT
-                    usage.id AS usage_id,
-                    usage.month_start AS period_start,
-                    usage.model_usage_reset_at,
-                    usage.used_quota__model_tokens,
-                    sub.quantity AS plan_quantity,
-                    plan.name AS plan_name
-                FROM "Sandbox" sandbox
-                JOIN "BillingSubs" sub ON sub.uid = sandbox.user_uid
-                JOIN "BillingPlans" plan ON plan.id = sub.intended_plan_id
-                JOIN "BillingUsage" usage ON usage.sub_id = sub.id
-                    AND usage.period_closed_at IS NULL
-                WHERE sandbox.provision_id = %s
-                  AND sandbox.status NOT IN ('deleted', 'deleting', 'failure')
-                  AND sub.paygate_status IN ('active', 'trialing', 'past_due')
-                ORDER BY usage.month_start DESC
-                LIMIT 1
-                """,
-                (provision_id,),
-            )
-            row = cur.fetchone()
-            if row is None:
-                return None
-
-    return {
-        "usage_id": row["usage_id"],
-        "period_start": row["period_start"],
-        "model_usage_reset_at": row["model_usage_reset_at"],
-        **_calculate_model_quota(
-            used_model_tokens=row["used_quota__model_tokens"],
-            plan_quantity=row["plan_quantity"],
-            plan_name=row["plan_name"],
-        ),
-    }
-
-
 def get_user_model_quota(uid: int):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:

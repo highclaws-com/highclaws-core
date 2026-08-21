@@ -15,7 +15,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
-from quota import get_sandbox_model_quota, get_user_model_quota, quota_assign_user_s3_budget, quota_rolling
+from quota import get_user_model_quota, quota_assign_user_s3_budget, quota_rolling
 from s3 import create_usage_bucket_if_missing
 
 DB_URL = os.environ["DB_URL"]
@@ -706,14 +706,6 @@ def get_plans():
             cur.execute('SELECT * FROM "BillingPlans" ORDER BY id ASC')
             plans = cur.fetchall()
             return {"plans": plans}
-
-
-@app.get("/public/model-quota/{provision_id}")
-def get_sandbox_model_quota_handler(provision_id: str):
-    period_quota = get_sandbox_model_quota(provision_id)
-    if period_quota is None:
-        raise HTTPException(status_code=404, detail="model_quota_not_available")
-    return period_quota
 
 
 @app.get("/api/v1/quota/free-model")

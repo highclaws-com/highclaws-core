@@ -2,11 +2,9 @@ import json
 import os
 import time
 import urllib.request
-from collections import defaultdict
 from datetime import datetime, timedelta
 
 import psycopg
-from psycopg.types.json import Jsonb
 
 from task_utils import (
     UserFacingError,
@@ -151,72 +149,6 @@ def _record_latest_user_disk_activity(uid, overviews):
     return last_disk_activity_at
 
 
-def _record_latest_user_model_usage(uid, overviews):
-    usage_id = overviews[0]["modelproxy"]["usage_id"]
-    usage_ver = overviews[0]["modelproxy"].get("model_usage_reset_at")
-    if any(
-        overview["modelproxy"]["usage_id"] != usage_id
-        or overview["modelproxy"].get("model_usage_reset_at")
-        != usage_ver
-        for overview in overviews
-    ):
-        return
-
-    current_used = defaultdict(
-        lambda: {"input_tokens": 0, "output_tokens": 0}
-    )
-    for overview in overviews:
-        for model, used in overview["modelproxy"]["usage"].items():
-            current_used[model]["input_tokens"] += used.get("input_tokens", 0)
-            current_used[model]["output_tokens"] += used.get("output_tokens", 0)
-
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
-        cur.execute('''
-            SELECT used_quota__model_tokens
-            FROM "BillingUsage"
-            WHERE id = %s
-              AND uid = %s
-              AND period_closed_at IS NULL
-              AND model_usage_reset_at IS NOT DISTINCT FROM %s
-            FOR UPDATE
-        ''', (
-            usage_id,
-            uid,
-            usage_ver,
-        ))
-        row = cur.fetchone()
-        if row is None:
-            print(
-                f"Model usage row unavailable: uid={uid}, "
-                f"usage_id={usage_id}, usage_ver={usage_ver}",
-                flush=True,
-            )
-            return
-
-        accumulated_used = row[0] or {}
-        # Sandbox ledgers are volatile and reset on recreation. Accumulate only
-        # positive deltas so a fresh local counter cannot lower durable usage.
-        for model in accumulated_used.keys() | current_used.keys():
-            current = current_used[model]
-            accumulated = accumulated_used.get(model, current)
-            last = accumulated.get("last", accumulated)
-            accumulated_used[model] = {
-                t: accumulated[t] + max(0, current[t] - last[t])
-                for t in ("input_tokens", "output_tokens")
-            }
-            accumulated_used[model]["last"] = current
-
-        cur.execute('''
-            UPDATE "BillingUsage"
-            SET used_quota__model_tokens = %s
-            WHERE id = %s
-        ''', (
-            Jsonb(accumulated_used),
-            usage_id,
-        ))
-    return accumulated_used
-
-
 def _reconcile_user_vps(uid, rows):
 
     redis_conn, redis_queue = get_redis_connection()
@@ -301,7 +233,6 @@ def _billing_enforcer_repeat():
             continue
 
         last_disk_activity_at = None
-        model_usage = None
         try:
             overviews = [
                 relay_sandbox_mgr_request(
@@ -313,8 +244,6 @@ def _billing_enforcer_repeat():
             ]
 
             last_disk_activity_at = _record_latest_user_disk_activity(uid, overviews)
-
-            model_usage = _record_latest_user_model_usage(uid, overviews)
 
         except Exception as e:
             print(
@@ -331,7 +260,6 @@ def _billing_enforcer_repeat():
                     last_disk_activity_at.isoformat()
                     if last_disk_activity_at else None
                 ),
-                "model_usage": model_usage,
                 **_reconcile_user_vps(uid, rows.copy()),
             })
         except Exception as e:
