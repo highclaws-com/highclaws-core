@@ -801,6 +801,7 @@ import weixinIcon from './assets/weixin.svg'
 import larkIcon from './assets/lark.svg'
 import lineIcon from './assets/line.png'
 import mimoIcon from './assets/mimo.svg'
+import selfhostIcon from './assets/highclaws.png'
 import sandboxPlaceholder from './assets/sandbox-placeholder.png'
 
 const provisionApiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
@@ -1428,6 +1429,7 @@ const modelProviderIcon = (provider) => {
     'opencode-zen': opencodeZenIcon,
     'opencode-go': opencodeZenIcon,
     'openai-codex': openaiIcon,
+    'selfhost': selfhostIcon,
     'mimo-tokenplan': mimoIcon,
   }
   return icons[provider] || openaiIcon

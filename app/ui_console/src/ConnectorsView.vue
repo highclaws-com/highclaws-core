@@ -541,7 +541,7 @@ const modelProviderIcon = (provider) => {
     'opencode-zen': opencodeZenIcon,
     'opencode-go': opencodeZenIcon,
     'openai-codex': openaiIcon,
-    selfhost: selfhostIcon,
+    'selfhost': selfhostIcon,
     'mimo-tokenplan': mimoIcon,
   }
   return icons[provider] || openaiIcon
