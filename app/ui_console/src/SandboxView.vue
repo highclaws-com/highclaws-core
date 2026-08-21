@@ -801,7 +801,7 @@ import weixinIcon from './assets/weixin.svg'
 import larkIcon from './assets/lark.svg'
 import lineIcon from './assets/line.png'
 import mimoIcon from './assets/mimo.svg'
-import selfhostIcon from './assets/highclaws.png'
+import selfhostIcon from './assets/highclaws.svg'
 import sandboxPlaceholder from './assets/sandbox-placeholder.png'
 
 const provisionApiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
@@ -904,6 +904,7 @@ const mockNodes = [
     key: '1',
     data: { type: 'sandbox', name: 'B', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 23, created_at: new Date(Date.now() - 1000 * 60 * 10).toISOString(), connectorProviderNames: [] },
     children: [
+      { key: '1-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-1', hostUrl: 'https://example.com', provider: 'selfhost', model_name: 'qwen3-235b', requests_total: 7, prompt_tokens_total: 305000, completion_tokens_total: 12000, total_tokens_used: 317000, historical_used_microdollars: 0, historical_quota_microdollars: 0, historical_usage: { 'selfhost/qwen3-235b': { input_tokens: 305000, output_tokens: 12000 } } }, children: [] },
       { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '203.0.113.11', mapped_ports: { wireguard: 10128 }, tabCount: 1, favicons: [], tabIds: ['mock-b'] } }
     ]
   },
@@ -938,6 +939,7 @@ const mockModels = [
   { id: 'm4', name: 'mimo-tokenplan', provider: 'mimo-tokenplan', isFree: false, used_by_total: 1 },
   { id: 'm5', name: 'deepseek-r1', provider: 'openrouter', isFree: true, used_by_total: 3 },
   { id: 'm6', name: 'llama-3-8b', provider: 'openrouter', isFree: true, used_by_total: 1 },
+  { id: 'm7', name: 'qwen3-235b', provider: 'selfhost', isFree: false, used_by_total: 0 },
 ]
 
 const nodes = computed(() => {
@@ -2255,6 +2257,7 @@ const createSandbox = async () => {
       { id: 'm5', name: 'gemini-2.0-flash', provider: 'openrouter', isFree: false, used_by_total: 5 },
       { id: 'm6', name: 'deepseek-r1', provider: 'openrouter', isFree: true, used_by_total: 3 },
       { id: 'm7', name: 'llama-3-8b', provider: 'openrouter', isFree: true, used_by_total: 1 },
+      { id: 'm8', name: 'qwen3-235b', provider: 'selfhost', isFree: false, used_by_total: 0 },
     ]
   } else {
     try {
