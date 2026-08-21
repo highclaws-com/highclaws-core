@@ -880,7 +880,7 @@
     "~x-ai/grok-latest": 500000,
     "~z-ai/glm-latest": 1048576
   },
-  "selfhost": {
+  "highclaws": {
     "claude-opus-4-6-thinking": 1000000,
     "gemini-3.7-flash-high": 1048576,
     "gemini-pro-agent": 1048576,

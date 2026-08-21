@@ -19,7 +19,7 @@ MODELS_DEV_URL = "https://models.dev/api.json"
 # models.dev. Keep those IDs exact and explicitly point each one at the
 # authoritative models.dev provider/model whose context limit it inherits.
 MODEL_CONTEXT_REMAPPINGS = {
-    "selfhost": {
+    "highclaws": {
         "claude-opus-4-6-thinking": "anthropic/claude-opus-4-6",
         "gemini-pro-agent": "google/gemini-3.1-pro-preview",
         "gemini-3.7-flash-high": "google/gemini-3.7-flash",
