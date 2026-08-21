@@ -471,6 +471,7 @@ import weixinIcon from './assets/weixin.svg'
 import larkIcon from './assets/lark.svg'
 import lineIcon from './assets/line.png'
 import mimoIcon from './assets/mimo.svg'
+import selfhostIcon from './assets/highclaws.png'
 import modelsPlaceholder from './assets/models-placeholder.png'
 import connectorsPlaceholder from './assets/connectors-placeholder.png'
 
@@ -540,7 +541,7 @@ const modelProviderIcon = (provider) => {
     'opencode-zen': opencodeZenIcon,
     'opencode-go': opencodeZenIcon,
     'openai-codex': openaiIcon,
-    'openai-codex-pool': openaiIcon,
+    selfhost: selfhostIcon,
     'mimo-tokenplan': mimoIcon,
   }
   return icons[provider] || openaiIcon
@@ -804,9 +805,9 @@ const modelProviderOptions = [
     }
   },
   {
-    label: 'OpenAI Codex (OAuth Pool)',
-    value: 'openai-codex-pool',
-    provider: 'openai-codex',
+    label: 'HighClaws',
+    value: 'selfhost',
+    provider: 'selfhost',
     authMethod: 'token',
     keysSchema: {
       api_token: { required: true, validator: '^.+$' },
