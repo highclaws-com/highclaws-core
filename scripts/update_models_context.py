@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch https://models.dev/api.json into app/connectors/models_context.json.
+"""Update app/connectors/models_context.json from https://models.dev/api.json.
 
 Provider names come from the [[keys]] virtual keys in clawshell.toml (that's
 what sandbox_mgr sends as `provider`); the models.dev block for each key is
@@ -15,6 +15,20 @@ CLAWSHELL = ROOT / "app/sandbox_model_proxy/clawshell.toml"
 OUTPUT = ROOT / "app/connectors/models_context.json"
 MODELS_DEV_URL = "https://models.dev/api.json"
 
+# Models exposed by an upstream pool may use IDs that do not exist in
+# models.dev. Keep those IDs exact and explicitly point each one at the
+# authoritative models.dev provider/model whose context limit it inherits.
+MODEL_CONTEXT_REMAPPINGS = {
+    "selfhost": {
+        "claude-opus-4-6-thinking": "anthropic/claude-opus-4-6",
+        "gemini-pro-agent": "google/gemini-3.1-pro-preview",
+        "gemini-3.7-flash-high": "google/gemini-3.7-flash",
+        "gpt-5.6-luna": "openai/gpt-5.6-luna",
+        "gpt-5.6-sol": "openai/gpt-5.6-sol",
+        "gpt-5.6-terra": "openai/gpt-5.6-terra",
+    },
+}
+
 
 def norm_model_id(model_id: str) -> str:
     # "minimax/minimax-m2.5:free" -> "minimax-m2.5"
@@ -23,6 +37,20 @@ def norm_model_id(model_id: str) -> str:
 
 def norm_url(url: str) -> str:
     return url.lower().rstrip("/").removesuffix("/v1").rstrip("/")
+
+
+def apply_model_context_remappings(
+    generated_contexts: dict,
+    models_dev_catalog: dict,
+) -> None:
+    """Populate explicitly remapped model contexts from models.dev."""
+    for target_provider, target_models in MODEL_CONTEXT_REMAPPINGS.items():
+        provider_contexts = generated_contexts.setdefault(target_provider, {})
+        for target_model, source in target_models.items():
+            source_provider, source_model = source.split("/", 1)
+            provider_contexts[target_model] = models_dev_catalog[source_provider][
+                "models"
+            ][source_model]["limit"]["context"]
 
 
 def main() -> None:
@@ -41,7 +69,6 @@ def main() -> None:
     )
 
     out = {}
-    missed = []
     for key in keys:
         provider = key.get("virtual_key", "").removeprefix("vk-")
         # "opencode:opencode_zen_base_url" -> "opencode_zen_base_url";
@@ -59,14 +86,11 @@ def main() -> None:
                 ctxs.setdefault(norm_model_id(mid), ctx)
         if ctxs:
             out[provider] = ctxs
-        else:
-            missed.append(provider)
+
+    apply_model_context_remappings(out, registry)
 
     OUTPUT.write_text(json.dumps(out, indent=2, sort_keys=True) + "\n")
-    total = sum(len(v) for v in out.values())
-    print(f"wrote {total} models across {len(out)} providers -> {OUTPUT}")
-    if missed:
-        print("no models.dev data for:", ", ".join(missed))
+    print(f"wrote {OUTPUT}")
 
 
 if __name__ == "__main__":
