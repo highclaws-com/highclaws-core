@@ -280,13 +280,6 @@
               :max="modelHistoryStats.outputTotal || 1"
             />
           </section>
-
-          <section class="model-history-section">
-            <div class="model-history-heading">
-              <span>{{ $t('model_quota') }}</span>
-            </div>
-            <MeterGroup :value="modelHistoryStats.quotaMeter" :max="100" />
-          </section>
         </div>
       </Dialog>
 
@@ -894,7 +887,7 @@ const mockNodes = [
     key: '0',
     data: { type: 'sandbox', name: 'very-long-sandbox-name-up-to-32c', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 3, created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectorProviderNames: [] },
     children: [
-      { key: '0-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-0', hostUrl: 'https://example.com', provider: 'openrouter', model_name: 'gpt-4o', requests_total: 42, prompt_tokens_total: 2909005, completion_tokens_total: 40227, total_tokens_used: 2949232, historical_used_microdollars: 3864200, historical_quota_microdollars: 10000000, historical_usage: { 'openrouter/gpt-4o': { input_tokens: 1240000, output_tokens: 18500 }, 'opencode-go/mimo-v2.5-pro': { input_tokens: 1058000, output_tokens: 14381 }, 'opencode-go/deepseek-v4-pro': { input_tokens: 611005, output_tokens: 7346 } } }, children: [] },
+      { key: '0-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-0', hostUrl: 'https://example.com', provider: 'openrouter', model_name: 'gpt-4o', requests_total: 42, prompt_tokens_total: 2909005, completion_tokens_total: 40227, total_tokens_used: 2949232, historical_usage: { 'openrouter/gpt-4o': { input_tokens: 1240000, output_tokens: 18500 }, 'opencode-go/mimo-v2.5-pro': { input_tokens: 1058000, output_tokens: 14381 }, 'opencode-go/deepseek-v4-pro': { input_tokens: 611005, output_tokens: 7346 } } }, children: [] },
       { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '203.0.113.10', mapped_ports: { wireguard: 10127 }, tabCount: 2, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'], tabIds: ['mock-google', 'mock-github'] } },
       { key: '0-1-disk', data: { type: 'worktree', name: 'thirty-two-chars-long-worktree-1', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', mapped_ports: { webdav: 10080, rsync: 10073 }, created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString(), usage_bytes: 1024 * 1024 * 150, usage_others: 1024 * 1024 * 250 } },
       { key: '0-2-db', data: { type: 'database', name: 'foo', status: 'ready', hostUrl: 'https://example.com', tableCount: 2, tables: ['users', 'sessions'], created_at: new Date(Date.now() - 1000 * 60 * 60).toISOString(), username: 'user_e3f2', password: 'mockpassword123', db_host: 'db', db_port: 5432 } }
@@ -904,7 +897,7 @@ const mockNodes = [
     key: '1',
     data: { type: 'sandbox', name: 'B', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 23, created_at: new Date(Date.now() - 1000 * 60 * 10).toISOString(), connectorProviderNames: [] },
     children: [
-      { key: '1-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-1', hostUrl: 'https://example.com', provider: 'highclaws', model_name: 'qwen3-235b', requests_total: 7, prompt_tokens_total: 305000, completion_tokens_total: 12000, total_tokens_used: 317000, historical_used_microdollars: 0, historical_quota_microdollars: 0, historical_usage: { 'highclaws/qwen3-235b': { input_tokens: 305000, output_tokens: 12000 } } }, children: [] },
+      { key: '1-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-1', hostUrl: 'https://example.com', provider: 'highclaws', model_name: 'qwen3-235b', requests_total: 7, prompt_tokens_total: 305000, completion_tokens_total: 12000, total_tokens_used: 317000, historical_usage: { 'highclaws/qwen3-235b': { input_tokens: 305000, output_tokens: 12000 } } }, children: [] },
       { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '203.0.113.11', mapped_ports: { wireguard: 10128 }, tabCount: 1, favicons: [], tabIds: ['mock-b'] } }
     ]
   },
@@ -1002,9 +995,7 @@ const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp, mappedPort
         prompt_tokens_total: promptTokens,
         completion_tokens_total: completionTokens,
         total_tokens_used: promptTokens + completionTokens,
-        historical_used_microdollars: ov.data.modelproxy?.used_microdollars || 0,
-        historical_quota_microdollars: ov.data.modelproxy?.quota_microdollars || 0,
-        historical_usage: ov.data.modelproxy?.usage || {}
+        historical_usage: ov.data.modelproxy?.history || {}
       },
       children: []
     })
@@ -1852,8 +1843,6 @@ const activeActionItems = computed(() => {
         icon: 'pi pi-chart-bar',
         command: () => {
           modelHistoryDialog.usage = node.data.historical_usage || {}
-          modelHistoryDialog.usedMicrodollars = node.data.historical_used_microdollars || 0
-          modelHistoryDialog.quotaMicrodollars = node.data.historical_quota_microdollars || 0
           modelHistoryDialog.visible = true
         }
       },
@@ -2085,9 +2074,7 @@ const MODEL_USAGE_COLORS = [
 
 const modelHistoryDialog = reactive({
   visible: false,
-  usage: {},
-  usedMicrodollars: 0,
-  quotaMicrodollars: 0
+  usage: {}
 })
 
 const modelHistoryStats = computed(() => {
@@ -2105,23 +2092,12 @@ const modelHistoryStats = computed(() => {
 
   const inputTotal = inputMeters.reduce((total, meter) => total + meter.value, 0)
   const outputTotal = outputMeters.reduce((total, meter) => total + meter.value, 0)
-  const quotaPercentage = modelHistoryDialog.quotaMicrodollars
-    ? Math.min(100, Math.round(modelHistoryDialog.usedMicrodollars / modelHistoryDialog.quotaMicrodollars * 100))
-    : 0
 
   return {
     inputMeters,
     outputMeters,
     inputTotal,
-    outputTotal,
-    quotaMeter: [{
-      label: t('model_quota_usage', {
-        used: `$${(Number(modelHistoryDialog.usedMicrodollars) / 1000000).toFixed(2)}`,
-        quota: `$${(Number(modelHistoryDialog.quotaMicrodollars) / 1000000).toFixed(2)}`
-      }),
-      color: 'var(--p-primary-color)',
-      value: quotaPercentage
-    }]
+    outputTotal
   }
 })
 
