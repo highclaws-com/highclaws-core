@@ -1,6 +1,7 @@
 import json
 import math
 import os
+from collections import defaultdict
 
 import psycopg
 from psycopg.rows import dict_row
@@ -251,58 +252,83 @@ def get_sandbox_model_quota(provision_id: str):
     return get_user_model_quota(row["user_uid"])
 
 
-def accumulate_model_usage(event):
-    """Add one CPA event's tokens to the current billing period."""
-    api_key = event.get("api_key")
-    model = event.get("model")
-    if not api_key or not model:
-        return
+def accumulate_model_usage_batch(events):
+    """Add a batch of CPA events to the current billing periods."""
+    samples = [
+        {
+            "model": event.get("model"),
+            "token_breakdown": event.get("token_breakdown"),
+            "has_api_key": bool(event.get("api_key")),
+        }
+        for event in events[:3]
+    ]
+    print(
+        f"model usage batch: count={len(events)} samples={json.dumps(samples)}",
+        flush=True,
+    )
 
-    breakdown = event.get("token_breakdown") or {}
-    input_tokens = breakdown.get("input") or {}
-    output_tokens = breakdown.get("output") or {}
-    tokens = {
-        "input_tokens": max(0, input_tokens.get("uncached_tokens", 0)),
-        "cache_read_tokens": max(0, input_tokens.get("cache_read_tokens", 0)),
-        "cache_write_tokens": max(0, input_tokens.get("cache_write_tokens", 0)),
-        "output_tokens": max(0, output_tokens.get("total_tokens", 0)),
-    }
-    print(f"model usage: model={model} tokens={tokens}", flush=True)
+    totals = defaultdict(lambda: defaultdict(lambda: defaultdict(int)))
+    for event in events:
+        api_key = event.get("api_key")
+        model = event.get("model")
+        if not api_key or not model:
+            continue
+
+        breakdown = event.get("token_breakdown") or {}
+        input_tokens = breakdown.get("input") or {}
+        output_tokens = breakdown.get("output") or {}
+        tokens = {
+            "input_tokens": max(0, input_tokens.get("uncached_tokens", 0)),
+            "cache_read_tokens": max(0, input_tokens.get("cache_read_tokens", 0)),
+            "cache_write_tokens": max(0, input_tokens.get("cache_write_tokens", 0)),
+            "output_tokens": max(0, output_tokens.get("total_tokens", 0)),
+        }
+        for name, count in tokens.items():
+            totals[api_key][f"highclaws/{model}"][name] += count
+
+    if not totals:
+        return
 
     with psycopg.connect(DB_URL) as conn, conn.cursor(row_factory=dict_row) as cur:
         cur.execute(
             '''
-            SELECT usage.id, usage.used_quota__model_tokens
+            SELECT
+                sandbox.model_pool_key,
+                usage.id,
+                usage.used_quota__model_tokens
             FROM "Sandbox" sandbox
             JOIN "BillingUsage" usage ON usage.uid = sandbox.user_uid
               AND usage.period_closed_at IS NULL
             JOIN "BillingSubs" sub ON sub.id = usage.sub_id
               AND sub.paygate_status IN ('active', 'trialing', 'past_due')
-            WHERE sandbox.model_pool_key = %s
-            ORDER BY usage.month_start DESC
-            LIMIT 1
+            WHERE sandbox.model_pool_key = ANY(%s)
+            ORDER BY usage.id
             FOR UPDATE OF usage
             ''',
-            (api_key,),
+            (list(totals),),
         )
-        usage = cur.fetchone()
-        if not usage:
-            return
+        usage_by_id = {}
+        for row in cur.fetchall():
+            usage = usage_by_id.setdefault(
+                row["id"], row["used_quota__model_tokens"] or {}
+            )
+            for model, tokens in totals[row["model_pool_key"]].items():
+                model_usage = usage.setdefault(model, {})
+                for name, count in tokens.items():
+                    model_usage[name] = model_usage.get(name, 0) + count
 
-        # Accumulate this request's token counts into the billing period totals.
-        used = usage["used_quota__model_tokens"] or {}
-        model_usage = used.setdefault(f"highclaws/{model}", {})
-        for name, count in tokens.items():
-            model_usage[name] = model_usage.get(name, 0) + count
-
-        cur.execute(
-            '''
-            UPDATE "BillingUsage"
-            SET used_quota__model_tokens = %s::jsonb
-            WHERE id = %s
-            ''',
-            (json.dumps(used), usage["id"]),
-        )
+        if usage_by_id:
+            cur.executemany(
+                '''
+                UPDATE "BillingUsage"
+                SET used_quota__model_tokens = %s::jsonb
+                WHERE id = %s
+                ''',
+                [
+                    (json.dumps(used), usage_id)
+                    for usage_id, used in usage_by_id.items()
+                ],
+            )
 
 
 if __name__ == "__main__":

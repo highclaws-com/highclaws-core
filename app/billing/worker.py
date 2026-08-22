@@ -6,7 +6,7 @@ import time
 import urllib.request
 
 from quota import (
-    accumulate_model_usage,
+    accumulate_model_usage_batch,
     quota_refresh_s3_usage_batched,
 )
 from s3 import create_usage_bucket_if_missing
@@ -55,11 +55,10 @@ def process_model_pool_task(task):
         print(f"model pool poll failed for {task}: {error}", flush=True)
         return
 
-    for event in events:
-        try:
-            accumulate_model_usage(event)
-        except Exception as error:
-            print(f"model usage event failed: {error}", flush=True)
+    try:
+        accumulate_model_usage_batch(events)
+    except Exception as error:
+        print(f"model usage batch failed: {error}", flush=True)
 
 
 def refresh_model_usage():
