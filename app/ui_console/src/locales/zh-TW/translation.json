@@ -23,8 +23,6 @@
   "model_usage_history": "歷史統計",
   "input_tokens": "輸入 Token",
   "output_tokens": "輸出 Token",
-  "model_quota": "本沙箱額度使用",
-  "model_quota_usage": "本沙箱已用 {{used}} / 共用額度 {{quota}}",
   "disconnect_ai_model": "中斷 AI 模型連接",
   "confirm_disconnect_ai_model_prompt": "確定要中斷 AI 模型 <b>{{subject}}</b> 的連接嗎？",
   "err_disconnect_ai_model_failed": "無法中斷 AI 模型連接，請稍後再試。",
