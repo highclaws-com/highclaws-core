@@ -124,10 +124,7 @@ def set_model_pool_key_registered(api_key, registered):
             print(f"Failed to {action} model pool key on {task}: {error}")
 
 
-def inject_model_pool_key(provision_id, table, row):
-    if table != "Models" or row.get("provider") != "highclaws":
-        return
-
+def inject_model_pool_key(provision_id, row):
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         cur.execute(
             'SELECT model_pool_key FROM "Sandbox" WHERE provision_id = %s',
@@ -1052,7 +1049,8 @@ def sandbox_reload_relay(
     locked_rids = []
     try:
         for row in rows:
-            inject_model_pool_key(provision_id, table, row)
+            if table == "Models" and row.get("provider") == "highclaws":
+                inject_model_pool_key(provision_id, row)
 
             rid = row['id']
             lock_key = sandbox_scoped_exclusive_key(
