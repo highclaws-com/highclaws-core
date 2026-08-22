@@ -15,7 +15,12 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
-from quota import get_user_model_quota, quota_assign_user_s3_budget, quota_rolling
+from quota import (
+    get_sandbox_model_quota,
+    get_user_model_quota,
+    quota_assign_user_s3_budget,
+    quota_rolling,
+)
 from s3 import create_usage_bucket_if_missing
 
 DB_URL = os.environ["DB_URL"]
@@ -711,6 +716,14 @@ def get_plans():
 @app.get("/api/v1/quota/free-model")
 def get_user_model_quota_handler(uid: int = Header(alias="X-User-Uid")):
     return get_user_model_quota(uid)
+
+
+@app.get("/public/model-quota/{provision_id}")
+def get_sandbox_model_quota_handler(provision_id: str):
+    quota = get_sandbox_model_quota(provision_id)
+    if quota is None:
+        raise HTTPException(status_code=404, detail="model_quota_not_available")
+    return quota
 
 
 class AutoCancelPreferenceRequest(BaseModel):

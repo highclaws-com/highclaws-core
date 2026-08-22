@@ -969,6 +969,7 @@ services:
       - HOST_MODEL_PROXY_DIR=/host_app/sandbox_model_proxy
       - HOST_ENV_DEFAULT_DIR=/host_app/sandbox_env_default
       - MODEL_PROXY_STATS_FILE=/mnt/clawshell/stats.json
+      - MODEL_QUOTA_URL=https://${SANDBOX_CA_DOMAIN}/billing/public/model-quota/${SANDBOX_PROVISION_ID}
       - BROWSER_EGRESS_CONFIG_FILE=/mnt/browser_egress/wg_ip
       - BROWSER_TIMEZONE_CONFIG_FILE=/mnt/browser_egress/timezone
       - BROWSER_EGRESS_WG_IP=${SANDBOX_BROWSER_EGRESS_WG_IP}

@@ -2,8 +2,12 @@ import os
 import json
 import base64
 import secrets
+import socket
 import subprocess
 import configparser
+import urllib.error
+import urllib.parse
+import urllib.request
 from functools import partial
 from datetime import datetime, timezone, timedelta
 from collections import defaultdict
@@ -17,7 +21,14 @@ from rq.exceptions import NoSuchJobError
 
 import psycopg
 from psycopg import sql
+from psycopg.rows import dict_row
 import traceback
+
+
+db_url = os.getenv('DB_URL', 'postgresql://postgres:postgres@localhost:5432/backend_db')
+MODEL_POOL_TASK_HOST = os.environ.get("MODEL_POOL_TASK_HOST", "tasks.model_pool")
+MODEL_POOL_PORT = int(os.environ.get("MODEL_POOL_PORT", "8317"))
+MODEL_POOL_MANAGEMENT_PASSWORD = os.environ["MODEL_POOL_MANAGEMENT_PASSWORD"]
 
 
 ##############
@@ -63,6 +74,69 @@ def new_uuid(prefix_nbytes):
     random_prefix = secrets.token_hex(prefix_nbytes)
     timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     return f"{random_prefix}-{timestamp}"
+
+
+def model_pool_tasks():
+    return {
+        item[4][0]
+        for item in socket.getaddrinfo(
+            MODEL_POOL_TASK_HOST,
+            MODEL_POOL_PORT,
+            family=socket.AF_INET,
+            type=socket.SOCK_STREAM,
+        )
+    }
+
+
+def set_model_pool_key_registered(api_key, registered):
+    try:
+        tasks = model_pool_tasks()
+    except Exception as error:
+        print(f"Failed to resolve model pool tasks: {error}")
+        return
+
+    for task in tasks:
+        try:
+            if registered:
+                url = f"http://{task}:{MODEL_POOL_PORT}/v0/management/api-keys"
+                body = json.dumps({"old": api_key, "new": api_key}).encode()
+                method = "PATCH"
+            else:
+                url = (
+                    f"http://{task}:{MODEL_POOL_PORT}/v0/management/api-keys"
+                    f"?value={urllib.parse.quote(api_key)}"
+                )
+                body = None
+                method = "DELETE"
+            request = urllib.request.Request(
+                url,
+                data=body,
+                method=method,
+                headers={
+                    "X-Management-Key": MODEL_POOL_MANAGEMENT_PASSWORD,
+                    "Content-Type": "application/json",
+                },
+            )
+            with urllib.request.urlopen(request, timeout=10):
+                pass
+        except Exception as error:
+            action = "register" if registered else "delete"
+            print(f"Failed to {action} model pool key on {task}: {error}")
+
+
+def inject_model_pool_key(provision_id, table, row):
+    if table != "Models" or row.get("provider") != "highclaws":
+        return
+
+    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        cur.execute(
+            'SELECT model_pool_key FROM "Sandbox" WHERE provision_id = %s',
+            (provision_id,),
+        )
+        key_row = cur.fetchone()
+    if key_row is None or key_row[0] is None:
+        raise RuntimeError("Sandbox has no model pool key")
+    row["key"] = {"key": key_row[0]}
 
 
 def cloud_init_inject(cloud_init, inject_files, inject_vars, EX):
@@ -155,10 +229,6 @@ def check_and_guard_workload(redis_conn, redis_queue):
 #####################
 # Task with DB Sync
 #####################
-from psycopg.rows import dict_row
-db_url = os.getenv('DB_URL', 'postgresql://postgres:postgres@localhost:5432/backend_db')
-
-
 class UserFacingError(Exception):
     def __init__(self, code, message):
         super().__init__(message)
@@ -697,9 +767,6 @@ def certs_cli_gen_token(subject, alt_subject=None):
 ########################
 # short-lived JWT token
 ########################
-import urllib.request
-import urllib.error
-import urllib.parse
 import jwt as pyjwt
 from jwt.exceptions import InvalidTokenError
 
@@ -985,6 +1052,8 @@ def sandbox_reload_relay(
     locked_rids = []
     try:
         for row in rows:
+            inject_model_pool_key(provision_id, table, row)
+
             rid = row['id']
             lock_key = sandbox_scoped_exclusive_key(
                 table, uid, provision_id, row['exclusive_key']

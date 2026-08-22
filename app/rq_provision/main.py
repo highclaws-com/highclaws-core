@@ -1,5 +1,6 @@
 import os
 import json
+import secrets
 import urllib.request
 from functools import partial
 
@@ -42,6 +43,7 @@ from task_utils import (
     sandbox_locale_relay,
     sandbox_reload_ref_update,
     sandbox_touch_disk_relay,
+    set_model_pool_key_registered,
     db_get_orphan_bkts,
     db_claim_orphan_bkt,
     db_get_progress_addr,
@@ -153,6 +155,7 @@ def sandbox_provision_start(
     init_job = None
     timezone_job = None
     locale_job = None
+    model_pool_api_key = f"vk-{secrets.token_urlsafe(32)}"
     node_id = new_uuid(4)
 
     if recover_provision_id:
@@ -167,7 +170,8 @@ def sandbox_provision_start(
 
     if uid == 1:
         def_job = run_provision(redis_queue, "Sandbox", uid, provision_id,
-                                dict(name=name, node_id=node_id))
+                                dict(name=name, node_id=node_id,
+                                     model_pool_key=model_pool_api_key))
         if bkt_key:
             bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
                                     partial(task_attach_s3_bucket, bkt_key, tier, s3_provider),
@@ -193,7 +197,8 @@ def sandbox_provision_start(
             try:
                 def_job = run_provision(
                     redis_queue, "Sandbox", uid, provision_id,
-                    dict(name=name, node_id=node_id, vps_unit=vps_unit),
+                    dict(name=name, node_id=node_id, vps_unit=vps_unit,
+                         model_pool_key=model_pool_api_key),
                     in_transaction=lambda cur: billing_enforcer.guard_units(cur, uid, quota, vps_unit)
                 )
             except Exception as e:
@@ -266,6 +271,13 @@ def sandbox_provision_start(
                     dep_jobs=[last_job]
                 )
 
+    if def_job:
+        run_bare_task(
+            redis_queue,
+            partial(set_model_pool_key_registered, model_pool_api_key, True),
+            dep_jobs=[def_job],
+        )
+
     return {
         "provision_id": provision_id,
         "def_job_id": def_job.id if def_job else None,
@@ -317,8 +329,8 @@ def list_provisions(uid: int = Header(alias="X-User-Uid"),
             sort_field=sort_field, sort_order=sort_order
         )
         for row in rows:
-            # ProvisionVPS.result contains provider internals;
-            # here expose only information needed by the UI.
+            # Hide internal credentials and provider details from the UI.
+            row.pop("model_pool_key", None)
             result = row.pop("ProvisionVPS_result", None)
             if not result:
                 continue
@@ -391,8 +403,13 @@ def sandbox_provision_delete(
         hard_delete_provision_records(tab, uid, provision_id)
 
     # Delete the Sandbox table
+    teardown_fn = (
+        partial(set_model_pool_key_registered, provision['model_pool_key'], False)
+        if provision.get('model_pool_key')
+        else None
+    )
     job = soft_delete_provision_records(
-        redis_queue, "Sandbox", provision.get('id'), None, dep_jobs
+        redis_queue, "Sandbox", provision.get('id'), teardown_fn, dep_jobs
     )
     for dep_job in dep_jobs:
         redis_queue.enqueue_job(dep_job)
@@ -678,12 +695,20 @@ if __name__ == "__main__":
 
     db_create_tables_if_not_exists(
         tables=['Sandbox'],
-        extra_fields=['name TEXT', 'node_id TEXT', 'vps_unit INTEGER NOT NULL DEFAULT 1'],
+        extra_fields=[
+            'name TEXT',
+            'node_id TEXT',
+            'vps_unit INTEGER NOT NULL DEFAULT 1',
+            'model_pool_key TEXT',
+        ],
         no_result=True,
         unique_provision_id=True,
-        indexes=[('name', 'name'), ('node_id', 'node_id')]
+        indexes=[
+            ('name', 'name'),
+            ('node_id', 'node_id'),
+            ('model_pool_key', 'model_pool_key'),
+        ]
     )
-
     db_create_tables_if_not_exists(
         provision_tables,
         indexes=[('status', 'status')]

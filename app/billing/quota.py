@@ -163,7 +163,7 @@ def mock_s3_usage(uid, used_s3_cents):
     )
 
 
-def _calculate_model_quota(used_model_tokens, plan_quantity, plan_name):
+def calculate_model_usage_cost(used_model_tokens, plan_quantity, plan_name):
     with open(
         os.environ.get("MODEL_PRICING_PATH", "/app/model_pricing.json"),
         encoding="utf-8",
@@ -175,6 +175,10 @@ def _calculate_model_quota(used_model_tokens, plan_quantity, plan_name):
         model_pricing = pricing.get(model, pricing["_"])
         used_microdollars += (
             used.get("input_tokens", 0) * model_pricing["input_price"]
+            + used.get("cache_read_tokens", 0)
+            * model_pricing.get("cache_read_price", model_pricing["input_price"])
+            + used.get("cache_write_tokens", 0)
+            * model_pricing.get("cache_write_price", model_pricing["input_price"])
             + used.get("output_tokens", 0) * model_pricing["output_price"]
         )
 
@@ -217,16 +221,88 @@ def get_user_model_quota(uid: int):
                     "quota_microdollars": 0,
                 }
 
-    quota = _calculate_model_quota(
+    usage_cost = calculate_model_usage_cost(
         used_model_tokens=row["used_quota__model_tokens"],
         plan_quantity=row["plan_quantity"],
         plan_name=row["plan_name"],
     )
     return {
         "used_quota__model_tokens": row["used_quota__model_tokens"],
-        "used_microdollars": quota["used_microdollars"],
-        "quota_microdollars": quota["quota_microdollars"],
+        "used_microdollars": usage_cost["used_microdollars"],
+        "quota_microdollars": usage_cost["quota_microdollars"],
     }
+
+
+def get_sandbox_model_quota(provision_id: str):
+    with psycopg.connect(DB_URL) as conn, conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(
+            '''
+            SELECT user_uid
+            FROM "Sandbox"
+            WHERE provision_id = %s
+              AND status NOT IN ('deleted', 'deleting', 'failure')
+            ''',
+            (provision_id,),
+        )
+        row = cur.fetchone()
+        if row is None:
+            return None
+
+    return get_user_model_quota(row["user_uid"])
+
+
+def accumulate_model_usage(event):
+    """Add one CPA event's tokens to the current billing period."""
+    api_key = event.get("api_key")
+    model = event.get("model")
+    if not api_key or not model:
+        return
+
+    breakdown = event.get("token_breakdown") or {}
+    input_tokens = breakdown.get("input") or {}
+    output_tokens = breakdown.get("output") or {}
+    tokens = {
+        "input_tokens": max(0, input_tokens.get("uncached_tokens", 0)),
+        "cache_read_tokens": max(0, input_tokens.get("cache_read_tokens", 0)),
+        "cache_write_tokens": max(0, input_tokens.get("cache_write_tokens", 0)),
+        "output_tokens": max(0, output_tokens.get("total_tokens", 0)),
+    }
+    print(f"model usage: model={model} tokens={tokens}", flush=True)
+
+    with psycopg.connect(DB_URL) as conn, conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(
+            '''
+            SELECT usage.id, usage.used_quota__model_tokens
+            FROM "Sandbox" sandbox
+            JOIN "BillingUsage" usage ON usage.uid = sandbox.user_uid
+              AND usage.period_closed_at IS NULL
+            JOIN "BillingSubs" sub ON sub.id = usage.sub_id
+              AND sub.paygate_status IN ('active', 'trialing', 'past_due')
+            WHERE sandbox.model_pool_key = %s
+            ORDER BY usage.month_start DESC
+            LIMIT 1
+            FOR UPDATE OF usage
+            ''',
+            (api_key,),
+        )
+        usage = cur.fetchone()
+        if not usage:
+            return
+
+        # Accumulate this request's token counts into the billing period totals.
+        used = usage["used_quota__model_tokens"] or {}
+        model_usage = used.setdefault(f"highclaws/{model}", {})
+        for name, count in tokens.items():
+            model_usage[name] = model_usage.get(name, 0) + count
+
+        cur.execute(
+            '''
+            UPDATE "BillingUsage"
+            SET used_quota__model_tokens = %s::jsonb
+            WHERE id = %s
+            ''',
+            (json.dumps(used), usage["id"]),
+        )
 
 
 if __name__ == "__main__":

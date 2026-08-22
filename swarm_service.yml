@@ -633,6 +633,8 @@ services:
       - STRIPE_METADATA_VPS_UNIT_QUOTA_KEY=${STRIPE_METADATA_VPS_UNIT_QUOTA_KEY}
       - STRIPE_METADATA_TRIAL_HOURS_QUOTA_KEY=${STRIPE_METADATA_TRIAL_HOURS_QUOTA_KEY}
       - STRIPE_METADATA_S3_CENTS_QUOTA_KEY=${STRIPE_METADATA_S3_CENTS_QUOTA_KEY}
+      - MODEL_POOL_TASK_HOST=tasks.model_pool
+      - MODEL_POOL_MANAGEMENT_PASSWORD=${MODEL_POOL_MANAGEMENT_PASSWORD}
     depends_on:
       - billing
     networks:
@@ -651,6 +653,7 @@ services:
       - HOST_CAPACITY_SPARE_GIB=${HOST_CAPACITY_SPARE_GIB}
       - MAX_QUEUE_PER_WORKER=${RQ_MAX_QUEUE_PER_WORKER}
       - PROJECT_BUCKET_NAME=${JFS_S3_BUCKET_NAME}
+      - S3_CLEANUP_OBJ_LIMIT=${S3_CLEANUP_OBJ_LIMIT}
       - PUBKEY_PATH=/secrets/id_ed25519.pub
       - ROOT_CA_URL=https://step_ca:9000
       - BOOTSTRAP_GIT_REMOTE=${SOURCE_GIT_REMOTE}
@@ -671,6 +674,9 @@ services:
       - LOGIN_REDIRECT_URL_ARGKEY=next
       - CONNECTORS_API_URL=http://connectors:8000/api/v1
       - BILLING_API_URL=http://billing:8000
+      - ADMISSION_URL=http://admission:8000
+      - MODEL_POOL_TASK_HOST=tasks.model_pool
+      - MODEL_POOL_MANAGEMENT_PASSWORD=${MODEL_POOL_MANAGEMENT_PASSWORD}
     deploy:
       replicas: ${RQ_API_REPLICAS}
       labels:
@@ -718,7 +724,7 @@ services:
       - SANDBOX_PROVISION_API_CALLBK_PREFIX=https://${GATEWAY_DOMAIN}/provision
       - SANDBOX_CA_CALLBK_SNI=${STEPCA_CA_SNI}
       - SANDBOX_INIT_DISK_NAME=${SANDBOX_INIT_DISK_NAME}
-      - MAX_RIDS_PER_RELOAD=5
+      - MAX_RIDS_PER_RELOAD=${MAX_RIDS_PER_RELOAD}
       - JWT_COOKIE_NAME=JWT_Token
       - JWT_SECRET_URL=http://auth:19721/secret
       - GATEWAY_DOMAIN=${GATEWAY_DOMAIN}
@@ -729,6 +735,8 @@ services:
       - CONNECTORS_API_URL=http://connectors:8000/api/v1
       - BILLING_API_URL=http://billing:8000
       - ADMISSION_URL=http://admission:8000
+      - MODEL_POOL_TASK_HOST=tasks.model_pool
+      - MODEL_POOL_MANAGEMENT_PASSWORD=${MODEL_POOL_MANAGEMENT_PASSWORD}
     volumes:
       - ./app/rq_provision/cloud-init:/cloud-init
       - ./app/sandbox_env_default/hermes:/hermes
