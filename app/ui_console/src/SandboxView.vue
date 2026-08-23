@@ -356,40 +356,43 @@
             </div>
           </template>
           <template v-else-if="createForm.subject === 'connect_im'">
-            <label for="connect_im_select">{{ $t('select_connector') }}</label>
-            <MultiSelect id="connect_im_select" v-model="createForm.selectedConnectors" :options="createForm.availableConnectors" filter optionLabel="name" :placeholder="$t('select_connector')" :emptyMessage="$t('no_available_options')" :emptyFilterMessage="$t('no_available_options')" :maxSelectedLabels="3" class="w-full">
-              <template #value="slotProps">
-                <div v-if="slotProps.value && slotProps.value.length > 0" class="flex items-center gap-2 flex-wrap">
-                  <div v-for="c in slotProps.value.slice(0, 3)" :key="c.id" class="flex items-center" style="gap: 0.25rem;">
-                    <img v-if="!connectorIcon(c.provider).startsWith('pi ')" :src="connectorIcon(c.provider)" :alt="c.provider" class="connector-provider-icon" style="width: 14px; height: 14px;" />
-                    <i v-else :class="connectorIcon(c.provider)" style="width: 14px; font-size: 0.85rem"></i>
-                    <span style="font-size: 0.85rem">{{ c.name }}</span>
+            <div class="flex flex-col gap-1">
+              <label for="connect_im_select">{{ $t('select_connector') }}</label>
+              <MultiSelect id="connect_im_select" v-model="createForm.selectedConnectors" :options="createForm.availableConnectors" filter optionLabel="name" :placeholder="$t('select_connector')" :emptyMessage="$t('no_available_options')" :emptyFilterMessage="$t('no_available_options')" :maxSelectedLabels="3" class="w-full">
+                <template #value="slotProps">
+                  <div v-if="slotProps.value && slotProps.value.length > 0" class="flex items-center gap-2 flex-wrap">
+                    <div v-for="c in slotProps.value.slice(0, 3)" :key="c.id" class="flex items-center" style="gap: 0.25rem;">
+                      <img v-if="!connectorIcon(c.provider).startsWith('pi ')" :src="connectorIcon(c.provider)" :alt="c.provider" class="connector-provider-icon" style="width: 14px; height: 14px;" />
+                      <i v-else :class="connectorIcon(c.provider)" style="width: 14px; font-size: 0.85rem"></i>
+                      <span style="font-size: 0.85rem">{{ c.name }}</span>
+                    </div>
+                    <span v-if="slotProps.value.length > 3" style="font-size: 0.85rem">...(+{{ slotProps.value.length - 3 }})</span>
                   </div>
-                  <span v-if="slotProps.value.length > 3" style="font-size: 0.85rem">...(+{{ slotProps.value.length - 3 }})</span>
-                </div>
-                <span v-else>
-                  {{ slotProps.placeholder }}
-                </span>
-              </template>
-              <template #option="slotProps">
-                <div class="flex items-center">
-                  <img v-if="!connectorIcon(slotProps.option.provider).startsWith('pi ')" :src="connectorIcon(slotProps.option.provider)" :alt="slotProps.option.provider" class="mr-2 connector-provider-icon" style="width: 18px; height: 18px;" />
-                  <i v-else :class="connectorIcon(slotProps.option.provider)" class="mr-2" style="width: 18px"></i>
-                  <div>{{ slotProps.option.name }}</div>
-                </div>
-              </template>
-            </MultiSelect>
-            <small v-if="createForm.availableConnectors.length === 0">
-              {{ $t('no_connectors_available') }}<a
-                href="#"
-                class="text-primary-500 hover:underline"
-                @click.prevent="router.push({ path: '/connectors', query: { tab: 'connectors' } })"
-              >{{ $t('go_to_connectors') }}</a>
-            </small>
+                  <span v-else>
+                    {{ slotProps.placeholder }}
+                  </span>
+                </template>
+                <template #option="slotProps">
+                  <div class="flex items-center">
+                    <img v-if="!connectorIcon(slotProps.option.provider).startsWith('pi ')" :src="connectorIcon(slotProps.option.provider)" :alt="slotProps.option.provider" class="mr-2 connector-provider-icon" style="width: 18px; height: 18px;" />
+                    <i v-else :class="connectorIcon(slotProps.option.provider)" class="mr-2" style="width: 18px"></i>
+                    <div>{{ slotProps.option.name }}</div>
+                  </div>
+                </template>
+              </MultiSelect>
+              <small v-if="createForm.availableConnectors.length === 0">
+                {{ $t('no_connectors_available') }}<a
+                  href="#"
+                  class="text-primary-500 hover:underline"
+                  @click.prevent="router.push({ path: '/connectors', query: { tab: 'connectors' } })"
+                >{{ $t('go_to_connectors') }}</a>
+              </small>
+            </div>
           </template>
           <template v-else-if="createForm.subject === 'connect_model'">
-            <label for="connect_model_select">{{ $t('select_model') }}</label>
-            <Select id="connect_model_select" v-model="createForm.model" :options="createForm.availableModels" filter optionLabel="name" :placeholder="$t('select_model')" :emptyMessage="$t('no_available_options')" :emptyFilterMessage="$t('no_available_options')" class="w-full">
+            <div class="flex flex-col gap-1">
+              <label for="connect_model_select">{{ $t('select_model') }}</label>
+              <Select id="connect_model_select" v-model="createForm.model" :options="createForm.availableModels" filter optionLabel="name" :placeholder="$t('select_model')" :emptyMessage="$t('no_available_options')" :emptyFilterMessage="$t('no_available_options')" class="w-full">
               <template #value="slotProps">
                 <div v-if="slotProps.value" class="flex items-center">
                   <template v-if="!modelProviderIcon(slotProps.value.provider).startsWith('pi ')">
@@ -420,21 +423,24 @@
                   </div>
                 </div>
               </template>
-            </Select>
-            <small v-if="createForm.availableModels.length === 0">
-              {{ $t('no_models_available') }}<a
-                href="#"
-                class="text-primary-500 hover:underline"
-                @click.prevent="router.push({ path: '/connectors', query: { tab: 'models' } })"
-              >{{ $t('go_to_models') }}</a>
-            </small>
+              </Select>
+              <small v-if="createForm.availableModels.length === 0">
+                {{ $t('no_models_available') }}<a
+                  href="#"
+                  class="text-primary-500 hover:underline"
+                  @click.prevent="router.push({ path: '/connectors', query: { tab: 'models' } })"
+                >{{ $t('go_to_models') }}</a>
+              </small>
+            </div>
           </template>
           <template v-else>
-            <label for="sandbox_name">{{ $t('name') }}</label>
-            <InputText id="sandbox_name" v-model="createForm.name" autocomplete="off"
-                      :invalid="!!createForm.error" @update:modelValue="validateName"
-                      autofocus @keydown.enter.prevent.stop="onDialogConfirmClick(createForm)"/>
-            <small class="text-surface-500 dark:text-surface-400">{{ $t(`enter_${createForm.subject}_name`) }}</small>
+            <div class="flex flex-col gap-1">
+              <label for="sandbox_name">{{ $t('name') }}</label>
+              <InputText id="sandbox_name" v-model="createForm.name" autocomplete="off"
+                        :invalid="!!createForm.error" @update:modelValue="validateName"
+                        autofocus @keydown.enter.prevent.stop="onDialogConfirmClick(createForm)"/>
+              <small class="text-surface-500 dark:text-surface-400">{{ $t(`enter_${createForm.subject}_name`) }}</small>
+            </div>
           </template>
           <Message v-if="createForm.error" size="small" severity="error" variant="simple">
             <TranslationComponent :translation="createForm.error">
@@ -454,39 +460,43 @@
       <!-- Persona Prompt Dialog -->
       <Dialog v-model:visible="personaDialog.visible" modal :header="$t('persona_prompt')" :style="{ width: '42rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4">
-          <label for="persona_prompt_preset">{{ $t('preset_persona_prompts') }}</label>
-          <Select
-            id="persona_prompt_preset"
-            v-model="personaDialog.selectedPreset"
-            :options="personaDialog.presets"
-            filter
-            optionLabel="label"
-            :placeholder="$t('select_persona_prompt_preset')"
-            :emptyMessage="$t('no_available_options')"
-            :emptyFilterMessage="$t('no_available_options')"
-            fluid
-            :disabled="personaDialog.loading"
-            @update:modelValue="(val) => personaDialog.prompt = val.prompt"
-          />
-          <label for="persona_prompt_text">{{ $t('persona_prompt_label') }}</label>
-          <Textarea
-            id="persona_prompt_text"
-            v-model="personaDialog.prompt"
-            rows="12"
-            :invalid="!!personaDialog.error || personaPromptStats.overLimit"
-            :disabled="personaDialog.loading"
-            fluid
-            autofocus
-          />
-          <div class="flex justify-between items-start gap-3 w-full">
-            <div style="flex: 1; min-width: 0;">
-              <Message v-if="personaDialog.error" size="small" severity="error" variant="simple">
-                {{ personaDialog.error }}
-              </Message>
+          <div class="flex flex-col gap-1">
+            <label for="persona_prompt_preset">{{ $t('preset_persona_prompts') }}</label>
+            <Select
+              id="persona_prompt_preset"
+              v-model="personaDialog.selectedPreset"
+              :options="personaDialog.presets"
+              filter
+              optionLabel="label"
+              :placeholder="$t('select_persona_prompt_preset')"
+              :emptyMessage="$t('no_available_options')"
+              :emptyFilterMessage="$t('no_available_options')"
+              fluid
+              :disabled="personaDialog.loading"
+              @update:modelValue="(val) => personaDialog.prompt = val.prompt"
+            />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="persona_prompt_text">{{ $t('persona_prompt_label') }}</label>
+            <Textarea
+              id="persona_prompt_text"
+              v-model="personaDialog.prompt"
+              rows="12"
+              :invalid="!!personaDialog.error || personaPromptStats.overLimit"
+              :disabled="personaDialog.loading"
+              fluid
+              autofocus
+            />
+            <div class="flex justify-between items-start gap-3 w-full">
+              <div style="flex: 1; min-width: 0;">
+                <Message v-if="personaDialog.error" size="small" severity="error" variant="simple">
+                  {{ personaDialog.error }}
+                </Message>
+              </div>
+              <small :class="{ 'text-red-500': personaPromptStats.overLimit }" style="white-space: nowrap;">
+                {{ $t('persona_prompt_word_count', { count: personaPromptStats.count, limit: personaDialog.wordLimit }) }}
+              </small>
             </div>
-            <small :class="{ 'text-red-500': personaPromptStats.overLimit }" style="white-space: nowrap;">
-              {{ $t('persona_prompt_word_count', { count: personaPromptStats.count, limit: personaDialog.wordLimit }) }}
-            </small>
           </div>
           <div class="flex items-center gap-2">
             <Checkbox v-model="personaDialog.savePromptChecked" inputId="persona_prompt_save" binary :disabled="personaDialog.loading" />
@@ -508,16 +518,16 @@
           <div class="flex flex-col gap-1">
             <label for="sandbox_timezone_update">{{ $t('timezone') }}</label>
             <small class="text-surface-400 dark:text-surface-500 text-xs">{{ $t('timezone_note') }}</small>
+            <Select
+              id="sandbox_timezone_update"
+              v-model="timezoneDialog.timezone"
+              :options="supportedTimezones"
+              :placeholder="$t('select_timezone')"
+              filter
+              class="w-full"
+              :disabled="timezoneDialog.loading"
+            />
           </div>
-          <Select
-            id="sandbox_timezone_update"
-            v-model="timezoneDialog.timezone"
-            :options="supportedTimezones"
-            :placeholder="$t('select_timezone')"
-            filter
-            class="w-full"
-            :disabled="timezoneDialog.loading"
-          />
           <Message v-if="timezoneDialog.error" size="small" severity="error" variant="simple">
             {{ timezoneDialog.error }}
           </Message>
