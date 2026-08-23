@@ -23,6 +23,8 @@
   "model_usage_history": "Nutzungsverlauf",
   "input_tokens": "Eingabe-Token",
   "output_tokens": "Ausgabe-Token",
+  "cache_read_tokens": "Cache-Lesen",
+  "cache_write_tokens": "Cache-Schreiben",
   "disconnect_ai_model": "KI-Modell trennen",
   "confirm_disconnect_ai_model_prompt": "Möchten Sie das KI-Modell <b>{{subject}}</b> wirklich trennen?",
   "err_disconnect_ai_model_failed": "KI-Modell konnte nicht getrennt werden. Bitte versuchen Sie es später erneut.",

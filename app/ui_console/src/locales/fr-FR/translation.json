@@ -23,6 +23,8 @@
   "model_usage_history": "Statistiques historiques",
   "input_tokens": "Jetons d’entrée",
   "output_tokens": "Jetons de sortie",
+  "cache_read_tokens": "Lecture cache",
+  "cache_write_tokens": "Écriture cache",
   "disconnect_ai_model": "Déconnecter le modèle IA",
   "confirm_disconnect_ai_model_prompt": "Êtes-vous sûr de vouloir déconnecter le modèle IA <b>{{subject}}</b> ?",
   "err_disconnect_ai_model_failed": "Échec de la déconnexion du modèle IA, veuillez réessayer plus tard.",

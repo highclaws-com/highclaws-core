@@ -23,6 +23,8 @@
   "model_usage_history": "履歴統計",
   "input_tokens": "入力トークン",
   "output_tokens": "出力トークン",
+  "cache_read_tokens": "キャッシュ読取",
+  "cache_write_tokens": "キャッシュ書込",
   "disconnect_ai_model": "AIモデルを切断",
   "confirm_disconnect_ai_model_prompt": "AIモデル <b>{{subject}}</b> を切断してもよろしいですか？",
   "err_disconnect_ai_model_failed": "AI モデルの切断に失敗しました。しばらくしてからもう一度お試しください。",

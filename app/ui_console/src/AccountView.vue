@@ -234,6 +234,27 @@
               <div class="usage-caption">{{ $t('backup_usage_label') }}</div>
             </div>
 
+            <div
+              v-for="item in modelTokenBreakdownItems"
+              :key="item.model"
+              class="summary-tile"
+            >
+              <div class="model-breakdown-heading">
+                <span class="model-breakdown-name">{{ item.model }}</span>
+                <span class="usage-caption">{{ formatBigCount(item.total) }}</span>
+              </div>
+              <MeterGroup :value="tokenBreakdownMeters(item)" :max="item.total">
+                <template #label="{ value }">
+                  <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.75rem;">
+                    <div v-for="val in value" :key="val.label" style="display: flex; align-items: center; gap: 0.35rem;">
+                      <span :style="{ backgroundColor: val.color }" style="width: 0.5rem; height: 0.5rem; border-radius: 50%;"></span>
+                      <span style="font-size: 0.85rem; color: var(--p-text-color-secondary);">{{ val.label }} ({{ formatBigCount(val.value) }})</span>
+                    </div>
+                  </div>
+                </template>
+              </MeterGroup>
+            </div>
+
             <div class="usage-panel model-quota-panel">
               <div class="panel-heading">
                 <div>
@@ -399,9 +420,9 @@ const mockAccount = {
   backupTotal: 100,
   modelQuotaPercent: 39,
   modelQuotaTokens: {
-    'openrouter/gpt-4o': { input_tokens: 1240000, output_tokens: 18500 },
-    'opencode-go/mimo-v2.5-pro': { input_tokens: 1058000, output_tokens: 14381 },
-    'opencode-go/deepseek-v4-pro': { input_tokens: 611005, output_tokens: 7346 }
+    'openrouter/gpt-4o': { input_tokens: 1240000, output_tokens: 18500, cache_read_tokens: 620000, cache_write_tokens: 31000 },
+    'opencode-go/mimo-v2.5-pro': { input_tokens: 1058000, output_tokens: 14381, cache_read_tokens: 410000, cache_write_tokens: 0 },
+    'opencode-go/deepseek-v4-pro': { input_tokens: 611005, output_tokens: 7346, cache_read_tokens: 0, cache_write_tokens: 0 }
   },
 
   trialUsedSeconds: 5.5 * 60 * 60,
@@ -516,7 +537,7 @@ const vpsPercent = computed(() => percent(account.vpsUsed, account.vpsQuota))
 const modelQuotaMeters = computed(() => {
   const colors = [
     'var(--p-blue-500)',
-    'var(--p-cyan-500)',
+    'var(--p-teal-500)',
     'var(--p-orange-500)',
     'var(--p-purple-500)',
     'var(--p-green-500)',
@@ -537,6 +558,36 @@ const modelQuotaMeters = computed(() => {
     value: account.modelQuotaPercent * Number(usage.output_tokens || 0) / totalDecode
   }))
 })
+
+const modelTokenBreakdownItems = computed(() => {
+  return Object.entries(account.modelQuotaTokens)
+    .map(([model, usage]) => {
+      const input = usage.input_tokens || 0
+      const output = usage.output_tokens || 0
+      const cacheRead = usage.cache_read_tokens || 0
+      const cacheWrite = usage.cache_write_tokens || 0
+      const total = input + output + cacheRead + cacheWrite
+      return { model, input, output, cacheRead, cacheWrite, total }
+    })
+    .filter((entry) => entry.total > 0)
+    .sort((a, b) => b.total - a.total)
+})
+
+const formatBigCount = (value) => {
+  const tokens = Number(value || 0)
+  if (tokens <= 0) return '0'
+  const units = ['', 'K', 'M', 'B', 'T']
+  const i = Math.min(Math.floor(Math.log(tokens) / Math.log(1000)), units.length - 1)
+  const compact = parseFloat((tokens / Math.pow(1000, i)).toFixed(1))
+  return `${compact}${units[i]}`
+}
+
+const tokenBreakdownMeters = (item) => [
+  { label: t('input_tokens'), color: 'var(--p-blue-500)', value: item.input },
+  { label: t('output_tokens'), color: 'var(--p-orange-500)', value: item.output },
+  { label: t('cache_read_tokens'), color: 'var(--p-teal-500)', value: item.cacheRead },
+  { label: t('cache_write_tokens'), color: 'var(--p-purple-500)', value: item.cacheWrite },
+].filter((m) => m.value > 0)
 
 const openActionMenu = async (event) => {
   actionPopover.value.hide()
@@ -1097,6 +1148,23 @@ onMounted(() => {
 .model-quota-panel {
   flex-basis: 100%;
   max-width: 100%;
+}
+
+.model-breakdown-heading {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+}
+
+.model-breakdown-name {
+  color: var(--p-text-color);
+  font-size: 0.875rem;
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .panel-heading h3,
