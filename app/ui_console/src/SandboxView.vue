@@ -287,45 +287,49 @@
       <Dialog v-model:visible="createForm.visible" modal :header="$t(createForm.headerKey)" :style="{ width: '28rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <template v-if="createForm.subject === 'sandbox'">
-            <label for="sandbox_name">{{ $t('name') }}</label>
-            <InputText id="sandbox_name" v-model="createForm.name" autocomplete="off"
-                      :invalid="!!createForm.error" @update:modelValue="validateName"
-                      :placeholder="$t('enter_sandbox_name')"
-                      autofocus @keydown.enter.prevent.stop="onDialogConfirmClick(createForm)"/>
-            <label for="free_model_select">{{ $t('select_initial_model') }}</label>
-            <Select id="free_model_select" v-model="createForm.selectedInitialModel" :options="createForm.initialAvailableModels" optionLabel="name" :placeholder="$t('select_initial_model_note')" :emptyMessage="$t('no_available_options')" class="w-full">
-              <template #value="slotProps">
-                <div v-if="slotProps.value" class="flex items-center">
-                  <template v-if="!modelProviderIcon(slotProps.value.provider).startsWith('pi ')">
-                    <img :src="modelProviderIcon(slotProps.value.provider)" :alt="slotProps.value.provider" class="mr-2 model-provider-icon" />
-                  </template>
-                  <i v-else :class="[modelProviderIcon(slotProps.value.provider), 'mr-2']" style="display: inline-flex; align-items: center; justify-content: center; font-size: 1.125rem; width: 18px; height: 18px;"></i>
-                  <div>{{ slotProps.value.name }}</div>
-                </div>
-                <span v-else>
-                  {{ slotProps.placeholder }}
-                </span>
-              </template>
-              <template #option="slotProps">
-                <div class="model-option-row" v-tooltip.top="modelOptionTooltip(slotProps.option)">
-                  <div class="model-option-main">
-                    <template v-if="!modelProviderIcon(slotProps.option.provider).startsWith('pi ')">
-                      <img :src="modelProviderIcon(slotProps.option.provider)" :alt="slotProps.option.provider" class="mr-2 model-provider-icon" />
+            <div class="flex flex-col gap-1">
+              <label for="sandbox_name">{{ $t('name') }}</label>
+              <InputText id="sandbox_name" v-model="createForm.name" autocomplete="off"
+                        :invalid="!!createForm.error" @update:modelValue="validateName"
+                        :placeholder="$t('enter_sandbox_name')"
+                        autofocus @keydown.enter.prevent.stop="onDialogConfirmClick(createForm)"/>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="free_model_select">{{ $t('select_initial_model') }}</label>
+              <Select id="free_model_select" v-model="createForm.selectedInitialModel" :options="createForm.initialAvailableModels" optionLabel="name" :placeholder="$t('select_initial_model_note')" :emptyMessage="$t('no_available_options')" class="w-full">
+                <template #value="slotProps">
+                  <div v-if="slotProps.value" class="flex items-center">
+                    <template v-if="!modelProviderIcon(slotProps.value.provider).startsWith('pi ')">
+                      <img :src="modelProviderIcon(slotProps.value.provider)" :alt="slotProps.value.provider" class="mr-2 model-provider-icon" />
                     </template>
-                    <i v-else :class="[modelProviderIcon(slotProps.option.provider), 'mr-2']" style="display: inline-flex; align-items: center; justify-content: center; font-size: 1.125rem; width: 18px; height: 18px;"></i>
-                    <div>{{ slotProps.option.name }}</div>
-                    <i v-if="slotProps.option.isFree" class="pi pi-gift model-gift-icon"></i>
+                    <i v-else :class="[modelProviderIcon(slotProps.value.provider), 'mr-2']" style="display: inline-flex; align-items: center; justify-content: center; font-size: 1.125rem; width: 18px; height: 18px;"></i>
+                    <div>{{ slotProps.value.name }}</div>
                   </div>
-                  <div class="model-option-meta">
-                    <span class="model-usage-indicator">
-                      <i class="pi pi-box"></i>
-                      <span>&times; {{ slotProps.option.used_by_total || 0 }}</span>
-                    </span>
+                  <span v-else>
+                    {{ slotProps.placeholder }}
+                  </span>
+                </template>
+                <template #option="slotProps">
+                  <div class="model-option-row" v-tooltip.top="modelOptionTooltip(slotProps.option)">
+                    <div class="model-option-main">
+                      <template v-if="!modelProviderIcon(slotProps.option.provider).startsWith('pi ')">
+                        <img :src="modelProviderIcon(slotProps.option.provider)" :alt="slotProps.option.provider" class="mr-2 model-provider-icon" />
+                      </template>
+                      <i v-else :class="[modelProviderIcon(slotProps.option.provider), 'mr-2']" style="display: inline-flex; align-items: center; justify-content: center; font-size: 1.125rem; width: 18px; height: 18px;"></i>
+                      <div>{{ slotProps.option.name }}</div>
+                      <i v-if="slotProps.option.isFree" class="pi pi-gift model-gift-icon"></i>
+                    </div>
+                    <div class="model-option-meta">
+                      <span class="model-usage-indicator">
+                        <i class="pi pi-box"></i>
+                        <span>&times; {{ slotProps.option.used_by_total || 0 }}</span>
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </template>
-            </Select>
-            <small v-if="createForm.selectedInitialModel?.isFree" class="text-surface-500 dark:text-surface-400">{{ $t('free_model_notice') }}</small>
+                </template>
+              </Select>
+              <small v-if="createForm.selectedInitialModel?.isFree" class="text-surface-500 dark:text-surface-400">{{ $t('free_model_notice') }}</small>
+            </div>
             <div v-if="createForm.orphanBkts.length > 0" class="flex flex-col gap-1">
               <label for="orphan_bkt_select">{{ $t('attach_orphan_bkt') }}</label>
               <Select
@@ -342,14 +346,14 @@
             <div class="flex flex-col gap-1">
               <label for="sandbox_timezone">{{ $t('timezone') }}</label>
               <small class="text-surface-400 dark:text-surface-500 text-xs">{{ $t('timezone_note') }}</small>
+              <Select
+                id="sandbox_timezone"
+                v-model="createForm.timezone"
+                :options="supportedTimezones"
+                filter
+                class="w-full"
+              />
             </div>
-            <Select
-              id="sandbox_timezone"
-              v-model="createForm.timezone"
-              :options="supportedTimezones"
-              filter
-              class="w-full"
-            />
           </template>
           <template v-else-if="createForm.subject === 'connect_im'">
             <label for="connect_im_select">{{ $t('select_connector') }}</label>
