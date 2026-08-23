@@ -16,7 +16,7 @@ from weixin_plugin import router as weixin_router
 
 DB_URL = os.environ.get("DB_URL")
 MAX_PERSONA_PROMPTS_PER_USER = int(os.environ.get("MAX_PERSONA_PROMPTS_PER_USER", "10"))
-MAX_FREE_MODELS_TO_OFFER = int(os.environ.get("MAX_FREE_MODELS_TO_OFFER", "3"))
+MAX_FREE_MODELS_TO_OFFER = int(os.environ.get("MAX_FREE_MODELS_TO_OFFER", "5"))
 MODELS_CONTEXT_FILE = os.path.join(os.path.dirname(__file__), "models_context.json")
 
 
