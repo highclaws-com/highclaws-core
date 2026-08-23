@@ -5,50 +5,66 @@ from collections import defaultdict
 
 import psycopg
 from psycopg.rows import dict_row
-from s3 import query_s3_usage_cents, publish_s3_quota_file
+from s3 import create_s3_client, query_s3_usage_cents, publish_s3_quota_file
 from s3 import mock_s3_usage as mock_s3_usage_file
 
 DB_URL = os.environ["DB_URL"]
 
 
-def quota_refresh_s3_usage_batched(limit=100):
+def quota_refresh_s3_usage_batched(s3_client, last_usage_id, limit=100):
     """ To be called by background worker(s) """
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
-            cur.execute(
-                '''
-                SELECT id, uid, sub_id, month_start, month_end
+            query = '''
+                SELECT id, uid, sub_id, month_start, month_end,
+                       used_quota__s3_cents
                 FROM "BillingUsage"
                 WHERE period_closed_at IS NULL
                   AND month_start <= now()
                   AND month_end > now()
-                ORDER BY month_start
+                  AND id > %s
+                ORDER BY id ASC
                 FOR UPDATE SKIP LOCKED
                 LIMIT %s
-                ''',
-                (limit,)
-            )
+            '''
+            cur.execute(query, (last_usage_id, limit))
             rows = cur.fetchall()
+            if not rows and last_usage_id:
+                cur.execute(query, (0, limit))
+                rows = cur.fetchall()
 
-            refreshed = []
+            changed_usage = []
             for row in rows:
-                used_quota__s3_cents = query_s3_usage_cents(
+                used_quota__s3_cents, stats_key = query_s3_usage_cents(
+                    s3_client,
                     row["uid"], row["sub_id"],
                     row["month_start"], row["month_end"],
                 )
-                cur.execute(
-                    '''
-                    UPDATE "BillingUsage"
-                    SET used_quota__s3_cents = %s
-                    WHERE id = %s
-                    RETURNING id
-                    ''',
-                    (used_quota__s3_cents, row["id"])
-                )
-                refreshed.append(cur.fetchone())
 
+                if used_quota__s3_cents != row["used_quota__s3_cents"]:
+                    print(f"[fetch updated S3 usage] {stats_key}", flush=True)
+                    changed_usage.append((row["id"], used_quota__s3_cents))
+
+            last_usage_id = rows[-1]["id"] if rows else 0
+            if not changed_usage:
+                return [], last_usage_id
+
+            print(changed_usage, flush=True)
+            ids, used_s3_cents = zip(*changed_usage)
+            cur.execute(
+                '''
+                UPDATE "BillingUsage" AS usage
+                SET used_quota__s3_cents = refreshed.used_s3_cents
+                FROM unnest(%s::integer[], %s::integer[])
+                     AS refreshed(id, used_s3_cents)
+                WHERE usage.id = refreshed.id
+                RETURNING usage.id
+                ''',
+                (list(ids), list(used_s3_cents)),
+            )
+            updated_rows = cur.fetchall()
             conn.commit()
-            return refreshed
+            return updated_rows, last_usage_id
 
 
 def quota_assign_user_s3_budget(cur, usage, total_quota_s3_cents):
@@ -81,9 +97,10 @@ def _quota_close_usage_before(cur, uid, sub_id, period_start):
         ''',
         (uid, sub_id, period_start)
     )
+    s3_client = create_s3_client()
     for row in cur.fetchall():
-        used_quota__s3_cents = query_s3_usage_cents(
-            uid, sub_id, row["month_start"], row["month_end"],
+        used_quota__s3_cents, _ = query_s3_usage_cents(
+            s3_client, uid, sub_id, row["month_start"], row["month_end"],
         )
         cur.execute(
             '''

@@ -12,13 +12,17 @@ AWS_SECRET_ACCESS_KEY = os.environ.get("AWS_SECRET_ACCESS_KEY")
 USAGE_BUCKET_NAME = os.environ.get("USAGE_BUCKET_NAME", "sandbox-usage")
 
 
-def create_usage_bucket_if_missing():
-    s3_client = boto3.client(
+def create_s3_client():
+    return boto3.client(
         "s3",
         endpoint_url=S3_ENDPOINT,
         aws_access_key_id=AWS_ACCESS_KEY_ID,
         aws_secret_access_key=AWS_SECRET_ACCESS_KEY,
     )
+
+
+def create_usage_bucket_if_missing():
+    s3_client = create_s3_client()
 
     status = {"ok": False, "bucket": USAGE_BUCKET_NAME, "newly_created": False}
     try:
@@ -38,12 +42,7 @@ def create_usage_bucket_if_missing():
 
 
 def publish_s3_quota_file(uid, sub_id, month_start, month_end, monthly_quota__s3_cents):
-    s3_client = boto3.client(
-        "s3",
-        endpoint_url=S3_ENDPOINT,
-        aws_access_key_id=AWS_ACCESS_KEY_ID,
-        aws_secret_access_key=AWS_SECRET_ACCESS_KEY,
-    )
+    s3_client = create_s3_client()
 
     # convert Python-favor datetime format to Canonical UTC
     start_str = month_start.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
@@ -70,40 +69,25 @@ def publish_s3_quota_file(uid, sub_id, month_start, month_end, monthly_quota__s3
     )
 
 
-def query_s3_usage_cents(uid, sub_id, month_start, month_end):
-    s3_client = boto3.client(
-        "s3",
-        endpoint_url=S3_ENDPOINT,
-        aws_access_key_id=AWS_ACCESS_KEY_ID,
-        aws_secret_access_key=AWS_SECRET_ACCESS_KEY,
-    )
-
+def query_s3_usage_cents(s3_client, uid, sub_id, month_start, month_end):
     start_ts = month_start.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     stats_key = f"user{uid}/sub-{sub_id}_{start_ts}-stats.json"
-    print(f"[fetch] {stats_key}", flush=True)
 
     try:
         resp = s3_client.get_object(Bucket=USAGE_BUCKET_NAME, Key=stats_key)
         stats = json.loads(resp["Body"].read().decode("utf-8"))
-
-        print(json.dumps(stats, indent=2), flush=True)
-
     except botocore.exceptions.ClientError as e:
         if e.response['Error']['Code'] == 'NoSuchKey':
-            return 0
-        raise
+            stats = {}
+        else:
+            raise
 
     # Cost is computed by sandbox_bkup which has the actual metrics.
-    return stats.get("used_s3_cents", 0)
+    return stats.get("used_s3_cents", 0), stats_key
 
 
 def mock_s3_usage(uid, sub_id, month_start, used_s3_cents):
-    s3_client = boto3.client(
-        "s3",
-        endpoint_url=S3_ENDPOINT,
-        aws_access_key_id=AWS_ACCESS_KEY_ID,
-        aws_secret_access_key=AWS_SECRET_ACCESS_KEY,
-    )
+    s3_client = create_s3_client()
 
     start_ts = month_start.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     stats_key = f"user{uid}/sub-{sub_id}_{start_ts}-stats.json"

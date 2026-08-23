@@ -9,7 +9,7 @@ from quota import (
     accumulate_model_usage_batch,
     quota_refresh_s3_usage_batched,
 )
-from s3 import create_usage_bucket_if_missing
+from s3 import create_s3_client, create_usage_bucket_if_missing
 
 
 S3_REFRESH_INTERVAL_SECONDS = int(
@@ -72,9 +72,19 @@ def refresh_model_usage():
 
 
 def refresh_s3_usage():
+    s3_client = create_s3_client()
+    last_usage_id = 0
     while True:
-        rows = quota_refresh_s3_usage_batched(S3_REFRESH_BATCH_LIMIT)
-        print(f"refreshed S3 usage for {len(rows)} billing periods", flush=True)
+        try:
+            updated_rows, last_usage_id = quota_refresh_s3_usage_batched(
+                s3_client,
+                last_usage_id,
+                S3_REFRESH_BATCH_LIMIT,
+            )
+            print(f"refreshed S3 usage for {len(updated_rows)} billing periods", flush=True)
+        except Exception as error:
+            print(f"S3 usage refresh failed: {error}", flush=True)
+            s3_client = create_s3_client()
         time.sleep(S3_REFRESH_INTERVAL_SECONDS)
 
 
