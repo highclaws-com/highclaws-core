@@ -1049,7 +1049,7 @@ def sandbox_reload_relay(
     locked_rids = []
     try:
         for row in rows:
-            if table == "Models" and row.get("provider") == "highclaws":
+            if table == "Models" and row.get("provider") == "highclaws" and row.get("user_uid") == 1:
                 inject_model_pool_key(provision_id, row)
 
             rid = row['id']
