@@ -234,8 +234,32 @@
               <div class="usage-caption">{{ $t('backup_usage_label') }}</div>
             </div>
 
+            <div class="usage-panel model-quota-panel">
+              <div class="panel-heading">
+                <div>
+                  <h3>{{ $t('model_quota_usage_summary') }}</h3>
+                </div>
+                <div class="model-quota-actions">
+                  <span class="usage-percent">{{ account.modelQuotaPercent }}%</span>
+                  <Button
+                    v-if="modelTokenBreakdownItems.length"
+                    type="button"
+                    :label="$t('details')"
+                    :icon="modelBreakdownExpanded ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
+                    iconPos="right"
+                    severity="secondary"
+                    text
+                    size="small"
+                    :aria-expanded="modelBreakdownExpanded"
+                    @click="modelBreakdownExpanded = !modelBreakdownExpanded"
+                  />
+                </div>
+              </div>
+              <MeterGroup :value="modelQuotaMeters" :max="100" />
+            </div>
+
             <div
-              v-for="item in modelTokenBreakdownItems"
+              v-for="item in modelBreakdownExpanded ? modelTokenBreakdownItems : []"
               :key="item.model"
               class="summary-tile"
             >
@@ -253,16 +277,6 @@
                   </div>
                 </template>
               </MeterGroup>
-            </div>
-
-            <div class="usage-panel model-quota-panel">
-              <div class="panel-heading">
-                <div>
-                  <h3>{{ $t('model_quota_usage_summary') }}</h3>
-                </div>
-                <span class="usage-percent">{{ account.modelQuotaPercent }}%</span>
-              </div>
-              <MeterGroup :value="modelQuotaMeters" :max="100" />
             </div>
           </section>
 
@@ -400,6 +414,7 @@ const vTooltip = Tooltip
 const invoiceRows = 5
 const invoicePage = ref(0)
 const invoiceTotalRecords = ref(0)
+const modelBreakdownExpanded = ref(false)
 
 const isRefreshing = ref(false)
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
@@ -1148,6 +1163,12 @@ onMounted(() => {
 .model-quota-panel {
   flex-basis: 100%;
   max-width: 100%;
+}
+
+.model-quota-actions {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
 }
 
 .model-breakdown-heading {
