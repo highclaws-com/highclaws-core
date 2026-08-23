@@ -271,6 +271,9 @@ def get_sandbox_model_quota(provision_id: str):
 
 def accumulate_model_usage_batch(events):
     """Add a batch of CPA events to the current billing periods."""
+    if not events:
+        return
+
     samples = [
         {
             "model": event.get("model"),
