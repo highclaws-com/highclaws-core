@@ -335,8 +335,7 @@ curl -s -X POST https://$GATEWAY_DOMAIN/admission/api/v1/code/generate \
     -b secrets/cookies.txt -H 'Content-Type: application/json' \
     -d '{"max_uses": 1, "expiry_hours": 42, "trial_hours_addition": 300}'
 curl -s -X GET https://$GATEWAY_DOMAIN/admission/api/v1/code/validate/42F2C636 \
-    -b secrets/cookies.txt -H 'Content-Type: application/json' \
-    -d '{"max_uses": 1, "expiry_hours": 42, "trial_hours_addition": 300}'
+    -b secrets/cookies.txt
 
 # join / quit the waitlist
 docker exec $(docker ps -q --filter "name=admission[^_]") \
