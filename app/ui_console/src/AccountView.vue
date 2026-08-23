@@ -27,11 +27,23 @@
               <div class="identity-copy">
                 <div class="identity-email">{{ account.email }}</div>
                 <div class="identity-meta">{{ $t('joined_at_label') }} {{ account.joinedAt }}</div>
+                <Button :label="$t('log_off')" icon="pi pi-sign-out" severity="secondary" size="small" outlined class="log-off-button" @click="logOff" />
               </div>
             </div>
 
             <div class="hero-actions">
-              <Button :label="$t('log_off')" icon="pi pi-sign-out" severity="secondary" outlined class="log-off-button" @click="logOff" />
+              <Button
+                type="button"
+                icon="pi pi-refresh"
+                severity="secondary"
+                text
+                rounded
+                class="account-action-button"
+                :aria-label="$t('refresh')"
+                :loading="isRefreshing"
+                v-tooltip.top="$t('refresh')"
+                @click="refreshAccount"
+              />
               <Button
                 type="button"
                 icon="pi pi-ellipsis-v"
@@ -39,6 +51,8 @@
                 text
                 rounded
                 class="account-action-button"
+                :aria-label="$t('more_actions')"
+                v-tooltip.top="$t('more_actions')"
                 @click="openActionMenu"
               />
             </div>
@@ -287,14 +301,6 @@
               <div>
                 <h3>{{ $t('invoices') }}</h3>
               </div>
-              <Button
-                icon="pi pi-refresh"
-                severity="secondary"
-                text
-                rounded
-                :loading="isRefreshing"
-                @click="refreshAccount"
-              />
             </div>
 
             <DataTable :value="account.invoices" class="w-full" stripedRows>
@@ -1077,6 +1083,11 @@ onMounted(() => {
   overflow-wrap: anywhere;
 }
 
+.log-off-button {
+  align-self: flex-start;
+  margin-top: 0.25rem;
+}
+
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1325,10 +1336,6 @@ onMounted(() => {
   .hero-actions {
     justify-content: flex-end;
     width: 100%;
-  }
-
-  .log-off-button {
-    flex: 1;
   }
 
   .account-action-button {
