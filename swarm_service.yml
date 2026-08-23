@@ -761,6 +761,8 @@ services:
       - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
       - PROJECT_BUCKET_NAME=${JFS_S3_BUCKET_NAME}
       - S3_CLEANUP_OBJ_LIMIT=${S3_CLEANUP_OBJ_LIMIT}
+      - MODEL_POOL_TASK_HOST=tasks.model_pool
+      - MODEL_POOL_MANAGEMENT_PASSWORD=${MODEL_POOL_MANAGEMENT_PASSWORD}
     volumes:
       - ./app/rq_provision/cloud-init:/cloud-init:ro
       - ./secrets/provision:/secrets:ro
@@ -788,6 +790,8 @@ services:
       - SANDBOX_INIT_DISK_NAME=${SANDBOX_INIT_DISK_NAME}
       - JWT_SECRET_URL=http://auth:19721/secret
       - JWT_COOKIE_NAME=JWT_Token
+      - MODEL_POOL_TASK_HOST=tasks.model_pool
+      - MODEL_POOL_MANAGEMENT_PASSWORD=${MODEL_POOL_MANAGEMENT_PASSWORD}
     depends_on:
       - billing
       - rq_redis
