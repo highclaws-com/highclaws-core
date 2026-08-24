@@ -76,5 +76,10 @@
     "input_price": 0,
     "output_price": 0,
     "cache_read_price": 0
+  },
+  "highclaws/hy3-free": {
+    "input_price": 0,
+    "output_price": 0,
+    "cache_read_price": 0
   }
 }

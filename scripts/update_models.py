@@ -35,6 +35,7 @@ MODEL_REMAPPINGS = {
         "ox-alpha-free": "opencode-go/ox-alpha-free",
         "mimo-v2.5-free": "opencode/mimo-v2.5-free",
         "x-preview-f-free": "opencode/x-preview-f-free",
+        "hy3-free": "opencode/hy3-preview-free",
     },
 }
 
