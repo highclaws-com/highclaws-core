@@ -45,13 +45,9 @@ def _free_trial_exhausted(uid):
         f"{BILLING_API_V1_URL}/quota/vps/free-trial-usage",
         headers={"Accept": "application/json", "X-User-Uid": str(uid)},
     )
-    try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            trial = json.loads(resp.read().decode("utf-8"))
-        return bool(trial["trial_exhausted"])
-    except Exception as e:
-        print(f"VPS free trial check failed for uid={uid}: {type(e).__name__}: {e}", flush=True)
-        return True
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        trial = json.loads(resp.read().decode("utf-8"))
+    return bool(trial["trial_exhausted"])
 
 
 def trial_heartbeat(uid):

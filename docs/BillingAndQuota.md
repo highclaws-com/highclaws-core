@@ -231,5 +231,5 @@ preserve_bkt=True)`, so VPS/proxy resources are removed while bucket data can
 be preserved.
 
 If the free-trial usage API cannot be reached or returns an invalid response,
-the free-trial check fails closed. Reconciliation still removes the sandbox in
-that case, but preserves its bucket because trial exhaustion was not confirmed.
+reconciliation fails open for existing sandboxes: it skips deletion for that
+user until billing state can be confirmed successfully.
