@@ -115,6 +115,29 @@ CREATE SCHEMA public;
 ```
 
 ### Database
+GCE free-tier instances have limited memory and background resources. Disable
+nonessential Google agents, automatic updates, and local mail services:
+```sh
+sudo systemctl disable --now \
+    google-cloud-ops-agent.service \
+    google-osconfig-agent.service \
+    unattended-upgrades.service \
+    exim4.service \
+    apt-daily.timer \
+    apt-daily-upgrade.timer \
+    exim4-base.timer
+```
+
+Add 2 GiB of persistent swap to reduce the risk of the instance becoming
+unresponsive under memory pressure:
+```sh
+sudo fallocate -l 2G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+printf '%s\n' '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
+
 To start a PostgreSQL database with WireGuard address `10.8.0.1`:
 ```sh
 WG_CLIENT_IP=10.8.0.1 docker compose -f db_client.yml -p db_1 up --remove-orphans
