@@ -165,7 +165,6 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | **GET** | `/mgr/api/v1/db` | **JWT (Owner)** | Lists custom databases. |
 | **GET** | `/mgr/api/v1/reload/models` | **JWT (Owner)** | Lists models configured in Clawshell. |
 | **POST** | `/mgr/api/v1/reload/models` | **JWT (Owner)** | Overwrites Clawshell model configs. |
-| **DELETE**| `/mgr/api/v1/reload/models` | **JWT (Owner)** | Removes Clawshell model credentials. |
 | **GET** | `/mgr/api/v1/modelproxy/status` | **JWT (Owner)** | Returns model token usage, quota, pricing, and quota-exhaustion state. |
 | **GET** | `/mgr/api/v1/reload/connectors` | **JWT (Owner)** | Lists loaded connector configs. |
 | **POST** | `/mgr/api/v1/reload/connectors` | **JWT (Owner)** | Overwrites sandbox connector configs. |
