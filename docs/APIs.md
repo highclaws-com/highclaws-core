@@ -80,6 +80,8 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **GET** | `/provision/api/v1/progress/{provision_id}` | **JWT** | Proxies provisioning details from the nodes. |
 | **GET** | `/provision/api/v1/sandbox/reload/{provision_id}`| **JWT** | Returns currently configured/active connector or model IDs. |
 | **POST** | `/provision/api/v1/sandbox/reload/{provision_id}`| **JWT** | Updates models/connectors bindings. |
+| **GET** | `/provision/api/v1/sandbox/agents/{provision_id}` | **JWT** | Lists agent profiles. |
+| **PUT** | `/provision/api/v1/sandbox/agents/{provision_id}` | **JWT** | Reconciles all agent profiles and model assignments. |
 | **POST** | `/provision/api/v1/sandbox/persona/{provision_id}`| **JWT** | Updates the AI agent persona. |
 | **POST** | `/provision/api/v1/sandbox/timezone/{provision_id}`| **JWT** | Updates the sandbox timezone. |
 | **GET** | `/provision/api/v1/sandbox/binding/{table}` | **JWT** | Retrieves active bindings on any live sandbox instance. |
@@ -163,10 +165,10 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | **POST** | `/mgr/api/v1/db/{name}` | **JWT (Owner)** | Creates a user Postgres database and credentials. The default per-sandbox limit is two databases. |
 | **DELETE**| `/mgr/api/v1/db/{name}` | **JWT (Owner)** | Deletes user Postgres database. |
 | **GET** | `/mgr/api/v1/db` | **JWT (Owner)** | Lists custom databases. |
-| **GET** | `/mgr/api/v1/reload/models` | **JWT (Owner)** | Lists models configured in Clawshell. |
-| **POST** | `/mgr/api/v1/reload/models` | **JWT (Owner)** | Overwrites Clawshell model configs. |
+| **GET** | `/mgr/api/v1/agents` | **JWT (Owner)** | Lists agent profiles. |
+| **PUT** | `/mgr/api/v1/reload/agents` | **JWT (Owner)** | Reconciles all agent profiles and model assignments. |
 | **GET** | `/mgr/api/v1/modelproxy/status` | **JWT (Owner)** | Returns model token usage, quota, pricing, and quota-exhaustion state. |
-| **GET** | `/mgr/api/v1/reload/connectors` | **JWT (Owner)** | Lists loaded connector configs. |
+| **GET** | `/mgr/api/v1/connectors` | **JWT (Owner)** | Lists loaded connector configs. |
 | **POST** | `/mgr/api/v1/reload/connectors` | **JWT (Owner)** | Overwrites sandbox connector configs. |
 | **DELETE**| `/mgr/api/v1/reload/connectors` | **JWT (Owner)** | Clears sandbox connector configs. |
 | **GET** | `/mgr/api/v1/timezone` | **JWT (Owner)** | Gets active timezone. |

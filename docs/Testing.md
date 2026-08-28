@@ -211,30 +211,8 @@ curl -X POST http://localhost/mgr/api/v1/reload/connectors \
 ]
 EOF
 
-curl -X GET http://localhost/mgr/api/v1/reload/connectors
+curl -X GET http://localhost/mgr/api/v1/connectors
 ```
-
-```sh
-OPENROUTER_API_KEY=sk-xxxxxxxxx
-curl -X POST http://localhost/mgr/api/v1/reload/models \
-    -H "Content-Type: application/json" \
-    -d @- <<EOF
-[
-  {
-    "provider": "openrouter",
-    "model_id": "minimax/minimax-m2.5:free",
-    "key": {
-      "key": "${OPENROUTER_API_KEY}"
-    }
-  }
-]
-EOF
-
-curl -X GET http://localhost/mgr/api/v1/reload/models
-```
-(Note: some providers may have a `model_id` without a slash,
-e.g., `minimax-m2.5-free` by `opencode-zen`. To get the list
-of supported OAuth OpenAI models, checkout `hermes_cli/codex_models.py`)
 
 For OpenAI codex OAuth:
 ```sh
@@ -250,17 +228,23 @@ ACCESS_TOKEN=$(jq -r '.access_token' ./secrets/codex.json)
 curl -sS 'https://chatgpt.com/backend-api/codex/models?client_version=1.0.0' \
     -H "Authorization: Bearer ${ACCESS_TOKEN}" | jq -r '.models[] | .slug'
 
-curl -X POST http://localhost/mgr/api/v1/reload/models \
+curl -X PUT http://localhost/mgr/api/v1/reload/agents \
     -H "Content-Type: application/json" \
     -d @- <<EOF
-[
-  {
-    "provider": "openai-codex",
-    "model_id": "openai/gpt-5.4-mini",
-    "auth_method": "oauth_codex",
-    "key": $(cat ./secrets/codex.json)
-  }
-]
+{
+  "agents": [
+    {
+      "id": "default",
+      "display_name": null,
+      "model": {
+        "provider": "openai-codex",
+        "model_id": "openai/gpt-5.4-mini",
+        "auth_method": "oauth_codex",
+        "key": $(cat ./secrets/codex.json)
+      }
+    }
+  ]
+}
 EOF
 
 docker exec -u agent sandbox-51-sandbox_env-1 \
