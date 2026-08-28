@@ -126,7 +126,7 @@ Sandbox attachment is provider-agnostic.
 The UI posts selected connector row IDs to:
 
 ```text
-POST /api/v1/sandbox/reload/{provision_id}?table=Connectors&rids={connector_id}
+POST /api/v1/sandbox/connectors/{provision_id}?rids={connector_id}
 ```
 
 `app/rq_provision` then:

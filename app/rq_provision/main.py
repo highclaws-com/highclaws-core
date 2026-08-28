@@ -34,6 +34,7 @@ from task_utils import (
     db_get_sandbox_reload_ref_rids,
     db_get_any_live_sandbox_binding,
     db_guard_free_or_user_connectors,
+    guard_and_resolve_agent_models,
     UserFacingError,
     valid_reload_tables,
     sandbox_reset_relay,
@@ -93,14 +94,19 @@ class TimezonePayload(BaseModel):
 class AgentPayload(BaseModel):
     id: str | None = None
     display_name: str | None = Field(default=None, max_length=200)
-    model_rid: int
+    model_rid: int | None = None
 
 
 @app.post("/api/v1/job/{tier}/{name}")
 def sandbox_provision_start(
     tier: str,
     name: str = Path(..., min_length=1, max_length=32, pattern=r"^[\w-]+$"),
-    init_model_rids: list[int] = Query(default=[], max_length=10),
+    init_agents: list[AgentPayload] | None = Body(
+        default=None,
+        embed=True,
+        min_length=1,
+        max_length=MAX_CREW_AGENTS,
+    ),
     timezone: str | None = Query(default=None),
     locale: str | None = Query(default=None),
     recover_provision_id: str | None = Query(default=None),
@@ -109,9 +115,10 @@ def sandbox_provision_start(
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)
 
+    init_agent_dicts = [agent.model_dump() for agent in init_agents] if init_agents else []
     try:
-        init_model_rows = db_guard_free_or_user_connectors(
-            "Models", init_model_rids, uid
+        init_agent_models = guard_and_resolve_agent_models(
+            init_agent_dicts, uid
         )
     except UserFacingError as e:
         raise HTTPException(
@@ -193,7 +200,7 @@ def sandbox_provision_start(
         try:
             free_node = claim_prebuilt_node(
                 uid, name, vps_unit, "Sandbox", provision_tables[:-1],
-                require_ready_magic_name=bool(init_model_rows),
+                require_ready_magic_name=bool(init_agent_dicts),
                 in_transaction=lambda cur: billing_enforcer.guard_units(cur, uid, quota, vps_unit)
             ) if not bkt_key else None  # attaching always provisions fresh
 
@@ -223,7 +230,7 @@ def sandbox_provision_start(
                 bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
                                         partial(task_provision_s3_bucket, tier, s3_provider))
             vps_job = run_provision(redis_queue, "ProvisionVPS", uid, provision_id,
-                                    partial(task_provision_vps_node, tier, init_model_rids, node_id,
+                                    partial(task_provision_vps_node, tier, init_agent_dicts, node_id,
                                             timezone=timezone, locale=locale),
                                     dep_jobs=[bkt_job], release_claimed_on_failure=claimed_bkt)
             proxy_job = run_provision(redis_queue, "ProvisionProxy", uid, provision_id,
@@ -267,16 +274,12 @@ def sandbox_provision_start(
                     dep_jobs=[last_job]
                 )
                 last_job = timezone_job
-            if init_model_rows:
+            if init_agent_dicts:
                 init_job = run_bare_task(
                     redis_queue,
                     partial(
                         sandbox_agents_reload_task, uid, provision_id,
-                        [{
-                            "id": "default",
-                            "display_name": None,
-                            "model": init_model_rows[0],
-                        }],
+                        init_agent_models,
                         None,
                     ),
                     dep_jobs=[last_job]
@@ -508,16 +511,14 @@ def get_any_live_sandbox_binding(table: str, uid: int = Header(alias="X-User-Uid
     return db_get_any_live_sandbox_binding(uid, table)
 
 
-@app.post("/api/v1/sandbox/reload/{provision_id}")
-def sandbox_provision_reload(
+@app.post("/api/v1/sandbox/connectors/{provision_id}")
+def update_sandbox_connectors(
     provision_id: str,
-    table: str = Query(...),
     rids: list[int] = Query(default=[]),
     profile: str = Query(default="default"),
     uid: int = Header(alias="X-User-Uid")
 ):
-    if table not in valid_reload_tables:
-        raise HTTPException(status_code=400, detail=f"Invalid table: {table}")
+    table = "Connectors"
     # validate user ownership first
     proxy = require_sandbox_proxy(uid, provision_id)
     try:
@@ -535,23 +536,6 @@ def sandbox_provision_reload(
 
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)
-
-    if table == "Models":
-        reload_job = run_bare_task(
-            redis_queue,
-            partial(
-                sandbox_agents_reload_task,
-                uid,
-                provision_id,
-                [{
-                    "id": "default",
-                    "display_name": None,
-                    "model": rows[0] if rows else None,
-                }],
-                proxy['host'],
-            ),
-        )
-        return {"message": "Reload enqueued", "reload_job_id": reload_job.id}
 
     reset_only = False if rows else True
     clear_job = run_provision(
@@ -667,9 +651,7 @@ def update_sandbox_agents(
     proxy = require_sandbox_proxy(uid, provision_id)
     agents = [agent.model_dump() for agent in agents]
     try:
-        models = db_guard_free_or_user_connectors(
-            "Models", [agent["model_rid"] for agent in agents], uid
-        )
+        agents = guard_and_resolve_agent_models(agents, uid)
     except UserFacingError as e:
         raise HTTPException(
             status_code=400,
@@ -684,14 +666,7 @@ def update_sandbox_agents(
             sandbox_agents_reload_task,
             uid,
             provision_id,
-            [
-                {
-                    "id": agent["id"],
-                    "display_name": agent["display_name"],
-                    "model": model,
-                }
-                for agent, model in zip(agents, models)
-            ],
+            agents,
             proxy["host"],
         ),
     )

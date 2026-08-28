@@ -217,7 +217,7 @@ def ssh_copy(user, host, remote_path, content):
     )
 
 
-def task_provision_selfhost_node(tier, init_model_rids, node_id, **_vars):
+def task_provision_selfhost_node(tier, init_agents, node_id, **_vars):
     job = update_job_meta("progress", "0/5")
     user_uid = get_job_meta(job, "user_uid")
     provision_id = get_job_meta(job, "provision_id")
@@ -231,7 +231,7 @@ def task_provision_selfhost_node(tier, init_model_rids, node_id, **_vars):
 
     ssh_pubkey = pve_ssh_pubkey_path.read_text().strip()
     exchange_kwargs = dict(
-        init_model_rids=init_model_rids,
+        init_agents=init_agents,
         provision_id=provision_id,
         user_uid=user_uid,
         node_id=node_id,

@@ -75,7 +75,7 @@ Modify the main provisioning orchestrator to handle the `timezone` parameter:
 1. Accept the `timezone: str | None = Query(default=None)` parameter.
 2. **For fresh non-prebuilt user nodes:** Pass `timezone=timezone` down into the `task_provision_vps_node` kwargs to be picked up by `cloud-init`.
 3. **For prebuilt nodes:** If `timezone` is provided, enqueue a new `sandbox_timezone_relay` job that depends on the `proxy_job`.
-4. **Job Chaining:** If `init_model_rids` is also provided during a prebuilt claim, make the resulting `init_job` depend on the `timezone_job` instead of the `proxy_job`. This ensures the container restarts sequentially and avoids race conditions.
+4. **Job Chaining:** If `init_agents` is also provided during a prebuilt claim, make the resulting `init_job` depend on the `timezone_job` instead of the `proxy_job`. This ensures the container restarts sequentially and avoids race conditions.
 
 ---
 

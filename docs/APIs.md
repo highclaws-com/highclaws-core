@@ -79,7 +79,7 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **DELETE**| `/provision/api/v1/provision/{provision_id}` | **JWT** | Enqueues a teardown task to destroy a sandbox instance. |
 | **GET** | `/provision/api/v1/progress/{provision_id}` | **JWT** | Proxies provisioning details from the nodes. |
 | **GET** | `/provision/api/v1/sandbox/reload/{provision_id}`| **JWT** | Returns currently configured/active connector or model IDs. |
-| **POST** | `/provision/api/v1/sandbox/reload/{provision_id}`| **JWT** | Updates models/connectors bindings. |
+| **POST** | `/provision/api/v1/sandbox/connectors/{provision_id}`| **JWT** | Updates connector bindings. |
 | **GET** | `/provision/api/v1/sandbox/agents/{provision_id}` | **JWT** | Lists agent profiles. |
 | **PUT** | `/provision/api/v1/sandbox/agents/{provision_id}` | **JWT** | Reconciles all agent profiles and model assignments. |
 | **POST** | `/provision/api/v1/sandbox/persona/{provision_id}`| **JWT** | Updates the AI agent persona. |

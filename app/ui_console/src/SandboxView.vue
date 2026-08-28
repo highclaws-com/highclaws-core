@@ -1644,11 +1644,10 @@ const activeActionItems = computed(() => {
             createForm.name = 'connect_im'
             createForm.apiParams = () => {
               const queryParams = new URLSearchParams()
-              queryParams.append('table', 'Connectors')
               createForm.selectedConnectors.forEach(c => queryParams.append('rids', c.id))
               return {
                 method: 'post',
-                url: `${provisionApiPrefix}sandbox/reload/${node.key}?${queryParams.toString()}`
+                url: `${provisionApiPrefix}sandbox/connectors/${node.key}?${queryParams.toString()}`
               }
             }
             createForm.error = null
@@ -2209,9 +2208,6 @@ const createSandbox = async () => {
   createForm.apiParams = () => {
     const url = `${provisionApiPrefix}job/sandbox_low_tier1/${createForm.name}`
     const params = new URLSearchParams()
-    if (createForm.selectedInitialModel) {
-      params.append('init_model_rids', createForm.selectedInitialModel.id)
-    }
     if (createForm.timezone) {
       params.append('timezone', createForm.timezone)
     }
@@ -2222,7 +2218,17 @@ const createSandbox = async () => {
       params.append('recover_provision_id', createForm.orphanBktProvisionId)
     }
     const queryString = params.toString() ? `?${params.toString()}` : ''
-    return { method: 'post', url: `${url}${queryString}` }
+    return {
+      method: 'post',
+      url: `${url}${queryString}`,
+      data: {
+        init_agents: [{
+          id: 'default',
+          display_name: null,
+          model_rid: createForm.selectedInitialModel?.id ?? null
+        }]
+      }
+    }
   }
   createForm.error = null
   createForm.errorKey = 'err_create_sandbox_failed'

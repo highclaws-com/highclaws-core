@@ -878,6 +878,21 @@ def db_guard_free_or_user_connectors(table: str, rids: list, user_uid: int):
     return result
 
 
+def guard_and_resolve_agent_models(agents, uid):
+    models = iter(db_guard_free_or_user_connectors(
+        "Models",
+        [agent["model_rid"] for agent in agents if agent["model_rid"] is not None],
+        uid,
+    ))
+    return [
+        {
+            **agent,
+            "model": next(models) if agent["model_rid"] is not None else None,
+        }
+        for agent in agents
+    ]
+
+
 def db_get_sandbox_reload_ref_rids(user_uid, provision_id, table):
     if table not in valid_reload_tables:
         raise ValueError(f"Invalid reload table: {table}")

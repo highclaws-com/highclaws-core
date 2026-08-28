@@ -25,7 +25,7 @@ def parse_service_account_json(path):
     )
 
 
-def task_provision_gce_node(tier, init_model_rids, node_id, **_vars):
+def task_provision_gce_node(tier, init_agents, node_id, **_vars):
     job = update_job_meta("progress", "0/4")
     user_uid = get_job_meta(job, "user_uid")
     provision_id = get_job_meta(job, "provision_id")
@@ -51,7 +51,7 @@ def task_provision_gce_node(tier, init_model_rids, node_id, **_vars):
     inject_vars = json.loads(spec_configs['cloud_init_inject_vars'])
 
     exchange_kwargs = dict(
-        init_model_rids=init_model_rids,
+        init_agents=init_agents,
         provision_id=provision_id,
         user_uid=user_uid,
         node_id=node_id,
