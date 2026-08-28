@@ -338,17 +338,21 @@ def _accumulate_model_usage(cur, totals):
         ],
     )
 
-    over_quota_usage_ids = []
+    return usage_by_id
+
+
+def _over_quota_usage_ids(usage_by_id):
+    over = []
     for usage_id, usage in usage_by_id.items():
         quota = calculate_model_usage_cost(
             usage["tokens"], usage["quantity"], usage["plan_name"]
         )
         if quota["used_microdollars"] > quota["quota_microdollars"]:
-            over_quota_usage_ids.append(usage_id)
-    return over_quota_usage_ids
+            over.append(usage_id)
+    return over
 
 
-def _revoke_model_keys(cur, usage_ids):
+def _db_revoke_model_keys(cur, usage_ids):
     if not usage_ids:
         return []
 
@@ -387,8 +391,9 @@ def accumulate_model_usage_batch(events):
         return []
 
     with psycopg.connect(DB_URL) as conn, conn.cursor(row_factory=dict_row) as cur:
-        usage_ids = _accumulate_model_usage(cur, totals)
-        return _revoke_model_keys(cur, usage_ids)
+        usage_by_id = _accumulate_model_usage(cur, totals)
+        over_quota = _over_quota_usage_ids(usage_by_id)
+        return _db_revoke_model_keys(cur, over_quota)
 
 
 if __name__ == "__main__":
