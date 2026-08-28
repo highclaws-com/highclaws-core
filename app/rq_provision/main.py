@@ -750,23 +750,6 @@ if __name__ == "__main__":
         ]
     )
 
-    with psycopg.connect(os.environ['DB_URL']) as conn:
-        conn.execute('''
-            CREATE TABLE IF NOT EXISTS "ModelKeys" (
-                id SERIAL PRIMARY KEY,
-                user_uid INTEGER NOT NULL,
-                provision_id TEXT NOT NULL,
-                api_key TEXT NOT NULL UNIQUE,
-                created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-                revoked_at TIMESTAMP WITH TIME ZONE
-            )
-        ''')
-        # Used to enforce one unrevoked model key per sandbox.
-        conn.execute('''
-            CREATE UNIQUE INDEX IF NOT EXISTS "idx_ModelKeys_unrevoked_sandbox"
-            ON "ModelKeys" (user_uid, provision_id) WHERE revoked_at IS NULL
-        ''')
-
     db_create_tables_if_not_exists(
         provision_tables,
         indexes=[('status', 'status')]
