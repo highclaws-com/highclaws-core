@@ -1103,33 +1103,35 @@ def db_get_sandbox_proxy_host(user_uid, provision_id):
         return cur.fetchone()[0]
 
 
-def sandbox_models_reload_relay(user_uid, provision_id, rows, host):
+def sandbox_agents_reload_task(user_uid, provision_id, agents, host):
     if host is None:
         # Initial model setup runs as a bare task after proxy provisioning.
         # Unlike run_provision(), run_bare_task() does not inject dependency
         # results through _vars["dep_result"], so resolve the proxy host here.
         host = db_get_sandbox_proxy_host(user_uid, provision_id)
 
-    pool_rows = [
-        row for row in rows
-        if row.get("provider") == "highclaws" and row.get("user_uid") == 1
+    models = [agent["model"] for agent in agents if agent["model"] is not None]
+
+    selfhost_models = [
+        model for model in models
+        if model.get("provider") == "highclaws" and model.get("user_uid") == 1
     ]
-    if pool_rows:
+    if selfhost_models:
         api_key = ensure_model_pool_key(user_uid, provision_id)
-        for row in pool_rows:
-            row["key"] = {"key": api_key}
+        for model in selfhost_models:
+            model["key"] = {"key": api_key}
 
     result = relay_sandbox_mgr_request(
         user_uid,
-        f"https://{host}/mgr/api/v1/reload/models",
-        "POST",
-        rows,
+        f"https://{host}/mgr/api/v1/reload/agents",
+        "PUT",
+        {"agents": agents},
     )
 
-    if not pool_rows:
+    if not selfhost_models:
         revoke_model_pool_keys(user_uid, provision_id)
 
-    unique_rows = list({row['id']: row for row in rows}.values())
+    unique_rows = list({model["id"]: model for model in models}.values())
     db_clear_sandbox_reload_refs(user_uid, provision_id, "Models")
     sandbox_reload_ref_update(user_uid, provision_id, "Models", unique_rows)
     return result

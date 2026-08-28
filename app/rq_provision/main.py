@@ -42,7 +42,7 @@ from task_utils import (
     sandbox_timezone_relay,
     sandbox_locale_relay,
     sandbox_reload_ref_update,
-    sandbox_models_reload_relay,
+    sandbox_agents_reload_task,
     sandbox_touch_disk_relay,
     relay_sandbox_mgr_request,
     revoke_model_pool_keys,
@@ -78,6 +78,7 @@ provision_tables_teardown_fn_table = dict(
 reload_tables = ['SandboxExclusiveKey', 'SandboxReload']
 INIT_DISK_NAME = os.environ['SANDBOX_INIT_DISK_NAME']
 connectors_api_url = os.getenv('CONNECTORS_API_URL')
+MAX_CREW_AGENTS = int(os.environ["MAX_CREW_AGENTS"])
 
 
 class PersonaPromptPayload(BaseModel):
@@ -87,6 +88,12 @@ class PersonaPromptPayload(BaseModel):
 
 class TimezonePayload(BaseModel):
     timezone: str = Field(default="", max_length=128)
+
+
+class AgentPayload(BaseModel):
+    id: str | None = None
+    display_name: str | None = Field(default=None, max_length=200)
+    model_rid: int
 
 
 @app.post("/api/v1/job/{tier}/{name}")
@@ -264,8 +271,13 @@ def sandbox_provision_start(
                 init_job = run_bare_task(
                     redis_queue,
                     partial(
-                        sandbox_models_reload_relay, uid, provision_id,
-                        init_model_rows, None
+                        sandbox_agents_reload_task, uid, provision_id,
+                        [{
+                            "id": "default",
+                            "display_name": None,
+                            "model": init_model_rows[0],
+                        }],
+                        None,
                     ),
                     dep_jobs=[last_job]
                 )
@@ -528,10 +540,14 @@ def sandbox_provision_reload(
         reload_job = run_bare_task(
             redis_queue,
             partial(
-                sandbox_models_reload_relay,
+                sandbox_agents_reload_task,
                 uid,
                 provision_id,
-                rows,
+                [{
+                    "id": "default",
+                    "display_name": None,
+                    "model": rows[0] if rows else None,
+                }],
                 proxy['host'],
             ),
         )
@@ -638,31 +654,48 @@ def list_sandbox_agents(
     )
 
 
-@app.post("/api/v1/sandbox/agents/{provision_id}")
-def create_sandbox_agent(
+@app.put("/api/v1/sandbox/agents/{provision_id}")
+def update_sandbox_agents(
     provision_id: str,
-    display_name: str = Body(embed=True),
+    agents: list[AgentPayload] = Body(
+        embed=True,
+        min_length=1,
+        max_length=MAX_CREW_AGENTS,
+    ),
     uid: int = Header(alias="X-User-Uid"),
 ):
     proxy = require_sandbox_proxy(uid, provision_id)
-    return relay_sandbox_mgr_request(
-        uid,
-        f"https://{proxy['host']}/mgr/api/v1/agents",
-        "POST",
-        {"display_name": display_name},
-    )
+    agents = [agent.model_dump() for agent in agents]
+    try:
+        models = db_guard_free_or_user_connectors(
+            "Models", [agent["model_rid"] for agent in agents], uid
+        )
+    except UserFacingError as e:
+        raise HTTPException(
+            status_code=400,
+            detail={"code": e.code, "message": str(e)},
+        )
 
-
-@app.delete("/api/v1/sandbox/agents/{provision_id}/{profile}")
-def delete_sandbox_agent(
-    provision_id: str,
-    profile: str,
-    uid: int = Header(alias="X-User-Uid"),
-):
-    proxy = require_sandbox_proxy(uid, provision_id)
-    return relay_sandbox_mgr_request(
-        uid, f"https://{proxy['host']}/mgr/api/v1/agents/{profile}", "DELETE"
+    redis_conn, redis_queue = get_redis_connection()
+    check_and_guard_workload(redis_conn, redis_queue)
+    reload_job = run_bare_task(
+        redis_queue,
+        partial(
+            sandbox_agents_reload_task,
+            uid,
+            provision_id,
+            [
+                {
+                    "id": agent["id"],
+                    "display_name": agent["display_name"],
+                    "model": model,
+                }
+                for agent, model in zip(agents, models)
+            ],
+            proxy["host"],
+        ),
     )
+    return {"message": "Agents update enqueued", "reload_job_id": reload_job.id}
 
 
 @app.post("/api/v1/sandbox/timezone/{provision_id}")
