@@ -89,7 +89,7 @@ def model_pool_tasks():
     }
 
 
-def set_model_pool_key_registered(api_key, registered):
+def _set_model_pool_key_registered(api_key, registered):
     success = True
     try:
         tasks = model_pool_tasks()
@@ -165,7 +165,7 @@ def ensure_model_pool_key(user_uid, provision_id):
             return api_key
 
         api_key = f"vk-{secrets.token_urlsafe(32)}"
-        if not set_model_pool_key_registered(api_key, True):
+        if not _set_model_pool_key_registered(api_key, True):
             raise RuntimeError("Failed to register model pool key")
 
         cur.execute(
@@ -186,7 +186,7 @@ def revoke_model_pool_keys(user_uid, provision_id):
         )
         api_keys = [row[0] for row in cur.fetchall()]
     for api_key in api_keys:
-        set_model_pool_key_registered(api_key, False)
+        _set_model_pool_key_registered(api_key, False)
 
 
 def cloud_init_inject(cloud_init, inject_files, inject_vars, EX):
