@@ -29,6 +29,7 @@ db_url = os.getenv('DB_URL', 'postgresql://postgres:postgres@localhost:5432/back
 MODEL_POOL_TASK_HOST = os.environ.get("MODEL_POOL_TASK_HOST", "tasks.model_pool")
 MODEL_POOL_PORT = int(os.environ.get("MODEL_POOL_PORT", "8317"))
 MODEL_POOL_MANAGEMENT_PASSWORD = os.environ["MODEL_POOL_MANAGEMENT_PASSWORD"]
+BILLING_API_URL = os.environ["BILLING_API_URL"].rstrip("/")
 
 
 ##############
@@ -89,11 +90,12 @@ def model_pool_tasks():
 
 
 def set_model_pool_key_registered(api_key, registered):
+    success = True
     try:
         tasks = model_pool_tasks()
     except Exception as error:
         print(f"Failed to resolve model pool tasks: {error}")
-        return
+        return False
 
     for task in tasks:
         try:
@@ -120,20 +122,71 @@ def set_model_pool_key_registered(api_key, registered):
             with urllib.request.urlopen(request, timeout=10):
                 pass
         except Exception as error:
+            success = False
             action = "register" if registered else "delete"
             print(f"Failed to {action} model pool key on {task}: {error}")
+    return success
 
 
-def inject_model_pool_key(provision_id, row):
+def ensure_model_pool_key(user_uid, provision_id):
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         cur.execute(
-            'SELECT model_pool_key FROM "Sandbox" WHERE provision_id = %s',
-            (provision_id,),
+            '''SELECT api_key FROM "ModelKeys"
+                WHERE user_uid=%s AND provision_id=%s AND revoked_at IS NULL''',
+            (user_uid, provision_id),
         )
-        key_row = cur.fetchone()
-    if key_row is None or key_row[0] is None:
-        raise RuntimeError("Sandbox has no model pool key")
-    row["key"] = {"key": key_row[0]}
+        row = cur.fetchone()
+        if row is not None:
+            return row[0]
+
+        request = urllib.request.Request(
+            f"{BILLING_API_URL}/public/model-quota/{provision_id}"
+        )
+        with urllib.request.urlopen(request, timeout=10) as response:
+            quota = json.load(response)
+        if quota["used_microdollars"] > quota["quota_microdollars"]:
+            cur.execute(
+                '''SELECT api_key FROM "ModelKeys"
+                    WHERE user_uid=%s AND provision_id=%s
+                    ORDER BY created_at DESC LIMIT 1''',
+                (user_uid, provision_id),
+            )
+            row = cur.fetchone()
+            if row is not None:
+                return row[0]
+
+            api_key = f"vk-{secrets.token_urlsafe(32)}"
+            cur.execute(
+                '''INSERT INTO "ModelKeys"
+                    (user_uid, provision_id, api_key, revoked_at)
+                    VALUES (%s, %s, %s, now())''',
+                (user_uid, provision_id, api_key),
+            )
+            return api_key
+
+        api_key = f"vk-{secrets.token_urlsafe(32)}"
+        if not set_model_pool_key_registered(api_key, True):
+            raise RuntimeError("Failed to register model pool key")
+
+        cur.execute(
+            '''INSERT INTO "ModelKeys" (user_uid, provision_id, api_key)
+                VALUES (%s, %s, %s)''',
+            (user_uid, provision_id, api_key),
+        )
+    return api_key
+
+
+def revoke_model_pool_keys(user_uid, provision_id):
+    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        cur.execute(
+            '''UPDATE "ModelKeys" SET revoked_at=now()
+                WHERE user_uid=%s AND provision_id=%s AND revoked_at IS NULL
+                RETURNING api_key''',
+            (user_uid, provision_id),
+        )
+        api_keys = [row[0] for row in cur.fetchall()]
+    for api_key in api_keys:
+        set_model_pool_key_registered(api_key, False)
 
 
 def cloud_init_inject(cloud_init, inject_files, inject_vars, EX):
@@ -1016,11 +1069,12 @@ def db_release_sandbox_exclusive_key(record_id):
 
 
 def sandbox_reset_relay(
-    provision_id: str, table: str, restart: bool, host: str, **_vars
+    provision_id: str, table: str, restart: bool, host: str, profile="default", **_vars
 ):
     uid = _vars['meta']['user_uid']
     host = host or _vars['dep_result']['ProvisionProxy']['host']
-    url = f"https://{host}/mgr/api/v1/reload/{table.lower()}"
+    query = urllib.parse.urlencode({"profile": profile})
+    url = f"https://{host}/mgr/api/v1/reload/{table.lower()}?{query}"
 
     result = relay_sandbox_mgr_request(uid, url, 'DELETE', restart=restart)
     db_clear_sandbox_reload_refs(uid, provision_id, table)
@@ -1039,19 +1093,59 @@ def sandbox_touch_disk_relay(user_uid: int, disk_name: str, proxy_job_id: str):
         return {"status": "ignored_error", "error": str(e)}
 
 
+def db_get_sandbox_proxy_host(user_uid, provision_id):
+    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        cur.execute(
+            '''SELECT result->>'host' FROM "ProvisionProxy"
+                WHERE user_uid=%s AND provision_id=%s AND status='success' ''',
+            (user_uid, provision_id),
+        )
+        return cur.fetchone()[0]
+
+
+def sandbox_models_reload_relay(user_uid, provision_id, rows, host):
+    if host is None:
+        # Initial model setup runs as a bare task after proxy provisioning.
+        # Unlike run_provision(), run_bare_task() does not inject dependency
+        # results through _vars["dep_result"], so resolve the proxy host here.
+        host = db_get_sandbox_proxy_host(user_uid, provision_id)
+
+    pool_rows = [
+        row for row in rows
+        if row.get("provider") == "highclaws" and row.get("user_uid") == 1
+    ]
+    if pool_rows:
+        api_key = ensure_model_pool_key(user_uid, provision_id)
+        for row in pool_rows:
+            row["key"] = {"key": api_key}
+
+    result = relay_sandbox_mgr_request(
+        user_uid,
+        f"https://{host}/mgr/api/v1/reload/models",
+        "POST",
+        rows,
+    )
+
+    if not pool_rows:
+        revoke_model_pool_keys(user_uid, provision_id)
+
+    unique_rows = list({row['id']: row for row in rows}.values())
+    db_clear_sandbox_reload_refs(user_uid, provision_id, "Models")
+    sandbox_reload_ref_update(user_uid, provision_id, "Models", unique_rows)
+    return result
+
+
 def sandbox_reload_relay(
-    provision_id, table: str, rows: list[dict], host: str, **_vars
+    provision_id, table: str, rows: list[dict], host: str, profile="default", **_vars
 ):
     uid = _vars['meta']['user_uid']
     host = host or _vars['dep_result']['ProvisionProxy']['host']
-    url = f"https://{host}/mgr/api/v1/reload/{table.lower()}"
+    query = urllib.parse.urlencode({"profile": profile})
+    url = f"https://{host}/mgr/api/v1/reload/{table.lower()}?{query}"
 
     locked_rids = []
     try:
         for row in rows:
-            if table == "Models" and row.get("provider") == "highclaws" and row.get("user_uid") == 1:
-                inject_model_pool_key(provision_id, row)
-
             rid = row['id']
             lock_key = sandbox_scoped_exclusive_key(
                 table, uid, provision_id, row['exclusive_key']
@@ -1087,10 +1181,17 @@ def sandbox_reload_relay(
     return result
 
 
-def sandbox_persona_prompt_relay(provision_id: str, prompt: str, host: str, **_vars):
+def sandbox_persona_prompt_relay(
+    provision_id: str,
+    prompt: str,
+    host: str,
+    profile="default",
+    **_vars,
+):
     uid = _vars['meta']['user_uid']
     host = host or _vars['dep_result']['ProvisionProxy']['host']
-    url = f"https://{host}/mgr/api/v1/prompt/persona"
+    query = urllib.parse.urlencode({"profile": profile})
+    url = f"https://{host}/mgr/api/v1/prompt/persona?{query}"
     return relay_sandbox_mgr_request(uid, url, 'PUT', {"prompt": prompt})
 
 

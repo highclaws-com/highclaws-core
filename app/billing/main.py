@@ -270,6 +270,22 @@ def _init_db_schema():
                     )
                 ''')
 
+                cur.execute('''
+                    CREATE TABLE IF NOT EXISTS "ModelKeys" (
+                        id SERIAL PRIMARY KEY,
+                        user_uid INTEGER NOT NULL,
+                        provision_id TEXT NOT NULL,
+                        api_key TEXT NOT NULL UNIQUE,
+                        created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+                        revoked_at TIMESTAMP WITH TIME ZONE
+                    )
+                ''')
+                # Used to enforce one unrevoked model key per sandbox.
+                cur.execute('''
+                    CREATE UNIQUE INDEX IF NOT EXISTS "idx_ModelKeys_unrevoked_sandbox"
+                    ON "ModelKeys" (user_uid, provision_id) WHERE revoked_at IS NULL
+                ''')
+
                 # Supports customer balance updates that locate subscriptions by Stripe customer id.
                 cur.execute('''
                     CREATE INDEX IF NOT EXISTS "idx_BillingSubs_paygate_customer_id"

@@ -1,11 +1,11 @@
 import os
 import json
-import secrets
 import urllib.request
 from functools import partial
 
-from fastapi import FastAPI, HTTPException, Header, Query, Path
+from fastapi import Body, FastAPI, HTTPException, Header, Query, Path
 from pydantic import BaseModel, Field
+import psycopg
 
 from rq.job import Job
 from rq.exceptions import NoSuchJobError
@@ -42,8 +42,10 @@ from task_utils import (
     sandbox_timezone_relay,
     sandbox_locale_relay,
     sandbox_reload_ref_update,
+    sandbox_models_reload_relay,
     sandbox_touch_disk_relay,
-    set_model_pool_key_registered,
+    relay_sandbox_mgr_request,
+    revoke_model_pool_keys,
     db_get_orphan_bkts,
     db_claim_orphan_bkt,
     db_get_progress_addr,
@@ -155,7 +157,6 @@ def sandbox_provision_start(
     init_job = None
     timezone_job = None
     locale_job = None
-    model_pool_api_key = f"vk-{secrets.token_urlsafe(32)}"
     node_id = new_uuid(4)
 
     if recover_provision_id:
@@ -170,8 +171,7 @@ def sandbox_provision_start(
 
     if uid == 1:
         def_job = run_provision(redis_queue, "Sandbox", uid, provision_id,
-                                dict(name=name, node_id=node_id,
-                                     model_pool_key=model_pool_api_key))
+                                dict(name=name, node_id=node_id))
         if bkt_key:
             bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
                                     partial(task_attach_s3_bucket, bkt_key, tier, s3_provider),
@@ -197,8 +197,7 @@ def sandbox_provision_start(
             try:
                 def_job = run_provision(
                     redis_queue, "Sandbox", uid, provision_id,
-                    dict(name=name, node_id=node_id, vps_unit=vps_unit,
-                         model_pool_key=model_pool_api_key),
+                    dict(name=name, node_id=node_id, vps_unit=vps_unit),
                     in_transaction=lambda cur: billing_enforcer.guard_units(cur, uid, quota, vps_unit)
                 )
             except Exception as e:
@@ -262,21 +261,14 @@ def sandbox_provision_start(
                 )
                 last_job = timezone_job
             if init_model_rows:
-                init_job = run_provision(
-                    redis_queue, "SandboxReload", uid, provision_id,
+                init_job = run_bare_task(
+                    redis_queue,
                     partial(
-                        sandbox_reload_relay, provision_id,
-                        "Models", init_model_rows, None
+                        sandbox_models_reload_relay, uid, provision_id,
+                        init_model_rows, None
                     ),
                     dep_jobs=[last_job]
                 )
-
-    if def_job:
-        run_bare_task(
-            redis_queue,
-            partial(set_model_pool_key_registered, model_pool_api_key, True),
-            dep_jobs=[def_job],
-        )
 
     return {
         "provision_id": provision_id,
@@ -330,7 +322,6 @@ def list_provisions(uid: int = Header(alias="X-User-Uid"),
         )
         for row in rows:
             # Hide internal credentials and provider details from the UI.
-            row.pop("model_pool_key", None)
             result = row.pop("ProvisionVPS_result", None)
             if not result:
                 continue
@@ -403,11 +394,7 @@ def sandbox_provision_delete(
         hard_delete_provision_records(tab, uid, provision_id)
 
     # Delete the Sandbox table
-    teardown_fn = (
-        partial(set_model_pool_key_registered, provision['model_pool_key'], False)
-        if provision.get('model_pool_key')
-        else None
-    )
+    teardown_fn = partial(revoke_model_pool_keys, uid, provision_id)
     job = soft_delete_provision_records(
         redis_queue, "Sandbox", provision.get('id'), teardown_fn, dep_jobs
     )
@@ -514,6 +501,7 @@ def sandbox_provision_reload(
     provision_id: str,
     table: str = Query(...),
     rids: list[int] = Query(default=[]),
+    profile: str = Query(default="default"),
     uid: int = Header(alias="X-User-Uid")
 ):
     if table not in valid_reload_tables:
@@ -536,12 +524,25 @@ def sandbox_provision_reload(
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)
 
+    if table == "Models":
+        reload_job = run_bare_task(
+            redis_queue,
+            partial(
+                sandbox_models_reload_relay,
+                uid,
+                provision_id,
+                rows,
+                proxy['host'],
+            ),
+        )
+        return {"message": "Reload enqueued", "reload_job_id": reload_job.id}
+
     reset_only = False if rows else True
     clear_job = run_provision(
         redis_queue, "SandboxReload", uid, None,
         partial(
             sandbox_reset_relay, provision_id,
-            table, reset_only, proxy['host']
+            table, reset_only, proxy['host'], profile
         )
     )
     if reset_only:
@@ -554,7 +555,7 @@ def sandbox_provision_reload(
         redis_queue, "SandboxReload", uid, provision_id,
         partial(
             sandbox_reload_relay, provision_id,
-            table, rows, proxy['host']
+            table, rows, proxy['host'], profile
         ),
         dep_jobs=[clear_job]
     )
@@ -588,6 +589,7 @@ def sandbox_provision_reload(
 def update_sandbox_persona_prompt(
     provision_id: str,
     payload: PersonaPromptPayload,
+    profile: str = Query(default="default"),
     uid: int = Header(alias="X-User-Uid")
 ):
     prompt = payload.prompt
@@ -601,7 +603,7 @@ def update_sandbox_persona_prompt(
         redis_queue, "SandboxReload", uid, provision_id,
         partial(
             sandbox_persona_prompt_relay, provision_id,
-            prompt, proxy['host']
+            prompt, proxy['host'], profile
         )
     )
     result = {
@@ -621,6 +623,46 @@ def update_sandbox_persona_prompt(
         with urllib.request.urlopen(req, timeout=5) as response:
             result["prompt_preset"] = json.loads(response.read().decode('utf-8'))
     return result
+
+
+@app.get("/api/v1/sandbox/agents/{provision_id}")
+def list_sandbox_agents(
+    provision_id: str,
+    uid: int = Header(alias="X-User-Uid"),
+):
+    proxy = require_sandbox_proxy(uid, provision_id)
+    return relay_sandbox_mgr_request(
+        uid,
+        f"https://{proxy['host']}/mgr/api/v1/agents",
+        "GET",
+    )
+
+
+@app.post("/api/v1/sandbox/agents/{provision_id}")
+def create_sandbox_agent(
+    provision_id: str,
+    display_name: str = Body(embed=True),
+    uid: int = Header(alias="X-User-Uid"),
+):
+    proxy = require_sandbox_proxy(uid, provision_id)
+    return relay_sandbox_mgr_request(
+        uid,
+        f"https://{proxy['host']}/mgr/api/v1/agents",
+        "POST",
+        {"display_name": display_name},
+    )
+
+
+@app.delete("/api/v1/sandbox/agents/{provision_id}/{profile}")
+def delete_sandbox_agent(
+    provision_id: str,
+    profile: str,
+    uid: int = Header(alias="X-User-Uid"),
+):
+    proxy = require_sandbox_proxy(uid, provision_id)
+    return relay_sandbox_mgr_request(
+        uid, f"https://{proxy['host']}/mgr/api/v1/agents/{profile}", "DELETE"
+    )
 
 
 @app.post("/api/v1/sandbox/timezone/{provision_id}")
@@ -699,16 +741,32 @@ if __name__ == "__main__":
             'name TEXT',
             'node_id TEXT',
             'vps_unit INTEGER NOT NULL DEFAULT 1',
-            'model_pool_key TEXT',
         ],
         no_result=True,
         unique_provision_id=True,
         indexes=[
             ('name', 'name'),
             ('node_id', 'node_id'),
-            ('model_pool_key', 'model_pool_key'),
         ]
     )
+
+    with psycopg.connect(os.environ['DB_URL']) as conn:
+        conn.execute('''
+            CREATE TABLE IF NOT EXISTS "ModelKeys" (
+                id SERIAL PRIMARY KEY,
+                user_uid INTEGER NOT NULL,
+                provision_id TEXT NOT NULL,
+                api_key TEXT NOT NULL UNIQUE,
+                created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+                revoked_at TIMESTAMP WITH TIME ZONE
+            )
+        ''')
+        # Used to enforce one unrevoked model key per sandbox.
+        conn.execute('''
+            CREATE UNIQUE INDEX IF NOT EXISTS "idx_ModelKeys_unrevoked_sandbox"
+            ON "ModelKeys" (user_uid, provision_id) WHERE revoked_at IS NULL
+        ''')
+
     db_create_tables_if_not_exists(
         provision_tables,
         indexes=[('status', 'status')]

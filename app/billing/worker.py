@@ -48,6 +48,17 @@ def pop_model_usage(task):
         return json.load(response)
 
 
+def revoke_model_key(api_key):
+    for task in model_pool_tasks():
+        request = urllib.request.Request(
+            f"http://{task}:{MODEL_POOL_PORT}/v0/management/api-keys?value={api_key}",
+            method="DELETE",
+            headers={"X-Management-Key": MODEL_POOL_MANAGEMENT_PASSWORD},
+        )
+        with urllib.request.urlopen(request, timeout=10):
+            pass
+
+
 def process_model_pool_task(task):
     try:
         events = pop_model_usage(task)
@@ -56,7 +67,8 @@ def process_model_pool_task(task):
         return
 
     try:
-        accumulate_model_usage_batch(events)
+        for api_key in accumulate_model_usage_batch(events):
+            revoke_model_key(api_key)
     except Exception as error:
         print(f"model usage batch failed: {error}", flush=True)
 

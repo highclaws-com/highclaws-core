@@ -269,24 +269,7 @@ def get_sandbox_model_quota(provision_id: str):
     return get_user_model_quota(row["user_uid"])
 
 
-def accumulate_model_usage_batch(events):
-    """Add a batch of CPA events to the current billing periods."""
-    if not events:
-        return
-
-    samples = [
-        {
-            "model": event.get("model"),
-            "token_breakdown": event.get("token_breakdown"),
-            "has_api_key": bool(event.get("api_key")),
-        }
-        for event in events[:3]
-    ]
-    print(
-        f"model usage batch: count={len(events)} samples={json.dumps(samples)}",
-        flush=True,
-    )
-
+def _sum_model_usage_events(events):
     totals = defaultdict(lambda: defaultdict(lambda: defaultdict(int)))
     for event in events:
         api_key = event.get("api_key")
@@ -305,50 +288,107 @@ def accumulate_model_usage_batch(events):
         }
         for name, count in tokens.items():
             totals[api_key][f"highclaws/{model}"][name] += count
+    return totals
 
-    if not totals:
-        return
 
-    with psycopg.connect(DB_URL) as conn, conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(
-            '''
+def _accumulate_model_usage(cur, totals):
+    cur.execute(
+        '''
             SELECT
-                sandbox.model_pool_key,
+                key.api_key,
                 usage.id,
-                usage.used_quota__model_tokens
-            FROM "Sandbox" sandbox
-            JOIN "BillingUsage" usage ON usage.uid = sandbox.user_uid
+                usage.used_quota__model_tokens,
+                sub.quantity,
+                plan.name AS plan_name
+            FROM "ModelKeys" key
+            JOIN "BillingUsage" usage ON usage.uid = key.user_uid
               AND usage.period_closed_at IS NULL
             JOIN "BillingSubs" sub ON sub.id = usage.sub_id
               AND sub.paygate_status IN ('active', 'trialing', 'past_due')
-            WHERE sandbox.model_pool_key = ANY(%s)
+            JOIN "BillingPlans" plan ON plan.id = sub.intended_plan_id
+            WHERE key.api_key = ANY(%s)
             ORDER BY usage.id
             FOR UPDATE OF usage
-            ''',
-            (list(totals),),
-        )
-        usage_by_id = {}
-        for row in cur.fetchall():
-            usage = usage_by_id.setdefault(
-                row["id"], row["used_quota__model_tokens"] or {}
-            )
-            for model, tokens in totals[row["model_pool_key"]].items():
-                model_usage = usage.setdefault(model, {})
-                for name, count in tokens.items():
-                    model_usage[name] = model_usage.get(name, 0) + count
+        ''',
+        (list(totals),),
+    )
 
-        if usage_by_id:
-            cur.executemany(
-                '''
-                UPDATE "BillingUsage"
-                SET used_quota__model_tokens = %s::jsonb
-                WHERE id = %s
-                ''',
-                [
-                    (json.dumps(used), usage_id)
-                    for usage_id, used in usage_by_id.items()
-                ],
-            )
+    usage_by_id = {}
+    for row in cur.fetchall():
+        usage = usage_by_id.setdefault(
+            row["id"],
+            {
+                "tokens": row["used_quota__model_tokens"] or {},
+                "quantity": row["quantity"],
+                "plan_name": row["plan_name"],
+            },
+        )
+        for model, tokens in totals[row["api_key"]].items():
+            model_usage = usage["tokens"].setdefault(model, {})
+            for name, count in tokens.items():
+                model_usage[name] = model_usage.get(name, 0) + count
+
+    cur.executemany(
+        '''UPDATE "BillingUsage"
+            SET used_quota__model_tokens = %s::jsonb
+            WHERE id = %s''',
+        [
+            (json.dumps(usage["tokens"]), usage_id)
+            for usage_id, usage in usage_by_id.items()
+        ],
+    )
+
+    over_quota_usage_ids = []
+    for usage_id, usage in usage_by_id.items():
+        quota = calculate_model_usage_cost(
+            usage["tokens"], usage["quantity"], usage["plan_name"]
+        )
+        if quota["used_microdollars"] > quota["quota_microdollars"]:
+            over_quota_usage_ids.append(usage_id)
+    return over_quota_usage_ids
+
+
+def _revoke_model_keys(cur, usage_ids):
+    if not usage_ids:
+        return []
+
+    cur.execute(
+        '''UPDATE "ModelKeys" key SET revoked_at=now()
+            FROM "BillingUsage" usage
+            WHERE usage.id=ANY(%s)
+              AND key.user_uid=usage.uid
+              AND key.revoked_at IS NULL
+            RETURNING key.api_key''',
+        (usage_ids,),
+    )
+    return [row["api_key"] for row in cur.fetchall()]
+
+
+def accumulate_model_usage_batch(events):
+    """Add a batch of CPA events to the current billing periods."""
+    if not events:
+        return []
+
+    samples = [
+        {
+            "model": event.get("model"),
+            "token_breakdown": event.get("token_breakdown"),
+            "has_api_key": bool(event.get("api_key")),
+        }
+        for event in events[:3]
+    ]
+    print(
+        f"model usage batch: count={len(events)} samples={json.dumps(samples)}",
+        flush=True,
+    )
+
+    totals = _sum_model_usage_events(events)
+    if not totals:
+        return []
+
+    with psycopg.connect(DB_URL) as conn, conn.cursor(row_factory=dict_row) as cur:
+        usage_ids = _accumulate_model_usage(cur, totals)
+        return _revoke_model_keys(cur, usage_ids)
 
 
 if __name__ == "__main__":
