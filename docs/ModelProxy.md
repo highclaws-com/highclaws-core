@@ -69,7 +69,7 @@ must already be configured in `clawshell.toml` or its OAuth secret file.
 ### Start only the proxy
 
 ```bash
-source ./sandbox.debug.env
+source ./config.local.env
 virtual_key="vk-opencode-go"
 model_id="glm-5.2"
 

@@ -259,9 +259,9 @@ necessary tokens or remote services. But prior to testing, you may need to:
 * User `localhost` and add a trailing slash when visiting `http://localhost/web-browser/`
   so that copy&paste would work (browsers consider localhost to be secure).
 
-Many above configurations are extracted to `sandbox.debug.env` and can be sourced conveniently:
+Many above configurations are extracted to `config.local.env` and can be sourced conveniently:
 ```sh
-source sandbox.debug.env
+source config.local.env
 ```
 
 > [!NOTE]
@@ -299,7 +299,7 @@ Be sure to establish establish WireGuard connections for accessing remote S3. Fo
 ```sh
 export WG_SERVER_ID=51
 export WG_S3_IP=10.8.0.2
-source sandbox.debug.env
+source config.local.env
 docker compose -f sandbox_server.yml -p $BOOTSTRAP_NODE_ID up \
     --build --remove-orphans wireguard-server proxy
 ```
@@ -326,7 +326,7 @@ Create a `sandbox-51` using self-hosted S3:
 ```sh
 export WG_SERVER_ID=51
 export WG_S3_IP=10.8.0.2
-source sandbox.debug.env
+source config.local.env
 docker compose -f sandbox_server.yml -p $BOOTSTRAP_NODE_ID up \
     --build --remove-orphans
 ```
