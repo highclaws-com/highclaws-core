@@ -15,15 +15,10 @@ Load local configuration:
 source ./config.local.env
 ```
 
-Create the simulated local internet: the overlay network both gateways join,
-playing the role the public internet plays between the central gateway and a
-sandbox VM in production:
+Create the simulated local internet: the overlay network both gateways join:
 
 ```bash
-docker network inspect localhost_simulated_internet >/dev/null 2>&1 || \
-  docker network create \
-    --driver overlay \
-    --attachable \
+docker network create --driver overlay --attachable \
     localhost_simulated_internet
 ```
 
@@ -228,13 +223,7 @@ Inspect worker output:
 docker service logs --follow swarm-1_rq_worker
 ```
 
-Inspect local Compose projects:
-
-```bash
-docker compose ls
-```
-
-Inspect a returned RQ job ID:
+Inspect the returned RQ job:
 
 ```bash
 docker exec \
@@ -244,68 +233,29 @@ docker exec \
 
 ## Verify The Result
 
-Check that all sandbox containers are running:
-
-```bash
-docker compose \
-  -p <NODE_ID> \
-  -f sandbox_server.yml \
-  -f sandbox_server.localhost.yml \
-  --env-file "mnt/localhost/<NODE_ID>/.env" \
-  ps
-```
-
 Check the authenticated `/mgr` route through the central gateway:
 
 ```bash
-token=$(sed -n 's/^SANDBOX_JWT=//p' "mnt/localhost/<NODE_ID>/.env")
-gateway=$(docker ps -q \
-  --filter 'label=com.docker.swarm.service.name=swarm-1_gateway')
+gateway=$(docker ps -q --filter 'label=com.docker.swarm.service.name=swarm-1_gateway')
+token=$(docker exec "$(docker ps -q --filter 'label=com.docker.swarm.service.name=swarm-1_rq_api')" \
+    curl -sS -H 'X-User-Uid: 1' 'http://localhost:8000/api/v1/jwt/2' | jq -r '.token')
+node_id=$(ls mnt/localhost)
 
 docker exec "$gateway" curl -sS \
   -b "JWT_Token=$token" \
-  -H 'Host: <NODE_ID>.highclaws.com' \
+  -H "Host: ${node_id}.highclaws.com" \
   http://localhost/mgr/api/v1/ready
-```
-
-Expected response:
-
-```json
-{"status":"ready"}
 ```
 
 ## Tear Down The Sandbox
 
-The localhost provider's teardown step is a no-op by design; stop the sandbox
-manually before provisioning another one:
-
 ```bash
-docker compose \
-  -p <NODE_ID> \
-  -f sandbox_server.yml \
-  -f sandbox_server.localhost.yml \
-  --env-file "mnt/localhost/<NODE_ID>/.env" \
-  down -v --remove-orphans
+docker stack rm swarm-1
+docker stop $(docker ps -q)
+docker rm -f $(docker ps -aq)
+docker container prune -f
+docker volume rm $(docker volume ls -q)
+docker network prune -f
+sudo umount ./mnt/jfs*
+sudo rm -rf ./mnt
 ```
-
-Then reset the sandbox runtime state. The JuiceFS bind propagation leaves FUSE
-mounts on the host after teardown, so they must be unmounted before the state
-directories can be removed:
-
-```bash
-sudo umount -l \
-  mnt/jfs/disks mnt/jfs \
-  mnt/jfs-bkup/disks mnt/jfs-bkup \
-  2>/dev/null || true
-
-sudo find mnt -mindepth 1 -maxdepth 1 -not -name localhost \
-  -exec rm -rf {} +
-```
-
-This removes everything under `mnt/` except `mnt/localhost`, which keeps the
-generated environments for inspection.
-
-If the teardown step is skipped, the next provision fails with a clear
-"Stale sandbox runtime state" error until the mounts above are cleared.
-If the next provision starts while a previous sandbox is still running, the
-fixed host ports will conflict and the new provision will also fail.
