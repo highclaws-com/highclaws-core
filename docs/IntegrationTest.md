@@ -15,6 +15,16 @@ Load local configuration:
 source ./config.local.env
 ```
 
+Create the dedicated local mTLS overlay:
+
+```bash
+docker network inspect localhost_sandbox_net >/dev/null 2>&1 || \
+  docker network create \
+    --driver overlay \
+    --attachable \
+    localhost_sandbox_net
+```
+
 ## Start The WireGuard Proxy Server
 
 Start the WireGuard server and proxy network:
@@ -192,6 +202,7 @@ docker exec \
 ```
 
 Run the reset commands separately; the options are mutually exclusive.
+
 ## Submit A Provision Request
 
 Enqueue the full bucket, localhost VPS, and proxy chain:
@@ -228,3 +239,54 @@ docker exec \
   "$(docker ps -q --filter 'label=com.docker.swarm.service.name=swarm-1_rq_api')" \
   curl -sS "http://localhost:8000/api/v1/job/<JOB_ID>"
 ```
+
+## Verify The Result
+
+Check that all sandbox containers are running:
+
+```bash
+docker compose \
+  -p <NODE_ID> \
+  -f sandbox_server.yml \
+  -f sandbox_server.localhost.yml \
+  --env-file "mnt/localhost/<NODE_ID>/.env" \
+  ps
+```
+
+Check the authenticated `/mgr` route through the central gateway:
+
+```bash
+token=$(sed -n 's/^SANDBOX_JWT=//p' "mnt/localhost/<NODE_ID>/.env")
+gateway=$(docker ps -q \
+  --filter 'label=com.docker.swarm.service.name=swarm-1_gateway')
+
+docker exec "$gateway" curl -sS \
+  -b "JWT_Token=$token" \
+  -H 'Host: <NODE_ID>.highclaws.com' \
+  http://localhost/mgr/api/v1/ready
+```
+
+Expected response:
+
+```json
+{"status":"ready"}
+```
+
+## Tear Down The Sandbox
+
+The localhost provider's teardown step is a no-op by design; stop the sandbox
+manually before provisioning another one:
+
+```bash
+docker compose \
+  -p <NODE_ID> \
+  -f sandbox_server.yml \
+  -f sandbox_server.localhost.yml \
+  --env-file "mnt/localhost/<NODE_ID>/.env" \
+  down -v --remove-orphans
+```
+
+This removes the containers, networks, and named volumes. The generated
+environment in `mnt/localhost/<NODE_ID>` is kept for inspection. If the next
+provision starts while a previous sandbox is still running, the fixed host
+ports will conflict and the new provision will fail.
