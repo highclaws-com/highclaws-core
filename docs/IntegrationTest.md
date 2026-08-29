@@ -1,0 +1,189 @@
+# Localhost Provisioning Integration Test
+
+## Configure The Host
+
+Label the local Swarm manager as the control node:
+
+```bash
+docker node update --label-add control=true \
+  "$(sudo docker info --format '{{.Swarm.NodeID}}')"
+```
+
+Load local configuration:
+
+```bash
+source ./config.local.env
+```
+
+## Start The WireGuard Proxy Server
+
+Start the WireGuard server and proxy network:
+
+```bash
+docker compose -f sandbox_server.yml -p g \
+  up -d wireguard-server proxy
+```
+
+## Start The Local Database
+
+Start PostgreSQL and its WireGuard client:
+
+```bash
+WG_CLIENT_IP=10.8.0.1 \
+docker compose -f db_client.yml -p db_1 \
+  up -d --remove-orphans
+```
+
+Connect the database client to the local WireGuard gateway:
+
+```bash
+./app/wg_customized/connect.sh \
+  "$USER" "$HOSTNAME" \
+  g-wireguard-server-1 \
+  db_1-wireguard_client-1
+```
+
+## Start Local S3
+
+Start SeaweedFS and its WireGuard client:
+
+```bash
+SEAWEED_HOST0="$HOSTNAME" WG_CLIENT_IP=10.8.0.2 \
+docker compose -f s3_client.yml -p s3_2 \
+  up -d --remove-orphans
+```
+
+Connect the S3 client to the local WireGuard gateway:
+
+```bash
+./app/wg_customized/connect.sh \
+  "$USER" "$HOSTNAME" \
+  g-wireguard-server-1 \
+  s3_2-wireguard_client-1
+```
+
+Configure SeaweedFS S3 credentials:
+
+```bash
+docker exec -i s3_2-seaweed_filer-1 \
+  weed shell -master=seaweed_master:9333 <<'EOF'
+s3.configure -access_key any -secret_key any -user admin -actions Admin,Read,Write -apply
+EOF
+```
+
+## Select Local Providers
+
+Set the providers in `app/rq_provision/cloud-init/specs.ini`:
+
+```ini
+[provider]
+gateway = gce
+vps = localhost
+s3 = local
+```
+
+Set the local S3 endpoint in `secrets/provision/s3.ini`:
+
+```ini
+[local]
+s3_access_key=any
+s3_secret_key=any
+s3_endpoint_url=http://<LOCALHOST_PUBLIC_IP>:8333
+```
+
+## Prepare Sandbox Images
+
+Authenticate to GHCR:
+
+```bash
+echo "$GITHUB_PAT" |
+  docker login ghcr.io -u "$DOCKER_USER_NAME" --password-stdin
+```
+
+Pull runtime images without local build contexts:
+
+```bash
+docker compose -f sandbox_server.yml \
+  pull --ignore-buildable
+```
+
+## Build And Deploy The Central Swarm
+
+Build the central services with localhost overrides:
+
+```bash
+docker compose \
+  -f swarm_service.yml \
+  -f swarm_service.localhost.yml \
+  build
+```
+
+Deploy the central stack:
+
+```bash
+docker stack deploy \
+  --prune \
+  --compose-file swarm_service.yml \
+  --compose-file swarm_service.localhost.yml \
+  swarm-1 \
+  --resolve-image never
+```
+
+## Initialize Local Auth
+
+Initialize the auth schema and local users:
+
+```bash
+docker exec \
+  "$(docker ps -q --filter 'label=com.docker.swarm.service.name=swarm-1_auth')" \
+  node database.js --reset
+```
+
+## Add A Mock Subscription
+
+Give `uid=2` one local VPS unit:
+
+```bash
+docker exec \
+  "$(docker ps -q --filter 'label=com.docker.swarm.service.name=swarm-1_billing')" \
+  python test.py \
+  --uid 2 \
+  --plan-id 4
+```
+
+## Submit A Provision Request
+
+Enqueue the full bucket, localhost VPS, and proxy chain:
+
+```bash
+docker exec \
+  "$(docker ps -q --filter 'label=com.docker.swarm.service.name=swarm-1_rq_api')" \
+  curl -sS \
+  -H 'X-User-Uid: 2' \
+  -H 'Content-Type: application/json' \
+  -X POST \
+  'http://localhost:8000/api/v1/job/sandbox_low_tier1/local-test' \
+  -d '{}'
+```
+
+## Inspect Provisioning
+
+Inspect worker output:
+
+```bash
+docker service logs --follow swarm-1_rq_worker
+```
+
+Inspect local Compose projects:
+
+```bash
+docker compose ls
+```
+
+Inspect a returned RQ job ID:
+
+```bash
+docker exec \
+  "$(docker ps -q --filter 'label=com.docker.swarm.service.name=swarm-1_rq_api')" \
+  curl -sS "http://localhost:8000/api/v1/job/<JOB_ID>"
+```
