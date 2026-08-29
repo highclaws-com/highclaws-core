@@ -107,6 +107,17 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
     })
     env_file.write_bytes(b"".join(key + b"=" + value + b"\n" for key, value in env.items()))
 
+    subprocess.run(
+        [
+            "docker", "login", os.environ["BOOTSTRAP_DOCKER_REGISTRY"],
+            "-u", os.environ["BOOTSTRAP_DOCKER_USER_NAME"],
+            "--password-stdin",
+        ],
+        input=os.environ["BOOTSTRAP_GITHUB_PAT"],
+        text=True,
+        check=True,
+    )
+
     args = ["up", "-d", "--remove-orphans", "--quiet-pull", "--pull", "missing"]
     if os.getenv("LOCALHOST_SANDBOX_BUILD", "false").lower() == "true":
         args.append("--build")
