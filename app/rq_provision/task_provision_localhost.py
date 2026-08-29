@@ -41,9 +41,7 @@ def _compose(project, env_file, *args, check=True):
     )
 
 
-def _prepare_bind_dirs(project, env_file):
-    # Bind sources with shared/rslave propagation must exist before container
-    # creation; Docker does not auto-create them.
+def _prepare_runtime_binds(project, env_file):
     repo_dir = Path(os.environ["LOCALHOST_REPO_DIR"])
     result = subprocess.run(
         _compose_cmd(project, env_file, "config", "--format", "json"),
@@ -53,11 +51,37 @@ def _prepare_bind_dirs(project, env_file):
         text=True,
     )
     config = json.loads(result.stdout)
+    sources = set()
     for service in config.get("services", {}).values():
         for volume in service.get("volumes", []):
             source = volume.get("source") if volume.get("type") == "bind" else None
-            if source and not Path(source).exists():
-                Path(source).mkdir(parents=True, exist_ok=True)
+            if source:
+                sources.add(Path(source).resolve())
+
+    # Convention: sandbox runtime state is under ./mnt; generated localhost
+    # control files are under ./mnt/localhost and survive the reset.
+    mnt_dir = (repo_dir / "mnt").resolve()
+    runtime_roots = set()
+    runtime_sources = set()
+    for source in sources:
+        try:
+            relative = source.relative_to(mnt_dir)
+        except ValueError:
+            continue
+        if relative.parts and relative.parts[0] != "localhost":
+            runtime_roots.add(mnt_dir / relative.parts[0])
+            runtime_sources.add(source)
+
+    for root in runtime_roots:
+        shutil.rmtree(root, ignore_errors=True)
+    try:
+        for source in runtime_sources:
+            source.mkdir(parents=True, exist_ok=True)
+    except OSError as error:
+        raise RuntimeError(
+            "Stale sandbox runtime state under mnt/; run the sandbox teardown "
+            "steps in docs/IntegrationTest.md before provisioning again"
+        ) from error
 
 
 def _render_files(spec, exchange):
@@ -94,6 +118,7 @@ def _evaluate_env(init_env):
 def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
     repo_dir = Path(os.environ["LOCALHOST_REPO_DIR"])
     public_ip = os.environ["LOCALHOST_PUBLIC_IP"]
+    gateway_container = f"{node_id}-gateway-1"
     job = update_job_meta("progress", "Starting localhost sandbox")
     exchange = dict(
         init_agents=init_agents,
@@ -124,6 +149,12 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
     capacity_gib = max(1, free_gib - int(env.get(b"SANDBOX_VM_SYSTEM_DISK_GB", b"5")))
     env.update({
         b"SANDBOX_PUBLIC_IP": public_ip.encode(),
+        b"LOCALHOST_PUBLIC_IP": public_ip.encode(),
+        b"LOCALHOST_GATEWAY_DOMAIN": env[b"SANDBOX_CA_DOMAIN"],
+        b"LOCALHOST_CA_SNI": env[b"SANDBOX_CA_CALLBK_SNI"],
+        b"LOCALHOST_PROVISION_CALLBACK": env[
+            b"SANDBOX_PROVISION_API_CALLBK_PREFIX"
+        ].replace(b"https://", b"http://", 1),
         b"SANDBOX_HTTPS_PORT": str(HTTPS_PORT).encode(),
         b"SANDBOX_HTTP_PORT": str(HTTP_PORT).encode(),
         b"SANDBOX_WG_PORT": str(WG_PORT).encode(),
@@ -139,7 +170,7 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
     })
     env_file.write_bytes(b"".join(key + b"=" + value + b"\n" for key, value in env.items()))
 
-    _prepare_bind_dirs(node_id, env_file)
+    _prepare_runtime_binds(node_id, env_file)
 
     subprocess.run(
         [
@@ -165,10 +196,10 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
     return dict(
         provider="localhost",
         node_name=f"localhost-{node_id}",
-        public_ips=[public_ip],
+        public_ips=[gateway_container],
         private_ips=[public_ip],
         data_center="localhost",
-        upstream_port=HTTPS_PORT,
+        upstream_port=443,
         webdav_port=8090,
         rsync_port=873,
         sandbox_public_wg_port=WG_PORT,

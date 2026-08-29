@@ -90,6 +90,7 @@ services:
       - GATEWAY_DOMAIN=${GATEWAY_DOMAIN}
       - GATEWAY_CF_PROTECT=${GATEWAY_CF_PROTECT}
       - DISCOVERY_MODE=container
+      - DISCOVERY_COMPOSE_PROJECT=${BOOTSTRAP_NODE_ID}
     depends_on:
       - gateway
     networks:
@@ -211,6 +212,7 @@ services:
       - JFS_INIT_CACHE=/var/jfs_cache
       - JFS_LOWER_MOUNT=/mnt/jfs
       - JFS_BKUP_MOUNT=/mnt/jfs-bkup
+      - DISKS_FOLDER_NAME=${SANDBOX_DISKS_FOLDER_NAME}
       - JFS_CACHE_SIZE_MB=${JFS_CACHE_SIZE_MB}
       - JFS_CAPACITY_GB=${JFS_CAPACITY_GB}
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
@@ -554,15 +556,15 @@ services:
       dockerfile: Dockerfile
     volumes:
       - type: bind
-        source: ./mnt/jfs-bkup/${SANDBOX_DISKS_FOLDER_NAME}
-        target: /data
+        source: ./mnt/jfs-bkup
+        target: /mnt/jfs-bkup
         read_only: true
         bind:
           propagation: rslave
       - ./mnt/rsync:/mnt/rsync:ro
       - ./scripts/webdav_inject_rsync_token.sh:/webdav_inject_rsync_token.sh:ro
     environment:
-      - ROOT=/data
+      - ROOT=/mnt/jfs-bkup/${SANDBOX_DISKS_FOLDER_NAME}
       - PORT=8090
       - WEBDAV_PREFIX=/webdav
       - RSYNC_SECRETS_FILE=/mnt/rsync/rsyncd.secrets
@@ -572,7 +574,7 @@ services:
       - /bin/sh
       - -c
       - |
-        mount | grep -q 'on /data type fuse.juicefs' || exit 1
+        mount | grep -q 'on /mnt/jfs-bkup type fuse.juicefs' || exit 1
         exec su-exec agent webdav
     depends_on:
       jfs_mount_bkup:

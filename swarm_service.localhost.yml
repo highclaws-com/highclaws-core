@@ -1,4 +1,8 @@
 services:
+  gateway:
+    networks:
+      - localhost_simulated_internet
+
   rq_worker:
     environment:
       - LOCALHOST_REPO_DIR=${LOCALHOST_REPO_DIR:?Set LOCALHOST_REPO_DIR to the absolute repository path}
@@ -13,3 +17,7 @@ services:
       placement:
         constraints:
           - node.labels.control == true
+
+networks:
+  localhost_simulated_internet:
+    external: true

@@ -3,10 +3,20 @@
 # reach the local gateway without public DNS.
 services:
   gateway:
+    environment:
+      SANDBOX_PROVISION_API_CALLBK_PREFIX: "${LOCALHOST_PROVISION_CALLBACK}"
     extra_hosts:
-      - "${SANDBOX_CA_DOMAIN}:${LOCALHOST_PUBLIC_IP}"
-      - "${SANDBOX_CA_CALLBK_SNI}:${LOCALHOST_PUBLIC_IP}"
+      - "${LOCALHOST_GATEWAY_DOMAIN}:${LOCALHOST_PUBLIC_IP}"
+      - "${LOCALHOST_CA_SNI}:${LOCALHOST_PUBLIC_IP}"
+    networks:
+      localhost_simulated_internet:
 
   sandbox_mgr:
+    environment:
+      SANDBOX_PROVISION_API_CALLBK_PREFIX: "${LOCALHOST_PROVISION_CALLBACK}"
     extra_hosts:
-      - "${SANDBOX_CA_DOMAIN}:${LOCALHOST_PUBLIC_IP}"
+      - "${LOCALHOST_GATEWAY_DOMAIN}:${LOCALHOST_PUBLIC_IP}"
+
+networks:
+  localhost_simulated_internet:
+    external: true

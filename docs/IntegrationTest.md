@@ -15,14 +15,16 @@ Load local configuration:
 source ./config.local.env
 ```
 
-Create the dedicated local mTLS overlay:
+Create the simulated local internet: the overlay network both gateways join,
+playing the role the public internet plays between the central gateway and a
+sandbox VM in production:
 
 ```bash
-docker network inspect localhost_sandbox_net >/dev/null 2>&1 || \
+docker network inspect localhost_simulated_internet >/dev/null 2>&1 || \
   docker network create \
     --driver overlay \
     --attachable \
-    localhost_sandbox_net
+    localhost_simulated_internet
 ```
 
 ## Start The WireGuard Proxy Server
@@ -286,7 +288,24 @@ docker compose \
   down -v --remove-orphans
 ```
 
-This removes the containers, networks, and named volumes. The generated
-environment in `mnt/localhost/<NODE_ID>` is kept for inspection. If the next
-provision starts while a previous sandbox is still running, the fixed host
-ports will conflict and the new provision will fail.
+Then reset the sandbox runtime state. The JuiceFS bind propagation leaves FUSE
+mounts on the host after teardown, so they must be unmounted before the state
+directories can be removed:
+
+```bash
+sudo umount -l \
+  mnt/jfs/disks mnt/jfs \
+  mnt/jfs-bkup/disks mnt/jfs-bkup \
+  2>/dev/null || true
+
+sudo find mnt -mindepth 1 -maxdepth 1 -not -name localhost \
+  -exec rm -rf {} +
+```
+
+This removes everything under `mnt/` except `mnt/localhost`, which keeps the
+generated environments for inspection.
+
+If the teardown step is skipped, the next provision fails with a clear
+"Stale sandbox runtime state" error until the mounts above are cleared.
+If the next provision starts while a previous sandbox is still running, the
+fixed host ports will conflict and the new provision will also fail.
