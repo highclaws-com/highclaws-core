@@ -54,6 +54,7 @@ from task_utils import (
 from task_provision_s3       import task_provision_s3_bucket, task_attach_s3_bucket, task_teardown_s3_bucket
 from task_provision_gce      import task_provision_gce_node, task_teardown_gce_node
 from task_provision_selfhost import task_provision_selfhost_node, task_teardown_selfhost_node
+from task_provision_localhost import task_provision_localhost_node, task_teardown_localhost_node
 from task_provision_proxy    import task_provision_mtls_proxy, task_teardown_mtls_proxy
 
 
@@ -66,6 +67,8 @@ def task_teardown_vps_node(provider, **kwargs):
         return task_teardown_selfhost_node(**kwargs)
     elif provider == "gce":
         return task_teardown_gce_node(**kwargs)
+    elif provider == "localhost":
+        return task_teardown_localhost_node(**kwargs)
     else:
         raise NotImplementedError(f"Unsupported VPS provider: {provider}")
 
@@ -154,6 +157,8 @@ def sandbox_provision_start(
         task_provision_vps_node = task_provision_gce_node
     elif vps_provider == "selfhost":
         task_provision_vps_node = task_provision_selfhost_node
+    elif vps_provider == "localhost":
+        task_provision_vps_node = task_provision_localhost_node
     else:
         raise HTTPException(
             status_code=500,
