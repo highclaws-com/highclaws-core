@@ -170,8 +170,28 @@ docker exec \
   --uid 2 \
   --plan-id 4
 ```
-Replace `--plan-id` with `--reset-trial-usage` after trial hours end.
 
+Reset the four-hour trial window before another test run:
+
+```bash
+docker exec \
+  "$(docker ps -q --filter 'label=com.docker.swarm.service.name=swarm-1_billing')" \
+  python test.py \
+  --uid 2 \
+  --reset-trial-usage
+```
+
+Delete stale provisioning records after interrupted or failed test runs:
+
+```bash
+docker exec \
+  "$(docker ps -q --filter 'label=com.docker.swarm.service.name=swarm-1_billing')" \
+  python test.py \
+  --uid 2 \
+  --reset-provisions
+```
+
+Run the reset commands separately; the options are mutually exclusive.
 ## Submit A Provision Request
 
 Enqueue the full bucket, localhost VPS, and proxy chain:
