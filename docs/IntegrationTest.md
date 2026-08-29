@@ -1,5 +1,22 @@
 # Localhost Provisioning Integration Test
 
+## Publish The CDN UI Assets
+
+A `test` push publishes the CDNs for the current commit only:
+
+```bash
+git push origin HEAD:test
+```
+
+Wait until jsDelivr serves the assets (re-run the workflow if it stalls):
+
+```bash
+curl -sf "https://cdn.jsdelivr.net/gh/highclaws-com/cdn-ui-landing@sha-$(git rev-parse --short=12 HEAD)/"
+```
+
+Keep the checkout at this commit through the central Swarm build below, so
+`SOURCE_GIT_SHA` matches the published assets.
+
 ## Configure The Host
 
 Label the local Swarm manager as the control node:
