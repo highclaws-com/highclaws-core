@@ -150,6 +150,7 @@ docker exec \
   --uid 2 \
   --plan-id 4
 ```
+Replace `--plan-id` with `--reset-trial-usage` after trial hours end.
 
 ## Submit A Provision Request
 

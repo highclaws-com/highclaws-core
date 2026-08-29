@@ -39,6 +39,7 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--plan-id", type=int)
     mode.add_argument("--delete", action="store_true")
+    mode.add_argument("--reset-trial-usage", action="store_true")
     parser.add_argument("--quantity", type=int, default=1)
     parser.add_argument("--status", default="active")
     parser.add_argument("--months", type=int, default=1)
@@ -49,6 +50,23 @@ def main():
 
     with psycopg.connect(billing.DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
+            if args.reset_trial_usage:
+                cur.execute(
+                    '''
+                    UPDATE "BillingUsage"
+                    SET month_trial_started_at = NULL
+                    WHERE uid = %s
+                      AND period_closed_at IS NULL
+                    ''',
+                    (args.uid,),
+                )
+                conn.commit()
+                print(
+                    f"Reset local VPS trial usage for uid={args.uid}: "
+                    f"updated={cur.rowcount}"
+                )
+                return
+
             if args.delete:
                 cur.execute(
                     '''
