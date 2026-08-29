@@ -1,0 +1,12 @@
+# Localhost-only compose override for the integration-test sandbox provider.
+# Maps the central gateway domains to the host address so sandbox services can
+# reach the local gateway without public DNS.
+services:
+  gateway:
+    extra_hosts:
+      - "${SANDBOX_CA_DOMAIN}:${LOCALHOST_PUBLIC_IP}"
+      - "${SANDBOX_CA_CALLBK_SNI}:${LOCALHOST_PUBLIC_IP}"
+
+  sandbox_mgr:
+    extra_hosts:
+      - "${SANDBOX_CA_DOMAIN}:${LOCALHOST_PUBLIC_IP}"

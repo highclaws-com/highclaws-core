@@ -19,19 +19,45 @@ HTTP_PORT = int(os.getenv("LOCALHOST_HTTP_PORT", "9080"))
 WG_PORT = int(os.getenv("LOCALHOST_WG_PORT", "15182"))
 
 
+def _compose_cmd(project, env_file, *args):
+    repo_dir = Path(os.environ["LOCALHOST_REPO_DIR"])
+    return [
+        "docker", "compose",
+        "-p", project,
+        "-f", str(repo_dir / "sandbox_server.yml"),
+        # Route the sandbox callback domains to the local central gateway.
+        "-f", str(repo_dir / "sandbox_server.localhost.yml"),
+        "--env-file", str(env_file),
+        *args,
+    ]
+
+
 def _compose(project, env_file, *args, check=True):
     repo_dir = Path(os.environ["LOCALHOST_REPO_DIR"])
     return subprocess.run(
-        [
-            "docker", "compose",
-            "-p", project,
-            "-f", str(repo_dir / "sandbox_server.yml"),
-            "--env-file", str(env_file),
-            *args,
-        ],
+        _compose_cmd(project, env_file, *args),
         cwd=repo_dir,
         check=check,
     )
+
+
+def _prepare_bind_dirs(project, env_file):
+    # Bind sources with shared/rslave propagation must exist before container
+    # creation; Docker does not auto-create them.
+    repo_dir = Path(os.environ["LOCALHOST_REPO_DIR"])
+    result = subprocess.run(
+        _compose_cmd(project, env_file, "config", "--format", "json"),
+        cwd=repo_dir,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    config = json.loads(result.stdout)
+    for service in config.get("services", {}).values():
+        for volume in service.get("volumes", []):
+            source = volume.get("source") if volume.get("type") == "bind" else None
+            if source and not Path(source).exists():
+                Path(source).mkdir(parents=True, exist_ok=True)
 
 
 def _render_files(spec, exchange):
@@ -104,8 +130,16 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
         b"SANDBOX_AGENTS_FILE_PATH": str(agents_file).encode(),
         b"JFS_CAPACITY_GB": str(capacity_gib).encode(),
         b"JFS_CACHE_SIZE_MB": str(capacity_gib * 1000).encode(),
+        # Plain HTTP so the sandbox bootstrap curl does not require public CA
+        # trust; the local gateway serves /provision on port 80 and the CA
+        # bootstrap pins its root via fingerprint.
+        b"SANDBOX_PROVISION_API_CALLBK_PREFIX": env[
+            b"SANDBOX_PROVISION_API_CALLBK_PREFIX"
+        ].replace(b"https://", b"http://", 1),
     })
     env_file.write_bytes(b"".join(key + b"=" + value + b"\n" for key, value in env.items()))
+
+    _prepare_bind_dirs(node_id, env_file)
 
     subprocess.run(
         [
