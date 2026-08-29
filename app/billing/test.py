@@ -40,6 +40,7 @@ def main():
     mode.add_argument("--plan-id", type=int)
     mode.add_argument("--delete", action="store_true")
     mode.add_argument("--reset-trial-usage", action="store_true")
+    mode.add_argument("--reset-provisions", action="store_true")
     parser.add_argument("--quantity", type=int, default=1)
     parser.add_argument("--status", default="active")
     parser.add_argument("--months", type=int, default=1)
@@ -50,6 +51,23 @@ def main():
 
     with psycopg.connect(billing.DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
+            if args.reset_provisions:
+                deleted = {}
+                for table in (
+                    "SandboxReload",
+                    "SandboxExclusiveKey",
+                    "ModelKeys",
+                    "ProvisionProxy",
+                    "ProvisionVPS",
+                    "ProvisionBkt",
+                    "Sandbox",
+                ):
+                    cur.execute(f'DELETE FROM "{table}" WHERE user_uid = %s', (args.uid,))
+                    deleted[table] = cur.rowcount
+                conn.commit()
+                print(f"Reset local provisions for uid={args.uid}: {deleted}")
+                return
+
             if args.reset_trial_usage:
                 cur.execute(
                     '''
