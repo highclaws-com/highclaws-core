@@ -56,6 +56,10 @@ else
   mkdir -p "${JFS_INIT_MOUNT}/lower" "${JFS_INIT_MOUNT}/bkup"
 fi
 
+mkdir -p \
+  "${JFS_INIT_MOUNT}/lower/${DISKS_FOLDER_NAME:?}" \
+  "${JFS_INIT_MOUNT}/bkup/${DISKS_FOLDER_NAME}"
+
 sync
 
 echo "Copying ${JFS_META_LOWER} metadata into ${JFS_META_BKUP}..."
