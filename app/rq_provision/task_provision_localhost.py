@@ -118,9 +118,10 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
         check=True,
     )
 
-    args = ["up", "-d", "--remove-orphans", "--quiet-pull", "--pull", "missing"]
-    if os.getenv("LOCALHOST_SANDBOX_BUILD", "false").lower() == "true":
-        args.append("--build")
+    args = [
+        "up", "-d", "--remove-orphans",
+        "--build", "--pull", "never",
+    ]
     try:
         _compose(node_id, env_file, *args)
     except Exception:

@@ -6,7 +6,6 @@ services:
       - LOCALHOST_HTTPS_PORT=${LOCALHOST_HTTPS_PORT:-9443}
       - LOCALHOST_HTTP_PORT=${LOCALHOST_HTTP_PORT:-9080}
       - LOCALHOST_WG_PORT=${LOCALHOST_WG_PORT:-15182}
-      - LOCALHOST_SANDBOX_BUILD=${LOCALHOST_SANDBOX_BUILD:-false}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ${LOCALHOST_REPO_DIR:?Set LOCALHOST_REPO_DIR to the absolute repository path}:${LOCALHOST_REPO_DIR:?Set LOCALHOST_REPO_DIR to the absolute repository path}
