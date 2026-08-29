@@ -120,7 +120,7 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
 
     args = [
         "up", "-d", "--remove-orphans",
-        "--build", "--pull", "never",
+        "--no-build", "--pull", "never",
     ]
     try:
         _compose(node_id, env_file, *args)

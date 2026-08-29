@@ -107,6 +107,26 @@ docker compose -f sandbox_server.yml \
   pull --ignore-buildable
 ```
 
+This prepares services without a local `build:` definition, such as PostgreSQL,
+Redis, etcd, Collabora, JuiceFS, WireGuard, and autoheal.
+
+Build sandbox services from the current checkout:
+
+```bash
+docker compose -f sandbox_server.yml build
+```
+
+This builds services with a local `build:` definition, including uncommitted
+source changes from the current checkout.
+
+Run both commands when setting up a new host. For later test runs, rerun the
+build command after changing sandbox source code. Rerun
+`pull --ignore-buildable` only when runtime image tags change or an image is
+missing locally.
+
+The localhost provision task starts the sandbox with `--no-build --pull never`,
+so it only uses images prepared by these host-side commands.
+
 ## Build And Deploy The Central Swarm
 
 Build the central services with localhost overrides:
