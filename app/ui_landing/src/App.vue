@@ -54,7 +54,7 @@
           v-if="!isPricingRoute"
           class="hidden md:flex items-center gap-8 absolute left-1/2 -translate-x-1/2"
         >
-          <a :href="CONSOLE_URL" :class="navLinkClass">{{ t("login_register") }}</a>
+          <a :href="LOGIN_URL" :class="navLinkClass">{{ t("login_register") }}</a>
           <a href="#features" @click.prevent="scrollToSection('features')" :class="navLinkClass">{{ t("nav_features") }}</a>
           <a href="#" @click.prevent="scrollToSection('pricing')" :class="navLinkClass">{{ t("nav_pricing") }}</a>
           <a href="#" @click.prevent="scrollToSection('qa')" :class="navLinkClass">{{ t("nav_qa") }}</a>
@@ -118,7 +118,7 @@
             />
             <Button
               as="a"
-              :href="CONSOLE_URL"
+              :href="LOGIN_URL"
               :label="t('login_register')"
               severity="secondary"
               outlined
@@ -748,6 +748,7 @@ const landingNameWords = computed(() =>
 );
 
 const CONSOLE_URL = "/console";
+const LOGIN_URL = `/u/login?next=${encodeURIComponent(CONSOLE_URL)}`;
 const LEGAL_BASE_URL = `${(import.meta.env.VITE_LEGAL_BASE_URL || "/").replace(/\/+$/, "")}/`;
 const LEGAL_TERMS_URL = `${LEGAL_BASE_URL}terms/`;
 const LEGAL_PRIVACY_URL = `${LEGAL_BASE_URL}privacy/`;
