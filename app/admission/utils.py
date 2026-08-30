@@ -134,7 +134,7 @@ def insert_admission_code(
         (
             code,
             uid,
-            Jsonb(bonus) if bonus is not None else None,
+            Jsonb(bonus or {}),
             priority_boost,
             max_uses,
             expiry_hours,

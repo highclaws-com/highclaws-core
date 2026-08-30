@@ -181,7 +181,12 @@ def mock_s3_usage(uid, used_s3_cents):
     )
 
 
-def calculate_model_usage_cost(used_model_tokens, plan_quantity, plan_name):
+def calculate_model_usage_cost(
+    used_model_tokens,
+    plan_quantity,
+    plan_name,
+    model_quota_dollars_addition=0,
+):
     with open(
         os.environ.get("MODEL_PRICING_PATH", "/app/model_pricing.json"),
         encoding="utf-8",
@@ -206,6 +211,7 @@ def calculate_model_usage_cost(used_model_tokens, plan_quantity, plan_name):
         "quota_microdollars": (
             plan_quota.get(plan_name, plan_quota["_"])
             * plan_quantity
+            + model_quota_dollars_addition * 1_000_000
         ),
         "pricing": pricing,
     }
@@ -219,7 +225,11 @@ def get_user_model_quota(uid: int):
                 SELECT
                     usage.used_quota__model_tokens,
                     sub.quantity AS plan_quantity,
-                    plan.name AS plan_name
+                    plan.name AS plan_name,
+                    COALESCE(
+                        (sub.bonus->>'model_quota_dollars_addition')::bigint,
+                        0
+                    ) AS model_quota_dollars_addition
                 FROM "BillingSubs" sub
                 JOIN "BillingPlans" plan ON plan.id = sub.intended_plan_id
                 JOIN "BillingUsage" usage ON usage.sub_id = sub.id
@@ -243,6 +253,9 @@ def get_user_model_quota(uid: int):
         used_model_tokens=row["used_quota__model_tokens"],
         plan_quantity=row["plan_quantity"],
         plan_name=row["plan_name"],
+        model_quota_dollars_addition=(
+            row["model_quota_dollars_addition"]
+        ),
     )
     return {
         "used_quota__model_tokens": row["used_quota__model_tokens"],
@@ -299,7 +312,11 @@ def _accumulate_model_usage(cur, totals):
                 usage.id,
                 usage.used_quota__model_tokens,
                 sub.quantity,
-                plan.name AS plan_name
+                plan.name AS plan_name,
+                COALESCE(
+                    (sub.bonus->>'model_quota_dollars_addition')::bigint,
+                    0
+                ) AS model_quota_dollars_addition
             FROM "ModelKeys" key
             JOIN "BillingUsage" usage ON usage.uid = key.user_uid
               AND usage.period_closed_at IS NULL
@@ -321,6 +338,9 @@ def _accumulate_model_usage(cur, totals):
                 "tokens": row["used_quota__model_tokens"] or {},
                 "quantity": row["quantity"],
                 "plan_name": row["plan_name"],
+                "model_quota_dollars_addition": (
+                    row["model_quota_dollars_addition"]
+                ),
             },
         )
         for model, tokens in totals[row["api_key"]].items():
@@ -345,7 +365,10 @@ def _over_quota_usage_ids(usage_by_id):
     over = []
     for usage_id, usage in usage_by_id.items():
         quota = calculate_model_usage_cost(
-            usage["tokens"], usage["quantity"], usage["plan_name"]
+            usage["tokens"],
+            usage["quantity"],
+            usage["plan_name"],
+            usage["model_quota_dollars_addition"],
         )
         if quota["used_microdollars"] > quota["quota_microdollars"]:
             over.append(usage_id)

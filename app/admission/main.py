@@ -204,7 +204,8 @@ class AdmissionCodeGenerateRequest(BaseModel):
     uid: int | None = None
     max_uses: int = Field(default=1, ge=1)
     expiry_hours: int = Field(default=CODE_EXPIRY_HOURS, ge=0)
-    trial_hours_addition: int | None = Field(default=None, ge=0)
+    trial_hours_addition: int = Field(default=0, ge=0)
+    model_quota_dollars_addition: int = Field(default=0, ge=0)
     priority_boost: int = Field(default=1, ge=0)
 
 
@@ -216,10 +217,6 @@ def generate_admission_code(
     if uid != 1:
         raise HTTPException(status_code=403, detail="Admin only")
 
-    bonus = None
-    if payload.trial_hours_addition is not None:
-        bonus = {"trial_hours_addition": payload.trial_hours_addition}
-
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor() as cur:
             code = insert_admission_code(
@@ -228,7 +225,10 @@ def generate_admission_code(
                 max_uses=payload.max_uses,
                 expiry_hours=payload.expiry_hours,
                 priority_boost=payload.priority_boost,
-                bonus=bonus,
+                bonus={
+                    "trial_hours_addition": payload.trial_hours_addition,
+                    "model_quota_dollars_addition": payload.model_quota_dollars_addition,
+                },
             )
 
     return {"code": code}
@@ -257,22 +257,19 @@ def redeem_admission_code(
             if not admission_code:
                 raise HTTPException(status_code=400, detail="invalid_code")
 
-            code_bonus = admission_code["bonus"] or {}
-            code_trial_hours = code_bonus.get("trial_hours_addition", 0)
-
             cur.execute(
                 '''
                 UPDATE "BillingSubs"
-                SET bonus = jsonb_set(
-                    COALESCE(bonus, '{}'::jsonb),
-                    '{trial_hours_addition}',
-                    to_jsonb(%s::integer)
-                )
+                SET bonus = %s
                 WHERE uid = %s
                   AND paygate_status = ANY(%s)
                 RETURNING bonus
                 ''',
-                (code_trial_hours, uid, LIKELY_ACTIVE_STATUSES)
+                (
+                    Jsonb(admission_code["bonus"]),
+                    uid,
+                    LIKELY_ACTIVE_STATUSES,
+                )
             )
             sub = cur.fetchone()
             if not sub:
