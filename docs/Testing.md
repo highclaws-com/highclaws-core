@@ -317,7 +317,7 @@ curl -s -X POST https://$GATEWAY_DOMAIN/auth/login \
     -c secrets/cookies.txt
 curl -s -X POST https://$GATEWAY_DOMAIN/admission/api/v1/code/generate \
     -b secrets/cookies.txt -H 'Content-Type: application/json' \
-    -d '{"max_uses": 1, "expiry_hours": 42, "trial_hours_addition": 300}'
+    -d '{"max_uses": 1, "expiry_hours": 42, "trial_hours_addition": 300, "model_quota_dollars_addition": 10}'
 curl -s -X GET https://$GATEWAY_DOMAIN/admission/api/v1/code/validate/42F2C636 \
     -b secrets/cookies.txt
 

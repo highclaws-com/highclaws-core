@@ -95,7 +95,7 @@ Stores admin-created marketing codes and system-generated waitlist access codes.
 |---|---|---|
 | `code` | TEXT PK | generated uppercase token |
 | `uid` | INT nullable | if set, only this user may redeem the code |
-| `bonus` | JSONB nullable | e.g. `{"trial_hours_addition": 164}` |
+| `bonus` | JSONB nullable | trial-hour and model-quota additions |
 | `priority_boost` | INT DEFAULT 1 | optional waitlist priority boost when joining with this code |
 | `max_uses` | INT DEFAULT 1 | total allowed uses |
 | `used_count` | INT DEFAULT 0 | consumed uses |
@@ -189,15 +189,19 @@ Payload:
   "max_uses": 1,
   "expiry_hours": 24,
   "trial_hours_addition": 164,
+  "model_quota_dollars_addition": 10,
   "priority_boost": 1
 }
 ```
 
-`uid` is optional. If `trial_hours_addition` is provided, Admission stores it in
-`AdmissionCode.bonus` as:
+`uid` is optional. Both bonus values default to `0`; model quota is measured in
+dollars. Admission stores the two additions in `AdmissionCode.bonus`:
 
 ```json
-{"trial_hours_addition": 164}
+{
+  "trial_hours_addition": 164,
+  "model_quota_dollars_addition": 10
+}
 ```
 
 ### Code Validation
@@ -322,10 +326,13 @@ Billing has:
 bonus JSONB NOT NULL DEFAULT '{}'::jsonb
 ```
 
-Redeemed trial-hour benefits are stored as:
+Redeemed benefits are stored as:
 
 ```json
-{"trial_hours_addition": 164}
+{
+  "trial_hours_addition": 164,
+  "model_quota_dollars_addition": 10
+}
 ```
 
 `/api/v1/quota/vps/free-trial-usage` calculates effective trial quota as:
@@ -336,6 +343,10 @@ Redeemed trial-hour benefits are stored as:
   + COALESCE((sub.bonus->>'trial_hours_addition')::integer, 0)
 ) * 3600
 ```
+
+The effective model quota is the plan quota multiplied by subscription quantity,
+plus `model_quota_dollars_addition`, converted to the quota engine's internal
+microdollar unit.
 
 ### Active-Plan Redeem
 

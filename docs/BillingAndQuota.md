@@ -144,8 +144,12 @@ billed. The public
 `GET /public/model-quota/{provision_id}` endpoint calculates:
 
 ```text
-quota_per_plan_quantity[plan.name] × subscription quantity - user usage
+quota_per_plan_quantity[plan.name] × subscription quantity
+  + BillingSubs.bonus.model_quota_dollars_addition × 1,000,000
+  - user usage
 ```
+
+The invite-code model quota addition defaults to zero and is measured in dollars.
 
 `sandbox_mgr` polls this quota and stops ClawShell when its local ledger reaches
 the limit. `GET /api/v1/quota/free-model` returns the raw model-usage JSON, so
