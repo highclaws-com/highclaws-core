@@ -268,9 +268,22 @@ node_id=$(ls mnt/localhost)
 
 docker exec "$gateway" curl -sS \
   -b "JWT_Token=$token" \
-  -H "Host: ${node_id}.highclaws.com" \
+  -H "Host: ${node_id}.${GATEWAY_DOMAIN}" \
   http://localhost/mgr/api/v1/ready
 ```
+
+## Web UI
+
+After provisioning:
+
+```bash
+sudo ./scripts/update_local_hosts.sh \
+  "$LOCALHOST_PUBLIC_IP" \
+  "$GATEWAY_DOMAIN" "$STEPCA_CA_SNI" "${node_id}.${GATEWAY_DOMAIN}"
+```
+
+Open the local console at `https://${GATEWAY_DOMAIN}/console`. Trust the local
+Step CA certificate if the browser prompts for it.
 
 ## Tear Down The Sandbox
 
