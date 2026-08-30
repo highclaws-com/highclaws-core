@@ -1,11 +1,9 @@
-# Localhost-only compose override for the integration-test sandbox provider.
-# Maps the central gateway domains to the host address so sandbox services can
-# reach the local gateway without public DNS.
 services:
   gateway:
     environment:
       SANDBOX_PROVISION_API_CALLBK_PREFIX: "${LOCALHOST_PROVISION_CALLBACK}"
     extra_hosts:
+      # Fetch the certificate token from the central gateway during startup.
       - "${LOCALHOST_GATEWAY_DOMAIN}:${LOCALHOST_PUBLIC_IP}"
       - "${LOCALHOST_CA_SNI}:${LOCALHOST_PUBLIC_IP}"
     networks:
@@ -15,6 +13,7 @@ services:
     environment:
       SANDBOX_PROVISION_API_CALLBK_PREFIX: "${LOCALHOST_PROVISION_CALLBACK}"
     extra_hosts:
+      # Send the provisioning callback after initialization completes.
       - "${LOCALHOST_GATEWAY_DOMAIN}:${LOCALHOST_PUBLIC_IP}"
 
 networks:
