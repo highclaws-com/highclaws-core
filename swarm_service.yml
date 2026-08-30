@@ -763,9 +763,6 @@ services:
       - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
       - PROJECT_BUCKET_NAME=${JFS_S3_BUCKET_NAME}
       - S3_CLEANUP_OBJ_LIMIT=${S3_CLEANUP_OBJ_LIMIT}
-      - BILLING_API_URL=http://billing:8000
-      - MODEL_POOL_TASK_HOST=tasks.model_pool
-      - MODEL_POOL_MANAGEMENT_PASSWORD=${MODEL_POOL_MANAGEMENT_PASSWORD}
     volumes:
       - ./app/rq_provision/cloud-init:/cloud-init:ro
       - ./secrets/provision:/secrets:ro

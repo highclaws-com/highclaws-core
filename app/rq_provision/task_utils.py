@@ -28,8 +28,8 @@ import traceback
 db_url = os.getenv('DB_URL', 'postgresql://postgres:postgres@localhost:5432/backend_db')
 MODEL_POOL_TASK_HOST = os.environ.get("MODEL_POOL_TASK_HOST", "tasks.model_pool")
 MODEL_POOL_PORT = int(os.environ.get("MODEL_POOL_PORT", "8317"))
-MODEL_POOL_MANAGEMENT_PASSWORD = os.environ["MODEL_POOL_MANAGEMENT_PASSWORD"]
-BILLING_API_URL = os.environ["BILLING_API_URL"].rstrip("/")
+MODEL_POOL_MANAGEMENT_PASSWORD = os.environ.get("MODEL_POOL_MANAGEMENT_PASSWORD", "")
+BILLING_API_URL = os.environ.get("BILLING_API_URL", "").rstrip("/")
 
 
 ##############
