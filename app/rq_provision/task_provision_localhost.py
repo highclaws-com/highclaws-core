@@ -19,69 +19,21 @@ HTTP_PORT = int(os.getenv("LOCALHOST_HTTP_PORT", "9080"))
 WG_PORT = int(os.getenv("LOCALHOST_WG_PORT", "15182"))
 
 
-def _compose_cmd(project, env_file, *args):
-    repo_dir = Path(os.environ["LOCALHOST_REPO_DIR"])
-    return [
-        "docker", "compose",
-        "-p", project,
-        "-f", str(repo_dir / "sandbox_server.yml"),
-        # Route the sandbox callback domains to the local central gateway.
-        "-f", str(repo_dir / "sandbox_server.localhost.yml"),
-        "--env-file", str(env_file),
-        *args,
-    ]
-
-
 def _compose(project, env_file, *args, check=True):
     repo_dir = Path(os.environ["LOCALHOST_REPO_DIR"])
     return subprocess.run(
-        _compose_cmd(project, env_file, *args),
+        [
+            "docker", "compose",
+            "-p", project,
+            "-f", str(repo_dir / "sandbox_server.yml"),
+            # Route the sandbox callback domains to the local central gateway.
+            "-f", str(repo_dir / "sandbox_server.localhost.yml"),
+            "--env-file", str(env_file),
+            *args,
+        ],
         cwd=repo_dir,
         check=check,
     )
-
-
-def _prepare_runtime_binds(project, env_file):
-    repo_dir = Path(os.environ["LOCALHOST_REPO_DIR"])
-    result = subprocess.run(
-        _compose_cmd(project, env_file, "config", "--format", "json"),
-        cwd=repo_dir,
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    config = json.loads(result.stdout)
-    sources = set()
-    for service in config.get("services", {}).values():
-        for volume in service.get("volumes", []):
-            source = volume.get("source") if volume.get("type") == "bind" else None
-            if source:
-                sources.add(Path(source).resolve())
-
-    # Convention: sandbox runtime state is under ./mnt; generated localhost
-    # control files are under ./mnt/localhost and survive the reset.
-    mnt_dir = (repo_dir / "mnt").resolve()
-    runtime_roots = set()
-    runtime_sources = set()
-    for source in sources:
-        try:
-            relative = source.relative_to(mnt_dir)
-        except ValueError:
-            continue
-        if relative.parts and relative.parts[0] != "localhost":
-            runtime_roots.add(mnt_dir / relative.parts[0])
-            runtime_sources.add(source)
-
-    for root in runtime_roots:
-        shutil.rmtree(root, ignore_errors=True)
-    try:
-        for source in runtime_sources:
-            source.mkdir(parents=True, exist_ok=True)
-    except OSError as error:
-        raise RuntimeError(
-            "Stale sandbox runtime state under mnt/; run the sandbox teardown "
-            "steps in docs/IntegrationTest.md before provisioning again"
-        ) from error
 
 
 def _render_files(spec, exchange):
@@ -177,8 +129,6 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
         ].replace(b"https://", b"http://", 1),
     })
     env_file.write_bytes(b"".join(key + b"=" + value + b"\n" for key, value in env.items()))
-
-    _prepare_runtime_binds(node_id, env_file)
 
     subprocess.run(
         [
