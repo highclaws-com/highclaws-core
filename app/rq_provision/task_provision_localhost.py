@@ -98,11 +98,23 @@ def _render_files(spec, exchange):
 def _evaluate_env(init_env):
     repo_dir = Path(os.environ["LOCALHOST_REPO_DIR"])
     result = subprocess.run(
+        # Evaluate init.env in a clean Bash environment and print its exports.
+        #
+        # env [options] [NAME=VALUE ...] command [arguments ...]
+        # - `env -i` clears all inherited environment variables.
+        # - `HOME=...` and `PATH=...` add back the variables needed by Bash.
+        # - `bash -c script name argument ...` runs `script`; here, the script
+        #   sources init.env and `env -0` prints its exported variables.
+        # - `evaluate-env` is the script name; `str(init_env)` is its first argument.
         [
             "env", "-i",
             "HOME=/root",
             "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-            "bash", "-c", 'source "$1"; env -0', "bash", str(init_env),
+            "bash",
+                "-c",
+                'source "$1"; env -0',
+                "evaluate-env",
+                str(init_env),
         ],
         cwd=repo_dir,
         check=True,
