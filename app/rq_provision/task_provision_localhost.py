@@ -102,7 +102,7 @@ def _evaluate_env(init_env):
             "env", "-i",
             "HOME=/root",
             "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-            "bash", "-c", 'set -a; source "$1"; env -0', "bash", str(init_env),
+            "bash", "-c", 'source "$1"; env -0', "bash", str(init_env),
         ],
         cwd=repo_dir,
         check=True,
