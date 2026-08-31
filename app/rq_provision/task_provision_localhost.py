@@ -158,6 +158,13 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
         b"LOCALHOST_PUBLIC_IP": public_ip.encode(),
         b"LOCALHOST_GATEWAY_DOMAIN": env[b"SANDBOX_CA_DOMAIN"],
         b"LOCALHOST_CA_SNI": env[b"SANDBOX_CA_CALLBK_SNI"],
+        # Use a distinct interpolation name because Compose prefers the
+        # rq_worker process environment over --env-file. Reusing
+        # SANDBOX_PROVISION_API_CALLBK_PREFIX here would keep the worker's
+        # HTTPS URL instead of this localhost HTTP URL.
+        b"LOCALHOST_PROVISION_CALLBACK": env[
+            b"SANDBOX_PROVISION_API_CALLBK_PREFIX"
+        ].replace(b"https://", b"http://", 1),
         b"SANDBOX_HTTPS_PORT": str(HTTPS_PORT).encode(),
         b"SANDBOX_HTTP_PORT": str(HTTP_PORT).encode(),
         b"SANDBOX_WG_PORT": str(WG_PORT).encode(),
