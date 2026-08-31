@@ -150,8 +150,7 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
     )
     rendered_env = "\n".join(
         line for line in rendered_env.splitlines()
-        if not line.lstrip().startswith("source ")
-        and "source secrets/config.env" not in line
+        if "source secrets/config.env" not in line
     )
     init_env.write_text(rendered_env + "\n")
     agents_file.write_text(rendered_agents)
