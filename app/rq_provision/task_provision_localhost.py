@@ -19,21 +19,64 @@ HTTP_PORT = int(os.getenv("LOCALHOST_HTTP_PORT", "9080"))
 WG_PORT = int(os.getenv("LOCALHOST_WG_PORT", "15182"))
 
 
+def _compose_cmd(project, env_file, *args):
+    repo_dir = Path(os.environ["LOCALHOST_REPO_DIR"])
+    return [
+        "docker", "compose",
+        "-p", project,
+        "-f", str(repo_dir / "sandbox_server.yml"),
+        # Route the sandbox callback domains to the local central gateway.
+        "-f", str(repo_dir / "sandbox_server.localhost.yml"),
+        "--env-file", str(env_file),
+        *args,
+    ]
+
+
 def _compose(project, env_file, *args, check=True):
     repo_dir = Path(os.environ["LOCALHOST_REPO_DIR"])
     return subprocess.run(
-        [
-            "docker", "compose",
-            "-p", project,
-            "-f", str(repo_dir / "sandbox_server.yml"),
-            # Route the sandbox callback domains to the local central gateway.
-            "-f", str(repo_dir / "sandbox_server.localhost.yml"),
-            "--env-file", str(env_file),
-            *args,
-        ],
+        _compose_cmd(project, env_file, *args),
         cwd=repo_dir,
         check=check,
     )
+
+
+def _prepare_runtime_binds(project, env_file):
+    """Create missing directory bind sources under the repository's mnt/."""
+    repo_dir = Path(os.environ["LOCALHOST_REPO_DIR"])
+    result = subprocess.run(
+        _compose_cmd(project, env_file, "config", "--format", "json"),
+        cwd=repo_dir,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    # The rendered config contains each service's fully expanded volume list.
+    # For example, `./mnt/jfs-bkup:/mnt/jfs-bkup` becomes a bind volume whose
+    # source is `/home/user/highclaws-core/mnt/jfs-bkup`.
+    config = json.loads(result.stdout)
+    mnt_dir = (repo_dir / "mnt").resolve()
+
+    for service in config.get("services", {}).values():
+        for volume in service.get("volumes", []):
+            # Named volumes do not refer to host paths and are created by
+            # Docker, so only bind volumes need host-side preparation.
+            if volume.get("type") != "bind":
+                continue
+
+            source = Path(volume["source"]).resolve()
+            try:
+                # Convert `/repo/mnt/jfs-bkup` to `jfs-bkup`. A bind outside
+                # `/repo/mnt`, such as `/repo/scripts/foo.sh`, raises here.
+                relative = source.relative_to(mnt_dir)
+            except ValueError:
+                continue
+
+            # Skip `/repo/mnt` itself when `relative.parts` is empty. Also skip
+            # `/repo/mnt/localhost/<node-id>/AGENTS.md`: the caller creates it
+            # as a file before invoking this helper, so mkdir would be wrong.
+            if relative.parts and relative.parts[0] != "localhost":
+                source.mkdir(parents=True, exist_ok=True)
 
 
 def _render_files(spec, exchange):
@@ -129,6 +172,10 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
         ].replace(b"https://", b"http://", 1),
     })
     env_file.write_bytes(b"".join(key + b"=" + value + b"\n" for key, value in env.items()))
+
+    # Unlike `docker run -v`, Compose's long-form `type: bind` requires the
+    # host source, such as ./mnt/jfs-bkup, to exist before `compose up`.
+    _prepare_runtime_binds(node_id, env_file)
 
     subprocess.run(
         [
