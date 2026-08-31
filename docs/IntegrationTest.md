@@ -5,7 +5,7 @@
 A `test` push publishes the CDNs for the current commit only:
 
 ```bash
-git push origin HEAD:test
+git push -f origin HEAD:test
 ```
 
 Wait until jsDelivr serves the assets (re-run the workflow if it stalls):
