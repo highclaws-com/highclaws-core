@@ -1,7 +1,5 @@
 services:
   gateway:
-    environment:
-      SANDBOX_PROVISION_API_CALLBK_PREFIX: "${LOCALHOST_PROVISION_CALLBACK}"
     extra_hosts:
       # Fetch the certificate token from the central gateway during startup.
       - "${LOCALHOST_GATEWAY_DOMAIN}:${LOCALHOST_PUBLIC_IP}"
@@ -10,8 +8,6 @@ services:
       localhost_simulated_internet:
 
   sandbox_mgr:
-    environment:
-      SANDBOX_PROVISION_API_CALLBK_PREFIX: "${LOCALHOST_PROVISION_CALLBACK}"
     extra_hosts:
       # Send the provisioning callback after initialization completes.
       - "${LOCALHOST_GATEWAY_DOMAIN}:${LOCALHOST_PUBLIC_IP}"
