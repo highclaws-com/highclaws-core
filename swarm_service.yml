@@ -739,6 +739,7 @@ services:
       - ADMISSION_URL=http://admission:8000
       - MODEL_POOL_TASK_HOST=tasks.model_pool
       - MODEL_POOL_MANAGEMENT_PASSWORD=${MODEL_POOL_MANAGEMENT_PASSWORD}
+      - SANDBOX_AGENTS_HASH=${SANDBOX_AGENTS_HASH}
     volumes:
       - ./app/rq_provision/cloud-init:/cloud-init
       - ./app/sandbox_env_default/hermes:/hermes
