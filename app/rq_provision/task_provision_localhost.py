@@ -41,8 +41,8 @@ def _compose(project, env_file, *args, check=True):
     )
 
 
-def _prepare_runtime_binds(project, env_file):
-    """Create missing directory bind sources under the repository's mnt/."""
+def _prepare_runtime_binds(project, env_file, sandbox_mnt_dir):
+    """Create missing directory bind sources under this sandbox's mnt root."""
     repo_dir = Path(os.environ["LOCALHOST_REPO_DIR"])
     result = subprocess.run(
         _compose_cmd(project, env_file, "config", "--format", "json"),
@@ -52,10 +52,9 @@ def _prepare_runtime_binds(project, env_file):
         text=True,
     )
     # The rendered config contains each service's fully expanded volume list.
-    # For example, `./mnt/jfs-bkup:/mnt/jfs-bkup` becomes a bind volume whose
-    # source is `/home/user/highclaws-core/mnt/jfs-bkup`.
+    # For example, a sandbox's jfs-bkup mount becomes a bind volume whose source
+    # is `/home/user/highclaws-core/mnt/<node-id>/jfs-bkup`.
     config = json.loads(result.stdout)
-    mnt_dir = (repo_dir / "mnt").resolve()
 
     for service in config.get("services", {}).values():
         for volume in service.get("volumes", []):
@@ -66,16 +65,17 @@ def _prepare_runtime_binds(project, env_file):
 
             source = Path(volume["source"]).resolve()
             try:
-                # Convert `/repo/mnt/jfs-bkup` to `jfs-bkup`. A bind outside
-                # `/repo/mnt`, such as `/repo/scripts/foo.sh`, raises here.
-                relative = source.relative_to(mnt_dir)
+                # Convert `/repo/mnt/<node-id>/jfs-bkup` to `jfs-bkup`. A bind
+                # outside this sandbox root, such as `/repo/scripts/foo.sh`,
+                # raises here.
+                relative = source.relative_to(sandbox_mnt_dir.resolve())
             except ValueError:
                 continue
 
-            # Skip `/repo/mnt` itself when `relative.parts` is empty. Also skip
-            # `/repo/mnt/localhost/<node-id>/AGENTS.md`: the caller creates it
-            # as a file before invoking this helper, so mkdir would be wrong.
-            if relative.parts and relative.parts[0] != "localhost":
+            # `/repo/mnt/<node-id>/AGENTS.md` already exists as a file, so do
+            # not call mkdir on it. `/repo/mnt/<node-id>/jfs-bkup` is missing
+            # on the first run, so create it before Compose starts.
+            if relative.parts and not source.exists():
                 source.mkdir(parents=True, exist_ok=True)
 
 
@@ -134,11 +134,11 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
         node_id=node_id,
         **_vars,
     )
-    state_dir = repo_dir / "mnt" / "localhost" / node_id
-    init_env = state_dir / "init.env"
-    env_file = state_dir / ".env"
-    agents_file = state_dir / "AGENTS.md"
-    state_dir.mkdir(parents=True, exist_ok=True)
+    sandbox_mnt_dir = repo_dir / "mnt" / node_id
+    init_env = sandbox_mnt_dir / "init.env"
+    env_file = sandbox_mnt_dir / ".env"
+    agents_file = sandbox_mnt_dir / "AGENTS.md"
+    sandbox_mnt_dir.mkdir(parents=True, exist_ok=True)
 
     rendered_env, rendered_agents = _render_files(
         parse_spec_configs(SPEC_CFG_PATH, f"localhost.{tier}"), exchange,
@@ -165,6 +165,9 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
         b"LOCALHOST_PROVISION_CALLBACK": env[
             b"SANDBOX_PROVISION_API_CALLBK_PREFIX"
         ].replace(b"https://", b"http://", 1),
+        b"SANDBOX_MNT_ROOT": str(sandbox_mnt_dir).encode(),
+        b"JFS_MOUNT_CONTAINER": f"{node_id}-jfs_mount".encode(),
+        b"JFS_REDIS_CONTAINER": f"{node_id}-jfs_redis".encode(),
         b"SANDBOX_HTTPS_PORT": str(HTTPS_PORT).encode(),
         b"SANDBOX_HTTP_PORT": str(HTTP_PORT).encode(),
         b"SANDBOX_WG_PORT": str(WG_PORT).encode(),
@@ -181,8 +184,8 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
     env_file.write_bytes(b"".join(key + b"=" + value + b"\n" for key, value in env.items()))
 
     # Unlike `docker run -v`, Compose's long-form `type: bind` requires the
-    # host source, such as ./mnt/jfs-bkup, to exist before `compose up`.
-    _prepare_runtime_binds(node_id, env_file)
+    # host source, such as mnt/<node-id>/jfs-bkup, to exist before `compose up`.
+    _prepare_runtime_binds(node_id, env_file, sandbox_mnt_dir)
 
     subprocess.run(
         [

@@ -133,9 +133,12 @@ def sandbox_provision_start(
             status_code=500, detail="Failed to validate models."
         )
 
-    provider_specs = parse_spec_configs(spec_cfg_path, "provider")
-    vps_provider = provider_specs["vps"] if uid != 0 else provider_specs["gateway"]
-    s3_provider = provider_specs["s3"]
+    vps_provider = (
+        os.environ["CLOUD_INIT_SPEC_PROVIDER_VPS"]
+        if uid != 0
+        else os.environ["CLOUD_INIT_SPEC_PROVIDER_GATEWAY"]
+    )
+    s3_provider = os.environ["CLOUD_INIT_SPEC_PROVIDER_S3"]
     try:
         # how many billing units does this tier count for
         tier_config = parse_spec_configs(spec_cfg_path, f"{vps_provider}.{tier}")
@@ -243,6 +246,7 @@ def sandbox_provision_start(
                                       release_claimed_on_failure=claimed_bkt)
         else:
             provision_id = free_node['provision_id']
+            node_id = free_node['node_id']
             def_job = bkt_job = vps_job = None
             mock_job = run_provision(redis_queue, "ProvisionVPS", uid, None,
                                     partial(assign_available, provision_id))
@@ -292,6 +296,7 @@ def sandbox_provision_start(
 
     return {
         "provision_id": provision_id,
+        "node_id": node_id,
         "def_job_id": def_job.id if def_job else None,
         "bkt_job_id": bkt_job.id if bkt_job else None,
         "vps_job_id": vps_job.id if vps_job else None,

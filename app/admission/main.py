@@ -28,6 +28,7 @@ DB_URL = os.environ["DB_URL"]
 
 SPECS_INI_PATH = os.getenv("SPECS_INI_PATH", "/cloud-init/specs.ini")
 PVE_TOKEN_DIR = os.getenv("PVE_TOKEN_DIR", "/secrets/pve")
+CLOUD_INIT_SPEC_PROVIDER_VPS = os.environ["CLOUD_INIT_SPEC_PROVIDER_VPS"]
 
 _hosts = {
     "total_free_units": 0,
@@ -36,21 +37,19 @@ _hosts = {
     "status": {},
     "usage": {}
 }
-PROVIDER_VPS = ""
 VPS_UNIT_MEMORY_GIB = 0
 VPS_UNIT_DISK_GIB = 0
 
 
 def _parse_vps_specs_unit():
-    global PROVIDER_VPS, VPS_UNIT_MEMORY_GIB, VPS_UNIT_DISK_GIB
+    global VPS_UNIT_MEMORY_GIB, VPS_UNIT_DISK_GIB
     config = configparser.ConfigParser()
     config.read(SPECS_INI_PATH)
-    PROVIDER_VPS = config.get("provider", "vps")
 
     max_ram = 0.0
     max_disk = 0.0
     for section in config.sections():
-        if section.startswith(f"{PROVIDER_VPS}."):
+        if section.startswith(f"{CLOUD_INIT_SPEC_PROVIDER_VPS}."):
             vps_unit = float(config.get(section, "vps_unit"))
             req_mem = float(config.get(section, "required_memory"))
             req_disk = float(config.get(section, "required_disk_size"))
@@ -104,7 +103,7 @@ with psycopg.connect(DB_URL, autocommit=True) as conn:
         ''')
 
     with conn.cursor(row_factory=dict_row) as cur:
-        reconcile_hosts(cur, PVE_TOKEN_DIR, PROVIDER_VPS)
+        reconcile_hosts(cur, PVE_TOKEN_DIR, CLOUD_INIT_SPEC_PROVIDER_VPS)
         cur.execute('SELECT host, provider, status FROM "AdmissionHost"')
         for row in cur.fetchall():
             host = row["host"]

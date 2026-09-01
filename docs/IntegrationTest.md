@@ -97,14 +97,7 @@ EOF
 
 ## Select Local Providers
 
-Set the providers in `app/rq_provision/cloud-init/specs.ini`:
-
-```ini
-[provider]
-gateway = gce
-vps = localhost
-s3 = local
-```
+Provider selection is configured in `config.local.env`.
 
 Set the local S3 endpoint in `secrets/provision/s3.ini`:
 
@@ -230,14 +223,14 @@ Run the reset commands separately; the options are mutually exclusive.
 Enqueue the full bucket, localhost VPS, and proxy chain:
 
 ```bash
-docker exec \
+node_id=$(docker exec \
   "$(docker ps -q --filter 'label=com.docker.swarm.service.name=swarm-1_rq_api')" \
   curl -sS \
   -H 'X-User-Uid: 2' \
   -H 'Content-Type: application/json' \
   -X POST \
   'http://localhost:8000/api/v1/job/sandbox_low_tier1/local-test' \
-  -d '{}'
+  -d '{}' | tee /dev/stderr | jq -r '.node_id')
 ```
 
 ## Inspect Provisioning
@@ -248,14 +241,6 @@ Inspect worker output:
 docker service logs --follow swarm-1_rq_worker
 ```
 
-Inspect the returned RQ job:
-
-```bash
-docker exec \
-  "$(docker ps -q --filter 'label=com.docker.swarm.service.name=swarm-1_rq_api')" \
-  curl -sS "http://localhost:8000/api/v1/job/<JOB_ID>"
-```
-
 ## Verify The Result
 
 Check the authenticated `/mgr` route through the central gateway:
@@ -264,7 +249,6 @@ Check the authenticated `/mgr` route through the central gateway:
 gateway=$(docker ps -q --filter 'label=com.docker.swarm.service.name=swarm-1_gateway')
 token=$(docker exec "$(docker ps -q --filter 'label=com.docker.swarm.service.name=swarm-1_rq_api')" \
     curl -sS -H 'X-User-Uid: 1' 'http://localhost:8000/api/v1/jwt/2' | jq -r '.token')
-node_id=$(ls mnt/localhost)
 
 docker exec "$gateway" curl -sS \
   -b "JWT_Token=$token" \
@@ -294,6 +278,6 @@ docker rm -f $(docker ps -aq)
 docker container prune -f
 docker volume rm $(docker volume ls -q)
 docker network prune -f
-sudo umount ./mnt/jfs*
+sudo umount ./mnt/*/jfs*
 sudo rm -rf ./mnt
 ```

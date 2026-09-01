@@ -136,7 +136,7 @@ services:
     environment:
       - GOST_LOGGER_LEVEL=warn
     volumes:
-      - ./mnt/browser_egress:/browser_egress:ro
+      - ${SANDBOX_MNT_ROOT:?}/browser_egress:/browser_egress:ro
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
@@ -159,7 +159,7 @@ services:
     #ports:
     #  - 6379:6379
     volumes:
-      - ./mnt/jfs_redis:/data
+      - ${SANDBOX_MNT_ROOT:?}/jfs_redis:/data
     command: >
       redis-server
       --maxmemory ${JFS_REDIS_MAX_MEMORY:-128mb}
@@ -218,7 +218,7 @@ services:
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
     volumes:
-      - ./mnt/jfs_cache_init:/var/jfs_cache
+      - ${SANDBOX_MNT_ROOT:?}/jfs_cache_init:/var/jfs_cache
       - ./app/jfs_mount:/jfs_mount:ro
     entrypoint: ["/bin/sh", "/jfs_mount/init.sh"]
     depends_on:
@@ -243,8 +243,8 @@ services:
       - JFS_LOWER_CACHE=/var/jfs_cache
       - JFS_CACHE_SIZE_MB=${JFS_CACHE_SIZE_MB}
     volumes:
-      - ./mnt/jfs:/mnt/jfs:shared
-      - ./mnt/jfs_cache_lower:/var/jfs_cache
+      - ${SANDBOX_MNT_ROOT:?}/jfs:/mnt/jfs:shared
+      - ${SANDBOX_MNT_ROOT:?}/jfs_cache_lower:/var/jfs_cache
       - ./app/jfs_mount:/jfs_mount:ro
     entrypoint: ["/jfs_mount/entrypoint.sh"]
     command: ["/jfs_mount/mount_lower.sh"]
@@ -280,8 +280,8 @@ services:
       - JFS_DOWNLOAD_LIMIT=${JFS_DOWNLOAD_LIMIT}
       - JFS_MAX_DOWNLOADS=${JFS_MAX_DOWNLOADS}
     volumes:
-      - ./mnt/jfs-bkup:/mnt/jfs-bkup:shared
-      - ./mnt/jfs_cache_bkup:/var/jfs_cache
+      - ${SANDBOX_MNT_ROOT:?}/jfs-bkup:/mnt/jfs-bkup:shared
+      - ${SANDBOX_MNT_ROOT:?}/jfs_cache_bkup:/var/jfs_cache
       - ./app/jfs_mount:/jfs_mount:ro
     entrypoint: ["/jfs_mount/entrypoint.sh"]
     command: ["/jfs_mount/mount_bkup.sh"]
@@ -314,8 +314,8 @@ services:
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
     volumes:
-      - ./mnt/jfs:/mnt/jfs:rslave
-      - ./mnt/jfs-bkup:/mnt/jfs-bkup:rslave
+      - ${SANDBOX_MNT_ROOT:?}/jfs:/mnt/jfs:rslave
+      - ${SANDBOX_MNT_ROOT:?}/jfs-bkup:/mnt/jfs-bkup:rslave
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
@@ -376,13 +376,13 @@ services:
     volumes:
       - web_browser_config:/home/neko/.config/chromium
       # Let the browser upload from and download into the user-facing worktree.
-      - ./mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/home/neko/Downloads
+      - ${SANDBOX_MNT_ROOT:?}/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/home/neko/Downloads
       # Override the image's stock Chromium program with our browser config.
       - ./app/web_browser/supervisor.conf:/etc/neko/supervisord/chromium.conf:ro
       - ./app/web_browser/entrypoint.sh:/etc/neko/entrypoint.sh:ro
       - ./app/web_browser/policies.json:/etc/chromium/policies/managed/policies.json:ro
       - ./app/web_browser/index.html:/var/www/index.html:ro
-      - ./mnt/browser_egress:/browser_egress:ro
+      - ${SANDBOX_MNT_ROOT:?}/browser_egress:/browser_egress:ro
       - ./assets/apple-touch-icon.png:/var/www/apple-touch-icon.png:ro
       - ./assets/favicon-32x32.png:/var/www/favicon-32x32.png:ro
       - ./assets/favicon-16x16.png:/var/www/favicon-16x16.png:ro
@@ -495,8 +495,8 @@ services:
         chmod 600 $${secrets_file}
         exec rsync --daemon --no-detach --log-file=/dev/stdout
     volumes:
-      - ./mnt/jfs:/mnt/jfs:rslave
-      - ./mnt/rsync:/mnt/rsync
+      - ${SANDBOX_MNT_ROOT:?}/jfs:/mnt/jfs:rslave
+      - ${SANDBOX_MNT_ROOT:?}/rsync:/mnt/rsync
     healthcheck:
       test: ["CMD", "/app/rsyncd_healthcheck.sh"]
       interval: 2s
@@ -516,8 +516,8 @@ services:
       context: ./app/webdav
       dockerfile: Dockerfile
     volumes:
-      - ./mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/data:rslave
-      - ./mnt/rsync:/mnt/rsync:ro
+      - ${SANDBOX_MNT_ROOT:?}/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/data:rslave
+      - ${SANDBOX_MNT_ROOT:?}/rsync:/mnt/rsync:ro
       - ./scripts/webdav_inject_rsync_token.sh:/webdav_inject_rsync_token.sh:ro
     environment:
       - ROOT=/data
@@ -556,12 +556,12 @@ services:
       dockerfile: Dockerfile
     volumes:
       - type: bind
-        source: ./mnt/jfs-bkup
+        source: ${SANDBOX_MNT_ROOT:?}/jfs-bkup
         target: /mnt/jfs-bkup
         read_only: true
         bind:
           propagation: rslave
-      - ./mnt/rsync:/mnt/rsync:ro
+      - ${SANDBOX_MNT_ROOT:?}/rsync:/mnt/rsync:ro
       - ./scripts/webdav_inject_rsync_token.sh:/webdav_inject_rsync_token.sh:ro
     environment:
       - ROOT=/mnt/jfs-bkup/${SANDBOX_DISKS_FOLDER_NAME}
@@ -592,8 +592,8 @@ services:
       dockerfile: Dockerfile
     working_dir: /app
     volumes:
-      - ./mnt/jfs:/mnt/jfs:rslave
-      - ./mnt/rsync:/mnt/rsync:ro
+      - ${SANDBOX_MNT_ROOT:?}/jfs:/mnt/jfs:rslave
+      - ${SANDBOX_MNT_ROOT:?}/rsync:/mnt/rsync:ro
       - ./scripts/webdav_inject_rsync_token.sh:/webdav_inject_rsync_token.sh:ro
     environment:
       - ROOT=/mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}
@@ -624,12 +624,12 @@ services:
     working_dir: /app
     volumes:
       - type: bind
-        source: ./mnt/jfs-bkup
+        source: ${SANDBOX_MNT_ROOT:?}/jfs-bkup
         target: /mnt/jfs-bkup
         read_only: true
         bind:
           propagation: rslave
-      - ./mnt/rsync:/mnt/rsync:ro
+      - ${SANDBOX_MNT_ROOT:?}/rsync:/mnt/rsync:ro
       - ./scripts/webdav_inject_rsync_token.sh:/webdav_inject_rsync_token.sh:ro
     environment:
       - ROOT=/mnt/jfs-bkup/${SANDBOX_DISKS_FOLDER_NAME}
@@ -705,7 +705,7 @@ services:
       POSTGRES_PASSWORD: ${SANDBOX_DB_PASSWORD}
       POSTGRES_DB: postgres
     volumes:
-      - ./mnt/pg_data:/var/lib/postgresql
+      - ${SANDBOX_MNT_ROOT:?}/pg_data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 10s
@@ -783,7 +783,7 @@ services:
       context: app/search_engine/tantivy_wrapper
       dockerfile: Dockerfile
     volumes:
-      - ./mnt/tantivy_index:/tantivy_index
+      - ${SANDBOX_MNT_ROOT:?}/tantivy_index:/tantivy_index
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://localhost:8080/health > /dev/null"]
       interval: 5s
@@ -806,7 +806,7 @@ services:
       - DB_CONN_INFO=host=db port=5432 user=postgres password=${SANDBOX_DB_PASSWORD} dbname=postgres
       - DATA_DIR=/data
     volumes:
-      - ./mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/data
+      - ${SANDBOX_MNT_ROOT:?}/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/data
     labels:
       gateway.route: search-api
       gateway.port: 8000
@@ -862,7 +862,7 @@ services:
     volumes:
       - ./app/sandbox_model_proxy/clawshell.toml:/etc/clawshell/clawshell.toml:ro
       - ./secrets/models:/etc/clawshell/oauth
-      - ./mnt/clawshell:/var/log/clawshell
+      - ${SANDBOX_MNT_ROOT:?}/clawshell:/var/log/clawshell
     command: |
       sh -c '
         set -e
@@ -894,8 +894,8 @@ services:
       - AGENT_BROWSER_CDP=http://web_browser:9223
       - NOTIFICATION_BASE_URL=http://sandbox_event:8000
     volumes:
-      - ./mnt/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/worktrees
-      - ./mnt/jfs/supervisor:/home/agent/.supervisor
+      - ${SANDBOX_MNT_ROOT:?}/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/worktrees
+      - ${SANDBOX_MNT_ROOT:?}/jfs/supervisor:/home/agent/.supervisor
       - ./app/sandbox_env_default/hermes/env:/home/agent/.hermes/.env
       - ./app/sandbox_env_default/hermes/config.yaml:/home/agent/.hermes/config.yaml
       - ./app/sandbox_env_default/hermes/hooks:/home/agent/.hermes/hooks:ro
@@ -941,10 +941,10 @@ services:
     restart: always
     volumes:
       - ${HOST_DOCKER_SOCKET}:/var/run/docker.sock
-      - ./mnt/jfs:/mnt/jfs:rslave
-      - ./mnt/rsync:/mnt/rsync
-      - ./mnt/clawshell:/mnt/clawshell
-      - ./mnt/browser_egress:/mnt/browser_egress
+      - ${SANDBOX_MNT_ROOT:?}/jfs:/mnt/jfs:rslave
+      - ${SANDBOX_MNT_ROOT:?}/rsync:/mnt/rsync
+      - ${SANDBOX_MNT_ROOT:?}/clawshell:/mnt/clawshell
+      - ${SANDBOX_MNT_ROOT:?}/browser_egress:/mnt/browser_egress
       - ./secrets/models:/host_secrets
       - ./app/sandbox_model_proxy:/host_app/sandbox_model_proxy
       - ./app/sandbox_env_default:/host_app/sandbox_env_default

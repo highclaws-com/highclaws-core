@@ -164,7 +164,7 @@ def cleanup_s3(client):
 
 
 if __name__ == "__main__":
-    provider = parse_spec_configs(SPEC_CFG_PATH, "provider")["s3"]
+    provider = os.environ["CLOUD_INIT_SPEC_PROVIDER_S3"]
     tiers = get_all_s3_tiers(SPEC_CFG_PATH, provider)
     print(f"S3 cleanup patrol started: provider={provider}, tiers={tiers}", flush=True)
     while True:

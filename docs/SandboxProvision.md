@@ -18,9 +18,8 @@ RQ jobs:
 For non-admin users, the API first tries to claim a prebuilt sandbox. If no
 prebuilt node is available, it provisions a new bucket, VPS, and proxy route.
 
-At the moment, VPS provisioning is wired only for the `gce` provider. If
-`specs.ini` sets another provider, `main.py` does not yet choose a replacement
-VPS task.
+The VPS provider is selected by `CLOUD_INIT_SPEC_PROVIDER_VPS`; supported
+values are `gce`, `selfhost`, and `localhost`.
 
 ## Cloud-Init Injection
 
@@ -28,7 +27,8 @@ The GCE provision task is `app/rq_provision/task_provision_gce.py`.
 
 It reads:
 
-- provider/tier settings from `app/rq_provision/cloud-init/specs.ini`
+- provider selection from environment variables and tier settings from
+  `app/rq_provision/cloud-init/specs.ini`
 - the selected cloud-init YAML
 - injected source files such as `cloud-init/init.sh`, `config.env`,
   `progress_tracker.sh`, and `AGENTS.md`
