@@ -283,8 +283,8 @@ curl "$DEBUG_MUMMY_METADATA_URL" # test
 
 # simulate a fresh sandbox
 docker compose -f sandbox_server.yml -p $BOOTSTRAP_NODE_ID down
-sudo umount ./mnt/jfs*
-sudo rm -rf mnt/jfs*
+sudo umount ./mnt/*/jfs*
+sudo rm -rf ./mnt/*/jfs*
 ```
 
 Also, `web_browser` might fail to start if it encounters a stale Chromium lock file,

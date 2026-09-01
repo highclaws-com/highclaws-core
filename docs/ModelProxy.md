@@ -23,7 +23,8 @@ The proxy reads:
 
 - `app/sandbox_model_proxy/clawshell.toml`: upstream URLs and key mappings;
 - `secrets/models/`: OAuth credentials;
-- `mnt/clawshell/stats.json`: persisted request and token counters.
+- `${SANDBOX_MNT_ROOT}/clawshell/stats.json`: persisted request and token
+  counters on the sandbox host.
 
 `sandbox_mgr` reports saved model usage plus the current `stats.json` counters.
 On model changes it stops ClawShell, saves the final counters under the old

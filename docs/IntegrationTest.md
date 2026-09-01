@@ -258,7 +258,7 @@ docker exec "$gateway" curl -sS \
 
 ## Web UI
 
-After provisioning:
+After provisioning, run this on the machine where the browser runs:
 
 ```bash
 sudo ./scripts/update_local_hosts.sh \
@@ -266,8 +266,57 @@ sudo ./scripts/update_local_hosts.sh \
   "$GATEWAY_DOMAIN" "$STEPCA_CA_SNI" "${node_id}.${GATEWAY_DOMAIN}"
 ```
 
-Open the local console at `https://${GATEWAY_DOMAIN}/console`. Trust the local
-Step CA certificate if the browser prompts for it.
+If the browser runs on a different host, run the script there from a checkout
+of this repository and set `LOCALHOST_PUBLIC_IP` to the Docker host's LAN IP.
+The `/etc/hosts` entry created on the Docker host is not visible to another
+machine.
+
+Open the console and sandbox URLs, and trust the local Step CA certificate.
+
+## Run an Updated Test
+
+Stop the previous sandbox to free the fixed localhost ports, then reset its
+database records. This keeps `mnt/$node_id/` intact.
+
+```bash
+docker compose \
+  -p "$node_id" \
+  -f sandbox_server.yml \
+  -f sandbox_server.localhost.yml \
+  --env-file "mnt/$node_id/.env" \
+  down
+
+sudo umount "mnt/$node_id"/jfs*
+sudo rm -rf "mnt/$node_id"
+
+docker exec \
+  "$(docker ps -q --filter 'label=com.docker.swarm.service.name=swarm-1_billing')" \
+  python test.py \
+  --uid 2 \
+  --reset-provisions
+
+git push -f origin HEAD:test
+curl -sf "https://cdn.jsdelivr.net/gh/highclaws-com/cdn-ui-landing@sha-$(git rev-parse --short=12 HEAD)/"
+
+source ./config.local.env
+
+docker compose -f sandbox_server.yml build
+
+docker compose \
+  -f swarm_service.yml \
+  -f swarm_service.localhost.yml \
+  build
+
+docker stack deploy \
+  --prune \
+  --compose-file swarm_service.yml \
+  --compose-file swarm_service.localhost.yml \
+  swarm-1 \
+  --resolve-image never
+```
+
+Run **Submit A Provision Request** again. The next sandbox uses a new
+`mnt/<node_id>/` directory.
 
 ## Tear Down The Sandbox
 
