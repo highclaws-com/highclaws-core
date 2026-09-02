@@ -1,5 +1,9 @@
 # Localhost Provisioning Integration Test
 
+Run `./scripts/local_test_setup.sh` instead of the manual setup/update steps
+below, or `./scripts/local_test_setup.sh --reset` to tear everything down;
+submit and verify provisioning manually.
+
 ## Publish The CDN UI Assets
 
 A `test` push publishes the CDNs for the current commit only:
