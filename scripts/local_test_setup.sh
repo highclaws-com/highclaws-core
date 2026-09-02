@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-set -Eeuo pipefail
+set -e
 
 repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$repo_dir"
 
 usage() {
-    printf 'Usage: %s [--reset]\n' "$0" >&2
+    printf 'Usage: %s [--reset|--submit-provision]\n' "$0" >&2
     exit 2
 }
 
@@ -42,7 +42,7 @@ reset_all() {
 }
 
 run_updated_test() {
-    set -x
+    # Run an Updated Test
     for env_file in mnt/*/.env; do
         [ -f "$env_file" ] || continue
         sandbox_dir=${env_file%/.env}
@@ -55,8 +55,10 @@ run_updated_test() {
             down
     done
 
+    # Publish The CDN UI Assets for This Test
     git push -f origin HEAD:test
 
+    # Configure The Host
     if [ "$(docker info --format '{{.Swarm.LocalNodeState}}')" = inactive ]; then
         docker swarm init
     fi
@@ -71,9 +73,11 @@ run_updated_test() {
             localhost_simulated_internet
     fi
 
+    # Start The WireGuard Proxy Server
     docker compose -f sandbox_server.yml -p g \
         up -d wireguard-server proxy
 
+    # Start The Local Database
     WG_CLIENT_IP=10.8.0.1 \
         docker compose -f db_client.yml -p db_1 \
         up -d --remove-orphans
@@ -85,6 +89,7 @@ run_updated_test() {
         sleep 1
     done
 
+    # Start Local S3
     SEAWEED_HOST0="$HOSTNAME" WG_CLIENT_IP=10.8.0.2 \
         docker compose -f s3_client.yml -p s3_2 \
         up -d --remove-orphans
@@ -101,6 +106,7 @@ run_updated_test() {
 s3.configure -access_key any -secret_key any -user admin -actions Admin,Read,Write -apply
 EOF
 
+    # Prepare Sandbox Images
     printf '%s\n' "$GITHUB_PAT" |
         docker login ghcr.io -u "$DOCKER_USER_NAME" --password-stdin
 
@@ -108,6 +114,7 @@ EOF
 
     docker compose -f sandbox_server.yml build
 
+    # Build And Deploy The Central Swarm
     docker compose \
         -f swarm_service.yml \
         -f swarm_service.localhost.yml \
@@ -120,6 +127,7 @@ EOF
         swarm-1 \
         --resolve-image never
 
+    # Initialize Local Auth
     local auth_container
     auth_container=$(wait_for_container swarm-1_auth)
     docker exec "$auth_container" node database.js --reset
@@ -130,6 +138,7 @@ EOF
     docker exec "$auth_container" node database.js \
         --bind-or-change-password uid2@test.local 'test!'
 
+    # Add A Mock Subscription
     local billing_container
     billing_container=$(wait_for_container swarm-1_billing)
     docker exec "$billing_container" python test.py \
@@ -142,7 +151,49 @@ EOF
         --uid 2 \
         --reset-trial-usage
 
-    set +x
+}
+
+submit_provision() {
+    source ./config.local.env
+
+    # Submit A Provision Request
+    local rq_api_container
+    rq_api_container=$(wait_for_container swarm-1_rq_api)
+    local node_id
+    node_id=$(docker exec "$rq_api_container" \
+        curl -sS \
+        -H 'X-User-Uid: 2' \
+        -H 'Content-Type: application/json' \
+        -X POST \
+        'http://localhost:8000/api/v1/job/sandbox_low_tier1/local-test' \
+        -d '{}' | tee /dev/stderr | jq -r '.node_id')
+
+    # Verify The Result
+    local gateway
+    gateway=$(wait_for_container swarm-1_gateway)
+    local token
+    token=$(docker exec "$rq_api_container" \
+        curl -sS -H 'X-User-Uid: 1' \
+        'http://localhost:8000/api/v1/jwt/2' | jq -r '.token')
+
+    until docker exec "$gateway" curl -fsS \
+        -b "JWT_Token=$token" \
+        -H "Host: ${node_id}.${GATEWAY_DOMAIN}" \
+        http://localhost/mgr/api/v1/ready; do
+        docker service logs --tail 20 swarm-1_rq_worker
+        sleep 5
+    done
+
+    printf '\nnode_id=%s\n' "$node_id"
+    tput bold
+    tput setaf 3
+    printf '\nRun this on the browser host for Web UI access:\n'
+    printf 'sudo ./scripts/update_local_hosts.sh %q %q %q %q\n' \
+        "$LOCALHOST_PUBLIC_IP" \
+        "$GATEWAY_DOMAIN" \
+        "$STEPCA_CA_SNI" \
+        "${node_id}.${GATEWAY_DOMAIN}"
+    tput sgr0
 }
 
 case $# in
@@ -150,8 +201,17 @@ case $# in
         run_updated_test
         ;;
     1)
-        [ "$1" = --reset ] || usage
-        reset_all
+        case $1 in
+            --reset)
+                reset_all
+                ;;
+            --submit-provision)
+                submit_provision
+                ;;
+            *)
+                usage
+                ;;
+        esac
         ;;
     *)
         usage
