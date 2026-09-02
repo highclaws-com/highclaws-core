@@ -988,28 +988,18 @@ const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp, mappedPort
 
   const connectorProviderNames = ov.data.connectors?.providers || []
 
-  // Add AI model item
-  const modelItems = ov.data.models?.items || []
-  if (modelItems.length > 0) {
-    const model = modelItems[0]
-    const promptTokens = ov.data.modelproxy?.prompt_tokens_total || 0
-    const completionTokens = ov.data.modelproxy?.completion_tokens_total || 0
+  // Add agent items
+  for (const agent of ov.data.agents?.items || []) {
     children.push({
-      key: `${provision_id}-ai-model`,
+      key: `${provision_id}-agent-${agent.id}`,
       data: {
-        type: 'ai_model',
-        name: 'ai_model',
-        status: 'ready',
+        type: 'agent',
+        name: agent.display_name || agent.id,
+        profile: agent.id,
+        model_rid: agent.model_rid,
+        model: agent.model,
         provision_id,
-        hostUrl: hostUrl,
-        provider: model.provider,
-        model_name: model.model_name,
-        context_length: model.context_length,
-        requests_total: ov.data.modelproxy?.requests_total || 0,
-        prompt_tokens_total: promptTokens,
-        completion_tokens_total: completionTokens,
-        total_tokens_used: promptTokens + completionTokens,
-        historical_usage: ov.data.modelproxy?.history || {}
+        hostUrl
       },
       children: []
     })
@@ -1096,9 +1086,10 @@ const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp, mappedPort
     }
   }
 
-  const modelsStatus = ov.data.models?.status
+  const initializationStatus = ov.data.initialization?.status
+  const modelProxyStats = ov.data.modelproxy || {}
   const scheduledUnreadCount = Number(ov.data.crons?.total_unread || 0)
-  return { children, connectorProviderNames, modelsStatus, scheduledUnreadCount }
+  return { children, connectorProviderNames, initializationStatus, modelProxyStats, scheduledUnreadCount }
 }
 
 const fetchSandboxProgress = async (provisionId) => {
@@ -1118,8 +1109,9 @@ const fetchSandboxStatus = async (item) => {
   let hostUrl = null
   let interfaces = []
   let connectorProviderNames = []
+  let modelProxyStats = {}
   let scheduledUnreadCount = 0
-  const result = () => ({ status, hostUrl, interfaces, connectorProviderNames, scheduledUnreadCount })
+  const result = () => ({ status, hostUrl, interfaces, connectorProviderNames, modelProxyStats, scheduledUnreadCount })
 
   if (item.status === 'deleted' || item.status === 'deleting') {
     status = item.status
@@ -1205,10 +1197,11 @@ const fetchSandboxStatus = async (item) => {
       const overview = await fetchRemoteOverview(hostUrl, item.provision_id, upstreamIp, mappedPorts)
       interfaces = overview.children
       connectorProviderNames = overview.connectorProviderNames
+      modelProxyStats = overview.modelProxyStats
       scheduledUnreadCount = overview.scheduledUnreadCount
 
-      // If the backend indicates it is still reloading the initial models, keep polling
-      if (overview.modelsStatus === 'reloading') {
+      // Keep polling while the sandbox finishes its provision callback.
+      if (overview.initializationStatus === 'in_progress') {
         status = 'reloading'
       } else {
         status = 'ready'
