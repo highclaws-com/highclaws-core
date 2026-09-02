@@ -168,12 +168,14 @@
               </div>
             </template>
             <template v-else-if="slotProps.node.data.type === 'ai_model'">
-              <div style="display: flex; gap: 0.5rem; align-items: center; color: var(--p-text-color-secondary);">
+              <div class="flex items-center gap-2">
                 <img
-                  :src="modelProviderIcon(slotProps.node.data.provider)"
-                  :alt="slotProps.node.data.provider"
+                  v-for="agent in slotProps.node.data.agents"
+                  :key="agent.id"
+                  :src="modelProviderIcon(agent.model.provider)"
+                  :alt="agent.model.provider"
                   class="model-provider-icon"
-                  v-tooltip.top="modelProviderIconTooltip(slotProps.node.data)"
+                  v-tooltip.top="agentModelTooltip(agent)"
                 />
               </div>
             </template>
@@ -255,6 +257,14 @@
           </template>
         </div>
       </Popover>
+
+      <AgentManagerDialog
+        ref="agentManagerDialog"
+        :provision-api-prefix="provisionApiPrefix"
+        :connectors-api-prefix="connectorsApiPrefix"
+        :name-pattern="NAME_PATTERN"
+        @updated="refreshViewList"
+      />
 
       <!-- Model Usage History Dialog -->
       <Dialog v-model:visible="modelHistoryDialog.visible" modal :header="$t('model_usage_history')" :style="{ width: '48rem', maxWidth: '90vw' }">
@@ -389,50 +399,6 @@
               </small>
             </div>
           </template>
-          <template v-else-if="createForm.subject === 'connect_model'">
-            <div class="flex flex-col gap-1">
-              <label for="connect_model_select">{{ $t('select_model') }}</label>
-              <Select id="connect_model_select" v-model="createForm.model" :options="createForm.availableModels" filter optionLabel="name" :placeholder="$t('select_model')" :emptyMessage="$t('no_available_options')" :emptyFilterMessage="$t('no_available_options')" class="w-full">
-              <template #value="slotProps">
-                <div v-if="slotProps.value" class="flex items-center">
-                  <template v-if="!modelProviderIcon(slotProps.value.provider).startsWith('pi ')">
-                    <img :src="modelProviderIcon(slotProps.value.provider)" :alt="slotProps.value.provider" class="mr-2 model-provider-icon" />
-                  </template>
-                  <i v-else :class="[modelProviderIcon(slotProps.value.provider), 'mr-2']" style="display: inline-flex; align-items: center; justify-content: center; font-size: 1.125rem; width: 18px; height: 18px;"></i>
-                  <div>{{ slotProps.value.name }}</div>
-                </div>
-                <span v-else>
-                  {{ slotProps.placeholder }}
-                </span>
-              </template>
-              <template #option="slotProps">
-                <div class="model-option-row" v-tooltip.top="modelOptionTooltip(slotProps.option)">
-                  <div class="model-option-main">
-                    <template v-if="!modelProviderIcon(slotProps.option.provider).startsWith('pi ')">
-                      <img :src="modelProviderIcon(slotProps.option.provider)" :alt="slotProps.option.provider" class="mr-2 model-provider-icon" />
-                    </template>
-                    <i v-else :class="[modelProviderIcon(slotProps.option.provider), 'mr-2']" style="display: inline-flex; align-items: center; justify-content: center; font-size: 1.125rem; width: 18px; height: 18px;"></i>
-                    <div>{{ slotProps.option.name }}</div>
-                    <i v-if="slotProps.option.isFree" class="pi pi-gift model-gift-icon"></i>
-                  </div>
-                  <div class="model-option-meta">
-                    <span class="model-usage-indicator">
-                      <i class="pi pi-box"></i>
-                      <span>&times; {{ slotProps.option.used_by_total || 0 }}</span>
-                    </span>
-                  </div>
-                </div>
-              </template>
-              </Select>
-              <small v-if="createForm.availableModels.length === 0">
-                {{ $t('no_models_available') }}<a
-                  href="#"
-                  class="text-primary-500 hover:underline"
-                  @click.prevent="router.push({ path: '/connectors', query: { tab: 'models' } })"
-                >{{ $t('go_to_models') }}</a>
-              </small>
-            </div>
-          </template>
           <template v-else>
             <div class="flex flex-col gap-1">
               <label for="sandbox_name">{{ $t('name') }}</label>
@@ -460,6 +426,19 @@
       <!-- Persona Prompt Dialog -->
       <Dialog v-model:visible="personaDialog.visible" modal :header="$t('persona_prompt')" :style="{ width: '42rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4">
+          <div class="flex flex-col gap-1">
+            <label for="persona_agent">{{ $t('select_assistant') }}</label>
+            <Select
+              id="persona_agent"
+              v-model="personaDialog.selectedProfile"
+              :options="personaDialog.agents"
+              optionLabel="label"
+              optionValue="id"
+              fluid
+              :disabled="personaDialog.loading"
+              @change="loadPersonaPrompt"
+            />
+          </div>
           <div class="flex flex-col gap-1">
             <label for="persona_prompt_preset">{{ $t('preset_persona_prompts') }}</label>
             <Select
@@ -800,6 +779,7 @@ import Paginator from 'primevue/paginator'
 import OverlayBadge from 'primevue/overlaybadge'
 import { useToast } from 'primevue/usetoast'
 import { z } from 'zod'
+import AgentManagerDialog from './components/AgentManagerDialog.vue'
 import openaiIcon from './assets/openai.svg'
 import openrouterIcon from './assets/openrouter.svg'
 import nousIcon from './assets/nous.svg'
@@ -901,7 +881,7 @@ const mockNodes = [
     key: '0',
     data: { type: 'sandbox', name: 'very-long-sandbox-name-up-to-32c', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 3, created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectorProviderNames: [] },
     children: [
-      { key: '0-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-0', hostUrl: 'https://example.com', provider: 'openrouter', model_name: 'gpt-4o', requests_total: 42, prompt_tokens_total: 2909005, completion_tokens_total: 40227, total_tokens_used: 2949232, historical_usage: { 'openrouter/gpt-4o': { input_tokens: 1240000, output_tokens: 18500 }, 'opencode-go/mimo-v2.5-pro': { input_tokens: 1058000, output_tokens: 14381 }, 'opencode-go/deepseek-v4-pro': { input_tokens: 611005, output_tokens: 7346 } } }, children: [] },
+      { key: '0-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-0', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: null, model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }], allAgents: [{ id: 'default', display_name: null, model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }], prompt_tokens_total: 2909005, completion_tokens_total: 40227, total_tokens_used: 2949232, historical_usage: { 'openrouter/gpt-4o': { input_tokens: 1240000, output_tokens: 18500 }, 'opencode-zen/claude-3-5-sonnet': { input_tokens: 1669005, output_tokens: 21727 } } }, children: [] },
       { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '203.0.113.10', mapped_ports: { wireguard: 10127 }, tabCount: 2, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'], tabIds: ['mock-google', 'mock-github'] } },
       { key: '0-1-disk', data: { type: 'worktree', name: 'thirty-two-chars-long-worktree-1', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', mapped_ports: { webdav: 10080, rsync: 10073 }, created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString(), usage_bytes: 1024 * 1024 * 150, usage_others: 1024 * 1024 * 250 } },
       { key: '0-2-db', data: { type: 'database', name: 'foo', status: 'ready', hostUrl: 'https://example.com', tableCount: 2, tables: ['users', 'sessions'], created_at: new Date(Date.now() - 1000 * 60 * 60).toISOString(), username: 'user_e3f2', password: 'mockpassword123', db_host: 'db', db_port: 5432 } }
@@ -911,7 +891,7 @@ const mockNodes = [
     key: '1',
     data: { type: 'sandbox', name: 'B', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 23, created_at: new Date(Date.now() - 1000 * 60 * 10).toISOString(), connectorProviderNames: [] },
     children: [
-      { key: '1-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-1', hostUrl: 'https://example.com', provider: 'highclaws', model_name: 'qwen3-235b', requests_total: 7, prompt_tokens_total: 305000, completion_tokens_total: 12000, total_tokens_used: 317000, historical_usage: { 'highclaws/qwen3-235b': { input_tokens: 305000, output_tokens: 12000 } } }, children: [] },
+      { key: '1-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-1', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }], allAgents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }, { id: 'agent-writer', display_name: 'Writer', model_rid: null, model: null }], prompt_tokens_total: 305000, completion_tokens_total: 12000, total_tokens_used: 317000, historical_usage: { 'highclaws/qwen3-235b': { input_tokens: 305000, output_tokens: 12000 } } }, children: [] },
       { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '203.0.113.11', mapped_ports: { wireguard: 10128 }, tabCount: 1, favicons: [], tabIds: ['mock-b'] } }
     ]
   },
@@ -939,16 +919,6 @@ const mockConnectors = []
 //  { id: 'c4', name: 'Weixin', provider: 'Weixin' },
 //]
 
-const mockModels = [
-  { id: 'm1', name: 'gpt-4o', provider: 'openrouter', isFree: false, used_by_total: 4 },
-  { id: 'm2', name: 'claude-3-5-sonnet', provider: 'opencode-zen', isFree: false, used_by_total: 2 },
-  { id: 'm3', name: 'gpt-5-codex', provider: 'openai-codex', isFree: false, used_by_total: 0 },
-  { id: 'm4', name: 'mimo-tokenplan', provider: 'mimo-tokenplan', isFree: false, used_by_total: 1 },
-  { id: 'm5', name: 'deepseek-r1', provider: 'openrouter', isFree: true, used_by_total: 3 },
-  { id: 'm6', name: 'llama-3-8b', provider: 'openrouter', isFree: true, used_by_total: 1 },
-  { id: 'm7', name: 'qwen3-235b', provider: 'highclaws', isFree: false, used_by_total: 0 },
-]
-
 const nodes = computed(() => {
   if (isLayoutDebug) {
     if (showDeleted.value) {
@@ -969,6 +939,7 @@ const nodes = computed(() => {
         scheduledUnreadCount: details.scheduledUnreadCount,
         created_at: item.init_timestamp,
         connectorProviderNames: details.connectorProviderNames || [],
+        modelProxyStats: details.modelProxyStats || {},
         provision_id: item.provision_id,
         rid: item.id
       },
@@ -988,18 +959,27 @@ const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp, mappedPort
 
   const connectorProviderNames = ov.data.connectors?.providers || []
 
-  // Add agent items
-  for (const agent of ov.data.agents?.items || []) {
+  // Add one AI model row for all agents with configured models.
+  const agents = ov.data.agents?.items || []
+  const modelAgents = agents.filter(agent => agent.model)
+  if (modelAgents.length) {
+    const promptTokens = ov.data.modelproxy?.prompt_tokens_total || 0
+    const completionTokens = ov.data.modelproxy?.completion_tokens_total || 0
     children.push({
-      key: `${provision_id}-agent-${agent.id}`,
+      key: `${provision_id}-ai-model`,
       data: {
-        type: 'agent',
-        name: agent.display_name || agent.id,
-        profile: agent.id,
-        model_rid: agent.model_rid,
-        model: agent.model,
+        type: 'ai_model',
+        name: 'ai_model',
+        status: 'ready',
+        agents: modelAgents,
+        allAgents: agents,
         provision_id,
-        hostUrl
+        hostUrl,
+        requests_total: ov.data.modelproxy?.requests_total || 0,
+        prompt_tokens_total: promptTokens,
+        completion_tokens_total: completionTokens,
+        total_tokens_used: promptTokens + completionTokens,
+        historical_usage: ov.data.modelproxy?.history || {}
       },
       children: []
     })
@@ -1318,10 +1298,12 @@ const showDeleted = ref(false)
 const editingNodeKey = ref(null)
 const editingNodeName = ref('')
 
+const NAME_PATTERN = /^[\p{L}\p{N}_-]+$/u
+
 const nameSchema = z.string()
   .min(1, { message: 'err_name_required' })
   .max(32, { message: 'err_name_too_long' })
-  .regex(/^[\p{L}\p{N}_-]+$/u, { message: 'err_name_invalid_format' })
+  .regex(NAME_PATTERN, { message: 'err_name_invalid_format' })
 
 const startEditing = (node) => {
   editingNodeKey.value = node.key
@@ -1395,7 +1377,7 @@ const isActiveDisk = (date) => {
 
 const isAliveSandbox = (s) => s !== 'deleted' && s !== 'deleting'
 
-const isActionableNodeType = (type) => ['worktree', 'browser', 'database', 'orphan_storage'].includes(type)
+const isActionableNodeType = (type) => ['ai_model', 'worktree', 'browser', 'database', 'orphan_storage'].includes(type)
 
 const connectorIcon = (c) => {
   c = (c || '').toLowerCase()
@@ -1416,10 +1398,8 @@ const tokenUsageTooltip = (data) => {
   return `${prompt}\n${completion}`
 }
 
-const modelProviderIconTooltip = (data) => {
-  const ctx = data.context_length ? formatBigCount(data.context_length) : '?'
-  const icon = '<i class="pi pi-book" style="font-size: 0.75rem;"></i>'
-  return { value: `${data.provider}/${data.model_name} (${icon} ${ctx})`, escape: false }
+const agentModelTooltip = (agent) => {
+  return `${agent.display_name || agent.id} · ${agent.model.model_id}`
 }
 
 const modelProviderIcon = (provider) => {
@@ -1504,6 +1484,7 @@ const progressPercentage = (s) => {
 // --- Action Popover ---
 const actionPopover = ref()
 const selectedActionNode = ref(null)
+const agentManagerDialog = ref()
 
 const parseErrorDetail = (err, fallbackKey) => {
   const detail = err?.response?.data?.detail || err?.detail
@@ -1655,41 +1636,10 @@ const activeActionItems = computed(() => {
           }
         },
         {
-          key: 'connect_model',
-          label: t(sandboxNeedsAiModel(node) ? 'set_ai_model' : 'change_ai_model'),
-          icon: 'pi pi-microchip-ai',
-          todo: sandboxNeedsAiModel(node),
-          command: async () => {
-            if (isLayoutDebug) {
-              createForm.availableModels = [...mockModels]
-            } else {
-              try {
-                createForm.availableModels = await fetchAttachableModels({
-                  userLimit: maxRidsPerReload
-                })
-              } catch (e) {
-                console.error(e)
-                toast.add({ severity: 'error', summary: t('error'), detail: t('err_fetch_models'), life: 5000 })
-                return
-              }
-            }
-            createForm.subject = 'connect_model'
-            createForm.headerKey = 'change_ai_model'
-            createForm.model = null
-            createForm.name = 'connect_model'
-            createForm.apiParams = () => ({
-              method: 'post',
-              url: `${provisionApiPrefix}sandbox/reload/${node.key}?table=Models&rids=${createForm.model.id}`
-            })
-            createForm.error = null
-            createForm.errorKey = 'err_connect_model_failed'
-            createForm.loading = false
-            createForm.visible = true
-            createForm.click_off_toast = reloadJobToast({
-              successKey: 'success_reload_model',
-              errorKey: 'err_connect_model_failed'
-            })
-          }
+          key: 'configure_agents',
+          label: t('configure_agents'),
+          icon: 'pi pi-users',
+          command: () => agentManagerDialog.value.open(node.key)
         },
         {
           key: 'timezone',
@@ -1791,6 +1741,11 @@ const activeActionItems = computed(() => {
         icon: 'pi pi-user-edit',
         command: async () => {
           personaDialog.hostUrl = node.data.hostUrl
+          personaDialog.selectedProfile = 'default'
+          personaDialog.agents = node.data.allAgents.map(agent => ({
+            id: agent.id,
+            label: agent.display_name || agent.id
+          }))
           personaDialog.prompt = ''
           personaDialog.presets = []
           personaDialog.selectedPreset = null
@@ -1801,6 +1756,7 @@ const activeActionItems = computed(() => {
           personaDialog.apiParams = () => ({
             method: 'post',
             url: `${provisionApiPrefix}sandbox/persona/${node.data.provision_id}`,
+            params: { profile: personaDialog.selectedProfile },
             data: { prompt: personaDialog.prompt, save_prompt: personaDialog.savePromptChecked }
           })
           personaDialog.click_off_toast = reloadJobToast({
@@ -1809,24 +1765,18 @@ const activeActionItems = computed(() => {
           })
 
           try {
-            const [sandboxRes, presetRes] = await Promise.all([
-              axios.get(`${node.data.hostUrl}/mgr/api/v1/prompt/persona`, {
-                headers: { 'Accept': 'application/json' },
-                timeout: 5000,
-                withCredentials: true
-              }),
+            const [persona, presetRes] = await Promise.all([
+              fetchPersonaPrompt(),
               axios.get(`${connectorsApiPrefix}prompts/persona`, {
                 params: { limit: 3 }
               })
             ])
-            personaDialog.prompt = sandboxRes.data.prompt || ''
-            personaDialog.remotePrompt = sandboxRes.data.prompt || ''
+            applyPersonaPrompt(persona)
             const draftPromptOption = {
               label: t('draft_persona_prompt'),
               prompt: personaDialog.prompt,
               isDraft: true
             }
-            personaDialog.wordLimit = sandboxRes.data.word_limit
             personaDialog.presets = [
               draftPromptOption,
               ...(presetRes.data.items || []).map(item => ({
@@ -1859,12 +1809,19 @@ const activeActionItems = computed(() => {
         icon: 'pi pi-times-circle',
         danger: true,
         command: () => {
-          confirmDialog.subject = node.data.model_name || t('ai_model')
+          confirmDialog.subject = t('ai_model')
           confirmDialog.headerKey = 'disconnect_ai_model'
           confirmDialog.promptKey = 'confirm_disconnect_ai_model_prompt'
           confirmDialog.apiParams = {
-            method: 'post',
-            url: `${provisionApiPrefix}sandbox/reload/${node.data.provision_id}?table=Models`
+            method: 'put',
+            url: `${provisionApiPrefix}sandbox/agents/${node.data.provision_id}`,
+            data: {
+              agents: node.data.allAgents.map(agent => ({
+                id: agent.id,
+                display_name: agent.display_name,
+                model_rid: null
+              }))
+            }
           }
           confirmDialog.error = null
           confirmDialog.errorKey = 'err_disconnect_ai_model_failed'
@@ -2116,9 +2073,7 @@ const createForm = reactive({
   timezone: null,
   orphanBktProvisionId: null,
   orphanBkts: [],
-  model: null,
   selectedInitialModel: null,
-  availableModels: [],
   initialAvailableModels: [],
   selectedConnectors: [],
   initialConnectorIds: new Set(),
@@ -2152,7 +2107,6 @@ const isCreateFormInvalid = () => {
     }
     return true
   }
-  if (createForm.subject === 'connect_model') return !createForm.model
   return !createForm.name
 }
 
@@ -2161,7 +2115,6 @@ const connectImButtonLabel = computed(() => {
     if (createForm.selectedConnectors.length === 0 && createForm.initialConnectorIds.size > 0) return t('unbind')
     return t('connect')
   }
-  if (createForm.subject === 'connect_model') return t('replace')
   return t('create')
 })
 
@@ -2308,6 +2261,8 @@ const getBackupTimeText = () => {
 const personaDialog = reactive({
   visible: false,
   hostUrl: '',
+  selectedProfile: 'default',
+  agents: [],
   prompt: '',
   remotePrompt: '',
   presets: [],
@@ -2320,6 +2275,38 @@ const personaDialog = reactive({
   errorKey: 'err_update_persona_prompt_failed',
   click_off_toast: null
 })
+
+const fetchPersonaPrompt = async () => (
+  await axios.get(`${personaDialog.hostUrl}/mgr/api/v1/prompt/persona`, {
+    params: { profile: personaDialog.selectedProfile },
+    headers: { 'Accept': 'application/json' },
+    timeout: 5000,
+    withCredentials: true
+  })
+).data
+
+const applyPersonaPrompt = (data) => {
+  personaDialog.prompt = data.prompt || ''
+  personaDialog.remotePrompt = personaDialog.prompt
+  personaDialog.wordLimit = data.word_limit
+  if (personaDialog.presets[0]?.isDraft) {
+    personaDialog.presets[0].prompt = personaDialog.prompt
+    personaDialog.selectedPreset = personaDialog.presets[0]
+  }
+}
+
+const loadPersonaPrompt = async () => {
+  personaDialog.loading = true
+  personaDialog.error = null
+  try {
+    applyPersonaPrompt(await fetchPersonaPrompt())
+  } catch (e) {
+    console.error(e)
+    personaDialog.error = parseErrorDetail(e, 'err_fetch_persona_prompt')
+  } finally {
+    personaDialog.loading = false
+  }
+}
 
 const personaPromptOptionOneliner = (prompt) => {
   const max_length = 16
