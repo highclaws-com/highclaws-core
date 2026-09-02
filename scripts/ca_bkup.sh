@@ -8,7 +8,7 @@ SUDO=${4:-sudo}
 volume=${5:-swarm-1_step_data}
 user=${6:-sandbox}
 
-bkup_dir=secrets/ca_bkup
+bkup_dir=${HOME:?HOME is not set}
 file=step-ca_$(date -u +%Y%m%dT%H%M%SZ).tar.gz
 
 ssh -i "$key" "$user@$ip" \
@@ -28,8 +28,7 @@ chown "$owner" "$archive"
 chmod 600 "$archive"
 REMOTE
 
-mkdir -p "$bkup_dir"
 scp -i "$key" "$user@$ip:/tmp/$file" "$bkup_dir/"
 ssh -i "$key" "$user@$ip" "rm -f /tmp/$file"
-find "$bkup_dir" -maxdepth 1 -type f -mmin "+$((retention_days * 1440))" -delete
-echo "Step CA backup saved to $bkup_dir"
+find "$bkup_dir" -maxdepth 1 -type f -name 'step-ca_*.tar.gz' -mmin "+$((retention_days * 1440))" -delete
+echo "Step CA backup saved to $bkup_dir/$file"
