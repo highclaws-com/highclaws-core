@@ -5,7 +5,7 @@ repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$repo_dir"
 
 usage() {
-    printf 'Usage: %s [--reset|--submit-provision]\n' "$0" >&2
+    printf 'Usage: %s [--reset-all|--reset-provision|--submit-provision]\n' "$0" >&2
     exit 2
 }
 
@@ -39,6 +39,29 @@ reset_all() {
     docker network prune -f
     sudo umount mnt/*/jfs* 2>/dev/null || true
     sudo rm -rf mnt
+}
+
+reset_provision() {
+    for env_file in mnt/*/.env; do
+        [ -f "$env_file" ] || continue
+        sandbox_dir=${env_file%/.env}
+        node_id=${sandbox_dir##*/}
+        docker compose \
+            -p "$node_id" \
+            -f sandbox_server.yml \
+            -f sandbox_server.localhost.yml \
+            --env-file "$env_file" \
+            down
+    done
+
+    local billing_container
+    billing_container=$(wait_for_container swarm-1_billing)
+    docker exec "$billing_container" python test.py \
+        --uid 2 \
+        --reset-provisions
+    docker exec "$billing_container" python test.py \
+        --uid 2 \
+        --reset-trial-usage
 }
 
 run_updated_test() {
@@ -156,6 +179,9 @@ EOF
         --reset-provisions
     docker exec "$billing_container" python test.py \
         --uid 2 \
+        --delete
+    docker exec "$billing_container" python test.py \
+        --uid 2 \
         --plan-id 4
     docker exec "$billing_container" python test.py \
         --uid 2 \
@@ -174,13 +200,16 @@ submit_provision() {
         sleep 1
     done
     local node_id
-    node_id=$(docker exec "$rq_api_container" \
+    local response
+    response=$(docker exec "$rq_api_container" \
         curl -sS \
         -H 'X-User-Uid: 2' \
         -H 'Content-Type: application/json' \
         -X POST \
         'http://localhost:8000/api/v1/job/sandbox_low_tier1/local-test' \
-        -d '{}' | tee /dev/stderr | jq -r '.node_id')
+        -d '{}')
+    printf '%s\n' "$response"
+    node_id=$(jq -er '.node_id' <<<"$response")
 
     # Verify The Result
     local gateway
@@ -193,7 +222,8 @@ submit_provision() {
     until docker exec "$gateway" curl -fsS \
         -b "JWT_Token=$token" \
         -H "Host: ${node_id}.${GATEWAY_DOMAIN}" \
-        http://localhost/mgr/api/v1/ready; do
+        http://localhost/mgr/api/v1/ready 2>/dev/null | \
+        jq -e '.status == "ready"' >/dev/null; do
         docker service logs --tail 20 swarm-1_rq_worker
         sleep 5
     done
@@ -216,8 +246,11 @@ case $# in
         ;;
     1)
         case $1 in
-            --reset)
+            --reset-all)
                 reset_all
+                ;;
+            --reset-provision)
+                reset_provision
                 ;;
             --submit-provision)
                 submit_provision
