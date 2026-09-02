@@ -537,6 +537,7 @@ services:
         - VITE_CONNECTORS_API_PREFIX=/connectors/api/v1/
         - VITE_BILLING_API_PREFIX=/billing/api/v1/
         - VITE_MAX_RIDS_PER_RELOAD=${MAX_RIDS_PER_RELOAD}
+        - VITE_MAX_CREW_AGENTS=${MAX_CREW_AGENTS}
     volumes:
       - ./assets/apple-touch-icon.png:/app/dist/apple-touch-icon.png:ro
       - ./assets/favicon-32x32.png:/app/dist/favicon-32x32.png:ro
