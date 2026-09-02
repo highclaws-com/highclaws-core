@@ -101,6 +101,10 @@ run_updated_test() {
         sleep 1
     done
 
+    until docker exec s3_2-seaweed_filer-1 \
+        curl -fsS http://localhost:8888/ >/dev/null; do
+        sleep 1
+    done
     docker exec -i s3_2-seaweed_filer-1 \
         weed shell -master=seaweed_master:9333 <<'EOF'
 s3.configure -access_key any -secret_key any -user admin -actions Admin,Read,Write -apply
@@ -130,7 +134,9 @@ EOF
     # Initialize Local Auth
     local auth_container
     auth_container=$(wait_for_container swarm-1_auth)
-    docker exec "$auth_container" node database.js --reset
+    until docker exec "$auth_container" node database.js --reset; do
+        sleep 1
+    done
     docker exec "$auth_container" node database.js \
         --change-email \
         no_password_user@no_password_user.local \
@@ -141,6 +147,10 @@ EOF
     # Add A Mock Subscription
     local billing_container
     billing_container=$(wait_for_container swarm-1_billing)
+    until docker exec "$billing_container" \
+        python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/public/plans')"; do
+        sleep 1
+    done
     docker exec "$billing_container" python test.py \
         --uid 2 \
         --reset-provisions
@@ -159,6 +169,10 @@ submit_provision() {
     # Submit A Provision Request
     local rq_api_container
     rq_api_container=$(wait_for_container swarm-1_rq_api)
+    until docker exec "$rq_api_container" \
+        curl -fsS http://localhost:8000/openapi.json >/dev/null; do
+        sleep 1
+    done
     local node_id
     node_id=$(docker exec "$rq_api_container" \
         curl -sS \
