@@ -1,7 +1,17 @@
 # Working Preferences
 
+- Correctness comes before simplicity. Prefer the simplest solution only among solutions that are fully correct.
+- Assume there are no existing users and no running database. Do not add backward compatibility or migration code; prioritize the cleanest correct design.
+- Never create a commit without the user's explicit approval and without first satisfying every condition the user specified for that commit.
 - Keep responses and implementations concise.
 - Stay focused on one issue at a time.
 - Prefer the smallest, cleanest correct solution.
 - Do not add complexity when it can be avoided.
 - This project is designed to be easy to maintain: prioritize simplicity over optimization or defensive complexity.
+
+- Do not modify or remove existing comments without a strong reason discussed with the user; silently deleting a comment is a violation.
+- Write comments that directly state what a variable or block records and its scope; do not make readers infer the meaning from implementation details.
+- Before editing, identify the canonical data model and remove obsolete abstractions instead of adapting them.
+- Do not expand a focused fix into API, schema, or frontend changes without explicit approval.
+- Prefer reading authoritative data directly; do not add derived metadata or compatibility layers without a concrete need.
+- After a design correction, reassess from first principles instead of incrementally patching the previous approach.

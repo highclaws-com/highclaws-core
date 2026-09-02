@@ -161,7 +161,7 @@ same exact locale tags.
 
 For admin prebuilds, it renames the sandbox to `__prebuilt__`.
 
-For normal users, it asks the provision API to initialize requested models.
+For normal users, it asks the provision API to initialize the requested agents.
 
 This means VPS provisioning success and full sandbox readiness are separate
 milestones. The VPS can exist and have a route before the sandbox manager has
