@@ -4,6 +4,9 @@ set -e
 repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$repo_dir"
 
+test_username=uid2@test.local
+test_password='test!'
+
 usage() {
     printf 'Usage: %s [--reset-all|--reset-provision|--submit-provision]\n' "$0" >&2
     exit 2
@@ -164,9 +167,9 @@ EOF
     docker exec "$auth_container" node database.js \
         --change-email \
         no_password_user@no_password_user.local \
-        uid2@test.local
+        "$test_username"
     docker exec "$auth_container" node database.js \
-        --bind-or-change-password uid2@test.local 'test!'
+        --bind-or-change-password "$test_username" "$test_password"
 
     # Add A Mock Subscription
     local billing_container
@@ -242,6 +245,9 @@ submit_provision() {
         "$GATEWAY_DOMAIN" \
         "$STEPCA_CA_SNI" \
         "${node_id}.${GATEWAY_DOMAIN}"
+    printf '\nThen visit: https://%s/\n' "$GATEWAY_DOMAIN"
+    printf 'Username: %s\n' "$test_username"
+    printf 'Password: %s\n' "$test_password"
     tput sgr0
 }
 
