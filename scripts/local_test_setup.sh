@@ -14,7 +14,8 @@ wait_for_container() {
     local container
 
     for _ in {1..120}; do
-        container=$(docker ps -q --filter "label=com.docker.swarm.service.name=$label")
+        container=$(docker ps -q \
+            --filter "label=com.docker.swarm.service.name=$label" | head -n 1)
         if [ -n "$container" ]; then
             printf '%s\n' "$container"
             return
@@ -219,11 +220,15 @@ submit_provision() {
         curl -sS -H 'X-User-Uid: 1' \
         'http://localhost:8000/api/v1/jwt/2' | jq -r '.token')
 
-    until docker exec "$gateway" curl -fsS \
-        -b "JWT_Token=$token" \
-        -H "Host: ${node_id}.${GATEWAY_DOMAIN}" \
-        http://localhost/mgr/api/v1/ready 2>/dev/null | \
-        jq -e '.status == "ready"' >/dev/null; do
+    while true; do
+        ready=$(docker exec "$gateway" curl -sS \
+            -b "JWT_Token=$token" \
+            -H "Host: ${node_id}.${GATEWAY_DOMAIN}" \
+            http://localhost/mgr/api/v1/ready 2>/dev/null | \
+            jq -r '.status' 2>/dev/null || true)
+        if [ "$ready" = ready ]; then
+            break
+        fi
         docker service logs --tail 20 swarm-1_rq_worker
         sleep 5
     done
