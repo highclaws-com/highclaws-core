@@ -879,8 +879,9 @@ def db_guard_free_or_user_connectors(table: str, rids: list, user_uid: int):
 
 
 def guard_and_resolve_agent_models(agents, uid):
+    # An empty agent list means "the built-in default agent with no model".
     if not agents:
-        return [{"id": "default", "display_name": None, "model": None}]
+        return [{"id": "default", "display_name": None, "model_rid": None, "model": None}]
 
     models = iter(db_guard_free_or_user_connectors(
         "Models",
