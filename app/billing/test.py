@@ -44,7 +44,7 @@ def main():
                        help="Backdate month_trial_started_at so only SECONDS remain")
     mode.add_argument("--reset-provisions", action="store_true")
     parser.add_argument("--quantity", type=int, default=1)
-    parser.add_argument("--status", default="active")
+    parser.add_argument("--set-status", default="active")
     parser.add_argument("--months", type=int, default=1)
     args = parser.parse_args()
 
@@ -141,7 +141,7 @@ def main():
                 args.plan_id,
                 args.plan_id,
                 args.quantity,
-                MockSubscription(args.uid, args.quantity, args.status, args.months),
+                MockSubscription(args.uid, args.quantity, args.set_status, args.months),
             )
             conn.commit()
 
@@ -149,7 +149,7 @@ def main():
                 "Mocked subscription: "
                 f"uid={args.uid}, "
                 f"plan_id={args.plan_id}, "
-                f"status={args.status}, "
+                f"status={args.set_status}, "
                 f"quantity={args.quantity}"
             )
 
