@@ -918,14 +918,14 @@ const mockNodes = [
 const mockConnectors = []
 
 const mockModels = [
-  { id: 'm1', name: 'gpt-4o', provider: 'openrouter', isFree: false, used_by_total: 4 },
-  { id: 'm2', name: 'claude-3-5-sonnet', provider: 'opencode-zen', isFree: false, used_by_total: 2 },
-  { id: 'm3', name: 'gpt-5-codex', provider: 'openai-codex', isFree: false, used_by_total: 0 },
-  { id: 'm4', name: 'mimo-tokenplan', provider: 'mimo-tokenplan', isFree: false, used_by_total: 1 },
-  { id: 'm5', name: 'gemini-2.0-flash', provider: 'openrouter', isFree: false, used_by_total: 5 },
-  { id: 'm6', name: 'deepseek-r1', provider: 'openrouter', isFree: true, used_by_total: 3 },
-  { id: 'm7', name: 'llama-3-8b', provider: 'openrouter', isFree: true, used_by_total: 1 },
-  { id: 'm8', name: 'qwen3-235b', provider: 'highclaws', isFree: false, used_by_total: 0 },
+  { id: 1, name: 'gpt-4o', provider: 'openrouter', isFree: false, used_by_total: 4 },
+  { id: 2, name: 'claude-3-5-sonnet', provider: 'opencode-zen', isFree: false, used_by_total: 2 },
+  { id: 3, name: 'gpt-5-codex', provider: 'openai-codex', isFree: false, used_by_total: 0 },
+  { id: 4, name: 'mimo-tokenplan', provider: 'mimo-tokenplan', isFree: false, used_by_total: 1 },
+  { id: 5, name: 'gemini-2.0-flash', provider: 'openrouter', isFree: false, used_by_total: 5 },
+  { id: 6, name: 'deepseek-r1', provider: 'openrouter', isFree: true, used_by_total: 3 },
+  { id: 7, name: 'llama-3-8b', provider: 'openrouter', isFree: true, used_by_total: 1 },
+  { id: 8, name: 'qwen3-235b', provider: 'highclaws', isFree: false, used_by_total: 0 },
 ]
 //const mockConnectors = [
 //  { id: 'c1', name: 'Discord', provider: 'Discord' },

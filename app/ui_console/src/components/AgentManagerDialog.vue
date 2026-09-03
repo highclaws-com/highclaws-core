@@ -202,8 +202,8 @@ const avatarProps = (name) => {
   return url ? { image: url } : { icon: 'pi pi-user' }
 }
 const mockAgents = [
-  { id: 'default', display_name: 'Default Assistant', model_rid: 'm1' },
-  { id: 'agent-research', display_name: 'Researcher', model_rid: 'm6' }
+  { id: 'default', display_name: 'Default Assistant', model_rid: 1 },
+  { id: 'agent-research', display_name: 'Researcher', model_rid: 6 }
 ]
 
 const nameSchema = z.string().trim().min(1).max(64).regex(props.namePattern)
