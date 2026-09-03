@@ -156,7 +156,8 @@ EOF
         --compose-file swarm_service.yml \
         --compose-file swarm_service.localhost.yml \
         swarm-1 \
-        --resolve-image never
+        --resolve-image never \
+	--detach=false
 
     # Initialize Local Auth
     local auth_container
