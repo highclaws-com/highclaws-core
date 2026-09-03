@@ -388,6 +388,8 @@
 
 <script setup>
 import SHA256 from 'crypto-js/sha256'
+import { createAvatar } from '@dicebear/core'
+import * as pixelArt from '@dicebear/pixel-art'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import localizedFormat from 'dayjs/plugin/localizedFormat'
@@ -684,7 +686,7 @@ const updateAvatar = () => {
 
 const onAvatarError = () => {
   if (!account.email) return
-  account.avatarUrl = `https://api.dicebear.com/10.x/pixel-art/svg?seed=${getAvatarSeed()}`
+  account.avatarUrl = createAvatar(pixelArt, { seed: getAvatarSeed() }).toDataUri()
 }
 
 const loadProfile = async () => {
