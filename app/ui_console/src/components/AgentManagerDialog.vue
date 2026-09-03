@@ -9,7 +9,6 @@
         :orientation="isNarrowScreen ? 'vertical' : 'horizontal'"
         :num-visible="carouselNumVisible"
         :num-scroll="1"
-        :show-navigators="carouselAgents.length > carouselNumVisible"
         :show-indicators="false"
         vertical-view-port-height="11rem"
       >
