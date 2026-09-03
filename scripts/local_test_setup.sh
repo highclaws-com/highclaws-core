@@ -40,6 +40,20 @@ wait_for_stack_down() {
     done
 }
 
+sandboxes_down() {
+    for env_file in mnt/*/.env; do
+        [ -f "$env_file" ] || continue
+        sandbox_dir=${env_file%/.env}
+        node_id=${sandbox_dir##*/}
+        docker compose \
+            -p "$node_id" \
+            -f sandbox_server.yml \
+            -f sandbox_server.localhost.yml \
+            --env-file "$env_file" \
+            down
+    done
+}
+
 reset_all() {
     local answer
     read -r -p 'This will nuke ALL Docker containers and volumes on this host. Type yes to continue: ' answer
@@ -57,17 +71,7 @@ reset_all() {
 }
 
 reset_provision() {
-    for env_file in mnt/*/.env; do
-        [ -f "$env_file" ] || continue
-        sandbox_dir=${env_file%/.env}
-        node_id=${sandbox_dir##*/}
-        docker compose \
-            -p "$node_id" \
-            -f sandbox_server.yml \
-            -f sandbox_server.localhost.yml \
-            --env-file "$env_file" \
-            down
-    done
+    sandboxes_down
 
     local billing_container
     billing_container=$(wait_for_container swarm-1_billing)
@@ -82,18 +86,7 @@ reset_provision() {
 run_updated_test() {
     # Full Cleanup Existing Services
     docker stack rm swarm-1 || true
-
-    for env_file in mnt/*/.env; do
-        [ -f "$env_file" ] || continue
-        sandbox_dir=${env_file%/.env}
-        node_id=${sandbox_dir##*/}
-        docker compose \
-            -p "$node_id" \
-            -f sandbox_server.yml \
-            -f sandbox_server.localhost.yml \
-            --env-file "$env_file" \
-            down
-    done
+    sandboxes_down
 
     # Publish The CDN UI Assets for This Test
     git push -f origin HEAD:test
@@ -153,7 +146,6 @@ EOF
     # Prepare Sandbox Images
     printf '%s\n' "$GITHUB_PAT" |
         docker login ghcr.io -u "$DOCKER_USER_NAME" --password-stdin
-
     docker compose -f sandbox_server.yml pull --ignore-buildable
 
     docker compose -f sandbox_server.yml build
