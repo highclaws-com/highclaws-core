@@ -879,15 +879,18 @@ def db_guard_free_or_user_connectors(table: str, rids: list, user_uid: int):
 
 
 def guard_and_resolve_agent_models(agents, uid):
+    if not agents:
+        return [{"id": "default", "display_name": None, "model": None}]
+
     models = iter(db_guard_free_or_user_connectors(
         "Models",
-        [agent["model_rid"] for agent in agents if agent["model_rid"] is not None],
+        [agent["model_rid"] for agent in agents if agent.get("model_rid") is not None],
         uid,
     ))
     return [
         {
             **agent,
-            "model": next(models) if agent["model_rid"] is not None else None,
+            "model": next(models) if agent.get("model_rid") is not None else None,
         }
         for agent in agents
     ]

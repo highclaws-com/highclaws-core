@@ -107,7 +107,7 @@ def sandbox_provision_start(
     init_agents: list[AgentPayload] | None = Body(
         default=None,
         embed=True,
-        min_length=1,
+        min_length=0,
         max_length=MAX_CREW_AGENTS,
     ),
     timezone: str | None = Query(default=None),
