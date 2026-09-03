@@ -4,8 +4,8 @@ set -e
 repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$repo_dir"
 
-test_username=uid2@test.local
-test_password='test!'
+test_username=test@test.local
+test_password='test'
 
 usage() {
     printf 'Usage: %s [--reset-all|--reset-provision|--submit-provision]\n' "$0" >&2

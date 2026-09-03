@@ -179,11 +179,11 @@ docker exec \
 
 docker exec \
   "$(docker ps -q --filter 'label=com.docker.swarm.service.name=swarm-1_auth')" \
-  node database.js --change-email 'no_password_user@no_password_user.local' 'uid2@test.local'
+  node database.js --change-email 'no_password_user@no_password_user.local' 'test@test.local'
 
 docker exec \
   "$(docker ps -q --filter 'label=com.docker.swarm.service.name=swarm-1_auth')" \
-  node database.js --bind-or-change-password 'uid2@test.local' 'test!'
+  node database.js --bind-or-change-password 'test@test.local' 'test'
 ```
 
 ## Add A Mock Subscription
