@@ -178,13 +178,13 @@ Test local or remote S3:
 ```sh
 export S3_ACCESS_KEY_ID=any
 export S3_SECRET_ACCESS_KEY=any
-export S3_ENDPOINT=http://${HOSTNAME}:8333
+export JFS_S3_ENDPOINT=http://${HOSTNAME}:8333
 S3="docker run \
     -e AWS_DEFAULT_REGION=auto \
     -e AWS_ACCESS_KEY_ID=$S3_ACCESS_KEY_ID \
     -e AWS_SECRET_ACCESS_KEY=$S3_SECRET_ACCESS_KEY \
     -it amazon/aws-cli s3 \
-    --endpoint-url $S3_ENDPOINT"
+    --endpoint-url $JFS_S3_ENDPOINT"
 
 $S3 mb s3://test-bucket
 $S3 cp --recursive /usr/lib s3://test-bucket

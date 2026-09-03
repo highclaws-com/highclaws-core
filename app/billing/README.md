@@ -5,7 +5,7 @@ FastAPI billing service for Stripe-backed plans, subscriptions, usage periods, a
 ## Important Environment Variables
 
 - `DB_URL`: Postgres connection string.
-- `S3_ENDPOINT`: S3-compatible endpoint URL.
+- `JFS_S3_ENDPOINT`: S3-compatible endpoint URL.
 - `AWS_ACCESS_KEY_ID`: S3 access key.
 - `AWS_SECRET_ACCESS_KEY`: S3 secret key.
 - `STRIPE_SECRET_KEY`: Stripe secret key.

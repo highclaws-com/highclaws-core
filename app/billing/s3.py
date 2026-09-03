@@ -6,7 +6,7 @@ import boto3
 import botocore.exceptions
 
 
-S3_ENDPOINT = os.environ.get("S3_ENDPOINT")
+JFS_S3_ENDPOINT = os.environ.get("JFS_S3_ENDPOINT")
 AWS_ACCESS_KEY_ID = os.environ.get("AWS_ACCESS_KEY_ID")
 AWS_SECRET_ACCESS_KEY = os.environ.get("AWS_SECRET_ACCESS_KEY")
 USAGE_BUCKET_NAME = os.environ.get("USAGE_BUCKET_NAME", "sandbox-usage")
@@ -15,7 +15,7 @@ USAGE_BUCKET_NAME = os.environ.get("USAGE_BUCKET_NAME", "sandbox-usage")
 def create_s3_client():
     return boto3.client(
         "s3",
-        endpoint_url=S3_ENDPOINT,
+        endpoint_url=JFS_S3_ENDPOINT,
         aws_access_key_id=AWS_ACCESS_KEY_ID,
         aws_secret_access_key=AWS_SECRET_ACCESS_KEY,
     )

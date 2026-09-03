@@ -8,7 +8,7 @@ services:
     environment:
       PYTHONUNBUFFERED: 1
       DB_URL: postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
-      S3_ENDPOINT: http://wireguard-server:8333
+      JFS_S3_ENDPOINT: http://wireguard-server:8333
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
@@ -29,7 +29,7 @@ services:
     environment:
       PYTHONUNBUFFERED: 1
       DB_URL: postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
-      S3_ENDPOINT: http://wireguard-server:8333
+      JFS_S3_ENDPOINT: http://wireguard-server:8333
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
     depends_on:
