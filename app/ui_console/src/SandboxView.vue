@@ -263,6 +263,9 @@
         :provision-api-prefix="provisionApiPrefix"
         :connectors-api-prefix="connectorsApiPrefix"
         :name-pattern="NAME_PATTERN"
+        :model-provider-icon="modelProviderIcon"
+        :model-option-tooltip="modelOptionTooltip"
+        :mock-models="mockModels"
         @updated="refreshViewList"
       />
 
@@ -913,6 +916,17 @@ const mockNodes = [
 ]
 
 const mockConnectors = []
+
+const mockModels = [
+  { id: 'm1', name: 'gpt-4o', provider: 'openrouter', isFree: false, used_by_total: 4 },
+  { id: 'm2', name: 'claude-3-5-sonnet', provider: 'opencode-zen', isFree: false, used_by_total: 2 },
+  { id: 'm3', name: 'gpt-5-codex', provider: 'openai-codex', isFree: false, used_by_total: 0 },
+  { id: 'm4', name: 'mimo-tokenplan', provider: 'mimo-tokenplan', isFree: false, used_by_total: 1 },
+  { id: 'm5', name: 'gemini-2.0-flash', provider: 'openrouter', isFree: false, used_by_total: 5 },
+  { id: 'm6', name: 'deepseek-r1', provider: 'openrouter', isFree: true, used_by_total: 3 },
+  { id: 'm7', name: 'llama-3-8b', provider: 'openrouter', isFree: true, used_by_total: 1 },
+  { id: 'm8', name: 'qwen3-235b', provider: 'highclaws', isFree: false, used_by_total: 0 },
+]
 //const mockConnectors = [
 //  { id: 'c1', name: 'Discord', provider: 'Discord' },
 //  { id: 'c2', name: 'Telegram', provider: 'Telegram' },
@@ -2192,16 +2206,7 @@ const createSandbox = async () => {
   }
 
   if (isLayoutDebug) {
-    createForm.initialAvailableModels = [
-      { id: 'm1', name: 'gpt-4o', provider: 'openrouter', isFree: false, used_by_total: 4 },
-      { id: 'm2', name: 'claude-3-5-sonnet', provider: 'opencode-zen', isFree: false, used_by_total: 2 },
-      { id: 'm3', name: 'gpt-5-codex', provider: 'openai-codex', isFree: false, used_by_total: 0 },
-      { id: 'm4', name: 'mimo-tokenplan', provider: 'mimo-tokenplan', isFree: false, used_by_total: 1 },
-      { id: 'm5', name: 'gemini-2.0-flash', provider: 'openrouter', isFree: false, used_by_total: 5 },
-      { id: 'm6', name: 'deepseek-r1', provider: 'openrouter', isFree: true, used_by_total: 3 },
-      { id: 'm7', name: 'llama-3-8b', provider: 'openrouter', isFree: true, used_by_total: 1 },
-      { id: 'm8', name: 'qwen3-235b', provider: 'highclaws', isFree: false, used_by_total: 0 },
-    ]
+    createForm.initialAvailableModels = [...mockModels]
   } else {
     try {
       createForm.initialAvailableModels = await fetchAttachableModels({

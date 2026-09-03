@@ -44,11 +44,77 @@
               :placeholder="$t('select_model')"
               :invalid="!slotProps.data.model_rid"
               :disabled="loading"
+              :emptyMessage="$t('no_available_options')"
+              :emptyFilterMessage="$t('no_available_options')"
               showClear
               filter
               fluid
               style="width: 100%;"
-            />
+            >
+              <template #value="slotProps">
+                <div
+                  v-if="getModelById(slotProps.value)"
+                  class="flex items-center"
+                >
+                  <img
+                    v-if="!modelProviderIcon(getModelById(slotProps.value).provider).startsWith('pi ')"
+                    :src="modelProviderIcon(getModelById(slotProps.value).provider)"
+                    :alt="getModelById(slotProps.value).provider"
+                    class="mr-2 model-provider-icon"
+                  />
+                  <i
+                    v-else
+                    :class="[
+                      modelProviderIcon(getModelById(slotProps.value).provider),
+                      'mr-2',
+                      'model-provider-fallback'
+                    ]"
+                  ></i>
+                  <div>{{ getModelById(slotProps.value).name }}</div>
+                </div>
+                <span v-else>
+                  {{ slotProps.placeholder }}
+                </span>
+              </template>
+              <template #option="slotProps">
+                <div
+                  class="model-option-row"
+                  v-tooltip.top="modelOptionTooltip(slotProps.option)"
+                >
+                  <div class="model-option-main">
+                    <img
+                      v-if="!modelProviderIcon(slotProps.option.provider).startsWith('pi ')"
+                      :src="modelProviderIcon(slotProps.option.provider)"
+                      :alt="slotProps.option.provider"
+                      class="mr-2 model-provider-icon"
+                    />
+                    <i
+                      v-else
+                      :class="[
+                        modelProviderIcon(slotProps.option.provider),
+                        'mr-2',
+                        'model-provider-fallback'
+                      ]"
+                    ></i>
+                    <div>{{ slotProps.option.name }}</div>
+                    <i v-if="slotProps.option.isFree" class="pi pi-gift model-gift-icon"></i>
+                  </div>
+                  <div class="model-option-meta">
+                    <span class="model-usage-indicator">
+                      <i class="pi pi-box"></i>
+                      <span>&times; {{ slotProps.option.used_by_total || 0 }}</span>
+                    </span>
+                  </div>
+                </div>
+              </template>
+            </Select>
+            <small v-if="models.length === 0">
+              {{ $t('no_models_available') }}<a
+                href="#"
+                class="text-primary-500 hover:underline"
+                @click.prevent="router.push({ path: '/connectors', query: { tab: 'models' } })"
+              >{{ $t('go_to_models') }}</a>
+            </small>
           </div>
           <div v-else class="agent-card agent-card-add">
             <Button
@@ -78,6 +144,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import axios from 'axios'
 import { useTranslation } from 'i18next-vue'
 import { z } from 'zod'
@@ -100,10 +167,14 @@ const vTooltip = Tooltip
 const props = defineProps({
   provisionApiPrefix: String,
   connectorsApiPrefix: String,
-  namePattern: RegExp
+  namePattern: RegExp,
+  modelProviderIcon: Function,
+  modelOptionTooltip: Function,
+  mockModels: { type: Array, default: () => [] }
 })
 const emit = defineEmits(['updated'])
 const { t } = useTranslation()
+const router = useRouter()
 const toast = useToast()
 const visible = ref(false)
 const loading = ref(false)
@@ -120,6 +191,7 @@ const carouselAgents = computed(() => (
   agents.value.length < maxAgents ? [...agents.value, null] : agents.value
 ))
 const carouselNumVisible = computed(() => (isNarrowScreen.value ? 1 : 2))
+const getModelById = (id) => models.value.find(m => m.id === id)
 const agentAvatar = (name) => {
   const normalized = name?.trim().toLowerCase()
   if (!normalized) return null
@@ -130,12 +202,8 @@ const avatarProps = (name) => {
   return url ? { image: url } : { icon: 'pi pi-user' }
 }
 const mockAgents = [
-  { id: 'default', display_name: 'Default Assistant', model_rid: 1 },
-  { id: 'agent-research', display_name: 'Researcher', model_rid: 2 }
-]
-const mockAvailableModels = [
-  { id: 1, name: 'gpt-4o', provider: 'openrouter' },
-  { id: 2, name: 'claude-3-5-sonnet', provider: 'opencode-zen' }
+  { id: 'default', display_name: 'Default Assistant', model_rid: 'm1' },
+  { id: 'agent-research', display_name: 'Researcher', model_rid: 'm6' }
 ]
 
 const nameSchema = z.string().trim().min(1).max(64).regex(props.namePattern)
@@ -199,7 +267,7 @@ const open = async (id) => {
   try {
     if (isLayoutDebug) {
       agents.value = mockAgents.map(toDraft)
-      models.value = mockAvailableModels
+      models.value = [...props.mockModels]
       return
     }
     const [currentAgents, availableModels] = await Promise.all([fetchAgents(), fetchModels()])
@@ -296,5 +364,58 @@ defineExpose({ open })
   right: 0;
   transform: translate(50%, -50%);
   cursor: pointer;
+}
+
+.model-provider-icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.model-provider-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.125rem;
+  width: 18px;
+  height: 18px;
+}
+
+.p-dark .model-provider-icon {
+  filter: invert(1);
+}
+
+.model-usage-indicator {
+  align-items: center;
+  color: var(--p-text-color-secondary);
+  display: inline-flex;
+  font-size: 0.8rem;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+
+.model-option-row {
+  align-items: center;
+  display: flex;
+  width: 100%;
+}
+
+.model-option-main {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.model-gift-icon {
+  color: var(--p-red-500);
+}
+
+.model-option-meta {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.625rem;
+  margin-left: auto;
+  padding-left: 0.75rem;
 }
 </style>
