@@ -12,14 +12,13 @@
       <div class="flex flex-col" style="gap: 1rem;">
         <div v-for="agent in agents" :key="agent.clientKey" class="flex items-center" style="gap: 1rem;">
           <InputText
-            :modelValue="agent.display_name ?? (agent.id === 'default' ? $t('default_agent') : '')"
+            v-model="agent.display_name"
             maxlength="64"
             :placeholder="$t('assistant_name')"
             :invalid="!isNameValid(agent)"
             :disabled="loading"
             class="shrink-0"
             style="width: 12rem;"
-            @update:modelValue="agent.display_name = $event"
           />
           <Select v-model="agent.model_rid" :options="models" optionLabel="name" optionValue="id" :placeholder="$t('select_model')" :invalid="!agent.model_rid" :disabled="loading" showClear filter style="flex: 1 1 0; width: 0;" />
           <Button v-if="agent.id !== 'default'" icon="pi pi-trash" severity="danger" text rounded style="width: 2.5rem;" :aria-label="$t('delete_agent')" v-tooltip.top="$t('delete_agent')" :disabled="loading" @click="removeAgent(agent)" />
@@ -73,7 +72,7 @@ let nextClientKey = 0
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 const maxAgents = Number(import.meta.env.VITE_MAX_CREW_AGENTS) || 5
 const mockAgents = [
-  { id: 'default', display_name: null, model_rid: 1 },
+  { id: 'default', display_name: 'Default Assistant', model_rid: 1 },
   { id: 'agent-research', display_name: 'Researcher', model_rid: 2 }
 ]
 const mockAvailableModels = [
@@ -81,17 +80,14 @@ const mockAvailableModels = [
   { id: 2, name: 'claude-3-5-sonnet', provider: 'opencode-zen' }
 ]
 
-const optionalNameSchema = z.preprocess(
-  value => typeof value === 'string' && !value.trim() ? null : value,
-  z.string().trim().max(64).regex(props.namePattern).nullable()
-)
+const nameSchema = z.string().trim().min(1).max(64).regex(props.namePattern)
 const agentSchema = z.object({
   id: z.string().nullable(),
-  display_name: optionalNameSchema,
+  display_name: nameSchema,
   model_rid: z.number().int()
 })
 
-const isNameValid = (agent) => optionalNameSchema.safeParse(agent.display_name).success
+const isNameValid = (agent) => nameSchema.safeParse(agent.display_name).success
 const isValid = computed(() => (
   agents.value[0]?.id === 'default' &&
   agents.value.length <= maxAgents &&
@@ -101,7 +97,7 @@ const isValid = computed(() => (
 const toDraft = (agent) => ({
   clientKey: agent.id || `new-${++nextClientKey}`,
   id: agent.id,
-  display_name: agent.display_name,
+  display_name: agent.display_name || (agent.id === 'default' ? t('default_agent') : ''),
   model_rid: agent.model_rid
 })
 
@@ -170,7 +166,7 @@ const open = async (id) => {
 
 const addAgent = () => {
   if (agents.value.length < maxAgents) {
-    agents.value.push(toDraft({ id: null, display_name: null, model_rid: null }))
+    agents.value.push(toDraft({ id: null, display_name: '', model_rid: null }))
   }
 }
 const removeAgent = (agent) => { agents.value = agents.value.filter(item => item.clientKey !== agent.clientKey) }
@@ -192,7 +188,7 @@ const save = async () => {
     const { data } = await axios.put(`${props.provisionApiPrefix}sandbox/agents/${provisionId.value}`, {
       agents: agents.value.map(({ id, display_name, model_rid }) => ({
         id,
-        display_name: display_name?.trim() || null,
+        display_name: display_name.trim(),
         model_rid
       }))
     })
