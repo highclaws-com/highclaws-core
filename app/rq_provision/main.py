@@ -653,7 +653,7 @@ def update_sandbox_agents(
     provision_id: str,
     agents: list[AgentPayload] = Body(
         embed=True,
-        min_length=1,
+        min_length=0,
         max_length=MAX_CREW_AGENTS,
     ),
     uid: int = Header(alias="X-User-Uid"),
