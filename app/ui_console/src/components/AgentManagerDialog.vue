@@ -15,9 +15,10 @@
       >
         <template #item="slotProps">
           <div v-if="slotProps.data" class="agent-card">
-            <div v-if="slotProps.data.id !== 'default'" style="position: relative; align-self: center;">
+            <div class="agent-avatar-box">
               <Avatar v-bind="avatarProps(slotProps.data.display_name)" shape="circle" size="xlarge" />
               <Badge
+                v-if="slotProps.data.id !== 'default'"
                 value="&times;"
                 severity="danger"
                 class="agent-delete-badge"
@@ -27,7 +28,6 @@
                 <i class="pi pi-times" />
               </Badge>
             </div>
-            <Avatar v-else v-bind="avatarProps(slotProps.data.display_name)" shape="circle" size="xlarge" style="align-self: center;" />
             <InputText
               v-model="slotProps.data.display_name"
               maxlength="64"
@@ -274,6 +274,15 @@ defineExpose({ open })
   gap: 0.5rem;
   padding: 1rem 0.25rem 0.25rem;
   height: 100%;
+}
+
+.agent-avatar-box {
+  position: relative;
+  align-self: center;
+  display: flex;
+  justify-content: center;
+  width: 4rem;
+  height: 4rem;
 }
 
 .agent-card-add {
