@@ -1,33 +1,70 @@
 <template>
-  <Dialog v-model:visible="visible" modal :header="$t('configure_agents')" :style="{ width: '48rem', maxWidth: '90vw' }">
+  <Dialog v-model:visible="visible" modal :header="$t('configure_agents')" :style="{ width: '40rem', maxWidth: '90vw' }">
     <div v-if="loading && !agents.length" class="flex justify-center" style="margin: 3rem 0;">
       <i class="pi pi-spin pi-spinner text-2xl"></i>
     </div>
     <div v-else class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
-      <div class="flex items-center text-sm font-medium text-surface-500 dark:text-surface-400" style="gap: 1rem;">
-        <span class="flex items-center gap-2 shrink-0" style="width: 12rem;"><i class="pi pi-user"></i>{{ $t('assistant_name') }}</span>
-        <span class="flex items-center gap-2 flex-1"><i class="pi pi-microchip-ai"></i>{{ $t('select_model') }}</span>
-        <span style="width: 2.5rem;"></span>
-      </div>
-      <div class="flex flex-col" style="gap: 1rem;">
-        <div v-for="agent in agents" :key="agent.clientKey" class="flex items-center" style="gap: 1rem;">
-          <InputText
-            v-model="agent.display_name"
-            maxlength="64"
-            :placeholder="$t('assistant_name')"
-            :invalid="!isNameValid(agent)"
-            :disabled="loading"
-            class="shrink-0"
-            style="width: 12rem;"
-          />
-          <Select v-model="agent.model_rid" :options="models" optionLabel="name" optionValue="id" :placeholder="$t('select_model')" :invalid="!agent.model_rid" :disabled="loading" showClear filter style="flex: 1 1 0; width: 0;" />
-          <Button v-if="agent.id !== 'default'" icon="pi pi-trash" severity="danger" text rounded style="width: 2.5rem;" :aria-label="$t('delete_agent')" v-tooltip.top="$t('delete_agent')" :disabled="loading" @click="removeAgent(agent)" />
-          <span v-else style="width: 2.5rem;"></span>
-        </div>
-      </div>
+      <Carousel
+        :value="carouselAgents"
+        :orientation="isNarrowScreen ? 'vertical' : 'horizontal'"
+        :num-visible="carouselNumVisible"
+        :num-scroll="1"
+        :show-navigators="carouselAgents.length > carouselNumVisible"
+        :show-indicators="false"
+        vertical-view-port-height="11rem"
+      >
+        <template #item="slotProps">
+          <div v-if="slotProps.data" class="agent-card">
+            <div v-if="slotProps.data.id !== 'default'" style="position: relative; align-self: center;">
+              <Avatar icon="pi pi-user" shape="circle" size="xlarge" />
+              <Badge
+                value="&times;"
+                severity="danger"
+                class="agent-delete-badge"
+                v-tooltip.top="$t('delete_agent')"
+                @click="removeAgent(slotProps.data)"
+              >
+                <i class="pi pi-times" />
+              </Badge>
+            </div>
+            <Avatar v-else icon="pi pi-user" shape="circle" size="xlarge" style="align-self: center;" />
+            <InputText
+              v-model="slotProps.data.display_name"
+              maxlength="64"
+              :placeholder="$t('assistant_name')"
+              :invalid="!isNameValid(slotProps.data)"
+              :disabled="loading"
+              class="w-full"
+            />
+            <Select
+              v-model="slotProps.data.model_rid"
+              :options="models"
+              optionLabel="name"
+              optionValue="id"
+              :placeholder="$t('select_model')"
+              :invalid="!slotProps.data.model_rid"
+              :disabled="loading"
+              showClear
+              filter
+              fluid
+              style="width: 100%;"
+            />
+          </div>
+          <div v-else class="agent-card agent-card-add">
+            <Button
+              icon="pi pi-plus"
+              severity="secondary"
+              rounded
+              :aria-label="$t('add_agent')"
+              v-tooltip.top="$t('add_agent')"
+              :disabled="loading"
+              @click="addAgent"
+            />
+          </div>
+        </template>
+      </Carousel>
       <div class="flex" style="align-items: center; gap: 1rem; width: 100%;">
         <Message v-if="error" severity="error" size="small" variant="simple">{{ error }}</Message>
-        <Button icon="pi pi-plus" severity="secondary" rounded style="margin-left: auto;" :aria-label="$t('add_agent')" v-tooltip.top="$t('add_agent')" :disabled="loading || agents.length >= maxAgents" @click="addAgent" />
       </div>
     </div>
     <template #footer>
@@ -48,6 +85,9 @@ import { useToast } from 'primevue/usetoast'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
+import Avatar from 'primevue/avatar'
+import Badge from 'primevue/badge'
+import Carousel from 'primevue/carousel'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
 import Tooltip from 'primevue/tooltip'
@@ -71,6 +111,12 @@ const models = ref([])
 let nextClientKey = 0
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 const maxAgents = Number(import.meta.env.VITE_MAX_CREW_AGENTS) || 5
+const isNarrowScreen = ref(window.matchMedia('(max-width: 640px)').matches)
+window.matchMedia('(max-width: 640px)').onchange = (e) => { isNarrowScreen.value = e.matches }
+const carouselAgents = computed(() => (
+  agents.value.length < maxAgents ? [...agents.value, null] : agents.value
+))
+const carouselNumVisible = computed(() => (isNarrowScreen.value ? 1 : 2))
 const mockAgents = [
   { id: 'default', display_name: 'Default Assistant', model_rid: 1 },
   { id: 'agent-research', display_name: 'Researcher', model_rid: 2 }
@@ -208,3 +254,26 @@ const save = async () => {
 
 defineExpose({ open })
 </script>
+
+<style scoped>
+.agent-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem 0.25rem 0.25rem;
+  height: 100%;
+}
+
+.agent-card-add {
+  align-items: center;
+  justify-content: center;
+}
+
+.agent-delete-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  transform: translate(50%, -50%);
+  cursor: pointer;
+}
+</style>
