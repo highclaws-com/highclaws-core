@@ -30,12 +30,23 @@ wait_for_container() {
     return 1
 }
 
+wait_for_stack_down() {
+    local namespace=$1
+    while \
+        [ -n "$(docker service ls -q --filter label=com.docker.stack.namespace=$namespace)" ] || \
+        [ -n "$(docker network ls -q --filter label=com.docker.stack.namespace=$namespace)" ]
+    do
+        sleep 1
+    done
+}
+
 reset_all() {
     local answer
     read -r -p 'This will nuke ALL Docker containers and volumes on this host. Type yes to continue: ' answer
     [ "$answer" = yes ] || exit 1
 
     docker stack rm swarm-1 || true
+    wait_for_stack_down swarm-1
     docker ps -q | xargs -r docker stop
     docker ps -aq | xargs -r docker rm -f
     docker container prune -f
@@ -69,7 +80,9 @@ reset_provision() {
 }
 
 run_updated_test() {
-    # Run an Updated Test
+    # Full Cleanup Existing Services
+    docker stack rm swarm-1 || true
+
     for env_file in mnt/*/.env; do
         [ -f "$env_file" ] || continue
         sandbox_dir=${env_file%/.env}
@@ -151,6 +164,8 @@ EOF
         -f swarm_service.localhost.yml \
         build
 
+    wait_for_stack_down swarm-1
+
     docker stack deploy \
         --prune \
         --compose-file swarm_service.yml \
@@ -161,7 +176,7 @@ EOF
     # Initialize Local Auth
     local auth_container
     auth_container=$(wait_for_container swarm-1_auth)
-    until docker exec "$auth_container" node database.js --reset; do
+    until docker exec "$auth_container" node database.js --reset 2>/dev/null; do
         sleep 1
     done
     docker exec "$auth_container" node database.js \
@@ -175,7 +190,8 @@ EOF
     local billing_container
     billing_container=$(wait_for_container swarm-1_billing)
     until docker exec "$billing_container" \
-        python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/public/plans')"; do
+        python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/public/plans')" \
+        2>/dev/null; do
         sleep 1
     done
     docker exec "$billing_container" python test.py \
