@@ -1639,6 +1639,7 @@ const activeActionItems = computed(() => {
           key: 'configure_agents',
           label: t('configure_agents'),
           icon: 'pi pi-users',
+          todo: sandboxNeedsAiModel(node),
           command: () => agentManagerDialog.value.open(node.key)
         },
         {
