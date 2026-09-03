@@ -344,4 +344,13 @@ docker exec $(docker ps -q --filter "name=billing[^_]") \
 # delete locally mocked billing data for a user (does not call Stripe)
 docker exec $(docker ps -q --filter "name=billing[^_]") \
     python test.py --uid 1 --delete
+
+# backdate the trial so only 30 seconds remain, then watch the billing
+# enforcer delete the sandbox on its next 60-second cycle
+docker exec $(docker ps -q --filter "name=billing[^_]") \
+    python test.py --uid 2 --exhaust-trial 30
+docker logs --tail 20 $(docker ps -q --filter "name=rq_billing_enforcer")
+# reset the trial back to fresh when done
+docker exec $(docker ps -q --filter "name=billing[^_]") \
+    python test.py --uid 2 --reset-trial-usage
 ```
