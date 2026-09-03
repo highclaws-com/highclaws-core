@@ -266,6 +266,7 @@ submit_provision() {
         "$STEPCA_CA_SNI" \
         "${node_id}.${GATEWAY_DOMAIN}"
     printf '\nThen visit: https://%s/\n' "$GATEWAY_DOMAIN"
+    printf 'Unlock browser to trust: https://%s/\n' "${node_id}.${GATEWAY_DOMAIN}"
     printf 'Username: %s\n' "$test_username"
     printf 'Password: %s\n' "$test_password"
     tput sgr0
