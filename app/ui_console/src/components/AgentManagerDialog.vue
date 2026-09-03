@@ -178,7 +178,7 @@ const router = useRouter()
 const toast = useToast()
 const visible = ref(false)
 const loading = ref(false)
-const error = ref('')
+const requestError = ref('')
 const provisionId = ref('')
 const agents = ref([])
 const models = ref([])
@@ -214,6 +214,12 @@ const agentSchema = z.object({
 })
 
 const isNameValid = (agent) => nameSchema.safeParse(agent.display_name).success
+const nameError = computed(() => (
+  agents.value.some(agent => !nameSchema.safeParse(agent.display_name).success)
+    ? t('err_name_invalid_format')
+    : ''
+))
+const error = computed(() => requestError.value || nameError.value)
 const isValid = computed(() => (
   agents.value[0]?.id === 'default' &&
   agents.value.length <= maxAgents &&
@@ -261,7 +267,7 @@ const open = async (id) => {
   provisionId.value = id
   visible.value = true
   loading.value = true
-  error.value = ''
+  requestError.value = ''
   agents.value = []
   models.value = []
   try {
@@ -284,7 +290,7 @@ const open = async (id) => {
     })
     models.value = [...modelsById.values()]
   } catch (err) {
-    error.value = errorText(err, 'err_fetch_agents')
+    requestError.value = errorText(err, 'err_fetch_agents')
   } finally {
     loading.value = false
   }
@@ -309,7 +315,7 @@ const waitForJob = async (jobId) => {
 const save = async () => {
   if (!isValid.value) return
   loading.value = true
-  error.value = ''
+  requestError.value = ''
   try {
     const { data } = await axios.put(`${props.provisionApiPrefix}sandbox/agents/${provisionId.value}`, {
       agents: agents.value.map(({ id, display_name, model_rid }) => ({
@@ -326,7 +332,7 @@ const save = async () => {
     visible.value = false
   } catch (err) {
     console.error(err)
-    error.value = t('err_save_agents')
+    requestError.value = t('err_save_agents')
   } finally {
     loading.value = false
   }
