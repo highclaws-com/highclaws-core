@@ -199,7 +199,7 @@ EOF
         --delete
     docker exec "$billing_container" python test.py \
         --uid 2 \
-        --plan-id 4
+        --plan-name free_trial
     docker exec "$billing_container" python test.py \
         --uid 2 \
         --reset-trial-usage
