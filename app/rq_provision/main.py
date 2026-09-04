@@ -34,7 +34,9 @@ from task_utils import (
     db_get_sandbox_reload_ref_rids,
     db_get_any_live_sandbox_binding,
     db_guard_free_or_user_connectors,
+    guard_sandbox_exclusive_keys,
     guard_and_resolve_agent_models,
+    clear_unavailable_agent_model_rids,
     UserFacingError,
     valid_reload_tables,
     sandbox_reset_relay,
@@ -504,13 +506,14 @@ def require_sandbox_proxy(uid, provision_id):
 def get_sandbox_reload_refs(
     provision_id: str,
     table: str = Query(...),
+    profile_id: str = Query(...),
     uid: int = Header(alias="X-User-Uid")
 ):
     if table not in valid_reload_tables:
         raise HTTPException(status_code=400, detail=f"Invalid table: {table}")
     # used by frontend to retrieve attached connectors
     require_sandbox_proxy(uid, provision_id)
-    return {"rids": db_get_sandbox_reload_ref_rids(uid, provision_id, table)}
+    return {"rids": db_get_sandbox_reload_ref_rids(uid, provision_id, table, profile_id)}
 
 
 @app.get("/api/v1/sandbox/binding/{table}")
@@ -525,7 +528,7 @@ def get_any_live_sandbox_binding(table: str, uid: int = Header(alias="X-User-Uid
 def update_sandbox_connectors(
     provision_id: str,
     rids: list[int] = Query(default=[]),
-    profile: str = Query(default="default"),
+    profile_id: str = Query(...),
     uid: int = Header(alias="X-User-Uid")
 ):
     table = "Connectors"
@@ -534,6 +537,8 @@ def update_sandbox_connectors(
     try:
         rows = db_guard_free_or_user_connectors(table, rids, uid)
         rest_rows = rows[1:]
+        # Fail before clear_job so a normal conflict preserves the profile's current bindings.
+        guard_sandbox_exclusive_keys(uid, provision_id, profile_id, rows)
     except UserFacingError as e:
         raise HTTPException(
             status_code=400,
@@ -552,7 +557,7 @@ def update_sandbox_connectors(
         redis_queue, "SandboxReload", uid, None,
         partial(
             sandbox_reset_relay, provision_id,
-            table, reset_only, proxy['host'], profile
+            table, reset_only, proxy['host'], profile_id
         )
     )
     if reset_only:
@@ -565,7 +570,7 @@ def update_sandbox_connectors(
         redis_queue, "SandboxReload", uid, provision_id,
         partial(
             sandbox_reload_relay, provision_id,
-            table, rows, proxy['host'], profile
+            table, rows, proxy['host'], profile_id
         ),
         dep_jobs=[clear_job]
     )
@@ -584,6 +589,7 @@ def update_sandbox_connectors(
             provision_id,
             table,
             rest_rows, # update the rest rows
+            profile_id,
         ),
         dep_jobs=[reload_job]
     )
@@ -641,11 +647,15 @@ def list_sandbox_agents(
     uid: int = Header(alias="X-User-Uid"),
 ):
     proxy = require_sandbox_proxy(uid, provision_id)
-    return relay_sandbox_mgr_request(
+    result = relay_sandbox_mgr_request(
         uid,
         f"https://{proxy['host']}/mgr/api/v1/agents",
         "GET",
     )
+    # If a profile's saved model_rid was deleted, reset it to None so the UI
+    # shows no model and requires the user to configure one again.
+    clear_unavailable_agent_model_rids(result.get("agents", []), uid)
+    return result
 
 
 @app.put("/api/v1/sandbox/agents/{provision_id}")
@@ -773,27 +783,39 @@ if __name__ == "__main__":
         indexes=[('status', 'status')]
     )
 
+    # Without profile_id, updating or deleting one profile could only clean up
+    # the entire sandbox, potentially removing other profiles' bindings and locks.
+    # task_utils.py:db_clear_sandbox_reload_refs() uses it to clean up one profile.
     db_create_tables_if_not_exists(
         tables=['SandboxExclusiveKey'],
-        extra_fields=['ref_table TEXT', 'ref_rid INTEGER', 'key TEXT UNIQUE'],
+        extra_fields=[
+            'ref_table TEXT',
+            'ref_rid INTEGER',
+            'key TEXT UNIQUE',
+            'profile_id TEXT NOT NULL',
+        ],
         no_result=True,
         persistent=False,
         unique_provision_id=False,
         indexes=[
             # help sandbox-scoped reload cleanup
-            ('user_provision', 'user_uid, provision_id'),
+            ('user_provision_profile', 'user_uid, provision_id, profile_id'),
             # help trigger cleanup when source config is deleted
             ('user_ref', 'user_uid, ref_table, ref_rid')
         ]
     )
     db_create_tables_if_not_exists(
         tables=['SandboxReload'],
-        extra_fields=['ref_table TEXT', 'ref_rid INTEGER'],
+        extra_fields=[
+            'ref_table TEXT',
+            'ref_rid INTEGER',
+            'profile_id TEXT',
+        ],
         persistent=False,
         unique_provision_id=False,
         indexes=[
             # help sandbox-scoped reload cleanup
-            ('user_provision', 'user_uid, provision_id'),
+            ('user_provision_profile', 'user_uid, provision_id, profile_id'),
             # help UsedBy lookup and trigger cleanup
             ('user_ref', 'user_uid, ref_table, ref_rid')
         ]

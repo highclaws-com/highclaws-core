@@ -378,6 +378,7 @@
                 optionLabel="display_name"
                 optionValue="id"
                 class="w-full"
+                @change="loadProfileConnectorBindings"
               />
             </div>
             <div class="flex flex-col gap-1">
@@ -1630,7 +1631,7 @@ const activeActionItems = computed(() => {
             })
             createForm.apiParams = () => {
               const params = new URLSearchParams(createForm.selectedConnectors.map(c => ['rids', c.id]))
-              if (createForm.selectedProfile) params.append('profile', createForm.selectedProfile)
+              if (createForm.selectedProfile) params.append('profile_id', createForm.selectedProfile)
               return {
                 method: 'post',
                 url: `${provisionApiPrefix}sandbox/connectors/${node.key}?${params}`
@@ -1645,7 +1646,7 @@ const activeActionItems = computed(() => {
               createForm.agents = [...mockAgents]
             } else {
               try {
-                const [connectorsRes, refsRes, agentsRes] = await Promise.all([
+                const [connectorsRes, agentsRes] = await Promise.all([
                   axios.get(`${connectorsApiPrefix}connectors`, {
                     params: {
                       limit: maxRidsPerReload,
@@ -1653,14 +1654,9 @@ const activeActionItems = computed(() => {
                       sort_order: 1
                     }
                   }),
-                  axios.get(`${provisionApiPrefix}sandbox/reload/${node.key}`, {
-                    params: { table: 'Connectors' }
-                  }),
                   axios.get(`${provisionApiPrefix}sandbox/agents/${node.key}`)
                 ])
                 createForm.availableConnectors = connectorsRes.data.items || []
-                const attachedIds = new Set(refsRes.data.rids || [])
-                createForm.selectedConnectors = createForm.availableConnectors.filter(c => attachedIds.has(c.id))
                 createForm.agents = agentsRes.data.agents
               } catch (e) {
                 console.error(e)
@@ -1674,8 +1670,9 @@ const activeActionItems = computed(() => {
               createForm.error = 'err_fetch_agents'
             } else {
               createForm.selectedProfile = createForm.agents[0].id
+              // Load bindings for the initially selected profile.
+              await loadProfileConnectorBindings()
             }
-            createForm.initialConnectorIds = new Set(createForm.selectedConnectors.map(c => c.id))
             createForm.loading = false
           }
         },
@@ -2187,6 +2184,20 @@ const fetchAttachableModels = async ({ userLimit }) => {
   const userModels = (userRes.data.items || []).map(m => ({ ...m, isFree: false }))
   const freeModels = (freeRes.data.items || []).map(m => ({ ...m, isFree: true }))
   return [...userModels, ...freeModels]
+}
+
+const loadProfileConnectorBindings = async () => {
+  if (isLayoutDebug || !selectedActionNode.value || !createForm.selectedProfile) return
+  try {
+    const refsRes = await axios.get(`${provisionApiPrefix}sandbox/reload/${selectedActionNode.value.key}`, {
+      params: { table: 'Connectors', profile_id: createForm.selectedProfile }
+    })
+    const attachedIds = new Set(refsRes.data.rids)
+    createForm.selectedConnectors = createForm.availableConnectors.filter(c => attachedIds.has(c.id))
+    createForm.initialConnectorIds = new Set(createForm.selectedConnectors.map(c => c.id))
+  } catch (e) {
+    console.error(e)
+  }
 }
 
 const createSandbox = async () => {

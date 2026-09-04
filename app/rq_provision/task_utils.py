@@ -897,14 +897,31 @@ def guard_and_resolve_agent_models(agents, uid):
     ]
 
 
-def db_get_sandbox_reload_ref_rids(user_uid, provision_id, table):
+def clear_unavailable_agent_model_rids(agents, user_uid):
+    rids = [agent["model_rid"] for agent in agents if agent.get("model_rid") is not None]
+    if not rids:
+        return
+
+    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        cur.execute(
+            'SELECT id FROM "Models" WHERE id = ANY(%s) AND (user_uid=%s OR user_uid=1)',
+            (rids, user_uid),
+        )
+        available_rids = {row[0] for row in cur.fetchall()}
+
+    for agent in agents:
+        if agent.get("model_rid") not in available_rids:
+            agent["model_rid"] = None
+
+
+def db_get_sandbox_reload_ref_rids(user_uid, provision_id, table, profile_id):
     if table not in valid_reload_tables:
         raise ValueError(f"Invalid reload table: {table}")
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         cur.execute(
             '''SELECT ref_rid FROM "SandboxReload"
-                WHERE user_uid=%s AND provision_id=%s AND ref_table=%s''',
-            (user_uid, provision_id, table)
+                WHERE user_uid=%s AND provision_id=%s AND ref_table=%s AND profile_id=%s''',
+            (user_uid, provision_id, table, profile_id)
         )
         return [row[0] for row in cur.fetchall()]
 
@@ -936,27 +953,54 @@ def db_get_any_live_sandbox_binding(user_uid, table):
         return cur.fetchone()
 
 
-def db_clear_sandbox_reload_refs(user_uid, provision_id, table):
+def db_clear_sandbox_reload_refs(user_uid, provision_id, table, profile_id):
     if table not in valid_reload_tables:
         raise ValueError(f"Invalid reload table: {table}")
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        if profile_id is not None:
+            cur.execute(
+                '''DELETE FROM "SandboxReload"
+                    WHERE user_uid=%s AND provision_id=%s AND ref_table=%s AND profile_id=%s''',
+                (user_uid, provision_id, table, profile_id)
+            )
+            cur.execute(
+                '''DELETE FROM "SandboxExclusiveKey"
+                    WHERE user_uid=%s AND provision_id=%s AND ref_table=%s AND profile_id=%s''',
+                (user_uid, provision_id, table, profile_id)
+            )
+        else:
+            cur.execute(
+                '''DELETE FROM "SandboxReload"
+                    WHERE user_uid=%s AND provision_id=%s AND ref_table=%s''',
+                (user_uid, provision_id, table)
+            )
+            cur.execute(
+                '''DELETE FROM "SandboxExclusiveKey"
+                    WHERE user_uid=%s AND provision_id=%s AND ref_table=%s''',
+                (user_uid, provision_id, table)
+            )
+        return cur.rowcount
+
+
+def db_clear_removed_profile_reload_refs(user_uid, provision_id, profile_ids):
+    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         cur.execute(
             '''DELETE FROM "SandboxReload"
-                WHERE user_uid=%s AND provision_id=%s AND ref_table=%s''',
-            (user_uid, provision_id, table)
+                WHERE user_uid=%s AND provision_id=%s AND ref_table='Connectors'
+                  AND NOT (profile_id = ANY(%s))''',
+            (user_uid, provision_id, profile_ids)
         )
-        reload_rowcount = cur.rowcount
-
         cur.execute(
             '''DELETE FROM "SandboxExclusiveKey"
-                WHERE user_uid=%s AND provision_id=%s AND ref_table=%s''',
-            (user_uid, provision_id, table)
+                WHERE user_uid=%s AND provision_id=%s AND ref_table='Connectors'
+                  AND NOT (profile_id = ANY(%s))''',
+            (user_uid, provision_id, profile_ids)
         )
 
-        return reload_rowcount
 
-
-def sandbox_reload_ref_update(user_uid: int, provision_id: str, table: str, rows: list[dict]):
+def sandbox_reload_ref_update(
+    user_uid: int, provision_id: str, table: str, rows: list[dict], profile_id: str | None
+):
     if table not in valid_reload_tables:
         raise ValueError(f"Invalid reload table: {table}")
     init_timestamp = datetime.now(timezone.utc)
@@ -965,17 +1009,17 @@ def sandbox_reload_ref_update(user_uid: int, provision_id: str, table: str, rows
             for row in rows:
                 cur.execute(
                     '''INSERT INTO "SandboxReload"
-                        (user_uid, provision_id, init_timestamp, last_timestamp, status, ref_table, ref_rid)
-                        VALUES (%s, %s, %s, %s, %s, %s, %s)''',
-                    (user_uid, provision_id, init_timestamp, None, "success", table, row['id'])
+                        (user_uid, provision_id, init_timestamp, last_timestamp, status, ref_table, ref_rid, profile_id)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)''',
+                    (user_uid, provision_id, init_timestamp, None, "success", table, row['id'], profile_id)
                 )
     except Exception:
         with psycopg.connect(db_url) as conn, conn.cursor() as cur:
             for row in rows:
                 cur.execute(
                     '''DELETE FROM "SandboxExclusiveKey"
-                        WHERE user_uid=%s AND provision_id=%s AND ref_table=%s AND ref_rid=%s''',
-                    (user_uid, provision_id, table, row['id'])
+                        WHERE user_uid=%s AND provision_id=%s AND ref_table=%s AND ref_rid=%s AND profile_id=%s''',
+                    (user_uid, provision_id, table, row['id'], profile_id)
                 )
         raise
 
@@ -1043,13 +1087,31 @@ def sandbox_scoped_exclusive_key(table: str, user_uid: int, provision_id: str, e
         raise NotImplementedError()
 
 
-def db_claim_sandbox_exclusive_key(user_uid, provision_id, ref_table, ref_rid, key):
+def guard_sandbox_exclusive_keys(user_uid, provision_id, profile_id, rows):
+    lock_keys = [sandbox_scoped_exclusive_key(
+        "Connectors", user_uid, provision_id, row["exclusive_key"]
+    ) for row in rows]
+    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        cur.execute(
+            '''SELECT 1 FROM "SandboxExclusiveKey"
+                WHERE key = ANY(%s) AND (provision_id != %s OR profile_id != %s)
+                LIMIT 1''',
+            (lock_keys, provision_id, profile_id)
+        )
+        if cur.fetchone():
+            raise UserFacingError(
+                "reload_conflicting_binding",
+                "Exclusive key is already used by another sandbox or profile."
+            )
+
+
+def db_claim_sandbox_exclusive_key(user_uid, provision_id, ref_table, ref_rid, key, profile_id):
     """Attempt an INSERT as an atomic claim; UniqueViolation means the key is already held.
 
     This ensures that a given exclusive_key (like a bot token) can only be assigned
-    to one active sandbox at a time per user. This prevents a single user's Connectors/Bots
+    to one active profile per user. This prevents a single user's Connectors/Bots
     from having conflicts (e.g. rate limits or connection drops) when the exact same token
-    is used concurrently in multiple of their sandboxes. (Cross-user conflicts are out of scope).
+    is used concurrently in multiple profiles or sandboxes. (Cross-user conflicts are out of scope).
 
     For Models, the caller neutralizes this user-level lock by passing a key formatted as
     `provision_id:exclusive_key`, allowing model APIs to be shared concurrently across their sandboxes.
@@ -1059,25 +1121,16 @@ def db_claim_sandbox_exclusive_key(user_uid, provision_id, ref_table, ref_rid, k
         with psycopg.connect(db_url) as conn, conn.cursor() as cur:
             cur.execute(
                 '''INSERT INTO "SandboxExclusiveKey"
-                    (user_uid, provision_id, init_timestamp, last_timestamp, status, ref_table, ref_rid, key)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                    (user_uid, provision_id, init_timestamp, last_timestamp, status, ref_table, ref_rid, key, profile_id)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                     RETURNING id''',
-                (user_uid, provision_id, init_timestamp, None, "success", ref_table, ref_rid, key)
+                (user_uid, provision_id, init_timestamp, None, "success", ref_table, ref_rid, key, profile_id)
             )
-            return cur.fetchone()[0], True
+            return cur.fetchone()[0]
     except psycopg.errors.UniqueViolation:
-        with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
-            cur.execute(
-                '''SELECT id, user_uid, provision_id FROM "SandboxExclusiveKey"
-                    WHERE key=%s''',
-                (key,)
-            )
-            row = cur.fetchone()
-            if row and row['user_uid'] == user_uid and row['provision_id'] == provision_id:
-                return row['id'], False
         raise UserFacingError(
             "reload_conflicting_binding",
-            "Exclusive key is already used by another sandbox."
+            "Exclusive key is already used by another sandbox or profile."
         )
 
 
@@ -1088,15 +1141,15 @@ def db_release_sandbox_exclusive_key(record_id):
 
 
 def sandbox_reset_relay(
-    provision_id: str, table: str, restart: bool, host: str, profile="default", **_vars
+    provision_id: str, table: str, restart: bool, host: str, profile_id, **_vars
 ):
     uid = _vars['meta']['user_uid']
     host = host or _vars['dep_result']['ProvisionProxy']['host']
-    query = urllib.parse.urlencode({"profile": profile})
+    query = urllib.parse.urlencode({"profile": profile_id})
     url = f"https://{host}/mgr/api/v1/reload/{table.lower()}?{query}"
 
     result = relay_sandbox_mgr_request(uid, url, 'DELETE', restart=restart)
-    db_clear_sandbox_reload_refs(uid, provision_id, table)
+    db_clear_sandbox_reload_refs(uid, provision_id, table, profile_id)
     return result
 
 
@@ -1147,21 +1200,32 @@ def sandbox_agents_reload_task(user_uid, provision_id, agents, host):
         {"agents": agents},
     )
 
+    # Deleting a Hermes profile also removes its connector bindings.
+    # Release its database tracking rows and exclusive IM locks so the
+    # connectors can be assigned to another profile.
+    db_clear_removed_profile_reload_refs(
+        user_uid,
+        provision_id,
+        [agent["id"] for agent in agents],
+    )
+
     if not selfhost_models:
         revoke_model_pool_keys(user_uid, provision_id)
 
     unique_rows = list({model["id"]: model for model in models}.values())
-    db_clear_sandbox_reload_refs(user_uid, provision_id, "Models")
-    sandbox_reload_ref_update(user_uid, provision_id, "Models", unique_rows)
+    # Model bindings are irrelevant to profiles, so profile_id is None:
+    # (user_uid, provision_id, None, model_id).
+    db_clear_sandbox_reload_refs(user_uid, provision_id, "Models", None)
+    sandbox_reload_ref_update(user_uid, provision_id, "Models", unique_rows, None)
     return result
 
 
 def sandbox_reload_relay(
-    provision_id, table: str, rows: list[dict], host: str, profile="default", **_vars
+    provision_id, table: str, rows: list[dict], host: str, profile_id, **_vars
 ):
     uid = _vars['meta']['user_uid']
     host = host or _vars['dep_result']['ProvisionProxy']['host']
-    query = urllib.parse.urlencode({"profile": profile})
+    query = urllib.parse.urlencode({"profile": profile_id})
     url = f"https://{host}/mgr/api/v1/reload/{table.lower()}?{query}"
 
     locked_rids = []
@@ -1171,15 +1235,19 @@ def sandbox_reload_relay(
             lock_key = sandbox_scoped_exclusive_key(
                 table, uid, provision_id, row['exclusive_key']
             )
-            lock_rid, lock_created = db_claim_sandbox_exclusive_key(
+            # Connector lock example:
+            # (User1, Sandbox1, Profile1, Connector1, User1:IMChannelToken1).
+            # User1:IMChannelToken1 is unique across User1's profiles and sandboxes.
+            # The database UNIQUE constraint is the final guard against concurrent claims.
+            lock_rid = db_claim_sandbox_exclusive_key(
                 uid,
                 provision_id,
                 table,
                 rid,
-                lock_key
+                lock_key,
+                profile_id
             )
-            if lock_created:
-                locked_rids.append(lock_rid)
+            locked_rids.append(lock_rid)
 
         result = relay_sandbox_mgr_request(uid, url, 'POST', rows)
     except Exception:
@@ -1194,7 +1262,7 @@ def sandbox_reload_relay(
         rowcount = db_update_field(
             _vars['meta']['table'],
             _vars['meta']['rid'],
-            dict(ref_table=table, ref_rid=rows[0]['id'])
+            dict(ref_table=table, ref_rid=rows[0]['id'], profile_id=profile_id)
         )
         if rowcount == 0:
             raise RuntimeError("Failed to update reload reference fields")
