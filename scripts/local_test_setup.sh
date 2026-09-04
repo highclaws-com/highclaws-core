@@ -71,6 +71,10 @@ reset_all() {
 }
 
 reset_provision() {
+    local answer
+    read -r -p 'Do you want to reset ALL submodules? [y/N]' answer
+    [ "$answer" = y ] && git submodule update --init --recursive --force
+
     sandboxes_down
 
     local billing_container
@@ -202,10 +206,6 @@ EOF
 }
 
 submit_provision() {
-    local answer
-    read -r -p 'Do you want to reset ALL submodules? [y/N]' answer
-    [ "$answer" = y ] && git submodule update --init --recursive --force
-
     source ./config.local.env
 
     # Submit A Provision Request
