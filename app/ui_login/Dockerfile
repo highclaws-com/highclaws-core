@@ -4,7 +4,7 @@ WORKDIR /app
 
 # Copy package.json and install dependencies
 COPY package*.json ./
-RUN npm install
+RUN npm install --no-audit --no-fund
 
 # Provide environment variables to be baked in at build-time by Vite
 ARG VITE_CDN_PREFIX
@@ -27,7 +27,7 @@ WORKDIR /app
 
 # Install express for production server
 COPY package*.json ./
-RUN npm install --omit=dev
+RUN npm install --omit=dev --no-audit --no-fund
 
 # Copy built artifacts and server script
 COPY --from=builder /app/dist ./dist

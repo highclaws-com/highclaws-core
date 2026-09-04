@@ -4,7 +4,7 @@ WORKDIR /app
 
 # Copy package.json and install dependencies
 COPY package*.json ./
-RUN npm ci
+RUN npm ci --no-audit --no-fund
 
 ARG VITE_CDN_PREFIX
 ARG VITE_UI_BASE=/
@@ -23,9 +23,9 @@ FROM node:20-alpine
 
 WORKDIR /app
 
-# Install express for production server
+# Copy node_modules from builder instead of re-installing
 COPY package*.json ./
-RUN npm ci --omit=dev
+COPY --from=builder /app/node_modules ./node_modules
 
 # Copy built artifacts and server script
 COPY --from=builder /app/dist ./dist
