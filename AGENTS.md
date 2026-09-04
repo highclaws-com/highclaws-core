@@ -4,9 +4,11 @@
 - Assume there are no existing users and no running database. Do not add backward compatibility or migration code; prioritize the cleanest correct design.
 - Never create a commit without the user's explicit approval and without first satisfying every condition the user specified for that commit.
 - Keep responses and implementations concise.
+- Avoid long lines; format complex code, queries, and commands across readable lines.
 - Stay focused on one issue at a time.
 - Prefer the smallest, cleanest correct solution.
 - Do not add complexity when it can be avoided.
+- Fix the direct cause in its owning layer with the smallest clean change; broaden the change only when it simplifies architecture and reduces total complexity, never to add workarounds or fallbacks.
 - This project is designed to be easy to maintain: prioritize simplicity over optimization or defensive complexity.
 
 - Do not modify or remove existing comments without a strong reason discussed with the user; silently deleting a comment is a violation.
