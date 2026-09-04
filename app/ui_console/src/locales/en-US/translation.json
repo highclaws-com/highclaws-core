@@ -223,7 +223,7 @@
   "err_connect_model_failed": "Failed to change AI model, please try again later.",
   "configure_agents": "Configure AI Assistants",
   "add_agent": "Add AI Assistant",
-  "default_agent": "Default AI Assistant",
+  "default_agent": "Default_Assistant",
   "assistant_name": "AI Assistant Name",
   "select_assistant": "Select AI Assistant",
   "delete_agent": "Delete AI Assistant",

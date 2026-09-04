@@ -223,7 +223,7 @@
   "err_connect_model_failed": "無法變更 AI 模型，請稍後再試。",
   "configure_agents": "設定 AI 助手",
   "add_agent": "新增 AI 助手",
-  "default_agent": "預設 AI 助手",
+  "default_agent": "預設助手",
   "assistant_name": "AI 助手名稱",
   "select_assistant": "選擇 AI 助手",
   "delete_agent": "刪除 AI 助手",

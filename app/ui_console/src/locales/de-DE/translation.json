@@ -223,7 +223,7 @@
   "err_connect_model_failed": "KI-Modell konnte nicht geändert werden. Bitte versuchen Sie es später erneut.",
   "configure_agents": "KI-Assistenten konfigurieren",
   "add_agent": "KI-Assistenten hinzufügen",
-  "default_agent": "Standard-KI-Assistent",
+  "default_agent": "Standardassistent",
   "assistant_name": "Name des KI-Assistenten",
   "select_assistant": "KI-Assistenten auswählen",
   "delete_agent": "KI-Assistenten löschen",

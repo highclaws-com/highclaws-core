@@ -223,7 +223,7 @@
   "err_connect_model_failed": "No se pudo cambiar el modelo de IA. Inténtalo de nuevo más tarde.",
   "configure_agents": "Configurar asistentes de IA",
   "add_agent": "Añadir asistente de IA",
-  "default_agent": "Asistente de IA predeterminado",
+  "default_agent": "Asistente_predeterminado",
   "assistant_name": "Nombre del asistente de IA",
   "select_assistant": "Seleccionar asistente de IA",
   "delete_agent": "Eliminar asistente de IA",

@@ -223,7 +223,7 @@
   "err_connect_model_failed": "AI モデルを変更できませんでした。しばらくしてからもう一度お試しください。",
   "configure_agents": "AIアシスタントを設定",
   "add_agent": "AIアシスタントを追加",
-  "default_agent": "デフォルトAIアシスタント",
+  "default_agent": "デフォルトアシスタント",
   "assistant_name": "AIアシスタント名",
   "select_assistant": "AIアシスタントを選択",
   "delete_agent": "AIアシスタントを削除",
