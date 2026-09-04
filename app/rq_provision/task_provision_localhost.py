@@ -222,5 +222,8 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
     )
 
 
-def task_teardown_localhost_node(**_kwargs):
-    return {"status": "skipped"}
+def task_teardown_localhost_node(node_id, **_kwargs):
+    repo_dir = Path(os.environ["LOCALHOST_REPO_DIR"])
+    env_file = repo_dir / "mnt" / node_id / ".env"
+    _compose(node_id, env_file, "down", "-v", "--remove-orphans")
+    return {"status": "deleted"}
