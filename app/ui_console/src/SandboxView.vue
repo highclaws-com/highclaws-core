@@ -370,6 +370,17 @@
           </template>
           <template v-else-if="createForm.subject === 'connect_im'">
             <div class="flex flex-col gap-1">
+              <label for="connect_im_profile_select">{{ $t('select_assistant') }}</label>
+              <Select
+                id="connect_im_profile_select"
+                v-model="createForm.selectedProfile"
+                :options="createForm.agents"
+                optionLabel="display_name"
+                optionValue="id"
+                class="w-full"
+              />
+            </div>
+            <div class="flex flex-col gap-1">
               <label for="connect_im_select">{{ $t('select_connector') }}</label>
               <MultiSelect id="connect_im_select" v-model="createForm.selectedConnectors" :options="createForm.availableConnectors" filter optionLabel="name" :placeholder="$t('select_connector')" :emptyMessage="$t('no_available_options')" :emptyFilterMessage="$t('no_available_options')" :maxSelectedLabels="3" class="w-full">
                 <template #value="slotProps">
@@ -435,7 +446,7 @@
               id="persona_agent"
               v-model="personaDialog.selectedProfile"
               :options="personaDialog.agents"
-              optionLabel="label"
+              optionLabel="display_name"
               optionValue="id"
               fluid
               :disabled="personaDialog.loading"
@@ -884,7 +895,7 @@ const mockNodes = [
     key: '0',
     data: { type: 'sandbox', name: 'very-long-sandbox-name-up-to-32c', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 3, created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectorProviderNames: [] },
     children: [
-      { key: '0-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-0', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: null, model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }], allAgents: [{ id: 'default', display_name: null, model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }], prompt_tokens_total: 2909005, completion_tokens_total: 40227, total_tokens_used: 2949232, historical_usage: { 'openrouter/gpt-4o': { input_tokens: 1240000, output_tokens: 18500 }, 'opencode-zen/claude-3-5-sonnet': { input_tokens: 1669005, output_tokens: 21727 } } }, children: [] },
+      { key: '0-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-0', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }], allAgents: [{ id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }], prompt_tokens_total: 2909005, completion_tokens_total: 40227, total_tokens_used: 2949232, historical_usage: { 'openrouter/gpt-4o': { input_tokens: 1240000, output_tokens: 18500 }, 'opencode-zen/claude-3-5-sonnet': { input_tokens: 1669005, output_tokens: 21727 } } }, children: [] },
       { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '203.0.113.10', mapped_ports: { wireguard: 10127 }, tabCount: 2, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'], tabIds: ['mock-google', 'mock-github'] } },
       { key: '0-1-disk', data: { type: 'worktree', name: 'thirty-two-chars-long-worktree-1', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', mapped_ports: { webdav: 10080, rsync: 10073 }, created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString(), usage_bytes: 1024 * 1024 * 150, usage_others: 1024 * 1024 * 250 } },
       { key: '0-2-db', data: { type: 'database', name: 'foo', status: 'ready', hostUrl: 'https://example.com', tableCount: 2, tables: ['users', 'sessions'], created_at: new Date(Date.now() - 1000 * 60 * 60).toISOString(), username: 'user_e3f2', password: 'mockpassword123', db_host: 'db', db_port: 5432 } }
@@ -915,7 +926,16 @@ const mockNodes = [
   }
 ]
 
-const mockConnectors = []
+const mockConnectors = [
+  { id: 'c1', name: 'Discord', provider: 'Discord' },
+  { id: 'c2', name: 'Telegram', provider: 'Telegram' },
+  { id: 'c4', name: 'Weixin', provider: 'Weixin' },
+]
+
+const mockAgents = [
+  { id: 'default', display_name: 'Default Assistant' },
+  { id: 'agent-research', display_name: 'Researcher' }
+]
 
 const mockModels = [
   { id: 1, name: 'gpt-4o', provider: 'openrouter', isFree: false, used_by_total: 4 },
@@ -1413,7 +1433,7 @@ const tokenUsageTooltip = (data) => {
 }
 
 const agentModelTooltip = (agent) => {
-  return `${agent.display_name || agent.id} · ${agent.model.model_id}`
+  return `${agent.display_name} · ${agent.model.model_id}`
 }
 
 const modelProviderIcon = (provider) => {
@@ -1592,61 +1612,71 @@ const activeActionItems = computed(() => {
           icon: 'pi pi-comments',
           todo: sandboxNeedsImConnector(node),
           command: async () => {
-            if (isLayoutDebug) {
-              createForm.availableConnectors = [...mockConnectors]
-              createForm.selectedConnectors = createForm.availableConnectors.filter(c =>
-                (node.data.connectorProviderNames || []).includes(c.provider)
-              )
-            } else {
-              try {
-                const res = await axios.get(`${connectorsApiPrefix}connectors`, {
-                  params: {
-                    limit: maxRidsPerReload,
-                    sort_field: 'used_by_total',
-                    sort_order: 1
-                  }
-                })
-                createForm.availableConnectors = res.data.items || []
-              } catch (e) {
-                console.error(e)
-                toast.add({ severity: 'error', summary: t('error'), detail: t('err_fetch_connectors'), life: 5000 })
-                return
-              }
-              createForm.selectedConnectors = []
-
-              try {
-                const refs = await axios.get(`${provisionApiPrefix}sandbox/reload/${node.key}`, {
-                  params: { table: 'Connectors' }
-                })
-                const attachedIds = new Set(refs.data.rids || [])
-                createForm.selectedConnectors = createForm.availableConnectors.filter(c => attachedIds.has(c.id))
-              } catch (e) {
-                console.error(e)
-                toast.add({ severity: 'error', summary: t('error'), detail: t('err_fetch_connectors'), life: 5000 })
-                return
-              }
-            }
-
             createForm.subject = 'connect_im'
             createForm.headerKey = 'connect_im'
             createForm.name = 'connect_im'
-            createForm.apiParams = () => {
-              const queryParams = new URLSearchParams()
-              createForm.selectedConnectors.forEach(c => queryParams.append('rids', c.id))
-              return {
-                method: 'post',
-                url: `${provisionApiPrefix}sandbox/connectors/${node.key}?${queryParams.toString()}`
-              }
-            }
+            createForm.selectedProfile = null
+            createForm.agents = []
+            createForm.selectedConnectors = []
+            createForm.availableConnectors = []
+            createForm.initialConnectorIds = new Set()
             createForm.error = null
             createForm.errorKey = 'err_connect_im_failed'
-            createForm.loading = false
+            createForm.loading = true
             createForm.visible = true
-            createForm.initialConnectorIds = new Set(createForm.selectedConnectors.map(c => c.id))
             createForm.click_off_toast = reloadJobToast({
               successKey: 'success_reload_connector',
               errorKey: 'err_connect_im_failed'
             })
+            createForm.apiParams = () => {
+              const params = new URLSearchParams(createForm.selectedConnectors.map(c => ['rids', c.id]))
+              if (createForm.selectedProfile) params.append('profile', createForm.selectedProfile)
+              return {
+                method: 'post',
+                url: `${provisionApiPrefix}sandbox/connectors/${node.key}?${params}`
+              }
+            }
+
+            if (isLayoutDebug) {
+              createForm.availableConnectors = Math.random() > 0.5 ? [...mockConnectors] : []
+              createForm.selectedConnectors = createForm.availableConnectors.filter(c =>
+                (node.data.connectorProviderNames || []).includes(c.provider)
+              )
+              createForm.agents = [...mockAgents]
+            } else {
+              try {
+                const [connectorsRes, refsRes, agentsRes] = await Promise.all([
+                  axios.get(`${connectorsApiPrefix}connectors`, {
+                    params: {
+                      limit: maxRidsPerReload,
+                      sort_field: 'used_by_total',
+                      sort_order: 1
+                    }
+                  }),
+                  axios.get(`${provisionApiPrefix}sandbox/reload/${node.key}`, {
+                    params: { table: 'Connectors' }
+                  }),
+                  axios.get(`${provisionApiPrefix}sandbox/agents/${node.key}`)
+                ])
+                createForm.availableConnectors = connectorsRes.data.items || []
+                const attachedIds = new Set(refsRes.data.rids || [])
+                createForm.selectedConnectors = createForm.availableConnectors.filter(c => attachedIds.has(c.id))
+                createForm.agents = agentsRes.data.agents
+              } catch (e) {
+                console.error(e)
+                toast.add({ severity: 'error', summary: t('error'), detail: t('err_fetch_connectors'), life: 5000 })
+                createForm.visible = false
+                return
+              }
+            }
+
+            if (createForm.agents.length === 0) {
+              createForm.error = 'err_fetch_agents'
+            } else {
+              createForm.selectedProfile = createForm.agents[0].id
+            }
+            createForm.initialConnectorIds = new Set(createForm.selectedConnectors.map(c => c.id))
+            createForm.loading = false
           }
         },
         {
@@ -1756,12 +1786,10 @@ const activeActionItems = computed(() => {
         icon: 'pi pi-user-edit',
         command: async () => {
           personaDialog.hostUrl = node.data.hostUrl
-          personaDialog.selectedProfile = 'default'
-          personaDialog.agents = node.data.allAgents.map(agent => ({
-            id: agent.id,
-            label: agent.display_name || agent.id
-          }))
+          personaDialog.selectedProfile = null
+          personaDialog.agents = []
           personaDialog.prompt = ''
+          personaDialog.remotePrompt = ''
           personaDialog.presets = []
           personaDialog.selectedPreset = null
           personaDialog.savePromptChecked = true
@@ -1780,6 +1808,18 @@ const activeActionItems = computed(() => {
           })
 
           try {
+            if (isLayoutDebug) {
+              personaDialog.agents = [...mockAgents]
+            } else {
+              const res = await axios.get(`${provisionApiPrefix}sandbox/agents/${node.data.provision_id}`)
+              personaDialog.agents = res.data.agents
+            }
+            if (personaDialog.agents.length === 0) {
+              personaDialog.error = t('err_fetch_agents')
+            } else {
+              personaDialog.selectedProfile = personaDialog.agents[0].id
+            }
+
             const [persona, presetRes] = await Promise.all([
               fetchPersonaPrompt(),
               axios.get(`${connectorsApiPrefix}prompts/persona`, {
@@ -2033,10 +2073,11 @@ const activeActionItems = computed(() => {
 })
 
 const openActionMenu = async (event, node) => {
+  const target = event.currentTarget
   selectedActionNode.value = node
   actionPopover.value.hide()
   await nextTick()
-  actionPopover.value.show(event)
+  actionPopover.value.show(event, target)
 }
 
 
@@ -2090,6 +2131,8 @@ const createForm = reactive({
   orphanBkts: [],
   selectedInitialModel: null,
   initialAvailableModels: [],
+  selectedProfile: null,
+  agents: [],
   selectedConnectors: [],
   initialConnectorIds: new Set(),
   availableConnectors: [],
@@ -2267,7 +2310,7 @@ const getBackupTimeText = () => {
 const personaDialog = reactive({
   visible: false,
   hostUrl: '',
-  selectedProfile: 'default',
+  selectedProfile: null,
   agents: [],
   prompt: '',
   remotePrompt: '',

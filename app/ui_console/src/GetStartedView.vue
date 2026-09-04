@@ -586,11 +586,11 @@ class StepState {
   }
 
   async refresh() {
-    if (this.loading) return
+    if (this.loading || isLayoutDebug) return
     this.loading = true
     try {
       const data = await this.data.load()
-      if (!isLayoutDebug) Object.assign(this.data, data)
+      Object.assign(this.data, data)
     } finally {
       this.loading = false
     }
