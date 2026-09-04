@@ -22,6 +22,7 @@
   "prompt_tokens": "Prefill: {{count}} tokens",
   "completion_tokens": "Decode: {{count}} tokens",
   "model_usage_history": "Historical statistics",
+  "sandbox_token_usage_history": "Sandbox token usage history",
   "input_tokens": "Input tokens",
   "output_tokens": "Output tokens",
   "cache_read_tokens": "Cache read",

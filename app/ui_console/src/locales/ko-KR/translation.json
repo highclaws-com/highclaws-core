@@ -22,6 +22,7 @@
   "prompt_tokens": "프리필: {{count}}개 토큰",
   "completion_tokens": "디코드: {{count}}개 토큰",
   "model_usage_history": "사용 기록",
+  "sandbox_token_usage_history": "샌드박스 토큰 사용 기록",
   "input_tokens": "입력 토큰",
   "output_tokens": "출력 토큰",
   "cache_read_tokens": "캐시 읽기",

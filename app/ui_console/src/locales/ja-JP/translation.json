@@ -22,6 +22,7 @@
   "prompt_tokens": "入力：{{count}} トークン",
   "completion_tokens": "出力：{{count}} トークン",
   "model_usage_history": "履歴統計",
+  "sandbox_token_usage_history": "サンドボックスのトークン使用履歴",
   "input_tokens": "入力トークン",
   "output_tokens": "出力トークン",
   "cache_read_tokens": "キャッシュ読取",

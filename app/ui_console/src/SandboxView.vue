@@ -270,17 +270,13 @@
       />
 
       <!-- Model Usage History Dialog -->
-      <Dialog v-model:visible="modelHistoryDialog.visible" modal :header="$t('model_usage_history')" :style="{ width: '48rem', maxWidth: '90vw' }">
+      <Dialog v-model:visible="modelHistoryDialog.visible" modal :header="$t('sandbox_token_usage_history')" :style="{ width: '24rem', maxWidth: '90vw' }">
         <div class="model-history-content">
           <section class="model-history-section">
             <div class="model-history-heading">
               <span>{{ $t('input_tokens') }}</span>
               <span>{{ formatBigCount(modelHistoryStats.inputTotal) }}</span>
             </div>
-            <MeterGroup
-              :value="modelHistoryStats.inputMeters"
-              :max="modelHistoryStats.inputTotal || 1"
-            />
           </section>
 
           <section class="model-history-section">
@@ -288,10 +284,6 @@
               <span>{{ $t('output_tokens') }}</span>
               <span>{{ formatBigCount(modelHistoryStats.outputTotal) }}</span>
             </div>
-            <MeterGroup
-              :value="modelHistoryStats.outputMeters"
-              :max="modelHistoryStats.outputTotal || 1"
-            />
           </section>
         </div>
       </Dialog>
@@ -907,7 +899,7 @@ const mockNodes = [
     key: '0',
     data: { type: 'sandbox', name: 'very-long-sandbox-name-up-to-32c', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 3, created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectorProviderNames: [] },
     children: [
-      { key: '0-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-0', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }], allAgents: [{ id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }], prompt_tokens_total: 2909005, completion_tokens_total: 40227, total_tokens_used: 2949232, historical_usage: { 'openrouter/gpt-4o': { input_tokens: 1240000, output_tokens: 18500 }, 'opencode-zen/claude-3-5-sonnet': { input_tokens: 1669005, output_tokens: 21727 } } }, children: [] },
+      { key: '0-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-0', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }], allAgents: [{ id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }], prompt_tokens_total: 2909005, completion_tokens_total: 40227, total_tokens_used: 2949232, historical_usage: { input_tokens: 2909005, output_tokens: 40227 } }, children: [] },
       { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '203.0.113.10', mapped_ports: { wireguard: 10127 }, tabCount: 2, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'], tabIds: ['mock-google', 'mock-github'] } },
       { key: '0-1-disk', data: { type: 'worktree', name: 'thirty-two-chars-long-worktree-1', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', mapped_ports: { webdav: 10080, rsync: 10073 }, created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString(), usage_bytes: 1024 * 1024 * 150, usage_others: 1024 * 1024 * 250 } },
       { key: '0-2-db', data: { type: 'database', name: 'foo', status: 'ready', hostUrl: 'https://example.com', tableCount: 2, tables: ['users', 'sessions'], created_at: new Date(Date.now() - 1000 * 60 * 60).toISOString(), username: 'user_e3f2', password: 'mockpassword123', db_host: 'db', db_port: 5432 } }
@@ -917,7 +909,7 @@ const mockNodes = [
     key: '1',
     data: { type: 'sandbox', name: 'B', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 23, created_at: new Date(Date.now() - 1000 * 60 * 10).toISOString(), connectorProviderNames: [] },
     children: [
-      { key: '1-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-1', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }], allAgents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }, { id: 'agent-writer', display_name: 'Writer', model_rid: null, model: null }], prompt_tokens_total: 305000, completion_tokens_total: 12000, total_tokens_used: 317000, historical_usage: { 'highclaws/qwen3-235b': { input_tokens: 305000, output_tokens: 12000 } } }, children: [] },
+      { key: '1-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-1', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }], allAgents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }, { id: 'agent-writer', display_name: 'Writer', model_rid: null, model: null }], prompt_tokens_total: 305000, completion_tokens_total: 12000, total_tokens_used: 317000, historical_usage: { input_tokens: 305000, output_tokens: 12000 } }, children: [] },
       { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '203.0.113.11', mapped_ports: { wireguard: 10128 }, tabCount: 1, favicons: [], tabIds: ['mock-b'] } }
     ]
   },
@@ -2084,43 +2076,15 @@ const openActionMenu = async (event, node) => {
 
 
 // --- Dialogs ---
-const MODEL_USAGE_COLORS = [
-  'var(--p-blue-500)',
-  'var(--p-cyan-500)',
-  'var(--p-orange-500)',
-  'var(--p-purple-500)',
-  'var(--p-green-500)',
-  'var(--p-pink-500)'
-]
-
 const modelHistoryDialog = reactive({
   visible: false,
   usage: {}
 })
 
-const modelHistoryStats = computed(() => {
-  const inputMeters = []
-  const outputMeters = []
-
-  Object.entries(modelHistoryDialog.usage).forEach(([model, usage], index) => {
-    const meter = {
-      label: model,
-      color: MODEL_USAGE_COLORS[index % MODEL_USAGE_COLORS.length]
-    }
-    inputMeters.push({ ...meter, value: Number(usage?.input_tokens || 0) })
-    outputMeters.push({ ...meter, value: Number(usage?.output_tokens || 0) })
-  })
-
-  const inputTotal = inputMeters.reduce((total, meter) => total + meter.value, 0)
-  const outputTotal = outputMeters.reduce((total, meter) => total + meter.value, 0)
-
-  return {
-    inputMeters,
-    outputMeters,
-    inputTotal,
-    outputTotal
-  }
-})
+const modelHistoryStats = computed(() => ({
+  inputTotal: Number(modelHistoryDialog.usage.input_tokens || 0),
+  outputTotal: Number(modelHistoryDialog.usage.output_tokens || 0)
+}))
 
 const createForm = reactive({
   visible: false,
@@ -3133,8 +3097,8 @@ const onPageChange = (event) => {
 .model-history-content {
   display: flex;
   flex-direction: column;
-  gap: 2rem;
-  padding: 0.5rem 0 1rem;
+  gap: 1rem;
+  padding: 0.25rem 0 0.5rem;
 }
 
 .model-history-section {

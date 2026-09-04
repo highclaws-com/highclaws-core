@@ -22,6 +22,7 @@
   "prompt_tokens": "Eingabe: {{count}} Token",
   "completion_tokens": "Ausgabe: {{count}} Token",
   "model_usage_history": "Nutzungsverlauf",
+  "sandbox_token_usage_history": "Token-Nutzungsverlauf der Sandbox",
   "input_tokens": "Eingabe-Token",
   "output_tokens": "Ausgabe-Token",
   "cache_read_tokens": "Cache-Lesen",

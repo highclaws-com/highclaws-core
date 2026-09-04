@@ -22,6 +22,7 @@
   "prompt_tokens": "預填：{{count}} 個 Token",
   "completion_tokens": "生成：{{count}} 個 Token",
   "model_usage_history": "歷史統計",
+  "sandbox_token_usage_history": "沙箱 Token 歷史統計",
   "input_tokens": "輸入 Token",
   "output_tokens": "輸出 Token",
   "cache_read_tokens": "快取讀取",

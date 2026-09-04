@@ -22,6 +22,7 @@
   "prompt_tokens": "输入：{{count}} 个 Token",
   "completion_tokens": "输出：{{count}} 个 Token",
   "model_usage_history": "历史统计",
+  "sandbox_token_usage_history": "沙箱 Token 历史统计",
   "input_tokens": "输入 Token",
   "output_tokens": "输出 Token",
   "cache_read_tokens": "缓存读取",

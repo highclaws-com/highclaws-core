@@ -22,6 +22,7 @@
   "prompt_tokens": "Preenchimento: {{count}} tokens",
   "completion_tokens": "Decodificação: {{count}} tokens",
   "model_usage_history": "Estatísticas históricas",
+  "sandbox_token_usage_history": "Histórico de tokens do sandbox",
   "input_tokens": "Tokens de entrada",
   "output_tokens": "Tokens de saída",
   "cache_read_tokens": "Leitura de cache",

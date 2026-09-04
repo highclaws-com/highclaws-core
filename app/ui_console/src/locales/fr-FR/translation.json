@@ -22,6 +22,7 @@
   "prompt_tokens": "Prérempli : {{count}} jetons",
   "completion_tokens": "Décodé : {{count}} jetons",
   "model_usage_history": "Statistiques historiques",
+  "sandbox_token_usage_history": "Historique des jetons du bac à sable",
   "input_tokens": "Jetons d’entrée",
   "output_tokens": "Jetons de sortie",
   "cache_read_tokens": "Lecture cache",

@@ -22,6 +22,7 @@
   "prompt_tokens": "Prellenado: {{count}} tokens",
   "completion_tokens": "Generación: {{count}} tokens",
   "model_usage_history": "Estadísticas históricas",
+  "sandbox_token_usage_history": "Historial de tokens del sandbox",
   "input_tokens": "Tokens de entrada",
   "output_tokens": "Tokens de salida",
   "cache_read_tokens": "Lectura de caché",
