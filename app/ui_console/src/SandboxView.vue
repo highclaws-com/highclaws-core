@@ -383,7 +383,19 @@
             </div>
             <div class="flex flex-col gap-1">
               <label for="connect_im_select">{{ $t('select_connector') }}</label>
-              <MultiSelect id="connect_im_select" v-model="createForm.selectedConnectors" :options="createForm.availableConnectors" filter optionLabel="name" :placeholder="$t('select_connector')" :emptyMessage="$t('no_available_options')" :emptyFilterMessage="$t('no_available_options')" :maxSelectedLabels="3" class="w-full">
+              <MultiSelect
+                id="connect_im_select"
+                v-model="createForm.selectedConnectors"
+                :options="createForm.availableConnectors"
+                filter
+                optionLabel="name"
+                :selectionLimit="maxRidsPerReload"
+                :placeholder="$t('select_connector')"
+                :emptyMessage="$t('no_available_options')"
+                :emptyFilterMessage="$t('no_available_options')"
+                :maxSelectedLabels="3"
+                class="w-full"
+              >
                 <template #value="slotProps">
                   <div v-if="slotProps.value && slotProps.value.length > 0" class="flex items-center gap-2 flex-wrap">
                     <div v-for="c in slotProps.value.slice(0, 3)" :key="c.id" class="flex items-center" style="gap: 0.25rem;">
@@ -1646,17 +1658,11 @@ const activeActionItems = computed(() => {
               createForm.agents = [...mockAgents]
             } else {
               try {
-                const [connectorsRes, agentsRes] = await Promise.all([
-                  axios.get(`${connectorsApiPrefix}connectors`, {
-                    params: {
-                      limit: maxRidsPerReload,
-                      sort_field: 'used_by_total',
-                      sort_order: 1
-                    }
-                  }),
+                const [connectors, agentsRes] = await Promise.all([
+                  fetchConnectors(),
                   axios.get(`${provisionApiPrefix}sandbox/agents/${node.key}`)
                 ])
-                createForm.availableConnectors = connectorsRes.data.items || []
+                createForm.availableConnectors = connectors
                 createForm.agents = agentsRes.data.agents
               } catch (e) {
                 console.error(e)
@@ -2184,6 +2190,17 @@ const fetchAttachableModels = async ({ userLimit }) => {
   const userModels = (userRes.data.items || []).map(m => ({ ...m, isFree: false }))
   const freeModels = (freeRes.data.items || []).map(m => ({ ...m, isFree: true }))
   return [...userModels, ...freeModels]
+}
+
+const fetchConnectors = async () => {
+  const connectors = []
+  while (true) {
+    const { data } = await axios.get(`${connectorsApiPrefix}connectors`, {
+      params: { limit: 50, offset: connectors.length, sort_field: 'used_by_total', sort_order: 1 }
+    })
+    connectors.push(...data.items)
+    if (connectors.length >= data.total_records) return connectors
+  }
 }
 
 const loadProfileConnectorBindings = async () => {
