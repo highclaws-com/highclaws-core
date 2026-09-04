@@ -91,9 +91,8 @@ reset_provision() {
 run_updated_test() {
     source ./config.local.env
 
-    # Full Cleanup Existing Services
+    # Replace central services without stopping existing sandboxes.
     docker stack rm swarm-1 || true
-    sandboxes_down
 
     # Publish The CDN UI Assets for This Test
     git push -f origin HEAD:test
