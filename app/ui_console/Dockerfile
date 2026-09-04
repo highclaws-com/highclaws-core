@@ -4,7 +4,7 @@ WORKDIR /app
 
 # Copy package.json and install dependencies
 COPY package*.json ./
-RUN npm install
+RUN npm ci
 
 ARG VITE_CDN_PREFIX
 ARG VITE_UI_BASE=/
@@ -25,7 +25,7 @@ WORKDIR /app
 
 # Install express for production server
 COPY package*.json ./
-RUN npm install --omit=dev
+RUN npm ci --omit=dev
 
 # Copy built artifacts and server script
 COPY --from=builder /app/dist ./dist
