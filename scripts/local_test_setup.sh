@@ -8,7 +8,7 @@ test_username=test@test.local
 test_password='test'
 
 usage() {
-    printf 'Usage: %s [--reset-all|--reset-provision|--submit-provision]\n' "$0" >&2
+    printf 'Usage: %s [--reset-all|--reset-provision|--prebuild-provision|--submit-provision]\n' "$0" >&2
     exit 2
 }
 
@@ -88,6 +88,16 @@ reset_provision() {
         --reset-trial-usage
 }
 
+prebuild_provision() {
+    source ./config.local.env
+
+    printf '%s\n' "$GITHUB_PAT" |
+        docker login ghcr.io -u "$DOCKER_USER_NAME" --password-stdin
+    docker compose -f sandbox_server.yml pull --ignore-buildable
+
+    docker compose -f sandbox_server.yml build
+}
+
 run_updated_test() {
     source ./config.local.env
 
@@ -148,11 +158,7 @@ s3.configure -access_key any -secret_key any -user admin -actions Admin,Read,Wri
 EOF
 
     # Prepare Sandbox Images
-    printf '%s\n' "$GITHUB_PAT" |
-        docker login ghcr.io -u "$DOCKER_USER_NAME" --password-stdin
-    docker compose -f sandbox_server.yml pull --ignore-buildable
-
-    docker compose -f sandbox_server.yml build
+    prebuild_provision
 
     # Build And Deploy The Central Swarm
     docker compose \
@@ -276,6 +282,9 @@ case $# in
                 ;;
             --reset-provision)
                 reset_provision
+                ;;
+            --prebuild-provision)
+                prebuild_provision
                 ;;
             --submit-provision)
                 submit_provision
