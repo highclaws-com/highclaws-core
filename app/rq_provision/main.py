@@ -84,7 +84,7 @@ provision_tables_teardown_fn_table = dict(
 reload_tables = ['SandboxExclusiveKey', 'SandboxReload']
 INIT_DISK_NAME = os.environ['SANDBOX_INIT_DISK_NAME']
 connectors_api_url = os.getenv('CONNECTORS_API_URL')
-MAX_CREW_AGENTS = int(os.environ["MAX_CREW_AGENTS"])
+MAX_SANDBOX_AGENTS = int(os.environ["MAX_SANDBOX_AGENTS"])
 
 
 class PersonaPromptPayload(BaseModel):
@@ -110,7 +110,7 @@ def sandbox_provision_start(
         default=None,
         embed=True,
         min_length=0,
-        max_length=MAX_CREW_AGENTS,
+        max_length=MAX_SANDBOX_AGENTS,
     ),
     timezone: str | None = Query(default=None),
     locale: str | None = Query(default=None),
@@ -664,7 +664,7 @@ def update_sandbox_agents(
     agents: list[AgentPayload] = Body(
         embed=True,
         min_length=0,
-        max_length=MAX_CREW_AGENTS,
+        max_length=MAX_SANDBOX_AGENTS,
     ),
     uid: int = Header(alias="X-User-Uid"),
 ):

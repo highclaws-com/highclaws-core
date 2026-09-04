@@ -986,7 +986,7 @@ services:
       - DB_NAME=postgres
       - AGENT_UID=1000
       - AGENT_GID=1000
-      - MAX_CREW_AGENTS=${MAX_CREW_AGENTS}
+      - MAX_SANDBOX_AGENTS=${MAX_SANDBOX_AGENTS}
       - SEARCH_ENGINE_URL=http://search_engine:8000
     depends_on:
       sandbox_env:

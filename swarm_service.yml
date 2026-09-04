@@ -537,7 +537,7 @@ services:
         - VITE_CONNECTORS_API_PREFIX=/connectors/api/v1/
         - VITE_BILLING_API_PREFIX=/billing/api/v1/
         - VITE_MAX_RIDS_PER_RELOAD=${MAX_RIDS_PER_RELOAD}
-        - VITE_MAX_CREW_AGENTS=${MAX_CREW_AGENTS}
+        - VITE_MAX_SANDBOX_AGENTS=${MAX_SANDBOX_AGENTS}
     volumes:
       - ./assets/apple-touch-icon.png:/app/dist/apple-touch-icon.png:ro
       - ./assets/favicon-32x32.png:/app/dist/favicon-32x32.png:ro
@@ -669,7 +669,7 @@ services:
       - SANDBOX_CA_CALLBK_SNI=${STEPCA_CA_SNI}
       - SANDBOX_INIT_DISK_NAME=${SANDBOX_INIT_DISK_NAME}
       - MAX_RIDS_PER_RELOAD=${MAX_RIDS_PER_RELOAD}
-      - MAX_CREW_AGENTS=${MAX_CREW_AGENTS}
+      - MAX_SANDBOX_AGENTS=${MAX_SANDBOX_AGENTS}
       - JWT_COOKIE_NAME=JWT_Token
       - JWT_SECRET_URL=http://auth:19721/secret
       - GATEWAY_DOMAIN=${GATEWAY_DOMAIN}
@@ -733,7 +733,7 @@ services:
       - SANDBOX_CA_CALLBK_SNI=${STEPCA_CA_SNI}
       - SANDBOX_INIT_DISK_NAME=${SANDBOX_INIT_DISK_NAME}
       - MAX_RIDS_PER_RELOAD=${MAX_RIDS_PER_RELOAD}
-      - MAX_CREW_AGENTS=${MAX_CREW_AGENTS}
+      - MAX_SANDBOX_AGENTS=${MAX_SANDBOX_AGENTS}
       - JWT_COOKIE_NAME=JWT_Token
       - JWT_SECRET_URL=http://auth:19721/secret
       - GATEWAY_DOMAIN=${GATEWAY_DOMAIN}
@@ -798,7 +798,7 @@ services:
       - SANDBOX_INIT_DISK_NAME=${SANDBOX_INIT_DISK_NAME}
       - JWT_SECRET_URL=http://auth:19721/secret
       - JWT_COOKIE_NAME=JWT_Token
-      - MAX_CREW_AGENTS=${MAX_CREW_AGENTS}
+      - MAX_SANDBOX_AGENTS=${MAX_SANDBOX_AGENTS}
       - MODEL_POOL_TASK_HOST=tasks.model_pool
       - MODEL_POOL_MANAGEMENT_PASSWORD=${MODEL_POOL_MANAGEMENT_PASSWORD}
     depends_on:

@@ -393,7 +393,6 @@
                 :placeholder="$t('select_connector')"
                 :emptyMessage="$t('no_available_options')"
                 :emptyFilterMessage="$t('no_available_options')"
-                :maxSelectedLabels="3"
                 class="w-full"
               >
                 <template #value="slotProps">
@@ -2196,7 +2195,7 @@ const fetchConnectors = async () => {
   const connectors = []
   while (true) {
     const { data } = await axios.get(`${connectorsApiPrefix}connectors`, {
-      params: { limit: 50, offset: connectors.length, sort_field: 'used_by_total', sort_order: 1 }
+      params: { offset: connectors.length, sort_field: 'used_by_total', sort_order: 1 }
     })
     connectors.push(...data.items)
     if (connectors.length >= data.total_records) return connectors

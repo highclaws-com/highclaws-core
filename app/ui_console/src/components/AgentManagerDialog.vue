@@ -183,7 +183,7 @@ const agents = ref([])
 const models = ref([])
 let nextClientKey = 0
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
-const maxAgents = Number(import.meta.env.VITE_MAX_CREW_AGENTS) || 5
+const maxAgents = Number(import.meta.env.VITE_MAX_SANDBOX_AGENTS) || 5
 const isNarrowScreen = ref(window.matchMedia('(max-width: 640px)').matches)
 window.matchMedia('(max-width: 640px)').onchange = (e) => { isNarrowScreen.value = e.matches }
 const carouselAgents = computed(() => (
