@@ -173,6 +173,10 @@ EOF
     # Initialize Local Auth
     local auth_container
     auth_container=$(wait_for_container swarm-1_auth)
+    if docker exec "$auth_container" node database.js \
+        --lookup-user-by AuthUser.uid 2 2>/dev/null | grep -q 'found user'; then
+        return
+    fi
     until docker exec "$auth_container" node database.js --reset 2>/dev/null; do
         sleep 1
     done
