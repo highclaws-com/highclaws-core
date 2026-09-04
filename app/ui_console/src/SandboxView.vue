@@ -367,7 +367,7 @@
                 id="connect_im_profile_select"
                 v-model="createForm.selectedProfile"
                 :options="createForm.agents"
-                optionLabel="display_name"
+                :optionLabel="agent => agent.display_name || $t('default_agent')"
                 optionValue="id"
                 class="w-full"
                 @change="loadProfileConnectorBindings"
@@ -450,7 +450,7 @@
               id="persona_agent"
               v-model="personaDialog.selectedProfile"
               :options="personaDialog.agents"
-              optionLabel="display_name"
+              :optionLabel="agent => agent.display_name || $t('default_agent')"
               optionValue="id"
               fluid
               :disabled="personaDialog.loading"
