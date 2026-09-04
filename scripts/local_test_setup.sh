@@ -75,6 +75,7 @@ reset_provision() {
     read -r -p 'Do you want to reset ALL submodules? [y/N]' answer
     [ "$answer" = y ] && git submodule update --init --recursive --force
 
+    source ./config.local.env
     sandboxes_down
 
     local billing_container
@@ -88,6 +89,8 @@ reset_provision() {
 }
 
 run_updated_test() {
+    source ./config.local.env
+
     # Full Cleanup Existing Services
     docker stack rm swarm-1 || true
     sandboxes_down
@@ -102,8 +105,6 @@ run_updated_test() {
 
     docker node update --label-add control=true \
         "$(docker info --format '{{.Swarm.NodeID}}')"
-
-    source ./config.local.env
 
     if ! docker network inspect localhost_simulated_internet >/dev/null 2>&1; then
         docker network create --driver overlay --attachable \
