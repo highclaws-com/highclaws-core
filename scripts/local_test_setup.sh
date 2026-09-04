@@ -193,9 +193,6 @@ EOF
     done
     docker exec "$billing_container" python test.py \
         --uid 2 \
-        --reset-provisions
-    docker exec "$billing_container" python test.py \
-        --uid 2 \
         --delete
     docker exec "$billing_container" python test.py \
         --uid 2 \
