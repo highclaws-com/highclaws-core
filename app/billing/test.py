@@ -37,7 +37,7 @@ def main():
     )
     parser.add_argument("--uid", type=int, default=1)
     mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--plan-id", type=int)
+    mode.add_argument("--plan-name")
     mode.add_argument("--delete", action="store_true")
     mode.add_argument("--reset-trial-usage", action="store_true")
     mode.add_argument("--exhaust-trial", type=int, metavar="SECONDS",
@@ -135,11 +135,22 @@ def main():
                 print(f"Deleted local billing subscription for uid={args.uid}")
                 return
 
+            cur.execute(
+                '''
+                SELECT * FROM "BillingPlans"
+                WHERE price_internal_key = %s
+                ''',
+                (args.plan_name,),
+            )
+            plan = cur.fetchone()
+            if not plan:
+                raise ValueError(f"Plan not found: {args.plan_name}")
+
             billing.upsert_subscription(
                 cur,
                 args.uid,
-                args.plan_id,
-                args.plan_id,
+                plan["id"],
+                plan["id"],
                 args.quantity,
                 MockSubscription(args.uid, args.quantity, args.set_status, args.months),
             )
@@ -148,7 +159,7 @@ def main():
             print(
                 "Mocked subscription: "
                 f"uid={args.uid}, "
-                f"plan_id={args.plan_id}, "
+                f"plan_name={args.plan_name}, "
                 f"status={args.set_status}, "
                 f"quantity={args.quantity}"
             )

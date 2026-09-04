@@ -195,7 +195,7 @@ docker exec \
   "$(docker ps -q --filter 'label=com.docker.swarm.service.name=swarm-1_billing')" \
   python test.py \
   --uid 2 \
-  --plan-id 4
+  --plan-name free_trial
 ```
 
 Reset the four-hour trial window before another test run:

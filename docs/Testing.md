@@ -337,9 +337,9 @@ docker exec $(docker ps -q --filter "name=rq_api") \
 docker exec $(docker ps -q --filter "name=auth[^_]") \
     node email.js --sendto your@email.com
 
-# mock a plan subscription (plan-id should map to price_internal_key `free_trial`)
+# mock a free-trial subscription
 docker exec $(docker ps -q --filter "name=billing[^_]") \
-    python test.py --uid 1 --plan-id 1
+    python test.py --uid 1 --plan-name free_trial
 
 # delete locally mocked billing data for a user (does not call Stripe)
 docker exec $(docker ps -q --filter "name=billing[^_]") \
