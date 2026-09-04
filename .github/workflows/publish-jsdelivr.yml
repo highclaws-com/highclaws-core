@@ -82,7 +82,7 @@ jobs:
         VITE_CDN_PREFIX="${CDN_URL}/${{ matrix.repository }}@${CDN_REF}"
         export VITE_CDN_PREFIX
 
-        npm ci --prefix ${{ matrix.app }}
+        npm ci --no-audit --no-fund --prefix ${{ matrix.app }}
         npm run build --prefix ${{ matrix.app }}
         mkdir -p ${{ matrix.app }}/dist/assets
         cp assets/* ${{ matrix.app }}/dist/assets/
