@@ -68,7 +68,7 @@ display name.
     * `quota_hours: 4` (free trial)
     * `capacity_vps_units: 1`
     * `quota_s3_cents: 100`
-6. For each price, set a stable `lookup_key`:
+6. For each price (except the user-facing Free Trial), set a stable `lookup_key`:
     * one of `free_trial`, `standard`, `one_month_trial`, `yearly`
    When the amount or quota changes, create a new Stripe Price, archive the old
    Price, and move its lookup key to the new active Price before redeploying
