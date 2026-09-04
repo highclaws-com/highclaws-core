@@ -1,5 +1,5 @@
 <template>
-  <Dialog v-model:visible="visible" modal :header="$t('configure_agents')" :style="{ width: '40rem', maxWidth: '90vw' }">
+  <Dialog v-model:visible="visible" modal :header="$t('configure_agents')" :style="{ width: '48rem', maxWidth: '90vw' }">
     <div v-if="loading && !agents.length" class="flex justify-center" style="margin: 3rem 0;">
       <i class="pi pi-spin pi-spinner text-2xl"></i>
     </div>
