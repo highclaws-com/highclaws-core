@@ -198,12 +198,13 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
         check=True,
     )
 
-    args = [
-        "up", "-d", "--remove-orphans",
-        "--no-build", "--pull", "never",
-    ]
     try:
-        _compose(node_id, env_file, *args)
+        _compose(
+            node_id,
+            env_file,
+            "up", "-d", "--remove-orphans",
+            "--no-build", "--pull", "never",
+        )
     except Exception:
         _compose(node_id, env_file, "down", "-v", "--remove-orphans", check=False)
         raise
