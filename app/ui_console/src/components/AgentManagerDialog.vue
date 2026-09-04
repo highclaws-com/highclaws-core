@@ -107,13 +107,6 @@
                 </div>
               </template>
             </Select>
-            <small v-if="models.length === 0">
-              {{ $t('no_models_available') }}<a
-                href="#"
-                class="text-primary-500 hover:underline"
-                @click.prevent="router.push({ path: '/connectors', query: { tab: 'models' } })"
-              >{{ $t('go_to_models') }}</a>
-            </small>
           </div>
           <div v-else class="agent-card agent-card-add">
             <Button
@@ -128,9 +121,16 @@
           </div>
         </template>
       </Carousel>
-      <div class="flex" style="align-items: center; gap: 1rem; width: 100%;">
-        <Message v-if="error" severity="error" size="small" variant="simple">{{ error }}</Message>
-      </div>
+      <Message v-if="models.length === 0 || error" severity="error" size="small" variant="simple" class="w-full">
+        <template v-if="models.length === 0">
+          {{ $t('no_models_available') }}<a
+            href="#"
+            class="text-primary-500 hover:underline"
+            @click.prevent="router.push({ path: '/connectors', query: { tab: 'models' } })"
+          >{{ $t('go_to_models') }}</a>
+        </template>
+        <template v-else>{{ error }}</template>
+      </Message>
     </div>
     <template #footer>
       <div class="flex" style="gap: 2rem; justify-content: center; width: 100%;">
@@ -220,6 +220,7 @@ const nameError = computed(() => (
 ))
 const error = computed(() => requestError.value || nameError.value)
 const isValid = computed(() => (
+  models.value.length > 0 &&
   agents.value[0]?.id === 'default' &&
   agents.value.length <= maxAgents &&
   agents.value.every(agent => agentSchema.safeParse(agent).success)
@@ -272,7 +273,7 @@ const open = async (id) => {
   try {
     if (isLayoutDebug) {
       agents.value = mockAgents.map(toDraft)
-      models.value = [...props.mockModels]
+      models.value = Math.random() > 0.5 ? [...props.mockModels] : []
       return
     }
     const [currentAgents, availableModels] = await Promise.all([fetchAgents(), fetchModels()])
