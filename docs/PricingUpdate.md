@@ -1,5 +1,9 @@
 # Updating Stripe Pricing
 
+For initial Stripe catalog configuration, supported lookup keys, and quota
+metadata attributes, refer to the Stripe setup documentation in
+[`app/billing/README.md`](../app/billing/README.md#stripe-setup).
+
 Stripe Price amounts are immutable. To change pricing or quota:
 
 1. Create a new Price in Stripe.
