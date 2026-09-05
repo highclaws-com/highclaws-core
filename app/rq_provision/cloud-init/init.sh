@@ -3,8 +3,10 @@
 sed -i '/^source /d' init.env
 # evaluate as a bash .env script (expand vars)
 source init.env
-# save as .env to be loaded for docker-compose
-env > .env
+echo >> init.env
+echo "# ============================================================" >> init.env
+echo "# Runtime values injected by init.sh" >> init.env
+echo "# ============================================================" >> init.env
 
 # add repo files for bootstrapping
 git_deploy_branch=deploy
@@ -23,16 +25,16 @@ if [ "$BOOTSTRAP_MODE" == "sandbox" ]; then
     # Inject some runtime environment variables
     checkip_url="http://checkip.amazonaws.com"
     public_ip=$(retry --times=5 --delay=10 -- curl -s --max-time 10 "$checkip_url")
-    echo "SANDBOX_PUBLIC_IP=$public_ip" >> .env
+    echo "export SANDBOX_PUBLIC_IP=$public_ip" >> init.env
 
     disk_free_GiB=$(df -BG --output=avail /dev/sda1 | tail -1 | tr -dc '0-9')
     disk_jfs_GiB=$((disk_free_GiB - SANDBOX_VM_SYSTEM_DISK_GB))
-    echo "JFS_CAPACITY_GB=$((disk_jfs_GiB))" >> .env
-    echo "JFS_CACHE_SIZE_MB=$((disk_jfs_GiB * 1000))" >> .env
+    echo "export JFS_CAPACITY_GB=$disk_jfs_GiB" >> init.env
+    echo "export JFS_CACHE_SIZE_MB=$((disk_jfs_GiB * 1000))" >> init.env
 
-    # Docker compose prioritizes runtime environment variables over .env values,
-    # as a result, we need to absorb updated .env values to overwrite the former.
-    source .env
+    # Docker Compose can load these values from .env, but the shell environment
+    # takes precedence. Source init.env so Compose inherits the persisted updates.
+    source init.env
 
     # sandbox may need overlay network to access self-hosted storage
     docker swarm init > docker-swarm.log 2>&1
