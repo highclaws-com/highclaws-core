@@ -38,17 +38,14 @@ write_files:
 
   - path: /opt/sandbox/mnt/sandbox.configs/hermes/.env
     encoding: b64
-    owner: 1000:1000
     content: SANDBOX_HERMES_ENV_IN_BASE64
 
   - path: /opt/sandbox/mnt/sandbox.configs/hermes/config.yaml
     encoding: b64
-    owner: 1000:1000
     content: SANDBOX_HERMES_CONFIG_IN_BASE64
 
   - path: /opt/sandbox/mnt/sandbox.configs/hermes/SOUL.md
     encoding: b64
-    owner: 1000:1000
     content: SANDBOX_HERMES_SOUL_IN_BASE64
 
 runcmd:
