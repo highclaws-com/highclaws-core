@@ -80,21 +80,20 @@ def _prepare_runtime_binds(project, env_file, sandbox_mnt_dir):
 
 
 def _render_files(spec, exchange):
-    placeholders = [
-        "SANDBOX_ENV_IN_BASE64",
-        "SANDBOX_AGENTS_PROMPT_IN_BASE64",
-        "SANDBOX_CLAWSHELL_CONFIG_IN_BASE64",
-        "SANDBOX_HERMES_ENV_IN_BASE64",
-        "SANDBOX_HERMES_CONFIG_IN_BASE64",
-        "SANDBOX_HERMES_SOUL_IN_BASE64",
-    ]
+    inject_files = json.loads(spec["cloud_init_inject_files"])
+    placeholders = [placeholder for placeholder, _ in inject_files]
     rendered = cloud_init_inject(
         "\n".join(placeholders),
-        json.loads(spec["cloud_init_inject_files"]),
+        inject_files,
         json.loads(spec["cloud_init_inject_vars"]),
         exchange,
     )
-    return [base64.b64decode(value) for value in rendered.splitlines()]
+    return {
+        placeholder: base64.b64decode(value)
+        for placeholder, value in zip(
+            placeholders, rendered.splitlines(), strict=True,
+        )
+    }
 
 
 def _evaluate_env(init_env):
@@ -153,31 +152,32 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
     agents_file = configs_dir / "AGENTS.md"
     sandbox_mnt_dir.mkdir(parents=True, exist_ok=True)
 
-    (
-        rendered_env,
-        rendered_agents,
-        clawshell_config,
-        hermes_env,
-        hermes_config,
-        hermes_soul,
-    ) = _render_files(
+    rendered_files = _render_files(
         parse_spec_configs(SPEC_CFG_PATH, f"localhost.{tier}"), exchange,
     )
     hermes_dir = configs_dir / "hermes"
     hermes_dir.mkdir(parents=True, exist_ok=True)
 
-    rendered_env = rendered_env.decode()
+    rendered_env = rendered_files["SANDBOX_ENV_IN_BASE64"].decode()
     rendered_env = "\n".join(
         line for line in rendered_env.splitlines()
         if "source secrets/config.env" not in line
     )
     init_env.write_text(rendered_env + "\n")
-    agents_file.write_bytes(rendered_agents)
+    agents_file.write_bytes(rendered_files["SANDBOX_AGENTS_PROMPT_IN_BASE64"])
 
-    (configs_dir / "clawshell.toml").write_bytes(clawshell_config)
-    (hermes_dir / ".env").write_bytes(hermes_env)
-    (hermes_dir / "config.yaml").write_bytes(hermes_config)
-    (hermes_dir / "SOUL.md").write_bytes(hermes_soul)
+    (configs_dir / "clawshell.toml").write_bytes(
+        rendered_files["SANDBOX_CLAWSHELL_CONFIG_IN_BASE64"]
+    )
+    (hermes_dir / ".env").write_bytes(
+        rendered_files["SANDBOX_HERMES_ENV_IN_BASE64"]
+    )
+    (hermes_dir / "config.yaml").write_bytes(
+        rendered_files["SANDBOX_HERMES_CONFIG_IN_BASE64"]
+    )
+    (hermes_dir / "SOUL.md").write_bytes(
+        rendered_files["SANDBOX_HERMES_SOUL_IN_BASE64"]
+    )
 
     env = _evaluate_env(init_env)
     free_gib = shutil.disk_usage(repo_dir).free // (1024 ** 3)
