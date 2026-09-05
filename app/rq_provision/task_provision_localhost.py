@@ -72,22 +72,29 @@ def _prepare_runtime_binds(project, env_file, sandbox_mnt_dir):
             except ValueError:
                 continue
 
-            # `/repo/mnt/<node-id>/AGENTS.md` already exists as a file, so do
-            # not call mkdir on it. `/repo/mnt/<node-id>/jfs-bkup` is missing
-            # on the first run, so create it before Compose starts.
+            # Injected config files already exist, so do not call mkdir on them.
+            # A runtime directory such as `/repo/mnt/<node-id>/jfs-bkup` is
+            # missing on the first run, so create it before Compose starts.
             if relative.parts and not source.exists():
                 source.mkdir(parents=True, exist_ok=True)
 
 
 def _render_files(spec, exchange):
+    placeholders = [
+        "SANDBOX_ENV_IN_BASE64",
+        "SANDBOX_AGENTS_PROMPT_IN_BASE64",
+        "SANDBOX_CLAWSHELL_CONFIG_IN_BASE64",
+        "SANDBOX_HERMES_ENV_IN_BASE64",
+        "SANDBOX_HERMES_CONFIG_IN_BASE64",
+        "SANDBOX_HERMES_SOUL_IN_BASE64",
+    ]
     rendered = cloud_init_inject(
-        "SANDBOX_ENV_IN_BASE64\nSANDBOX_AGENTS_PROMPT_IN_BASE64",
+        "\n".join(placeholders),
         json.loads(spec["cloud_init_inject_files"]),
         json.loads(spec["cloud_init_inject_vars"]),
         exchange,
     )
-    env_b64, agents_b64 = rendered.splitlines()
-    return base64.b64decode(env_b64).decode(), base64.b64decode(agents_b64).decode()
+    return [base64.b64decode(value) for value in rendered.splitlines()]
 
 
 def _evaluate_env(init_env):
@@ -134,21 +141,43 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
         node_id=node_id,
         **_vars,
     )
+    # Bind mounts are not isolated by the Compose project name. Keep every
+    # provision under its node ID so repeated and future concurrent localhost
+    # integration tests cannot share JFS data, databases, credentials, or
+    # mutable agent configuration. Fixed host ports currently limit concurrent
+    # startup, but the storage boundary must remain correct independently.
     sandbox_mnt_dir = repo_dir / "mnt" / node_id
     init_env = sandbox_mnt_dir / "init.env"
     env_file = sandbox_mnt_dir / ".env"
-    agents_file = sandbox_mnt_dir / "AGENTS.md"
+    configs_dir = sandbox_mnt_dir / "sandbox.configs"
+    agents_file = configs_dir / "AGENTS.md"
     sandbox_mnt_dir.mkdir(parents=True, exist_ok=True)
 
-    rendered_env, rendered_agents = _render_files(
+    (
+        rendered_env,
+        rendered_agents,
+        clawshell_config,
+        hermes_env,
+        hermes_config,
+        hermes_soul,
+    ) = _render_files(
         parse_spec_configs(SPEC_CFG_PATH, f"localhost.{tier}"), exchange,
     )
+    hermes_dir = configs_dir / "hermes"
+    hermes_dir.mkdir(parents=True, exist_ok=True)
+
+    rendered_env = rendered_env.decode()
     rendered_env = "\n".join(
         line for line in rendered_env.splitlines()
         if "source secrets/config.env" not in line
     )
     init_env.write_text(rendered_env + "\n")
-    agents_file.write_text(rendered_agents)
+    agents_file.write_bytes(rendered_agents)
+
+    (configs_dir / "clawshell.toml").write_bytes(clawshell_config)
+    (hermes_dir / ".env").write_bytes(hermes_env)
+    (hermes_dir / "config.yaml").write_bytes(hermes_config)
+    (hermes_dir / "SOUL.md").write_bytes(hermes_soul)
 
     env = _evaluate_env(init_env)
     free_gib = shutil.disk_usage(repo_dir).free // (1024 ** 3)
@@ -171,7 +200,6 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
         b"SANDBOX_HTTPS_PORT": str(HTTPS_PORT).encode(),
         b"SANDBOX_HTTP_PORT": str(HTTP_PORT).encode(),
         b"SANDBOX_WG_PORT": str(WG_PORT).encode(),
-        b"SANDBOX_AGENTS_FILE_PATH": str(agents_file).encode(),
         b"JFS_CAPACITY_GB": str(capacity_gib).encode(),
         b"JFS_CACHE_SIZE_MB": str(capacity_gib * 1000).encode(),
         # Plain HTTP so the sandbox bootstrap curl does not require public CA

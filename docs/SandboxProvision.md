@@ -31,7 +31,7 @@ It reads:
   `app/rq_provision/cloud-init/specs.ini`
 - the selected cloud-init YAML
 - injected source files such as `cloud-init/init.sh`, `config.env`,
-  `progress_tracker.sh`, and `AGENTS.md`
+  `progress_tracker.sh`, `AGENTS.md`, and mutable service configuration
 
 The actual injection happens in `cloud_init_inject()` in
 `app/rq_provision/task_utils.py`.
@@ -62,7 +62,11 @@ Cloud-init writes bootstrap files under `/opt/sandbox`, including:
 - `/opt/sandbox/init.sh`
 - `/opt/sandbox/init.env`
 - `/opt/sandbox/progress/tracker.sh`
-- `/opt/sandbox/AGENTS.md`
+- `/opt/sandbox/mnt/sandbox.configs/AGENTS.md`
+- `/opt/sandbox/mnt/sandbox.configs/clawshell.toml`
+- `/opt/sandbox/mnt/sandbox.configs/hermes/.env`
+- `/opt/sandbox/mnt/sandbox.configs/hermes/config.yaml`
+- `/opt/sandbox/mnt/sandbox.configs/hermes/SOUL.md`
 
 Then cloud-init starts a small progress tracker and runs:
 

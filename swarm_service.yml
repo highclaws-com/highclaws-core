@@ -749,6 +749,7 @@ services:
     volumes:
       - ./app/rq_provision/cloud-init:/cloud-init
       - ./app/sandbox_env_default/hermes:/hermes
+      - ./app/sandbox_model_proxy/clawshell.toml:/clawshell.toml:ro
       - ./config.env:/config.env:ro
       - ./secrets/provision:/secrets:ro
     deploy:

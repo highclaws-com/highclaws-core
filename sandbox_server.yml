@@ -62,7 +62,6 @@ services:
       - /entrypoint.sh
       - ${DEBUG_SANDBOX_MODE:-sandbox}
     volumes:
-      - ./app/gateway/apisix.yml:/usr/local/apisix/conf/config.yaml:ro
       - gateway_home:/home/apisix
     depends_on:
       - etcd
@@ -78,7 +77,6 @@ services:
       dockerfile: discovery.Dockerfile
     volumes:
       - ${HOST_DOCKER_SOCKET}:/var/run/docker.sock
-      - ./app/gateway/discovery.js:/app/discovery.js
     environment:
       - APISIX_ADMIN_URL=http://gateway:9180/apisix/admin
       - APISIX_ADMIN_KEY=${GATEWAY_ADMIN_KEY}
@@ -377,11 +375,6 @@ services:
       - web_browser_config:/home/neko/.config/chromium
       # Let the browser upload from and download into the user-facing worktree.
       - ${SANDBOX_MNT_ROOT:?}/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/home/neko/Downloads
-      # Override the image's stock Chromium program with our browser config.
-      - ./app/web_browser/supervisor.conf:/etc/neko/supervisord/chromium.conf:ro
-      - ./app/web_browser/entrypoint.sh:/etc/neko/entrypoint.sh:ro
-      - ./app/web_browser/policies.json:/etc/chromium/policies/managed/policies.json:ro
-      - ./app/web_browser/index.html:/var/www/index.html:ro
       - ${SANDBOX_MNT_ROOT:?}/browser_egress:/browser_egress:ro
       - ./assets/apple-touch-icon.png:/var/www/apple-touch-icon.png:ro
       - ./assets/favicon-32x32.png:/var/www/favicon-32x32.png:ro
@@ -860,7 +853,7 @@ services:
     working_dir: /app
     user: root
     volumes:
-      - ./app/sandbox_model_proxy/clawshell.toml:/etc/clawshell/clawshell.toml:ro
+      - ${SANDBOX_MNT_ROOT:?}/sandbox.configs/clawshell.toml:/etc/clawshell/clawshell.toml:ro
       - ./secrets/models:/etc/clawshell/oauth
       - ${SANDBOX_MNT_ROOT:?}/clawshell:/var/log/clawshell
     command: |
@@ -896,13 +889,11 @@ services:
     volumes:
       - ${SANDBOX_MNT_ROOT:?}/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/worktrees
       - ${SANDBOX_MNT_ROOT:?}/jfs/supervisor:/home/agent/.supervisor
-      - ./app/sandbox_env_default/hermes/env:/home/agent/.hermes/.env
-      - ./app/sandbox_env_default/hermes/config.yaml:/home/agent/.hermes/config.yaml
-      - ./app/sandbox_env_default/hermes/hooks:/home/agent/.hermes/hooks:ro
-      - ./app/sandbox_env_default/hermes/plugins:/home/agent/.hermes/plugins:ro
-      - ./app/sandbox_env_default/hermes/SOUL.md:/home/agent/.hermes/SOUL.md:ro
-      - ./app/sandbox_env_default/hermes/profiles:/home/agent/.hermes/profiles
-      - ${SANDBOX_AGENTS_FILE_PATH}:/home/agent/AGENTS.md
+      - ${SANDBOX_MNT_ROOT:?}/sandbox.configs/hermes/.env:/home/agent/.hermes/.env
+      - ${SANDBOX_MNT_ROOT:?}/sandbox.configs/hermes/config.yaml:/home/agent/.hermes/config.yaml
+      - ${SANDBOX_MNT_ROOT:?}/sandbox.configs/hermes/SOUL.md:/home/agent/.hermes/SOUL.md:ro
+      - ${SANDBOX_MNT_ROOT:?}/sandbox.configs/hermes/profiles:/home/agent/.hermes/profiles
+      - ${SANDBOX_MNT_ROOT:?}/sandbox.configs/AGENTS.md:/home/agent/AGENTS.md
     ports:
       - "8000-8080:8000-8080"
     healthcheck:
@@ -946,8 +937,7 @@ services:
       - ${SANDBOX_MNT_ROOT:?}/clawshell:/mnt/clawshell
       - ${SANDBOX_MNT_ROOT:?}/browser_egress:/mnt/browser_egress
       - ./secrets/models:/host_secrets
-      - ./app/sandbox_model_proxy:/host_app/sandbox_model_proxy
-      - ./app/sandbox_env_default:/host_app/sandbox_env_default
+      - ${SANDBOX_MNT_ROOT:?}/sandbox.configs:/host_config
     environment:
       - JWT_COOKIE_NAME=JWT_Token
       - SANDBOX_JWT=${SANDBOX_JWT}
@@ -969,8 +959,6 @@ services:
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
       - RSYNC_SECRETS_FILE=/mnt/rsync/rsyncd.secrets
       - HOST_SECRETS_DIR=/host_secrets
-      - HOST_MODEL_PROXY_DIR=/host_app/sandbox_model_proxy
-      - HOST_ENV_DEFAULT_DIR=/host_app/sandbox_env_default
       - MODEL_PROXY_STATS_FILE=/mnt/clawshell/stats.json
       - BROWSER_EGRESS_CONFIG_FILE=/mnt/browser_egress/wg_ip
       - BROWSER_TIMEZONE_CONFIG_FILE=/mnt/browser_egress/timezone
