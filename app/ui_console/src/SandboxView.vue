@@ -293,7 +293,7 @@
         <div
           v-if="createForm.subject === 'connect_im' && createForm.initializing"
           class="flex"
-          style="justify-content: center;"
+          style="min-height: 12rem; align-items: center; justify-content: center;"
         >
           <i class="pi pi-spin pi-spinner text-2xl"></i>
         </div>
