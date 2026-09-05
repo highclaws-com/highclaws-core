@@ -1444,7 +1444,7 @@ const tokenUsageTooltip = (data) => {
 }
 
 const agentModelTooltip = (agent) => {
-  return `${agent.display_name} · ${agent.model.model_id}`
+  return `${agent.display_name || t('default_agent')} · ${agent.model.model_id}`
 }
 
 const modelProviderIcon = (provider) => {
