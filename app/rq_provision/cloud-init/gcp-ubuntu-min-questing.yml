@@ -23,7 +23,7 @@ write_files:
     permissions: '0755'
     content: SANDBOX_PROGRESS_TRACKER_IN_BASE64
 
-  - path: /opt/sandbox/AGENTS.md
+  - path: /opt/sandbox/sandbox.AGENTS.md
     encoding: b64
     content: SANDBOX_AGENTS_PROMPT_IN_BASE64
 
