@@ -229,9 +229,9 @@
       </div>
 
       <Paginator
-        v-if="totalRecords > itemsPerPage"
+        v-if="totalProvisions > itemsPerPage"
         :rows="itemsPerPage"
-        :totalRecords="totalRecords"
+        :totalRecords="totalProvisions"
         :first="currentPage * itemsPerPage"
         @page="onPageChange"
         :template="{ default: 'PrevPageLink PageLinks NextPageLink' }"
@@ -892,7 +892,7 @@ const diskTooltip = (nodeData) => {
 // --- Computed Nodes ---
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 const rawProvisions = ref([])
-const detailedStates = ref({})
+const provisionDetails = ref({})
 const pendingProvisionJobIds = ref({})
 
 const SANDBOX_REMOTE_STATES = ['sandbox_installing', 'reloading', 'failure']
@@ -973,7 +973,7 @@ const nodes = computed(() => {
     }
   }
   return rawProvisions.value.map(item => {
-    const details = detailedStates.value[item.provision_id] || { status: 'started', hostUrl: null, scheduledUnreadCount: 0 }
+    const details = provisionDetails.value[item.provision_id] || { status: 'started', hostUrl: null, scheduledUnreadCount: 0 }
     return {
       key: item.provision_id,
       data: {
@@ -988,7 +988,7 @@ const nodes = computed(() => {
         provision_id: item.provision_id,
         rid: item.id
       },
-      children: details.interfaces || []
+      children: details.children || []
     }
   })
 })
@@ -1132,40 +1132,38 @@ const fetchSandboxProgress = async (provisionId) => {
   return `${total}/${48 + 30}`
 }
 
-const fetchSandboxStatus = async (item) => {
+const fetchSandboxStatus = async (provision) => {
   let status = 'started'
   let hostUrl = null
-  let interfaces = []
-  let agents = []
-  let connectorProviderNames = []
-  let modelProxyStats = {}
-  let scheduledUnreadCount = 0
-  const result = () => ({
-    status, hostUrl, interfaces, agents, connectorProviderNames,
-    modelProxyStats, scheduledUnreadCount
-  })
+  let overview = {
+    children: [],
+    agents: [],
+    connectorProviderNames: [],
+    modelProxyStats: {},
+    scheduledUnreadCount: 0
+  }
 
-  if (item.status === 'deleted' || item.status === 'deleting') {
-    status = item.status
-    if (['success', 'claimed'].includes(item.ProvisionBkt_status)) {
-      interfaces.push({
-        key: `${item.provision_id}-orphan-storage`,
+  if (provision.status === 'deleted' || provision.status === 'deleting') {
+    status = provision.status
+    if (['success', 'claimed'].includes(provision.ProvisionBkt_status)) {
+      overview.children.push({
+        key: `${provision.provision_id}-orphan-storage`,
         data: {
           type: 'orphan_storage',
-          status: item.ProvisionBkt_status,
-          created_at: item.last_timestamp,
-          provision_id: item.provision_id
+          status: provision.ProvisionBkt_status,
+          created_at: provision.last_timestamp,
+          provision_id: provision.provision_id
         }
       })
     }
-    return result()
+    return { status, hostUrl, ...overview }
   }
 
   // Step 1: VPS Check
-  if (item.ProvisionVPS_status !== 'success') {
-    if (item.ProvisionVPS_status === 'failure') {
+  if (provision.ProvisionVPS_status !== 'success') {
+    if (provision.ProvisionVPS_status === 'failure') {
       status = 'failure'
-      if (detailedStates.value[item.provision_id]?.status !== 'failure') {
+      if (provisionDetails.value[provision.provision_id]?.status !== 'failure') {
         toast.add({
           severity: 'error',
           summary: t('error'),
@@ -1173,50 +1171,50 @@ const fetchSandboxStatus = async (item) => {
           life: 7000
         })
       }
-      return result()
+      return { status, hostUrl, ...overview }
     }
-    if (!item.ProvisionVPS_job_id) {
+    if (!provision.ProvisionVPS_job_id) {
       status = 'provisioning'
-      return result()
+      return { status, hostUrl, ...overview }
     }
 
     try {
-      const res = await axios.get(`${provisionApiPrefix}job/${item.ProvisionVPS_job_id}`)
+      const res = await axios.get(`${provisionApiPrefix}job/${provision.ProvisionVPS_job_id}`)
       status = res.data.status === 'failed' ? 'failure' : `provisioning:${res.data.progress}`
     } catch (e) {
       status = 'provisioning'
     }
-    return result()
+    return { status, hostUrl, ...overview }
   }
 
   // Step 2: Proxy Check (VPS is success)
-  if (item.ProvisionProxy_status !== 'success') {
-      if (item.ProvisionProxy_status === 'failure') {
+  if (provision.ProvisionProxy_status !== 'success') {
+      if (provision.ProvisionProxy_status === 'failure') {
         status = 'failure'
-        return result()
+        return { status, hostUrl, ...overview }
       }
       if (
-        item.ProvisionProxy_status === null &&
-        item.ProvisionProxy_job_id === null &&
-        item.ProvisionProxy_result === null
+        provision.ProvisionProxy_status === null &&
+        provision.ProvisionProxy_job_id === null &&
+        provision.ProvisionProxy_result === null
       ) {
         // Proxy is disabled for this sandbox, treat as ready
         status = 'ready'
-        return result()
+        return { status, hostUrl, ...overview }
       }
       status = 'provisioning'
-      return result()
+      return { status, hostUrl, ...overview }
   }
 
   // Step 3 & 4: Sandbox Ready Check
   let upstreamIp = null
-  const mappedPorts = item.mapped_ports
+  const mappedPorts = provision.mapped_ports
 
-  if (item.ProvisionProxy_result) {
+  if (provision.ProvisionProxy_result) {
     try {
-      const resObj = typeof item.ProvisionProxy_result === 'string'
-        ? JSON.parse(item.ProvisionProxy_result)
-        : item.ProvisionProxy_result
+      const resObj = typeof provision.ProvisionProxy_result === 'string'
+        ? JSON.parse(provision.ProvisionProxy_result)
+        : provision.ProvisionProxy_result
       if (resObj && resObj.host) hostUrl = `https://${resObj.host}`
       if (resObj && resObj.upstream_ip) upstreamIp = resObj.upstream_ip
     } catch (e) {
@@ -1226,12 +1224,9 @@ const fetchSandboxStatus = async (item) => {
 
   if (hostUrl) {
     try {
-      const overview = await fetchRemoteOverview(hostUrl, item.provision_id, upstreamIp, mappedPorts)
-      interfaces = overview.children
-      agents = overview.agents
-      connectorProviderNames = overview.connectorProviderNames
-      modelProxyStats = overview.modelProxyStats
-      scheduledUnreadCount = overview.scheduledUnreadCount
+      overview = await fetchRemoteOverview(
+        hostUrl, provision.provision_id, upstreamIp, mappedPorts
+      )
 
       // Keep polling while the sandbox finishes its provision callback.
       if (overview.initializationStatus === 'in_progress') {
@@ -1240,9 +1235,8 @@ const fetchSandboxStatus = async (item) => {
         status = 'ready'
       }
     } catch (e) {
-      interfaces = []
       try {
-        const progress = await fetchSandboxProgress(item.provision_id)
+        const progress = await fetchSandboxProgress(provision.provision_id)
         status = `sandbox_installing:${progress}`
       } catch (ee) {
         status = 'sandbox_installing'
@@ -1252,7 +1246,7 @@ const fetchSandboxStatus = async (item) => {
     status = 'failure'
   }
 
-  return result()
+  return { status, hostUrl, ...overview }
 }
 
 const hasPendingProvisionJob = async (provisionId) => {
@@ -1279,7 +1273,7 @@ const refreshViewList = async () => {
   if (pollTimer) clearTimeout(pollTimer)
 
   if (isLayoutDebug) {
-    totalRecords.value = mockNodes.length
+    totalProvisions.value = mockNodes.length
     isInitialDebouncing.value = false
     return
   }
@@ -1295,21 +1289,18 @@ const refreshViewList = async () => {
       }
     })
 
-    const items = response.data.items
-    const total = response.data.total_records
-
-    rawProvisions.value = items
-    totalRecords.value = total
+    rawProvisions.value = response.data.items
+    totalProvisions.value = response.data.total_records
 
     let hasActiveProvisioning = false
 
-    await Promise.all(items.map(async (item) => {
-      const details = await fetchSandboxStatus(item)
-      const hasPendingJob = await hasPendingProvisionJob(item.provision_id)
+    await Promise.all(rawProvisions.value.map(async (provision) => {
+      const details = await fetchSandboxStatus(provision)
+      const hasPendingJob = await hasPendingProvisionJob(provision.provision_id)
       if (!TERMINATE_STATES.includes(details?.status) || hasPendingJob) {
         hasActiveProvisioning = true
       }
-      detailedStates.value[item.provision_id] = details
+      provisionDetails.value[provision.provision_id] = details
     }))
 
     if (hasActiveProvisioning) {
@@ -1665,7 +1656,7 @@ const activeActionItems = computed(() => {
               createForm.agents = [...mockAgents]
             } else {
               try {
-                createForm.agents = detailedStates.value[node.key].agents
+                createForm.agents = provisionDetails.value[node.key].agents
                 createForm.availableConnectors = await fetchConnectors()
               } catch (e) {
                 console.error(e)
@@ -1820,7 +1811,7 @@ const activeActionItems = computed(() => {
             if (isLayoutDebug) {
               personaDialog.agents = [...mockAgents]
             } else {
-              personaDialog.agents = detailedStates.value[node.data.provision_id].agents
+              personaDialog.agents = provisionDetails.value[node.data.provision_id].agents
             }
             if (personaDialog.agents.length === 0) {
               personaDialog.error = t('err_fetch_agents')
@@ -2834,7 +2825,7 @@ const rotateFileAccessSecret = async () => {
 const defaultItemsPerPage = isLayoutDebug ? 2 : 10
 const itemsPerPage = ref(defaultItemsPerPage)
 const currentPage = ref(0)
-const totalRecords = ref(0)
+const totalProvisions = ref(0)
 
 const sortField = ref('created_at')
 const sortOrder = ref(-1)
