@@ -4,6 +4,7 @@
 - Assume there are no existing users and no running database. Do not add backward compatibility or migration code; prioritize the cleanest correct design.
 - Never create a commit without the user's explicit approval and without first satisfying every condition the user specified for that commit.
 - Keep responses and implementations concise.
+- In assessments, state only problems and required changes. Do not list what is already correct unless explicitly asked.
 - Avoid long lines; format complex code, queries, and commands across readable lines.
 - Stay focused on one issue at a time.
 - Prefer the smallest, cleanest correct solution.
