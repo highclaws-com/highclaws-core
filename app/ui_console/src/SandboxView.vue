@@ -2125,8 +2125,8 @@ const validateName = () => {
 }
 
 const isCreateFormInvalid = () => {
-  if (createForm.error) return true
   if (createForm.subject === 'connect_im') {
+    if (!createForm.selectedProfile) return true
     if (createForm.availableConnectors.length === 0) return true
     // Allow submit if selection differs from initial state (connect new or unbind existing).
     // Disable if nothing changed to avoid a no-op reload.
@@ -2137,6 +2137,7 @@ const isCreateFormInvalid = () => {
     }
     return true
   }
+  if (createForm.error) return true
   return !createForm.name
 }
 
