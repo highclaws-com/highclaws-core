@@ -1,6 +1,6 @@
 <template>
   <Dialog v-model:visible="visible" modal :header="$t('configure_agents')" :style="{ width: '48rem', maxWidth: '90vw' }">
-    <div v-if="loading && !agents.length" class="flex justify-center" style="margin: 3rem 0;">
+    <div v-if="loading && !agents.length" class="flex" style="justify-content: center;">
       <i class="pi pi-spin pi-spinner text-2xl"></i>
     </div>
     <div v-else class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">

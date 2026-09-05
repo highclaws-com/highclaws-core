@@ -290,7 +290,14 @@
 
       <!-- Create Dialog -->
       <Dialog v-model:visible="createForm.visible" modal :header="$t(createForm.headerKey)" :style="{ width: '28rem', maxWidth: '90vw' }">
-        <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
+        <div
+          v-if="createForm.subject === 'connect_im' && createForm.initializing"
+          class="flex"
+          style="justify-content: center;"
+        >
+          <i class="pi pi-spin pi-spinner text-2xl"></i>
+        </div>
+        <div v-else class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <template v-if="createForm.subject === 'sandbox'">
             <div class="flex flex-col gap-1">
               <label for="sandbox_name">{{ $t('name') }}</label>
@@ -1626,6 +1633,7 @@ const activeActionItems = computed(() => {
             createForm.initialConnectorIds = new Set()
             createForm.error = null
             createForm.errorKey = 'err_connect_im_failed'
+            createForm.initializing = true
             createForm.loading = true
             createForm.visible = true
             createForm.click_off_toast = reloadJobToast({
@@ -1659,6 +1667,8 @@ const activeActionItems = computed(() => {
                 console.error(e)
                 toast.add({ severity: 'error', summary: t('error'), detail: t('err_fetch_connectors'), life: 5000 })
                 createForm.visible = false
+                createForm.initializing = false
+                createForm.loading = false
                 return
               }
             }
@@ -1670,6 +1680,7 @@ const activeActionItems = computed(() => {
               // Load bindings for the initially selected profile.
               await loadProfileConnectorBindings()
             }
+            createForm.initializing = false
             createForm.loading = false
           }
         },
@@ -2102,6 +2113,7 @@ const createForm = reactive({
   selectedConnectors: [],
   initialConnectorIds: new Set(),
   availableConnectors: [],
+  initializing: false,
   error: null,
   loading: false,
   click_off_toast: null
