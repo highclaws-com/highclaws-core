@@ -1114,7 +1114,10 @@ const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp, mappedPort
   const initializationStatus = ov.data.initialization?.status
   const modelProxyStats = ov.data.modelproxy || {}
   const scheduledUnreadCount = Number(ov.data.crons?.total_unread || 0)
-  return { children, connectorProviderNames, initializationStatus, modelProxyStats, scheduledUnreadCount }
+  return {
+    children, agents, connectorProviderNames, initializationStatus,
+    modelProxyStats, scheduledUnreadCount
+  }
 }
 
 const fetchSandboxProgress = async (provisionId) => {
@@ -1133,10 +1136,14 @@ const fetchSandboxStatus = async (item) => {
   let status = 'started'
   let hostUrl = null
   let interfaces = []
+  let agents = []
   let connectorProviderNames = []
   let modelProxyStats = {}
   let scheduledUnreadCount = 0
-  const result = () => ({ status, hostUrl, interfaces, connectorProviderNames, modelProxyStats, scheduledUnreadCount })
+  const result = () => ({
+    status, hostUrl, interfaces, agents, connectorProviderNames,
+    modelProxyStats, scheduledUnreadCount
+  })
 
   if (item.status === 'deleted' || item.status === 'deleting') {
     status = item.status
@@ -1221,6 +1228,7 @@ const fetchSandboxStatus = async (item) => {
     try {
       const overview = await fetchRemoteOverview(hostUrl, item.provision_id, upstreamIp, mappedPorts)
       interfaces = overview.children
+      agents = overview.agents
       connectorProviderNames = overview.connectorProviderNames
       modelProxyStats = overview.modelProxyStats
       scheduledUnreadCount = overview.scheduledUnreadCount
@@ -1657,12 +1665,8 @@ const activeActionItems = computed(() => {
               createForm.agents = [...mockAgents]
             } else {
               try {
-                const [connectors, agentsRes] = await Promise.all([
-                  fetchConnectors(),
-                  axios.get(`${provisionApiPrefix}sandbox/agents/${node.key}`)
-                ])
-                createForm.availableConnectors = connectors
-                createForm.agents = agentsRes.data.agents
+                createForm.agents = detailedStates.value[node.key].agents
+                createForm.availableConnectors = await fetchConnectors()
               } catch (e) {
                 console.error(e)
                 toast.add({ severity: 'error', summary: t('error'), detail: t('err_fetch_connectors'), life: 5000 })
@@ -1816,8 +1820,7 @@ const activeActionItems = computed(() => {
             if (isLayoutDebug) {
               personaDialog.agents = [...mockAgents]
             } else {
-              const res = await axios.get(`${provisionApiPrefix}sandbox/agents/${node.data.provision_id}`)
-              personaDialog.agents = res.data.agents
+              personaDialog.agents = detailedStates.value[node.data.provision_id].agents
             }
             if (personaDialog.agents.length === 0) {
               personaDialog.error = t('err_fetch_agents')
