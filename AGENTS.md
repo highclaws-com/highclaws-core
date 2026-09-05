@@ -8,6 +8,11 @@
 - Avoid long lines; format complex code, queries, and commands across readable lines.
 - Stay focused on one issue at a time.
 - Prefer the smallest, cleanest correct solution.
+- Proactively recommend cleaner solutions, even when they require adjusting
+  the stated requirements. If following an instruction would introduce
+  unnecessary complexity or poor code, explain the tradeoff and propose
+  the better alternative before implementing. Do not silently override
+  the requirement or blindly implement it.
 - Do not add complexity when it can be avoided.
 - Fix the direct cause in its owning layer with the smallest clean change; broaden the change only when it simplifies architecture and reduces total complexity, never to add workarounds or fallbacks.
 - This project is designed to be easy to maintain: prioritize simplicity over optimization or defensive complexity.
