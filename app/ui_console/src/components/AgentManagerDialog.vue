@@ -151,7 +151,6 @@ import { useRouter } from 'vue-router'
 import axios from 'axios'
 import { useTranslation } from 'i18next-vue'
 import { z } from 'zod'
-import { useToast } from 'primevue/usetoast'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
@@ -175,10 +174,9 @@ const props = defineProps({
   modelOptionTooltip: Function,
   mockModels: { type: Array, default: () => [] }
 })
-const emit = defineEmits(['updated'])
+const emit = defineEmits(['submitted'])
 const { t } = useTranslation()
 const router = useRouter()
-const toast = useToast()
 const visible = ref(false)
 const loading = ref(false)
 const requestError = ref('')
@@ -307,33 +305,21 @@ const addAgent = () => {
 }
 const removeAgent = (agent) => { agents.value = agents.value.filter(item => item.clientKey !== agent.clientKey) }
 
-const waitForJob = async (jobId) => {
-  while (true) {
-    const { data } = await axios.get(`${props.provisionApiPrefix}job/${jobId}`)
-    if (data.status === 'finished') return
-    if (!['queued', 'started', 'deferred'].includes(data.status)) throw new Error(data.error_message || data.error || t('err_save_agents'))
-    await new Promise(resolve => setTimeout(resolve, 1000))
-  }
-}
-
 const save = async () => {
   if (!isValid.value) return
   loading.value = true
   requestError.value = ''
   try {
-    const { data } = await axios.put(`${props.provisionApiPrefix}sandbox/agents/${provisionId.value}`, {
+    const res = await axios.put(`${props.provisionApiPrefix}sandbox/agents/${provisionId.value}`, {
       agents: agents.value.map(({ id, display_name, model_rid }) => ({
         id,
         display_name: display_name.trim(),
         model_rid
       }))
     })
-    if (!data.reload_job_id) throw new Error(t('err_save_agents'))
-    await waitForJob(data.reload_job_id)
-    agents.value = (await fetchAgents()).map(toDraft)
-    emit('updated')
-    toast.add({ severity: 'success', summary: t('success'), detail: t('success_save_agents'), life: 3000 })
+    if (!res.data.reload_job_id) throw new Error(t('err_save_agents'))
     visible.value = false
+    emit('submitted', res)
   } catch (err) {
     console.error(err)
     requestError.value = t('err_save_agents')

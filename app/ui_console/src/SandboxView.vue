@@ -266,7 +266,10 @@
         :model-provider-icon="modelProviderIcon"
         :model-option-tooltip="modelOptionTooltip"
         :mock-models="mockModels"
-        @updated="refreshViewList"
+        @submitted="reloadJobToast({
+          successKey: 'success_save_agents',
+          errorKey: 'err_save_agents'
+        })($event)"
       />
 
       <!-- Model Usage History Dialog -->
