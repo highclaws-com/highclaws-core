@@ -261,6 +261,7 @@ def get_user_model_quota(uid: int):
         "used_quota__model_tokens": row["used_quota__model_tokens"],
         "used_microdollars": usage_cost["used_microdollars"],
         "quota_microdollars": usage_cost["quota_microdollars"],
+        "pricing": usage_cost["pricing"],
     }
 
 
