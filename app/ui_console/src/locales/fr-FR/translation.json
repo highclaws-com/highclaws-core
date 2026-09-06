@@ -306,6 +306,8 @@
   "credit_caption": "Sera appliqué aux futurs abonnements",
   "backup_usage": "Utilisation de la sauvegarde",
   "model_quota_usage_summary": "Quota d’utilisation des modèles du forfait",
+  "model_context_hint": "Contexte max",
+  "model_price_hint": "Prix",
   "free_trial_hours": "Heures d'essai gratuit",
   "sandbox_units": "Emplacements de sandbox",
   "invoices": "Historique de facturation",

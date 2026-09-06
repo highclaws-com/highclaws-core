@@ -306,6 +306,8 @@
   "credit_caption": "將用於折抵日後的訂閱費用",
   "backup_usage": "備份用量",
   "model_quota_usage_summary": "方案模型使用額度",
+  "model_context_hint": "最大上下文",
+  "model_price_hint": "價格",
   "free_trial_hours": "免費試用時數",
   "sandbox_units": "沙盒名額",
   "invoices": "帳單記錄",

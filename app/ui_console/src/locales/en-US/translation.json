@@ -306,6 +306,8 @@
   "credit_caption": "Will be applied to future subscriptions",
   "backup_usage": "Backup usage",
   "model_quota_usage_summary": "Plan model usage quota",
+  "model_context_hint": "Max context",
+  "model_price_hint": "Price",
   "free_trial_hours": "Free trial hours",
   "sandbox_units": "Sandbox slots",
   "invoices": "Billing History",

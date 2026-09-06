@@ -306,6 +306,8 @@
   "credit_caption": "Será aplicado a assinaturas futuras",
   "backup_usage": "Uso de backup",
   "model_quota_usage_summary": "Cota de uso de modelos do plano",
+  "model_context_hint": "Contexto máximo",
+  "model_price_hint": "Preço",
   "free_trial_hours": "Horas de teste gratuito",
   "sandbox_units": "Vagas de sandbox",
   "invoices": "Histórico de cobrança",

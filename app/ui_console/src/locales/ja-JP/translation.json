@@ -306,6 +306,8 @@
   "credit_caption": "今後のサブスクリプションに適用されます",
   "backup_usage": "バックアップ使用量",
   "model_quota_usage_summary": "プランのモデル利用枠",
+  "model_context_hint": "最大コンテキスト",
+  "model_price_hint": "価格",
   "free_trial_hours": "無料トライアル時間",
   "sandbox_units": "サンドボックス枠",
   "invoices": "請求履歴",

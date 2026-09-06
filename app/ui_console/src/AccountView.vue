@@ -293,6 +293,10 @@
                   </div>
                 </template>
               </MeterGroup>
+              <div class="model-meta-row">
+                <span class="usage-caption" v-tooltip.top="t('model_context_hint')"><i class="pi pi-book" />{{ formatBigCount(item.context) }}</span>
+                <span class="usage-caption" v-tooltip.top="t('model_price_hint')">{{ formatPrice(item.pricing) }}</span>
+              </div>
             </div>
           </section>
 
@@ -447,7 +451,18 @@ const mockAccount = {
   modelQuotaTokens: {
     'openrouter/gpt-4o': { input_tokens: 1240000, output_tokens: 18500, cache_read_tokens: 620000, cache_write_tokens: 31000 },
     'opencode-go/mimo-v2.5-pro': { input_tokens: 1058000, output_tokens: 14381, cache_read_tokens: 410000, cache_write_tokens: 0 },
-    'opencode-go/deepseek-v4-pro': { input_tokens: 611005, output_tokens: 7346, cache_read_tokens: 0, cache_write_tokens: 0 }
+    'opencode-go/deepseek-v4-pro': { input_tokens: 611005, output_tokens: 7346, cache_read_tokens: 0, cache_write_tokens: 0 },
+    'highclaws/gemini-3.8-flash-high': { input_tokens: 320000, output_tokens: 9100, cache_read_tokens: 0, cache_write_tokens: 0 }
+  },
+  modelContexts: {
+    'openrouter': { 'gpt-4o': 128000 },
+    'opencode-go': { 'mimo-v2.5-pro': 1048576, 'deepseek-v4-pro': 1000000 },
+    'highclaws': { 'gemini-3.8-flash': 1048576 }
+  },
+  modelPricing: {
+    'openrouter/gpt-4o': { input_price: 2.5, output_price: 10 },
+    'opencode-go/mimo-v2.5-pro': { input_price: 0.435, output_price: 0.87, cache_read_price: 0.003625 },
+    '_': { input_price: 0.14, output_price: 0.28, cache_read_price: 0.0028 }
   },
 
   trialUsedSeconds: 5.5 * 60 * 60,
@@ -533,6 +548,8 @@ const defaultAccount = {
   backupTotal: 0,
   modelQuotaPercent: 0,
   modelQuotaTokens: {},
+  modelContexts: {},
+  modelPricing: {},
 
   trialUsedSeconds: 0,
   trialTotalSeconds: 0,
@@ -584,6 +601,19 @@ const modelQuotaMeters = computed(() => {
   }))
 })
 
+const lookupModelContext = (model) => {
+  if (!model) return null
+  const [provider, ...rest] = model.split('/')
+  const bucket = account.modelContexts[provider] || {}
+  const modelId = rest.join('/').split(':')[0].split('/').pop().toLowerCase()
+  if (modelId in bucket) return bucket[modelId]
+  // Best effort: longest stored ID that is a prefix of the query, same
+  // provider only (e.g. "gemini-3.8-flash-high" -> "gemini-3.8-flash").
+  // Returns null when nothing matches; the UI renders that as unknown.
+  const hit = Object.keys(bucket).sort((a, b) => b.length - a.length).find((k) => modelId.startsWith(k))
+  return hit ? bucket[hit] : null
+}
+
 const modelTokenBreakdownItems = computed(() => {
   return Object.entries(account.modelQuotaTokens)
     .map(([model, usage]) => {
@@ -592,7 +622,9 @@ const modelTokenBreakdownItems = computed(() => {
       const cacheRead = usage.cache_read_tokens || 0
       const cacheWrite = usage.cache_write_tokens || 0
       const total = input + output + cacheRead + cacheWrite
-      return { model, input, output, cacheRead, cacheWrite, total }
+      const context = lookupModelContext(model)
+      const pricing = account.modelPricing[model] || account.modelPricing['_'] || null
+      return { model, input, output, cacheRead, cacheWrite, total, context, pricing }
     })
     .filter((entry) => entry.total > 0)
     .sort((a, b) => b.total - a.total)
@@ -600,11 +632,19 @@ const modelTokenBreakdownItems = computed(() => {
 
 const formatBigCount = (value) => {
   const tokens = Number(value || 0)
-  if (tokens <= 0) return '0'
+  if (tokens <= 0) return '–'
   const units = ['', 'K', 'M', 'B', 'T']
   const i = Math.min(Math.floor(Math.log(tokens) / Math.log(1000)), units.length - 1)
   const compact = parseFloat((tokens / Math.pow(1000, i)).toFixed(1))
   return `${compact}${units[i]}`
+}
+
+const formatPrice = (pricing) => {
+  if (!pricing) return ''
+  const parts = [`$${pricing.input_price} in`, `$${pricing.output_price} out`]
+  if (pricing.cache_read_price != null) parts.push(`$${pricing.cache_read_price} cache`)
+  if (pricing.cache_write_price != null) parts.push(`$${pricing.cache_write_price} write`)
+  return parts.join(' · ') + ' /1M'
 }
 
 const tokenBreakdownMeters = (item) => [
@@ -730,6 +770,15 @@ const loadFreeModelQuota = async () => {
   const quota = await fetchJson(`${billingApiPrefix}quota/free-model`)
   account.modelQuotaPercent = percent(quota.used_microdollars, quota.quota_microdollars)
   account.modelQuotaTokens = quota.used_quota__model_tokens || {}
+  account.modelPricing = quota.pricing || {}
+}
+
+const loadModelContexts = async () => {
+  try {
+    account.modelContexts = await fetchJson('/connectors/public/model-context')
+  } catch (error) {
+    console.error('Failed to load model contexts', error)
+  }
 }
 
 const loadTrialUsage = async () => {
@@ -805,6 +854,7 @@ const loadAccount = async () => {
     loadSubscription(),
     loadStorageQuota(),
     loadFreeModelQuota(),
+    loadModelContexts(),
     loadTrialUsage(),
     loadVpsUsage(),
     loadInvoices()
@@ -1201,6 +1251,23 @@ onMounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.model-meta-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-top: 1rem;
+}
+
+.model-meta-row .usage-caption {
+  align-items: center;
+  display: inline-flex;
+}
+
+.model-meta-row .pi {
+  margin-right: 0.3rem;
 }
 
 .panel-heading h3,

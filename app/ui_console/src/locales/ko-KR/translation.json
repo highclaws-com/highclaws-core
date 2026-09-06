@@ -306,6 +306,8 @@
   "credit_caption": "향후 구독에 적용됩니다",
   "backup_usage": "백업 사용량",
   "model_quota_usage_summary": "요금제 모델 사용 한도",
+  "model_context_hint": "최대 컨텍스트",
+  "model_price_hint": "가격",
   "free_trial_hours": "무료 체험 시간",
   "sandbox_units": "샌드박스 슬롯",
   "invoices": "결제 내역",

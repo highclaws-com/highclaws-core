@@ -306,6 +306,8 @@
   "credit_caption": "将用于抵扣未来的订阅",
   "backup_usage": "备份使用量",
   "model_quota_usage_summary": "套餐模型使用额度",
+  "model_context_hint": "最大上下文",
+  "model_price_hint": "价格",
   "free_trial_hours": "免费试用时长",
   "sandbox_units": "沙箱并发数",
   "invoices": "账单记录",
