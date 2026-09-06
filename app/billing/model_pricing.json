@@ -24,6 +24,11 @@
     "output_price": 3.75,
     "cache_read_price": 0.075
   },
+  "highclaws/gemini-3.8-flash-high": {
+    "input_price": 0.75,
+    "output_price": 3.75,
+    "cache_read_price": 0.075
+  },
   "highclaws/gpt-5.6-luna": {
     "input_price": 0.2,
     "output_price": 1.2,
@@ -41,6 +46,17 @@
     "output_price": 12,
     "cache_read_price": 0.2,
     "cache_write_price": 2.5
+  },
+  "highclaws/gpt-reserve": {
+    "input_price": 0.2,
+    "output_price": 1.2,
+    "cache_read_price": 0.02,
+    "cache_write_price": 0.25
+  },
+  "highclaws/glm-5.3-flash": {
+    "input_price": 0.075,
+    "output_price": 0.25,
+    "cache_read_price": 0.015
   },
   "highclaws/mimo-v2.5": {
     "input_price": 0.14,
