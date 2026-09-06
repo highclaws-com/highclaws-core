@@ -885,6 +885,7 @@ services:
     environment:
       - LOCAL_SEARCH_CLI_ENDPOINT=http://search_engine:8000
       - AGENT_BROWSER_CDP=http://web_browser:9223
+      - AGENT_BROWSER_IDLE_TIMEOUT_MS=600000
       - NOTIFICATION_BASE_URL=http://sandbox_event:8000
     volumes:
       - ${SANDBOX_MNT_ROOT:?}/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/worktrees
