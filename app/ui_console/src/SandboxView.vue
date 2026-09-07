@@ -910,7 +910,7 @@ const mockNodes = [
     data: { type: 'sandbox', name: 'very-long-sandbox-name-up-to-32c', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 3, created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectorProviderNames: [] },
     children: [
       { key: '0-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-0', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }], allAgents: [{ id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }], prompt_tokens_total: 2909005, completion_tokens_total: 40227, total_tokens_used: 2949232, historical_usage: { input_tokens: 2909005, output_tokens: 40227 } }, children: [] },
-      { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '203.0.113.10', mapped_ports: { wireguard: 10127 }, tabCount: 2, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'], tabIds: ['mock-google', 'mock-github'] } },
+      { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ok', hostUrl: 'https://example.com', upstream_ip: '203.0.113.10', mapped_ports: { wireguard: 10127 }, tabCount: 2, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'], tabIds: ['mock-google', 'mock-github'] } },
       { key: '0-1-disk', data: { type: 'worktree', name: 'thirty-two-chars-long-worktree-1', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', mapped_ports: { webdav: 10080, rsync: 10073 }, created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString(), usage_bytes: 1024 * 1024 * 150, usage_others: 1024 * 1024 * 250 } },
       { key: '0-2-db', data: { type: 'database', name: 'foo', status: 'ready', hostUrl: 'https://example.com', tableCount: 2, tables: ['users', 'sessions'], created_at: new Date(Date.now() - 1000 * 60 * 60).toISOString(), username: 'user_e3f2', password: 'mockpassword123', db_host: 'db', db_port: 5432 } }
     ]
@@ -920,7 +920,7 @@ const mockNodes = [
     data: { type: 'sandbox', name: 'B', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 23, created_at: new Date(Date.now() - 1000 * 60 * 10).toISOString(), connectorProviderNames: [] },
     children: [
       { key: '1-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-1', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }], allAgents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }, { id: 'agent-writer', display_name: 'Writer', model_rid: null, model: null }], prompt_tokens_total: 305000, completion_tokens_total: 12000, total_tokens_used: 317000, historical_usage: { input_tokens: 305000, output_tokens: 12000 } }, children: [] },
-      { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '203.0.113.11', mapped_ports: { wireguard: 10128 }, tabCount: 1, favicons: [], tabIds: ['mock-b'] } }
+      { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ok', hostUrl: 'https://example.com', upstream_ip: '203.0.113.11', mapped_ports: { wireguard: 10128 }, tabCount: 1, favicons: [], tabIds: ['mock-b'] } }
     ]
   },
   {
@@ -1034,7 +1034,7 @@ const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp, mappedPort
   }
 
   // Add browser item
-  if (ov.data.browser && ov.data.browser.status === 'ok') {
+  if (ov.data.browser?.status === 'ok') {
     const top_tabs = ov.data.browser.top_tabs || []
     const favicons = top_tabs.map(t => t.faviconUrl)
     const tabIds = top_tabs.map(t => t.id)
@@ -1044,7 +1044,7 @@ const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp, mappedPort
       data: {
         type: 'browser',
         name: 'web_browser', // Use translation key
-        status: 'ready',
+        status: ov.data.browser.status,
         hostUrl: hostUrl,
         upstream_ip: upstreamIp,
         mapped_ports: mappedPorts,
@@ -1560,24 +1560,21 @@ const activeActionItems = computed(() => {
       disabled: node.data.status === 'claimed',
       command: () => {
         const parentNode = rawProvisions.value.find(p => p.provision_id === node.data.provision_id)
-        confirmDialog.subject = parentNode.name
-        confirmDialog.headerKey = 'delete'
-        confirmDialog.promptKey = 'confirm_delete_orphan_storage_prompt'
-        confirmDialog.showPreserveStorageCheckbox = false
-        confirmDialog.preserveStorage = false
-        confirmDialog.apiParams = () => ({
-          method: 'delete',
-          url: `${provisionApiPrefix}orphan-bkt/${node.data.provision_id}`
+        openConfirmDialog({
+          subject: parentNode.name,
+          headerKey: 'delete',
+          promptKey: 'confirm_delete_orphan_storage_prompt',
+          apiParams: () => ({
+            method: 'delete',
+            url: `${provisionApiPrefix}orphan-bkt/${node.data.provision_id}`
+          }),
+          errorKey: 'err_delete_bkt_failed',
+          click_off_toast: reloadJobToast({
+            pendingKey: 'delete_job_pending',
+            successKey: 'success_delete_bkt',
+            errorKey: 'err_delete_bkt_failed'
+          })
         })
-        confirmDialog.error = null
-        confirmDialog.errorKey = 'err_delete_bkt_failed'
-        confirmDialog.click_off_toast = reloadJobToast({
-          pendingKey: 'delete_job_pending',
-          successKey: 'success_delete_bkt',
-          errorKey: 'err_delete_bkt_failed'
-        })
-        confirmDialog.loading = false
-        confirmDialog.visible = true
       }
     }]
   }
@@ -1589,35 +1586,33 @@ const activeActionItems = computed(() => {
       icon: 'pi pi-trash',
       danger: true,
       command: () => {
-        confirmDialog.subject = node.data.name
-        confirmDialog.headerKey = 'delete_sandbox'
-        confirmDialog.promptKey = 'confirm_delete_prompt'
-        confirmDialog.showPreserveStorageCheckbox = !!node.data.hostUrl
-        confirmDialog.preserveStorage = false
-        confirmDialog.hostUrl = node.data.hostUrl
-        confirmDialog.apiParams = () => ({
-          method: 'delete',
-          url: `${provisionApiPrefix}provision/${node.key}`,
-          params: confirmDialog.preserveStorage ? { preserve_bkt: true } : {}
+        openConfirmDialog({
+          subject: node.data.name,
+          headerKey: 'delete_sandbox',
+          promptKey: 'confirm_delete_prompt',
+          showPreserveStorageCheckbox: !!node.data.hostUrl,
+          hostUrl: node.data.hostUrl,
+          apiParams: () => ({
+            method: 'delete',
+            url: `${provisionApiPrefix}provision/${node.key}`,
+            params: confirmDialog.preserveStorage ? { preserve_bkt: true } : {}
+          }),
+          errorKey: 'err_delete_sandbox_failed',
+          click_off_toast: reloadJobToast({
+            pendingKey: 'delete_job_pending',
+            successKey: 'success_delete_sandbox',
+            errorKey: 'err_delete_sandbox_failed'
+          })
         })
-        confirmDialog.error = null
-        confirmDialog.errorKey = 'err_delete_sandbox_failed'
-        confirmDialog.click_off_toast = reloadJobToast({
-          pendingKey: 'delete_job_pending',
-          successKey: 'success_delete_sandbox',
-          errorKey: 'err_delete_sandbox_failed'
-        })
-        confirmDialog.loading = false
-        confirmDialog.visible = true
-        if (confirmDialog.showPreserveStorageCheckbox) {
-          fetchBackupLastTime()
-        }
       }
     }
 
     if (isSandboxRemoteState(node.data.status)) {
       return [deleteAction]
     } else {
+      const browser = (node.children || []).find(
+        child => child.data?.type === 'browser'
+      )
       return [
         {
           key: 'connect_im',
@@ -1777,6 +1772,59 @@ const activeActionItems = computed(() => {
             createForm.click_off_toast = null
           }
         },
+        {
+          key: 'toggle_browser',
+          label: t(browser?.data.status !== 'ok'
+            ? 'start_browser'
+            : 'close_browser'),
+          icon: 'pi pi-globe',
+          command: async () => {
+            if (browser?.data.status !== 'ok') {
+              try {
+                await axios.put(`${node.data.hostUrl}/mgr/api/v1/browser`, null, {
+                  headers: { 'Accept': 'application/json' },
+                  timeout: 15000,
+                  withCredentials: true
+                })
+                toast.add({
+                  severity: 'success',
+                  summary: t('success'),
+                  detail: t('success_start_browser'),
+                  life: 3000
+                })
+                refreshViewList()
+              } catch (error) {
+                console.error('Failed to start browser:', error)
+                toast.add({
+                  severity: 'error',
+                  summary: t('error'),
+                  detail: parseErrorDetail(error, 'err_start_browser_failed'),
+                  life: 5000
+                })
+              }
+            } else {
+              openConfirmDialog({
+                subject: t('web_browser'),
+                headerKey: 'close_browser',
+                promptKey: 'confirm_close_browser_prompt',
+                apiParams: {
+                  method: 'delete',
+                  url: `${node.data.hostUrl}/mgr/api/v1/browser`,
+                  headers: { 'Accept': 'application/json' },
+                  timeout: 15000,
+                  withCredentials: true
+                },
+                errorKey: 'err_close_browser_failed',
+                click_off_toast: () => toast.add({
+                  severity: 'success',
+                  summary: t('success'),
+                  detail: t('success_close_browser'),
+                  life: 3000
+                })
+              })
+            }
+          }
+        },
         { key: 'sep', separator: true },
         deleteAction
       ]
@@ -1866,28 +1914,26 @@ const activeActionItems = computed(() => {
         icon: 'pi pi-times-circle',
         danger: true,
         command: () => {
-          confirmDialog.subject = t('ai_model')
-          confirmDialog.headerKey = 'disconnect_ai_model'
-          confirmDialog.promptKey = 'confirm_disconnect_ai_model_prompt'
-          confirmDialog.apiParams = {
-            method: 'put',
-            url: `${provisionApiPrefix}sandbox/agents/${node.data.provision_id}`,
-            data: {
-              agents: node.data.allAgents.map(agent => ({
-                id: agent.id,
-                display_name: agent.display_name,
-                model_rid: null
-              }))
-            }
-          }
-          confirmDialog.error = null
-          confirmDialog.errorKey = 'err_disconnect_ai_model_failed'
-          confirmDialog.loading = false
-          confirmDialog.showPreserveStorageCheckbox = false
-          confirmDialog.visible = true
-          confirmDialog.click_off_toast = reloadJobToast({
-            successKey: 'success_disconnect_ai_model',
-            errorKey: 'err_disconnect_ai_model_failed'
+          openConfirmDialog({
+            subject: t('ai_model'),
+            headerKey: 'disconnect_ai_model',
+            promptKey: 'confirm_disconnect_ai_model_prompt',
+            apiParams: {
+              method: 'put',
+              url: `${provisionApiPrefix}sandbox/agents/${node.data.provision_id}`,
+              data: {
+                agents: node.data.allAgents.map(agent => ({
+                  id: agent.id,
+                  display_name: agent.display_name,
+                  model_rid: null
+                }))
+              }
+            },
+            errorKey: 'err_disconnect_ai_model_failed',
+            click_off_toast: reloadJobToast({
+              successKey: 'success_disconnect_ai_model',
+              errorKey: 'err_disconnect_ai_model_failed'
+            })
           })
         }
       }
@@ -1918,22 +1964,19 @@ const activeActionItems = computed(() => {
         icon: 'pi pi-trash',
         danger: true,
         command: () => {
-          confirmDialog.subject = node.data.name
-          confirmDialog.headerKey = 'delete_database'
-          confirmDialog.promptKey = 'confirm_delete_database_prompt'
-          confirmDialog.apiParams = {
-            method: 'delete',
-            url: `${node.data.hostUrl}/mgr/api/v1/db/${node.data.name}`,
-            headers: { 'Accept': 'application/json' },
-            timeout: 5000,
-            withCredentials: true
-          }
-          confirmDialog.error = null
-          confirmDialog.errorKey = 'err_delete_database_failed'
-          confirmDialog.click_off_toast = null
-          confirmDialog.loading = false
-          confirmDialog.showPreserveStorageCheckbox = false
-          confirmDialog.visible = true
+          openConfirmDialog({
+            subject: node.data.name,
+            headerKey: 'delete_database',
+            promptKey: 'confirm_delete_database_prompt',
+            apiParams: {
+              method: 'delete',
+              url: `${node.data.hostUrl}/mgr/api/v1/db/${node.data.name}`,
+              headers: { 'Accept': 'application/json' },
+              timeout: 5000,
+              withCredentials: true
+            },
+            errorKey: 'err_delete_database_failed'
+          })
         }
       }
     ]
@@ -1958,22 +2001,19 @@ const activeActionItems = computed(() => {
         icon: 'pi pi-trash',
         danger: true,
         command: () => {
-          confirmDialog.subject = t(node.data.name)
-          confirmDialog.headerKey = 'clear_up_tabs'
-          confirmDialog.promptKey = 'confirm_clear_tabs_prompt'
-          confirmDialog.apiParams = {
-            method: 'delete',
-            url: `${node.data.hostUrl}/mgr/api/v1/browser/tabs`,
-            headers: { 'Accept': 'application/json' },
-            timeout: 5000,
-            withCredentials: true
-          }
-          confirmDialog.error = null
-          confirmDialog.errorKey = 'err_clear_tabs_failed'
-          confirmDialog.click_off_toast = null
-          confirmDialog.loading = false
-          confirmDialog.showPreserveStorageCheckbox = false
-          confirmDialog.visible = true
+          openConfirmDialog({
+            subject: t(node.data.name),
+            headerKey: 'clear_up_tabs',
+            promptKey: 'confirm_clear_tabs_prompt',
+            apiParams: {
+              method: 'delete',
+              url: `${node.data.hostUrl}/mgr/api/v1/browser/tabs`,
+              headers: { 'Accept': 'application/json' },
+              timeout: 5000,
+              withCredentials: true
+            },
+            errorKey: 'err_clear_tabs_failed'
+          })
         }
       }
     ]
@@ -2052,22 +2092,19 @@ const activeActionItems = computed(() => {
         icon: 'pi pi-trash',
         danger: true,
         command: () => {
-          confirmDialog.subject = node.data.name;
-          confirmDialog.headerKey = 'delete_worktree';
-          confirmDialog.promptKey = 'confirm_remove_prompt';
-          confirmDialog.apiParams = {
-            method: 'delete',
-            url: `${node.data.hostUrl}/mgr/api/v1/disk/${node.data.name}`,
-            headers: { 'Accept': 'application/json' },
-            timeout: 5000,
-            withCredentials: true
-          };
-          confirmDialog.error = null;
-          confirmDialog.errorKey = 'err_remove_worktree_failed';
-          confirmDialog.click_off_toast = null;
-          confirmDialog.loading = false;
-          confirmDialog.showPreserveStorageCheckbox = false;
-          confirmDialog.visible = true;
+          openConfirmDialog({
+            subject: node.data.name,
+            headerKey: 'delete_worktree',
+            promptKey: 'confirm_remove_prompt',
+            apiParams: {
+              method: 'delete',
+              url: `${node.data.hostUrl}/mgr/api/v1/disk/${node.data.name}`,
+              headers: { 'Accept': 'application/json' },
+              timeout: 5000,
+              withCredentials: true
+            },
+            errorKey: 'err_remove_worktree_failed'
+          })
         }
       }
     ]
@@ -2263,19 +2300,32 @@ const createSandbox = async () => {
   }
 }
 
-const confirmDialog = reactive({
+const initialConfirmDialogState = {
   visible: false,
   subject: '',
   loading: false,
   error: null,
   headerKey: 'delete_sandbox',
   promptKey: 'confirm_delete_prompt',
+  apiParams: null,
+  errorKey: null,
   showPreserveStorageCheckbox: false,
   preserveStorage: false,
   hostUrl: '',
   backupLastTime: null,
   click_off_toast: null
-})
+}
+
+const confirmDialog = reactive({ ...initialConfirmDialogState })
+
+const openConfirmDialog = (options) => {
+  Object.assign(confirmDialog, initialConfirmDialogState, options, {
+    visible: true
+  })
+  if (confirmDialog.showPreserveStorageCheckbox) {
+    fetchBackupLastTime()
+  }
+}
 
 const fetchBackupLastTime = () => {
   confirmDialog.backupLastTime = null
