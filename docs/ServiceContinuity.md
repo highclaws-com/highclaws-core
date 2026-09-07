@@ -8,6 +8,7 @@ Some data cannot be lost and must be backed up or preserved:
 *   **Production Database**: user state, sandbox ownership, routing info.
 *   **Step CA Backup**: CA configuration, root/intermediate certs, private keys.
 *   **Sandbox Servers**: application state, local etcd, leaf certs, trusted Step CA roots.
+*   **CPA model keys**: model pool keys. (use `Config Panel -> Source` to save config as yaml)
 
 All other components can be safely destroyed and rebuilt anytime, such as: Swarm nodes and services, central etcd, central APISIX, central gateway leaf certs, Redis queues, and public TLS storage.
 
