@@ -50,7 +50,8 @@ Cookie: JWT_Token=<platform JWT>
 ```
 
 The Central Gateway validates the JWT and confirms that its user owns the sandbox.
-The file browser returns the sandbox WOPI token with `Cache-Control: no-store`.
+The file browser returns the sandbox WOPI token and central Collabora URL with
+`Cache-Control: no-store`.
 
 ### 2. The Browser Opens Collabora
 
