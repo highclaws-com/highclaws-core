@@ -62,6 +62,29 @@ Hermes while using the upstream Responses API.
 The management console and `sandbox_mgr` normally configure the selected model
 and credential. Do not commit a populated `real_key`.
 
+### CPA request header passthrough memo
+
+CLIProxyAPI does not automatically copy arbitrary client request headers to an
+OpenAI-compatible upstream. Providers such as OpenCode Go require
+`x-opencode-session` for session routing and prompt caching, so configure the
+corresponding `openai-compatibility` provider to copy it explicitly:
+
+```yaml
+openai-compatibility:
+  - name: "opencode-go"
+    # Existing base-url, keys, and models...
+    headers:
+      x-opencode-session: "$x-opencode-session"
+```
+
+The `$` value means to read the named header from the incoming client request
+and send that value to the upstream. Without `$`, the configured value is sent
+as a fixed header value for every request.
+
+The global `passthrough-headers` setting is unrelated: it controls whether
+upstream response headers are returned to downstream clients, not whether
+client request headers are forwarded upstream.
+
 ## Test the proxy
 
 Run these commands from the repository root. The matching provider credential
