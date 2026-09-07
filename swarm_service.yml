@@ -377,7 +377,7 @@ services:
       - gateway_net
     deploy:
       mode: replicated
-      replicas: ${COLLABORA_WOPI_REPLICAS:-2}
+      replicas: ${COLLABORA_WOPI_REPLICAS:-1}
       labels:
         gateway.route: _root_
         gateway.host: office.${GATEWAY_DOMAIN}
