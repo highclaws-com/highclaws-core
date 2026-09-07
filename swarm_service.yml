@@ -370,7 +370,11 @@ services:
     environment:
       - username=admin
       - password=${GATEWAY_ADMIN_KEY}
-      - extra_params=--o:ssl.enable=false --o:ssl.termination=true
+      - >-
+        extra_params=--o:ssl.enable=false
+        --o:ssl.termination=true
+        --o:num_prespawn_children=2
+        --o:storage.wopi.max_file_size=104857600
     cap_add:
       - MKNOD
     networks:
@@ -378,6 +382,13 @@ services:
     deploy:
       mode: replicated
       replicas: ${COLLABORA_WOPI_REPLICAS:-1}
+      placement:
+        max_replicas_per_node: 1
+      resources:
+        reservations:
+          memory: 512M
+        limits:
+          memory: 1G
       labels:
         gateway.route: _root_
         gateway.host: office.${GATEWAY_DOMAIN}
