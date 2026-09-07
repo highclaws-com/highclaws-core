@@ -648,23 +648,6 @@ services:
       gateway.route: file-api-bkup
       gateway.port: 8971
 
-  collabora_wopi:
-    image: collabora/code:25.04.9.4.1
-    restart: always
-    environment:
-      - username=admin
-      - password=${GATEWAY_ADMIN_KEY}
-      - extra_params=--o:ssl.enable=false --o:ssl.termination=${SANDBOX_WOPI_SSL_TERMINATE}
-    cap_add:
-      - MKNOD
-    networks:
-      - sandbox_net
-    labels:
-      gateway.route: _root_
-      gateway.port: 9980
-      gateway.unsafe_uri: "true"
-      gateway.websocket: "true"
-
   file_browser_frontend:
     image: "ghcr.io/highclaws-com/service-ui-file-browser:latest"
     restart: always
@@ -676,13 +659,13 @@ services:
         - BACKEND_URL=/file-api
         - BACKEND_BKUP_URL=/file-api-bkup
         - SEARCH_API_URL=/search-api/api/v1
+        - WOPI_SERVER_URL=https://office.${GATEWAY_DOMAIN}
         - UI_LAYOUT_DEBUG=${UI_LAYOUT_DEBUG}
         - MAX_UPLOAD_MB=${PUBLIC_MAX_UPLOAD_MB}
     environment:
       - WOPI_TOKEN=${SANDBOX_WOPI_TOKEN}
     depends_on:
       - file_api
-      - collabora_wopi
     volumes:
       - ./assets/apple-touch-icon.png:/app/dist/apple-touch-icon.png:ro
       - ./assets/favicon-32x32.png:/app/dist/favicon-32x32.png:ro

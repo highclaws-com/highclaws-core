@@ -364,6 +364,29 @@ services:
         gateway.upstream_chash: '{"hash_on":"header","key":"Authorization"}'
       endpoint_mode: dnsrr
 
+  collabora_wopi:
+    image: collabora/code:25.04.9.4.1
+    restart: always
+    environment:
+      - username=admin
+      - password=${GATEWAY_ADMIN_KEY}
+      - extra_params=--o:ssl.enable=false --o:ssl.termination=true
+    cap_add:
+      - MKNOD
+    networks:
+      - gateway_net
+    deploy:
+      mode: replicated
+      replicas: ${COLLABORA_WOPI_REPLICAS:-2}
+      labels:
+        gateway.route: _root_
+        gateway.host: office.${GATEWAY_DOMAIN}
+        gateway.port: 9980
+        gateway.unsafe_uri: "true"
+        gateway.websocket: "true"
+        gateway.protect: '["/"]'
+      endpoint_mode: dnsrr
+
   echo1:
     image: ghcr.io/highclaws-com/service-echo:latest
     build:

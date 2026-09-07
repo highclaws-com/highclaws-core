@@ -251,11 +251,9 @@ necessary tokens or remote services. But prior to testing, you may need to:
 * Open port 80 on sandbox gateway.
 * Change the 2nd argument passed to `gateway` entrypoint to `barebone` to
   avoid relying on a remote CA.
-* Change disable WOPI service SSL termination, i.e., set `--o:ssl.termination=false`.
 * Manually comment out `jfs_mount` and any service "depends_on" it, if JFS is not connected
   to any S3 endpoint.
-* Use `hostname` to visit `http://${HOSTNAME}/file-browser`
-  so that WOPI can call back and locate the host again.
+* Start the Swarm services and make `office.${GATEWAY_DOMAIN}` resolvable.
 * User `localhost` and add a trailing slash when visiting `http://localhost/web-browser/`
   so that copy&paste would work (browsers consider localhost to be secure).
 
@@ -400,6 +398,7 @@ On success, set your domain name DNS A record to point to this IP (assuming it i
 * optionally, an CNAME type `www` hostname.
 * an A type `@` root;
 * an A type `model-pool` hostname pointing to the gateway;
+* an A type `office` hostname pointing to the gateway;
 * an A type `*` hostname (without a proxy as CF prohibits video streaming);
 * For wildcards certificate (required for DNS-only proxy for wildcards domain):
     * Copy the following from `CF Domain Overview -> API` to `secrets/config.env`:
