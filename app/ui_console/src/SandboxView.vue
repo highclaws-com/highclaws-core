@@ -1783,7 +1783,7 @@ const activeActionItems = computed(() => {
               toast.add({
                 severity: 'info',
                 summary: t('info'),
-                detail: t('success_start_browser'),
+                detail: t('success_browser_starting'),
                 life: 3000
               })
               try {
@@ -1797,15 +1797,21 @@ const activeActionItems = computed(() => {
                    browser row shows up (deadline 12s). */
                 const browserDeadline = Date.now() + 12000
                 ;(function refetchUntilBrowserUp() {
-                  setTimeout(() => {
+                  setTimeout(async () => {
+                    await refreshViewList()
                     const details = provisionDetails.value[node.data.provision_id]
-                    if (
-                      details?.children?.some(child => child.data.type === 'browser') ||
-                      Date.now() > browserDeadline
-                    ) {
+                    if (details?.children?.some(child => child.data.type === 'browser')) {
+                      toast.add({
+                        severity: 'success',
+                        summary: t('success'),
+                        detail: t('success_browser_started'),
+                        life: 3000
+                      })
                       return
                     }
-                    refreshViewList()
+                    if (Date.now() > browserDeadline) {
+                      return
+                    }
                     refetchUntilBrowserUp()
                   }, 2000)
                 })()
