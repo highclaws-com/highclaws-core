@@ -22,7 +22,7 @@
     "name": "Standard",
     "period": " / month / sandbox",
     "features": [
-      "25GB Storage + 2GB RAM always-online sandbox",
+      "25GB Storage + 4 GiB RAM always-online sandbox",
       "Includes a $10 OpenCode Go model package",
       "Bring your own model provider: Codex, OpenRouter, Zen, Hermes, Mimo, and more",
       "Headed browser with real-time sharing",

@@ -22,7 +22,7 @@
     "name": "Standard",
     "period": " / mes / sandbox",
     "features": [
-      "25 GB de almacenamiento + 2 GB de RAM en una sandbox siempre en línea",
+      "25 GB de almacenamiento + 4 GiB de RAM en una sandbox siempre en línea",
       "Incluye un paquete de modelos OpenCode Go por valor de 10 USD",
       "Usa tus propios proveedores: Codex, OpenRouter, Zen, Hermes, Mimo y más",
       "Navegador con interfaz y uso compartido en tiempo real",

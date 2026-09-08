@@ -15,7 +15,7 @@
   "start_free": "Prueba gratuita",
   "value_title": "La mejor relación calidad-precio",
   "value_desc": [
-    "Una sandbox en la nube dedicada con 2 GiB de memoria, comparable a una instalación local, para que la IA complete tareas complejas las 24 horas",
+    "Una sandbox en la nube dedicada con 4 GiB de memoria, comparable a una instalación local, para que la IA complete tareas complejas las 24 horas",
     "25 GiB de worktrees CoW locales y almacenamiento SSD, para que las lecturas y escrituras no frenen a tu asistente",
     "Incluye un paquete de modelos OpenCode Go por valor de 10 USD, listo para usar. También admite tus propios modelos y claves, protegidos mediante aislamiento de sandbox a nivel de contenedor",
     "Precios muy inferiores a la media del mercado para que un asistente de IA sea realmente accesible"
