@@ -317,7 +317,7 @@
   "model_context_hint": "最大上下文",
   "model_price_hint": "价格",
   "free_trial_hours": "免费试用时长",
-  "sandbox_units": "沙箱并发数",
+  "sandbox_units": "沙箱槽位",
   "invoices": "账单记录",
   "no_invoices_yet": "暂无账单记录。",
   "invoice_date": "时间",
