@@ -783,6 +783,7 @@ import { useRouter } from 'vue-router'
 import axios from 'axios'
 import dayjs from 'dayjs'
 import { TranslationComponent, useTranslation } from 'i18next-vue'
+import { adjectives, names, uniqueNamesGenerator } from 'unique-names-generator'
 import Toolbar from 'primevue/toolbar'
 import Button from 'primevue/button'
 import ButtonGroup from 'primevue/buttongroup'
@@ -2252,7 +2253,10 @@ const loadProfileConnectorBindings = async () => {
 const createSandbox = async () => {
   createForm.subject = 'sandbox'
   createForm.headerKey = 'create'
-  createForm.name = ''
+  createForm.name = uniqueNamesGenerator({
+    dictionaries: [adjectives, names],
+    separator: '-'
+  })
   createForm.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || null
   createForm.selectedInitialModel = null
   createForm.orphanBktProvisionId = null

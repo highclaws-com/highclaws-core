@@ -150,6 +150,7 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
 import { useTranslation } from 'i18next-vue'
+import { adjectives, names, uniqueNamesGenerator } from 'unique-names-generator'
 import { z } from 'zod'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
@@ -300,7 +301,11 @@ const open = async (id) => {
 
 const addAgent = () => {
   if (agents.value.length < maxAgents) {
-    agents.value.push(toDraft({ id: null, display_name: '', model_rid: null }))
+    const displayName = uniqueNamesGenerator({
+      dictionaries: [adjectives, names],
+      separator: '-'
+    })
+    agents.value.push(toDraft({ id: null, display_name: displayName, model_rid: null }))
   }
 }
 const removeAgent = (agent) => { agents.value = agents.value.filter(item => item.clientKey !== agent.clientKey) }
