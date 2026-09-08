@@ -1074,6 +1074,19 @@ def relay_sandbox_mgr_request(user_uid, dest_url, method, payload=None, restart=
         raise RuntimeError(f"Request to {internal_url} failed: {e}")
 
 
+def relay_sandbox_metrics_request(user_uid, sandbox_host):
+    token = generate_jwt(user_uid, minutes=2)
+    req = urllib.request.Request(
+        "http://gateway/node-metrics/metrics",
+        headers={
+            "Cookie": f"{cookie_name}={token}",
+            "Host": sandbox_host,
+        },
+    )
+    with urllib.request.urlopen(req, timeout=10) as response:
+        return response.read(), response.headers.get("Content-Type")
+
+
 def sandbox_scoped_exclusive_key(table: str, user_uid: int, provision_id: str, exclusive_key: str):
     """
     Connectors: User-scoped lock to prevent a single user's sandboxes from bot conflicts.

@@ -4,6 +4,7 @@ import urllib.request
 from functools import partial
 
 from fastapi import Body, FastAPI, HTTPException, Header, Query, Path
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 import psycopg
 
@@ -48,6 +49,7 @@ from task_utils import (
     sandbox_agents_reload_task,
     sandbox_touch_disk_relay,
     relay_sandbox_mgr_request,
+    relay_sandbox_metrics_request,
     revoke_model_pool_keys,
     db_get_orphan_bkts,
     db_claim_orphan_bkt,
@@ -500,6 +502,53 @@ def require_sandbox_proxy(uid, provision_id):
     if not proxy or 'host' not in proxy:
         raise HTTPException(status_code=400, detail="Proxy URL not established yet.")
     return proxy
+
+
+@app.get("/internal/metrics/sandbox-targets")
+def list_sandbox_metrics_targets():
+    with psycopg.connect(os.environ["DB_URL"]) as conn, conn.cursor() as cur:
+        cur.execute('''
+            SELECT def.provision_id, def.node_id
+            FROM "Sandbox" def
+            JOIN "ProvisionProxy" proxy
+              ON proxy.provision_id = def.provision_id
+            WHERE def.status = 'success'
+              AND proxy.status = 'success'
+        ''')
+        return [
+            {
+                "targets": ["rq_api:8000"],
+                "labels": {
+                    "__metrics_path__": f"/internal/metrics/sandbox/{provision_id}",
+                    "sandbox": node_id,
+                },
+            }
+            for provision_id, node_id in cur.fetchall()
+        ]
+
+
+@app.get("/internal/metrics/sandbox/{provision_id}")
+def get_sandbox_metrics(provision_id: str):
+    with psycopg.connect(os.environ["DB_URL"]) as conn, conn.cursor() as cur:
+        cur.execute('''
+            SELECT def.user_uid, proxy.result->>'host'
+            FROM "Sandbox" def
+            JOIN "ProvisionProxy" proxy
+              ON proxy.provision_id = def.provision_id
+            WHERE def.provision_id = %s
+              AND def.status = 'success'
+              AND proxy.status = 'success'
+        ''', (provision_id,))
+        sandbox_proxy = cur.fetchone()
+
+    if not sandbox_proxy or not sandbox_proxy[1]:
+        raise HTTPException(status_code=404, detail="Sandbox not found")
+
+    try:
+        body, content_type = relay_sandbox_metrics_request(*sandbox_proxy)
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=str(e))
+    return Response(content=body, headers={"Content-Type": content_type})
 
 
 @app.get("/api/v1/sandbox/reload/{provision_id}")

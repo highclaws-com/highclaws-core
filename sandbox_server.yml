@@ -14,16 +14,22 @@ services:
     networks:
       - sandbox_net
 
-  #prometheus:
-  #  image: prom/prometheus:v2.25.0
-  #  restart: always
-  #  volumes:
-  #    - ./app/gateway/prometheus.yml:/etc/prometheus/prometheus.yml
-  #  depends_on:
-  #    - gateway
-  #    - service_discovery
-  #  networks:
-  #    sandbox_net:
+  node_exporter:
+    image: prom/node-exporter:v1.12.0
+    restart: always
+    command:
+      - --path.rootfs=/host
+      - --collector.disable-defaults
+      - --collector.cpu
+      - --collector.meminfo
+      - --web.disable-exporter-metrics
+    volumes:
+      - /:/host:ro,rslave
+    networks:
+      - sandbox_net
+    labels:
+      gateway.route: node-metrics
+      gateway.port: 9100
 
   gateway:
     image: "ghcr.io/highclaws-com/service-gateway:latest"

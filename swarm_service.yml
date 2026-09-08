@@ -24,7 +24,7 @@ services:
   prometheus:
     # Singleton: Prometheus writes one local TSDB; multiple instances would
     # maintain divergent scrape histories instead of forming an HA pair.
-    image: prom/prometheus:v2.25.0
+    image: prom/prometheus:v2.55.1
     restart: always
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
@@ -720,7 +720,8 @@ services:
       replicas: ${RQ_API_REPLICAS}
       labels:
         gateway.route: provision
-        gateway.protect: '["/"]'
+        gateway.protect: '["/api"]'
+        gateway.internal: '["/internal"]'
         gateway.port: 8000
       placement:
         constraints:
