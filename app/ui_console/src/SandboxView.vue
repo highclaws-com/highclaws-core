@@ -272,6 +272,35 @@
         })($event)"
       />
 
+      <!-- Resource Usage Dialog -->
+      <Dialog v-model:visible="usageDialog.visible" modal :header="$t('resource_usage')" :style="{ width: '48rem', maxWidth: '92vw' }">
+        <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; margin-bottom: 1rem;">
+          <SelectButton
+            v-model="usageDialog.minutes"
+            :options="usageRanges"
+            option-label="label"
+            option-value="value"
+            :allow-empty="false"
+            @change="loadSandboxUsage"
+          />
+          <Button
+            type="button"
+            icon="pi pi-refresh"
+            severity="secondary"
+            text
+            rounded
+            :disabled="usageDialog.loading"
+            v-tooltip.top="$t('refresh')"
+            @click="loadSandboxUsage"
+          />
+        </div>
+        <div v-if="usageDialog.loading" style="display: flex; align-items: center; justify-content: center; min-height: 20rem;">
+          <i class="pi pi-spin pi-spinner text-2xl"></i>
+        </div>
+        <Message v-else-if="usageDialog.error" severity="error">{{ usageDialog.error }}</Message>
+        <UsageChart v-else :cpu-points="usageDialog.cpu" :memory-points="usageDialog.memory" />
+      </Dialog>
+
       <!-- Model Usage History Dialog -->
       <Dialog v-model:visible="modelHistoryDialog.visible" modal :header="$t('sandbox_token_usage_history')" :style="{ width: '24rem', maxWidth: '90vw' }">
         <div class="model-history-content">
@@ -815,6 +844,7 @@ import OverlayBadge from 'primevue/overlaybadge'
 import { useToast } from 'primevue/usetoast'
 import { z } from 'zod'
 import AgentManagerDialog from './components/AgentManagerDialog.vue'
+import UsageChart from './components/UsageChart.vue'
 import openaiIcon from './assets/openai.svg'
 import openrouterIcon from './assets/openrouter.svg'
 import nousIcon from './assets/nous.svg'
@@ -1539,6 +1569,58 @@ const progressPercentage = (s) => {
 const actionPopover = ref()
 const selectedActionNode = ref(null)
 const agentManagerDialog = ref()
+const usageRanges = computed(() => [
+  { label: t('range_10m'), value: 10 },
+  { label: t('range_1h'), value: 60 },
+  { label: t('range_24h'), value: 1440 },
+  { label: t('range_3d'), value: 4320 }
+])
+
+const usageDialog = reactive({
+  visible: false,
+  loading: false,
+  error: '',
+  minutes: 1440,
+  provisionId: '',
+  cpu: [],
+  memory: []
+})
+
+const usageMockPoints = (base, amplitude) => {
+  const end = Math.floor(Date.now() / 1000)
+  const step = usageDialog.minutes * 60 / 119
+  return Array.from({ length: 120 }, (_, index) => ({
+    timestamp: end - (119 - index) * step,
+    value: Math.max(0, Math.min(
+      100,
+      base + Math.sin(index / 8) * amplitude + Math.sin(index / 2.7) * amplitude / 3
+    ))
+  }))
+}
+
+const loadSandboxUsage = async () => {
+  usageDialog.loading = true
+  usageDialog.error = ''
+  if (isLayoutDebug) {
+    usageDialog.cpu = usageMockPoints(28, 18)
+    usageDialog.memory = usageMockPoints(54, 9)
+    usageDialog.loading = false
+    return
+  }
+  try {
+    const response = await axios.get(
+      `${provisionApiPrefix}sandbox/usage/${usageDialog.provisionId}`,
+      { params: { minutes: usageDialog.minutes, samples: 120 } }
+    )
+    usageDialog.cpu = response.data.cpu_percent
+    usageDialog.memory = response.data.memory_percent
+  } catch (e) {
+    console.error(e)
+    usageDialog.error = t('err_load_usage_failed')
+  } finally {
+    usageDialog.loading = false
+  }
+}
 
 const parseErrorDetail = (err, fallbackKey) => {
   const detail = err?.response?.data?.detail || err?.detail
@@ -1852,6 +1934,17 @@ const activeActionItems = computed(() => {
                 })
               })
             }
+          }
+        },
+        {
+          key: 'resource_usage',
+          label: t('resource_usage'),
+          icon: 'pi pi-chart-line',
+          command: () => {
+            usageDialog.provisionId = node.key
+            usageDialog.minutes = 1440
+            usageDialog.visible = true
+            loadSandboxUsage()
           }
         },
         { key: 'sep', separator: true },

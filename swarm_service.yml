@@ -716,6 +716,7 @@ services:
       - ADMISSION_URL=http://admission:8000
       - MODEL_POOL_TASK_HOST=tasks.model_pool
       - MODEL_POOL_MANAGEMENT_PASSWORD=${MODEL_POOL_MANAGEMENT_PASSWORD}
+      - PROMETHEUS_URL=http://prometheus:9090
     deploy:
       replicas: ${RQ_API_REPLICAS}
       labels:
@@ -781,6 +782,7 @@ services:
       - ADMISSION_URL=http://admission:8000
       - MODEL_POOL_TASK_HOST=tasks.model_pool
       - MODEL_POOL_MANAGEMENT_PASSWORD=${MODEL_POOL_MANAGEMENT_PASSWORD}
+      - PROMETHEUS_URL=http://prometheus:9090
     volumes:
       - ./app/rq_provision/cloud-init:/cloud-init
       - ./app/sandbox_env_default/hermes:/hermes

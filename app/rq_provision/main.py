@@ -1,5 +1,8 @@
 import os
 import json
+import math
+import time
+import urllib.parse
 import urllib.request
 from functools import partial
 
@@ -64,6 +67,8 @@ from task_provision_proxy    import task_provision_mtls_proxy, task_teardown_mtl
 
 app = FastAPI()
 spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
+prometheus_url = os.getenv("PROMETHEUS_URL", "http://prometheus:9090")
+PRODUCT_CLAIMED_RAM = 4 * 1024 ** 3
 
 
 def task_teardown_vps_node(provider, **kwargs):
@@ -502,6 +507,80 @@ def require_sandbox_proxy(uid, provision_id):
     if not proxy or 'host' not in proxy:
         raise HTTPException(status_code=400, detail="Proxy URL not established yet.")
     return proxy
+
+
+def query_prometheus_range(query, minutes, samples, end):
+    start = end - minutes * 60
+    step = max(math.ceil((end - start) / samples), 15)
+    params = urllib.parse.urlencode({
+        "query": f"avg_over_time(({query})[{step}s:])",
+        "start": start,
+        "end": end,
+        "step": step,
+    })
+    with urllib.request.urlopen(
+        f"{prometheus_url}/api/v1/query_range?{params}",
+        timeout=5,
+    ) as response:
+        result = json.loads(response.read().decode("utf-8"))["data"]["result"]
+    if not result:
+        return []
+    return [
+        {"timestamp": timestamp, "value": float(value)}
+        for timestamp, value in result[0]["values"]
+    ]
+
+
+@app.get("/api/v1/sandbox/usage/{provision_id}")
+def get_sandbox_usage(
+    provision_id: str,
+    minutes: int = Query(default=1440, ge=10, le=4320),
+    samples: int = Query(default=120, ge=1, le=288),
+    uid: int = Header(alias="X-User-Uid"),
+):
+    res = provision_summary(
+        uid,
+        "Sandbox",
+        ["ProvisionProxy"],
+        provision_id=provision_id,
+    )
+    if not res:
+        raise HTTPException(
+            status_code=403,
+            detail="Not authorized or instance not found.",
+        )
+
+    node_id_json = json.dumps(res[0]["node_id"])
+    cpu_query = f'''
+        100 * (1 - avg(
+            rate(node_cpu_seconds_total{{sandbox={node_id_json},mode="idle"}}[1m])
+        ))
+    '''
+    memory_query = f'''
+        100 * clamp_min(
+            {PRODUCT_CLAIMED_RAM} - node_memory_MemAvailable_bytes{{sandbox={node_id_json}}},
+            0
+        ) / {PRODUCT_CLAIMED_RAM}
+    '''
+
+    try:
+        end = int(time.time())
+        return {
+            "cpu_percent": query_prometheus_range(
+                cpu_query,
+                minutes,
+                samples,
+                end,
+            ),
+            "memory_percent": query_prometheus_range(
+                memory_query,
+                minutes,
+                samples,
+                end,
+            ),
+        }
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=str(e))
 
 
 @app.get("/internal/metrics/sandbox-targets")
