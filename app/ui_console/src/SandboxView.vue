@@ -1792,7 +1792,23 @@ const activeActionItems = computed(() => {
                   detail: t('success_start_browser'),
                   life: 3000
                 })
-                refreshViewList()
+                /* PUT /mgr/browser returns once containers restart, but the
+                   CDP endpoint may not be ready yet, so refetch until the
+                   browser row shows up (deadline 12s). */
+                const browserDeadline = Date.now() + 12000
+                ;(function refetchUntilBrowserUp() {
+                  setTimeout(() => {
+                    const details = provisionDetails.value[node.data.provision_id]
+                    if (
+                      details?.children?.some(child => child.data.type === 'browser') ||
+                      Date.now() > browserDeadline
+                    ) {
+                      return
+                    }
+                    refreshViewList()
+                    refetchUntilBrowserUp()
+                  }, 2000)
+                })()
               } catch (error) {
                 console.error('Failed to start browser:', error)
                 toast.add({
