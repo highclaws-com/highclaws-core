@@ -146,6 +146,11 @@ missing locally.
 The localhost provision task starts the sandbox with `--no-build --pull never`,
 so it only uses images prepared by these host-side commands.
 
+By default, the sandbox gateway also publishes HTTPS on host port `10443` for
+direct debugging. Set `LOCALHOST_HTTPS_PORT` before deploying the central stack
+to override it. Normal requests through the central gateway use the sandbox
+container's port `443` and do not depend on this host port.
+
 ## Build And Deploy The Central Swarm
 
 Build the central services with localhost overrides:

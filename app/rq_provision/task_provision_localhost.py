@@ -14,7 +14,7 @@ from task_utils import (
 
 
 SPEC_CFG_PATH = os.getenv("SPEC_CONFIGS", "/cloud-init/specs.ini")
-HTTPS_PORT = int(os.getenv("LOCALHOST_HTTPS_PORT", "9443"))
+HTTPS_PORT = int(os.getenv("LOCALHOST_HTTPS_PORT", "10443"))
 HTTP_PORT = int(os.getenv("LOCALHOST_HTTP_PORT", "9080"))
 WG_PORT = int(os.getenv("LOCALHOST_WG_PORT", "15182"))
 
