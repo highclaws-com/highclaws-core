@@ -31,14 +31,22 @@
                 <i class="pi pi-times" />
               </Badge>
             </div>
-            <InputText
-              v-model="slotProps.data.display_name"
-              maxlength="64"
-              :placeholder="$t('assistant_name')"
-              :invalid="!isNameValid(slotProps.data)"
-              :disabled="loading"
-              class="w-full"
-            />
+            <IconField class="w-full">
+              <InputText
+                v-model="slotProps.data.display_name"
+                maxlength="64"
+                :placeholder="$t('assistant_name')"
+                :invalid="!isNameValid(slotProps.data)"
+                :disabled="loading"
+                fluid
+              />
+              <InputIcon
+                v-if="slotProps.data.display_name && !loading"
+                class="pi pi-times"
+                style="cursor: pointer;"
+                @click="slotProps.data.display_name = ''"
+              />
+            </IconField>
             <Select
               v-model="slotProps.data.model_rid"
               :options="models"
@@ -154,6 +162,8 @@ import { adjectives, names, uniqueNamesGenerator } from 'unique-names-generator'
 import { z } from 'zod'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
+import IconField from 'primevue/iconfield'
+import InputIcon from 'primevue/inputicon'
 import Select from 'primevue/select'
 import Avatar from 'primevue/avatar'
 import Badge from 'primevue/badge'

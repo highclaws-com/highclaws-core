@@ -304,10 +304,14 @@
           <template v-if="createForm.subject === 'sandbox'">
             <div class="flex flex-col gap-1">
               <label for="sandbox_name">{{ $t('name') }}</label>
-              <InputText id="sandbox_name" v-model="createForm.name" autocomplete="off"
-                        :invalid="!!createForm.error" @update:modelValue="validateName"
-                        :placeholder="$t('enter_sandbox_name')"
-                        autofocus @keydown.enter.prevent.stop="onDialogConfirmClick(createForm)"/>
+              <IconField>
+                <InputText id="sandbox_name" v-model="createForm.name" autocomplete="off"
+                          :invalid="!!createForm.error" @update:modelValue="validateName"
+                          :placeholder="$t('enter_sandbox_name')" fluid
+                          autofocus @keydown.enter.prevent.stop="onDialogConfirmClick(createForm)"/>
+                <InputIcon v-if="createForm.name" class="pi pi-times" style="cursor: pointer;"
+                           @click="createForm.name = ''; validateName()" />
+              </IconField>
             </div>
             <div class="flex flex-col gap-1">
               <label for="free_model_select">{{ $t('select_initial_model') }}</label>
@@ -796,6 +800,8 @@ import MeterGroup from 'primevue/metergroup'
 import Popover from 'primevue/popover'
 import Tooltip from 'primevue/tooltip'
 import InputText from 'primevue/inputtext'
+import IconField from 'primevue/iconfield'
+import InputIcon from 'primevue/inputicon'
 import Textarea from 'primevue/textarea'
 import Select from 'primevue/select'
 import SelectButton from 'primevue/selectbutton'
