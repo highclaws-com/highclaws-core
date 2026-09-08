@@ -1780,17 +1780,17 @@ const activeActionItems = computed(() => {
           icon: 'pi pi-globe',
           command: async () => {
             if (browser?.data.status !== 'ok') {
+              toast.add({
+                severity: 'info',
+                summary: t('info'),
+                detail: t('success_start_browser'),
+                life: 3000
+              })
               try {
                 await axios.put(`${node.data.hostUrl}/mgr/api/v1/browser`, null, {
                   headers: { 'Accept': 'application/json' },
                   timeout: 15000,
                   withCredentials: true
-                })
-                toast.add({
-                  severity: 'success',
-                  summary: t('success'),
-                  detail: t('success_start_browser'),
-                  life: 3000
                 })
                 /* PUT /mgr/browser returns once containers restart, but the
                    CDP endpoint may not be ready yet, so refetch until the
