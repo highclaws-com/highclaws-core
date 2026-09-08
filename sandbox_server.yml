@@ -367,7 +367,7 @@ services:
     cap_add:
       - SYS_ADMIN
     mem_limit: 3g
-    memswap_limit: 3g
+    memswap_limit: 4g
     shm_size: "1gb"
     entrypoint: ["/bin/sh", "-c"]
     command:
@@ -883,8 +883,8 @@ services:
       - ${SANDBOX_MNT_ROOT:?}/sandbox.configs/AGENTS.md:/home/agent/AGENTS.md
     ports:
       - "8000-8080:8000-8080"
-    mem_limit: 2g
-    memswap_limit: 2g
+    mem_limit: 3g
+    memswap_limit: 4g
     healthcheck:
       test: ["CMD", "curl", "-fsS", "--max-time", "5", "http://127.0.0.1:8642/health"]
       interval: 10s
