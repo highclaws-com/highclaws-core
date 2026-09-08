@@ -927,7 +927,6 @@ services:
       - ${SANDBOX_MNT_ROOT:?}/browser_egress:/mnt/browser_egress
       - ./secrets/models:/host_secrets
       - ${SANDBOX_MNT_ROOT:?}/sandbox.configs:/host_config
-      - ./app/sandbox_env_default/hermes/SOUL.md:/initial_config/hermes/SOUL.md:ro
     environment:
       - JWT_COOKIE_NAME=JWT_Token
       - SANDBOX_JWT=${SANDBOX_JWT}
