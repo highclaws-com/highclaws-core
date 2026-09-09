@@ -1,5 +1,9 @@
 {
   "login": "Iniciar sesión",
+  "code": "Código de inicio de sesión",
+  "code_do_not_share": "No comparta este código de inicio de sesión.",
+  "copy_code": "Copiar código",
+  "code_copied": "Copiado",
   "signup": "Registrarse",
   "signin": "Iniciar sesión",
   "change": "Cambiar contraseña",
@@ -45,7 +49,8 @@
     "invalid_code_format": "El código de verificación debe contener solo números.",
     "account_already_bound_to_others": "Esta cuenta o correo electrónico ya está vinculado a otro usuario.",
     "binding_failed_internal_error": "No se pudo vincular la cuenta OAuth debido a un error interno.",
-    "no_email_bound": "No hay ningún correo electrónico vinculado a esta cuenta. Aún no puede establecer una contraseña."
+    "no_email_bound": "No hay ningún correo electrónico vinculado a esta cuenta. Aún no puede establecer una contraseña.",
+    "code_load_failed": "No se pudo cargar el código de inicio de sesión. Actualice la página."
   },
   "continue_with_google": "Continuar con Google",
   "continue_with_github": "Continuar con GitHub",

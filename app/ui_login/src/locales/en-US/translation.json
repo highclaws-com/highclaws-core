@@ -1,5 +1,9 @@
 {
   "login": "Login",
+  "code": "Login Code",
+  "code_do_not_share": "Do not share this login code.",
+  "copy_code": "Copy code",
+  "code_copied": "Copied",
   "signup": "Sign Up",
   "signin": "Sign In",
   "change": "Change Password",
@@ -45,7 +49,8 @@
     "invalid_code_format": "Verification code must be numbers only.",
     "account_already_bound_to_others": "This account or email is already bound to another user.",
     "binding_failed_internal_error": "Failed to bind OAuth account due to an internal error.",
-    "no_email_bound": "No email bound to this account. You cannot set a password yet."
+    "no_email_bound": "No email bound to this account. You cannot set a password yet.",
+    "code_load_failed": "Failed to load the login code. Please refresh the page."
   },
   "continue_with_google": "Continue with Google",
   "continue_with_github": "Continue with GitHub",

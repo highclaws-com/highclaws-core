@@ -5,6 +5,7 @@ import EmailVerify from './EmailVerify.vue'
 import EmailPassword from './EmailPassword.vue'
 import OAuth2 from './OAuth2.vue'
 import EmailPasswordAndOAuth2 from './EmailPasswordAndOAuth2.vue'
+import Code from './Code.vue'
 
 import i18next from 'i18next'
 import I18NextVue from 'i18next-vue'
@@ -79,6 +80,11 @@ import ptTranslation from './locales/pt-BR/translation.json'
  *        +->------>--------^------<-----+----<-------<-------<-----+
  */
 const routes = [
+  {
+    path: '/code',
+    name: 'Code',
+    component: Code
+  },
   {
     path: '/:action(login)',
     name: 'EmailPasswordAndOAuth2',

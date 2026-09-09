@@ -1,5 +1,9 @@
 {
   "login": "Connexion",
+  "code": "Code de connexion",
+  "code_do_not_share": "Ne partagez pas ce code de connexion.",
+  "copy_code": "Copier le code",
+  "code_copied": "Copié",
   "signup": "S'inscrire",
   "signin": "Se connecter",
   "change": "Changer le mot de passe",
@@ -45,7 +49,8 @@
     "invalid_code_format": "Le code de vérification ne doit contenir que des chiffres.",
     "account_already_bound_to_others": "Ce compte ou cet e-mail est déjà lié à un autre utilisateur.",
     "binding_failed_internal_error": "Échec de la liaison du compte OAuth en raison d'une erreur interne.",
-    "no_email_bound": "Aucun e-mail n'est lié à ce compte. Vous ne pouvez pas encore définir de mot de passe."
+    "no_email_bound": "Aucun e-mail n'est lié à ce compte. Vous ne pouvez pas encore définir de mot de passe.",
+    "code_load_failed": "Impossible de charger le code de connexion. Actualisez la page."
   },
   "continue_with_google": "Continuer avec Google",
   "continue_with_github": "Continuer avec GitHub",

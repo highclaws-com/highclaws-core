@@ -1,5 +1,9 @@
 {
   "login": "登入",
+  "code": "登入碼",
+  "code_do_not_share": "請勿分享此登入碼。",
+  "copy_code": "複製登入碼",
+  "code_copied": "已複製",
   "signup": "註冊",
   "signin": "登入",
   "change": "變更密碼",
@@ -45,7 +49,8 @@
     "invalid_code_format": "驗證碼只能包含數字。",
     "account_already_bound_to_others": "此帳號或電子郵件已綁定至其他使用者。",
     "binding_failed_internal_error": "因內部錯誤而無法綁定 OAuth 帳號。",
-    "no_email_bound": "此帳號尚未綁定電子郵件，因此目前無法設定密碼。"
+    "no_email_bound": "此帳號尚未綁定電子郵件，因此目前無法設定密碼。",
+    "code_load_failed": "載入登入碼失敗，請重新整理頁面。"
   },
   "continue_with_google": "使用 Google 繼續",
   "continue_with_github": "使用 GitHub 繼續",

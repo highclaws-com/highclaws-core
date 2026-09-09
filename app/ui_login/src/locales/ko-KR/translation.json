@@ -1,5 +1,9 @@
 {
   "login": "로그인",
+  "code": "로그인 코드",
+  "code_do_not_share": "이 로그인 코드를 공유하지 마세요.",
+  "copy_code": "코드 복사",
+  "code_copied": "복사됨",
   "signup": "회원가입",
   "signin": "로그인",
   "change": "비밀번호 변경",
@@ -45,7 +49,8 @@
     "invalid_code_format": "인증 코드는 숫자만 사용할 수 있습니다.",
     "account_already_bound_to_others": "이 계정 또는 이메일은 이미 다른 사용자에게 연결되어 있습니다.",
     "binding_failed_internal_error": "내부 오류로 OAuth 계정을 연결하지 못했습니다.",
-    "no_email_bound": "이 계정에는 연결된 이메일이 없습니다. 아직 비밀번호를 설정할 수 없습니다."
+    "no_email_bound": "이 계정에는 연결된 이메일이 없습니다. 아직 비밀번호를 설정할 수 없습니다.",
+    "code_load_failed": "로그인 코드를 불러오지 못했습니다. 페이지를 새로고침하세요."
   },
   "continue_with_google": "Google로 계속",
   "continue_with_github": "GitHub로 계속",

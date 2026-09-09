@@ -1,5 +1,9 @@
 {
   "login": "Anmelden",
+  "code": "Anmeldecode",
+  "code_do_not_share": "Geben Sie diesen Anmeldecode nicht weiter.",
+  "copy_code": "Code kopieren",
+  "code_copied": "Kopiert",
   "signup": "Registrieren",
   "signin": "Anmelden",
   "change": "Passwort ändern",
@@ -45,7 +49,8 @@
     "invalid_code_format": "Der Bestätigungscode darf nur Ziffern enthalten.",
     "account_already_bound_to_others": "Dieses Konto oder diese E-Mail-Adresse ist bereits mit einem anderen Benutzer verknüpft.",
     "binding_failed_internal_error": "Das OAuth-Konto konnte wegen eines internen Fehlers nicht verknüpft werden.",
-    "no_email_bound": "Mit diesem Konto ist keine E-Mail-Adresse verknüpft. Sie können noch kein Passwort festlegen."
+    "no_email_bound": "Mit diesem Konto ist keine E-Mail-Adresse verknüpft. Sie können noch kein Passwort festlegen.",
+    "code_load_failed": "Der Anmeldecode konnte nicht geladen werden. Bitte laden Sie die Seite neu."
   },
   "continue_with_google": "Mit Google fortfahren",
   "continue_with_github": "Mit GitHub fortfahren",

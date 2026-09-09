@@ -401,6 +401,12 @@ app.get('/session', requireAuth, async (req, res) => {
   res.json(req.user); /* echo middleware verified user */
 });
 
+app.get('/code', requireAuth, (req, res) => {
+  res.set('Cache-Control', 'no-store').json({
+    token: req.cookies[JWT_COOKIE_NAME]
+  });
+});
+
 app.get('/profile', requireAuth, async (req, res) => {
   const user = await database.getUserBy('AuthUser.uid', req.user.uid);
   if (!user) {

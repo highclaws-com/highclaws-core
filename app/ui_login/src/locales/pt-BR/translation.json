@@ -1,5 +1,9 @@
 {
   "login": "Entrar",
+  "code": "Código de login",
+  "code_do_not_share": "Não compartilhe este código de login.",
+  "copy_code": "Copiar código",
+  "code_copied": "Copiado",
   "signup": "Criar conta",
   "signin": "Entrar",
   "change": "Alterar senha",
@@ -45,7 +49,8 @@
     "invalid_code_format": "O código de verificação deve conter apenas números.",
     "account_already_bound_to_others": "Esta conta ou e-mail já está vinculado a outro usuário.",
     "binding_failed_internal_error": "Não foi possível vincular a conta OAuth devido a um erro interno.",
-    "no_email_bound": "Não há e-mail vinculado a esta conta. Você ainda não pode definir uma senha."
+    "no_email_bound": "Não há e-mail vinculado a esta conta. Você ainda não pode definir uma senha.",
+    "code_load_failed": "Não foi possível carregar o código de login. Atualize a página."
   },
   "continue_with_google": "Continuar com Google",
   "continue_with_github": "Continuar com GitHub",

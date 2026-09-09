@@ -1,5 +1,9 @@
 {
   "login": "登录",
+  "code": "登录码",
+  "code_do_not_share": "请勿分享此登录码。",
+  "copy_code": "复制登录码",
+  "code_copied": "已复制",
   "signup": "注册",
   "signin": "登录",
   "change": "修改密码",
@@ -45,7 +49,8 @@
     "invalid_code_format": "验证码只能包含数字。",
     "account_already_bound_to_others": "该账号或邮箱已被其他用户绑定。",
     "binding_failed_internal_error": "由于内部错误，绑定 OAuth 账号失败。",
-    "no_email_bound": "该账号尚未绑定主邮箱，目前无法设置密码。"
+    "no_email_bound": "该账号尚未绑定主邮箱，目前无法设置密码。",
+    "code_load_failed": "加载登录码失败，请刷新页面重试。"
   },
   "continue_with_google": "使用 Google 继续",
   "continue_with_github": "使用 GitHub 继续",

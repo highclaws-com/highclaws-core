@@ -1,5 +1,9 @@
 {
   "login": "ログイン",
+  "code": "ログインコード",
+  "code_do_not_share": "このログインコードを共有しないでください。",
+  "copy_code": "コードをコピー",
+  "code_copied": "コピーしました",
   "signup": "新規登録",
   "signin": "サインイン",
   "change": "パスワードを変更",
@@ -45,7 +49,8 @@
     "invalid_code_format": "認証コードは数字のみである必要があります。",
     "account_already_bound_to_others": "このアカウントまたはメールアドレスはすでに他のユーザーに連携されています。",
     "binding_failed_internal_error": "内部エラーにより OAuth アカウントの連携に失敗しました。",
-    "no_email_bound": "このアカウントにはメールアドレスが連携されていないため、まだパスワードを設定できません。"
+    "no_email_bound": "このアカウントにはメールアドレスが連携されていないため、まだパスワードを設定できません。",
+    "code_load_failed": "ログインコードを読み込めませんでした。ページを再読み込みしてください。"
   },
   "continue_with_google": "Google で続行",
   "continue_with_github": "GitHub で続行",

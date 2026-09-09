@@ -88,6 +88,7 @@ const clawImage = ref(clawNormalImage)
 const clawStateClass = ref('claw-normal')
 
 const actionTitle = computed(() => {
+  if (route.name === 'Code') return t('code')
   const action = route.params.action || 'login'
   if (action === 'change' && route.name === 'EmailVerify') return t('change_email')
   return t(action)
