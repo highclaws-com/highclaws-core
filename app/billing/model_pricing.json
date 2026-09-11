@@ -68,6 +68,11 @@
     "output_price": 0.87,
     "cache_read_price": 0.003625
   },
+  "highclaws/deepseek-flash": {
+    "input_price": 0.15,
+    "output_price": 0.6,
+    "cache_read_price": 0.003
+  },
   "highclaws/deepseek-v4-flash": {
     "input_price": 0.15,
     "output_price": 0.6,

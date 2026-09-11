@@ -33,6 +33,7 @@ MODEL_REMAPPINGS = {
         "glm-5.3-flash": "opencode-go/glm-5.3-flash",
         "mimo-v2.5": "opencode-go/mimo-v2.5",
         "mimo-v2.5-pro": "opencode-go/mimo-v2.5-pro",
+        "deepseek-flash": "deepseek/deepseek-flash",
         "deepseek-v4-flash": "opencode-go/deepseek-v4-flash",
         "deepseek-v4-pro": "opencode-go/deepseek-v4-pro",
         "ox-alpha-free": "opencode-go/ox-alpha-free",
