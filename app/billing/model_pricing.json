@@ -54,9 +54,9 @@
     "cache_write_price": 0.25
   },
   "highclaws/glm-5.3-flash": {
-    "input_price": 0.075,
-    "output_price": 0.25,
-    "cache_read_price": 0.015
+    "input_price": 0.15,
+    "output_price": 0.5,
+    "cache_read_price": 0.03
   },
   "highclaws/mimo-v2.5": {
     "input_price": 0.14,
@@ -69,9 +69,9 @@
     "cache_read_price": 0.003625
   },
   "highclaws/deepseek-v4-flash": {
-    "input_price": 0.22,
-    "output_price": 0.66,
-    "cache_read_price": 0.007
+    "input_price": 0.15,
+    "output_price": 0.6,
+    "cache_read_price": 0.003
   },
   "highclaws/deepseek-v4-pro": {
     "input_price": 0.66,
