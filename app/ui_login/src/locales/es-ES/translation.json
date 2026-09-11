@@ -1,7 +1,7 @@
 {
   "login": "Iniciar sesión",
   "code": "Código de inicio de sesión",
-  "code_do_not_share": "No comparta este código de inicio de sesión.",
+  "code_do_not_share": "Este código de inicio de sesión es solo para iniciar sesión en la CLI. No lo comparta con otras personas.",
   "copy_code": "Copiar código",
   "code_copied": "Copiado",
   "signup": "Registrarse",

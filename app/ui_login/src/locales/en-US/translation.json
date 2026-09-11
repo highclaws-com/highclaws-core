@@ -1,7 +1,7 @@
 {
   "login": "Login",
   "code": "Login Code",
-  "code_do_not_share": "Do not share this login code.",
+  "code_do_not_share": "This login code is for CLI login only. Do not share it with others.",
   "copy_code": "Copy code",
   "code_copied": "Copied",
   "signup": "Sign Up",

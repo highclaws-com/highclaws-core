@@ -1,7 +1,7 @@
 {
   "login": "登录",
   "code": "登录码",
-  "code_do_not_share": "请勿分享此登录码。",
+  "code_do_not_share": "此登录码仅供 CLI 登录，请勿轻易分享给他人。",
   "copy_code": "复制登录码",
   "code_copied": "已复制",
   "signup": "注册",

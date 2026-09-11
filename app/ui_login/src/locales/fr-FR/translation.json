@@ -1,7 +1,7 @@
 {
   "login": "Connexion",
   "code": "Code de connexion",
-  "code_do_not_share": "Ne partagez pas ce code de connexion.",
+  "code_do_not_share": "Ce code de connexion est réservé à la connexion via la CLI. Ne le partagez pas à la légère avec d'autres.",
   "copy_code": "Copier le code",
   "code_copied": "Copié",
   "signup": "S'inscrire",

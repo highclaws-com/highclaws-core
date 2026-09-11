@@ -1,7 +1,7 @@
 {
   "login": "로그인",
   "code": "로그인 코드",
-  "code_do_not_share": "이 로그인 코드를 공유하지 마세요.",
+  "code_do_not_share": "이 로그인 코드는 CLI 로그인 전용입니다. 함부로 다른 사람과 공유하지 마세요.",
   "copy_code": "코드 복사",
   "code_copied": "복사됨",
   "signup": "회원가입",

@@ -1,7 +1,7 @@
 {
   "login": "登入",
   "code": "登入碼",
-  "code_do_not_share": "請勿分享此登入碼。",
+  "code_do_not_share": "此登入碼僅供 CLI 登入，請勿輕易分享給他人。",
   "copy_code": "複製登入碼",
   "code_copied": "已複製",
   "signup": "註冊",

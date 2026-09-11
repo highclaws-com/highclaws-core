@@ -1,7 +1,7 @@
 {
   "login": "Entrar",
   "code": "Código de login",
-  "code_do_not_share": "Não compartilhe este código de login.",
+  "code_do_not_share": "Este código de login é exclusivo para login na CLI. Não o compartilhe com outras pessoas.",
   "copy_code": "Copiar código",
   "code_copied": "Copiado",
   "signup": "Criar conta",

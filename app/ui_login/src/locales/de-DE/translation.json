@@ -1,7 +1,7 @@
 {
   "login": "Anmelden",
   "code": "Anmeldecode",
-  "code_do_not_share": "Geben Sie diesen Anmeldecode nicht weiter.",
+  "code_do_not_share": "Dieser Anmeldecode ist nur für die CLI-Anmeldung bestimmt. Geben Sie ihn nicht leichtfertig an andere weiter.",
   "copy_code": "Code kopieren",
   "code_copied": "Kopiert",
   "signup": "Registrieren",
