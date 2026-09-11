@@ -42,6 +42,14 @@
               <i :class="getNodeIcon(slotProps.node)" style="margin-right: 0.5rem;"></i>
               {{ $t(slotProps.node.data.type) }}
             </span>
+            <span
+              v-else-if="slotProps.node.data.type === 'ai_model'"
+              class="clickable-icon"
+              @click.stop="agentManagerDialog.open(slotProps.node.data.provision_id)"
+            >
+              <i :class="getNodeIcon(slotProps.node)" style="margin-right: 0.5rem;"></i>
+              {{ $t(slotProps.node.data.type) }}
+            </span>
             <template v-else>
               <span
                 v-if="slotProps.node.data.type === 'sandbox' && slotProps.node.children?.length"
