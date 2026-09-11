@@ -2192,14 +2192,14 @@ const activeActionItems = computed(() => {
             modes: {
               easy: {
                 type: 'webdav',
-                accessAddress: `${node.data.hostUrl}/webdav`,
+                accessAddress: `${node.data.hostUrl}/webdav/${node.data.name}`,
                 descriptionKey: 'sync_easy_description',
                 secretLabelKey: 'basic_auth_password',
                 copiedKey: 'password_copied_successfully'
               },
               convenient: {
                 type: 'webdav',
-                accessAddress: `http://${node.data.upstream_ip}:${node.data.mapped_ports.webdav}/webdav`,
+                accessAddress: `http://${node.data.upstream_ip}:${node.data.mapped_ports.webdav}/webdav/${node.data.name}`,
                 descriptionKey: 'sync_convenient_description',
                 secretLabelKey: 'basic_auth_password',
                 copiedKey: 'password_copied_successfully'
