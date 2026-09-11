@@ -935,7 +935,7 @@ const rawProvisions = ref([])
 const provisionDetails = ref({})
 const pendingProvisionJobIds = ref({})
 
-const SANDBOX_REMOTE_STATES = ['sandbox_installing', 'reloading', 'failure']
+const SANDBOX_REMOTE_STATES = ['sandbox_installing', 'reloading', 'failure', 'unreachable']
 const isSandboxRemoteState = (status) => {
   if (!status) return false
   return SANDBOX_REMOTE_STATES.includes(status) || status.startsWith('sandbox_installing:')
@@ -1275,11 +1275,15 @@ const fetchSandboxStatus = async (provision) => {
         status = 'ready'
       }
     } catch (e) {
-      try {
-        const progress = await fetchSandboxProgress(provision.provision_id)
-        status = `sandbox_installing:${progress}`
-      } catch (ee) {
-        status = 'sandbox_installing'
+      if (provision.ever_ready) {
+        status = 'unreachable'
+      } else {
+        try {
+          const progress = await fetchSandboxProgress(provision.provision_id)
+          status = `sandbox_installing:${progress}`
+        } catch (ee) {
+          status = 'sandbox_installing'
+        }
       }
     }
   } else {
@@ -1545,7 +1549,10 @@ const statusSeverity = (s) => {
     reloading: 'info',
 
     // 4. Ready
-    ready: 'success'
+    ready: 'success',
+
+    // 5. Unreachable (was ready, now unresponsive)
+    unreachable: 'danger'
   }
   return severities[s] || 'secondary'
 }
@@ -1696,7 +1703,23 @@ const activeActionItems = computed(() => {
       }
     }
 
-    if (isSandboxRemoteState(node.data.status)) {
+    if (node.data.status === 'unreachable') {
+      return [
+        {
+          key: 'resource_usage',
+          label: t('resource_usage'),
+          icon: 'pi pi-chart-line',
+          command: () => {
+            usageDialog.provisionId = node.key
+            usageDialog.minutes = 1440
+            usageDialog.visible = true
+            loadSandboxUsage()
+          }
+        },
+        { key: 'sep', separator: true },
+        deleteAction
+      ]
+    } else if (isSandboxRemoteState(node.data.status)) {
       return [deleteAction]
     } else {
       const browser = (node.children || []).find(

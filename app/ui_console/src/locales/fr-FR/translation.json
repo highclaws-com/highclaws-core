@@ -78,6 +78,7 @@
   "status_started": "Démarré",
   "status_provisioning": "En préparation",
   "status_sandbox_installing": "Installation en cours",
+  "status_unreachable": "Injoignable",
   "status_reloading": "Chargement",
   "status_deleting": "Suppression en cours",
   "status_deleted": "Supprimé",

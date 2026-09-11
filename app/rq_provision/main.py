@@ -897,6 +897,7 @@ if __name__ == "__main__":
             'name TEXT',
             'node_id TEXT',
             'vps_unit INTEGER NOT NULL DEFAULT 1',
+            'ever_ready BOOLEAN NOT NULL DEFAULT FALSE',
         ],
         no_result=True,
         unique_provision_id=True,

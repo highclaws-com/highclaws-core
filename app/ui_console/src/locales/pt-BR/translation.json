@@ -78,6 +78,7 @@
   "status_started": "Iniciado",
   "status_provisioning": "Provisionando",
   "status_sandbox_installing": "Instalando",
+  "status_unreachable": "Sem resposta",
   "status_reloading": "Carregando",
   "status_deleting": "Excluindo",
   "status_deleted": "Excluído",

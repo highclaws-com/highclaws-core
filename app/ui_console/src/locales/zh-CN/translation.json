@@ -78,6 +78,7 @@
   "status_started": "启动中",
   "status_provisioning": "部署中",
   "status_sandbox_installing": "安装中",
+  "status_unreachable": "无响应",
   "status_reloading": "加载中",
   "status_deleting": "删除中",
   "status_deleted": "已删除",

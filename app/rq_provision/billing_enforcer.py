@@ -145,6 +145,20 @@ def _record_latest_user_disk_activity(uid, overviews):
     return last_disk_activity_at
 
 
+def _mark_sandboxes_ever_ready(uid, provision_ids):
+    if not provision_ids:
+        return
+
+    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        cur.execute('''
+            UPDATE "Sandbox"
+            SET ever_ready = TRUE
+            WHERE user_uid = %s
+              AND provision_id = ANY(%s)
+              AND ever_ready = FALSE
+        ''', (uid, provision_ids))
+
+
 def _reconcile_user_vps(uid, rows):
 
     redis_conn, redis_queue = get_redis_connection()
@@ -229,18 +243,36 @@ def _billing_enforcer_repeat():
             continue
 
         last_disk_activity_at = None
-        try:
-            overviews = [
-                relay_sandbox_mgr_request(
+        overviews = []
+        ready_provision_ids = []
+        for row in rows:
+            try:
+                overview = relay_sandbox_mgr_request(
                     uid,
                     f'https://{row["ProvisionProxy_result"]["host"]}/mgr/api/v1/overview',
                     "GET",
                 )
-                for row in rows
-            ]
+                overviews.append(overview)
+                ready_provision_ids.append(row["provision_id"])
+            except Exception as e:
+                print(
+                    f'Sandbox overview fetch failed for uid={uid}, '
+                    f'provision_id={row["provision_id"]}: '
+                    f'{type(e).__name__}: {e}',
+                    flush=True,
+                )
 
+        try:
+            _mark_sandboxes_ever_ready(uid, ready_provision_ids)
+        except Exception as e:
+            print(
+                f"Sandbox ready marker failed for uid={uid}: "
+                f"{type(e).__name__}: {e}",
+                flush=True,
+            )
+
+        try:
             last_disk_activity_at = _record_latest_user_disk_activity(uid, overviews)
-
         except Exception as e:
             print(
                 f"Sandbox usage reconcile failed for uid={uid}: "
