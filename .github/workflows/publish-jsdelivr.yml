@@ -23,6 +23,7 @@ jobs:
           VITE_LANDING_NAME: HighClaws
           VITE_LEGAL_BASE_URL: https://legal.highclaws.com
           VITE_SUPPORT_EMAIL: help@highclaws.com
+          VITE_CLI_REPO_URL: https://github.com/highclaws-com/cli
         - app: app/ui_404
           repository: cdn-ui-404
           VITE_REDIRECT_URL: https://highclaws.com/
@@ -78,6 +79,7 @@ jobs:
         VITE_LANDING_NAME: ${{ matrix.VITE_LANDING_NAME }}
         VITE_LEGAL_BASE_URL: ${{ matrix.VITE_LEGAL_BASE_URL }}
         VITE_SUPPORT_EMAIL: ${{ matrix.VITE_SUPPORT_EMAIL }}
+        VITE_CLI_REPO_URL: ${{ matrix.VITE_CLI_REPO_URL }}
       run: |
         VITE_CDN_PREFIX="${CDN_URL}/${{ matrix.repository }}@${CDN_REF}"
         export VITE_CDN_PREFIX
