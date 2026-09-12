@@ -576,6 +576,73 @@
           </div>
         </section>
 
+        <!-- Local Connection Section -->
+        <section
+          id="local-connection"
+          class="w-full max-w-3xl mx-auto px-4 pt-20 pb-40"
+        >
+          <h2
+            class="text-3xl md:text-4xl font-black text-center tracking-tight text-surface-900 dark:text-surface-0 mb-12"
+          >
+            {{ t("local_connection_title") }}
+          </h2>
+          <div
+            class="rounded-xl overflow-hidden border shadow-2xl"
+            :class="
+              isDark
+                ? 'border-surface-700 bg-surface-900'
+                : 'border-surface-300 bg-surface-100'
+            "
+          >
+            <!-- Title Bar -->
+            <div
+              class="flex items-center gap-2 px-4 py-3 border-b"
+              :class="
+                isDark
+                  ? 'bg-surface-800/80 border-surface-700'
+                  : 'bg-surface-200/80 border-surface-300'
+              "
+            >
+              <div class="w-3 h-3 rounded-full bg-red-400 shadow-sm"></div>
+              <div class="w-3 h-3 rounded-full bg-yellow-400 shadow-sm"></div>
+              <div class="w-3 h-3 rounded-full bg-green-400 shadow-sm"></div>
+            </div>
+            <!-- Terminal Content -->
+            <div class="bg-[#18181b] p-4 md:p-6 font-mono text-sm md:text-base">
+              <p class="m-0 mb-3 text-slate-300">
+                {{ t("agent_prompt_instruction") }}
+              </p>
+              <div
+                class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4"
+              >
+                <code
+                  class="flex-1 flex items-center gap-2 text-green-400 break-all"
+                >
+                  <span class="text-slate-500 select-none">&gt;</span>
+                  <a
+                    :href="CLI_REPO_URL"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="hover:underline"
+                    >{{ CLI_REPO_URL }}</a
+                  >
+                </code>
+                <Button
+                  :label="
+                    isAgentPromptCopied
+                      ? t('agent_prompt_copied')
+                      : t('agent_prompt_copy')
+                  "
+                  :icon="isAgentPromptCopied ? 'pi pi-check' : 'pi pi-copy'"
+                  size="small"
+                  class="shrink-0"
+                  @click="copyAgentPrompt"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- Pricing Section -->
         <PricingSection ref="pricingSection" :is-dark="isDark" />
 
@@ -749,6 +816,7 @@ const landingNameWords = computed(() =>
 
 const CONSOLE_URL = "/console";
 const LOGIN_URL = `/u/login?next=${encodeURIComponent(CONSOLE_URL)}`;
+const CLI_REPO_URL = import.meta.env.VITE_CLI_REPO_URL;
 const LEGAL_BASE_URL = `${(import.meta.env.VITE_LEGAL_BASE_URL || "/").replace(/\/+$/, "")}/`;
 const LEGAL_TERMS_URL = `${LEGAL_BASE_URL}terms/`;
 const LEGAL_PRIVACY_URL = `${LEGAL_BASE_URL}privacy/`;
@@ -903,7 +971,9 @@ const langMenu = ref();
 const pricingSection = ref(null);
 const currentSectionKey = ref("hero_title");
 const isHoveringStart = ref(false);
+const isAgentPromptCopied = ref(false);
 let observer = null;
+let agentPromptCopiedTimeout = null;
 
 const isScrolledOrHoveringStart = computed(
   () => isScrolled.value || isHoveringStart.value,
@@ -944,6 +1014,20 @@ const scrollToFreePlan = () => {
   scrollToSection("pricing");
 };
 
+const copyAgentPrompt = async () => {
+  try {
+    await navigator.clipboard.writeText(CLI_REPO_URL);
+  } catch {
+    return;
+  }
+
+  isAgentPromptCopied.value = true;
+  if (agentPromptCopiedTimeout) clearTimeout(agentPromptCopiedTimeout);
+  agentPromptCopiedTimeout = setTimeout(() => {
+    isAgentPromptCopied.value = false;
+  }, 2000);
+};
+
 const onLangClick = (event) => {
   langMenu.value.toggle(event);
 };
@@ -980,6 +1064,8 @@ onMounted(() => {
             currentSectionKey.value = "hero_title";
           else if (entry.target.id === "features")
             currentSectionKey.value = "nav_features";
+          else if (entry.target.id === "local-connection")
+            currentSectionKey.value = "local_connection_title";
           else if (entry.target.id === "qa") currentSectionKey.value = "nav_qa";
           else if (entry.target.id === "pricing")
             currentSectionKey.value = "nav_pricing";
@@ -1004,6 +1090,7 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener("scroll", setIsScrolled);
   if (observer) observer.disconnect();
+  if (agentPromptCopiedTimeout) clearTimeout(agentPromptCopiedTimeout);
 });
 </script>
 

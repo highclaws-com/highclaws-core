@@ -3,10 +3,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
+    "dev": "VITE_CLI_REPO_URL=https://github.com/highclaws-com/cli vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview",
-    "preview:layout": "VITE_UI_LAYOUT_DEBUG=true VITE_CDN_PREFIX=. VITE_LANDING_NAME=BarBaz VITE_LEGAL_BASE_URL=https://barbaz.invalid VITE_SUPPORT_EMAIL=help@barbaz.invalid vite",
+    "preview:layout": "VITE_UI_LAYOUT_DEBUG=true VITE_CDN_PREFIX=. VITE_LANDING_NAME=BarBaz VITE_LEGAL_BASE_URL=https://barbaz.invalid VITE_SUPPORT_EMAIL=help@barbaz.invalid VITE_CLI_REPO_URL=https://github.com/highclaws-com/cli vite",
     "start": "node server.js"
   },
   "dependencies": {
