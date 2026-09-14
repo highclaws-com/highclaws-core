@@ -43,12 +43,13 @@ def endpoint_for(row: dict, config: dict) -> str:
     raise RuntimeError(f"missing key mapping for {virtual_key}")
 
 
-def test_row(row: dict, config: dict) -> tuple[bool, str | None, int | None, str | None]:
+def test_row(
+    row: dict,
+    config: dict,
+    api_key: str,
+) -> tuple[bool, str | None, int | None, str | None]:
     endpoint = endpoint_for(row, config).rstrip("/")
     url = f"{endpoint}/v1/chat/completions"
-    token = row.get("key", {}).get("key")
-    if not token:
-        return False, None, None, "missing token in Models.key.key"
 
     req = urllib.request.Request(
         url,
@@ -58,7 +59,7 @@ def test_row(row: dict, config: dict) -> tuple[bool, str | None, int | None, str
             "max_tokens": 16,
         }).encode(),
         headers={
-            "Authorization": f"Bearer {token}",
+            "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
             "Accept": "application/json",
             "User-Agent": "curl/7.54.1",
@@ -103,6 +104,7 @@ def main() -> int:
     p.add_argument("sql_link")
     p.add_argument("--container", default=DEFAULT_CONTAINER)
     p.add_argument("--clawshell-config", default=DEFAULT_CLAWSHELL_CONFIG)
+    p.add_argument("--api-key", required=True)
     p.add_argument("--delete-row-ids", action="append", type=int)
     p.add_argument(
         "--prune",
@@ -149,10 +151,9 @@ def main() -> int:
         if not line.strip():
             continue
         row = json.loads(line)
-        ok, response_text, status, error = test_row(row, config)
+        ok, response_text, status, error = test_row(row, config, args.api_key)
         label = "✅ PASS" if ok else "❌ FAILED"
         print(f'{label} row #{row["id"]}: {row["provider"]}/{row["model_id"]}', flush=True)
-        print(f'  redacted_token: {row.get("redacted_token")}', flush=True)
         if status:
             print(f"  http_status: {status}", flush=True)
         if response_text is not None:
