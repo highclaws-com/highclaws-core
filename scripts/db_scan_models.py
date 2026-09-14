@@ -63,6 +63,7 @@ def test_row(
             "Content-Type": "application/json",
             "Accept": "application/json",
             "User-Agent": "curl/7.54.1",
+            "x-opencode-session": "hc-admin-model-scan",
         },
         method="POST",
     )
