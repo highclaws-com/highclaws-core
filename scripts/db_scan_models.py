@@ -14,7 +14,7 @@ from pathlib import Path
 
 DEFAULT_CONTAINER = "db_1-db-1"
 DEFAULT_CLAWSHELL_CONFIG = "app/sandbox_model_proxy/clawshell.toml"
-TIMEOUT_SECONDS = 30
+TIMEOUT_SECONDS = 12
 
 
 def delete_rows(ids: list[int], args: argparse.Namespace) -> None:
