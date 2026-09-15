@@ -370,6 +370,7 @@ services:
     environment:
       - username=admin
       - password=${GATEWAY_ADMIN_KEY}
+      - 'aliasgroup1=https://.*\.${GATEWAY_DOMAIN}:443'
       - >-
         extra_params=--o:ssl.enable=false
         --o:ssl.termination=true
