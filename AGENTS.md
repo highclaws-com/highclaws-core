@@ -9,6 +9,7 @@
 - In assessments, state only problems and required changes. Do not list what is already correct unless explicitly asked.
 - Avoid long lines; format complex code, queries, and commands across readable lines.
 - Stay focused on one issue at a time.
+- Never use sub-agents.
 - Prefer the smallest, cleanest correct solution.
 - Proactively recommend cleaner solutions, even when they require adjusting
   the stated requirements. If following an instruction would introduce
@@ -21,6 +22,8 @@
 
 - Do not modify or remove existing comments without a strong reason discussed with the user; silently deleting a comment is a violation.
 - Write comments that directly state what a variable or block records and its scope; do not make readers infer the meaning from implementation details.
+- In comments, prefer concrete before-and-after examples such as
+  `/folder/item` -> `/folder/` over abstract descriptions of behavior.
 - Before editing, identify the canonical data model and remove obsolete abstractions instead of adapting them.
 - Do not expand a focused fix into API, schema, or frontend changes without explicit approval.
 - Prefer reading authoritative data directly; do not add derived metadata or compatibility layers without a concrete need.
