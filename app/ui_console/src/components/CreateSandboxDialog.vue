@@ -415,7 +415,7 @@ defineExpose({ open })
 }
 
 .model-gift-icon {
-  color: var(--p-primary-color);
+  color: var(--p-red-500);
   margin-left: 0.25rem;
 }
 
