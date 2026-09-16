@@ -227,7 +227,6 @@
   "select_connector": "Konnektor auswählen",
   "enter_connect_im_name": "Wählen Sie Messenger-Konnektoren für diese Sandbox aus.",
   "err_connect_im_failed": "Messenger konnte nicht verbunden werden. Bitte versuchen Sie es später erneut.",
-  "set_ai_model": "KI-Modell festlegen",
   "change_ai_model": "KI-Modell ändern",
   "select_model": "Modell auswählen",
   "select_initial_model": "Anfängliches KI-Modell",

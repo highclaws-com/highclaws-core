@@ -99,14 +99,12 @@
                     <span v-if="steps[1].data.sandboxCount > 0">
                       {{ $t('get_started.sandbox_created') }}
                     </span>
-                    <RouterLink
+                    <Button
                       v-else
-                      class="checklist-action-link"
-                      :to="{ name: 'Sandbox' }"
-                      v-bind="externalLink"
-                    >
-                      {{ $t('create_first_sandbox') }}
-                    </RouterLink>
+                      :label="$t('create_first_sandbox')"
+                      icon="pi pi-plus"
+                      @click="createSandboxDialog.open()"
+                    />
                   </div>
 
                   <div class="checklist-item">
@@ -130,7 +128,7 @@
                               :to="{ name: 'Sandbox' }"
                               v-bind="externalLink"
                             >
-                              {{ $t('set_ai_model') }}
+                              {{ $t('configure_agents') }}
                             </RouterLink>
                           </template>
                         </TranslationComponent>
@@ -365,6 +363,14 @@
         </Stepper>
       </template>
     </Card>
+    <CreateSandboxDialog
+      ref="createSandboxDialog"
+      :provision-api-prefix="provisionApiPrefix"
+      :connectors-api-prefix="connectorsApiPrefix"
+      :layout-debug="isLayoutDebug"
+      :mock-models="mockModels"
+      @submitted="refreshView(1)"
+    />
   </div>
 </template>
 
@@ -386,9 +392,11 @@ import Stepper from 'primevue/stepper'
 import Tag from 'primevue/tag'
 import Toast from 'primevue/toast'
 import { useToast } from 'primevue/usetoast'
+import CreateSandboxDialog from './components/CreateSandboxDialog.vue'
 
 const { t, i18next } = useTranslation()
 const toast = useToast()
+const createSandboxDialog = ref()
 
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 const isGetStartedDebug = import.meta.env.VITE_GET_STARTED_DEBUG === 'true'
@@ -606,6 +614,10 @@ const loading = ref(false)
 const activeStep = ref(null)
 const currentLanguage = ref(i18next.language)
 const externalLink = { target: '_blank', rel: 'noopener noreferrer' }
+const mockModels = [
+  { id: 1, name: 'gpt-4o', provider: 'openrouter', isFree: false, used_by_total: 4 },
+  { id: 2, name: 'qwen3-235b', provider: 'highclaws', isFree: true, used_by_total: 1 }
+]
 
 const tutorialUrl = computed(() => {
   if (steps[2].data.overview === null) return null

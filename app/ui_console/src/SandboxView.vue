@@ -11,7 +11,7 @@
       <template #end>
         <div class="flex gap-2">
           <Button :label="$t('refresh')" icon="pi pi-refresh" severity="secondary" @click="refreshViewList" />
-          <Button :label="$t('create')" icon="pi pi-plus" severity="primary" @click="createSandbox" />
+          <Button :label="$t('create')" icon="pi pi-plus" severity="primary" @click="createSandboxDialog.open()" />
         </div>
       </template>
     </Toolbar>
@@ -233,7 +233,7 @@
 
       <div v-else-if="!isInitialDebouncing" class="placeholder-container">
         <img :src="sandboxPlaceholder" :alt="$t('sandbox')" class="placeholder-image" />
-        <Button :label="$t('create_first_sandbox')" severity="primary" @click="createSandbox" />
+        <Button :label="$t('create_first_sandbox')" severity="primary" @click="createSandboxDialog.open()" />
       </div>
 
       <Paginator
@@ -278,6 +278,15 @@
           successKey: 'success_save_agents',
           errorKey: 'err_save_agents'
         })($event)"
+      />
+
+      <CreateSandboxDialog
+        ref="createSandboxDialog"
+        :provision-api-prefix="provisionApiPrefix"
+        :connectors-api-prefix="connectorsApiPrefix"
+        :layout-debug="isLayoutDebug"
+        :mock-models="mockModels"
+        @submitted="onSandboxCreateSubmitted"
       />
 
       <!-- Resource Usage Dialog -->
@@ -338,80 +347,7 @@
           <i class="pi pi-spin pi-spinner text-2xl"></i>
         </div>
         <div v-else class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
-          <template v-if="createForm.subject === 'sandbox'">
-            <div class="flex flex-col gap-1">
-              <label for="sandbox_name">{{ $t('name') }}</label>
-              <IconField>
-                <InputText id="sandbox_name" v-model="createForm.name" autocomplete="off"
-                          :invalid="!!createForm.error" @update:modelValue="validateName"
-                          :placeholder="$t('enter_sandbox_name')" fluid
-                          autofocus @keydown.enter.prevent.stop="onDialogConfirmClick(createForm)"/>
-                <InputIcon v-if="createForm.name" class="pi pi-times" style="cursor: pointer;"
-                           @click="createForm.name = ''; validateName()" />
-              </IconField>
-            </div>
-            <div class="flex flex-col gap-1">
-              <label for="free_model_select">{{ $t('select_initial_model') }}</label>
-              <Select id="free_model_select" v-model="createForm.selectedInitialModel" :options="createForm.initialAvailableModels" optionLabel="name" :placeholder="$t('select_initial_model_note')" :emptyMessage="$t('no_available_options')" class="w-full">
-                <template #value="slotProps">
-                  <div v-if="slotProps.value" class="flex items-center">
-                    <template v-if="!modelProviderIcon(slotProps.value.provider).startsWith('pi ')">
-                      <img :src="modelProviderIcon(slotProps.value.provider)" :alt="slotProps.value.provider" class="mr-2 model-provider-icon" />
-                    </template>
-                    <i v-else :class="[modelProviderIcon(slotProps.value.provider), 'mr-2']" style="display: inline-flex; align-items: center; justify-content: center; font-size: 1.125rem; width: 18px; height: 18px;"></i>
-                    <div>{{ slotProps.value.name }}</div>
-                  </div>
-                  <span v-else>
-                    {{ slotProps.placeholder }}
-                  </span>
-                </template>
-                <template #option="slotProps">
-                  <div class="model-option-row" v-tooltip.top="modelOptionTooltip(slotProps.option)">
-                    <div class="model-option-main">
-                      <template v-if="!modelProviderIcon(slotProps.option.provider).startsWith('pi ')">
-                        <img :src="modelProviderIcon(slotProps.option.provider)" :alt="slotProps.option.provider" class="mr-2 model-provider-icon" />
-                      </template>
-                      <i v-else :class="[modelProviderIcon(slotProps.option.provider), 'mr-2']" style="display: inline-flex; align-items: center; justify-content: center; font-size: 1.125rem; width: 18px; height: 18px;"></i>
-                      <div>{{ slotProps.option.name }}</div>
-                      <i v-if="slotProps.option.isFree" class="pi pi-gift model-gift-icon"></i>
-                    </div>
-                    <div class="model-option-meta">
-                      <span class="model-usage-indicator">
-                        <i class="pi pi-box"></i>
-                        <span>&times; {{ slotProps.option.used_by_total || 0 }}</span>
-                      </span>
-                    </div>
-                  </div>
-                </template>
-              </Select>
-              <small v-if="createForm.selectedInitialModel?.isFree" class="text-surface-500 dark:text-surface-400">{{ $t('free_model_notice') }}</small>
-            </div>
-            <div v-if="createForm.orphanBkts.length > 0" class="flex flex-col gap-1">
-              <label for="orphan_bkt_select">{{ $t('attach_orphan_bkt') }}</label>
-              <Select
-                id="orphan_bkt_select"
-                v-model="createForm.orphanBktProvisionId"
-                :options="createForm.orphanBkts"
-                optionLabel="name"
-                optionValue="provision_id"
-                :placeholder="$t('select_orphan_bkt')"
-                class="w-full"
-                showClear
-              />
-            </div>
-            <div class="flex flex-col gap-1">
-              <label for="sandbox_timezone">{{ $t('timezone') }}</label>
-              <small class="text-surface-400 dark:text-surface-500 text-xs">{{ $t('timezone_note') }}</small>
-              <Select
-                id="sandbox_timezone"
-                v-model="createForm.timezone"
-                :options="supportedTimezones"
-                filter
-                class="w-full"
-              />
-            </div>
-          </template>
-          <template v-else-if="createForm.subject === 'connect_im'">
+          <template v-if="createForm.subject === 'connect_im'">
             <div class="flex flex-col gap-1">
               <label for="connect_im_profile_select">{{ $t('select_assistant') }}</label>
               <Select
@@ -824,7 +760,6 @@ import { useRouter } from 'vue-router'
 import axios from 'axios'
 import dayjs from 'dayjs'
 import { TranslationComponent, useTranslation } from 'i18next-vue'
-import { adjectives, names, uniqueNamesGenerator } from 'unique-names-generator'
 import Toolbar from 'primevue/toolbar'
 import Button from 'primevue/button'
 import ButtonGroup from 'primevue/buttongroup'
@@ -837,8 +772,6 @@ import MeterGroup from 'primevue/metergroup'
 import Popover from 'primevue/popover'
 import Tooltip from 'primevue/tooltip'
 import InputText from 'primevue/inputtext'
-import IconField from 'primevue/iconfield'
-import InputIcon from 'primevue/inputicon'
 import Textarea from 'primevue/textarea'
 import Select from 'primevue/select'
 import SelectButton from 'primevue/selectbutton'
@@ -852,6 +785,7 @@ import OverlayBadge from 'primevue/overlaybadge'
 import { useToast } from 'primevue/usetoast'
 import { z } from 'zod'
 import AgentManagerDialog from './components/AgentManagerDialog.vue'
+import CreateSandboxDialog from './components/CreateSandboxDialog.vue'
 import UsageChart from './components/UsageChart.vue'
 import openaiIcon from './assets/openai.svg'
 import openrouterIcon from './assets/openrouter.svg'
@@ -874,6 +808,7 @@ const supportedTimezones = Intl.supportedValuesOf ? Intl.supportedValuesOf('time
 const { t, i18next } = useTranslation()
 const toast = useToast()
 const router = useRouter()
+const createSandboxDialog = ref()
 const isInitialDebouncing = ref(true)
 const expandedKeys = ref({})
 
@@ -2290,11 +2225,6 @@ const createForm = reactive({
   headerKey: 'create',
   apiParams: {},
   name: '',
-  timezone: null,
-  orphanBktProvisionId: null,
-  orphanBkts: [],
-  selectedInitialModel: null,
-  initialAvailableModels: [],
   selectedProfile: null,
   agents: [],
   selectedConnectors: [],
@@ -2342,19 +2272,6 @@ const connectImButtonLabel = computed(() => {
   return t('create')
 })
 
-const fetchAttachableModels = async ({ userLimit }) => {
-  const [userRes, freeRes] = await Promise.all([
-    axios.get(`${connectorsApiPrefix}models`, {
-      params: { limit: userLimit, sort_field: 'used_by_total', sort_order: 1 }
-    }),
-    axios.get(`${connectorsApiPrefix}free_models`)
-  ])
-
-  const userModels = (userRes.data.items || []).map(m => ({ ...m, isFree: false }))
-  const freeModels = (freeRes.data.items || []).map(m => ({ ...m, isFree: true }))
-  return [...userModels, ...freeModels]
-}
-
 const fetchConnectors = async () => {
   const connectors = []
   while (true) {
@@ -2380,80 +2297,14 @@ const loadProfileConnectorBindings = async () => {
   }
 }
 
-const createSandbox = async () => {
-  createForm.subject = 'sandbox'
-  createForm.headerKey = 'create'
-  createForm.name = uniqueNamesGenerator({
-    dictionaries: [adjectives, names],
-    separator: '-'
-  })
-  createForm.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || null
-  createForm.selectedInitialModel = null
-  createForm.orphanBktProvisionId = null
-  createForm.orphanBkts = []
-
-  try {
-    const res = await axios.get(`${provisionApiPrefix}orphan-bkt`, {
-      params: { include_claimed: false }
-    })
-    createForm.orphanBkts = res.data.items || []
-  } catch (e) {
-    createForm.orphanBkts = []
-    toast.add({ severity: 'error', summary: t('error'), detail: t('err_fetch_orphan_bkts'), life: 5000 })
-    console.error(e)
-  }
-
-  createForm.apiParams = () => {
-    const url = `${provisionApiPrefix}job/sandbox_low_tier1/${createForm.name}`
-    const params = new URLSearchParams()
-    if (createForm.timezone) {
-      params.append('timezone', createForm.timezone)
-    }
-    if (i18next.language) {
-      params.append('locale', i18next.language)
-    }
-    if (createForm.orphanBktProvisionId) {
-      params.append('recover_provision_id', createForm.orphanBktProvisionId)
-    }
-    const queryString = params.toString() ? `?${params.toString()}` : ''
-    return {
-      method: 'post',
-      url: `${url}${queryString}`,
-      data: {
-        init_agents: [{
-          id: 'default',
-          display_name: null,
-          model_rid: createForm.selectedInitialModel?.id ?? null
-        }]
-      }
+const onSandboxCreateSubmitted = (response) => {
+  if (response.data?.provision_id && response.data?.touch_disk_job_id) {
+    pendingProvisionJobIds.value = {
+      ...pendingProvisionJobIds.value,
+      [response.data.provision_id]: response.data.touch_disk_job_id
     }
   }
-  createForm.error = null
-  createForm.errorKey = 'err_create_sandbox_failed'
-  createForm.loading = false
-  createForm.visible = true
-  createForm.click_off_toast = (res) => {
-    if (res.data?.provision_id && res.data?.touch_disk_job_id) {
-      pendingProvisionJobIds.value = {
-        ...pendingProvisionJobIds.value,
-        [res.data.provision_id]: res.data.touch_disk_job_id
-      }
-    }
-    immediateToast(t('patient_wait_sandbox_ready'))()
-  }
-
-  if (isLayoutDebug) {
-    createForm.initialAvailableModels = [...mockModels]
-  } else {
-    try {
-      createForm.initialAvailableModels = await fetchAttachableModels({
-        userLimit: 5
-      })
-    } catch (e) {
-      console.error('Failed to fetch models:', e)
-      createForm.initialAvailableModels = []
-    }
-  }
+  refreshViewList()
 }
 
 const initialConfirmDialogState = {
@@ -2811,20 +2662,11 @@ const reloadJobToast = (toastConfig) => (res) => {
   setTimeout(() => poll(), 1000)
 }
 
-const immediateToast = (detail) => () => {
-  toast.add({
-    severity: 'info',
-    summary: t('info'),
-    detail,
-    life: 5000
-  })
-}
-
 const onDialogConfirmClick = async (dialogState) => {
   if (dialogState.loading) return
   if (
     dialogState === createForm &&
-    ['sandbox', 'worktree'].includes(createForm.subject) &&
+    createForm.subject === 'worktree' &&
     !validateName()
   ) {
     return
@@ -3170,40 +3012,6 @@ const onPageChange = (event) => {
 
 .p-dark .model-provider-icon {
   filter: invert(1);
-}
-
-.model-usage-indicator {
-  align-items: center;
-  color: var(--p-text-color-secondary);
-  display: inline-flex;
-  font-size: 0.8rem;
-  gap: 0.25rem;
-  white-space: nowrap;
-}
-
-.model-option-row {
-  align-items: center;
-  display: flex;
-  width: 100%;
-}
-
-.model-option-main {
-  align-items: center;
-  display: inline-flex;
-  gap: 0.375rem;
-  min-width: 0;
-}
-
-.model-gift-icon {
-  color: var(--p-red-500);
-}
-
-.model-option-meta {
-  align-items: center;
-  display: inline-flex;
-  gap: 0.625rem;
-  margin-left: auto;
-  padding-left: 0.75rem;
 }
 
 .connector-provider-icon {

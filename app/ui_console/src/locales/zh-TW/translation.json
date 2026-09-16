@@ -227,7 +227,6 @@
   "select_connector": "選擇連接器",
   "enter_connect_im_name": "選擇要連接至此沙盒的即時通訊連接器。",
   "err_connect_im_failed": "無法連接即時通訊，請稍後再試。",
-  "set_ai_model": "設定 AI 模型",
   "change_ai_model": "變更 AI 模型",
   "select_model": "選擇模型",
   "select_initial_model": "初始 AI 模型",

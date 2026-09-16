@@ -227,7 +227,6 @@
   "select_connector": "Selecionar conector",
   "enter_connect_im_name": "Selecione os conectores de mensagens para conectar a este sandbox.",
   "err_connect_im_failed": "Não foi possível conectar mensagens. Tente novamente mais tarde.",
-  "set_ai_model": "Definir modelo de IA",
   "change_ai_model": "Alterar modelo de IA",
   "select_model": "Selecionar modelo",
   "select_initial_model": "Modelo de IA inicial",

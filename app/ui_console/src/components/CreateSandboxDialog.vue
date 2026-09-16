@@ -1,0 +1,433 @@
+<template>
+  <Dialog
+    v-model:visible="form.visible"
+    modal
+    :header="$t('create')"
+    :style="{ width: '28rem', maxWidth: '90vw' }"
+  >
+    <div class="flex flex-col gap-4 sandbox-form">
+      <div class="flex flex-col gap-1">
+        <label for="create_sandbox_name">{{ $t('name') }}</label>
+        <IconField>
+          <InputText
+            id="create_sandbox_name"
+            v-model="form.name"
+            autocomplete="off"
+            :invalid="!nameValidation.success"
+            :placeholder="$t('enter_sandbox_name')"
+            fluid
+            autofocus
+            @update:modelValue="validateName"
+            @keydown.enter.prevent.stop="submit"
+          />
+          <InputIcon
+            v-if="form.name"
+            class="pi pi-times clear-name"
+            @click="clearName"
+          />
+        </IconField>
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <label for="create_sandbox_model">{{ $t('select_initial_model') }}</label>
+        <Select
+          id="create_sandbox_model"
+          v-model="form.selectedInitialModel"
+          :options="form.initialAvailableModels"
+          :loading="form.initializing"
+          :disabled="form.initializing"
+          optionLabel="name"
+          :placeholder="$t('select_initial_model_note')"
+          :emptyMessage="$t('no_available_options')"
+          class="w-full"
+        >
+          <template #value="slotProps">
+            <div v-if="slotProps.value" class="flex items-center">
+              <template v-if="!modelProviderIcon(slotProps.value.provider).startsWith('pi ')">
+                <img
+                  :src="modelProviderIcon(slotProps.value.provider)"
+                  :alt="slotProps.value.provider"
+                  class="mr-2 model-provider-icon"
+                />
+              </template>
+              <i
+                v-else
+                :class="[modelProviderIcon(slotProps.value.provider), 'mr-2']"
+                class="model-provider-fallback"
+              />
+              <div>{{ slotProps.value.name }}</div>
+            </div>
+            <span v-else>{{ slotProps.placeholder }}</span>
+          </template>
+          <template #option="slotProps">
+            <div
+              class="model-option-row"
+              v-tooltip.top="modelOptionTooltip(slotProps.option)"
+            >
+              <div class="model-option-main">
+                <template v-if="!modelProviderIcon(slotProps.option.provider).startsWith('pi ')">
+                  <img
+                    :src="modelProviderIcon(slotProps.option.provider)"
+                    :alt="slotProps.option.provider"
+                    class="mr-2 model-provider-icon"
+                  />
+                </template>
+                <i
+                  v-else
+                  :class="[modelProviderIcon(slotProps.option.provider), 'mr-2']"
+                  class="model-provider-fallback"
+                />
+                <div>{{ slotProps.option.name }}</div>
+                <i v-if="slotProps.option.isFree" class="pi pi-gift model-gift-icon" />
+              </div>
+              <div class="model-option-meta">
+                <span class="model-usage-indicator">
+                  <i class="pi pi-box" />
+                  <span>&times; {{ slotProps.option.used_by_total || 0 }}</span>
+                </span>
+              </div>
+            </div>
+          </template>
+        </Select>
+        <small
+          v-if="form.selectedInitialModel?.isFree"
+          class="text-surface-500 dark:text-surface-400"
+        >
+          {{ $t('free_model_notice') }}
+        </small>
+      </div>
+
+      <div v-if="form.initializing || form.orphanBkts.length > 0" class="flex flex-col gap-1">
+        <label for="create_sandbox_backup">{{ $t('attach_orphan_bkt') }}</label>
+        <Select
+          id="create_sandbox_backup"
+          v-model="form.orphanBktProvisionId"
+          :options="form.orphanBkts"
+          :loading="form.initializing"
+          :disabled="form.initializing"
+          optionLabel="name"
+          optionValue="provision_id"
+          :placeholder="$t('select_orphan_bkt')"
+          class="w-full"
+          showClear
+        />
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <label for="create_sandbox_timezone">{{ $t('timezone') }}</label>
+        <small class="text-surface-400 dark:text-surface-500 text-xs">
+          {{ $t('timezone_note') }}
+        </small>
+        <Select
+          id="create_sandbox_timezone"
+          v-model="form.timezone"
+          :options="supportedTimezones"
+          filter
+          class="w-full"
+        />
+      </div>
+
+      <Message v-if="form.error" size="small" severity="error" variant="simple">
+        <TranslationComponent :translation="form.error">
+          <template #pricing-link>
+            <a href="/pricing" class="text-primary-500 hover:underline">
+              {{ $t('view_plans') }}
+            </a>
+          </template>
+        </TranslationComponent>
+      </Message>
+    </div>
+
+    <div class="dialog-actions">
+      <Button
+        type="button"
+        :label="$t('cancel')"
+        severity="secondary"
+        :disabled="form.loading"
+        @click="form.visible = false"
+      />
+      <Button
+        type="button"
+        :label="$t('create')"
+        :disabled="form.initializing || form.loading || !nameValidation.success"
+        :loading="form.loading"
+        @click="submit"
+      />
+    </div>
+  </Dialog>
+</template>
+
+<script setup>
+import axios from 'axios'
+import { computed, reactive } from 'vue'
+import { TranslationComponent, useTranslation } from 'i18next-vue'
+import { adjectives, names, uniqueNamesGenerator } from 'unique-names-generator'
+import { z } from 'zod'
+
+import Button from 'primevue/button'
+import Dialog from 'primevue/dialog'
+import IconField from 'primevue/iconfield'
+import InputIcon from 'primevue/inputicon'
+import InputText from 'primevue/inputtext'
+import Message from 'primevue/message'
+import Select from 'primevue/select'
+import Tooltip from 'primevue/tooltip'
+import { useToast } from 'primevue/usetoast'
+
+import highclawsIcon from '../assets/highclaws.svg'
+import mimoIcon from '../assets/mimo.svg'
+import nousIcon from '../assets/nous.svg'
+import openaiIcon from '../assets/openai.svg'
+import opencodeZenIcon from '../assets/opencode.ico'
+import openrouterIcon from '../assets/openrouter.svg'
+
+const props = defineProps({
+  provisionApiPrefix: { type: String, required: true },
+  connectorsApiPrefix: { type: String, required: true },
+  mockModels: { type: Array, default: () => [] },
+  layoutDebug: { type: Boolean, default: false }
+})
+const emit = defineEmits(['submitted'])
+
+const { t, i18next } = useTranslation()
+const toast = useToast()
+const vTooltip = Tooltip
+const supportedTimezones = Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : []
+
+const nameSchema = z.string()
+  .min(1, { message: 'err_name_required' })
+  .max(32, { message: 'err_name_too_long' })
+  .regex(/^[\p{L}\p{N}_-]+$/u, { message: 'err_name_invalid_format' })
+
+const form = reactive({
+  visible: false,
+  name: '',
+  timezone: null,
+  orphanBktProvisionId: null,
+  orphanBkts: [],
+  selectedInitialModel: null,
+  initialAvailableModels: [],
+  error: null,
+  initializing: false,
+  loading: false
+})
+
+const nameValidation = computed(() => nameSchema.safeParse(form.name))
+
+const modelProviderIcon = (provider) => {
+  const icons = {
+    openrouter: openrouterIcon,
+    nous: nousIcon,
+    'opencode-zen': opencodeZenIcon,
+    'opencode-go': opencodeZenIcon,
+    'openai-codex': openaiIcon,
+    highclaws: highclawsIcon,
+    'mimo-tokenplan': mimoIcon
+  }
+  return icons[provider] || openaiIcon
+}
+
+const modelOptionTooltip = (model) => t('model_option_tooltip', {
+  name: model.name,
+  free: model.isFree ? t('yes') : t('no'),
+  count: model.used_by_total || 0
+})
+
+const parseErrorDetail = (error) => {
+  const detail = error?.response?.data?.detail || error?.detail
+  const code = detail?.code || error?.response?.data?.error_code || error?.error_code
+  if (code && i18next.exists(`error_code_${code}`)) {
+    return t(`error_code_${code}`)
+  }
+  return t('err_create_sandbox_failed')
+}
+
+const validateName = () => {
+  const result = nameValidation.value
+  form.error = result.success ? null : t(result.error.issues[0].message)
+  return result.success
+}
+
+const clearName = () => {
+  form.name = ''
+  validateName()
+}
+
+const fetchAttachableModels = async () => {
+  const [userRes, freeRes] = await Promise.all([
+    axios.get(`${props.connectorsApiPrefix}models`, {
+      params: { limit: 5, sort_field: 'used_by_total', sort_order: 1 }
+    }),
+    axios.get(`${props.connectorsApiPrefix}free_models`)
+  ])
+  const userModels = (userRes.data.items || []).map((model) => ({
+    ...model,
+    isFree: false
+  }))
+  const freeModels = (freeRes.data.items || []).map((model) => ({
+    ...model,
+    isFree: true
+  }))
+  return [...userModels, ...freeModels]
+}
+
+const open = async () => {
+  if (form.initializing || form.loading) return
+  Object.assign(form, {
+    visible: true,
+    name: uniqueNamesGenerator({ dictionaries: [adjectives, names], separator: '-' }),
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || null,
+    orphanBktProvisionId: null,
+    orphanBkts: [],
+    selectedInitialModel: null,
+    initialAvailableModels: [],
+    error: null,
+    initializing: true,
+    loading: false
+  })
+
+  if (props.layoutDebug) {
+    form.initialAvailableModels = [...props.mockModels]
+  } else {
+    const [backups, models] = await Promise.allSettled([
+      axios.get(`${props.provisionApiPrefix}orphan-bkt`, {
+        params: { include_claimed: false }
+      }),
+      fetchAttachableModels()
+    ])
+    if (backups.status === 'fulfilled') {
+      form.orphanBkts = backups.value.data.items || []
+    } else {
+      console.error('Failed to fetch orphan backups:', backups.reason)
+      toast.add({
+        severity: 'error',
+        summary: t('error'),
+        detail: t('err_fetch_orphan_bkts'),
+        life: 5000
+      })
+    }
+    if (models.status === 'fulfilled') {
+      form.initialAvailableModels = models.value
+    } else {
+      console.error('Failed to fetch models:', models.reason)
+    }
+  }
+  form.initializing = false
+}
+
+const submit = async () => {
+  if (form.initializing || form.loading || !validateName()) return
+  form.loading = true
+  form.error = null
+
+  const params = new URLSearchParams()
+  if (form.timezone) params.append('timezone', form.timezone)
+  if (i18next.language) params.append('locale', i18next.language)
+  if (form.orphanBktProvisionId) {
+    params.append('recover_provision_id', form.orphanBktProvisionId)
+  }
+  const query = params.toString() ? `?${params.toString()}` : ''
+
+  try {
+    const response = await axios.post(
+      `${props.provisionApiPrefix}job/sandbox_low_tier1/${form.name}${query}`,
+      {
+        init_agents: [{
+          id: 'default',
+          display_name: null,
+          model_rid: form.selectedInitialModel?.id ?? null
+        }]
+      }
+    )
+    form.visible = false
+    toast.add({
+      severity: 'info',
+      summary: t('info'),
+      detail: t('patient_wait_sandbox_ready'),
+      life: 5000
+    })
+    emit('submitted', response)
+  } catch (error) {
+    console.error('Failed to create sandbox:', error)
+    form.error = parseErrorDetail(error)
+  } finally {
+    form.loading = false
+  }
+}
+
+defineExpose({ open })
+</script>
+
+<style scoped>
+.sandbox-form {
+  margin-bottom: 2.5rem;
+  margin-top: 1.5rem;
+}
+
+.clear-name {
+  cursor: pointer;
+}
+
+.dialog-actions {
+  display: flex;
+  gap: 2rem;
+  justify-content: center;
+}
+
+.model-provider-icon,
+.model-provider-fallback {
+  height: 18px;
+  width: 18px;
+}
+
+.model-provider-icon {
+  object-fit: contain;
+}
+
+.model-provider-fallback {
+  align-items: center;
+  display: inline-flex;
+  font-size: 1.125rem;
+  justify-content: center;
+}
+
+.model-option-row,
+.model-option-main,
+.model-option-meta,
+.model-usage-indicator {
+  align-items: center;
+  display: flex;
+}
+
+.model-option-row {
+  justify-content: space-between;
+  width: 100%;
+}
+
+.model-option-main,
+.model-usage-indicator {
+  gap: 0.25rem;
+}
+
+.model-option-meta {
+  color: var(--p-text-color-secondary);
+  font-size: 0.85rem;
+}
+
+.model-gift-icon {
+  color: var(--p-primary-color);
+  margin-left: 0.25rem;
+}
+
+.w-full {
+  width: 100%;
+}
+
+:root[class~="p-dark"] .model-provider-icon {
+  filter: invert(0.9) brightness(1.2);
+}
+
+:root[class~="p-dark"] img[src*="opencode.ico"] {
+  filter: none;
+}
+</style>

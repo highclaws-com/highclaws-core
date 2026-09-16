@@ -227,7 +227,6 @@
   "select_connector": "选择连接器",
   "enter_connect_im_name": "选择通讯软件连接器到此沙箱。",
   "err_connect_im_failed": "连接通讯软件失败，请稍后再试。",
-  "set_ai_model": "设置 AI 模型",
   "change_ai_model": "更换 AI 模型",
   "select_model": "选择模型",
   "select_initial_model": "初始 AI 模型",

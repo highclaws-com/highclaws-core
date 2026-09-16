@@ -227,7 +227,6 @@
   "select_connector": "Select Connector",
   "enter_connect_im_name": "Select messaging apps to connect to this sandbox.",
   "err_connect_im_failed": "Failed to connect messaging apps. Please try again later.",
-  "set_ai_model": "Set AI Model",
   "change_ai_model": "Change AI Model",
   "select_model": "Select Model",
   "select_initial_model": "Initial AI Model",

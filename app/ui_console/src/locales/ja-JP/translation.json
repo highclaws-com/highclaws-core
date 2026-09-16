@@ -227,7 +227,6 @@
   "select_connector": "コネクタを選択",
   "enter_connect_im_name": "このサンドボックスに接続するIMコネクタを選択してください。（複数可）",
   "err_connect_im_failed": "メッセージアプリを接続できませんでした。しばらくしてからもう一度お試しください。",
-  "set_ai_model": "AIモデルを設定",
   "change_ai_model": "AIモデルを変更",
   "select_model": "モデルを選択",
   "select_initial_model": "初期AIモデル",
