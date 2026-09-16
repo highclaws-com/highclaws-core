@@ -391,43 +391,45 @@ defineExpose({ open })
   justify-content: center;
 }
 
-.model-option-row,
-.model-option-main,
-.model-option-meta,
 .model-usage-indicator {
   align-items: center;
-  display: flex;
+  color: var(--p-text-color-secondary);
+  display: inline-flex;
+  font-size: 0.8rem;
+  gap: 0.25rem;
+  white-space: nowrap;
 }
 
 .model-option-row {
-  justify-content: space-between;
+  align-items: center;
+  display: flex;
   width: 100%;
 }
 
-.model-option-main,
-.model-usage-indicator {
-  gap: 0.25rem;
+.model-option-main {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.375rem;
+  min-width: 0;
 }
 
 .model-option-meta {
-  color: var(--p-text-color-secondary);
-  font-size: 0.85rem;
+  align-items: center;
+  display: inline-flex;
+  gap: 0.625rem;
+  margin-left: auto;
+  padding-left: 0.75rem;
 }
 
 .model-gift-icon {
   color: var(--p-red-500);
-  margin-left: 0.25rem;
 }
 
 .w-full {
   width: 100%;
 }
 
-:root[class~="p-dark"] .model-provider-icon {
-  filter: invert(0.9) brightness(1.2);
-}
-
-:root[class~="p-dark"] img[src*="opencode.ico"] {
-  filter: none;
+.p-dark .model-provider-icon {
+  filter: invert(1);
 }
 </style>
