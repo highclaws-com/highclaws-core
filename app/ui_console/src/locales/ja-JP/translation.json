@@ -400,7 +400,7 @@
     "send_greeting": "あいさつを送信",
     "mock_model_response": "こんにちは。お手伝いできます。",
     "wait_sandbox_ready": "サンドボックスを準備中です。",
-    "model_test_failed": "接続されているモデルから応答がありません。もう一度お試しいただくか、別のモデルを接続してください。",
+    "model_test_failed": "接続されているモデルから応答がありません。もう一度試すか、{action}へ進んで別のモデルを選択してください。",
     "step_connector": "コネクターを作成して接続する",
     "connector_created": "コネクターを作成済み",
     "connector_bound": "{{connector}} を {{sandbox}} に接続済み",

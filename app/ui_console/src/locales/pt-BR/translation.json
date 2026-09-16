@@ -400,7 +400,7 @@
     "send_greeting": "Enviar saudação",
     "mock_model_response": "Olá! Estou pronto para ajudar.",
     "wait_sandbox_ready": "O sandbox está sendo preparado.",
-    "model_test_failed": "O modelo vinculado não respondeu. Tente novamente ou vincule outro modelo.",
+    "model_test_failed": "O modelo vinculado não respondeu. Tente novamente ou acesse {action} para escolher outro modelo.",
     "step_connector": "Criar e vincular um conector",
     "connector_created": "Conector criado",
     "connector_bound": "{{connector}} conectado ao {{sandbox}}",

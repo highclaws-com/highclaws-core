@@ -400,7 +400,7 @@
     "send_greeting": "Send greeting",
     "mock_model_response": "Hello! I am ready to help.",
     "wait_sandbox_ready": "Sandbox is preparing.",
-    "model_test_failed": "The bound model did not respond. Try again or bind a different model.",
+    "model_test_failed": "The bound model did not respond. Try again or go to {action} to choose a different model.",
     "step_connector": "Create and bind a connector",
     "connector_created": "Connector created",
     "connector_bound": "{{connector}} connected to {{sandbox}}",

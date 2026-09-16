@@ -126,7 +126,6 @@
                             <RouterLink
                               class="checklist-action-link"
                               :to="{ name: 'Sandbox' }"
-                              v-bind="externalLink"
                             >
                               {{ $t('configure_agents') }}
                             </RouterLink>
@@ -175,7 +174,16 @@
                     :closable="false"
                     class="exercise-message"
                   >
-                    {{ $t('get_started.model_test_failed') }}
+                    <TranslationComponent :translation="$t('get_started.model_test_failed')">
+                      <template #action>
+                        <RouterLink
+                          class="checklist-action-link"
+                          :to="{ name: 'Sandbox' }"
+                        >
+                          {{ $t('configure_agents') }}
+                        </RouterLink>
+                      </template>
+                    </TranslationComponent>
                   </Message>
                 </div>
 

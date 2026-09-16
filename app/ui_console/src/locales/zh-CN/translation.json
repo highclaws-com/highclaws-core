@@ -400,7 +400,7 @@
     "send_greeting": "发送问候",
     "mock_model_response": "你好！我可以帮助你。",
     "wait_sandbox_ready": "沙箱准备中。",
-    "model_test_failed": "绑定的模型未回复，请重新再试或者尝试更换绑定模型。",
+    "model_test_failed": "绑定的模型未回复，请重试，或前往{action}更换模型。",
     "step_connector": "创建并绑定连接器",
     "connector_created": "已创建连接器",
     "connector_bound": "已将 {{connector}} 绑定到 {{sandbox}}",

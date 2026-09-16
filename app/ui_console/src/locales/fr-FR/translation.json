@@ -400,7 +400,7 @@
     "send_greeting": "Envoyer un message",
     "mock_model_response": "Bonjour ! Je suis prêt à vous aider.",
     "wait_sandbox_ready": "La sandbox est en préparation.",
-    "model_test_failed": "Le modèle associé n’a pas répondu. Réessayez ou associez un autre modèle.",
+    "model_test_failed": "Le modèle associé n’a pas répondu. Réessayez ou accédez à {action} pour choisir un autre modèle.",
     "step_connector": "Créer et associer un connecteur",
     "connector_created": "Connecteur créé",
     "connector_bound": "{{connector}} connecté à {{sandbox}}",
