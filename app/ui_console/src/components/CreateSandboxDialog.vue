@@ -272,9 +272,9 @@ const fetchAttachableModels = async () => {
 }
 
 const open = async () => {
+  form.visible = true
   if (form.initializing || form.loading) return
   Object.assign(form, {
-    visible: true,
     name: uniqueNamesGenerator({ dictionaries: [adjectives, names], separator: '-' }),
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || null,
     orphanBktProvisionId: null,

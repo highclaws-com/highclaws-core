@@ -2221,7 +2221,7 @@ const modelHistoryStats = computed(() => ({
 
 const createForm = reactive({
   visible: false,
-  subject: 'sandbox',
+  subject: '',
   headerKey: 'create',
   apiParams: {},
   name: '',
