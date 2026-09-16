@@ -385,7 +385,7 @@
   "get_started": {
     "nav": "안내",
     "title": "빠른 시작",
-    "intro": "아래 단계를 완료하여 AI 어시스턴트가 도울 준비를 마치세요.",
+    "intro": "아래 단계에 따라 AI 어시스턴트 설정을 완료하세요.",
     "loading": "설정을 확인하는 중...",
     "next": "다음",
     "back": "이전 단계",
@@ -393,7 +393,7 @@
     "plan_description": "현재 요금제:",
     "step_sandbox_model": "샌드박스를 만들고 AI 모델 연결",
     "sandbox_created": "샌드박스 생성 완료",
-    "wait_for_sandbox_action": "샌드박스 상태가 “{{status}}”이 될 때까지 잠시 기다린 후 {action}으로 이동하세요",
+    "wait_for_sandbox_action": "샌드박스 상태가 “{{status}}”이 되면 {action}(으)로 이동하세요",
     "sandbox_menu_hint": "(샌드박스 행 맨 오른쪽의 {menu} 드롭다운 메뉴 클릭)",
     "model_bound": "{{sandbox}} 샌드박스에 {{model}} 모델 연결 완료",
     "model_working": "모델 엔드포인트 작동 중",

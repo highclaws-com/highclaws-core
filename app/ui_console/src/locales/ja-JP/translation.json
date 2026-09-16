@@ -385,7 +385,7 @@
   "get_started": {
     "nav": "ガイド",
     "title": "クイックスタート",
-    "intro": "以下の手順を完了して、AIアシスタントがサポートできるように準備しましょう。",
+    "intro": "以下の手順に従って、AIアシスタントの設定を完了してください。",
     "loading": "設定を確認しています...",
     "next": "次へ",
     "back": "前のステップ",
@@ -393,7 +393,7 @@
     "plan_description": "現在のプラン：",
     "step_sandbox_model": "サンドボックスを作成して AI モデルを割り当てる",
     "sandbox_created": "サンドボックスを作成済み",
-    "wait_for_sandbox_action": "サンドボックスのステータスが「{{status}}」になるまでしばらくお待ちください。その後、{action}へ進んでください",
+    "wait_for_sandbox_action": "サンドボックスのステータスが「{{status}}」になったら、{action}へ進んでください",
     "sandbox_menu_hint": "（サンドボックス行の右端にある {menu} ドロップダウンメニューをクリック）",
     "model_bound": "{{model}} を {{sandbox}} に接続済み",
     "model_working": "モデルのエンドポイントが動作中",

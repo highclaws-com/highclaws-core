@@ -385,7 +385,7 @@
   "get_started": {
     "nav": "Guide",
     "title": "Quick start",
-    "intro": "Complete the steps below to get your AI assistant ready to help.",
+    "intro": "Follow the steps below to finish setting up your AI assistant.",
     "loading": "Checking your setup...",
     "next": "Next",
     "back": "Previous",
@@ -393,7 +393,7 @@
     "plan_description": "Your current plan:",
     "step_sandbox_model": "Create a sandbox and bind an AI model",
     "sandbox_created": "Sandbox created",
-    "wait_for_sandbox_action": "Wait until the sandbox status is “{{status}}”, then go to {action}",
+    "wait_for_sandbox_action": "When the sandbox status is “{{status}}”, go to {action}",
     "sandbox_menu_hint": "(click the {menu} dropdown menu at the far right of the sandbox row)",
     "model_bound": "{{model}} connected to {{sandbox}}",
     "model_working": "Model endpoint working",

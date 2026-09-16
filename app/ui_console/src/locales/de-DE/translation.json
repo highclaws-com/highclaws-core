@@ -385,7 +385,7 @@
   "get_started": {
     "nav": "Guide",
     "title": "Schnellstart",
-    "intro": "Führen Sie die folgenden Schritte aus, damit Ihr KI-Assistent für Sie bereit ist.",
+    "intro": "Folgen Sie den nachstehenden Schritten, um die Einrichtung Ihres KI-Assistenten abzuschließen.",
     "loading": "Einrichtung wird geprüft...",
     "next": "Weiter",
     "back": "Vorheriger Schritt",
@@ -393,7 +393,7 @@
     "plan_description": "Ihr aktueller Tarif:",
     "step_sandbox_model": "Sandbox erstellen und KI-Modell verbinden",
     "sandbox_created": "Sandbox erstellt",
-    "wait_for_sandbox_action": "Warten Sie bitte geduldig, bis der Sandbox-Status „{{status}}“ lautet, und rufen Sie anschließend {action} auf",
+    "wait_for_sandbox_action": "Sobald der Sandbox-Status „{{status}}“ lautet, gehen Sie zu {action}",
     "sandbox_menu_hint": "(klicken Sie ganz rechts in der Sandbox-Zeile auf das Dropdown-Menü {menu})",
     "model_bound": "{{model}} mit {{sandbox}} verbunden",
     "model_working": "Modell-Endpunkt funktionsfähig",

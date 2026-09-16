@@ -385,7 +385,7 @@
   "get_started": {
     "nav": "導覽",
     "title": "快速開始",
-    "intro": "完成下面步驟，讓你的 AI 助手準備好為你服務。",
+    "intro": "請按以下步驟完成設定，讓你的 AI 助手準備就緒。",
     "loading": "正在檢查設定……",
     "next": "下一步",
     "back": "上一步",
@@ -393,7 +393,7 @@
     "plan_description": "你目前的方案：",
     "step_sandbox_model": "建立沙盒並綁定 AI 模型",
     "sandbox_created": "已建立沙盒",
-    "wait_for_sandbox_action": "請耐心等待沙盒{{status}}，然後前往{action}",
+    "wait_for_sandbox_action": "沙盒狀態變為「{{status}}」後，請前往{action}",
     "sandbox_menu_hint": "（點擊沙盒最右側的 {menu} 下拉選單）",
     "model_bound": "已將 {{model}} 綁定至 {{sandbox}}",
     "model_working": "模型端點可用",
