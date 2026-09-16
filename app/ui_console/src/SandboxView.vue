@@ -37,7 +37,7 @@
             <span
               v-else-if="slotProps.node.data.type === 'worktree'"
               class="clickable-icon"
-              @click.stop="openUrl(withPreferredSettings(`${slotProps.node.data.hostUrl}/file-browser/${slotProps.node.data.name}${isTutorial(slotProps.node.data.name) ? '?context=tutorial' : ''}`))"
+              @click.stop="openUrl(withPreferredSettings(`${slotProps.node.data.hostUrl}/file-browser/${slotProps.node.data.name}/${isTutorial(slotProps.node.data.name) ? '?context=tutorial' : ''}`))"
             >
               <i :class="getNodeIcon(slotProps.node)" style="margin-right: 0.5rem;"></i>
               {{ $t(slotProps.node.data.type) }}
@@ -2111,7 +2111,7 @@ const activeActionItems = computed(() => {
         key: 'open_worktree',
         label: t('open'),
         icon: 'pi pi-external-link',
-        command: () => { openUrl(withPreferredSettings(`${node.data.hostUrl}/file-browser/${node.data.name}${isTutorial(node.data.name) ? '?context=tutorial' : ''}`)) }
+        command: () => { openUrl(withPreferredSettings(`${node.data.hostUrl}/file-browser/${node.data.name}/${isTutorial(node.data.name) ? '?context=tutorial' : ''}`)) }
       },
       {
         key: 'sync',

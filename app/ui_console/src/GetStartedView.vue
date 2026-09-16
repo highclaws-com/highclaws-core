@@ -640,7 +640,7 @@ const tutorialUrl = computed(() => {
   if (!worktree) return null
   const name = encodeURIComponent(worktree.name)
   const url = new URL(
-    `https://${steps[2].data.connectorBinding.host}/file-browser/${name}`,
+    `https://${steps[2].data.connectorBinding.host}/file-browser/${name}/`,
     window.location.origin
   )
   url.searchParams.set('context', 'tutorial')
