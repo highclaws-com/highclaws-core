@@ -126,6 +126,7 @@
                             <RouterLink
                               class="checklist-action-link"
                               :to="{ name: 'Sandbox' }"
+                              v-bind="externalLink"
                             >
                               {{ $t('configure_agents') }}
                             </RouterLink>
@@ -179,6 +180,7 @@
                         <RouterLink
                           class="checklist-action-link"
                           :to="{ name: 'Sandbox' }"
+                          v-bind="externalLink"
                         >
                           {{ $t('configure_agents') }}
                         </RouterLink>
