@@ -711,7 +711,7 @@ services:
       - PYTHONUNBUFFERED=1
       - DB_CONN_INFO=host=db port=5432 user=postgres password=${SANDBOX_DB_PASSWORD} dbname=postgres
       - HERMES_API_BASE_URL=http://sandbox_env:8642
-      - HERMES_API_KEY=hermes-api-server-key
+      - HERMES_API_KEY=${HERMES_DUMMY_API_KEY}
     depends_on:
       db:
         condition: service_healthy
@@ -962,6 +962,7 @@ services:
       - BROWSER_HOST=web_browser
       - BROWSER_PORT=9223
       - EVENT_API_BASE_URL=http://sandbox_event:8000
+      - HERMES_API_KEY=${HERMES_DUMMY_API_KEY}
       - DB_HOST=db
       - DB_PORT=5432
       - DB_USER=postgres
