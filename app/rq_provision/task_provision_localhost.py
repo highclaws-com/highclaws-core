@@ -34,11 +34,19 @@ def _compose_cmd(project, env_file, *args):
 
 def _compose(project, env_file, *args, check=True):
     repo_dir = Path(os.environ["LOCALHOST_REPO_DIR"])
-    return subprocess.run(
+    result = subprocess.run(
         _compose_cmd(project, env_file, *args),
         cwd=repo_dir,
-        check=check,
+        stderr=subprocess.PIPE,
+        text=True,
     )
+    if check and result.returncode != 0:
+        raise RuntimeError(
+            f"docker compose {' '.join(args)}"
+            f" returned exit status {result.returncode}"
+            f"\n{result.stderr}"
+        )
+    return result
 
 
 def _prepare_runtime_binds(project, env_file, sandbox_mnt_dir):
