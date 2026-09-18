@@ -561,6 +561,7 @@ const connectorProviderIcon = (provider) => {
     Slack: 'pi pi-slack',
     Feishu: larkIcon,
     Line: lineIcon,
+    Photon: 'pi pi-apple',
   }
   return icons[provider] || 'pi pi-link'
 }
@@ -888,6 +889,17 @@ const connectorProviderOptions = [
       channel_secret: { required: true, validator: '^.+$' },
       allowed_users: { required: true, validator: '^U[A-Za-z0-9]+(,U[A-Za-z0-9]+)*$' },
       home_channel: { required: false, validator: '^U[A-Za-z0-9]*$' }
+    }
+  },
+  {
+    label: 'Photon (iMessage)',
+    value: 'Photon',
+    keysSchema: {
+      project_id: { required: true, validator: '^.+$' },
+      project_secret: { required: true, validator: '^.+$' },
+      allowed_users: { required: true, validator: '^\\+[1-9]\\d{6,14}(,\\+[1-9]\\d{6,14})*$' },
+      home_channel: { required: false, validator: '^.*$' },
+      home_channel_name: { required: false, validator: '^.*$' }
     }
   },
 ]

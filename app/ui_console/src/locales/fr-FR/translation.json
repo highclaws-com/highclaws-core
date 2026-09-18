@@ -49,6 +49,8 @@
   "app_token": "Jeton d'application",
   "app_id": "App ID",
   "app_secret": "App Secret",
+  "project_id": "ID du projet",
+  "project_secret": "Secret du projet",
   "channel_access_token": "Channel Access Token",
   "channel_secret": "Channel Secret",
   "domain": "Domaine",

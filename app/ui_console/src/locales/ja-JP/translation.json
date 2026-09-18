@@ -49,6 +49,8 @@
   "app_token": "App トークン",
   "app_id": "App ID",
   "app_secret": "App Secret",
+  "project_id": "プロジェクトID",
+  "project_secret": "プロジェクトシークレット",
   "channel_access_token": "Channel Access Token",
   "channel_secret": "Channel Secret",
   "domain": "ドメイン",

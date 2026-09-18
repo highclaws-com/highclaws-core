@@ -49,6 +49,8 @@
   "app_token": "App 令牌",
   "app_id": "App ID",
   "app_secret": "App Secret",
+  "project_id": "项目 ID",
+  "project_secret": "项目密钥",
   "channel_access_token": "Channel Access Token",
   "channel_secret": "Channel Secret",
   "domain": "域名",

@@ -49,6 +49,8 @@
   "app_token": "앱 토큰",
   "app_id": "앱 ID",
   "app_secret": "앱 시크릿",
+  "project_id": "프로젝트 ID",
+  "project_secret": "프로젝트 시크릿",
   "channel_access_token": "채널 액세스 토큰",
   "channel_secret": "채널 시크릿",
   "domain": "도메인",

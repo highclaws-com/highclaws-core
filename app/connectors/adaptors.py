@@ -72,4 +72,10 @@ def connector_keys(provider: str, auth_method: str, key: dict[str, Any]) -> tupl
         redacted = _required(key, "token")
         return _fingerprint(f"{provider}:{raw_token}"), _redact_token(redacted)
 
+    if provider == "Photon":
+        project_id = _required(key, "project_id")
+        _required(key, "project_secret")
+        _required(key, "allowed_users")
+        return _fingerprint(f"{provider}:{project_id}"), _redact_token(project_id)
+
     raise NotImplementedError(f"Provider {provider} not implemented")

@@ -1419,6 +1419,7 @@ const connectorIcon = (c) => {
     weixin: weixinIcon,
     feishu: larkIcon,
     line: lineIcon,
+    photon: 'pi pi-apple',
   }
   return icons[c] || 'pi pi-link'
 }

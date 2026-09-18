@@ -49,6 +49,8 @@
   "app_token": "Token de la aplicación",
   "app_id": "ID de la aplicación",
   "app_secret": "Secreto de la app",
+  "project_id": "ID del proyecto",
+  "project_secret": "Secreto del proyecto",
   "channel_access_token": "Token de acceso del canal",
   "channel_secret": "Secreto del canal",
   "domain": "Dominio",
