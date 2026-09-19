@@ -51,7 +51,10 @@ sandboxes_down() {
             -f sandbox_server.localhost.yml \
             --env-file "$env_file" \
             down
+        sudo umount -l "$sandbox_dir"/jfs* 2>/dev/null || true
+        sudo rm -rf "$sandbox_dir"
     done
+    sudo umount -l mnt/*/jfs* 2>/dev/null || true
 }
 
 reset_all() {
@@ -66,7 +69,7 @@ reset_all() {
     docker container prune -f
     docker volume ls -q | xargs -r docker volume rm
     docker network prune -f
-    sudo umount mnt/*/jfs* 2>/dev/null || true
+    sudo umount -l mnt/*/jfs* 2>/dev/null || true
     sudo rm -rf mnt
 }
 
