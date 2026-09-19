@@ -2845,19 +2845,23 @@ const remoteDesktopDialog = reactive({
   error: null
 })
 
-/* The Guacamole web UI trails the service toggle: /desktop/ can still error
-   right after the service is on. Probe once; if it isn't up, the user can
-   restart the service. */
+/* The Guacamole web UI trails the service toggle: /desktop/ keeps erroring
+   while the Java app boots. Poll until it answers instead of probing once, so
+   the panel button does not stay stuck. */
 const probeRemoteDesktopPanel = async () => {
   remoteDesktopDialog.panelReady = false
-  try {
-    await axios.get(`${remoteDesktopDialog.hostUrl}/desktop/`, {
-      timeout: 5000,
-      withCredentials: true
-    })
-    remoteDesktopDialog.panelReady = true
-  } catch {
-    remoteDesktopDialog.panelReady = false
+  for (let attempt = 0; attempt < 15; attempt++) {
+    if (!remoteDesktopDialog.enabled) return
+    try {
+      await axios.get(`${remoteDesktopDialog.hostUrl}/desktop/`, {
+        timeout: 5000,
+        withCredentials: true
+      })
+      remoteDesktopDialog.panelReady = true
+      return
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    }
   }
 }
 
