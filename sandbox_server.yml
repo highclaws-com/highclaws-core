@@ -717,6 +717,11 @@ services:
       POSTGRESQL_DATABASE: ${GUACAMOLE_DB_NAME}
       POSTGRESQL_USERNAME: ${GUACAMOLE_DB_USER}
       POSTGRESQL_PASSWORD: ${GUACAMOLE_DB_PASSWORD}
+      # Serve the app at /desktop. The sandbox gateway injects the
+      # X-Remote-User identity header, so Guacamole skips its login page.
+      WEBAPP_CONTEXT: desktop
+      HTTP_AUTH_ENABLED: "true"
+      HTTP_AUTH_HEADER: X-Remote-User
     depends_on:
       db:
         condition: service_healthy
