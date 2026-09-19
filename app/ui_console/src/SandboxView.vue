@@ -731,7 +731,7 @@
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <span style="word-break: break-word; line-height: 1.5;" v-html="$t('db_info_description', { dbName: dbInfoDialog.dbName })"></span>
           <Textarea :value="getDbInfoPromptText()"
-                    rows="7" readonly disabled style="width: 100%; resize: none; font-size: 0.85rem; word-break: break-word; background: var(--p-textarea-background);" />
+                    rows="7" readonly disabled class="prompt-textarea" />
         </div>
         <div class="flex" style="gap: 2rem; justify-content: center;">
           <Select v-model="dbInfoDialog.promptLang" :options="dbPromptLangs" optionLabel="name" optionValue="code" :emptyMessage="$t('no_available_options')" style="flex: 0 0 20%; max-width: 14rem;" />
@@ -747,6 +747,57 @@
             style="flex: 0 0 20%; max-width: 14rem; justify-content: center;"
             autofocus
           />
+        </div>
+      </Dialog>
+
+      <!-- Remote Desktop Dialog -->
+      <Dialog v-model:visible="remoteDesktopDialog.visible" modal :header="$t('remote_desktop')" :style="{ width: '34rem', maxWidth: '90vw' }">
+        <div class="flex flex-col gap-4 mt-4">
+          <Message size="small" icon="pi pi-info-circle">
+            {{ $t('remote_desktop_description') }}
+          </Message>
+
+          <div class="flex items-center gap-4">
+            <label for="remote_desktop_switch">{{ $t('remote_desktop_service') }}</label>
+            <ToggleSwitch
+              inputId="remote_desktop_switch"
+              v-model="remoteDesktopDialog.enabled"
+              :disabled="remoteDesktopDialog.loading"
+              @change="toggleRemoteDesktop"
+            />
+            <Button
+              v-if="remoteDesktopDialog.enabled"
+              :label="$t('remote_desktop_panel')"
+              icon="pi pi-external-link"
+              size="small"
+              class="ml-auto"
+              @click="openUrl(withPreferredSettings(`${remoteDesktopDialog.hostUrl}/guacamole/`))"
+            />
+          </div>
+
+          <div v-if="remoteDesktopDialog.enabled" class="flex flex-col gap-2 w-full pt-4">
+            <label for="remote_desktop_prompt">{{ $t('remote_desktop_prompt_label') }}</label>
+            <div class="flex gap-2 w-full items-stretch">
+              <Textarea
+                id="remote_desktop_prompt"
+                :value="$t('remote_desktop_prompt')"
+                rows="3"
+                readonly
+                disabled
+                class="prompt-textarea"
+              />
+              <Button
+                icon="pi pi-copy"
+                @click="copyToClipboardWithToast($t('remote_desktop_prompt'), 'prompt_copied_successfully')"
+                :disabled="!$t('remote_desktop_prompt')"
+                v-tooltip.top="$t('copy')"
+              />
+            </div>
+          </div>
+
+          <Message v-if="remoteDesktopDialog.error" size="small" severity="error" icon="pi pi-times-circle" variant="simple">
+            {{ remoteDesktopDialog.error }}
+          </Message>
         </div>
       </Dialog>
 
@@ -887,7 +938,7 @@ const isSandboxRemoteState = (status) => {
 const mockNodes = [
   {
     key: '0',
-    data: { type: 'sandbox', name: 'very-long-sandbox-name-up-to-32c', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 3, created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectorProviderNames: [] },
+    data: { type: 'sandbox', name: 'very-long-sandbox-name-up-to-32c', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 3, created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectorProviderNames: [], remoteDesktopStatus: 'ok' },
     children: [
       { key: '0-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-0', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }], allAgents: [{ id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }], prompt_tokens_total: 2909005, completion_tokens_total: 40227, total_tokens_used: 2949232, historical_usage: { input_tokens: 2909005, output_tokens: 40227 } }, children: [] },
       { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ok', hostUrl: 'https://example.com', upstream_ip: '203.0.113.10', mapped_ports: { wireguard: 10127 }, tabCount: 2, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'], tabIds: ['mock-google', 'mock-github'] } },
@@ -897,7 +948,7 @@ const mockNodes = [
   },
   {
     key: '1',
-    data: { type: 'sandbox', name: 'B', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 23, created_at: new Date(Date.now() - 1000 * 60 * 10).toISOString(), connectorProviderNames: [] },
+    data: { type: 'sandbox', name: 'B', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 23, created_at: new Date(Date.now() - 1000 * 60 * 10).toISOString(), connectorProviderNames: [], remoteDesktopStatus: 'stopped' },
     children: [
       { key: '1-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-1', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }], allAgents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }, { id: 'agent-writer', display_name: 'Writer', model_rid: null, model: null }], prompt_tokens_total: 305000, completion_tokens_total: 12000, total_tokens_used: 317000, historical_usage: { input_tokens: 305000, output_tokens: 12000 } }, children: [] },
       { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ok', hostUrl: 'https://example.com', upstream_ip: '203.0.113.11', mapped_ports: { wireguard: 10128 }, tabCount: 1, favicons: [], tabIds: ['mock-b'] } }
@@ -969,7 +1020,8 @@ const nodes = computed(() => {
         connectorProviderNames: details.connectorProviderNames || [],
         modelProxyStats: details.modelProxyStats || {},
         provision_id: item.provision_id,
-        rid: item.id
+        rid: item.id,
+        remoteDesktopStatus: details.remoteDesktopStatus
       },
       children: details.children || []
     }
@@ -1097,9 +1149,10 @@ const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp, mappedPort
   const initializationStatus = ov.data.initialization?.status
   const modelProxyStats = ov.data.modelproxy || {}
   const scheduledUnreadCount = Number(ov.data.crons?.total_unread || 0)
+  const remoteDesktopStatus = ov.data.guacamole?.status
   return {
     children, agents, connectorProviderNames, initializationStatus,
-    modelProxyStats, scheduledUnreadCount
+    modelProxyStats, scheduledUnreadCount, remoteDesktopStatus
   }
 }
 
@@ -1901,6 +1954,20 @@ const activeActionItems = computed(() => {
                 })
               })
             }
+          }
+        },
+        {
+          key: 'remote_desktop',
+          label: t('remote_desktop'),
+          icon: 'pi pi-desktop',
+          command: () => {
+            Object.assign(remoteDesktopDialog, {
+              visible: true,
+              hostUrl: node.data.hostUrl,
+              enabled: node.data.remoteDesktopStatus === 'ok',
+              loading: false,
+              error: null
+            })
           }
         },
         {
@@ -2756,6 +2823,42 @@ const getDbInfoPromptText = () => {
     username: dbInfoDialog.username,
     password: dbInfoDialog.password
   });
+}
+
+const remoteDesktopDialog = reactive({
+  visible: false,
+  hostUrl: '',
+  enabled: false,
+  loading: false,
+  error: null
+})
+
+const toggleRemoteDesktop = async () => {
+  const enabled = remoteDesktopDialog.enabled
+  remoteDesktopDialog.loading = true
+  remoteDesktopDialog.error = null
+  try {
+    if (enabled) {
+      await axios.put(`${remoteDesktopDialog.hostUrl}/mgr/api/v1/guacamole`, null, {
+        headers: { 'Accept': 'application/json' },
+        timeout: 15000,
+        withCredentials: true
+      })
+    } else {
+      await axios.delete(`${remoteDesktopDialog.hostUrl}/mgr/api/v1/guacamole`, {
+        headers: { 'Accept': 'application/json' },
+        timeout: 15000,
+        withCredentials: true
+      })
+    }
+    await refreshViewList()
+  } catch (error) {
+    console.error('Failed to toggle remote desktop:', error)
+    remoteDesktopDialog.enabled = !enabled
+    remoteDesktopDialog.error = parseErrorDetail(error, 'err_toggle_remote_desktop_failed')
+  } finally {
+    remoteDesktopDialog.loading = false
+  }
 }
 
 const openFileAccessDialog = (options) => {

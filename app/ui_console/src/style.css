@@ -32,13 +32,26 @@ body {
 /* Utility Classes */
 .flex { display: flex; }
 .flex-col { flex-direction: column; }
+.items-center { align-items: center; }
 .gap-1 { gap: 0.25rem; }
 .gap-2 { gap: 0.5rem; }
 .gap-4 { gap: 1rem; }
 .mt-4 { margin-top: 1rem; }
 .mt-6 { margin-top: 1.5rem; }
+.pt-4 { padding-top: 1rem; }
+.ml-auto { margin-left: auto; }
 .w-full { width: 100%; }
 .mr-2 { margin-right: 0.5rem; }
+
+/* Read-only prompt box paired with a copy button. */
+.prompt-textarea {
+  width: 100%;
+  min-width: 0;
+  resize: none;
+  font-size: 0.85rem;
+  word-break: break-word;
+  background: var(--p-textarea-background);
+}
 
 .text-primary-500 { color: var(--p-primary-500) !important; }
 .text-surface-400 { color: var(--p-surface-400) !important; }

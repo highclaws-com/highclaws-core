@@ -368,7 +368,7 @@
                     :value="slackManifestText"
                     rows="7"
                     readonly
-                    style="flex: 1; min-width: 0; resize: vertical; font-family: monospace; font-size: 0.8rem;"
+                    class="prompt-textarea"
                   />
                   <Button icon="pi pi-copy" severity="secondary" @click="copySlackManifest" :disabled="!slackManifestText" v-tooltip.top="tr('copy')" />
                 </div>
