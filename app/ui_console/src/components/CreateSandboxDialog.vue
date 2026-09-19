@@ -161,7 +161,7 @@
 import axios from 'axios'
 import { computed, reactive } from 'vue'
 import { TranslationComponent, useTranslation } from 'i18next-vue'
-import { names, uniqueNamesGenerator } from 'unique-names-generator'
+import { countries, uniqueNamesGenerator } from 'unique-names-generator'
 import { z } from 'zod'
 
 import Button from 'primevue/button'
@@ -198,6 +198,8 @@ const nameSchema = z.string()
   .min(1, { message: 'err_name_required' })
   .max(32, { message: 'err_name_too_long' })
   .regex(/^[\p{L}\p{N}_-]+$/u, { message: 'err_name_invalid_format' })
+
+const sandboxNameDictionary = countries.filter(name => nameSchema.safeParse(name).success)
 
 const form = reactive({
   visible: false,
@@ -275,7 +277,7 @@ const open = async () => {
   form.visible = true
   if (form.initializing || form.loading) return
   Object.assign(form, {
-    name: uniqueNamesGenerator({ dictionaries: [names] }),
+    name: uniqueNamesGenerator({ dictionaries: [sandboxNameDictionary] }),
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || null,
     orphanBktProvisionId: null,
     orphanBkts: [],
