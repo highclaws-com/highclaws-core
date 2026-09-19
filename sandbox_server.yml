@@ -701,6 +701,36 @@ services:
       - sandbox_net
       - untrusted_net
 
+  guacd:
+    image: guacamole/guacd:1.6.0
+    restart: always
+    networks:
+      # guacd dials the agent's forwarded port on sandbox_env.
+      - untrusted_net
+
+  guacamole:
+    image: guacamole/guacamole:1.6.0
+    restart: unless-stopped
+    environment:
+      GUACD_HOSTNAME: guacd
+      POSTGRESQL_HOSTNAME: db
+      POSTGRESQL_DATABASE: ${GUACAMOLE_DB_NAME}
+      POSTGRESQL_USERNAME: ${GUACAMOLE_DB_USER}
+      POSTGRESQL_PASSWORD: ${GUACAMOLE_DB_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+      guacd:
+        condition: service_started
+    networks:
+      - sandbox_net
+      - untrusted_net
+    labels:
+      gateway.route: guacamole
+      gateway.port: 8080
+      gateway.preserve_uri: "true"
+      gateway.websocket: "true"
+
   sandbox_event:
     image: "ghcr.io/highclaws-com/service-sandbox-event:latest"
     restart: always
@@ -968,6 +998,9 @@ services:
       - DB_USER=postgres
       - DB_PASSWORD=${SANDBOX_DB_PASSWORD}
       - DB_NAME=postgres
+      - GUACAMOLE_DB_NAME=${GUACAMOLE_DB_NAME}
+      - GUACAMOLE_DB_USER=${GUACAMOLE_DB_USER}
+      - GUACAMOLE_DB_PASSWORD=${GUACAMOLE_DB_PASSWORD}
       - AGENT_UID=1000
       - AGENT_GID=1000
       - MAX_SANDBOX_AGENTS=${MAX_SANDBOX_AGENTS}
