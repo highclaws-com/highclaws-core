@@ -17,19 +17,20 @@ DEFAULT_CLAWSHELL_CONFIG = "app/sandbox_model_proxy/clawshell.toml"
 TIMEOUT_SECONDS = 12
 
 
-def delete_rows(ids: list[int], args: argparse.Namespace) -> None:
+def delete_rows(ids: list[int], args: argparse.Namespace) -> list[int]:
     ids_sql = ",".join(map(str, ids))
-    query = f'DELETE FROM "Models" WHERE user_uid = 1 AND id IN ({ids_sql});'
+    query = f'DELETE FROM "Models" WHERE user_uid = 1 AND id IN ({ids_sql}) RETURNING id;'
     proc = subprocess.run(
         [
             "docker", "exec", args.container, "psql", "-d", args.sql_link,
-            "-v", "ON_ERROR_STOP=1", "-X", "-q", "-c", query,
+            "-v", "ON_ERROR_STOP=1", "-X", "-q", "-t", "-A", "-c", query,
         ],
         capture_output=True,
         text=True,
     )
     if proc.returncode != 0:
         raise RuntimeError(proc.stderr.strip() or "psql failed")
+    return [int(row) for row in proc.stdout.split()]
 
 
 def endpoint_for(row: dict, config: dict) -> str:
@@ -120,7 +121,9 @@ def main() -> int:
     args = p.parse_args()
 
     if args.delete_row_ids:
-        delete_rows(args.delete_row_ids, args)
+        deleted = delete_rows(args.delete_row_ids, args)
+        summary = ", ".join(map(str, deleted)) if deleted else "no matching rows"
+        print(f"🗑️ deleted row(s): {summary}", flush=True)
         return 0
 
     config = tomli.loads(Path(args.clawshell_config).read_text())
