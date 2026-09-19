@@ -771,7 +771,7 @@
               icon="pi pi-external-link"
               size="small"
               class="ml-auto"
-              @click="openUrl(withPreferredSettings(`${remoteDesktopDialog.hostUrl}/guacamole/`))"
+              @click="openUrl(withPreferredSettings(`${remoteDesktopDialog.hostUrl}/desktop/`))"
             />
             <i
               v-else-if="remoteDesktopDialog.loading"

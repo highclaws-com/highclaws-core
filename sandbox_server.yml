@@ -726,10 +726,11 @@ services:
       - sandbox_net
       - untrusted_net
     labels:
-      gateway.route: guacamole
+      gateway.route: desktop
       gateway.port: 8080
       gateway.preserve_uri: "true"
       gateway.websocket: "true"
+      gateway.remote_user: guacadmin
 
   sandbox_event:
     image: "ghcr.io/highclaws-com/service-sandbox-event:latest"
