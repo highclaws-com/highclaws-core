@@ -264,15 +264,7 @@
         :template="{ default: 'PrevPageLink PageLinks NextPageLink' }"
       />
 
-      <!-- Action Popover -->
-      <Popover ref="actionPopover">
-        <div class="popover-menu">
-          <div class="popover-menu-item danger" @click="onDeleteClick">
-            <i class="pi pi-trash" />
-            <span>{{ tr('delete') }}</span>
-          </div>
-        </div>
-      </Popover>
+      <ActionMenu ref="actionMenu" :model="actionItems" />
 
       <!-- Create Dialog -->
       <Dialog v-model:visible="createForm.visible" modal :header="tr(createForm.headerKey)" :style="{ width: '30rem', maxWidth: '90vw' }">
@@ -459,7 +451,6 @@ import Column from 'primevue/column'
 import Tag from 'primevue/tag'
 import SelectButton from 'primevue/selectbutton'
 import Select from 'primevue/select'
-import Popover from 'primevue/popover'
 import Tooltip from 'primevue/tooltip'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
@@ -480,6 +471,7 @@ import mimoIcon from './assets/mimo.svg'
 import highclawsIcon from './assets/highclaws.svg'
 import modelsPlaceholder from './assets/models-placeholder.png'
 import connectorsPlaceholder from './assets/connectors-placeholder.png'
+import ActionMenu from './components/ActionMenu.vue'
 
 const { t, i18next } = useTranslation()
 const toast = useToast()
@@ -1072,19 +1064,23 @@ const stopEditing = async (item) => {
   }
 }
 
-// --- Action Popover ---
-const actionPopover = ref()
+// --- Action Menu ---
+const actionMenu = ref()
 const selectedItem = ref(null)
 
+const actionItems = computed(() => [
+  { label: tr('delete'), icon: 'pi pi-trash', danger: true, command: onDeleteClick }
+])
+
 const openActionMenu = async (event, item) => {
+  const target = event.currentTarget
   selectedItem.value = item
-  actionPopover.value.hide()
+  actionMenu.value.hide()
   await nextTick()
-  actionPopover.value.show(event)
+  actionMenu.value.show(event, target)
 }
 
 const onDeleteClick = () => {
-  actionPopover.value.hide()
   confirmDialog.subject = selectedItem.value.name
   confirmDialog.headerKey = activeTabKey.value === 'Models' ? 'delete_model' : 'delete_connector'
   confirmDialog.promptKey = activeTabKey.value === 'Models' ? 'confirm_delete_model_prompt' : 'confirm_delete_connector_prompt'
@@ -1472,38 +1468,6 @@ onUnmounted(() => {
   align-items: center;
   justify-content: flex-end;
   width: 100%;
-}
-
-/* Popover menu styles */
-.popover-menu {
-  display: flex;
-  flex-direction: column;
-  min-width: 10rem;
-  gap: 0.125rem;
-}
-
-.popover-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-size: 0.875rem;
-  color: var(--p-text-color);
-  transition: background 0.15s;
-}
-
-.popover-menu-item:hover {
-  background: var(--p-surface-100);
-}
-
-.p-dark .popover-menu-item:hover {
-  background: var(--p-surface-700);
-}
-
-.popover-menu-item.danger {
-  color: var(--p-red-500);
 }
 
 @media (max-width: 480px) {

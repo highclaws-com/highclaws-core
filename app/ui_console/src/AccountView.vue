@@ -58,27 +58,7 @@
             </div>
           </section>
 
-          <Popover ref="actionPopover">
-            <div class="popover-menu">
-              <div class="popover-menu-item" @click="gotoURouteWithNext('/change/email')">
-                <i class="pi pi-envelope" />
-                <span>{{ $t('change_email') }}</span>
-              </div>
-              <div class="popover-menu-item" @click="gotoURouteWithNext('/bind/oauth2')">
-                <i class="pi pi-link" />
-                <span>{{ $t('bind_account') }}</span>
-              </div>
-              <div class="popover-menu-item" @click="gotoURouteWithNext('/change/password')">
-                <i class="pi pi-key" />
-                <span>{{ $t('change_password') }}</span>
-              </div>
-              <div class="popover-separator" />
-              <div class="popover-menu-item danger" @click="showDeleteAccountDialog">
-                <i class="pi pi-trash" />
-                <span>{{ $t('delete_account') }}</span>
-              </div>
-            </div>
-          </Popover>
+          <ActionMenu ref="actionMenu" :model="actionItems" />
 
           <Dialog v-model:visible="deleteAccountDialogVisible" :header="$t('delete_account_confirm_title')" :modal="true" :closable="false" style="width: 25rem">
             <div class="m-0 py-3 line-height-3">{{ $t('delete_account_confirm_message') }}</div>
@@ -411,17 +391,17 @@ import InputOtp from 'primevue/inputotp'
 import Message from 'primevue/message'
 import MeterGroup from 'primevue/metergroup'
 import Paginator from 'primevue/paginator'
-import Popover from 'primevue/popover'
 import ProgressBar from 'primevue/progressbar'
 import Tag from 'primevue/tag'
 import Tooltip from 'primevue/tooltip'
 import Toast from 'primevue/toast'
 import { useToast } from 'primevue/usetoast'
+import ActionMenu from './components/ActionMenu.vue'
 
 dayjs.extend(relativeTime)
 dayjs.extend(localizedFormat)
 
-const actionPopover = ref()
+const actionMenu = ref()
 const toast = useToast()
 const { t, i18next } = useTranslation()
 const vTooltip = Tooltip
@@ -654,10 +634,19 @@ const tokenBreakdownMeters = (item) => [
   { label: t('cache_write_tokens'), color: 'var(--p-purple-500)', value: item.cacheWrite },
 ].filter((m) => m.value > 0)
 
+const actionItems = computed(() => [
+  { label: t('change_email'), icon: 'pi pi-envelope', command: () => gotoURouteWithNext('/change/email') },
+  { label: t('bind_account'), icon: 'pi pi-link', command: () => gotoURouteWithNext('/bind/oauth2') },
+  { label: t('change_password'), icon: 'pi pi-key', command: () => gotoURouteWithNext('/change/password') },
+  { separator: true },
+  { label: t('delete_account'), icon: 'pi pi-trash', danger: true, command: showDeleteAccountDialog }
+])
+
 const openActionMenu = async (event) => {
-  actionPopover.value.hide()
+  const target = event.currentTarget
+  actionMenu.value.hide()
   await nextTick()
-  actionPopover.value.show(event)
+  actionMenu.value.show(event, target)
 }
 
 const fetchJson = async (url, options = {}) => {
@@ -894,7 +883,6 @@ const redeemDialog = reactive({
 })
 
 const showDeleteAccountDialog = () => {
-  actionPopover.value.hide()
   deleteAccountDialogVisible.value = true
 }
 
@@ -1333,60 +1321,6 @@ onMounted(() => {
   color: var(--p-text-color-secondary);
   padding: 1rem;
   text-align: center;
-}
-
-.popover-menu {
-  display: flex;
-  flex-direction: column;
-  min-width: 10rem;
-  gap: 0.125rem;
-}
-
-.popover-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-size: 0.875rem;
-  color: var(--p-text-color);
-  transition: background 0.15s;
-}
-
-.popover-menu-item:hover {
-  background: var(--p-surface-100);
-}
-
-.popover-menu-item.disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
-.popover-menu-item.disabled:hover {
-  background: transparent;
-}
-
-.p-dark .popover-menu-item:hover {
-  background: var(--p-surface-700);
-}
-
-.p-dark .popover-menu-item.disabled:hover {
-  background: transparent;
-}
-
-.popover-menu-item.danger {
-  color: var(--p-red-500);
-}
-
-.popover-separator {
-  height: 1px;
-  background: var(--p-surface-200);
-  margin: 0.25rem 0;
-}
-
-.p-dark .popover-separator {
-  background: var(--p-surface-700);
 }
 
 .w-full {

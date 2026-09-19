@@ -245,26 +245,7 @@
         :template="{ default: 'PrevPageLink PageLinks NextPageLink' }"
       ></Paginator>
 
-      <!-- Action Popover -->
-      <Popover ref="actionPopover">
-        <div class="popover-menu">
-          <template v-for="item in activeActionItems" :key="item.key">
-            <div v-if="item.separator" class="popover-separator" />
-            <div
-              v-else
-              class="popover-menu-item"
-              :class="{ disabled: item.disabled, danger: item.danger }"
-              @click="!item.disabled && (item.command(), actionPopover.hide())"
-            >
-              <OverlayBadge v-if="item.todo" :value="item.todo === true ? '' : badgeCapped(item.todo, 10)" severity="danger" :class="['action-todo-badge', { 'action-count-badge': item.todo !== true }]">
-                <i :class="item.icon" />
-              </OverlayBadge>
-              <i v-else :class="item.icon" />
-              <span>{{ item.label }}</span>
-            </div>
-          </template>
-        </div>
-      </Popover>
+      <ActionMenu ref="actionMenu" :model="activeActionItems" />
 
       <AgentManagerDialog
         ref="agentManagerDialog"
@@ -827,7 +808,6 @@ import Tag from 'primevue/tag'
 import ToggleSwitch from 'primevue/toggleswitch'
 import ProgressBar from 'primevue/progressbar'
 import MeterGroup from 'primevue/metergroup'
-import Popover from 'primevue/popover'
 import Tooltip from 'primevue/tooltip'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
@@ -842,6 +822,7 @@ import Paginator from 'primevue/paginator'
 import OverlayBadge from 'primevue/overlaybadge'
 import { useToast } from 'primevue/usetoast'
 import { z } from 'zod'
+import ActionMenu from './components/ActionMenu.vue'
 import AgentManagerDialog from './components/AgentManagerDialog.vue'
 import CreateSandboxDialog from './components/CreateSandboxDialog.vue'
 import UsageChart from './components/UsageChart.vue'
@@ -1576,8 +1557,8 @@ const progressPercentage = (s) => {
   return 0
 }
 
-// --- Action Popover ---
-const actionPopover = ref()
+// --- Action Menu ---
+const actionMenu = ref()
 const selectedActionNode = ref(null)
 const agentManagerDialog = ref()
 const usageRanges = computed(() => [
@@ -2277,9 +2258,9 @@ const activeActionItems = computed(() => {
 const openActionMenu = async (event, node) => {
   const target = event.currentTarget
   selectedActionNode.value = node
-  actionPopover.value.hide()
+  actionMenu.value.hide()
   await nextTick()
-  actionPopover.value.show(event, target)
+  actionMenu.value.show(event, target)
 }
 
 
@@ -3156,53 +3137,6 @@ const onPageChange = (event) => {
   border-bottom-color: var(--p-primary-color);
 }
 
-/* Popover menu styles */
-.popover-menu {
-  display: flex;
-  flex-direction: column;
-  min-width: 10rem;
-  gap: 0.125rem;
-}
-
-.popover-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-size: 0.875rem;
-  color: var(--p-text-color);
-  transition: background 0.15s;
-}
-
-.popover-menu-item:hover:not(.disabled) {
-  background: var(--p-surface-100);
-}
-
-.p-dark .popover-menu-item:hover:not(.disabled) {
-  background: var(--p-surface-700);
-}
-
-.popover-menu-item.disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.popover-menu-item.danger {
-  color: var(--p-red-500);
-}
-
-.popover-separator {
-  height: 1px;
-  background: var(--p-surface-200);
-  margin: 0.25rem 0;
-}
-
-.p-dark .popover-separator {
-  background: var(--p-surface-700);
-}
-
 :deep(.editable-input) {
   margin-left: 0.25rem;
   padding: 0 0.25rem;
@@ -3259,8 +3193,7 @@ const onPageChange = (event) => {
   margin: 0 auto;
 }
 
-:deep(.sandbox-action-badge > .p-badge),
-:deep(.action-count-badge > .p-badge) {
+:deep(.sandbox-action-badge > .p-badge) {
   font-size: 0.6rem !important;
   height: 0.9rem !important;
   line-height: 0.9rem !important;
