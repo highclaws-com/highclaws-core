@@ -752,6 +752,7 @@
               icon="pi pi-external-link"
               size="small"
               class="ml-auto"
+              :loading="!remoteDesktopDialog.panelReady"
               @click="openUrl(withPreferredSettings(`${remoteDesktopDialog.hostUrl}/desktop/`))"
             />
             <i
@@ -1897,6 +1898,7 @@ const activeActionItems = computed(() => {
                   visible: true,
                   hostUrl: node.data.hostUrl,
                   enabled: node.data.remoteDesktopStatus === 'ok',
+                  panelReady: node.data.remoteDesktopStatus === 'ok',
                   loading: false,
                   error: null
                 })
@@ -2838,13 +2840,31 @@ const remoteDesktopDialog = reactive({
   visible: false,
   hostUrl: '',
   enabled: false,
+  panelReady: false,
   loading: false,
   error: null
 })
 
+/* The Guacamole web UI trails the service toggle: /desktop/ can still error
+   right after the service is on. Probe once; if it isn't up, the user can
+   restart the service. */
+const probeRemoteDesktopPanel = async () => {
+  remoteDesktopDialog.panelReady = false
+  try {
+    await axios.get(`${remoteDesktopDialog.hostUrl}/desktop/`, {
+      timeout: 5000,
+      withCredentials: true
+    })
+    remoteDesktopDialog.panelReady = true
+  } catch {
+    remoteDesktopDialog.panelReady = false
+  }
+}
+
 const toggleRemoteDesktop = async () => {
   const enabled = remoteDesktopDialog.enabled
   remoteDesktopDialog.loading = true
+  remoteDesktopDialog.panelReady = false
   remoteDesktopDialog.error = null
   try {
     if (enabled) {
@@ -2868,6 +2888,7 @@ const toggleRemoteDesktop = async () => {
   } finally {
     remoteDesktopDialog.loading = false
   }
+  if (remoteDesktopDialog.enabled) probeRemoteDesktopPanel()
 }
 
 const openFileAccessDialog = (options) => {
