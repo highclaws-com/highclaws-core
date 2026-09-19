@@ -766,16 +766,23 @@
               @change="toggleRemoteDesktop"
             />
             <Button
-              v-if="remoteDesktopDialog.enabled"
+              v-if="remoteDesktopDialog.enabled && !remoteDesktopDialog.loading"
               :label="$t('remote_desktop_panel')"
               icon="pi pi-external-link"
               size="small"
               class="ml-auto"
               @click="openUrl(withPreferredSettings(`${remoteDesktopDialog.hostUrl}/guacamole/`))"
             />
+            <i
+              v-else-if="remoteDesktopDialog.loading"
+              class="pi pi-spin pi-spinner ml-auto"
+            />
           </div>
 
-          <div v-if="remoteDesktopDialog.enabled" class="flex flex-col gap-2 w-full pt-4">
+          <div
+            v-if="remoteDesktopDialog.enabled && !remoteDesktopDialog.loading"
+            class="flex flex-col gap-2 w-full pt-4"
+          >
             <label for="remote_desktop_prompt">{{ $t('remote_desktop_prompt_label') }}</label>
             <div class="flex gap-2 w-full items-stretch">
               <Textarea
