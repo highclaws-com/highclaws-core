@@ -1,5 +1,5 @@
 <template>
-  <Menu
+  <TieredMenu
     ref="menu"
     :model="normalizedModel"
     :popup="true"
@@ -14,14 +14,14 @@
       >
         <i :class="[slotProps.class, slotProps.item.icon]" />
       </OverlayBadge>
-      <i v-else :class="[slotProps.class, slotProps.item.icon]" />
+      <i v-else-if="slotProps.item.icon" :class="[slotProps.class, slotProps.item.icon]" />
     </template>
-  </Menu>
+  </TieredMenu>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue'
-import Menu from 'primevue/menu'
+import TieredMenu from 'primevue/tieredmenu'
 import OverlayBadge from 'primevue/overlaybadge'
 
 const props = defineProps({
@@ -30,34 +30,39 @@ const props = defineProps({
 
 const menu = ref()
 
-const normalizedModel = computed(() =>
-  props.model.map((item) =>
-    item.danger && !item.separator
-      ? { ...item, class: [item.class, 'action-danger'] }
-      : item
-  )
-)
+const normalizeItem = (item) => {
+  if (item.separator) return item
+  const normalized = {
+    ...item,
+    ...(item.danger ? { class: [item.class, 'action-danger'] } : {}),
+    ...(item.items ? { items: item.items.map(normalizeItem) } : {})
+  }
+  if (normalized.disabled === true) normalized.command = undefined
+  return normalized
+}
+
+const normalizedModel = computed(() => props.model.map(normalizeItem))
 
 const badgeCapped = (count, cap) => count > cap ? `${cap}+` : count
 
 defineExpose({
-  show: (event, target) => menu.value.show(event, target),
+  show: (event, target) => {
+    menu.value.target = target
+    menu.value.show(event)
+  },
   hide: () => menu.value.hide()
 })
 </script>
 
 <style>
-.action-menu .p-menu-item.action-danger .p-menu-item-content,
-.action-menu .p-menu-item.action-danger .p-menu-item-icon {
+.action-menu :where(.p-tieredmenu-item.action-danger) > .p-tieredmenu-item-content,
+.action-menu :where(.p-tieredmenu-item.action-danger) > .p-tieredmenu-item-content .p-tieredmenu-item-icon {
   color: var(--p-red-500);
 }
 
-.action-menu .p-menu-item.p-disabled {
+.action-menu .p-tieredmenu-item.p-disabled {
   opacity: 0.5;
-}
-
-.action-menu .p-menu-item.p-disabled .p-menu-item-link {
-  cursor: default;
+  pointer-events: none;
 }
 
 .action-menu .action-count-badge > .p-badge {

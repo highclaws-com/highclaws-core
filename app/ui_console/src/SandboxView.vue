@@ -1782,192 +1782,213 @@ const activeActionItems = computed(() => {
           command: () => agentManagerDialog.value.open(node.key)
         },
         {
-          key: 'timezone',
-          label: t('set_timezone'),
-          icon: 'pi pi-clock',
-          command: async () => {
-            timezoneDialog.hostUrl = node.data.hostUrl
-            timezoneDialog.timezone = null
-            timezoneDialog.remoteTimezone = null
-            timezoneDialog.error = null
-            timezoneDialog.loading = true
-            timezoneDialog.visible = true
-            timezoneDialog.apiParams = () => ({
-              method: 'post',
-              url: `${provisionApiPrefix}sandbox/timezone/${node.key}`,
-              data: { timezone: timezoneDialog.timezone }
-            })
-            timezoneDialog.click_off_toast = reloadJobToast({
-              successKey: 'success_timezone_updated',
-              errorKey: 'err_update_timezone_failed'
-            })
-
-            try {
-              const res = await axios.get(`${node.data.hostUrl}/mgr/api/v1/timezone`, {
-                headers: { 'Accept': 'application/json' },
-                timeout: 5000,
-                withCredentials: true
-              })
-              timezoneDialog.timezone = res.data.timezone || null
-              timezoneDialog.remoteTimezone = res.data.timezone || null
-            } catch (e) {
-              console.error(e)
-              timezoneDialog.error = parseErrorDetail(e, 'err_fetch_timezone')
-            } finally {
-              timezoneDialog.loading = false
-            }
-          }
-        },
-        {
           key: 'scheduled_tasks',
           label: t('scheduled_tasks'),
           icon: 'pi pi-calendar',
           todo: node.data.scheduledUnreadCount,
-          command: () => { openUrl(withPreferredSettings(`${node.data.hostUrl}/scheduled`)) }
+          items: [
+            {
+              key: 'view_and_manage',
+              label: t('view_and_manage'),
+              icon: 'pi pi-list',
+              command: () => { openUrl(withPreferredSettings(`${node.data.hostUrl}/scheduled`)) }
+            },
+            {
+              key: 'timezone',
+              label: t('set_timezone'),
+              icon: 'pi pi-clock',
+              command: async () => {
+                timezoneDialog.hostUrl = node.data.hostUrl
+                timezoneDialog.timezone = null
+                timezoneDialog.remoteTimezone = null
+                timezoneDialog.error = null
+                timezoneDialog.loading = true
+                timezoneDialog.visible = true
+                timezoneDialog.apiParams = () => ({
+                  method: 'post',
+                  url: `${provisionApiPrefix}sandbox/timezone/${node.key}`,
+                  data: { timezone: timezoneDialog.timezone }
+                })
+                timezoneDialog.click_off_toast = reloadJobToast({
+                  successKey: 'success_timezone_updated',
+                  errorKey: 'err_update_timezone_failed'
+                })
+
+                try {
+                  const res = await axios.get(`${node.data.hostUrl}/mgr/api/v1/timezone`, {
+                    headers: { 'Accept': 'application/json' },
+                    timeout: 5000,
+                    withCredentials: true
+                  })
+                  timezoneDialog.timezone = res.data.timezone || null
+                  timezoneDialog.remoteTimezone = res.data.timezone || null
+                } catch (e) {
+                  console.error(e)
+                  timezoneDialog.error = parseErrorDetail(e, 'err_fetch_timezone')
+                } finally {
+                  timezoneDialog.loading = false
+                }
+              }
+            }
+          ]
         },
         {
-          key: 'new_empty_worktree',
-          label: t('new_empty_worktree'),
+          key: 'create',
+          label: t('create'),
           icon: 'pi pi-plus',
-          command: () => {
-            createForm.subject = 'worktree'
-            createForm.headerKey = 'create'
-            createForm.name = ''
-            createForm.apiParams = () => ({
-              method: 'post',
-              url: `${node.data.hostUrl}/mgr/api/v1/disk/${createForm.name}`,
-              headers: { 'Accept': 'application/json' },
-              timeout: 5000,
-              withCredentials: true
-            })
-            createForm.error = null
-            createForm.errorKey = 'err_create_worktree_failed'
-            createForm.loading = false
-            createForm.visible = true
-            createForm.click_off_toast = null
-          }
-        },
-        {
-          key: 'new_database',
-          label: t('new_database'),
-          icon: 'pi pi-database',
-          command: () => {
-            createForm.subject = 'database'
-            createForm.headerKey = 'create_database'
-            createForm.name = ''
-            createForm.apiParams = () => ({
-              method: 'post',
-              url: `${node.data.hostUrl}/mgr/api/v1/db/${createForm.name}`,
-              headers: { 'Accept': 'application/json' },
-              timeout: 5000,
-              withCredentials: true
-            })
-            createForm.error = null
-            createForm.errorKey = 'err_create_database_failed'
-            createForm.loading = false
-            createForm.visible = true
-            createForm.click_off_toast = null
-          }
-        },
-        {
-          key: 'toggle_browser',
-          label: t(browser?.data.status !== 'ok'
-            ? 'start_browser'
-            : 'close_browser'),
-          icon: 'pi pi-globe',
-          command: async () => {
-            if (browser?.data.status !== 'ok') {
-              toast.add({
-                severity: 'info',
-                summary: t('info'),
-                detail: t('success_browser_starting'),
-                life: 3000
-              })
-              try {
-                await axios.put(`${node.data.hostUrl}/mgr/api/v1/browser`, null, {
+          items: [
+            {
+              key: 'new_empty_worktree',
+              label: t('worktree'),
+              icon: 'pi pi-folder',
+              command: () => {
+                createForm.subject = 'worktree'
+                createForm.headerKey = 'create'
+                createForm.name = ''
+                createForm.apiParams = () => ({
+                  method: 'post',
+                  url: `${node.data.hostUrl}/mgr/api/v1/disk/${createForm.name}`,
                   headers: { 'Accept': 'application/json' },
-                  timeout: 15000,
+                  timeout: 5000,
                   withCredentials: true
                 })
-                /* PUT /mgr/browser returns once containers restart, but the
-                   CDP endpoint may not be ready yet, so refetch until the
-                   browser row shows up (deadline 12s). */
-                const browserDeadline = Date.now() + 12000
-                ;(function refetchUntilBrowserUp() {
-                  setTimeout(async () => {
-                    await refreshViewList()
-                    const details = provisionDetails.value[node.data.provision_id]
-                    if (details?.children?.some(child => child.data.type === 'browser')) {
-                      toast.add({
-                        severity: 'success',
-                        summary: t('success'),
-                        detail: t('success_browser_started'),
-                        life: 3000
-                      })
-                      return
-                    }
-                    if (Date.now() > browserDeadline) {
-                      return
-                    }
-                    refetchUntilBrowserUp()
-                  }, 2000)
-                })()
-              } catch (error) {
-                console.error('Failed to start browser:', error)
-                toast.add({
-                  severity: 'error',
-                  summary: t('error'),
-                  detail: parseErrorDetail(error, 'err_start_browser_failed'),
-                  life: 5000
+                createForm.error = null
+                createForm.errorKey = 'err_create_worktree_failed'
+                createForm.loading = false
+                createForm.visible = true
+                createForm.click_off_toast = null
+              }
+            },
+            {
+              key: 'new_database',
+              label: t('database'),
+              icon: 'pi pi-database',
+              command: () => {
+                createForm.subject = 'database'
+                createForm.headerKey = 'create_database'
+                createForm.name = ''
+                createForm.apiParams = () => ({
+                  method: 'post',
+                  url: `${node.data.hostUrl}/mgr/api/v1/db/${createForm.name}`,
+                  headers: { 'Accept': 'application/json' },
+                  timeout: 5000,
+                  withCredentials: true
+                })
+                createForm.error = null
+                createForm.errorKey = 'err_create_database_failed'
+                createForm.loading = false
+                createForm.visible = true
+                createForm.click_off_toast = null
+              }
+            }
+          ]
+        },
+        {
+          key: 'configure_resources',
+          label: t('configure_resources'),
+          icon: 'pi pi-cog',
+          items: [
+            {
+              key: 'remote_desktop',
+              label: t('remote_desktop'),
+              icon: 'pi pi-desktop',
+              command: () => {
+                Object.assign(remoteDesktopDialog, {
+                  visible: true,
+                  hostUrl: node.data.hostUrl,
+                  enabled: node.data.remoteDesktopStatus === 'ok',
+                  loading: false,
+                  error: null
                 })
               }
-            } else {
-              openConfirmDialog({
-                subject: t('web_browser'),
-                headerKey: 'close_browser',
-                promptKey: 'confirm_close_browser_prompt',
-                apiParams: {
-                  method: 'delete',
-                  url: `${node.data.hostUrl}/mgr/api/v1/browser`,
-                  headers: { 'Accept': 'application/json' },
-                  timeout: 15000,
-                  withCredentials: true
-                },
-                errorKey: 'err_close_browser_failed',
-                click_off_toast: () => toast.add({
-                  severity: 'success',
-                  summary: t('success'),
-                  detail: t('success_close_browser'),
-                  life: 3000
-                })
-              })
+            },
+            {
+              key: 'toggle_browser',
+              label: t(browser?.data.status !== 'ok'
+                ? 'start_browser'
+                : 'close_browser'),
+              icon: 'pi pi-globe',
+              command: async () => {
+                if (browser?.data.status !== 'ok') {
+                  toast.add({
+                    severity: 'info',
+                    summary: t('info'),
+                    detail: t('success_browser_starting'),
+                    life: 3000
+                  })
+                  try {
+                    await axios.put(`${node.data.hostUrl}/mgr/api/v1/browser`, null, {
+                      headers: { 'Accept': 'application/json' },
+                      timeout: 15000,
+                      withCredentials: true
+                    })
+                    /* PUT /mgr/browser returns once containers restart, but the
+                       CDP endpoint may not be ready yet, so refetch until the
+                       browser row shows up (deadline 12s). */
+                    const browserDeadline = Date.now() + 12000
+                    ;(function refetchUntilBrowserUp() {
+                      setTimeout(async () => {
+                        await refreshViewList()
+                        const details = provisionDetails.value[node.data.provision_id]
+                        if (details?.children?.some(child => child.data.type === 'browser')) {
+                          toast.add({
+                            severity: 'success',
+                            summary: t('success'),
+                            detail: t('success_browser_started'),
+                            life: 3000
+                          })
+                          return
+                        }
+                        if (Date.now() > browserDeadline) {
+                          return
+                        }
+                        refetchUntilBrowserUp()
+                      }, 2000)
+                    })()
+                  } catch (error) {
+                    console.error('Failed to start browser:', error)
+                    toast.add({
+                      severity: 'error',
+                      summary: t('error'),
+                      detail: parseErrorDetail(error, 'err_start_browser_failed'),
+                      life: 5000
+                    })
+                  }
+                } else {
+                  openConfirmDialog({
+                    subject: t('web_browser'),
+                    headerKey: 'close_browser',
+                    promptKey: 'confirm_close_browser_prompt',
+                    apiParams: {
+                      method: 'delete',
+                      url: `${node.data.hostUrl}/mgr/api/v1/browser`,
+                      headers: { 'Accept': 'application/json' },
+                      timeout: 15000,
+                      withCredentials: true
+                    },
+                    errorKey: 'err_close_browser_failed',
+                    click_off_toast: () => toast.add({
+                      severity: 'success',
+                      summary: t('success'),
+                      detail: t('success_close_browser'),
+                      life: 3000
+                    })
+                  })
+                }
+              }
+            },
+            {
+              key: 'resource_usage',
+              label: t('resource_usage'),
+              icon: 'pi pi-chart-line',
+              command: () => {
+                usageDialog.provisionId = node.key
+                usageDialog.minutes = 1440
+                usageDialog.visible = true
+                loadSandboxUsage()
+              }
             }
-          }
-        },
-        {
-          key: 'remote_desktop',
-          label: t('remote_desktop'),
-          icon: 'pi pi-desktop',
-          command: () => {
-            Object.assign(remoteDesktopDialog, {
-              visible: true,
-              hostUrl: node.data.hostUrl,
-              enabled: node.data.remoteDesktopStatus === 'ok',
-              loading: false,
-              error: null
-            })
-          }
-        },
-        {
-          key: 'resource_usage',
-          label: t('resource_usage'),
-          icon: 'pi pi-chart-line',
-          command: () => {
-            usageDialog.provisionId = node.key
-            usageDialog.minutes = 1440
-            usageDialog.visible = true
-            loadSandboxUsage()
-          }
+          ]
         },
         { key: 'sep', separator: true },
         deleteAction
