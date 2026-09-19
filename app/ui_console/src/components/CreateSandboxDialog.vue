@@ -161,7 +161,7 @@
 import axios from 'axios'
 import { computed, reactive } from 'vue'
 import { TranslationComponent, useTranslation } from 'i18next-vue'
-import { adjectives, names, uniqueNamesGenerator } from 'unique-names-generator'
+import { names, uniqueNamesGenerator } from 'unique-names-generator'
 import { z } from 'zod'
 
 import Button from 'primevue/button'
@@ -275,7 +275,7 @@ const open = async () => {
   form.visible = true
   if (form.initializing || form.loading) return
   Object.assign(form, {
-    name: uniqueNamesGenerator({ dictionaries: [adjectives, names], separator: '-' }),
+    name: uniqueNamesGenerator({ dictionaries: [names] }),
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || null,
     orphanBktProvisionId: null,
     orphanBkts: [],
