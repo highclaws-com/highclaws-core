@@ -18,7 +18,13 @@ def _redact_token(token: str) -> str:
     return f"{token[:6]}...{token[-6:]}"
 
 
-def model_keys(provider: str, model_id: str, auth_method: str, key: dict[str, Any]) -> tuple[str, str]:
+def model_keys(
+    provider: str,
+    model_id: str,
+    auth_method: str,
+    key: dict[str, Any],
+    upstream_overwrite: str | None = None,
+) -> tuple[str, str]:
     model_key = None
     if auth_method == "token":
         model_key = key.get("key")
@@ -31,7 +37,9 @@ def model_keys(provider: str, model_id: str, auth_method: str, key: dict[str, An
     if not model_key:
         raise ValueError("Could not derive model key from payload.key")
 
-    exclusive_key = _fingerprint(f"{provider}/{model_id}:{model_key}")
+    # Include the endpoint in the model uniqueness hash; "@" is never parsed.
+    model_identity = f"{provider}/{model_id}@{upstream_overwrite or 'preset'}"
+    exclusive_key = _fingerprint(f"{model_identity}:{model_key}")
     redacted_token = _redact_token(model_key)
     return exclusive_key, redacted_token
 

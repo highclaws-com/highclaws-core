@@ -31,6 +31,7 @@ def init_db():
                         name TEXT NOT NULL,
                         provider TEXT NOT NULL,
                         model_id TEXT NOT NULL,
+                        upstream_overwrite TEXT,
                         auth_method TEXT DEFAULT 'token',
                         key JSONB,
                         exclusive_key TEXT NOT NULL,
@@ -119,6 +120,7 @@ class ModelPayload(BaseModel):
     name: str
     provider: str
     model_id: str
+    upstream_overwrite: str | None = None
     auth_method: str = "token"
     key: Dict[str, Any]
 
@@ -303,14 +305,16 @@ def add_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
             payload.model_id,
             payload.auth_method,
             payload.key,
+            payload.upstream_overwrite,
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
     query = """
         INSERT INTO "Models"
-        (user_uid, name, provider, model_id, auth_method, key, exclusive_key, redacted_token)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+        (user_uid, name, provider, model_id, upstream_overwrite, auth_method, key,
+            exclusive_key, redacted_token)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING id
     """
     try:
@@ -321,6 +325,7 @@ def add_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
                     payload.name,
                     payload.provider,
                     payload.model_id,
+                    payload.upstream_overwrite,
                     payload.auth_method,
                     json.dumps(payload.key),
                     exclusive_key,
@@ -350,7 +355,9 @@ def get_models(
         with psycopg.connect(DB_URL) as conn:
             with conn.cursor(row_factory=dict_row) as cur:
                 query = f"""
-                    SELECT m.id, m.name, m.provider, m.model_id, m.auth_method,
+                    SELECT m.id, m.name, m.provider, m.model_id,
+                        m.upstream_overwrite,
+                        m.auth_method,
                         m.redacted_token, m.exclusive_key, m.created_at,
                         COUNT(*) OVER() AS total_count,
                         {used_by_sql}
@@ -376,7 +383,9 @@ def get_free_models(
         with psycopg.connect(DB_URL) as conn:
             with conn.cursor(row_factory=dict_row) as cur:
                 query = f"""
-                    SELECT m.id, m.name, m.provider, m.model_id, m.auth_method,
+                    SELECT m.id, m.name, m.provider, m.model_id,
+                        m.upstream_overwrite,
+                        m.auth_method,
                         m.redacted_token, m.exclusive_key, m.created_at,
                         COUNT(*) OVER() AS total_count,
                         {used_by_sql}
