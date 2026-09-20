@@ -472,7 +472,26 @@ To reduce risk, only visit `https://127.0.0.1:9443/` from forwarded HTTPS port o
 ssh -i secrets/provision/id_ed25519 -N -L 9443:127.0.0.1:9443 sandbox@$SWARM_IP
 ```
 
-### Hetzner PVE Server
+### Sandbox config deploy
+Changes to these files reach newly provisioned sandboxes without rebuilding
+`service-sandbox-env-default`:
+
+- `app/sandbox_env_default/hermes/AGENTS.md` → `/hermes/AGENTS.md`
+- `app/sandbox_env_default/hermes/env` → `/hermes/env`
+- `app/sandbox_env_default/hermes/config.yaml` → `/hermes/config.yaml`
+- `app/sandbox_env_default/hermes/SOUL.md` → `/hermes/SOUL.md` (also baked as
+  `SOUL.init.md`; rebuild if that copy matters)
+- `app/sandbox_model_proxy/clawshell.toml` → `/clawshell.toml`
+- `config.env` → `/config.env`
+- `app/rq_provision/cloud-init/*` → `/cloud-init`
+
+Deploy with `docker stack deploy` (`hc admin deploy --stack`), then force update
+`rq_api` and `rq_worker`.
+
+For image-baked, rebuild required: `hermes/fork`, `hermes/hooks`, `hermes/plugins`,
+`browser-cli`, `search-cli`, `supervisor/`, `sandbox-entrypoint.sh`.
+
+### Hetzner PVE server
 Panel: https://robot.hetzner.com/server
 
 SSH and set up:
