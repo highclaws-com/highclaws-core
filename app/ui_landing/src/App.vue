@@ -738,6 +738,18 @@
               :aria-label="t('legal_links')"
             >
               <a
+                :href="LEGAL_OPEN_SOURCE_URL"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="site-footer-link inline-flex items-center gap-1.5 hover:underline"
+              >
+                {{ t("open_source_notice") }}
+                <i
+                  class="pi pi-arrow-up-right text-[0.55rem]"
+                  aria-hidden="true"
+                ></i>
+              </a>
+              <a
                 :href="LEGAL_TERMS_URL"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -818,6 +830,7 @@ const CONSOLE_URL = "/console";
 const LOGIN_URL = `/u/login?next=${encodeURIComponent(CONSOLE_URL)}`;
 const CLI_REPO_URL = import.meta.env.VITE_CLI_REPO_URL;
 const LEGAL_BASE_URL = `${(import.meta.env.VITE_LEGAL_BASE_URL || "/").replace(/\/+$/, "")}/`;
+const LEGAL_OPEN_SOURCE_URL = `${LEGAL_BASE_URL}legal/open-source/`;
 const LEGAL_TERMS_URL = `${LEGAL_BASE_URL}terms/`;
 const LEGAL_PRIVACY_URL = `${LEGAL_BASE_URL}privacy/`;
 const normalizedPath = window.location.pathname.replace(/\/+$/, "");
