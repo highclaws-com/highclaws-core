@@ -7,17 +7,6 @@ transitive components under their own licenses. Before distributing a
 release, generate and ship version-specific notices from the exact built
 artifacts; this file is not a substitute for those notices or legal advice.
 
-## Release blocker
-
-`app/web_browser/Dockerfile` copies the compiled CloakBrowser Chromium binary
-from `cloakhq/cloakbrowser` into a HighClaws image. CloakBrowser wrapper code
-is MIT-licensed, but the compiled binary is governed by the proprietary
-CloakBrowser Binary License. Version 1.3 prohibits redistribution, bundling,
-and hosted browser access for third parties without a separate OEM/SaaS
-license. Publishing the current HighClaws web-browser image or offering it
-to customers therefore requires a written OEM/SaaS license from CloakHQ, or
-replacement of the binary with software whose license permits that use.
-
 ## Principal components
 
 | Component | Repository usage | License identified | Principal requirement |
@@ -47,23 +36,6 @@ replacement of the binary with software whose license permits that use.
 | agent-browser code under `app/sandbox_env_default/browser-cli` | Vendored source tree | Apache-2.0 | Preserve its LICENSE and third-party notices, including axe-core notices; mark modified source files. |
 | clawshell under `app/sandbox_model_proxy/clawshell` | Vendored source tree | Apache-2.0 | Preserve its LICENSE and notices; mark modified source files. |
 
-## Unverified images
-
-The following references do not expose enough authoritative licensing
-information in this repository and must be verified before production use or
-redistribution:
-
-- `eceasy/cli-proxy-api:latest`
-- `ghcr.io/highclaws-com/juicefs-fork:latest`, including the exact upstream
-  revision and all fork modifications
-- `chrislusf/seaweedfs`, `gogost/gost`, and other unpinned `latest` images,
-  whose exact license payload can change with the resolved image
-- all `ghcr.io/highclaws-com/*` release images, which must include the license
-  and notice set corresponding to the exact source revision used to build them
-
-Do not publish images whose license cannot be established from an immutable
-digest and retained license materials.
-
 ## Application dependencies
 
 JavaScript, Python, Go, and Rust dependencies are enumerated in
@@ -72,20 +44,9 @@ JavaScript, Python, Go, and Rust dependencies are enumerated in
 JavaScript dependencies use MIT, ISC, BSD, or Apache-2.0 licenses, but the
 lockfiles are not a complete notice bundle.
 
-For every production release:
-
-1. Resolve dependencies from the committed lockfiles.
-2. Generate a software bill of materials and license report from the built
-   frontend bundles, binaries, Python environments, and final container
-   layers.
-3. Include complete MIT, BSD, ISC, Apache NOTICE, MPL, GPL, AGPL, font, icon,
-   and asset attributions required by those exact versions.
-4. Preserve existing embedded notices, including
-   `app/sandbox_env_default/browser-cli/cli/src/native/a11y/LICENSE-axe-core.txt`
-   and `LICENSE-axe-core-THIRD-PARTY.txt`.
-5. Make the corresponding HighClaws source revision available at no charge to
-   all remote users, including build and installation scripts required by
-   AGPL-3.0 section 13.
+Existing embedded notices include
+`app/sandbox_env_default/browser-cli/cli/src/native/a11y/LICENSE-axe-core.txt`
+and `LICENSE-axe-core-THIRD-PARTY.txt`.
 
 ## Authoritative project links
 
