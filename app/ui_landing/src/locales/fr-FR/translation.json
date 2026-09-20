@@ -3,7 +3,7 @@
   "terms_of_service": "Conditions d’utilisation",
   "privacy_policy": "Politique de confidentialité",
   "cookie_settings": "Paramètres des cookies",
-  "agent_prompt_instruction": "Proxy inverse, synchronisation et montage de votre ordinateur local — envoyez ce qui suit à votre assistant IA local :",
+  "agent_prompt_instruction": "Proxy inverse, synchronisation de fichiers et contrôle de votre ordinateur local — envoyez ce qui suit à votre assistant IA local :",
   "agent_prompt_copy": "Copier pour l’assistant IA local",
   "agent_prompt_copied": "Copié",
   "local_connection_title": "Connexion locale",
