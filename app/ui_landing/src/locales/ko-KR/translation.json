@@ -3,7 +3,7 @@
   "terms_of_service": "서비스 이용약관",
   "privacy_policy": "개인정보 처리방침",
   "cookie_settings": "쿠키 설정",
-  "agent_prompt_instruction": "리버스 프록시, 파일 동기화, 로컬 컴퓨터 제어 — 다음을 로컬 AI 어시스턴트에 전송하세요:",
+  "agent_prompt_instruction": "다음을 로컬 AI 어시스턴트에게 보내면 로컬에서 CLI를 실행해 줍니다. 그러면 대기 중인 클라우드 AI 어시스턴트가 컴퓨터에 연결할 수 있게 되고, 브라우저 프록시나 파일 동기화, 원격 데스크톱 등도 쓸 수 있습니다.",
   "agent_prompt_copy": "로컬 AI 어시스턴트에 복사",
   "agent_prompt_copied": "복사됨",
   "local_connection_title": "로컬 연결",

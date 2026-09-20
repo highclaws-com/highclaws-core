@@ -3,7 +3,7 @@
   "terms_of_service": "Terms of Service",
   "privacy_policy": "Privacy Policy",
   "cookie_settings": "Cookie Settings",
-  "agent_prompt_instruction": "Reverse proxy, file sync, and control your local computer — send the following to your local AI assistant:",
+  "agent_prompt_instruction": "Send the following to your local AI assistant, and it will run the CLI locally; then your cloud AI assistant, always on standby, can connect to your computer for things like browser proxy, file sync, remote desktop, and more.",
   "agent_prompt_copy": "Copy to local AI assistant",
   "agent_prompt_copied": "Copied",
   "local_connection_title": "Local Connection",

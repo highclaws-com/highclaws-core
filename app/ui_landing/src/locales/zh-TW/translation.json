@@ -3,7 +3,7 @@
   "terms_of_service": "服務條款",
   "privacy_policy": "隱私權政策",
   "cookie_settings": "Cookie 設定",
-  "agent_prompt_instruction": "反向代理、同步檔案、操控本地電腦，請將以下內容傳送給你的本機 AI 助手：",
+  "agent_prompt_instruction": "把以下內容傳送給你的本機 AI 助手，讓它在本機執行 CLI；隨時待命的雲端 AI 助手就能連上你的電腦，比如瀏覽器代理、檔案同步、遠端桌面等等。",
   "agent_prompt_copy": "複製給本機 AI 助手",
   "agent_prompt_copied": "已複製",
   "local_connection_title": "本機連線",

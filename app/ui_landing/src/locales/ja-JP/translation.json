@@ -3,7 +3,7 @@
   "terms_of_service": "利用規約",
   "privacy_policy": "プライバシーポリシー",
   "cookie_settings": "Cookie 設定",
-  "agent_prompt_instruction": "リバースプロキシ、ファイル同期、ローカルコンピュータの操作 — 以下をローカル AI アシスタントに送信してください：",
+  "agent_prompt_instruction": "以下をローカル AI アシスタントに送ると、ローカルで CLI を実行してくれます。すると、待機中のクラウド AI アシスタントがあなたのコンピュータに接続できるようになり、ブラウザプロキシやファイル同期、リモートデスクトップなどが使えます。",
   "agent_prompt_copy": "ローカル AI アシスタントにコピー",
   "agent_prompt_copied": "コピーしました",
   "local_connection_title": "ローカル接続",
