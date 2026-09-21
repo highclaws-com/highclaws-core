@@ -22,7 +22,7 @@
   "value_desc": [
     "A dedicated cloud sandbox with at least 4 GiB of usable memory, rivaling local setups and allowing AI to complete complex tasks and serve you 24/7",
     "25 GiB local CoW worktrees and SSD storage, ensuring your AI assistant isn't slowed down by file reads and writes",
-    "Includes a $10 OpenCode Go model package, ready to use out of the box. You can also bring your own model and key (Bring Your Own Key), protected by container-level sandbox isolation",
+    "Includes $20 worth of model tokens each month, ready to use out of the box. You can also bring your own model and key (Bring Your Own Key), protected by container-level sandbox isolation",
     "All while offering prices far below the market average, making your AI assistant truly accessible"
   ],
   "cost_comparison_title": "Affordable Monthly Plans, Great Value",
@@ -51,7 +51,7 @@
     },
     {
       "q": "Compared to AI products that help write code, why choose HighClaws?",
-      "a": "Today's AI is already quite general-purpose. Coding agent products such as Claude Code, Codex, and Google Antigravity use extremely powerful models with strong reasoning capabilities. For everyday tasks and straightforward software or web development, however, many cost-effective models already meet most users' needs.\n\nHighClaws selects high-value model providers and includes a $10 OpenCode Go model package. On top of that $10 model cost, just $1.99 more per month gives you 25 GiB of cloud storage, access from multiple devices at any time, and a cloud AI assistant that stays online 24/7.\n\nCoding AI products often require technical expertise, complex configuration, and command-line work. HighClaws is designed for non-technical users, offering a clean interface with all the essential AI assistant features. For users who need more powerful models, we also support integrating Codex tokens."
+      "a": "Today's AI is already quite general-purpose. Coding agent products such as Claude Code, Codex, and Google Antigravity use extremely powerful models with strong reasoning capabilities. For everyday tasks and straightforward software or web development, however, many cost-effective models already meet most users' needs.\n\nHighClaws selects high-value model providers and includes $20 worth of model tokens each month. For $11.99 per month, you also get 25 GiB of cloud storage, access from multiple devices at any time, and a cloud AI assistant that stays online 24/7.\n\nCoding AI products often require technical expertise, complex configuration, and command-line work. HighClaws is designed for non-technical users, offering a clean interface with all the essential AI assistant features. For users who need more powerful models, we also support integrating Codex tokens."
     },
     {
       "q": "What agent or Harness framework is HighClaws based on? Why not use OpenClaw?",
@@ -63,7 +63,7 @@
     },
     {
       "q": "How does HighClaws maintain high quality despite its low price?",
-      "a": "HighClaws selects high-value model providers and includes a $10 OpenCode Go model package. On top of that $10 model cost, we charge just $1.99 per month for our cloud services, giving you 25 GiB of cloud storage, access from multiple devices at any time, and a cloud AI assistant that stays online 24/7.\n\nWe focus our spending on architecture, online security, and user experience. For example, we isolate sandboxes with mature KVM virtual machine technology, simplifying development while maintaining strong user isolation and privacy. Compared with some Micro-VM technologies, HighClaws takes minutes to start, but gains the advantages we value more: a smaller security exposure surface and lower development costs.\n\nAs a product for the general public, HighClaws selectively simplifies the UI and carefully chooses mature software dependencies and services, keeping the cost of its cloud enhancements low without compromising the core experience or security."
+      "a": "HighClaws selects high-value model providers and includes $20 worth of model tokens each month. The complete $11.99 monthly plan also gives you 25 GiB of cloud storage, access from multiple devices at any time, and a cloud AI assistant that stays online 24/7.\n\nWe focus our spending on architecture, online security, and user experience. For example, we isolate sandboxes with mature KVM virtual machine technology, simplifying development while maintaining strong user isolation and privacy. Compared with some Micro-VM technologies, HighClaws takes minutes to start, but gains the advantages we value more: a smaller security exposure surface and lower development costs.\n\nAs a product for the general public, HighClaws selectively simplifies the UI and carefully chooses mature software dependencies and services, keeping the cost of its cloud enhancements low without compromising the core experience or security."
     },
     {
       "q": "I only chat with AI occasionally. Why do I need a 24/7 standby AI assistant?",

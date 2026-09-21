@@ -22,7 +22,7 @@
   "value_desc": [
     "Uma sandbox dedicada na nuvem com pelo menos 4 GiB de memória utilizável, comparável a ambientes locais, para a IA concluir tarefas complexas 24 horas por dia",
     "25 GiB de árvores de trabalho CoW locais e armazenamento SSD, sem deixar leituras e gravações de arquivos atrasarem sua IA",
-    "Inclui um pacote de modelos OpenCode Go no valor de US$ 10, pronto para uso. Também aceita seus próprios modelos e chaves, protegidos por isolamento de sandbox em contêiner",
+    "Inclui US$ 20 em tokens de modelos por mês, prontos para uso. Também aceita seus próprios modelos e chaves, protegidos por isolamento de sandbox em contêiner",
     "Preços muito abaixo da média do mercado para tornar um assistente de IA realmente acessível"
   ],
   "cost_comparison_title": "Mensalidade acessível, ótimo valor",
@@ -51,7 +51,7 @@
     },
     {
       "q": "Por que escolher o HighClaws em vez de um produto de IA para programação?",
-      "a": "Produtos como Claude Code, Codex e Google Antigravity usam modelos muito potentes e são adequados para trabalho técnico exigente. Para tarefas diárias e desenvolvimento simples de software ou sites, muitos modelos com bom custo-benefício já atendem à maioria das necessidades.\n\nO HighClaws seleciona provedores de modelos com excelente custo-benefício e inclui um pacote de modelos OpenCode Go no valor de US$ 10. Além desses US$ 10 em modelos, por apenas US$ 1,99 a mais por mês você recebe 25 GiB de armazenamento em nuvem, acesso a qualquer momento em vários dispositivos e um assistente de IA na nuvem disponível 24 horas por dia.\n\nFerramentas de programação normalmente exigem experiência técnica, configurações complexas e uso da linha de comando. O HighClaws foi feito para pessoas sem perfil técnico e reúne todos os recursos essenciais de um assistente de IA em uma interface limpa. Para quem precisa de modelos mais potentes, também aceitamos tokens do Codex."
+      "a": "Produtos como Claude Code, Codex e Google Antigravity usam modelos muito potentes e são adequados para trabalho técnico exigente. Para tarefas diárias e desenvolvimento simples de software ou sites, muitos modelos com bom custo-benefício já atendem à maioria das necessidades.\n\nO HighClaws seleciona provedores de modelos com excelente custo-benefício e inclui US$ 20 em tokens de modelos por mês. Por US$ 11,99 mensais, você também recebe 25 GiB de armazenamento em nuvem, acesso a qualquer momento em vários dispositivos e um assistente de IA na nuvem disponível 24 horas por dia.\n\nFerramentas de programação normalmente exigem experiência técnica, configurações complexas e uso da linha de comando. O HighClaws foi feito para pessoas sem perfil técnico e reúne todos os recursos essenciais de um assistente de IA em uma interface limpa. Para quem precisa de modelos mais potentes, também aceitamos tokens do Codex."
     },
     {
       "q": "Em qual framework de agente ou Harness o HighClaws se baseia? Por que não OpenClaw?",
@@ -63,7 +63,7 @@
     },
     {
       "q": "Como o HighClaws mantém qualidade alta apesar do preço baixo?",
-      "a": "O HighClaws seleciona provedores de modelos com excelente custo-benefício e inclui um pacote de modelos OpenCode Go no valor de US$ 10. Além desses US$ 10 em modelos, cobramos apenas US$ 1,99 por mês pelos serviços de valor agregado na nuvem: 25 GiB de armazenamento, acesso a qualquer momento em vários dispositivos e um assistente de IA na nuvem disponível 24 horas por dia.\n\nInvestimos em arquitetura, segurança on-line e experiência do usuário. As sandboxes são isoladas com máquinas virtuais KVM consolidadas. Elas podem iniciar em minutos em vez de instantaneamente como algumas Micro-VMs, mas reduzem a superfície de ataque, reforçam o isolamento e diminuem os custos de desenvolvimento.\n\nUma interface simples e a seleção cuidadosa de dependências e serviços maduros mantêm baixo o custo do valor agregado na nuvem sem comprometer a experiência essencial nem a segurança."
+      "a": "O HighClaws seleciona provedores de modelos com excelente custo-benefício e inclui US$ 20 em tokens de modelos por mês. O plano completo de US$ 11,99 mensais também inclui 25 GiB de armazenamento, acesso a qualquer momento em vários dispositivos e um assistente de IA na nuvem disponível 24 horas por dia.\n\nInvestimos em arquitetura, segurança on-line e experiência do usuário. As sandboxes são isoladas com máquinas virtuais KVM consolidadas. Elas podem iniciar em minutos em vez de instantaneamente como algumas Micro-VMs, mas reduzem a superfície de ataque, reforçam o isolamento e diminuem os custos de desenvolvimento.\n\nUma interface simples e a seleção cuidadosa de dependências e serviços maduros mantêm baixo o custo do valor agregado na nuvem sem comprometer a experiência essencial nem a segurança."
     },
     {
       "q": "Eu só converso com IA ocasionalmente. Por que preciso de um assistente disponível 24/7?",
