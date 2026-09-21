@@ -22,7 +22,7 @@
     "name": "Standard",
     "period": " / Monat / Sandbox",
     "features": [
-      "25 GB Speicher + 4 GiB RAM in einer dauerhaft online verfügbaren Sandbox",
+      "25 GB Speicher + mindestens 4 GiB nutzbarer Arbeitsspeicher in einer dauerhaft online verfügbaren Sandbox",
       "OpenCode Go-Modellpaket im Wert von 10 US-Dollar enthalten",
       "Eigene Modellanbieter: Codex, OpenRouter, Zen, Hermes, Mimo und weitere",
       "Browser mit Oberfläche und Echtzeitfreigabe",

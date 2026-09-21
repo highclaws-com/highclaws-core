@@ -852,6 +852,7 @@ const cronjobImages = ref([cronjobListImg, cronjobLogImg]);
 const chartData = computed(() => {
   return {
     labels: [
+      "E2B Cloud",
       "Daytona",
       "Dedalus Machines",
       "Clawly",
@@ -868,9 +869,24 @@ const chartData = computed(() => {
     datasets: [
       {
         label: "$",
-        data: [72.5, 65.32, 39, 31, 30, 29, 25, 25, 20, 20, 20, 11.99],
+        data: [
+          119.23,
+          72.5,
+          65.32,
+          39,
+          31,
+          30,
+          29,
+          25,
+          25,
+          20,
+          20,
+          20,
+          11.99,
+        ],
         backgroundColor: [
           "#ea580c", // Competitors
+          "#ea580c",
           "#ea580c",
           "#ea580c",
           "#ea580c",

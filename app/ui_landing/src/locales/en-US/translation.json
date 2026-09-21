@@ -20,7 +20,7 @@
   "start_free": "Free Trial",
   "value_title": "Ultimate Cost-Effectiveness",
   "value_desc": [
-    "A 4 GiB memory dedicated cloud sandbox rivaling local setups, allowing AI to complete complex tasks and serve you 24/7",
+    "A dedicated cloud sandbox with at least 4 GiB of usable memory, rivaling local setups and allowing AI to complete complex tasks and serve you 24/7",
     "25 GiB local CoW worktrees and SSD storage, ensuring your AI assistant isn't slowed down by file reads and writes",
     "Includes a $10 OpenCode Go model package, ready to use out of the box. You can also bring your own model and key (Bring Your Own Key), protected by container-level sandbox isolation",
     "All while offering prices far below the market average, making your AI assistant truly accessible"
