@@ -230,6 +230,7 @@ def _init_db_schema():
                         paygate_sub_id TEXT UNIQUE,
                         paygate_cache JSONB,
                         bonus JSONB NOT NULL DEFAULT '{}'::jsonb,
+                        trial_started_at TIMESTAMP WITH TIME ZONE,
                         paygate_balance_cents INTEGER NOT NULL DEFAULT 0,
                         paygate_auto_renew BOOLEAN NOT NULL DEFAULT TRUE,
                         cancel_if_inactive BOOLEAN NOT NULL DEFAULT TRUE,
@@ -259,7 +260,6 @@ def _init_db_schema():
                         month_start TIMESTAMP WITH TIME ZONE NOT NULL,
                         month_end TIMESTAMP WITH TIME ZONE NOT NULL,
                         period_closed_at TIMESTAMP WITH TIME ZONE,
-                        month_trial_started_at TIMESTAMP WITH TIME ZONE,
                         last_disk_activity_at TIMESTAMP WITH TIME ZONE,
                         used_quota__s3_cents INTEGER NOT NULL DEFAULT 0,
                         used_quota__model_tokens JSONB NOT NULL DEFAULT '{}'::jsonb,
@@ -302,12 +302,6 @@ def _init_db_schema():
                     CREATE INDEX IF NOT EXISTS "idx_BillingUsage_open_periods"
                     ON "BillingUsage" (month_start)
                     WHERE period_closed_at IS NULL
-                ''')
-                # Supports rolling 30-day free-trial checks by user and trial start timestamp.
-                cur.execute('''
-                    CREATE INDEX IF NOT EXISTS "idx_BillingUsage_trial_started_by_uid"
-                    ON "BillingUsage" (uid, month_trial_started_at)
-                    WHERE month_trial_started_at IS NOT NULL
                 ''')
                 # Supports current open usage joins by subscription for quota and subscription APIs.
                 cur.execute('''
@@ -919,23 +913,22 @@ def get_vps_free_trial_usage(uid: int = Header(alias="X-User-Uid")):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute('''
-                SELECT MIN(usage.month_trial_started_at) AS month_trial_started_at,
+                SELECT MIN(trial.trial_started_at) AS month_trial_started_at,
                        (
                          plan.monthly_quota__trial_hours
                          + COALESCE((sub.bonus->>'trial_hours_addition')::integer, 0)
                        ) * 3600 AS monthly_trial_seconds,
                        CASE
-                         WHEN MIN(usage.month_trial_started_at) IS NULL THEN 0
-                         ELSE EXTRACT(EPOCH FROM (now() - MIN(usage.month_trial_started_at)))::bigint
+                         WHEN MIN(trial.trial_started_at) IS NULL THEN 0
+                         ELSE EXTRACT(EPOCH FROM (now() - MIN(trial.trial_started_at)))::bigint
                         END AS trial_used_seconds
                 FROM "BillingSubs" sub
                 JOIN "BillingPlans" plan ON sub.plan_id = plan.id
-                LEFT JOIN "BillingUsage" usage ON usage.uid = ANY(%s)
-                    AND usage.period_closed_at IS NULL
-                    AND usage.month_trial_started_at IS NOT NULL
+                -- Account trial clocks survive cancellation and billing-period changes.
+                LEFT JOIN "BillingSubs" trial ON trial.uid = ANY(%s)
                     -- The lookback window dynamically scales to accommodate "super benefit" trial ext.
                     -- (> 30 days) to prevent the initial trial start date from prematurely aging out.
-                    AND usage.month_trial_started_at >= now() - GREATEST(
+                    AND trial.trial_started_at >= now() - GREATEST(
                         interval '30 days',
                         (
                             plan.monthly_quota__trial_hours
@@ -969,9 +962,7 @@ def vps_trial_heartbeat(uid: int):
     if trial["trial_exhausted"]:
         return {"ok": False, "trial_exhausted": True}
 
-    # Do not stamp the new billing cycle's usage record if a trial is already actively tracked.
-    # This prevents overlapping "echo" timestamps from artificially restarting the trial
-    # once the original start date ages out of the lookback window.
+    # Keep the associated accounts' earliest trial start until its window expires.
     if trial["month_trial_started_at"] is not None:
         return {"ok": True, "trial_exhausted": False}
 
@@ -979,17 +970,25 @@ def vps_trial_heartbeat(uid: int):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute('''
-                UPDATE "BillingUsage" usage
-                SET month_trial_started_at = COALESCE(usage.month_trial_started_at, %s)
-                FROM "BillingSubs" sub
-                JOIN "BillingPlans" plan ON sub.plan_id = plan.id
-                WHERE usage.sub_id = sub.id
-                  AND usage.uid = %s
-                  AND usage.period_closed_at IS NULL
+                UPDATE "BillingSubs" sub
+                SET trial_started_at = %s
+                FROM "BillingPlans" plan
+                WHERE sub.plan_id = plan.id
+                  AND sub.uid = %s
                   AND sub.paygate_status = ANY(%s)
                   AND plan.price_cents = 0
                   AND plan.monthly_quota__trial_hours IS NOT NULL
-                RETURNING usage.month_trial_started_at
+                  AND (
+                    sub.trial_started_at IS NULL
+                    OR sub.trial_started_at < now() - GREATEST(
+                        interval '30 days',
+                        (
+                            plan.monthly_quota__trial_hours
+                            + COALESCE((sub.bonus->>'trial_hours_addition')::integer, 0)
+                        ) * interval '1 hour'
+                    )
+                  )
+                RETURNING sub.trial_started_at
             ''', (now, uid, list(ENTITLED_STATUSES)))
             row = cur.fetchone()
 

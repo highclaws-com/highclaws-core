@@ -256,10 +256,11 @@ def redeem_admission_code(
             if not admission_code:
                 raise HTTPException(status_code=400, detail="invalid_code")
 
+            # We intentionally ignore linked accounts to keep the logic simple.
             cur.execute(
                 '''
                 UPDATE "BillingSubs"
-                SET bonus = %s
+                SET bonus = %s, trial_started_at = NULL
                 WHERE uid = %s
                   AND paygate_status = ANY(%s)
                 RETURNING bonus
@@ -277,13 +278,10 @@ def redeem_admission_code(
                     detail="active_subscription_required"
                 )
 
-            # Reset the trial clock and free model quota.
-            # The next heartbeat re-stamps month_trial_started_at to now().
             cur.execute(
                 '''
                 UPDATE "BillingUsage"
-                SET month_trial_started_at = NULL,
-                    used_quota__model_tokens = '{}'::jsonb,
+                SET used_quota__model_tokens = '{}'::jsonb,
                     model_usage_reset_at = now()
                 WHERE uid = %s
                   AND period_closed_at IS NULL

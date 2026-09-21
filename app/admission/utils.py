@@ -56,22 +56,14 @@ def get_reserved_sandbox_units():
                     SELECT
                         plan.price_cents,
                         plan.monthly_quota__trial_hours,
-                        usage.month_trial_started_at,
+                        sub.trial_started_at,
                         plan.active_usage_bar__vps_unit * sub.quantity AS units,
                         (
                             plan.monthly_quota__trial_hours
                             + COALESCE((sub.bonus->>'trial_hours_addition')::integer, 0)
-                        ) * 3600 AS trial_seconds
+                        ) AS trial_hours
                     FROM "BillingSubs" sub
                     JOIN "BillingPlans" plan ON sub.plan_id = plan.id
-                    LEFT JOIN LATERAL (
-                        SELECT month_trial_started_at
-                        FROM "BillingUsage"
-                        WHERE sub_id = sub.id
-                          AND period_closed_at IS NULL
-                        ORDER BY month_start DESC
-                        LIMIT 1
-                    ) usage ON true
                     WHERE sub.paygate_status = ANY(%s)
                 )
                 SELECT COALESCE(SUM(
@@ -79,10 +71,12 @@ def get_reserved_sandbox_units():
                         WHEN units <= 0 THEN 0
                         WHEN price_cents > 0 THEN units
                         WHEN monthly_quota__trial_hours IS NULL THEN units
-                        WHEN month_trial_started_at IS NULL THEN units
-                        WHEN EXTRACT(EPOCH FROM (
-                            now() - month_trial_started_at
-                        )) < trial_seconds THEN units
+                        WHEN trial_started_at IS NULL THEN units
+                        WHEN trial_started_at < now() - GREATEST(
+                            interval '30 days', trial_hours * interval '1 hour'
+                        ) THEN units
+                        WHEN now() < trial_started_at
+                            + trial_hours * interval '1 hour' THEN units
                         ELSE 0
                     END
                 ), 0)

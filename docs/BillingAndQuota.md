@@ -30,14 +30,14 @@ When a lookup key moves to a new Stripe Price, the old row remains with a
 - `paygate_status`: Stripe subscription status.
 - `cycle_start`, `cycle_end`: active billing cycle window.
 - `paygate_cache`: cached Stripe subscription payload.
+- `trial_started_at`: account trial clock, preserved across cancellation,
+re-subscription, and billing-period changes.
 
 `BillingUsage` stores per-cycle usage state:
 
 - `sub_id`: owning subscription.
 - `month_start`, `month_end`: usage period boundaries.
 - `period_closed_at`: set after the period is closed.
-- `month_trial_started_at`: first free-trial VPS usage timestamp for this
-period.
 - `used_quota__s3_cents`: last refreshed storage usage cost.
 - `used_quota__model_tokens`: accumulated token counters and reconciliation
 checkpoints keyed by `provider/model_id`.
@@ -180,24 +180,37 @@ It returns:
 - `trial_used_seconds`
 - `trial_exhausted`
 
-The trial is wall-clock time, not accumulated VPS runtime. The clock starts at
-the earliest `month_trial_started_at` for the user within the previous 30 days,
-so canceling and re-subscribing to a free plan does not reset the trial window.
+If a user starts a four-hour trial at noon, it ends at 4 p.m., even if they
+stop or delete the sandbox. Canceling and subscribing again does not give
+them another four hours. They can start another trial 30 days after noon
+on the original start date. For trials longer than 30 days, they must wait
+until that trial ends.
+
+`BillingSubs.trial_started_at` records when the trial started. If the user has
+other accounts linked by email, billing checks those accounts too and uses
+the earliest start that is still within the waiting period. The API returns
+this time as `month_trial_started_at`.
+
+Redeeming an admission code clears only this user's trial start time. Other
+accounts' start times are kept. For example, if account A started yesterday
+and the user redeems a code on account B with the same email, billing still
+counts from A's start. The code does not give B a new start time.
 
 Paid plans do not match that query, so paid users are not affected by
 free-trial exhaustion even if they upgraded mid-cycle.
 
 The free-trial clock is started through `POST
 /internal/vps/trial-heartbeat/{uid}`. The heartbeat only applies to active
-zero-price plans with a trial-hour quota and uses:
+zero-price plans with a trial-hour quota. For example, if a four-hour trial
+started on September 1 at noon, another heartbeat on September 2 does not
+change `BillingSubs.trial_started_at` or grant more time. This also applies
+if the September 1 trial was started on another account linked by email.
+After October 1 at noon, a heartbeat can record a new start time. Redeeming
+a code resets only the redeeming account's start time, as described above.
 
-```sql
-SET month_trial_started_at = COALESCE(month_trial_started_at, now)
-```
-
-This makes the heartbeat idempotent for the current usage row. If the rolling
-30-day free-trial window is already exhausted, heartbeat returns without
-updating `month_trial_started_at`.
+If two heartbeats arrive together, the database update checks the saved start
+time again. Once the first heartbeat saves a new start, the second leaves it
+unchanged.
 
 Provision-time enforcement lives in `app/rq_provision/billing_enforcer.py` and
 is called from sandbox creation in `app/rq_provision/main.py` for non-admin

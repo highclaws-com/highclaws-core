@@ -41,7 +41,7 @@ def main():
     mode.add_argument("--delete", action="store_true")
     mode.add_argument("--reset-trial-usage", action="store_true")
     mode.add_argument("--exhaust-trial", type=int, metavar="SECONDS",
-                       help="Backdate month_trial_started_at so only SECONDS remain")
+                       help="Backdate trial_started_at so only SECONDS remain")
     mode.add_argument("--reset-provisions", action="store_true")
     parser.add_argument("--quantity", type=int, default=1)
     parser.add_argument("--set-status", default="active")
@@ -73,10 +73,9 @@ def main():
             if args.reset_trial_usage:
                 cur.execute(
                     '''
-                    UPDATE "BillingUsage"
-                    SET month_trial_started_at = NULL
+                    UPDATE "BillingSubs"
+                    SET trial_started_at = NULL
                     WHERE uid = %s
-                      AND period_closed_at IS NULL
                     ''',
                     (args.uid,),
                 )
@@ -88,25 +87,23 @@ def main():
                 return
 
             if args.exhaust_trial is not None:
-                # Backdate month_trial_started_at so that only `args.exhaust_trial`
+                # Backdate trial_started_at so that only `args.exhaust_trial`
                 # seconds of trial quota remain.  The billing endpoint computes
-                # trial_used_seconds = now() - month_trial_started_at, and compares
+                # trial_used_seconds = now() - trial_started_at, and compares
                 # it against monthly_trial_seconds from the plan.  So we set:
-                #   month_trial_started_at = now() - (monthly_trial_seconds - remaining)
+                #   trial_started_at = now() - (monthly_trial_seconds - remaining)
                 cur.execute('''
-                    UPDATE "BillingUsage" usage
-                    SET month_trial_started_at = now() - (
+                    UPDATE "BillingSubs" sub
+                    SET trial_started_at = now() - (
                         (
                           plan.monthly_quota__trial_hours
                           + COALESCE((sub.bonus->>'trial_hours_addition')::integer, 0)
                         ) * interval '1 hour'
                         - %s * interval '1 second'
                     )
-                    FROM "BillingSubs" sub
-                    JOIN "BillingPlans" plan ON sub.plan_id = plan.id
-                    WHERE usage.sub_id = sub.id
-                      AND usage.uid = %s
-                      AND usage.period_closed_at IS NULL
+                    FROM "BillingPlans" plan
+                    WHERE sub.plan_id = plan.id
+                      AND sub.uid = %s
                       AND plan.price_cents = 0
                       AND plan.monthly_quota__trial_hours IS NOT NULL
                 ''', (args.exhaust_trial, args.uid))
