@@ -6,7 +6,7 @@
     "name": "Trial",
     "period": "",
     "features": [
-      "Includes all Standard features",
+      "Includes all Standard features (with a small trial model token allowance)",
       "Includes 4 consecutive hours of free trial per month",
       "Trial duration can be extended via invite code"
     ],

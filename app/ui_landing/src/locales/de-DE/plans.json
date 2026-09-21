@@ -6,7 +6,7 @@
     "name": "Testversion",
     "period": "",
     "features": [
-      "Enthält alle Funktionen von Standard",
+      "Enthält alle Standard-Funktionen (mit einem kleinen Modell-Token-Kontingent zum Ausprobieren)",
       "Enthält monatlich 4 aufeinanderfolgende kostenlose Teststunden",
       "Die Testdauer kann mit einem Einladungscode verlängert werden"
     ],
