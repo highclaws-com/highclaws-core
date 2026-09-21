@@ -10,12 +10,10 @@ The onboarding view is implemented in
 `app/ui_console/src/GetStartedView.vue` and registered at `/get-started`.
 Its compact drawer and toolbar label is localized as **Guide** (`导览`).
 
-The page is a read-only progress guide. It must not duplicate configuration
-owned by `SandboxView.vue` or `ConnectorsView.vue`: no resource selectors,
-binding controls, reload jobs, or configuration forms belong here. An
-incomplete item links the user to `/console/sandbox`,
-`/console/connectors?tab=models`, or `/console/connectors?tab=connectors`, where
-the existing workflow remains the single place that changes configuration.
+The page is primarily a progress guide. Sandbox creation is the exception: the
+first incomplete sandbox item opens the shared `CreateSandboxDialog` directly.
+Model, connector, persona, and binding changes remain owned by `SandboxView.vue`
+and `ConnectorsView.vue`; Get Started does not duplicate those controls.
 Incomplete configuration checks replace
 their completed-state copy with a localized, link-styled action that opens
 the owning workflow in a new tab. Do not render separate route-action buttons
@@ -33,15 +31,15 @@ controls may remain unavailable until their prerequisites are ready.
 
 When an action links to an existing workflow, reuse that workflow's i18n key
 instead of defining onboarding-specific action copy. The current shared keys
-are `create_first_sandbox`, `set_ai_model`, `create_first_connector`, and
+include `create_first_sandbox`, `configure_agents`, `create_first_connector`, and
 `connect_to_im`.
 
 For Sandbox actions hidden in the row action menu, preserve the exact
-`set_ai_model` or `connect_to_im` label as the link, then show a localized hint
+`configure_agents` or `connect_to_im` label as the link, then show a localized hint
 that identifies the square, boxed vertical ellipsis as the dropdown menu.
 
 The model-binding instruction tells the user to wait for the sandbox's shared
-`status_ready` status before using `set_ai_model`.
+`status_ready` status before using `configure_agents`.
 
 The console root route initially opens `/get-started`. Once Step 4 is reached,
 the page stores a local completion marker without navigating away. Later
@@ -77,7 +75,8 @@ card text is already available in every supported locale.
 **Primary action:** Link to `/pricing`.
 
 **Completion condition:** `GET /billing/api/v1/subscription` returns a
-non-null `subscription` whose `paygate_status` is `active` or `trialing`.
+non-null `subscription` whose `paygate_status` is `active`, `trialing`, or
+`past_due`.
 
 The fields are interpreted as follows:
 
@@ -96,16 +95,15 @@ proof that the user has no subscription. No backend change is required.
 
 ## Step 2: Create a sandbox and bind a model
 
-Show three read-only checklist items:
+Show three checklist items:
 
 - **Sandbox created**
 - **{Model name} bound to {sandbox name} sandbox**
 - **Model endpoint working**
 
-For an incomplete configuration check, replace its completed-state label with
-the relevant link-styled action. Open `/console/sandbox` or
-`/console/connectors?tab=models` in a new tab. Once the check is complete,
-restore its completed-state label.
+The sandbox-created item opens the shared creation dialog. Model configuration
+links to `/console/sandbox` in a new tab. Once a check is complete, restore its
+completed-state label.
 
 The page asks the central provisioning API for one user-owned sandbox with a
 loaded model and uses that sandbox for the remaining checks. There is no
@@ -113,7 +111,7 @@ sandbox or model dropdown and no client-side sandbox pagination.
 
 ### Sandbox created
 
-**Primary action:** Link to `/console/sandbox`.
+**Primary action:** Open `CreateSandboxDialog`.
 
 **Completion condition:** The non-deleted provisions response contains at
 least one item:
@@ -132,8 +130,8 @@ requests, including billing, provisions, connectors, and binding refs.
 
 ### Model bound to sandbox
 
-**Primary action:** When no binding is returned, link to `/console/sandbox` to
-bind a model. Open the link in a new tab.
+**Primary action:** When no binding is returned, link to `/console/sandbox` and
+use **Configure agents**. Open the link in a new tab.
 
 **Completion condition:** The provisioning API returns a binding:
 
@@ -148,7 +146,7 @@ by the loaded record ID. The same helper can later query `Connectors` for an IM
 binding. The same SQL also joins the sandbox's successful `ProvisionProxy` and
 extracts its host, so the endpoint performs one database round trip. Model
 ownership is deliberately not filtered: a loaded model may belong either to
-the user or to admin UID 0 as a free model. One matching binding is returned
+the user or to the globally available model owner. One matching binding is returned
 directly as a flat row containing the sandbox, proxy, and binding fields. The
 UI interprets those fields; the endpoint returns the query result directly or
 `null` and does not reshape or wrap it.
@@ -199,11 +197,10 @@ Codex-based models. No new backend health endpoint is required.
 
 ## Step 3: Create and bind a connector
 
-Load the connector count and the selected sandbox's connector bindings
-only when the user enters Step 3. A page refresh reloads this state only while
-Step 3 or Step 4 is active; Steps 1 and 2 do not make connector API requests.
+The initial page load refreshes all three data steps so the Stepper can open at
+the first incomplete one. Later refreshes reload only the active step.
 
-Show three read-only checklist items:
+Show three checklist items:
 
 - **Connector created**
 - **{Connector names} bound to {sandbox name} sandbox**
@@ -263,9 +260,9 @@ only for observing the AI assistant. Tell the user to issue the task through
 their messaging tool and not to click the browser's localized **New tab**
 action manually.
 
-Refresh the page state when the user clicks **Refresh** and immediately when
-the page becomes visible again. Both use the same refresh path; there are no
-timers or target-specific polling loops. This includes the sandbox overview:
+Refresh the page state when the user clicks **Refresh**, every 15 seconds while
+the view is mounted, and immediately when the page becomes visible again. These
+use the same refresh path. This includes the sandbox overview:
 
 ```text
 GET {hostUrl}/mgr/api/v1/overview
@@ -299,9 +296,9 @@ No new connector or browser-state backend endpoint is required.
 Keep the final panel deliberately minimal:
 
 - one localized, outcome-focused ready heading;
-- an optional localized **Quick Start** button centered directly below that
-  heading inside the same content-width group;
-- **Previous step** navigation.
+- an optional localized **Quick Start** button;
+- **Previous step** navigation;
+- a **Go to sandbox** action.
 
 Do not show a large success icon, repeated completion copy, resource summary,
 or browser link.

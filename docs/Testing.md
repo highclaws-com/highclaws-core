@@ -79,18 +79,19 @@ Testing Rsync:
 RSYNC_PASSWORD="changeme!" rsync -r ./README.md rsync://rsync@$IP/data/${SANDBOX_INIT_DISK_NAME}
 ```
 
-Testing WOPI (`ZG9jdW1lbnQuZG9jeA==` is the Base64 code for `document.docx`):
+Testing WOPI (`ZG9jdW1lbnQuZG9jeA` is the unpadded Base64URL code for
+`document.docx`):
 ```
 SANDBOX_WOPI_TOKEN=83f3bd15360ace9b63d6f4810ff20ac2
 SANDBOX_URL=https://b99cd81a-20260408-031542.pandacalws.cloud
 curl -H "Authorization: Bearer $SANDBOX_WOPI_TOKEN" \
-    "$SANDBOX_URL/file-api/wopi/files/ZG9jdW1lbnQuZG9jeA==/contents" \
+    "$SANDBOX_URL/file-api/wopi/files/ZG9jdW1lbnQuZG9jeA/contents" \
     -o document.docx
 ```
 
 Testing web-browser:
-Remember to also restart `devtool_proxy`, e.g.,
-`... --force-recreate web_browser_test web_browser devtool_proxy`.
+Remember to recreate `devtool_proxy` whenever `web_browser` is recreated, e.g.,
+`... --force-recreate web_browser devtool_proxy`.
 
 And to know if the streaming is P2P, either:
 * on the VPS: `conntrack -L -p udp | grep -E '520[0-9]{2}'` and check if the
@@ -99,7 +100,7 @@ And to know if the streaming is P2P, either:
 
 Testing web-browser CDP port:
 ```sh
-container=$(docker ps -q --filter "name=web_browser_test")
+container=$(docker ps -q --filter "name=web_browser_frontend")
 $ docker exec -it $container getent hosts web_browser
 172.20.0.8      web_browser
 $ docker exec -it $container curl http://172.20.0.8:9223/json/version
@@ -136,10 +137,10 @@ agent-browser --cdp $CDP open about:blank # make the last tab a blank page
 Testing search:
 ```sh
 # test Tantivy
-docker build -t tantivy-daemon:latest app/search_engine/tantivy_daemon
-docker run --init --network host tantivy-daemon:latest
-# or `cd ./app/search_engine/tantivy_daemon && cargo run` with a local build
-./app/search_engine/tantivy_daemon/test.sh
+docker build -t tantivy-wrapper:latest app/search_engine/tantivy_wrapper
+docker run --init --network host tantivy-wrapper:latest
+# or run Cargo from `app/search_engine/tantivy_wrapper`
+./app/search_engine/tantivy_wrapper/test.sh
 # testing hybrid indexing
 cd app/search_engine
 docker compose -f docker-compose-test.yml down

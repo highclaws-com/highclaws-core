@@ -26,6 +26,7 @@ These routes run on the central server and handle user registration, logins, and
 | **GET** | `/auth/oauth2/:provider/callback` | None (Public) | Callback URL for OAuth2 provider. Issues JWT cookie and redirects to `next`. |
 | **GET** | `/auth/ip` | None (Public) | Returns the requester's IP address. |
 | **GET** | `/auth/session` | **JWT** | Retrieves session details for the logged-in user (validated via Express middleware). |
+| **GET** | `/auth/code` | **JWT** | Returns the current authenticated user's short account code. |
 | **GET** | `/auth/profile` | **JWT** | Retrieves the user profile and all linked accounts (validated via Express middleware). |
 | **GET** | `/auth/challenge` | None (Public) | Generates a Proof of Work (PoW) challenge for rate limiting. |
 | **POST** | `/auth/email` | PoW (Public) | Requests a verification email with a 6-digit login/bind code. Requires a PoW challenge response. |
@@ -78,6 +79,7 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **GET** | `/provision/api/v1/provisions` | **JWT** | Lists all sandboxes owned by the user. |
 | **DELETE**| `/provision/api/v1/provision/{provision_id}` | **JWT** | Enqueues a teardown task to destroy a sandbox instance. |
 | **GET** | `/provision/api/v1/progress/{provision_id}` | **JWT** | Proxies provisioning details from the nodes. |
+| **GET** | `/provision/api/v1/sandbox/usage/{provision_id}` | **JWT** | Returns recent CPU and memory utilization samples from Prometheus for an owned sandbox. |
 | **GET** | `/provision/api/v1/sandbox/reload/{provision_id}`| **JWT** | Returns currently configured/active connector or model IDs. |
 | **POST** | `/provision/api/v1/sandbox/connectors/{provision_id}`| **JWT** | Updates connector bindings. |
 | **GET** | `/provision/api/v1/sandbox/agents/{provision_id}` | **JWT** | Lists agent profiles. |
@@ -116,6 +118,7 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **GET** | `/connectors/api/v1/connectors/weixin/qr/{session_id}.svg`| **JWT** | Renders WeChat login QR code as SVG. |
 | **GET** | `/connectors/api/v1/connectors/weixin/qr/{session_id}/status`| **JWT** | Polls scan status (wait, scanned_but_redirect, confirmed). |
 | **GET** | `/connectors/api/v1/connectors/weixin/qr/{session_id}/key`| **JWT** | Retrieves OAuth credentials after confirmation. |
+| **GET** | `/connectors/public/model-context` | None (Public) | Returns public model-context metadata used by clients. |
 
 ---
 
@@ -162,12 +165,21 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | **POST** | `/mgr/api/v1/rsync/token` | **JWT (Owner)** | Rotates the rsync token and restarts the file-access services that consume it. |
 | **GET** | `/mgr/api/v1/browser/tabs` | **JWT (Owner)** | Lists CDP browser tabs. |
 | **DELETE**| `/mgr/api/v1/browser/tabs` | **JWT (Owner)** | Closes all current page tabs and opens one blank tab. |
+| **PUT** | `/mgr/api/v1/browser` | **JWT (Owner)** | Starts or restarts the browser and CDP proxy services. |
+| **DELETE** | `/mgr/api/v1/browser` | **JWT (Owner)** | Stops the browser and CDP proxy services. |
+| **PUT** | `/mgr/api/v1/guacamole` | **JWT (Owner)** | Starts the optional Guacamole desktop service. |
+| **DELETE** | `/mgr/api/v1/guacamole` | **JWT (Owner)** | Stops the optional Guacamole desktop service. |
+| **GET** | `/mgr/api/v1/browser/egress-connect` | **JWT (Owner)** | Returns WireGuard peer, handshake, and SOCKS health state for browser egress. |
+| **POST** | `/mgr/api/v1/browser/egress-connect` | **JWT (Owner)** | Registers or replaces the client WireGuard public key. |
+| **GET** | `/mgr/api/v1/browser/egress-switch` | **JWT (Owner)** | Returns whether browser egress is routed through the client. |
+| **PUT** | `/mgr/api/v1/browser/egress-switch` | **JWT (Owner)** | Enables browser egress through the registered client SOCKS proxy. |
+| **DELETE** | `/mgr/api/v1/browser/egress-switch` | **JWT (Owner)** | Disables client-routed browser egress. |
 | **POST** | `/mgr/api/v1/db/{name}` | **JWT (Owner)** | Creates a user Postgres database and credentials. The default per-sandbox limit is two databases. |
 | **DELETE**| `/mgr/api/v1/db/{name}` | **JWT (Owner)** | Deletes user Postgres database. |
 | **GET** | `/mgr/api/v1/db` | **JWT (Owner)** | Lists custom databases. |
 | **GET** | `/mgr/api/v1/agents` | **JWT (Owner)** | Lists agent profiles. |
 | **PUT** | `/mgr/api/v1/reload/agents` | **JWT (Owner)** | Reconciles all agent profiles and model assignments. |
-| **GET** | `/mgr/api/v1/modelproxy/status` | **JWT (Owner)** | Returns model token usage, quota, pricing, and quota-exhaustion state. |
+| **GET** | `/mgr/api/v1/modelproxy/history` | **JWT (Owner)** | Returns the sandbox model-proxy usage ledger and current quota state. |
 | **GET** | `/mgr/api/v1/connectors` | **JWT (Owner)** | Lists loaded connector configs. |
 | **POST** | `/mgr/api/v1/reload/connectors` | **JWT (Owner)** | Overwrites sandbox connector configs. |
 | **DELETE**| `/mgr/api/v1/reload/connectors` | **JWT (Owner)** | Clears sandbox connector configs. |
@@ -288,7 +300,12 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | **GET** | `/openai-endpoint/health/detailed`| **JWT (Owner)** | Detailed system resource and status checks. |
 | **GET** | `/openai-endpoint/v1/health` | **JWT (Owner)** | OpenAI-compatible health status endpoint. |
 | **GET** | `/openai-endpoint/v1/models` | **JWT (Owner)** | Advertises the Hermes agent as an OpenAI-compatible model. Requires the upstream bearer key. |
+| **GET** | `/openai-endpoint/api/model/options` | **JWT (Owner)** | Returns model and provider options available to the API server. |
 | **GET** | `/openai-endpoint/v1/capabilities` | **JWT (Owner)** | Describes the stable API surface and enabled features. Requires the upstream bearer key. |
+| **POST** | `/openai-endpoint/v1/browser-control/register` | **JWT (Owner)** | Registers a short-lived browser-extension control session when that feature is enabled. |
+| **GET** | `/openai-endpoint/v1/browser-control/ws` | **JWT (Owner)** | Opens the browser-control WebSocket using the issued ticket. |
+| **POST** | `/openai-endpoint/v1/artifacts/upload` | **JWT (Owner)** | Uploads a bounded, scope-bound browser-control artifact. |
+| **GET** | `/openai-endpoint/v1/artifacts/download/{artifact_id}` | **JWT (Owner)** | Downloads a scope-bound browser-control artifact. |
 | **GET** | `/openai-endpoint/v1/skills` | **JWT (Owner)** | Lists active agent skills. |
 | **GET** | `/openai-endpoint/v1/toolsets` | **JWT (Owner)** | Lists available toolsets. |
 | **GET** | `/openai-endpoint/api/sessions` | **JWT (Owner)** | Lists active chat sessions. |
@@ -300,15 +317,18 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | **POST** | `/openai-endpoint/api/sessions/{session_id}/fork`| **JWT (Owner)**| Duplicates a session at a specific state. |
 | **POST** | `/openai-endpoint/api/sessions/{session_id}/chat`| **JWT (Owner)**| Sends user message and blocks on agent completion. |
 | **POST** | `/openai-endpoint/api/sessions/{session_id}/chat/stream`| **JWT (Owner)**| Sends user message and streams SSE responses. |
+| **POST** | `/openai-endpoint/api/sessions/{session_id}/model`| **JWT (Owner)**| Sets or clears the session model lock. |
 | **POST** | `/openai-endpoint/v1/chat/completions`| **JWT (Owner)** | OpenAI-compatible completions router. |
 | **POST** | `/openai-endpoint/v1/runs` | **JWT (Owner)** | Initiates a structured multi-step execution. |
 | **GET** | `/openai-endpoint/v1/runs/{run_id}` | **JWT (Owner)** | Polls workflow run status. |
 | **GET** | `/openai-endpoint/v1/runs/{run_id}/events`| **JWT (Owner)**| Streams workflow execution trace events. |
 | **POST** | `/openai-endpoint/v1/runs/{run_id}/approval`| **JWT (Owner)**| Submits approval/rejection for agent actions. |
+| **POST** | `/openai-endpoint/v1/runs/{run_id}/steer`| **JWT (Owner)**| Adds steering input to an active run. |
 | **POST** | `/openai-endpoint/v1/runs/{run_id}/stop` | **JWT (Owner)** | Halts the execution run. |
-| **POST** | `/openai-endpoint/v1/responses` | **JWT (Owner)** | Launches a background non-session completion. |
-| **GET** | `/openai-endpoint/v1/responses/{response_id}`| **JWT (Owner)**| Polls status of non-session completion. |
-| **DELETE**| `/openai-endpoint/v1/responses/{response_id}`| **JWT (Owner)**| Cancels background completion. |
+| **POST** | `/openai-endpoint/v1/responses` | **JWT (Owner)** | Runs a Responses API turn, optionally streaming it and storing the response for continuation. |
+| **GET** | `/openai-endpoint/v1/responses/{response_id}`| **JWT (Owner)**| Retrieves a response held in the API server's response store. |
+| **DELETE**| `/openai-endpoint/v1/responses/{response_id}`| **JWT (Owner)**| Deletes a response from the response store. |
+| **POST** | `/openai-endpoint/api/platforms/{platform}/events` | Provider verifier | Receives adapter-specific platform events; authenticated by the target platform adapter rather than `API_SERVER_KEY`. |
 | **GET** | `/openai-endpoint/api/jobs` | **JWT (Owner)** | Lists all background/cron schedules. |
 | **POST** | `/openai-endpoint/api/jobs` | **JWT (Owner)** | Sets up a cron job. |
 | **GET** | `/openai-endpoint/api/jobs/{job_id}` | **JWT (Owner)** | Gets a cron job configuration. |
@@ -317,6 +337,12 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | **POST** | `/openai-endpoint/api/jobs/{job_id}/pause`| **JWT (Owner)**| Suspends a cron job. |
 | **POST** | `/openai-endpoint/api/jobs/{job_id}/resume`| **JWT (Owner)**| Activates a paused cron job. |
 | **POST** | `/openai-endpoint/api/jobs/{job_id}/run` | **JWT (Owner)** | Forces a cron job to trigger immediately. |
+| **POST** | `/openai-endpoint/api/cron/fire` | NAS JWT | Receives a Chronos fire callback when cron support is available. |
+
+Every native route also has a `/openai-endpoint/p/{profile}/...` mirror for
+multiplexed Hermes profiles. Room-member grant endpoints are also registered
+under `/v1/room-members/*`; they are internal collaboration contracts rather
+than console APIs.
 
 ---
 
@@ -347,12 +373,13 @@ These listeners are created only when their platform integration is enabled. The
 
 Defined in: [app.rs](../app/sandbox_model_proxy/clawshell/src/app.rs)
 
-Runs on port 18790 inside the sandbox instance. Acts as a secure local model proxy and agent email interface.
+Runs on port 18790 inside the sandbox instance. Acts as a secure local model
+proxy and filtered email reader.
 - **Exposure**: internal service network only; the container has no APISIX route.
 
 | Method | Path | Upstream Auth | Description |
 | :--- | :--- | :--- | :--- |
-| **GET** | `/v1/email/messages` | Authorized virtual bearer key | Lists secure incoming emails for the key's configured IMAP account, subject to sender policy. |
+| **GET** | `/v1/email/messages` | Authorized virtual bearer key | Lists permitted secure incoming emails for the key's configured IMAP account. |
 | **GET** | `/v1/email/messages/{id}` | Authorized virtual bearer key | Gets the parsed content of a permitted secure email message. |
 | **GET** | `/admin/stats` | Loopback source address | Returns running request, model-usage, and email-filter counters; non-loopback callers receive 403. |
 | **ANY** | `/` or `/{*path}` | Virtual bearer key | Intercepts OpenAI/Anthropic/OpenRouter-compatible requests, resolves the virtual key, and injects the protected upstream credential. |

@@ -84,7 +84,7 @@ The fingerprint prevents a MITM from substituting a different private CA.
 List the private roots and identify the active one:
 
 ```sh
-sudo scripts/ca_root_rotate.py --list
+sudo ./scripts/ca_root_rotate.py swarm --list
 ```
 
 Check the names configured for the Step CA server:
