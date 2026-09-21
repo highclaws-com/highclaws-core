@@ -756,7 +756,6 @@ const modelProviderOptions = [
   {
     label: 'OpenRouter',
     value: 'openrouter',
-    provider: 'openrouter',
     authMethod: 'token',
     keysSchema: {
       api_token: { required: true, validator: '^.+$' },
@@ -766,7 +765,6 @@ const modelProviderOptions = [
   {
     label: 'Nous Research',
     value: 'nous',
-    provider: 'nous',
     authMethod: 'token',
     keysSchema: {
       api_token: { required: true, validator: '^.+$' },
@@ -776,7 +774,6 @@ const modelProviderOptions = [
   {
     label: 'OpenCode Zen',
     value: 'opencode-zen',
-    provider: 'opencode-zen',
     authMethod: 'token',
     keysSchema: {
       api_token: { required: true, validator: '^.+$' },
@@ -786,7 +783,6 @@ const modelProviderOptions = [
   {
     label: 'OpenCode Go',
     value: 'opencode-go',
-    provider: 'opencode-go',
     authMethod: 'token',
     keysSchema: {
       api_token: { required: true, validator: '^.+$' },
@@ -796,7 +792,6 @@ const modelProviderOptions = [
   {
     label: 'OpenAI Codex (OAuth)',
     value: 'openai-codex',
-    provider: 'openai-codex',
     authMethod: 'oauth_codex',
     keysSchema: {
       oauth_token: { required: true, validator: '^[\\s\\S]+$', multiline: true },
@@ -804,9 +799,18 @@ const modelProviderOptions = [
     }
   },
   {
+    label: 'OpenAI-compatible',
+    value: 'custom',
+    authMethod: 'token',
+    keysSchema: {
+      base_url: { required: true, validator: '^[\\s\\S]*$' },
+      api_token: { required: true, validator: '^.+$' },
+      model_id: { required: true, validator: '^.+$' }
+    }
+  },
+  {
     label: 'HighClaws',
     value: 'highclaws',
-    provider: 'highclaws',
     authMethod: 'token',
     keysSchema: {
       api_token: { required: true, validator: '^.+$' },
@@ -816,7 +820,6 @@ const modelProviderOptions = [
   {
     label: 'Mimo (Token Plan)',
     value: 'mimo-tokenplan',
-    provider: 'mimo-tokenplan',
     authMethod: 'token',
     keysSchema: {
       api_token: { required: true, validator: '^.+$' },
@@ -939,6 +942,7 @@ const onCreateClick = () => {
       const providerOption = getProviderOption(modelProviderOptions, createForm.provider)
       const authMethod = providerOption.authMethod
       const modelId = createForm.keyValues.model_id.trim()
+      const baseUrl = String(createForm.keyValues.base_url || '').trim()
       const authValue = String(createForm.keyValues.oauth_token || createForm.keyValues.api_token || '').trim()
       let key
       if (authMethod === 'oauth_codex') {
@@ -955,8 +959,9 @@ const onCreateClick = () => {
         url: `${apiPrefix}models`,
         data: {
           name: modelId.split('/').pop(),
-          provider: providerOption.provider,
+          provider: providerOption.value,
           model_id: modelId,
+          upstream_overwrite: baseUrl ? `openai:${baseUrl}` : null,
           auth_method: authMethod,
           key
         }

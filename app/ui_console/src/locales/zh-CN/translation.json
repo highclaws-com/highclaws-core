@@ -43,6 +43,7 @@
   "token": "令牌",
   "provider": "提供商",
   "model_id": "模型 ID",
+  "base_url": "Base URL",
   "api_token": "API 令牌",
   "oauth_token": "OAuth 令牌",
   "bot_token": "Bot 令牌",

@@ -43,6 +43,7 @@
   "token": "Token",
   "provider": "Anbieter",
   "model_id": "Modell-ID",
+  "base_url": "Basis-URL",
   "api_token": "API-Token",
   "oauth_token": "OAuth-Token",
   "bot_token": "Bot-Token",

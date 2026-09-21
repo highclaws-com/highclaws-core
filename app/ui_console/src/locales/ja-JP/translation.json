@@ -43,6 +43,7 @@
   "token": "トークン",
   "provider": "プロバイダー",
   "model_id": "モデル ID",
+  "base_url": "ベース URL",
   "api_token": "API トークン",
   "oauth_token": "OAuth トークン",
   "bot_token": "Bot トークン",
