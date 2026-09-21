@@ -1834,13 +1834,13 @@ const activeActionItems = computed(() => {
           ]
         },
         {
-          key: 'create',
-          label: t('create'),
+          key: 'data_space',
+          label: t('data_space'),
           icon: 'pi pi-plus',
           items: [
             {
               key: 'new_empty_worktree',
-              label: t('worktree'),
+              label: t('create_worktree'),
               icon: 'pi pi-folder',
               command: () => {
                 createForm.subject = 'worktree'
@@ -1862,7 +1862,7 @@ const activeActionItems = computed(() => {
             },
             {
               key: 'new_database',
-              label: t('database'),
+              label: t('create_database'),
               icon: 'pi pi-database',
               command: () => {
                 createForm.subject = 'database'
@@ -1885,9 +1885,9 @@ const activeActionItems = computed(() => {
           ]
         },
         {
-          key: 'configure_resources',
-          label: t('configure_resources'),
-          icon: 'pi pi-cog',
+          key: 'optional_services',
+          label: t('optional_services'),
+          icon: 'pi pi-th-large',
           items: [
             {
               key: 'remote_desktop',
@@ -1978,19 +1978,19 @@ const activeActionItems = computed(() => {
                   })
                 }
               }
-            },
-            {
-              key: 'resource_usage',
-              label: t('resource_usage'),
-              icon: 'pi pi-chart-line',
-              command: () => {
-                usageDialog.provisionId = node.key
-                usageDialog.minutes = 1440
-                usageDialog.visible = true
-                loadSandboxUsage()
-              }
             }
           ]
+        },
+        {
+          key: 'resource_usage',
+          label: t('resource_usage'),
+          icon: 'pi pi-chart-line',
+          command: () => {
+            usageDialog.provisionId = node.key
+            usageDialog.minutes = 1440
+            usageDialog.visible = true
+            loadSandboxUsage()
+          }
         },
         { key: 'sep', separator: true },
         deleteAction
