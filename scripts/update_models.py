@@ -40,6 +40,8 @@ MODEL_REMAPPINGS = {
         "mimo-v2.5-free": "opencode/mimo-v2.5-free",
         "x-preview-f-free": "opencode/x-preview-f-free",
         "hy3-free": "opencode/hy3-preview-free",
+        "mimo-v2.6-flash": "opencode-go/mimo-v2.6-flash",
+        "mimo-v2.6-pro": "opencode-go/mimo-v2.6-pro",
     },
 }
 
