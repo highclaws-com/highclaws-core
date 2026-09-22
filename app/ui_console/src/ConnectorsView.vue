@@ -846,7 +846,8 @@ const connectorProviderOptions = [
       bot_token: { required: true, validator: '^.+$' },
       allowed_users: { required: true, validator: '^\\d+(,\\d+)*$' },
       home_channel: { required: false, validator: '^\\d*$' },
-      home_channel_name: { required: false, validator: '^.*$' }
+      home_channel_name: { required: false, validator: '^.*$' },
+      allowed_channels: { required: false, validator: '^\\d+(,\\d+)*$' }
     }
   },
   {

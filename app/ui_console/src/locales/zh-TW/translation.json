@@ -49,6 +49,7 @@
   "oauth_token": "OAuth Token",
   "bot_token": "Bot Token",
   "allowed_users": "允許的使用者",
+  "allowed_channels": "允許的頻道",
   "app_token": "App Token",
   "app_id": "App ID",
   "app_secret": "App Secret",

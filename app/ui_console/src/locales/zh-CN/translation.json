@@ -49,6 +49,7 @@
   "oauth_token": "OAuth 令牌",
   "bot_token": "Bot 令牌",
   "allowed_users": "允许的用户",
+  "allowed_channels": "允许的频道",
   "app_token": "App 令牌",
   "app_id": "App ID",
   "app_secret": "App Secret",

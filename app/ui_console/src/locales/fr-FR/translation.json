@@ -49,6 +49,7 @@
   "oauth_token": "Jeton OAuth",
   "bot_token": "Jeton du bot",
   "allowed_users": "Utilisateurs autorisés",
+  "allowed_channels": "Canaux autorisés",
   "app_token": "Jeton d'application",
   "app_id": "App ID",
   "app_secret": "App Secret",

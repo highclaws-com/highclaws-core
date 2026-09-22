@@ -49,6 +49,7 @@
   "oauth_token": "Token de OAuth",
   "bot_token": "Token del bot",
   "allowed_users": "Usuarios permitidos",
+  "allowed_channels": "Canales permitidos",
   "app_token": "Token de la aplicación",
   "app_id": "ID de la aplicación",
   "app_secret": "Secreto de la app",
