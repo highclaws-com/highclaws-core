@@ -922,7 +922,7 @@ services:
       - ${SANDBOX_MNT_ROOT:?}/sandbox.configs/hermes/config.yaml:/home/agent/.hermes/config.yaml
       - ${SANDBOX_MNT_ROOT:?}/sandbox.configs/hermes/SOUL.md:/home/agent/.hermes/SOUL.md:ro
       - ${SANDBOX_MNT_ROOT:?}/sandbox.configs/hermes/profiles:/home/agent/.hermes/profiles
-      - ${SANDBOX_MNT_ROOT:?}/sandbox.configs/hermes/profile-staging:/home/agent/.hermes/profile-staging
+      - ${SANDBOX_MNT_ROOT:?}/sandbox.configs/hermes/profile-staging:/home/agent/profile-staging
       - ${SANDBOX_MNT_ROOT:?}/sandbox.configs/AGENTS.md:/home/agent/AGENTS.md
     ports:
       - "8000-8080:8000-8080"
