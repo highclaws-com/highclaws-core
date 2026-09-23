@@ -40,17 +40,42 @@ wait_for_stack_down() {
     done
 }
 
+abort_sandbox_fuse_mounts() {
+    local mountpoint
+    local connection
+
+    for mountpoint in "$repo_dir"/mnt/*/jfs*; do
+        if connection=$(findmnt -rn -M "$mountpoint" \
+            -t fuse.juicefs -o MAJ:MIN)
+        then
+            connection=${connection#*:}
+            sudo sh -c 'printf 1 > "$1"' sh \
+                "/sys/fs/fuse/connections/$connection/abort"
+            sudo umount -fl "$mountpoint"
+        fi
+    done
+}
+
 sandboxes_down() {
     for env_file in mnt/*/.env; do
         [ -f "$env_file" ] || continue
         sandbox_dir=${env_file%/.env}
         node_id=${sandbox_dir##*/}
-        docker compose \
+        if ! docker compose \
             -p "$node_id" \
             -f sandbox_server.yml \
             -f sandbox_server.localhost.yml \
             --env-file "$env_file" \
             down
+        then
+            abort_sandbox_fuse_mounts
+            docker compose \
+                -p "$node_id" \
+                -f sandbox_server.yml \
+                -f sandbox_server.localhost.yml \
+                --env-file "$env_file" \
+                down
+        fi
         sudo umount -l "$sandbox_dir"/jfs* 2>/dev/null || true
         sudo rm -rf "$sandbox_dir"
     done
@@ -62,6 +87,7 @@ reset_all() {
     read -r -p 'This will nuke ALL Docker containers and volumes on this host. Type yes to continue: ' answer
     [ "$answer" = yes ] || exit 1
 
+    sandboxes_down
     docker stack rm swarm-1 || true
     wait_for_stack_down swarm-1
     docker ps -q | xargs -r docker stop
