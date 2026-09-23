@@ -1672,11 +1672,12 @@ const activeActionItems = computed(() => {
           subject: node.data.name,
           headerKey: 'restart_sandbox',
           promptKey: 'confirm_restart_prompt',
+          noWait: true,
           apiParams: {
             method: 'post',
             url: `${node.data.hostUrl}/mgr/api/v1/restart`,
             headers: { 'Accept': 'application/json' },
-            timeout: 15000,
+            timeout: 60000,
             withCredentials: true
           },
           click_off_toast: () => toast.add({
@@ -2417,6 +2418,7 @@ const onSandboxCreateSubmitted = (response) => {
 
 const initialConfirmDialogState = {
   visible: false,
+  noWait: false,
   subject: '',
   loading: false,
   error: null,
@@ -2790,7 +2792,32 @@ const onDialogConfirmClick = async (dialogState) => {
   )
 
   try {
-    const res = await axios(apiParams)
+    let res
+    if (dialogState.noWait) {
+      const errorKey = dialogState.errorKey || 'reload_job_failed'
+      axios(apiParams)
+        .then(() => {
+          toast.add({
+            severity: 'success',
+            summary: t('success'),
+            detail: t('reload_job_success'),
+            life: 5000
+          })
+          refreshViewList()
+        })
+        .catch(error => {
+          console.error(`Request failed [${apiParams.method?.toUpperCase()} ${apiParams.url}]:`, error)
+          toast.add({
+            severity: 'error',
+            summary: t('error'),
+            detail: parseErrorDetail(error, errorKey),
+            life: 5000
+          })
+        })
+    } else {
+      res = await axios(apiParams)
+    }
+
     setTimeout(() => {
       dialogState.visible = false
       dialogState.loading = false
