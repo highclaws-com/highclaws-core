@@ -1,6 +1,17 @@
 # Localhost Provisioning Integration Test
 
-The manual workflow below is automated by `./scripts/local_test_setup.sh`.
+The entire workflow below is automated by `./scripts/local_test_setup.sh`.
+Always use `./scripts/local_test_setup.sh` and its command-line flags rather than
+running individual compose, swarm, or umount commands manually:
+
+- `./scripts/local_test_setup.sh`: builds and deploys/updates the entire stack.
+- `./scripts/local_test_setup.sh --submit-provision`: provisions a test sandbox.
+- `./scripts/local_test_setup.sh --reset-provision`: tears down existing sandboxes and resets provision records.
+- `./scripts/local_test_setup.sh --reset-all`: nukes all containers, volumes, networks, and mounts.
+- `./scripts/local_test_setup.sh --prebuild-provision`: pulls and builds sandbox images.
+
+If port conflicts occur (e.g. `Bind for 0.0.0.0:8000 failed`), kill the conflicting
+processes holding the ports using `sudo fuser -k <port>/tcp`.
 
 ## Publish The CDN UI Assets
 
