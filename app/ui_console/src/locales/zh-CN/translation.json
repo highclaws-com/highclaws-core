@@ -94,6 +94,8 @@
   "enter_worktree": "进入工作树",
   "rsync": "Rsync",
   "rename": "重命名",
+  "restart_sandbox": "重启沙箱",
+  "confirm_restart_prompt": "确定要重启沙箱 <b>{{subject}}</b> 吗？",
   "delete_sandbox": "删除沙箱",
   "delete_worktree": "删除工作树",
   "show_all_records": "所有记录",

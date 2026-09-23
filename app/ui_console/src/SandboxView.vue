@@ -1663,6 +1663,32 @@ const activeActionItems = computed(() => {
   }
 
   if (node.data.type === 'sandbox') {
+    const restartAction = {
+      key: 'restart_sandbox',
+      label: t('restart_sandbox'),
+      icon: 'pi pi-refresh',
+      command: () => {
+        openConfirmDialog({
+          subject: node.data.name,
+          headerKey: 'restart_sandbox',
+          promptKey: 'confirm_restart_prompt',
+          apiParams: {
+            method: 'post',
+            url: `${node.data.hostUrl}/mgr/api/v1/restart`,
+            headers: { 'Accept': 'application/json' },
+            timeout: 15000,
+            withCredentials: true
+          },
+          click_off_toast: () => toast.add({
+            severity: 'info',
+            summary: t('info'),
+            detail: t('reload_job_pending'),
+            life: 3000
+          })
+        })
+      }
+    }
+
     const deleteAction = {
       key: 'delete_sandbox',
       label: t('delete_sandbox'),
@@ -1704,6 +1730,7 @@ const activeActionItems = computed(() => {
           }
         },
         { key: 'sep', separator: true },
+        restartAction,
         deleteAction
       ]
     } else if (isSandboxRemoteState(node.data.status)) {
@@ -1994,6 +2021,7 @@ const activeActionItems = computed(() => {
           }
         },
         { key: 'sep', separator: true },
+        restartAction,
         deleteAction
       ]
     }

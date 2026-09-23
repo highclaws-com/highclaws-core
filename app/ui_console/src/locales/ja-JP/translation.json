@@ -89,6 +89,8 @@
   "enter_worktree": "ワークツリーに入る",
   "rsync": "Rsync",
   "rename": "名前を変更",
+  "restart_sandbox": "サンドボックスを再起動",
+  "confirm_restart_prompt": "サンドボックス <b>{{subject}}</b> を再起動してもよろしいですか？",
   "delete_sandbox": "サンドボックスを削除",
   "delete_worktree": "ワークツリーを削除",
   "show_all_records": "すべての記録",

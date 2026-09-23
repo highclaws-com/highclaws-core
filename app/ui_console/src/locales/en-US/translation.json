@@ -94,6 +94,8 @@
   "enter_worktree": "Enter Worktree",
   "rsync": "Rsync",
   "rename": "Rename",
+  "restart_sandbox": "Restart Sandbox",
+  "confirm_restart_prompt": "Are you sure you want to restart the sandbox <b>{{subject}}</b>?",
   "delete_sandbox": "Delete Sandbox",
   "delete_worktree": "Delete Worktree",
   "show_all_records": "All Records",
