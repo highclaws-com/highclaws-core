@@ -1,5 +1,8 @@
 # Working Preferences
 
+- This project is designed to be easy to maintain: prioritize simplicity over optimization or defensive complexity.
+- Do not defensively catch unlikely failures; let them surface early and clearly.
+- When explaining, use concrete step-by-step examples with specific file paths and names; never use abstract descriptions.
 - Correctness comes before simplicity. Prefer the simplest solution only among solutions that are fully correct.
 - Assume there are no existing users and no running database. Do not add backward compatibility or migration code; prioritize the cleanest correct design.
 - Never create a commit without the user's explicit approval and without first satisfying every condition the user specified for that commit.
@@ -20,7 +23,6 @@
   the requirement or blindly implement it.
 - Do not add complexity when it can be avoided.
 - Fix the direct cause in its owning layer with the smallest clean change; broaden the change only when it simplifies architecture and reduces total complexity, never to add workarounds or fallbacks.
-- This project is designed to be easy to maintain: prioritize simplicity over optimization or defensive complexity.
 
 - Do not modify or remove existing comments without a strong reason discussed with the user; silently deleting a comment is a violation.
 - Write comments that directly state what a variable or block records and its scope; do not make readers infer the meaning from implementation details.
