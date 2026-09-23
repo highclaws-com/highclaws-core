@@ -258,6 +258,7 @@
   "delete_agent": "Delete AI Assistant",
   "err_fetch_agents": "Failed to load AI assistants.",
   "err_save_agents": "Failed to configure AI assistants.",
+  "update_agents_pending": "Updating agents. You will be notified when it finishes.",
   "success_save_agents": "AI assistants configured successfully.",
   "enter_database_name": "Enter a name for the new database. Note: this name cannot be changed later!",
   "confirm_delete_database_prompt": "Are you sure you want to delete the database <b>{{subject}}</b>? This action cannot be undone.",

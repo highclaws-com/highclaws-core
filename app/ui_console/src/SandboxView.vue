@@ -256,6 +256,7 @@
         :model-option-tooltip="modelOptionTooltip"
         :mock-models="mockModels"
         @submitted="reloadJobToast({
+          pendingKey: 'update_agents_pending',
           successKey: 'success_save_agents',
           errorKey: 'err_save_agents'
         })($event)"

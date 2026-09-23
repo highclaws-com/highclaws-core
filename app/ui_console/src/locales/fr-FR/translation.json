@@ -258,6 +258,7 @@
   "delete_agent": "Supprimer l'assistant IA",
   "err_fetch_agents": "Échec du chargement des assistants IA.",
   "err_save_agents": "Échec de la configuration des assistants IA.",
+  "update_agents_pending": "Mise à jour des agents. Vous serez averti une fois terminé.",
   "success_save_agents": "Les assistants IA ont été configurés avec succès.",
   "enter_database_name": "Entrez un nom pour la nouvelle base de données. Attention : ce nom ne pourra pas être modifié ultérieurement !",
   "confirm_delete_database_prompt": "Êtes-vous sûr de vouloir supprimer la base de données <b>{{subject}}</b> ? Cette action est irréversible.",

@@ -258,6 +258,7 @@
   "delete_agent": "KI-Assistenten löschen",
   "err_fetch_agents": "KI-Assistenten konnten nicht geladen werden.",
   "err_save_agents": "KI-Assistenten konnten nicht konfiguriert werden.",
+  "update_agents_pending": "Agenten werden aktualisiert. Sie werden nach Abschluss benachrichtigt.",
   "success_save_agents": "KI-Assistenten wurden erfolgreich konfiguriert.",
   "enter_database_name": "Geben Sie einen Namen für die neue Datenbank ein. Dieser Name kann später nicht geändert werden!",
   "confirm_delete_database_prompt": "Möchten Sie die Datenbank <b>{{subject}}</b> wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.",

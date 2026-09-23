@@ -258,6 +258,7 @@
   "delete_agent": "AIアシスタントを削除",
   "err_fetch_agents": "AIアシスタントを読み込めませんでした。",
   "err_save_agents": "AIアシスタントを設定できませんでした。",
+  "update_agents_pending": "エージェントを更新中です。完了時に通知します。",
   "success_save_agents": "AIアシスタントを設定しました。",
   "enter_database_name": "新しいデータベースの名前を入力してください。注意：この名前は後で変更できません！",
   "confirm_delete_database_prompt": "データベース <b>{{subject}}</b> を本当に削除しますか？この操作は元に戻せません。",

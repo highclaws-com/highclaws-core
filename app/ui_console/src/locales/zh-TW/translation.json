@@ -258,6 +258,7 @@
   "delete_agent": "刪除 AI 助手",
   "err_fetch_agents": "載入 AI 助手失敗。",
   "err_save_agents": "AI 助手設定失敗。",
+  "update_agents_pending": "正在更新智能體，完成後將通知您。",
   "success_save_agents": "AI 助手設定成功。",
   "enter_database_name": "請輸入新資料庫的名稱。注意：此名稱日後無法變更！",
   "confirm_delete_database_prompt": "確定要刪除資料庫 <b>{{subject}}</b> 嗎？此操作無法復原。",

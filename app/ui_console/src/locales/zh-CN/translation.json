@@ -258,6 +258,7 @@
   "delete_agent": "删除 AI 助手",
   "err_fetch_agents": "加载 AI 助手失败。",
   "err_save_agents": "AI 助手设置失败。",
+  "update_agents_pending": "正在更新智能体，完成后会通知你。",
   "success_save_agents": "AI 助手设置成功。",
   "enter_database_name": "请输入新数据库的名称。注意：此名称创建后无法更改！",
   "confirm_delete_database_prompt": "确定要删除数据库 <b>{{subject}}</b> 吗？此操作无法撤销。",

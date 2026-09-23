@@ -258,6 +258,7 @@
   "delete_agent": "AI 어시스턴트 삭제",
   "err_fetch_agents": "AI 어시스턴트를 불러오지 못했습니다.",
   "err_save_agents": "AI 어시스턴트를 설정하지 못했습니다.",
+  "update_agents_pending": "에이전트를 업데이트 중입니다. 완료되면 알려 드립니다.",
   "success_save_agents": "AI 어시스턴트를 설정했습니다.",
   "enter_database_name": "새 데이터베이스의 이름을 입력하세요. 참고: 이 이름은 나중에 변경할 수 없습니다!",
   "confirm_delete_database_prompt": "데이터베이스 <b>{{subject}}</b>을(를) 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",

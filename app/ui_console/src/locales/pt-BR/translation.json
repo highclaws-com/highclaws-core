@@ -258,6 +258,7 @@
   "delete_agent": "Excluir assistente de IA",
   "err_fetch_agents": "Não foi possível carregar os assistentes de IA.",
   "err_save_agents": "Não foi possível configurar os assistentes de IA.",
+  "update_agents_pending": "Atualizando agentes. Você será avisado quando ela terminar.",
   "success_save_agents": "Os assistentes de IA foram configurados com sucesso.",
   "enter_database_name": "Digite um nome para o novo banco de dados. Observação: este nome não poderá ser alterado depois!",
   "confirm_delete_database_prompt": "Tem certeza de que deseja excluir o banco de dados <b>{{subject}}</b>? Esta ação não pode ser desfeita.",
