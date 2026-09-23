@@ -4,6 +4,8 @@
 - Assume there are no existing users and no running database. Do not add backward compatibility or migration code; prioritize the cleanest correct design.
 - Never create a commit without the user's explicit approval and without first satisfying every condition the user specified for that commit.
 - Keep responses and implementations concise.
+- Never write the project name in code, including comments, docstrings, and identifiers; use concrete functional descriptions instead.
+- Keep branding separate from implementation. Renaming the project must not require edits throughout the codebase; centralize necessary user-facing branding.
 - For mutually exclusive branches, prefer explicit `if`/`else`; do not use an
   early `return` merely to avoid the `else`.
 - In assessments, state only problems and required changes. Do not list what is already correct unless explicitly asked.
