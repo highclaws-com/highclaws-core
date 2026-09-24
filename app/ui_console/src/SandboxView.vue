@@ -59,10 +59,14 @@
                 <i :class="getNodeIcon(slotProps.node)" style="margin-right: 0.5rem;"></i>
                 {{ $t(slotProps.node.data.type) }}
               </span>
-              <template v-else>
+              <span
+                v-else
+                :class="{ 'clickable-icon': slotProps.node.data.type === 'database' }"
+                @click.stop="slotProps.node.data.type === 'database' && openDatabasePrompt(slotProps.node.data)"
+              >
                 <i :class="getNodeIcon(slotProps.node)" style="margin-right: 0.5rem;"></i>
                 {{ $t(slotProps.node.data.type) }}
-              </template>
+              </span>
             </template>
             <template v-if="slotProps.node.data.type !== 'browser' && slotProps.node.data.type !== 'ai_model' && slotProps.node.data.type !== 'orphan_storage'">
               <span v-if="slotProps.node.data.type === 'database'">
@@ -2141,18 +2145,7 @@ const activeActionItems = computed(() => {
         key: 'database_details',
         label: t('prompt'),
         icon: 'pi pi-info-circle',
-        command: () => {
-          dbInfoDialog.dbName = node.data.name
-          dbInfoDialog.username = node.data.username
-          dbInfoDialog.password = node.data.password
-
-          let defaultLang = 'en-US'
-          if (i18next.language) {
-            defaultLang = i18next.language
-          }
-          dbInfoDialog.promptLang = defaultLang
-          dbInfoDialog.visible = true
-        }
+        command: () => openDatabasePrompt(node.data)
       },
       { key: 'sep', separator: true },
       {
@@ -2870,6 +2863,14 @@ const dbInfoDialog = reactive({
   password: '',
   promptLang: 'en-US'
 })
+
+const openDatabasePrompt = (database) => {
+  dbInfoDialog.dbName = database.name
+  dbInfoDialog.username = database.username
+  dbInfoDialog.password = database.password
+  dbInfoDialog.promptLang = i18next.language || 'en-US'
+  dbInfoDialog.visible = true
+}
 
 const dbPromptLangs = ref([
   { name: 'English', code: 'en-US' },
