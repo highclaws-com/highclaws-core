@@ -578,7 +578,8 @@ const mockModels = [
     model_id: 'openai/gpt-4o',
     redacted_token: 'sk-mod...890xyz',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(),
-    used_by: ['Sandbox A', 'Sandbox C']
+    used_by: [{ user_uid: 'u1', name: 'Sandbox A' }, { user_uid: 'u1', name: 'Sandbox C' }, { user_uid: 'u2', name: 'Sandbox G' }],
+    used_by_total: 3
   },
   {
     id: 'm2',
@@ -587,7 +588,7 @@ const mockModels = [
     model_id: 'anthropic/claude-3-5-sonnet',
     redacted_token: 'sk-zen...abcdef',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(),
-    used_by: ['Sandbox B']
+    used_by: [{ user_uid: 'u1', name: 'Sandbox B' }]
   },
   {
     id: 'm3',
@@ -605,7 +606,7 @@ const mockModels = [
     model_id: 'qwen/qwen3-coder',
     redacted_token: 'sk-rou...667788',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(),
-    used_by: ['Sandbox E']
+    used_by: [{ user_uid: 'u2', name: 'Sandbox E' }]
   },
   {
     id: 'm5',
@@ -623,7 +624,7 @@ const mockModels = [
     model_id: 'mimo-tokenplan/tokenplan',
     redacted_token: 'sk-mim...123456',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 1).toISOString(),
-    used_by: ['Sandbox F']
+    used_by: [{ user_uid: 'u1', name: 'Sandbox F' }]
   }
 ]
 
@@ -635,7 +636,7 @@ const mockConnectors = [
     channel: 'dev',
     redacted_token: 'tg_112...667788',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(),
-    used_by: ['Sandbox C']
+    used_by: [{ user_uid: 'u1', name: 'Sandbox C' }]
   },
   {
     id: 'c2',
@@ -644,7 +645,7 @@ const mockConnectors = [
     channel: 'prod',
     redacted_token: 'tok_ab...890xyz',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(),
-    used_by: ['Sandbox A']
+    used_by: [{ user_uid: 'u1', name: 'Sandbox A' }]
   },
   {
     id: 'c3',
@@ -653,7 +654,8 @@ const mockConnectors = [
     channel: 'alerts',
     redacted_token: 'tok_98...abcdef',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 30).toISOString(),
-    used_by: ['Sandbox B', 'Sandbox D']
+    used_by: [{ user_uid: 'u1', name: 'Sandbox B' }, { user_uid: 'u2', name: 'Sandbox D' }, { user_uid: 'u2', name: 'Sandbox H' }],
+    used_by_total: 4
   },
   {
     id: 'c4',
@@ -671,7 +673,7 @@ const mockConnectors = [
     channel: 'wx_updates',
     redacted_token: 'wx_abc...123456',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 12).toISOString(),
-    used_by: ['Sandbox E']
+    used_by: [{ user_uid: 'u2', name: 'Sandbox E' }]
   }
 ]
 
