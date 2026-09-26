@@ -531,10 +531,15 @@ const openInviteCodeFlow = async () => {
     redirectToLogin();
   } else if (hasPlanAndIsActive.value) {
     window.location.href = "/console/account";
-  } else if (admission.value.general_avail === 0) {
-    openWaitlistDialog();
   } else {
-    handleCardBtnClicked("free_trial");
+    if (admission.value.general_avail === 0) {
+      openWaitlistDialog();
+    } else {
+      handleCardBtnClicked("free_trial");
+    }
+    confirmDialog.value.inviteCode = "";
+    confirmDialog.value.showInviteCode = true;
+    validateDialogInviteCode();
   }
 };
 
