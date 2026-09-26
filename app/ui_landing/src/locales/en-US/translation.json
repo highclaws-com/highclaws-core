@@ -122,6 +122,7 @@
   "waitlist_join_title": "Availability alerts",
   "waitlist_email_label": "Choose an email for availability notifications. We’ll notify you when a spot opens.",
   "has_invite_code": "I have an invite code",
+  "use_invite_code": "Use invite code",
   "free_trial_checkout_note": "You will be redirected to a secure third-party payment gateway. Note: The trial plan is completely free, and this process is only used to confirm the activation of the trial plan.",
   "invite_code_label": "Invite or promo code (optional)",
   "invite_code_valid": "Invite code validated.",

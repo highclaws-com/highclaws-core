@@ -122,6 +122,7 @@
   "waitlist_join_title": "Verfügbarkeitsbenachrichtigungen",
   "waitlist_email_label": "Wähle eine E-Mail-Adresse für Verfügbarkeitsbenachrichtigungen. Wir informieren dich, wenn ein Platz frei wird.",
   "has_invite_code": "Ich habe einen Einladungscode",
+  "use_invite_code": "Einladungscode verwenden",
   "free_trial_checkout_note": "Du wirst zu einem sicheren Zahlungsanbieter eines Drittanbieters weitergeleitet. Hinweis: Der Testplan ist vollständig kostenlos; dieser Vorgang bestätigt nur seine Aktivierung.",
   "invite_code_label": "Einladungs- oder Promo-Code (optional)",
   "invite_code_valid": "Einladungscode ist gültig.",

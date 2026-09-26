@@ -521,7 +521,24 @@ const selectPlan = (planName) => {
   highlightPlan.value = planName;
 };
 
-defineExpose({ selectPlan });
+const openInviteCodeFlow = async () => {
+  await Promise.all([
+    fetchBillingPlans(),
+    fetchAdmissionState(),
+    fetchUserSubscription(),
+  ]);
+  if (!admission.value) {
+    redirectToLogin();
+  } else if (hasPlanAndIsActive.value) {
+    window.location.href = "/console/account";
+  } else if (admission.value.general_avail === 0) {
+    openWaitlistDialog();
+  } else {
+    handleCardBtnClicked("free_trial");
+  }
+};
+
+defineExpose({ selectPlan, openInviteCodeFlow });
 
 /*
  * Important: Payment UI Logics
@@ -852,16 +869,13 @@ const checkoutOrChangePlan = async (
 };
 
 const openWaitlistDialog = async () => {
+  confirmDialog.value = newConfirmDialog();
   confirmDialog.value.visible = true;
   confirmDialog.value.loading = true;
-  confirmDialog.value.error = null;
   confirmDialog.value.intent = "waitlist_join";
-  confirmDialog.value.cardId = null;
   confirmDialog.value.inviteCode = inviteCodeFromUrl;
   confirmDialog.value.showInviteCode = Boolean(inviteCodeFromUrl);
   validateDialogInviteCode();
-  confirmDialog.value.email = null;
-  confirmDialog.value.emails = [];
 
   try {
     const response = await fetch("/admission/api/v1/waitlist/emails", {
@@ -942,7 +956,7 @@ const updateWaitlist = async (email = null) => {
  * Dialogs
  */
 
-const confirmDialog = ref({
+const newConfirmDialog = () => ({
   visible: false,
   loading: false,
   error: null,
@@ -958,6 +972,7 @@ const confirmDialog = ref({
   checkbox: false,
   checkboxDisabled: false,
 });
+const confirmDialog = ref(newConfirmDialog());
 
 const dialogInviteCode = computed(() => {
   // Hiding the input does not clear its model; omit the retained code when the user opts out.
@@ -1079,14 +1094,11 @@ const openCancelDialog = (cardId = null) => {
   const plan = cardId
     ? pricingCardFor(cardId).cardPlan
     : currentPlanRow.value;
-  confirmDialog.value.error = null;
+  confirmDialog.value = newConfirmDialog();
   confirmDialog.value.intent = "cancel";
   confirmDialog.value.checkbox = plan.recurring === false;
   confirmDialog.value.checkboxDisabled = plan.recurring === false;
   confirmDialog.value.cardId = cardId;
-  confirmDialog.value.quantity = 1;
-  confirmDialog.value.email = null;
-  confirmDialog.value.emails = [];
   confirmDialog.value.visible = true;
 };
 
@@ -1103,7 +1115,7 @@ const handleCardBtnClicked = (cardId) => {
     return;
   }
 
-  confirmDialog.value.error = null;
+  confirmDialog.value = newConfirmDialog();
   if (!card.requiresQuantity) {
     confirmDialog.value.intent = "free_trial_checkout";
   } else if (hasPlanAndIsActive.value) {
@@ -1116,8 +1128,6 @@ const handleCardBtnClicked = (cardId) => {
   confirmDialog.value.inviteCode = inviteCodeFromUrl;
   confirmDialog.value.showInviteCode = Boolean(inviteCodeFromUrl);
   validateDialogInviteCode();
-  confirmDialog.value.email = null;
-  confirmDialog.value.emails = [];
   confirmDialog.value.visible = true;
 
 };

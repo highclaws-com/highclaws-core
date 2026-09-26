@@ -122,6 +122,7 @@
   "waitlist_join_title": "名額通知",
   "waitlist_email_label": "選擇接收名額通知的電子郵件。有名額時我們會通知你。",
   "has_invite_code": "我有邀請碼",
+  "use_invite_code": "使用邀請碼",
   "free_trial_checkout_note": "你將被導向安全的第三方支付平台。注意：試用方案完全免費，此流程僅用於確認試用方案已啟用。",
   "invite_code_label": "邀請碼或優惠碼（選填）",
   "invite_code_valid": "邀請碼可用。",

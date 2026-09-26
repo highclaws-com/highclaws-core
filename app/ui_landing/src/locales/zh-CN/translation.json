@@ -122,6 +122,7 @@
   "waitlist_join_title": "名额通知",
   "waitlist_email_label": "请选择用于接收空位通知的邮箱。服务器有空位时，我们会通知你。",
   "has_invite_code": "我有邀请码",
+  "use_invite_code": "使用邀请码",
   "free_trial_checkout_note": "即将前往第三方安全支付。请注意：试用套餐无须支付任何费用，该流程仅用于确认试用套餐的开通。",
   "invite_code_label": "邀请码或优惠码（可选）",
   "invite_code_valid": "邀请码可用。",

@@ -122,6 +122,7 @@
   "waitlist_join_title": "Alertas de disponibilidade",
   "waitlist_email_label": "Escolha um e-mail para alertas de disponibilidade. Avisaremos quando houver vaga.",
   "has_invite_code": "Tenho um código de convite",
+  "use_invite_code": "Usar código de convite",
   "free_trial_checkout_note": "Você será redirecionado para uma plataforma de pagamento segura de terceiros. O plano de teste é totalmente gratuito; este processo apenas confirma sua ativação.",
   "invite_code_label": "Código de convite ou promocional (opcional)",
   "invite_code_valid": "O código de convite é válido.",

@@ -107,24 +107,31 @@
           >
             {{ t("hero_desc") }}
           </p>
-          <div class="flex items-center justify-center gap-4 z-20">
-            <Button
-              :label="t('start_free')"
-              size="large"
-              class="text-lg px-8 py-4 shadow-lg"
-              @click="scrollToFreePlan"
-              @mouseenter="isHoveringStart = true"
-              @mouseleave="isHoveringStart = false"
-            />
-            <Button
-              as="a"
-              :href="LOGIN_URL"
-              :label="t('login_register')"
-              severity="secondary"
-              outlined
-              size="large"
-              class="text-lg px-8 py-4 shadow-lg no-underline"
-            />
+          <div class="flex flex-col items-center gap-2 z-20">
+            <div class="flex items-center justify-center gap-4">
+              <Button
+                :label="t('start_free')"
+                size="large"
+                class="text-lg px-8 py-4 shadow-lg"
+                @click="scrollToFreePlan"
+                @mouseenter="isHoveringStart = true"
+                @mouseleave="isHoveringStart = false"
+              />
+              <Button
+                as="a"
+                :href="LOGIN_URL"
+                :label="t('login_register')"
+                severity="secondary"
+                outlined
+                size="large"
+                class="text-lg px-8 py-4 shadow-lg no-underline"
+              />
+            </div>
+            <a
+              href="#pricing"
+              class="text-sm text-[var(--p-text-muted-color)] no-underline hover:underline"
+              @click.prevent="pricingSection?.openInviteCodeFlow()"
+            >{{ t('use_invite_code') }}</a>
           </div>
           <img
             v-show="!isScrolledOrHoveringStart"
