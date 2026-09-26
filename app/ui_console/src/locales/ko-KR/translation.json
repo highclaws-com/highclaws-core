@@ -48,6 +48,7 @@
   "api_token": "API 토큰",
   "oauth_token": "OAuth 토큰",
   "bot_token": "봇 토큰",
+  "allow_all_users": "누구나 이 봇을 사용할 수 있도록 허용",
   "allowed_users": "허용된 사용자",
   "allowed_channels": "허용된 채널",
   "app_token": "앱 토큰",

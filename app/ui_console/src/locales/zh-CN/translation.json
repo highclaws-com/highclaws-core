@@ -48,6 +48,7 @@
   "api_token": "API 令牌",
   "oauth_token": "OAuth 令牌",
   "bot_token": "Bot 令牌",
+  "allow_all_users": "允许所有用户使用",
   "allowed_users": "允许的用户",
   "allowed_channels": "允许的频道",
   "app_token": "App 令牌",

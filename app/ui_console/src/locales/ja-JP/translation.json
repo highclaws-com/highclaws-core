@@ -48,6 +48,7 @@
   "api_token": "API トークン",
   "oauth_token": "OAuth トークン",
   "bot_token": "Bot トークン",
+  "allow_all_users": "誰でもこのボットを利用できるようにする",
   "allowed_users": "許可ユーザー",
   "allowed_channels": "許可チャンネル",
   "app_token": "App トークン",

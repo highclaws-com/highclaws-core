@@ -38,10 +38,11 @@ The checkbox is enabled by default. For access controlled by Discord Server
 permissions, leave `allowed_users` empty. Manage roles entirely in Discord;
 the Connector has no role field.
 
-While the checkbox is enabled, the UI disables `allowed_users`, skips its
-validation, and omits it from the submitted Connector key even if a value was
-previously entered. Uncheck it to configure a user allowlist. `allowed_channels`
-remains independently editable and is still submitted.
+While the checkbox is enabled, the UI disables `allowed_users` and clears its
+value at the moment the checkbox is checked, so a stale allowlist is never
+submitted. That matters because a nonempty Discord allowlist takes precedence
+over allow-all in Hermes and would silently narrow access. Uncheck it to
+configure a user allowlist. `allowed_channels` remains independently editable.
 
 For configurations supplied outside this UI, a nonempty `allowed_users` list still restricts
 users even when the checkbox is enabled. A nonempty `allowed_channels` list

@@ -48,6 +48,7 @@
   "api_token": "Token de API",
   "oauth_token": "Token OAuth",
   "bot_token": "Token do bot",
+  "allow_all_users": "Permitir que qualquer pessoa use este bot",
   "allowed_users": "Usuários permitidos",
   "allowed_channels": "Canais permitidos",
   "app_token": "Token do aplicativo",

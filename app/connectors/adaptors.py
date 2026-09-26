@@ -51,13 +51,11 @@ def connector_keys(provider: str, auth_method: str, key: dict[str, Any]) -> tupl
 
     if provider == "Telegram":
         raw_token = _required(key, "bot_token")
-        _required(key, "allowed_users")
         return _fingerprint(f"{provider}:{raw_token}"), _redact_token(raw_token)
 
     if provider == "Slack":
         raw_token = _required(key, "bot_token")
         _required(key, "app_token")
-        _required(key, "allowed_users")
         return _fingerprint(f"{provider}:{raw_token}"), _redact_token(raw_token)
 
     if provider == "Feishu":
@@ -71,7 +69,6 @@ def connector_keys(provider: str, auth_method: str, key: dict[str, Any]) -> tupl
     if provider == "Line":
         raw_token = _required(key, "channel_access_token")
         _required(key, "channel_secret")
-        _required(key, "allowed_users")
         return _fingerprint(f"{provider}:{raw_token}"), _redact_token(raw_token)
 
     if provider == "Weixin":
@@ -82,7 +79,6 @@ def connector_keys(provider: str, auth_method: str, key: dict[str, Any]) -> tupl
     if provider == "Photon":
         project_id = _required(key, "project_id")
         _required(key, "project_secret")
-        _required(key, "allowed_users")
         return _fingerprint(f"{provider}:{project_id}"), _redact_token(project_id)
 
     raise NotImplementedError(f"Provider {provider} not implemented")

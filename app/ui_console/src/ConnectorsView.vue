@@ -367,28 +367,39 @@
               </div>
 
               <div v-for="([keyName, keyDef], index) in Object.entries(createForm.keysSchema)" :key="keyName" class="flex flex-col gap-1">
-                <label :for="`connector_${keyName}`">
-                  {{ tr(keyName) }}
-                  <span v-if="!keyDef.required" class="text-surface-500 dark:text-surface-400">({{ tr('optional') }})</span>
-                </label>
-                <SelectButton
-                  v-if="keyDef.options"
-                  :id="`connector_${keyName}`"
-                  v-model="createForm.keyValues[keyName]"
-                  :options="keyDef.options"
-                  optionLabel="label"
-                  optionValue="value"
-                  :allowEmpty="false"
-                />
-                <InputText
-                  v-else
-                  :id="`connector_${keyName}`"
-                  v-model="createForm.keyValues[keyName]"
-                  autocomplete="off"
-                  :invalid="createForm.errorField === keyName"
-                  :autofocus="index === 0"
-                  @keydown.enter.prevent.stop="onDialogConfirmClick(createForm)"
-                />
+                <div v-if="keyDef.type === 'checkbox'" class="flex items-center gap-2">
+                  <Checkbox
+                    :inputId="`connector_${keyName}`"
+                    v-model="createForm.keyValues[keyName]"
+                    binary
+                  />
+                  <label :for="`connector_${keyName}`">{{ tr(keyName) }}</label>
+                </div>
+                <template v-else>
+                  <label :for="`connector_${keyName}`">
+                    {{ tr(keyName) }}
+                    <span v-if="!keyDef.required" class="text-surface-500 dark:text-surface-400">({{ tr('optional') }})</span>
+                  </label>
+                  <SelectButton
+                    v-if="keyDef.type === 'select'"
+                    :id="`connector_${keyName}`"
+                    v-model="createForm.keyValues[keyName]"
+                    :options="keyDef.options"
+                    optionLabel="label"
+                    optionValue="value"
+                    :allowEmpty="false"
+                  />
+                  <InputText
+                    v-else
+                    :id="`connector_${keyName}`"
+                    v-model="createForm.keyValues[keyName]"
+                    autocomplete="off"
+                    :disabled="isKeyDisabled(keyName, keyDef)"
+                    :invalid="createForm.errorField === keyName"
+                    :autofocus="index === 0"
+                    @keydown.enter.prevent.stop="onDialogConfirmClick(createForm)"
+                  />
+                </template>
               </div>
             </template>
           </template>
@@ -451,6 +462,7 @@ import Column from 'primevue/column'
 import Tag from 'primevue/tag'
 import SelectButton from 'primevue/selectbutton'
 import Select from 'primevue/select'
+import Checkbox from 'primevue/checkbox'
 import Tooltip from 'primevue/tooltip'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
@@ -834,7 +846,8 @@ const connectorProviderOptions = [
     value: 'Telegram',
     keysSchema: {
       bot_token: { required: true, validator: '^\\d+:[A-Za-z0-9_-]+$' },
-      allowed_users: { required: true, validator: '^\\d+(,\\d+)*$' },
+      allow_all_users: { type: 'checkbox', default: true, validator: '^(true|false)$' },
+      allowed_users: { required: false, validator: '^\\d+(,\\d+)*$', disabled: (v) => v.allow_all_users },
       home_channel: { required: false, validator: '^\\d*$' },
       home_channel_name: { required: false, validator: '^.*$' }
     }
@@ -844,10 +857,11 @@ const connectorProviderOptions = [
     value: 'Discord',
     keysSchema: {
       bot_token: { required: true, validator: '^.+$' },
-      allowed_users: { required: false, validator: '^\\d+(,\\d+)*$' },
+      allow_all_users: { type: 'checkbox', default: true, validator: '^(true|false)$' },
+      allowed_users: { required: false, validator: '^\\d+(,\\d+)*$', disabled: (v) => v.allow_all_users },
+      allowed_channels: { required: false, validator: '^\\d+(,\\d+)*$' },
       home_channel: { required: false, validator: '^\\d*$' },
-      home_channel_name: { required: false, validator: '^.*$' },
-      allowed_channels: { required: false, validator: '^\\d+(,\\d+)*$' }
+      home_channel_name: { required: false, validator: '^.*$' }
     }
   },
   {
@@ -856,7 +870,8 @@ const connectorProviderOptions = [
     keysSchema: {
       bot_token: { required: true, validator: '^xoxb-.+$' },
       app_token: { required: true, validator: '^xapp-.+$' },
-      allowed_users: { required: true, validator: '^[UW][A-Z0-9]+(,[UW][A-Z0-9]+)*$' },
+      allow_all_users: { type: 'checkbox', default: true, validator: '^(true|false)$' },
+      allowed_users: { required: false, validator: '^[UW][A-Z0-9]+(,[UW][A-Z0-9]+)*$', disabled: (v) => v.allow_all_users },
       home_channel: { required: false, validator: '^[CGD][A-Z0-9]*$' },
       home_channel_name: { required: false, validator: '^.*$' }
     }
@@ -866,13 +881,15 @@ const connectorProviderOptions = [
     value: 'Feishu',
     keysSchema: {
       domain: {
+        type: 'select',
         required: true,
         validator: '^(feishu|lark)$',
         options: [{ label: '飞书', value: 'feishu' }, { label: 'Lark', value: 'lark' }]
       },
       app_id: { required: true, validator: '^cli_[A-Za-z0-9]+$' },
       app_secret: { required: true, validator: '^.+$' },
-      allowed_users: { required: false, validator: '^ou_[A-Za-z0-9]+(,ou_[A-Za-z0-9]+)*$' },
+      allow_all_users: { type: 'checkbox', default: true, validator: '^(true|false)$' },
+      allowed_users: { required: false, validator: '^ou_[A-Za-z0-9]+(,ou_[A-Za-z0-9]+)*$', disabled: (v) => v.allow_all_users },
       home_channel: { required: false, validator: '^oc_[A-Za-z0-9]+$' }
     }
   },
@@ -883,7 +900,8 @@ const connectorProviderOptions = [
     keysSchema: {
       channel_access_token: { required: true, validator: '^.+$' },
       channel_secret: { required: true, validator: '^.+$' },
-      allowed_users: { required: true, validator: '^U[A-Za-z0-9]+(,U[A-Za-z0-9]+)*$' },
+      allow_all_users: { type: 'checkbox', default: true, validator: '^(true|false)$' },
+      allowed_users: { required: false, validator: '^U[A-Za-z0-9]+(,U[A-Za-z0-9]+)*$', disabled: (v) => v.allow_all_users },
       home_channel: { required: false, validator: '^U[A-Za-z0-9]*$' }
     }
   },
@@ -893,7 +911,8 @@ const connectorProviderOptions = [
     keysSchema: {
       project_id: { required: true, validator: '^.+$' },
       project_secret: { required: true, validator: '^.+$' },
-      allowed_users: { required: true, validator: '^\\+[1-9]\\d{6,14}(,\\+[1-9]\\d{6,14})*$' },
+      allow_all_users: { type: 'checkbox', default: true, validator: '^(true|false)$' },
+      allowed_users: { required: false, validator: '^\\+[1-9]\\d{6,14}(,\\+[1-9]\\d{6,14})*$', disabled: (v) => v.allow_all_users },
       home_channel: { required: false, validator: '^.*$' },
       home_channel_name: { required: false, validator: '^.*$' }
     }
@@ -909,8 +928,8 @@ const onProviderChange = () => {
   const cloneKeysSchema = { ...(getProviderOption(options, createForm.provider)?.keysSchema || {}) }
   createForm.keysSchema = cloneKeysSchema
   createForm.keyValues = {}
-  for (const keyName of Object.keys(createForm.keysSchema)) {
-    createForm.keyValues[keyName] = ''
+  for (const [keyName, keyDef] of Object.entries(createForm.keysSchema)) {
+    createForm.keyValues[keyName] = keyDef.default ?? ''
   }
 
   if (activeTabKey.value === 'Connectors') {
@@ -926,6 +945,17 @@ const onProviderChange = () => {
       createForm.helpKey = 'create_connector_help'
     }
   }
+}
+
+// Returns whether the field is disabled, and clears its value on the
+// transition to disabled so stale input is never submitted.
+const isKeyDisabled = (keyName, keyDef) => {
+  if (!keyDef.disabled?.(createForm.keyValues)) return false
+  const reset = keyDef.default ?? ''
+  if (createForm.keyValues[keyName] !== reset) {
+    createForm.keyValues[keyName] = reset
+  }
+  return true
 }
 
 const onCreateClick = () => {
@@ -968,10 +998,10 @@ const onCreateClick = () => {
         }
       }
     } else if (activeTabKey.value === 'Connectors') {
-      const trimmedKey = {}
-      for (const [keyName, value] of Object.entries(createForm.keyValues)) {
-        const trimmed = String(value || '').trim()
-        if (trimmed) trimmedKey[keyName] = trimmed
+      const channel_key = {}
+      for (const [name, def] of Object.entries(createForm.keysSchema)) {
+        const value = createForm.keyValues[name]
+        channel_key[name] = def.type === 'checkbox' ? String(!!value) : String(value || '').trim()
       }
 
       return {
@@ -981,7 +1011,7 @@ const onCreateClick = () => {
           name: createForm.provider,
           provider: createForm.provider,
           auth_method: 'token',
-          key: trimmedKey
+          key: channel_key
         }
       }
     }

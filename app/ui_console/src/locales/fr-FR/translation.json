@@ -48,6 +48,7 @@
   "api_token": "Jeton API",
   "oauth_token": "Jeton OAuth",
   "bot_token": "Jeton du bot",
+  "allow_all_users": "Autoriser tout le monde à utiliser ce bot",
   "allowed_users": "Utilisateurs autorisés",
   "allowed_channels": "Canaux autorisés",
   "app_token": "Jeton d'application",

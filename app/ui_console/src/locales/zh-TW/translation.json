@@ -48,6 +48,7 @@
   "api_token": "API Token",
   "oauth_token": "OAuth Token",
   "bot_token": "Bot Token",
+  "allow_all_users": "允許所有使用者使用",
   "allowed_users": "允許的使用者",
   "allowed_channels": "允許的頻道",
   "app_token": "App Token",
