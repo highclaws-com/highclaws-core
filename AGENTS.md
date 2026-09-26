@@ -32,3 +32,4 @@
 - Do not expand a focused fix into API, schema, or frontend changes without explicit approval.
 - Prefer reading authoritative data directly; do not add derived metadata or compatibility layers without a concrete need.
 - After a design correction, reassess from first principles instead of incrementally patching the previous approach.
+- Backend should generally accept the input it receives. It may add special handling for errors or inputs that could make the backend insecure; other correctness enforcement belongs at the UI.
