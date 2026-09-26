@@ -389,7 +389,7 @@
   "auto_cancel_tooltip_period": "Current billing cycle: {{start}} to {{end}}",
   "auto_cancel_update_success": "Auto-cancel preference updated.",
   "auto_cancel_update_failed": "Failed to update auto-cancel preference.",
-  "redeem_more": "Redeem More",
+  "redeem_more": "Use Invite Code",
   "redeem_trial_reset_warning": "Redeeming a code will reset your existing free trial hours.",
   "redeem": "Redeem",
   "redeem_success": "Invite code successfully redeemed.",

@@ -389,7 +389,7 @@
   "auto_cancel_tooltip_period": "Cycle de facturation actuel : du {{start}} au {{end}}",
   "auto_cancel_update_success": "Préférence de résiliation automatique mise à jour.",
   "auto_cancel_update_failed": "Impossible de mettre à jour la résiliation automatique.",
-  "redeem_more": "Utiliser plus",
+  "redeem_more": "Utiliser un code d'invitation",
   "redeem_trial_reset_warning": "L'utilisation d'un code réinitialisera vos heures d'essai gratuites existantes.",
   "redeem": "Utiliser",
   "redeem_success": "Code d'invitation utilisé avec succès.",

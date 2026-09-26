@@ -389,7 +389,7 @@
   "auto_cancel_tooltip_period": "当前订阅周期：{{start}} 至 {{end}}",
   "auto_cancel_update_success": "自动退订设置已更新。",
   "auto_cancel_update_failed": "更新自动退订设置失败。",
-  "redeem_more": "兑换更多",
+  "redeem_more": "使用邀请码",
   "redeem_trial_reset_warning": "兑换邀请码将会重置您现有的免费试用时长。",
   "redeem": "兑换",
   "redeem_success": "邀请码兑换成功。",

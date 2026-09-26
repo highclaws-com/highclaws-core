@@ -389,7 +389,7 @@
   "auto_cancel_tooltip_period": "現在の請求サイクル：{{start}} から {{end}} まで",
   "auto_cancel_update_success": "自動キャンセルの設定が更新されました。",
   "auto_cancel_update_failed": "自動キャンセルの設定の更新に失敗しました。",
-  "redeem_more": "さらに引き換え",
+  "redeem_more": "招待コードを使用",
   "redeem_trial_reset_warning": "コードを引き換えると、既存の無料トライアル時間がリセットされます。",
   "redeem": "引き換え",
   "redeem_success": "招待コードの引き換えに成功しました。",
