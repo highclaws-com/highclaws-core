@@ -47,7 +47,6 @@ def model_keys(
 def connector_keys(provider: str, auth_method: str, key: dict[str, Any]) -> tuple[str, str]:
     if provider == "Discord":
         raw_token = _required(key, "bot_token")
-        _required(key, "allowed_users")
         return _fingerprint(f"{provider}:{raw_token}"), _redact_token(raw_token)
 
     if provider == "Telegram":
