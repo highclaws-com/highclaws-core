@@ -162,10 +162,12 @@
                   <img
                     v-if="!connectorIcon(c.provider).startsWith('pi ')"
                     :src="connectorIcon(c.provider)" :alt="c.provider"
+                    v-tooltip.top="connectorTooltip(c)"
                     class="connector-provider-icon"
                   />
                   <i
                     v-else :class="connectorIcon(c.provider)"
+                    v-tooltip.top="connectorTooltip(c)"
                     :aria-label="c.provider"
                     style="font-size: 1.25rem;"
                   ></i>
@@ -1498,6 +1500,14 @@ const connectorIcon = (c) => {
     photon: 'pi pi-apple',
   }
   return icons[c] || 'pi pi-link'
+}
+
+const connectorTooltip = (connector) => {
+  if (connector.profile_display_name) {
+    return `${connector.provider}: ${connector.profile_display_name}`
+  } else {
+    return connector.provider
+  }
 }
 
 const tokenUsageTooltip = (data) => {
