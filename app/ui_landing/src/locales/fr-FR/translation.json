@@ -71,7 +71,7 @@
     },
     {
       "q": "Quels canaux de support et de service client HighClaws propose-t-il ?",
-      "a": "Pour le service client et l’assistance produit, écrivez à <a href=\"mailto:{{supportEmail}}\" class=\"text-orange-600 hover:underline\">{{supportEmail}}</a>. Pour les demandes de fonctionnalités, les commentaires et les échanges avec la communauté, consultez nos <a href=\"https://github.com/orgs/highclaws-com/discussions\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-orange-600 hover:underline\">discussions GitHub</a>."
+      "a": "Pour le service client et l’assistance produit, écrivez à <a href=\"mailto:{{supportEmail}}\" class=\"text-orange-600 hover:underline\">{{supportEmail}}</a>. Pour partager vos suggestions et avis, essayer le bac à sable et échanger avec la communauté, rejoignez notre <a href=\"https://discord.gg/PqVmGkjsqA\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-orange-600 hover:underline\">serveur Discord</a>."
     }
   ],
   "browser_desc": [

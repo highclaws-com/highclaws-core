@@ -71,7 +71,7 @@
     },
     {
       "q": "HighClaws 有什么支持和客服渠道？",
-      "a": "如需客户服务或产品支持，请发送邮件至 <a href=\"mailto:{{supportEmail}}\" class=\"text-orange-600 hover:underline\">{{supportEmail}}</a>。如需提交功能建议、反馈或参与社区讨论，请访问我们的 <a href=\"https://github.com/orgs/highclaws-com/discussions\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-orange-600 hover:underline\">GitHub Discussions</a>。"
+      "a": "如需客户服务或产品支持，请发送邮件至 <a href=\"mailto:{{supportEmail}}\" class=\"text-orange-600 hover:underline\">{{supportEmail}}</a>。欢迎加入我们的 <a href=\"https://discord.gg/PqVmGkjsqA\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-orange-600 hover:underline\">Discord 社区</a>，提出建议和反馈、试用沙箱并与社区交流。"
     }
   ],
   "browser_desc": [
