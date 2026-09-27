@@ -2074,7 +2074,7 @@ const activeActionItems = computed(() => {
             const [persona, presetRes] = await Promise.all([
               fetchPersonaPrompt(),
               axios.get(`${connectorsApiPrefix}prompts/persona`, {
-                params: { limit: 3 }
+                params: { limit: 10 }
               })
             ])
             applyPersonaPrompt(persona)
