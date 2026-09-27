@@ -158,9 +158,17 @@
             </template>
             <template v-else-if="slotProps.node.data.type === 'sandbox' && isAliveSandbox(slotProps.node.data.status)">
               <div style="display: flex; gap: 0.5rem; align-items: center; color: var(--p-text-color-secondary);">
-                <template v-for="c in slotProps.node.data.connectorProviderNames" :key="c">
-                  <img v-if="!connectorIcon(c).startsWith('pi ')" :src="connectorIcon(c)" :alt="c" v-tooltip.top="c" class="connector-provider-icon" />
-                  <i v-else :class="connectorIcon(c)" v-tooltip.top="c" style="font-size: 1.25rem;"></i>
+                <template v-for="c in slotProps.node.data.connectors" :key="`${c.profile_id}:${c.provider}`">
+                  <img
+                    v-if="!connectorIcon(c.provider).startsWith('pi ')"
+                    :src="connectorIcon(c.provider)" :alt="c.provider"
+                    class="connector-provider-icon"
+                  />
+                  <i
+                    v-else :class="connectorIcon(c.provider)"
+                    :aria-label="c.provider"
+                    style="font-size: 1.25rem;"
+                  ></i>
                 </template>
               </div>
             </template>
@@ -932,7 +940,22 @@ const isSandboxRemoteState = (status) => {
 const mockNodes = [
   {
     key: '0',
-    data: { type: 'sandbox', name: 'very-long-sandbox-name-up-to-32c', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 3, created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(), connectorProviderNames: [], remoteDesktopStatus: 'ok' },
+    data: {
+      type: 'sandbox', name: 'very-long-sandbox-name-up-to-32c', status: 'ready',
+      hostUrl: 'https://example.com', scheduledUnreadCount: 3,
+      created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(),
+      connectors: [
+        {
+          provider: 'Discord', profile_id: 'default',
+          profile_display_name: 'alice', redacted_key: 'mock…0001'
+        },
+        {
+          provider: 'Discord', profile_id: 'agent-research',
+          profile_display_name: 'bob', redacted_key: 'mock…0002'
+        }
+      ],
+      remoteDesktopStatus: 'ok'
+    },
     children: [
       { key: '0-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-0', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }], allAgents: [{ id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }], prompt_tokens_total: 2909005, completion_tokens_total: 40227, total_tokens_used: 2949232, historical_usage: { input_tokens: 2909005, output_tokens: 40227 } }, children: [] },
       { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ok', hostUrl: 'https://example.com', upstream_ip: '203.0.113.10', mapped_ports: { wireguard: 10127 }, tabCount: 2, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'], tabIds: ['mock-google', 'mock-github'] } },
@@ -942,7 +965,7 @@ const mockNodes = [
   },
   {
     key: '1',
-    data: { type: 'sandbox', name: 'B', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 23, created_at: new Date(Date.now() - 1000 * 60 * 10).toISOString(), connectorProviderNames: [], remoteDesktopStatus: 'stopped' },
+    data: { type: 'sandbox', name: 'B', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 23, created_at: new Date(Date.now() - 1000 * 60 * 10).toISOString(), connectors: [], remoteDesktopStatus: 'stopped' },
     children: [
       { key: '1-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-1', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }], allAgents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }, { id: 'agent-writer', display_name: 'Writer', model_rid: null, model: null }], prompt_tokens_total: 305000, completion_tokens_total: 12000, total_tokens_used: 317000, historical_usage: { input_tokens: 305000, output_tokens: 12000 } }, children: [] },
       { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ok', hostUrl: 'https://example.com', upstream_ip: '203.0.113.11', mapped_ports: { wireguard: 10128 }, tabCount: 1, favicons: [], tabIds: ['mock-b'] } }
@@ -950,17 +973,17 @@ const mockNodes = [
   },
   {
     key: '2',
-    data: { type: 'sandbox', name: 'Deleted Sandbox', status: 'deleted', scheduledUnreadCount: 0, created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 3).toISOString(), connectorProviderNames: [] },
+    data: { type: 'sandbox', name: 'Deleted Sandbox', status: 'deleted', scheduledUnreadCount: 0, created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 3).toISOString(), connectors: [] },
     children: []
   },
   {
     key: '3',
-    data: { type: 'sandbox', name: 'C', status: 'provisioning', scheduledUnreadCount: 0, created_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(), connectorProviderNames: [] },
+    data: { type: 'sandbox', name: 'C', status: 'provisioning', scheduledUnreadCount: 0, created_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(), connectors: [] },
     children: []
   },
   {
     key: '4',
-    data: { type: 'sandbox', name: 'D', status: 'failure', scheduledUnreadCount: 0, created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(), connectorProviderNames: [] },
+    data: { type: 'sandbox', name: 'D', status: 'failure', scheduledUnreadCount: 0, created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(), connectors: [] },
     children: []
   }
 ]
@@ -1011,7 +1034,7 @@ const nodes = computed(() => {
         hostUrl: details.hostUrl,
         scheduledUnreadCount: details.scheduledUnreadCount,
         created_at: item.init_timestamp,
-        connectorProviderNames: details.connectorProviderNames || [],
+        connectors: details.connectors || [],
         modelProxyStats: details.modelProxyStats || {},
         provision_id: item.provision_id,
         rid: item.id,
@@ -1030,8 +1053,14 @@ const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp, mappedPort
   })
 
   const children = []
-
-  const connectorProviderNames = ov.data.connectors?.providers || []
+  const connectorData = ov.data.connectors || {}
+  let connectors
+  if (connectorData.items != null) {
+    connectors = connectorData.items
+  } else {
+    // Compatibility with older sandboxes that return only grouped provider names.
+    connectors = (connectorData.providers || []).map(provider => ({ provider }))
+  }
 
   // Add one AI model row for all agents with configured models.
   const agents = ov.data.agents?.items || []
@@ -1145,7 +1174,7 @@ const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp, mappedPort
   const scheduledUnreadCount = Number(ov.data.crons?.total_unread || 0)
   const remoteDesktopStatus = ov.data.guacamole?.status
   return {
-    children, agents, connectorProviderNames, initializationStatus,
+    children, agents, connectors, initializationStatus,
     modelProxyStats, scheduledUnreadCount, remoteDesktopStatus
   }
 }
@@ -1168,7 +1197,7 @@ const fetchSandboxStatus = async (provision) => {
   let overview = {
     children: [],
     agents: [],
-    connectorProviderNames: [],
+    connectors: [],
     modelProxyStats: {},
     scheduledUnreadCount: 0
   }
@@ -1509,7 +1538,7 @@ const sandboxNeedsAiModel = (node) => (
 const sandboxNeedsImConnector = (node) => (
   node.data?.type === 'sandbox' &&
   node.data.status === 'ready' &&
-  (node.data.connectorProviderNames || []).length === 0
+  (node.data.connectors || []).length === 0
 )
 
 const sandboxTodoCount = (node) => {
@@ -1780,7 +1809,7 @@ const activeActionItems = computed(() => {
             if (isLayoutDebug) {
               createForm.availableConnectors = Math.random() > 0.5 ? [...mockConnectors] : []
               createForm.selectedConnectors = createForm.availableConnectors.filter(c =>
-                (node.data.connectorProviderNames || []).includes(c.provider)
+                (node.data.connectors || []).some(connector => connector.provider === c.provider)
               )
               createForm.agents = [...mockAgents]
             } else {
