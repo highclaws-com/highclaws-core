@@ -10,6 +10,7 @@ policy applied to Discord messages.
 | `allow_all_users` | `DISCORD_ALLOW_ALL_USERS` | No | Allows every Discord user who can reach the Bot. Enabled by default. |
 | `bot_token` | `DISCORD_BOT_TOKEN` | Yes | Bot token from the Discord Developer Portal. |
 | `allowed_users` | `DISCORD_ALLOWED_USERS` | No | Comma-separated Discord user IDs that may use the Bot. |
+| `allowed_roles` | `DISCORD_ALLOWED_ROLES` | No | Comma-separated Discord role IDs. Members with any listed role may use the Bot in that server. |
 | `allowed_channels` | `DISCORD_ALLOWED_CHANNELS` | No | Comma-separated channel IDs whose members may use the Bot in those channels. |
 | `home_channel` | `DISCORD_HOME_CHANNEL` | No | Channel ID used for scheduled results, notifications, and other home-channel deliveries. |
 | `home_channel_name` | `DISCORD_HOME_CHANNEL_NAME` | No | Display name for the home channel. Defaults to `Home`. |
@@ -34,26 +35,29 @@ GATEWAY_ALLOW_ALL_USERS=false
 This keeps the profile-wide allow-all gate closed. The Connector checkbox
 controls only Discord through `DISCORD_ALLOW_ALL_USERS`.
 
-The checkbox is enabled by default. For access controlled by Discord Server
-permissions, leave `allowed_users` empty. Manage roles entirely in Discord;
-the Connector has no role field.
+The checkbox is enabled by default. Uncheck it to restrict access with
+`allowed_users` or `allowed_roles`. User and role allowlists are combined with
+OR semantics: a listed user or a member with any listed role is authorized.
 
-While the checkbox is enabled, the UI disables `allowed_users` and clears its
-value at the moment the checkbox is checked, so a stale allowlist is never
-submitted. That matters because a nonempty Discord allowlist takes precedence
-over allow-all in Hermes and would silently narrow access. Uncheck it to
-configure a user allowlist. `allowed_channels` remains independently editable.
+While the checkbox is enabled, the UI disables `allowed_users` and
+`allowed_roles` and clears their values at the moment the checkbox is checked,
+so a stale allowlist is never submitted. That matters because a nonempty
+Discord user or role allowlist takes precedence over allow-all in Hermes and
+would silently narrow access. `allowed_channels` remains independently
+editable.
 
-For configurations supplied outside this UI, a nonempty `allowed_users` list still restricts
-users even when the checkbox is enabled. A nonempty `allowed_channels` list
-restricts server messages to those channels regardless of the checkbox.
+For configurations supplied outside this UI, a nonempty `allowed_users` or
+`allowed_roles` list still restricts users even when the checkbox is enabled.
+A nonempty `allowed_channels` list restricts server messages to those channels
+regardless of the checkbox.
 
 | Configuration | Server message behavior |
 |---|---|
-| `allow_all_users=true`, `allowed_users` empty | Users can invoke the Bot in accessible channels, subject to `allowed_channels` if configured. |
-| `allowed_users` is set | Only listed users pass the adapter's user check; configured channel restrictions also apply. |
-| `allow_all_users=false`, `allowed_users` empty, current channel is in `allowed_channels` | Members of that channel can invoke the Bot there. |
-| `allow_all_users=false`, both lists empty, no other Hermes authorization grant | Server messages are denied. |
+| `allow_all_users=true`, user and role allowlists empty | Users can invoke the Bot in accessible channels, subject to `allowed_channels` if configured. |
+| `allowed_users` is set | Listed users pass the adapter's user check; configured channel restrictions also apply. |
+| `allowed_roles` is set | Members with any listed role pass the adapter's role check in that server; configured channel restrictions also apply. |
+| `allow_all_users=false`, user and role allowlists empty, current channel is in `allowed_channels` | Members of that channel can invoke the Bot there. |
+| `allow_all_users=false`, all access lists empty, no other Hermes authorization grant | Server messages are denied. |
 
 ## Role And Channel Control
 
@@ -68,8 +72,9 @@ For example:
 | Guest Agent | `allow_all_users=true` | Guest Bot can access only `guest-test`; `@everyone` can access the channel. |
 | Pro Agent | `allow_all_users=true` | Pro Bot can access only `pro-test`; only the Pro Role can access the channel. |
 
-Leave `allowed_users` empty for both Agents. Optionally set `allowed_channels`
-to the corresponding channel ID to restrict where each Bot responds.
+Leave `allowed_users` and `allowed_roles` empty for both Agents. Optionally set
+`allowed_channels` to the corresponding channel ID to restrict where each Bot
+responds.
 
 Keeping `discord.require_mention: true` is also recommended so ordinary channel
 conversation does not invoke the Agent.

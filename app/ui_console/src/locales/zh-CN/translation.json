@@ -51,6 +51,7 @@
   "allow_all_users": "允许所有用户使用",
   "allowed_users": "允许的用户",
   "allowed_channels": "允许的频道",
+  "allowed_roles": "允许的角色",
   "app_token": "App 令牌",
   "app_id": "App ID",
   "app_secret": "App Secret",

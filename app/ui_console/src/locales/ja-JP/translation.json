@@ -51,6 +51,7 @@
   "allow_all_users": "誰でもこのボットを利用できるようにする",
   "allowed_users": "許可ユーザー",
   "allowed_channels": "許可チャンネル",
+  "allowed_roles": "許可ロール",
   "app_token": "App トークン",
   "app_id": "App ID",
   "app_secret": "App Secret",

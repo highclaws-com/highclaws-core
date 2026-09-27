@@ -51,6 +51,7 @@
   "allow_all_users": "Autoriser tout le monde à utiliser ce bot",
   "allowed_users": "Utilisateurs autorisés",
   "allowed_channels": "Canaux autorisés",
+  "allowed_roles": "Rôles autorisés",
   "app_token": "Jeton d'application",
   "app_id": "App ID",
   "app_secret": "App Secret",

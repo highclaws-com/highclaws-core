@@ -861,6 +861,7 @@ const connectorProviderOptions = [
       bot_token: { required: true, validator: '^.+$' },
       allow_all_users: { type: 'checkbox', default: true, validator: '^(true|false)$' },
       allowed_users: { required: false, validator: '^\\d+(,\\d+)*$', disabled: (v) => v.allow_all_users },
+      allowed_roles: { required: false, validator: '^\\d+(,\\d+)*$', disabled: (v) => v.allow_all_users },
       allowed_channels: { required: false, validator: '^\\d+(,\\d+)*$' },
       home_channel: { required: false, validator: '^\\d*$' },
       home_channel_name: { required: false, validator: '^.*$' }

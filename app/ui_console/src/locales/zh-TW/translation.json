@@ -51,6 +51,7 @@
   "allow_all_users": "允許所有使用者使用",
   "allowed_users": "允許的使用者",
   "allowed_channels": "允許的頻道",
+  "allowed_roles": "允許的角色",
   "app_token": "App Token",
   "app_id": "App ID",
   "app_secret": "App Secret",

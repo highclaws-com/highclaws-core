@@ -51,6 +51,7 @@
   "allow_all_users": "누구나 이 봇을 사용할 수 있도록 허용",
   "allowed_users": "허용된 사용자",
   "allowed_channels": "허용된 채널",
+  "allowed_roles": "허용된 역할",
   "app_token": "앱 토큰",
   "app_id": "앱 ID",
   "app_secret": "앱 시크릿",
