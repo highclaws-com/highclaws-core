@@ -93,18 +93,16 @@
           id="hero"
           class="flex flex-col items-center justify-center text-center px-4 py-20 min-h-[60vh]"
         >
-          <h1
-            class="text-5xl md:text-7xl font-extrabold tracking-tight mb-6 max-w-4xl"
-          >
+          <h1 class="hero-title font-extrabold max-w-4xl">
             {{ t("hero_title_prefix")
-            }}<span class="text-[var(--p-primary-color)]">{{
+            }}<span class="hero-title-accent">{{
               t("hero_title_highlight")
             }}</span
             >{{ t("hero_title_suffix") }}
           </h1>
-          <p
-            class="text-xl md:text-2xl text-surface-400 mb-10 max-w-2xl whitespace-pre-line"
-          >
+          <div class="hero-planet">
+          <div class="hero-sunrise" aria-hidden="true"></div>
+          <p class="hero-description">
             {{ t("hero_desc") }}
           </p>
           <div class="flex flex-col items-center gap-4 z-20">
@@ -152,6 +150,7 @@
             alt="Landing Graphic"
             class="h-64 md:h-80 w-auto object-contain mt-8 mb-8 transition-all duration-300"
           />
+          </div>
         </section>
 
         <!-- Interleaving Scroll Sections -->
@@ -1131,6 +1130,129 @@ onUnmounted(() => {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+}
+
+.hero-title {
+  margin: 0;
+  font-size: clamp(2.75rem, 6.5vw, 5.25rem);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.hero-title-accent {
+  color: var(--p-primary-color);
+  padding: 0 0.06em;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--p-primary-color) 16%, transparent) 0 24%,
+    transparent 24% 100%
+  );
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.hero-planet {
+  --p-text-muted-color: #164e63;
+  --p-primary-color: #155e75;
+  --planet-surface: linear-gradient(#bae6fd, #38bdf8);
+  --planet-circle: circle 250vw at 50% calc(250vw + 2.25rem);
+  margin-top: 1.5rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: calc(100% + 2rem);
+  padding-inline: 1rem;
+  isolation: isolate;
+}
+
+.p-dark .hero-planet {
+  --p-text-muted-color: #e0f2fe;
+  --p-primary-color: #67e8f9;
+  --planet-surface: linear-gradient(#075985, #082f49);
+}
+
+.hero-planet::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  mask-image:
+    radial-gradient(
+      var(--planet-circle),
+      black calc(100% - 1px),
+      transparent 100%
+    ),
+    linear-gradient(
+      to bottom,
+      black calc(100% - 6rem),
+      transparent 100%
+    );
+  mask-composite: intersect;
+  background:
+    radial-gradient(
+      var(--planet-circle),
+      transparent calc(100% - 3px),
+      var(--p-primary-color) calc(100% - 1px)
+    ),
+    radial-gradient(
+      ellipse at 50% 0%,
+      color-mix(in srgb, var(--p-orange-500) 20%, transparent),
+      transparent 55%
+    ),
+    var(--planet-surface);
+}
+
+.hero-sunrise {
+  height: 3rem;
+  margin: 0.75rem 0;
+}
+
+.hero-sunrise::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  top: -2rem;
+  left: 50%;
+  width: min(28rem, 85%);
+  height: 7rem;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 50% 60% at 50% 4.25rem,
+    var(--p-orange-200) 0%,
+    var(--p-orange-400) 12%,
+    color-mix(in srgb, var(--p-orange-500) 65%, transparent) 35%,
+    color-mix(in srgb, var(--p-orange-500) 18%, transparent) 65%,
+    transparent 100%
+  );
+}
+
+.hero-planet::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    var(--planet-circle),
+    transparent calc(100% - 2px),
+    var(--p-orange-500) 100%,
+    color-mix(in srgb, var(--p-primary-color) 45%, transparent) calc(100% + 5px),
+    transparent calc(100% + 18px)
+  );
+  opacity: 0.35;
+}
+
+.hero-description {
+  width: 100%;
+  max-width: 38rem;
+  margin: 0 0 2.5rem;
+  color: var(--p-text-muted-color);
+  font-size: clamp(1.0625rem, 2vw, 1.25rem);
+  line-height: 1.85;
+  text-wrap: balance;
 }
 
 .fixed-toolbar {

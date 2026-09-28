@@ -16,7 +16,7 @@
   "hero_title_prefix": "你的日常 ",
   "hero_title_highlight": "AI 助手",
   "hero_title_suffix": "",
-  "hero_desc": "价格亲民，全天候在线。轻松设置与备份。\n无干扰的极简界面，连接你熟悉的即时通讯软件。",
+  "hero_desc": "价格亲民，全天候在线。轻松设置与备份。无干扰的极简界面，连接你熟悉的即时通讯软件。",
   "start_free": "免费试用",
   "value_title": "极致性价比",
   "value_desc": [
@@ -123,7 +123,7 @@
   "waitlist_email_label": "请选择用于接收空位通知的邮箱。服务器有空位时，我们会通知你。",
   "has_invite_code": "我有邀请码",
   "use_invite_code": "使用邀请码",
-  "invite_trial_intro": "获更多试用： ",
+  "invite_trial_intro": "获取更多试用： ",
   "invite_trial_more": " 或者加入 ",
   "discord_trial": "Discord社群",
   "free_trial_checkout_note": "即将前往第三方安全支付。请注意：试用套餐无须支付任何费用，该流程仅用于确认试用套餐的开通。",
