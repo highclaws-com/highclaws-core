@@ -134,8 +134,8 @@
                 href="https://discord.gg/PqVmGkjsqA"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="text-[var(--p-primary-color)] hover:underline"
-              ><i class="pi pi-discord mr-1" aria-hidden="true" />{{ t('discord_trial') }}</a>
+                class="inline-flex items-baseline gap-1 text-[var(--p-primary-color)] hover:underline"
+              ><i class="pi pi-discord self-center" aria-hidden="true" /><span>{{ t('discord_trial') }}</span></a>
             </p>
           </div>
           <img
