@@ -107,7 +107,7 @@
           >
             {{ t("hero_desc") }}
           </p>
-          <div class="flex flex-col items-center gap-2 z-20">
+          <div class="flex flex-col items-center gap-4 z-20">
             <div class="flex items-center justify-center gap-4">
               <Button
                 :label="t('start_free')"
@@ -127,11 +127,18 @@
                 class="text-lg px-8 py-4 shadow-lg no-underline"
               />
             </div>
-            <a
-              href="#pricing"
-              class="text-sm text-[var(--p-text-muted-color)] no-underline hover:underline"
-              @click.prevent="pricingSection?.openInviteCodeFlow()"
-            >{{ t('use_invite_code') }}</a>
+            <p class="text-sm text-[var(--p-text-muted-color)]">
+              {{ t('invite_trial_intro') }}<a
+                href="#pricing"
+                class="text-[var(--p-primary-color)] hover:underline"
+                @click.prevent="pricingSection?.openInviteCodeFlow()"
+              >{{ t('use_invite_code') }}</a>{{ t('invite_trial_more') }}<a
+                href="https://discord.gg/PqVmGkjsqA"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-[var(--p-primary-color)] hover:underline"
+              ><i class="pi pi-discord mr-1" aria-hidden="true" />{{ t('discord_trial') }}</a>
+            </p>
           </div>
           <img
             v-show="!isScrolledOrHoveringStart"
