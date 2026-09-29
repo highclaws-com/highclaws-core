@@ -279,7 +279,7 @@ def sandbox_provision_start(
                 locale_job = run_bare_task(
                     redis_queue,
                     partial(
-                        sandbox_locale_relay, provision_id,
+                        sandbox_locale_relay, uid, provision_id,
                         locale, None
                     ),
                     dep_jobs=[proxy_job]
@@ -290,7 +290,7 @@ def sandbox_provision_start(
                 timezone_job = run_bare_task(
                     redis_queue,
                     partial(
-                        sandbox_timezone_relay, provision_id,
+                        sandbox_timezone_relay, uid, provision_id,
                         timezone, None
                     ),
                     dep_jobs=[last_job]
@@ -681,10 +681,9 @@ def update_sandbox_connectors(
     try:
         for item in payload:
             rows = db_guard_free_or_user_connectors(table, item.rids, uid)
-            # Reject discord123 for profile2 if profile1 already holds its key.
-            guard_sandbox_exclusive_keys(uid, provision_id, item.profile_id, rows)
             profiles.append({"profile_id": item.profile_id, "rows": rows})
         guard_unique_requested_keys(profiles)
+        guard_sandbox_exclusive_keys(uid, provision_id, profiles)
     except UserFacingError as e:
         raise HTTPException(
             status_code=400,
@@ -814,7 +813,7 @@ def update_sandbox_timezone(
     reload_job = run_provision(
         redis_queue, "SandboxReload", uid, provision_id,
         partial(
-            sandbox_timezone_relay, provision_id,
+            sandbox_timezone_relay, uid, provision_id,
             payload.timezone, proxy['host']
         )
     )

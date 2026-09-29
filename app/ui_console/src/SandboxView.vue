@@ -276,6 +276,18 @@
         })($event)"
       />
 
+      <ConnectorManagerDialog
+        ref="connectorManagerDialog"
+        :provision-api-prefix="provisionApiPrefix"
+        :connectors-api-prefix="connectorsApiPrefix"
+        :connector-icon="connectorIcon"
+        :mock-connectors="mockConnectors"
+        @submitted="reloadJobToast({
+          successKey: 'success_reload_connector',
+          errorKey: 'err_connect_im_failed'
+        })($event)"
+      />
+
       <CreateSandboxDialog
         ref="createSandboxDialog"
         :provision-api-prefix="provisionApiPrefix"
@@ -335,80 +347,14 @@
 
       <!-- Create Dialog -->
       <Dialog v-model:visible="createForm.visible" modal :header="$t(createForm.headerKey)" :style="{ width: '28rem', maxWidth: '90vw' }">
-        <div
-          v-if="createForm.subject === 'connect_im' && createForm.initializing"
-          class="flex"
-          style="min-height: 12rem; align-items: center; justify-content: center;"
-        >
-          <i class="pi pi-spin pi-spinner text-2xl"></i>
-        </div>
-        <div v-else class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
-          <template v-if="createForm.subject === 'connect_im'">
-            <div class="flex flex-col gap-1">
-              <label for="connect_im_profile_select">{{ $t('select_assistant') }}</label>
-              <Select
-                id="connect_im_profile_select"
-                v-model="createForm.selectedProfile"
-                :options="createForm.agents"
-                :optionLabel="agent => agent.display_name || $t('default_agent')"
-                optionValue="id"
-                class="w-full"
-                @change="loadProfileConnectorBindings"
-              />
-            </div>
-            <div class="flex flex-col gap-1">
-              <label for="connect_im_select">{{ $t('select_connector') }}</label>
-              <MultiSelect
-                id="connect_im_select"
-                v-model="createForm.selectedConnectors"
-                :options="createForm.availableConnectors"
-                filter
-                optionLabel="name"
-                :selectionLimit="maxRidsPerReload"
-                :placeholder="$t('select_connector')"
-                :emptyMessage="$t('no_available_options')"
-                :emptyFilterMessage="$t('no_available_options')"
-                class="w-full"
-              >
-                <template #value="slotProps">
-                  <div v-if="slotProps.value && slotProps.value.length > 0" class="flex items-center gap-2 flex-wrap">
-                    <div v-for="c in slotProps.value.slice(0, 3)" :key="c.id" class="flex items-center" style="gap: 0.25rem;">
-                      <img v-if="!connectorIcon(c.provider).startsWith('pi ')" :src="connectorIcon(c.provider)" :alt="c.provider" class="connector-provider-icon" style="width: 14px; height: 14px;" />
-                      <i v-else :class="connectorIcon(c.provider)" style="width: 14px; font-size: 0.85rem"></i>
-                      <span style="font-size: 0.85rem">{{ c.name }}</span>
-                    </div>
-                    <span v-if="slotProps.value.length > 3" style="font-size: 0.85rem">...(+{{ slotProps.value.length - 3 }})</span>
-                  </div>
-                  <span v-else>
-                    {{ slotProps.placeholder }}
-                  </span>
-                </template>
-                <template #option="slotProps">
-                  <div class="flex items-center">
-                    <img v-if="!connectorIcon(slotProps.option.provider).startsWith('pi ')" :src="connectorIcon(slotProps.option.provider)" :alt="slotProps.option.provider" class="mr-2 connector-provider-icon" style="width: 18px; height: 18px;" />
-                    <i v-else :class="connectorIcon(slotProps.option.provider)" class="mr-2" style="width: 18px"></i>
-                    <div>{{ slotProps.option.name }}</div>
-                  </div>
-                </template>
-              </MultiSelect>
-              <small v-if="createForm.availableConnectors.length === 0">
-                {{ $t('no_connectors_available') }}<a
-                  href="#"
-                  class="text-primary-500 hover:underline"
-                  @click.prevent="router.push({ path: '/connectors', query: { tab: 'connectors' } })"
-                >{{ $t('go_to_connectors') }}</a>
-              </small>
-            </div>
-          </template>
-          <template v-else>
-            <div class="flex flex-col gap-1">
-              <label for="sandbox_name">{{ $t('name') }}</label>
-              <InputText id="sandbox_name" v-model="createForm.name" autocomplete="off"
-                        :invalid="!!createForm.error" @update:modelValue="validateName"
-                        autofocus @keydown.enter.prevent.stop="onDialogConfirmClick(createForm)"/>
-              <small class="text-surface-500 dark:text-surface-400">{{ $t(`enter_${createForm.subject}_name`) }}</small>
-            </div>
-          </template>
+        <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
+          <div class="flex flex-col gap-1">
+            <label for="sandbox_name">{{ $t('name') }}</label>
+            <InputText id="sandbox_name" v-model="createForm.name" autocomplete="off"
+                      :invalid="!!createForm.error" @update:modelValue="validateName"
+                      autofocus @keydown.enter.prevent.stop="onDialogConfirmClick(createForm)"/>
+            <small class="text-surface-500 dark:text-surface-400">{{ $t(`enter_${createForm.subject}_name`) }}</small>
+          </div>
           <Message v-if="createForm.error" size="small" severity="error" variant="simple">
             <TranslationComponent :translation="createForm.error">
               <template #pricing-link>
@@ -419,7 +365,7 @@
         </div>
         <div class="flex" style="gap: 2rem; justify-content: center;">
           <Button type="button" :label="$t('cancel')" severity="secondary" @click="createForm.visible = false" :disabled="createForm.loading"></Button>
-          <Button type="button" :label="connectImButtonLabel" @click="onDialogConfirmClick(createForm)"
+          <Button type="button" :label="$t('create')" @click="onDialogConfirmClick(createForm)"
             :disabled="isCreateFormInvalid()" :loading="createForm.loading"></Button>
         </div>
       </Dialog>
@@ -437,7 +383,6 @@
               optionValue="id"
               fluid
               :disabled="personaDialog.loading"
-              @change="loadPersonaPrompt"
             />
           </div>
           <div class="flex flex-col gap-1">
@@ -453,14 +398,14 @@
               :emptyFilterMessage="$t('no_available_options')"
               fluid
               :disabled="personaDialog.loading"
-              @update:modelValue="(val) => personaDialog.prompt = val.prompt"
+              @update:modelValue="(val) => personaPrompt = val.prompt"
             />
           </div>
           <div class="flex flex-col gap-1">
             <label for="persona_prompt_text">{{ $t('persona_prompt_label') }}</label>
             <Textarea
               id="persona_prompt_text"
-              v-model="personaDialog.prompt"
+              v-model="personaPrompt"
               rows="12"
               :invalid="!!personaDialog.error || personaPromptStats.overLimit"
               :disabled="personaDialog.loading"
@@ -829,7 +774,6 @@ import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import Select from 'primevue/select'
 import SelectButton from 'primevue/selectbutton'
-import MultiSelect from 'primevue/multiselect'
 import Checkbox from 'primevue/checkbox'
 import Dialog from 'primevue/dialog'
 import Message from 'primevue/message'
@@ -840,6 +784,7 @@ import { useToast } from 'primevue/usetoast'
 import { z } from 'zod'
 import ActionMenu from './components/ActionMenu.vue'
 import AgentManagerDialog from './components/AgentManagerDialog.vue'
+import ConnectorManagerDialog from './components/ConnectorManagerDialog.vue'
 import CreateSandboxDialog from './components/CreateSandboxDialog.vue'
 import UsageChart from './components/UsageChart.vue'
 import openaiIcon from './assets/openai.svg'
@@ -855,8 +800,6 @@ import sandboxPlaceholder from './assets/sandbox-placeholder.png'
 
 const provisionApiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
 const connectorsApiPrefix = import.meta.env.VITE_CONNECTORS_API_PREFIX
-const maxRidsPerReload = parseInt(import.meta.env.VITE_MAX_RIDS_PER_RELOAD, 10) || 7
-
 const personaPromptWordPattern = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uac00-\ud7af]|[A-Za-z0-9_]+(?:[-'][A-Za-z0-9_]+)*/g
 const supportedTimezones = Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : []
 
@@ -1606,6 +1549,7 @@ const progressPercentage = (s) => {
 const actionMenu = ref()
 const selectedActionNode = ref(null)
 const agentManagerDialog = ref()
+const connectorManagerDialog = ref()
 const usageRanges = computed(() => [
   { label: t('range_10m'), value: 10 },
   { label: t('range_1h'), value: 60 },
@@ -1790,63 +1734,10 @@ const activeActionItems = computed(() => {
           label: t('connect_to_im'),
           icon: 'pi pi-comments',
           todo: sandboxNeedsImConnector(node),
-          command: async () => {
-            createForm.subject = 'connect_im'
-            createForm.headerKey = 'connect_im'
-            createForm.name = 'connect_im'
-            createForm.selectedProfile = null
-            createForm.agents = []
-            createForm.selectedConnectors = []
-            createForm.availableConnectors = []
-            createForm.initialConnectorIds = new Set()
-            createForm.error = null
-            createForm.errorKey = 'err_connect_im_failed'
-            createForm.initializing = true
-            createForm.loading = true
-            createForm.visible = true
-            createForm.click_off_toast = reloadJobToast({
-              successKey: 'success_reload_connector',
-              errorKey: 'err_connect_im_failed'
-            })
-            createForm.apiParams = () => {
-              const params = new URLSearchParams(createForm.selectedConnectors.map(c => ['rids', c.id]))
-              if (createForm.selectedProfile) params.append('profile_id', createForm.selectedProfile)
-              return {
-                method: 'post',
-                url: `${provisionApiPrefix}sandbox/connectors/${node.key}?${params}`
-              }
-            }
-
-            if (isLayoutDebug) {
-              createForm.availableConnectors = Math.random() > 0.5 ? [...mockConnectors] : []
-              createForm.selectedConnectors = createForm.availableConnectors.filter(c =>
-                (node.data.connectors || []).some(connector => connector.provider === c.provider)
-              )
-              createForm.agents = [...mockAgents]
-            } else {
-              try {
-                createForm.agents = provisionDetails.value[node.key].agents
-                createForm.availableConnectors = await fetchConnectors()
-              } catch (e) {
-                console.error(e)
-                toast.add({ severity: 'error', summary: t('error'), detail: t('err_fetch_connectors'), life: 5000 })
-                createForm.visible = false
-                createForm.initializing = false
-                createForm.loading = false
-                return
-              }
-            }
-
-            if (createForm.agents.length === 0) {
-              createForm.error = 'err_fetch_agents'
-            } else {
-              createForm.selectedProfile = createForm.agents[0].id
-              // Load bindings for the initially selected profile.
-              await loadProfileConnectorBindings()
-            }
-            createForm.initializing = false
-            createForm.loading = false
-          }
+          command: () => connectorManagerDialog.value.open(
+            node.key,
+            isLayoutDebug ? mockAgents : provisionDetails.value[node.key].agents
+          )
         },
         {
           key: 'configure_agents',
@@ -2080,8 +1971,7 @@ const activeActionItems = computed(() => {
           personaDialog.hostUrl = node.data.hostUrl
           personaDialog.selectedProfile = null
           personaDialog.agents = []
-          personaDialog.prompt = ''
-          personaDialog.remotePrompt = ''
+          personaDialog.prompts = {}
           personaDialog.presets = []
           personaDialog.selectedPreset = null
           personaDialog.savePromptChecked = true
@@ -2091,8 +1981,11 @@ const activeActionItems = computed(() => {
           personaDialog.apiParams = () => ({
             method: 'post',
             url: `${provisionApiPrefix}sandbox/persona/${node.data.provision_id}`,
-            params: { profile: personaDialog.selectedProfile },
-            data: { prompt: personaDialog.prompt, save_prompt: personaDialog.savePromptChecked }
+            params: { save_prompt: personaDialog.savePromptChecked },
+            data: personaDialog.agents.map(agent => ({
+              profile_id: agent.id,
+              prompt: personaDialog.prompts[agent.id]
+            }))
           })
           personaDialog.click_off_toast = reloadJobToast({
             successKey: 'success_persona_prompt_updated',
@@ -2111,16 +2004,19 @@ const activeActionItems = computed(() => {
               personaDialog.selectedProfile = personaDialog.agents[0].id
             }
 
-            const [persona, presetRes] = await Promise.all([
-              fetchPersonaPrompt(),
+            const [personas, presetRes] = await Promise.all([
+              Promise.all(personaDialog.agents.map(agent => fetchPersonaPrompt(agent.id))),
               axios.get(`${connectorsApiPrefix}prompts/persona`, {
                 params: { limit: 10 }
               })
             ])
-            applyPersonaPrompt(persona)
+            personaDialog.agents.forEach((agent, index) => {
+              personaDialog.prompts[agent.id] = personas[index].prompt || ''
+            })
+            personaDialog.wordLimit = personas[0].word_limit
             const draftPromptOption = {
               label: t('draft_persona_prompt'),
-              prompt: personaDialog.prompt,
+              prompt: personaPrompt.value,
               isDraft: true
             }
             personaDialog.presets = [
@@ -2367,12 +2263,6 @@ const createForm = reactive({
   headerKey: 'create',
   apiParams: {},
   name: '',
-  selectedProfile: null,
-  agents: [],
-  selectedConnectors: [],
-  initialConnectorIds: new Set(),
-  availableConnectors: [],
-  initializing: false,
   error: null,
   loading: false,
   click_off_toast: null
@@ -2390,53 +2280,8 @@ const validateName = () => {
 }
 
 const isCreateFormInvalid = () => {
-  if (createForm.subject === 'connect_im') {
-    if (!createForm.selectedProfile) return true
-    if (createForm.availableConnectors.length === 0) return true
-    // Allow submit if selection differs from initial state (connect new or unbind existing).
-    // Disable if nothing changed to avoid a no-op reload.
-    const currentIds = new Set(createForm.selectedConnectors.map(c => c.id))
-    if (currentIds.size !== createForm.initialConnectorIds.size) return false
-    for (const id of currentIds) {
-      if (!createForm.initialConnectorIds.has(id)) return false
-    }
-    return true
-  }
   if (createForm.error) return true
   return !createForm.name
-}
-
-const connectImButtonLabel = computed(() => {
-  if (createForm.subject === 'connect_im') {
-    if (createForm.selectedConnectors.length === 0 && createForm.initialConnectorIds.size > 0) return t('unbind')
-    return t('connect')
-  }
-  return t('create')
-})
-
-const fetchConnectors = async () => {
-  const connectors = []
-  while (true) {
-    const { data } = await axios.get(`${connectorsApiPrefix}connectors`, {
-      params: { offset: connectors.length, sort_field: 'used_by_total', sort_order: 1 }
-    })
-    connectors.push(...data.items)
-    if (connectors.length >= data.total_records) return connectors
-  }
-}
-
-const loadProfileConnectorBindings = async () => {
-  if (isLayoutDebug || !selectedActionNode.value || !createForm.selectedProfile) return
-  try {
-    const refsRes = await axios.get(`${provisionApiPrefix}sandbox/reload/${selectedActionNode.value.key}`, {
-      params: { table: 'Connectors', profile_id: createForm.selectedProfile }
-    })
-    const attachedIds = new Set(refsRes.data.rids)
-    createForm.selectedConnectors = createForm.availableConnectors.filter(c => attachedIds.has(c.id))
-    createForm.initialConnectorIds = new Set(createForm.selectedConnectors.map(c => c.id))
-  } catch (e) {
-    console.error(e)
-  }
 }
 
 const onSandboxCreateSubmitted = (response) => {
@@ -2513,8 +2358,8 @@ const personaDialog = reactive({
   hostUrl: '',
   selectedProfile: null,
   agents: [],
-  prompt: '',
-  remotePrompt: '',
+  // Edited prompts per profile: { default: 'You are...', 'agent-research': '...' }
+  prompts: {},
   presets: [],
   selectedPreset: null,
   savePromptChecked: true,
@@ -2526,37 +2371,20 @@ const personaDialog = reactive({
   click_off_toast: null
 })
 
-const fetchPersonaPrompt = async () => (
+const fetchPersonaPrompt = async (profileId) => (
   await axios.get(`${personaDialog.hostUrl}/mgr/api/v1/prompt/persona`, {
-    params: { profile: personaDialog.selectedProfile },
+    params: { profile: profileId },
     headers: { 'Accept': 'application/json' },
     timeout: 5000,
     withCredentials: true
   })
 ).data
 
-const applyPersonaPrompt = (data) => {
-  personaDialog.prompt = data.prompt || ''
-  personaDialog.remotePrompt = personaDialog.prompt
-  personaDialog.wordLimit = data.word_limit
-  if (personaDialog.presets[0]?.isDraft) {
-    personaDialog.presets[0].prompt = personaDialog.prompt
-    personaDialog.selectedPreset = personaDialog.presets[0]
-  }
-}
-
-const loadPersonaPrompt = async () => {
-  personaDialog.loading = true
-  personaDialog.error = null
-  try {
-    applyPersonaPrompt(await fetchPersonaPrompt())
-  } catch (e) {
-    console.error(e)
-    personaDialog.error = parseErrorDetail(e, 'err_fetch_persona_prompt')
-  } finally {
-    personaDialog.loading = false
-  }
-}
+// Prompt of the profile selected in the dialog; switching profiles keeps other profiles' edits.
+const personaPrompt = computed({
+  get: () => personaDialog.prompts[personaDialog.selectedProfile] ?? '',
+  set: (prompt) => { personaDialog.prompts[personaDialog.selectedProfile] = prompt }
+})
 
 const personaPromptOptionOneliner = (prompt) => {
   const max_length = 16
@@ -2564,7 +2392,7 @@ const personaPromptOptionOneliner = (prompt) => {
   return text.length > max_length ? `${text.slice(0, max_length)}...` : text
 }
 
-watch(() => personaDialog.prompt, (newPrompt) => {
+watch(personaPrompt, (newPrompt) => {
   const draftPromptOption = personaDialog.presets[0]
   if (!draftPromptOption) return
 
@@ -2580,17 +2408,20 @@ watch(() => personaDialog.prompt, (newPrompt) => {
   }
 })
 
+const personaPromptWordCount = (prompt) => (prompt.match(personaPromptWordPattern)?.length || 0)
+
 const personaPromptStats = computed(() => {
-  const count = (personaDialog.prompt || '').match(personaPromptWordPattern)?.length || 0
+  const count = personaPromptWordCount(personaPrompt.value)
   return { count, overLimit: count > personaDialog.wordLimit }
 })
 
 const isPersonaPromptInvalid = computed(() => (
   personaDialog.loading ||
-  personaDialog.error ||
-  !personaDialog.prompt.trim() ||
-  personaPromptStats.value.overLimit ||
-  personaDialog.prompt.trim() === personaDialog.remotePrompt.trim()
+  !!personaDialog.error ||
+  personaDialog.agents.some(agent => {
+    const prompt = personaDialog.prompts[agent.id]
+    return !prompt.trim() || personaPromptWordCount(prompt) > personaDialog.wordLimit
+  })
 ))
 
 const timezoneDialog = reactive({
@@ -2729,9 +2560,7 @@ const toggleBrowserEgress = async () => {
 
 const reloadJobToast = (toastConfig) => (res) => {
   const jobIds = [
-    res.data?.clear_job_id,
     res.data?.reload_job_id,
-    res.data?.ref_job_id,
     res.data?.delete_job_id
   ].filter(Boolean)
 

@@ -1,0 +1,251 @@
+<template>
+  <Dialog v-model:visible="visible" modal :header="$t('connect_im')" :style="{ width: '48rem', maxWidth: '90vw' }">
+    <div
+      v-if="loading && !profiles.length"
+      class="flex"
+      style="min-height: 12rem; align-items: center; justify-content: center;"
+    >
+      <i class="pi pi-spin pi-spinner text-2xl"></i>
+    </div>
+    <div v-else class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
+      <Carousel
+        :value="profiles"
+        :orientation="isNarrowScreen ? 'vertical' : 'horizontal'"
+        :num-visible="carouselNumVisible"
+        :num-scroll="1"
+        :show-indicators="false"
+        vertical-view-port-height="11rem"
+      >
+        <template #item="slotProps">
+          <div class="profile-card">
+            <Avatar
+              v-bind="avatarProps(slotProps.data.display_name)"
+              shape="circle"
+              size="xlarge"
+              class="profile-avatar"
+            />
+            <div class="profile-name">{{ slotProps.data.display_name || $t('default_agent') }}</div>
+            <MultiSelect
+              v-model="slotProps.data.rids"
+              :options="connectors"
+              optionLabel="name"
+              optionValue="id"
+              filter
+              :selectionLimit="maxRidsPerReload"
+              :placeholder="$t('select_connector')"
+              :emptyMessage="$t('no_available_options')"
+              :emptyFilterMessage="$t('no_available_options')"
+              :disabled="loading"
+              showClear
+              fluid
+            >
+              <template #value="valueProps">
+                <div v-if="valueProps.value?.length" class="flex items-center gap-2 flex-wrap">
+                  <div
+                    v-for="c in valueProps.value.slice(0, 3).map(getConnectorById)"
+                    :key="c.id"
+                    class="flex items-center"
+                    style="gap: 0.25rem;"
+                  >
+                    <img
+                      v-if="!connectorIcon(c.provider).startsWith('pi ')"
+                      :src="connectorIcon(c.provider)"
+                      :alt="c.provider"
+                      class="connector-provider-icon"
+                      style="width: 14px; height: 14px;"
+                    />
+                    <i v-else :class="connectorIcon(c.provider)" style="width: 14px; font-size: 0.85rem"></i>
+                    <span style="font-size: 0.85rem">{{ c.name }}</span>
+                  </div>
+                  <span v-if="valueProps.value.length > 3" style="font-size: 0.85rem">
+                    ...(+{{ valueProps.value.length - 3 }})
+                  </span>
+                </div>
+                <span v-else>{{ valueProps.placeholder }}</span>
+              </template>
+              <template #option="optionProps">
+                <div class="flex items-center">
+                  <img
+                    v-if="!connectorIcon(optionProps.option.provider).startsWith('pi ')"
+                    :src="connectorIcon(optionProps.option.provider)"
+                    :alt="optionProps.option.provider"
+                    class="mr-2 connector-provider-icon"
+                    style="width: 18px; height: 18px;"
+                  />
+                  <i v-else :class="connectorIcon(optionProps.option.provider)" class="mr-2" style="width: 18px"></i>
+                  <div>{{ optionProps.option.name }}</div>
+                </div>
+              </template>
+            </MultiSelect>
+          </div>
+        </template>
+      </Carousel>
+      <Message v-if="connectors.length === 0 || error" severity="error" size="small" variant="simple" class="w-full">
+        <template v-if="error">{{ error }}</template>
+        <template v-else>
+          {{ $t('no_connectors_available') }}<a
+            href="#"
+            class="text-primary-500 hover:underline"
+            @click.prevent="router.push({ path: '/connectors', query: { tab: 'connectors' } })"
+          >{{ $t('go_to_connectors') }}</a>
+        </template>
+      </Message>
+    </div>
+    <template #footer>
+      <div class="flex" style="gap: 2rem; justify-content: center; width: 100%;">
+        <Button type="button" :label="$t('cancel')" severity="secondary" @click="visible = false" :disabled="loading" />
+        <Button type="button" :label="$t('confirm')" @click="save" :loading="loading" :disabled="!isValid" />
+      </div>
+    </template>
+  </Dialog>
+</template>
+
+<script setup>
+import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import axios from 'axios'
+import { useTranslation } from 'i18next-vue'
+import Dialog from 'primevue/dialog'
+import MultiSelect from 'primevue/multiselect'
+import Avatar from 'primevue/avatar'
+import Carousel from 'primevue/carousel'
+import Button from 'primevue/button'
+import Message from 'primevue/message'
+import { avatarProps } from './agentAvatar.js'
+
+const props = defineProps({
+  provisionApiPrefix: String,
+  connectorsApiPrefix: String,
+  connectorIcon: Function,
+  mockConnectors: { type: Array, default: () => [] }
+})
+const emit = defineEmits(['submitted'])
+const { t } = useTranslation()
+const router = useRouter()
+const visible = ref(false)
+const loading = ref(false)
+const error = ref('')
+const provisionId = ref('')
+// One entry per agent profile:
+// { id: 'agent-research', display_name: 'Researcher', rids: [12] }
+const profiles = ref([])
+const connectors = ref([])
+const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
+const maxRidsPerReload = parseInt(import.meta.env.VITE_MAX_RIDS_PER_RELOAD, 10) || 7
+const isNarrowScreen = ref(window.matchMedia('(max-width: 640px)').matches)
+window.matchMedia('(max-width: 640px)').onchange = (e) => { isNarrowScreen.value = e.matches }
+const carouselNumVisible = computed(() => (isNarrowScreen.value ? 1 : 2))
+const getConnectorById = (id) => connectors.value.find(c => c.id === id)
+
+const isValid = computed(() => (
+  !loading.value &&
+  connectors.value.length > 0 &&
+  profiles.value.length > 0
+))
+
+const errorText = (err, fallback) => {
+  const detail = err.response?.data?.detail
+  return typeof detail === 'string' ? detail : detail?.message || t(fallback)
+}
+
+const fetchConnectors = async () => {
+  const items = []
+  while (true) {
+    const { data } = await axios.get(`${props.connectorsApiPrefix}connectors`, {
+      params: { offset: items.length, sort_field: 'used_by_total', sort_order: 1 }
+    })
+    items.push(...data.items)
+    if (items.length >= data.total_records) return items
+  }
+}
+
+const fetchBoundRids = async (profileId) => (
+  await axios.get(`${props.provisionApiPrefix}sandbox/reload/${provisionId.value}`, {
+    params: { table: 'Connectors', profile_id: profileId }
+  })
+).data.rids
+
+const toProfile = (agent, boundRids) => {
+  const rids = boundRids.filter(id => getConnectorById(id))
+  return { id: agent.id, display_name: agent.display_name, rids }
+}
+
+const open = async (id, agents) => {
+  provisionId.value = id
+  visible.value = true
+  loading.value = true
+  error.value = ''
+  profiles.value = []
+  connectors.value = []
+  try {
+    if (isLayoutDebug) {
+      connectors.value = Math.random() > 0.5 ? [...props.mockConnectors] : []
+      profiles.value = agents.map(agent => toProfile(agent, []))
+    } else {
+      connectors.value = await fetchConnectors()
+      profiles.value = await Promise.all(
+        agents.map(async agent => toProfile(agent, await fetchBoundRids(agent.id)))
+      )
+    }
+    if (profiles.value.length === 0) {
+      error.value = t('err_fetch_agents')
+    }
+  } catch (err) {
+    console.error(err)
+    error.value = errorText(err, 'err_fetch_connectors')
+  } finally {
+    loading.value = false
+  }
+}
+
+const save = async () => {
+  if (!isValid.value) return
+  loading.value = true
+  error.value = ''
+  try {
+    const res = await axios.post(
+      `${props.provisionApiPrefix}sandbox/connectors/${provisionId.value}`,
+      profiles.value.map(profile => ({ profile_id: profile.id, rids: profile.rids }))
+    )
+    visible.value = false
+    emit('submitted', res)
+  } catch (err) {
+    console.error(err)
+    error.value = errorText(err, 'err_connect_im_failed')
+  } finally {
+    loading.value = false
+  }
+}
+
+defineExpose({ open })
+</script>
+
+<style scoped>
+.profile-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem 0.25rem 0.25rem;
+  height: 100%;
+}
+
+.profile-avatar {
+  align-self: center;
+}
+
+.profile-name {
+  font-weight: 600;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.connector-provider-icon {
+  object-fit: contain;
+}
+
+.p-dark .connector-provider-icon {
+  filter: invert(1);
+}
+</style>

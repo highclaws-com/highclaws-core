@@ -167,13 +167,11 @@ import InputIcon from 'primevue/inputicon'
 import Select from 'primevue/select'
 import Avatar from 'primevue/avatar'
 import Badge from 'primevue/badge'
-import SHA256 from 'crypto-js/sha256'
-import { createAvatar } from '@dicebear/core'
-import * as pixelArt from '@dicebear/pixel-art'
 import Carousel from 'primevue/carousel'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
 import Tooltip from 'primevue/tooltip'
+import { avatarProps } from './agentAvatar.js'
 
 const vTooltip = Tooltip
 
@@ -204,15 +202,6 @@ const carouselAgents = computed(() => (
 ))
 const carouselNumVisible = computed(() => (isNarrowScreen.value ? 1 : 2))
 const getModelById = (id) => models.value.find(m => m.id === id)
-const agentAvatar = (name) => {
-  const normalized = name?.trim().toLowerCase()
-  if (!normalized) return null
-  return createAvatar(pixelArt, { seed: SHA256(normalized).toString() }).toDataUri()
-}
-const avatarProps = (name) => {
-  const url = agentAvatar(name)
-  return url ? { image: url } : { icon: 'pi pi-user' }
-}
 const mockAgents = [
   { id: 'default', display_name: 'Default Assistant', model_rid: 1 },
   { id: 'agent-research', display_name: 'Researcher', model_rid: 6 }
