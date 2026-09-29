@@ -446,10 +446,20 @@ def sandbox_provision_delete(
 @app.get("/api/v1/orphan-bkt")
 def list_orphan_bkt(
     uid: int = Header(alias="X-User-Uid"),
-    include_claimed: bool = Query(default=True)
+    include_claimed: bool = Query(default=True),
+    page: int = Query(0, ge=0),
+    limit: int = Query(10, ge=1, le=100)
 ):
-    orphans = db_get_orphan_bkts(uid, limit=5, include_claimed=include_claimed)
-    return {"items": orphans}
+    orphans = db_get_orphan_bkts(
+        uid, limit=limit, include_claimed=include_claimed, page=page
+    )
+    return {
+        "items": orphans,
+        "total_records": orphans[0]["total_count"] if orphans else 0,
+        "bkt_quota_full": (
+            uid not in [0, 1] and billing_enforcer.bkt_quota_full(uid)
+        ),
+    }
 
 
 @app.delete("/api/v1/orphan-bkt/{provision_id}")

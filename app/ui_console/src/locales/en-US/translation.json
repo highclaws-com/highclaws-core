@@ -318,6 +318,7 @@
   "err_trigger_backup": "Failed to start backup. Please try again later.",
   "orphan_storage": "File Backup",
   "error_code_vps_quota_exceeded": "Sandbox quota reached ({pricing-link}).",
+  "error_code_bkt_quota_exceeded": "Storage quota reached: recover a preserved storage, or delete one to create a fresh sandbox.",
   "error_code_vps_quota_denied": "You have not subscribed to any plan, or your monthly trial hours have been exhausted ({pricing-link}).",
   "error_code_host_capacity_unavailable": "Server capacity is temporarily unavailable. Please try again later.",
   "log_off": "Log Out",

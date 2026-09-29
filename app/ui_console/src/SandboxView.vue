@@ -1744,6 +1744,7 @@ const activeActionItems = computed(() => {
           headerKey: 'delete_sandbox',
           promptKey: 'confirm_delete_prompt',
           showPreserveStorageCheckbox: !!node.data.hostUrl,
+          preserveStorage: !!node.data.hostUrl,
           hostUrl: node.data.hostUrl,
           apiParams: () => ({
             method: 'delete',

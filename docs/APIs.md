@@ -87,7 +87,7 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **POST** | `/provision/api/v1/sandbox/persona/{provision_id}`| **JWT** | Updates the AI agent persona. |
 | **POST** | `/provision/api/v1/sandbox/timezone/{provision_id}`| **JWT** | Updates the sandbox timezone. |
 | **GET** | `/provision/api/v1/sandbox/binding/{table}` | **JWT** | Retrieves active bindings on any live sandbox instance. |
-| **GET** | `/provision/api/v1/orphan-bkt` | **JWT** | Lists orphaned S3/JFS buckets. |
+| **GET** | `/provision/api/v1/orphan-bkt` | **JWT** | Lists orphaned S3/JFS buckets (paginated) and whether the storage quota is full. |
 | **DELETE**| `/provision/api/v1/orphan-bkt/{provision_id}` | **JWT** | Deletes an orphaned bucket. |
 | **POST** | `/provision/api/v1/sandbox/rename/{provision_id}/{new_name}` | **JWT** | Renames a sandbox. |
 | **GET** | `/provision/api/v1/certs_token/{subject}` | **JWT** | Obtains step-ca cert token for mTLS. |

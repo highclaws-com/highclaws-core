@@ -133,7 +133,8 @@ There are two paths that may delete S3 objects:
 - normal teardown of a newly allocated prefix, or deletion of a completed
   sandbox when storage is not preserved;
 - `DELETE /api/v1/orphan-bkt/{provision_id}`, which explicitly deletes orphan
-  storage.
+  storage. The billing enforcer also calls it for users without an entitled
+  subscription.
 
 `task_teardown_s3_bucket()` deletes at most `S3_CLEANUP_OBJ_LIMIT` objects per
 call. If more objects remain, it returns `cleanup`; the cleanup worker continues

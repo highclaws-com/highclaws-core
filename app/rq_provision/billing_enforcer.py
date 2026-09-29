@@ -9,6 +9,7 @@ import psycopg
 from task_utils import (
     UserFacingError,
     check_and_guard_workload,
+    db_get_orphan_bkts,
     db_url,
     get_redis_connection,
     provision_tables,
@@ -71,20 +72,46 @@ def require_avail_vps_quota(uid):
     return quota
 
 
+def _count_active_units_and_orphan_bkts(cur, uid):
+    cur.execute(f'''
+        SELECT
+            (
+                SELECT COALESCE(SUM(def.vps_unit), 0)
+                FROM "Sandbox" def
+                LEFT JOIN "ProvisionVPS" vps ON def.provision_id = vps.provision_id
+                WHERE def.user_uid = %s
+                  AND def.status NOT IN {dead_status_sql}
+                  AND (vps.id IS NULL OR vps.status NOT IN {dead_status_sql})
+            ),
+            (
+                SELECT COUNT(*)
+                FROM "Sandbox" def
+                JOIN "ProvisionBkt" bkt ON def.provision_id = bkt.provision_id
+                WHERE def.user_uid = %s
+                  AND def.status = 'deleted'
+                  AND bkt.status = 'success'
+            )
+    ''', (uid, uid))
+    return cur.fetchone()
+
+
 def guard_units(cur, uid, quota, vps_unit):
     if quota is None: return
     cur.execute("SELECT pg_advisory_xact_lock(%s, %s)", (LOCK_CLASS, uid))
-    cur.execute(f'''
-        SELECT COALESCE(SUM(def.vps_unit), 0)
-        FROM "Sandbox" def
-        LEFT JOIN "ProvisionVPS" vps ON def.provision_id = vps.provision_id
-        WHERE def.user_uid = %s
-          AND def.status NOT IN {dead_status_sql}
-          AND (vps.id IS NULL OR vps.status NOT IN {dead_status_sql})
-    ''', (uid,))
-    active_units = cur.fetchone()[0]
+    active_units, orphan_bkts = _count_active_units_and_orphan_bkts(cur, uid)
     if active_units + vps_unit > quota["total_vps_units"]:
         raise UserFacingError("vps_quota_exceeded", "VPS quota exceeded")
+    # Each sandbox unit owns one bucket, either running or orphan, e.g. with
+    # 2 units: 1 running + 1 orphan -> a new sandbox must recover the orphan.
+    if active_units + orphan_bkts + vps_unit > quota["total_vps_units"]:
+        raise UserFacingError("bkt_quota_exceeded", "Storage quota exceeded")
+
+
+def bkt_quota_full(uid):
+    quota = _get_vps_quota(uid)
+    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        active_units, orphan_bkts = _count_active_units_and_orphan_bkts(cur, uid)
+    return active_units + orphan_bkts >= quota["total_vps_units"]
 
 
 ################################################################################
@@ -212,6 +239,34 @@ def _reconcile_user_vps(uid, rows):
     return {"deleted": deleted, "reason": reason}
 
 
+def _delete_unentitled_orphan_bkts():
+    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        cur.execute('''
+            SELECT DISTINCT def.user_uid
+            FROM "Sandbox" def
+            JOIN "ProvisionBkt" bkt ON def.provision_id = bkt.provision_id
+            WHERE def.user_uid NOT IN (0, 1)
+              AND def.status = 'deleted'
+              AND bkt.status = 'success'
+        ''')
+        users = [row[0] for row in cur.fetchall()]
+
+    from main import sandbox_orphan_bkt_delete
+    for uid in users:
+        try:
+            if _get_vps_quota(uid)["total_vps_units"] > 0:
+                continue
+            for orphan in db_get_orphan_bkts(uid, limit=100):
+                print(
+                    f"deleting orphan bucket of unentitled user: uid={uid}, "
+                    f"provision_id={orphan['provision_id']}",
+                    flush=True,
+                )
+                sandbox_orphan_bkt_delete(orphan["provision_id"], uid=uid)
+        except Exception as e:
+            print(f"orphan bucket cleanup failed for uid={uid}: {type(e).__name__}: {e}", flush=True)
+
+
 def _billing_enforcer_repeat():
     _, queue = get_redis_connection(BILLING_QUEUE)
     results = []
@@ -292,6 +347,11 @@ def _billing_enforcer_repeat():
             })
         except Exception as e:
             print(f"VPS billing reconcile failed for uid={uid}: {type(e).__name__}: {e}", flush=True)
+
+    try:
+        _delete_unentitled_orphan_bkts()
+    except Exception as e:
+        print(f"orphan bucket cleanup query failed: {type(e).__name__}: {e}", flush=True)
 
     queue.enqueue_in(
         timedelta(seconds=POLL_SECONDS),

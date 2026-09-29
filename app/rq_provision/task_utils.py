@@ -657,7 +657,8 @@ def db_get_orphan_bkts(
     user_uid: int,
     limit: int = 5,
     provision_id: str | None = None,
-    include_claimed: bool = False
+    include_claimed: bool = False,
+    page: int = 0
 ):
     statuses = ['success', 'claimed'] if include_claimed else ['success']
     query = """
@@ -666,7 +667,8 @@ def db_get_orphan_bkts(
                bkt.id AS bkt_rid,
                bkt.status AS bkt_status,
                bkt.result AS bkt_result,
-               COALESCE(def.last_timestamp, def.init_timestamp) AS created_at
+               COALESCE(def.last_timestamp, def.init_timestamp) AS created_at,
+               COUNT(*) OVER() AS total_count
         FROM "Sandbox" def
         JOIN "ProvisionBkt" bkt ON def.provision_id = bkt.provision_id
         WHERE def.user_uid = %s
@@ -678,8 +680,8 @@ def db_get_orphan_bkts(
         query += " AND def.provision_id = %s"
         params.append(provision_id)
 
-    query += " ORDER BY created_at DESC LIMIT %s"
-    params.append(limit)
+    query += " ORDER BY created_at DESC LIMIT %s OFFSET %s"
+    params += [limit, page * limit]
 
     with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
         cur.execute(query, params)
