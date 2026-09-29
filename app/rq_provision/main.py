@@ -43,12 +43,10 @@ from task_utils import (
     clear_unavailable_agent_model_rids,
     UserFacingError,
     valid_reload_tables,
-    sandbox_reset_relay,
     sandbox_reload_relay,
     sandbox_persona_prompt_relay,
     sandbox_timezone_relay,
     sandbox_locale_relay,
-    sandbox_reload_ref_update,
     sandbox_agents_reload_task,
     sandbox_touch_disk_relay,
     relay_sandbox_mgr_request,
@@ -94,9 +92,14 @@ connectors_api_url = os.getenv('CONNECTORS_API_URL')
 MAX_SANDBOX_AGENTS = int(os.environ["MAX_SANDBOX_AGENTS"])
 
 
-class PersonaPromptPayload(BaseModel):
+class ProfilePersonaPayload(BaseModel):
+    profile_id: str
     prompt: str = Field(max_length=10_000)
-    save_prompt: bool = False
+
+
+class ProfileConnectorsPayload(BaseModel):
+    profile_id: str
+    rids: list[int]
 
 
 class TimezonePayload(BaseModel):
@@ -655,89 +658,52 @@ def get_any_live_sandbox_binding(table: str, uid: int = Header(alias="X-User-Uid
 @app.post("/api/v1/sandbox/connectors/{provision_id}")
 def update_sandbox_connectors(
     provision_id: str,
-    rids: list[int] = Query(default=[]),
-    profile_id: str = Query(...),
+    payload: list[ProfileConnectorsPayload],
     uid: int = Header(alias="X-User-Uid")
 ):
     table = "Connectors"
     # validate user ownership first
     proxy = require_sandbox_proxy(uid, provision_id)
+    if not payload or len({item.profile_id for item in payload}) != len(payload):
+        raise HTTPException(status_code=400, detail="Expected unique profile IDs")
+    profiles = []
     try:
-        rows = db_guard_free_or_user_connectors(table, rids, uid)
-        rest_rows = rows[1:]
-        # Fail before clear_job so a normal conflict preserves the profile's current bindings.
-        guard_sandbox_exclusive_keys(uid, provision_id, profile_id, rows)
+        for item in payload:
+            rows = db_guard_free_or_user_connectors(table, item.rids, uid)
+            # Reject discord123 for profile2 if profile1 already holds its key.
+            guard_sandbox_exclusive_keys(uid, provision_id, item.profile_id, rows)
+            profiles.append({"profile_id": item.profile_id, "rows": rows})
     except UserFacingError as e:
         raise HTTPException(
             status_code=400,
             detail={"code": e.code, "message": str(e)}
         )
-    except Exception:
-        raise HTTPException(
-            status_code=500, detail="Failed to validate connectors."
-        )
 
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)
 
-    reset_only = False if rows else True
-    clear_job = run_provision(
-        redis_queue, "SandboxReload", uid, None,
-        partial(
-            sandbox_reset_relay, provision_id,
-            table, reset_only, proxy['host'], profile_id
-        )
-    )
-    if reset_only:
-        return {
-            "message": "Reload cleared",
-            "clear_job_id": clear_job.id,
-        }
-
-    reload_job = run_provision(
-        redis_queue, "SandboxReload", uid, provision_id,
-        partial(
-            sandbox_reload_relay, provision_id,
-            table, rows, proxy['host'], profile_id
-        ),
-        dep_jobs=[clear_job]
-    )
-    if not rest_rows:
-        return {
-            "message": "Reload enqueued",
-            "clear_job_id": clear_job.id,
-            "reload_job_id": reload_job.id,
-        }
-
-    ref_job = run_bare_task(
+    reload_job = run_bare_task(
         redis_queue,
         partial(
-            sandbox_reload_ref_update,
-            uid,
-            provision_id,
-            table,
-            rest_rows, # update the rest rows
-            profile_id,
+            sandbox_reload_relay,
+            uid, provision_id, profiles, proxy["host"],
         ),
-        dep_jobs=[reload_job]
     )
     return {
         "message": "Reload enqueued",
-        "clear_job_id": clear_job.id,
         "reload_job_id": reload_job.id,
-        "ref_job_id": ref_job.id,
     }
 
 
 @app.post("/api/v1/sandbox/persona/{provision_id}")
 def update_sandbox_persona_prompt(
     provision_id: str,
-    payload: PersonaPromptPayload,
-    profile: str = Query(default="default"),
+    payload: list[ProfilePersonaPayload],
+    save_prompt: bool = Query(default=False),
     uid: int = Header(alias="X-User-Uid")
 ):
-    prompt = payload.prompt
-    save_prompt = payload.save_prompt
+    if not payload or len({item.profile_id for item in payload}) != len(payload):
+        raise HTTPException(status_code=400, detail="Expected unique profile IDs")
     proxy = require_sandbox_proxy(uid, provision_id)
 
     redis_conn, redis_queue = get_redis_connection()
@@ -747,7 +713,7 @@ def update_sandbox_persona_prompt(
         redis_queue, "SandboxReload", uid, provision_id,
         partial(
             sandbox_persona_prompt_relay, provision_id,
-            prompt, proxy['host'], profile
+            [item.model_dump() for item in payload], proxy['host']
         )
     )
     result = {
@@ -755,17 +721,18 @@ def update_sandbox_persona_prompt(
         "reload_job_id": reload_job.id,
     }
     if save_prompt:
-        req = urllib.request.Request(
-            f"{connectors_api_url}/prompts/persona",
-            data=json.dumps({"prompt": prompt}).encode('utf-8'),
-            headers={
-                'Content-Type': 'application/json',
-                'X-User-Uid': str(uid),
-            },
-            method='POST'
-        )
-        with urllib.request.urlopen(req, timeout=5) as response:
-            result["prompt_preset"] = json.loads(response.read().decode('utf-8'))
+        for item in payload:
+            req = urllib.request.Request(
+                f"{connectors_api_url}/prompts/persona",
+                data=json.dumps({"prompt": item.prompt}).encode('utf-8'),
+                headers={
+                    'Content-Type': 'application/json',
+                    'X-User-Uid': str(uid),
+                },
+                method='POST'
+            )
+            with urllib.request.urlopen(req, timeout=5):
+                pass
     return result
 
 
@@ -939,6 +906,11 @@ if __name__ == "__main__":
             'ref_table TEXT',
             'ref_rid INTEGER',
             'profile_id TEXT',
+            # Allow ONLY one binding per connector ID and profile in this sandbox.
+            # SandboxExclusiveKey prevents assigning the same connector to another profile;
+            # it does not prevent duplicate records here in SandboxReload.
+            # This constraint rejects duplicate binding inserts.
+            'UNIQUE (user_uid, provision_id, profile_id, ref_table, ref_rid)',
         ],
         persistent=False,
         unique_provision_id=False,

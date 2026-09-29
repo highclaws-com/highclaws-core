@@ -59,7 +59,9 @@ def init_db():
                         id SERIAL PRIMARY KEY,
                         user_uid INTEGER NOT NULL,
                         prompt TEXT NOT NULL,
-                        modified_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+                        prompt_hash BYTEA NOT NULL,
+                        modified_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        UNIQUE (user_uid, prompt_hash)
                     )
                 ''')
                 cur.execute('''
@@ -213,29 +215,15 @@ def update_persona_prompt(payload: PersonaPromptPayload, uid: int = Header(alias
             with conn.cursor() as cur:
                 cur.execute(
                     '''
-                    SELECT id, prompt FROM "Persona"
-                    WHERE user_uid = %s
-                    ORDER BY modified_at DESC, id DESC LIMIT 1
+                    INSERT INTO "Persona" (user_uid, prompt, prompt_hash, modified_at)
+                    VALUES (%s, %s, %s, clock_timestamp())
+                    ON CONFLICT (user_uid, prompt_hash)
+                    DO UPDATE SET modified_at = clock_timestamp()
+                    RETURNING id
                     ''',
-                    (uid,)
+                    (uid, prompt, hashlib.sha256(prompt.encode('utf-8')).digest())
                 )
-                row = cur.fetchone()
-                if row and row[1] == prompt:
-                    row_id = row[0]
-                    cur.execute(
-                        'UPDATE "Persona" SET modified_at = CURRENT_TIMESTAMP WHERE id = %s',
-                        (row_id,)
-                    )
-                else:
-                    cur.execute(
-                        '''
-                        INSERT INTO "Persona" (user_uid, prompt, modified_at)
-                        VALUES (%s, %s, CURRENT_TIMESTAMP)
-                        RETURNING id
-                        ''',
-                        (uid, prompt)
-                    )
-                    row_id = cur.fetchone()[0]
+                row_id = cur.fetchone()[0]
                 cur.execute(cleanup_query, (uid,))
                 conn.commit()
                 return {"status": "ok", "id": row_id}

@@ -169,24 +169,28 @@
     <div class="field"><span class="fname ref">ref_table</span><span class="ftype">TEXT <span class="index-badge">&rarr; Models | Connectors</span></span></div>
     <div class="field"><span class="fname ref">ref_rid</span><span class="ftype">INTEGER <span class="index-badge">&rarr; target .id</span></span></div>
     <div class="field"><span class="fname">key</span><span class="ftype">TEXT <span class="unique-badge">UNIQUE (key)</span></span></div>
+    <div class="field"><span class="fname">profile_id</span><span class="ftype">TEXT NOT NULL</span></div>
 
     <div class="key-section">
       <h3>Purpose</h3>
       <p class="note" style="line-height:1.7">
-        Ensures a given <code>key</code> can only be assigned to <strong>one sandbox at a time</strong> per user.
+        Ensures a connector credential can be assigned to <strong>ONLY one profile in one sandbox</strong> per user.
         <br><br>
-        When a reload is requested, <code>db_claim_sandbox_exclusive_key()</code> attempts an INSERT.
-        If the <code>key</code> already exists and belongs to another sandbox owned by the same user, the request is rejected (409).
+        <code>db_claim_sandbox_exclusive_key()</code> uses the worker's transaction cursor.
+        <code>INSERT ... ON CONFLICT (key) DO UPDATE</code> accepts an existing key only
+        when its user, sandbox, and profile match the request, allowing retries.
+        Another sandbox or profile is rejected. API prechecks return HTTP 400;
+        conflicts discovered by the worker fail the job before contacting the manager.
         <br><br>
         <span style="color:#f0883e">Note:</span> The <code>key</code> format determines the lock's scope:
         <ul style="margin-top:4px; padding-left:20px;">
-          <li><strong>Connectors:</strong> <code>user_uid:exclusive_key</code> <br>Ensures uniqueness per user, preventing bot conflicts across their own sandboxes.</li>
-          <li style="margin-top:4px;"><strong>Models:</strong> <code>provision_id:exclusive_key</code> <br>Neutralizes the lock entirely, intentionally allowing the same model API key to be shared concurrently across multiple sandboxes.</li>
+          <li><strong>Connectors:</strong> <code>user_uid:exclusive_key</code> prevents bot conflicts across that user's profiles and sandboxes.</li>
+          <li style="margin-top:4px;"><strong>Models:</strong> the agent-update flow records model references without claiming connector locks.</li>
         </ul>
       </p>
       <h3 style="margin-top:12px;">Indexes</h3>
       <div class="formula" style="font-size:0.75rem;">
-        <span class="arrow">user_provision</span> &rarr; <code>(user_uid, provision_id)</code> &mdash; sandbox-scoped reload cleanup<br>
+        <span class="arrow">user_provision_profile</span> &rarr; <code>(user_uid, provision_id, profile_id)</code> &mdash; profile-scoped cleanup<br>
         <span class="arrow">user_ref</span> &rarr; <code>(user_uid, ref_table, ref_rid)</code> &mdash; trigger cleanup when source config is deleted
       </div>
     </div>
@@ -195,6 +199,11 @@
   <!-- SANDBOX RELOAD -->
   <div class="table-card reload">
     <h2>"SandboxReload"</h2>
+    <div class="field"><span class="fname">profile_id</span><span class="ftype">TEXT; NULL for model references</span></div>
+    <div class="field"><span class="fname">result</span><span class="ftype">JSONB</span></div>
+    <div class="formula">UNIQUE (user_uid, provision_id, profile_id, ref_table, ref_rid)</div>
+    <p class="note">ONLY one connector binding per user, sandbox, profile, and connector ID.
+      Duplicate inserts fail. NULL profile IDs do not receive this uniqueness protection.</p>
     <div class="field"><span class="fname pk">id</span><span class="ftype">SERIAL PRIMARY KEY</span></div>
     <div class="field"><span class="fname">user_uid</span><span class="ftype">INTEGER NOT NULL</span></div>
     <div class="field"><span class="fname">provision_id</span><span class="ftype">TEXT NOT NULL</span></div>
@@ -208,12 +217,13 @@
     <div class="key-section">
       <h3>Indexes</h3>
       <div class="formula" style="font-size:0.75rem;">
-        <span class="arrow">user_provision</span> &rarr; <code>(user_uid, provision_id)</code> &mdash; sandbox-scoped reload cleanup<br>
+        <span class="arrow">user_provision_profile</span> &rarr; <code>(user_uid, provision_id, profile_id)</code> &mdash; profile-scoped cleanup<br>
         <span class="arrow">user_ref</span> &rarr; <code>(user_uid, ref_table, ref_rid)</code> &mdash; UsedBy lookup and trigger cleanup
       </div>
       <h3 style="margin-top:12px;">Purpose</h3>
       <p class="note" style="line-height:1.7">
-        Tracks which config row (from Models or Connectors) is currently loaded into which sandbox.
+        Records confirmed connector bindings per profile and model references per sandbox.
+        Connector jobs are tracked by RQ; no first-connector tracking-row special case is needed.
         <br><br>
         The frontend queries this table via the <code>used_by</code> subquery to show which sandboxes are using a given config.
         <br><br>
@@ -225,6 +235,31 @@
 </div>
 
 <!-- ─── RELATIONSHIP DIAGRAM ─── -->
+<div class="rel-diagram">
+  <h2>Connector update: one request, one job, one gateway restart</h2>
+  <div class="formula">POST /api/v1/sandbox/connectors/{provision_id}<br>
+    [{"profile_id":"profile-A","rids":[12]}, {"profile_id":"profile-B","rids":[]}]</div>
+  <ol class="note" style="padding-left:20px; line-height:1.9;">
+    <li>Provisioning checks connector ownership and existing exclusive-key assignments.</li>
+    <li>The worker acquires the same per-user advisory lock as agent updates.
+      Deleting profile-A cannot interrupt connecting conn-A and saving its binding.</li>
+    <li>One database transaction reserves all requested connector keys.
+      Existing bindings and reservations remain until manager success.</li>
+    <li>One POST to <code>/mgr/api/v1/reload/connectors</code> sends
+      <code>[{"profile_id":"profile-A","rows":[full connector records]}, ...]</code>.</li>
+    <li>The manager clears and replaces connectors for each requested profile,
+      then restarts ONLY the Hermes gateway supervisor program, once.
+      Agent, connector, persona, and timezone updates share its profile-update lock.</li>
+    <li>After success, one database transaction replaces bindings and releases removed keys.
+      Failure or timeout retains old bindings and old/new reservations for retry.</li>
+  </ol>
+  <p class="note" style="margin-top:12px;">
+    <code>rids: []</code> clears ONLY the specified profile. Omitted profiles are unchanged.
+    A top-level empty array is rejected. There is no separate reset request.
+    Moving a connector between profiles requires clearing its old assignment first;
+    swaps within one request are not supported.
+  </p>
+</div>
 <div class="rel-diagram">
   <h2>Relationships</h2>
   <p class="hint">Scroll to zoom &middot; Drag to pan &middot; Use buttons at top-right</p>
@@ -242,17 +277,17 @@ graph LR
   end
 
   subgraph RELAY ["Reload State"]
-    SR["SandboxReload\ntracks which config is loaded\ninto which sandbox"]
-    SEK["SandboxExclusiveKey\nglobal lock on one credential\nper active sandbox"]
+    SR["SandboxReload\nconfirmed connector bindings per profile\nmodel references per sandbox"]
+    SEK["SandboxExclusiveKey\nuser-scoped connector reservation\nowned by one sandbox and profile"]
   end
 
   SR -- "ref_table = Models\nref_rid = Models.id" --> M
   SR -- "ref_table = Connectors\nref_rid = Connectors.id" --> C
 
-  M -- "exclusive_key = sha256\n(provider, model_id, model_key)" --> SEK
+   M -- "model references; no connector lock" --> SR
   C -- "exclusive_key = sha256\n(provider, bot_id)" --> SEK
 
-  SR -- "drives sandbox_mgr\nreload request" --> SM["sandbox_mgr\nwrites files + restarts services"]
+   SM["sandbox_mgr\nwrites all requested profiles\nrestarts gateway once"] -- "success: worker records bindings" --> SR
   SEK -- "prevents duplicate use\nof same credential" --> SM
 
   M -. "after delete" .-> TRG["DB trigger\ncleanup_deleted_config_refs"]

@@ -7,8 +7,8 @@ This document describes how to add a new IM connector provider to the sandbox co
 1. `app/ui_console` collects connector credentials and creates a connector record through `VITE_CONNECTORS_API_PREFIX`.
 2. `app/connectors` validates the provider payload, stores the key JSON in PostgreSQL, and derives an `exclusive_key` used to prevent conflicting sandbox bindings.
 3. `app/ui_console` attaches connector row IDs to a sandbox through `VITE_PROVISION_API_PREFIX`.
-4. `app/rq_provision` validates ownership, loads full connector rows from PostgreSQL, clears old remote connector config, then relays selected rows to the remote sandbox manager.
-5. `app/sandbox_mgr` receives the selected connector rows, rewrites Hermes environment variables in `hermes/env`, and restarts the `sandbox_env` Docker Compose service.
+4. `app/rq_provision` validates ownership and reserves connector keys, then sends all requested profiles to the sandbox manager in one job.
+5. `app/sandbox_mgr` replaces connectors in each requested profile's `.env` and restarts the Hermes gateway supervisor program once, not the container.
 6. `app/ui_console` polls the remote sandbox `/mgr/api/v1/overview` endpoint and displays configured provider icons from the reported connector provider list.
 
 ## UI Console
@@ -95,14 +95,9 @@ elif provider == "Telegram":
     }
 ```
 
-Also update `get_configured_connector_providers()` so `/mgr/api/v1/overview` reports the provider back to the UI:
+Also update `get_configured_connectors()` so configured credentials can be read and cleared for each profile.
 
-```py
-elif line.startswith("TELEGRAM_"):
-    providers.append("Telegram")
-```
-
-`sandbox_mgr` restarts `sandbox_env` after applying connector changes, so no extra restart wiring is normally required.
+`sandbox_mgr` restarts the shared Hermes gateway once after applying all requested profiles, so no extra restart wiring is normally required.
 
 ## Sandbox Default Env
 
@@ -123,21 +118,33 @@ These placeholders document the expected Hermes env format and give `reload_herm
 
 Sandbox attachment is provider-agnostic.
 
-The UI posts selected connector row IDs to:
+The provisioning API accepts an array of profile assignments:
 
 ```text
-POST /api/v1/sandbox/connectors/{provision_id}?rids={connector_id}
+POST /api/v1/sandbox/connectors/{provision_id}
+```
+
+```json
+[
+  {"profile_id": "profile-A", "rids": [12]},
+  {"profile_id": "profile-B", "rids": []}
+]
 ```
 
 `app/rq_provision` then:
 
 1. Validates each row belongs to the user or is globally available.
-2. Claims connector exclusive locks using `SandboxExclusiveKey`.
-3. Calls remote `DELETE /mgr/api/v1/reload/connectors` to clear old config.
-4. Calls remote `POST /mgr/api/v1/reload/connectors` with full connector rows.
-5. Updates `SandboxReload` references so the UI can show usage and restore selected bindings.
+2. Queues one job, which acquires the same per-user advisory lock as agent updates.
+3. Reserves all requested keys in one transaction. Existing keys are accepted only for the same user, sandbox, and profile, allowing retries.
+4. Calls `POST /mgr/api/v1/reload/connectors` once with an array of `{profile_id, rows}` objects containing full connector records.
+5. The manager clears and replaces each requested profile's connectors, then restarts the gateway once. It shares a lock with agent, persona, and timezone updates.
+6. After success, replaces `SandboxReload` bindings and releases removed keys in one transaction. The binding table's unique constraint rejects duplicate connector bindings.
 
-When all connector IDs are removed, the provision service sends only the clear/reset operation.
+An empty `rids` array clears ONLY that profile; omitted profiles remain unchanged.
+A top-level empty array is rejected. There is no separate reset relay.
+If the manager fails or times out, old bindings and old/new reservations remain.
+Retrying the same assignment is allowed. Cross-profile moves require clearing
+the old assignment first; swaps in one request are not supported.
 
 ## Verification
 

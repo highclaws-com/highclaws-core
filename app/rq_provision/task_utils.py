@@ -998,7 +998,7 @@ def db_clear_removed_profile_reload_refs(user_uid, provision_id, profile_ids):
         )
 
 
-def sandbox_reload_ref_update(
+def _sandbox_reload_ref_update(
     user_uid: int, provision_id: str, table: str, rows: list[dict], profile_id: str | None
 ):
     if table not in valid_reload_tables:
@@ -1118,8 +1118,10 @@ def guard_sandbox_exclusive_keys(user_uid, provision_id, profile_id, rows):
             )
 
 
-def db_claim_sandbox_exclusive_key(user_uid, provision_id, ref_table, ref_rid, key, profile_id):
-    """Attempt an INSERT as an atomic claim; UniqueViolation means the key is already held.
+def db_claim_sandbox_exclusive_key(
+    cur, user_uid, provision_id, ref_table, ref_rid, key, profile_id
+):
+    """Claim a key in the caller's transaction; accept the same profile on retry.
 
     This ensures that a given exclusive_key (like a bot token) can only be assigned
     to one active profile per user. This prevents a single user's Connectors/Bots
@@ -1130,40 +1132,28 @@ def db_claim_sandbox_exclusive_key(user_uid, provision_id, ref_table, ref_rid, k
     `provision_id:exclusive_key`, allowing model APIs to be shared concurrently across their sandboxes.
     """
     init_timestamp = datetime.now(timezone.utc)
-    try:
-        with psycopg.connect(db_url) as conn, conn.cursor() as cur:
-            cur.execute(
-                '''INSERT INTO "SandboxExclusiveKey"
-                    (user_uid, provision_id, init_timestamp, last_timestamp, status, ref_table, ref_rid, key, profile_id)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-                    RETURNING id''',
-                (user_uid, provision_id, init_timestamp, None, "success", ref_table, ref_rid, key, profile_id)
-            )
-            return cur.fetchone()[0]
-    except psycopg.errors.UniqueViolation:
+    cur.execute(
+        '''INSERT INTO "SandboxExclusiveKey"
+            (user_uid, provision_id, init_timestamp, status,
+             ref_table, ref_rid, key, profile_id)
+            VALUES (%s, %s, %s, 'success', %s, %s, %s, %s)
+            ON CONFLICT (key) DO UPDATE
+            SET ref_rid = EXCLUDED.ref_rid
+            WHERE "SandboxExclusiveKey".user_uid = EXCLUDED.user_uid
+              AND "SandboxExclusiveKey".provision_id = EXCLUDED.provision_id
+              AND "SandboxExclusiveKey".profile_id = EXCLUDED.profile_id
+            RETURNING id''',
+        (user_uid, provision_id, init_timestamp, ref_table, ref_rid, key, profile_id),
+    )
+    # Reject discord123 for profile2 if profile1 claimed it
+    # after this request passed the API's conflict check.
+    row = cur.fetchone()
+    if row is None:
         raise UserFacingError(
             "reload_conflicting_binding",
             "Exclusive key is already used by another sandbox or profile."
         )
-
-
-def db_release_sandbox_exclusive_key(record_id):
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
-        cur.execute('DELETE FROM "SandboxExclusiveKey" WHERE id=%s', (record_id,))
-        return cur.rowcount
-
-
-def sandbox_reset_relay(
-    provision_id: str, table: str, restart: bool, host: str, profile_id, **_vars
-):
-    uid = _vars['meta']['user_uid']
-    host = host or _vars['dep_result']['ProvisionProxy']['host']
-    query = urllib.parse.urlencode({"profile": profile_id})
-    url = f"https://{host}/mgr/api/v1/reload/{table.lower()}?{query}"
-
-    result = relay_sandbox_mgr_request(uid, url, 'DELETE', restart=restart)
-    db_clear_sandbox_reload_refs(uid, provision_id, table, profile_id)
-    return result
+    return row[0]
 
 
 def sandbox_touch_disk_relay(user_uid: int, disk_name: str, proxy_job_id: str):
@@ -1189,6 +1179,18 @@ def db_get_sandbox_proxy_host(user_uid, provision_id):
 
 
 def sandbox_agents_reload_task(user_uid, provision_id, agents, host):
+    # One request connects conn-A to profile-A; another deletes profile-A.
+    # Share the connector worker's lock so deletion cannot run between
+    # connecting conn-A in the manager and saving its database binding.
+    with psycopg.connect(db_url, autocommit=True) as conn, conn.cursor() as cur:
+        cur.execute(
+            "SELECT pg_advisory_lock(hashtextextended(%s, 0))",
+            (f"connector-update:{user_uid}",),
+        )
+        return _sandbox_agents_reload_task(user_uid, provision_id, agents, host)
+
+
+def _sandbox_agents_reload_task(user_uid, provision_id, agents, host):
     if host is None:
         # Initial model setup runs as a bare task after proxy provisioning.
         # Unlike run_provision(), run_bare_task() does not inject dependency
@@ -1229,72 +1231,68 @@ def sandbox_agents_reload_task(user_uid, provision_id, agents, host):
     # Model bindings are irrelevant to profiles, so profile_id is None:
     # (user_uid, provision_id, None, model_id).
     db_clear_sandbox_reload_refs(user_uid, provision_id, "Models", None)
-    sandbox_reload_ref_update(user_uid, provision_id, "Models", unique_rows, None)
+    _sandbox_reload_ref_update(user_uid, provision_id, "Models", unique_rows, None)
     return result
 
 
-def sandbox_reload_relay(
-    provision_id, table: str, rows: list[dict], host: str, profile_id, **_vars
-):
-    uid = _vars['meta']['user_uid']
-    host = host or _vars['dep_result']['ProvisionProxy']['host']
-    query = urllib.parse.urlencode({"profile": profile_id})
-    url = f"https://{host}/mgr/api/v1/reload/{table.lower()}?{query}"
-
-    locked_rids = []
-    try:
-        for row in rows:
-            rid = row['id']
-            lock_key = sandbox_scoped_exclusive_key(
-                table, uid, provision_id, row['exclusive_key']
-            )
-            # Connector lock example:
-            # (User1, Sandbox1, Profile1, Connector1, User1:IMChannelToken1).
-            # User1:IMChannelToken1 is unique across User1's profiles and sandboxes.
-            # The database UNIQUE constraint is the final guard against concurrent claims.
-            lock_rid = db_claim_sandbox_exclusive_key(
-                uid,
-                provision_id,
-                table,
-                rid,
-                lock_key,
-                profile_id
-            )
-            locked_rids.append(lock_rid)
-
-        result = relay_sandbox_mgr_request(uid, url, 'POST', rows)
-    except Exception:
-        for lock_rid in locked_rids:
-            db_release_sandbox_exclusive_key(lock_rid)
-        raise
-
-    # Hack to reuse the single tracking row auto-created by run_provision:
-    # We populate its reference with the first connector in the batch,
-    # then let the subsequent bare task insert separate tracking rows for the remaining connectors.
-    if rows:
-        rowcount = db_update_field(
-            _vars['meta']['table'],
-            _vars['meta']['rid'],
-            dict(ref_table=table, ref_rid=rows[0]['id'], profile_id=profile_id)
+def sandbox_reload_relay(uid, provision_id, profiles, host):
+    with psycopg.connect(db_url, autocommit=True) as conn, conn.cursor() as cur:
+        # Serialize this user's connector updates through reservation and application.
+        # Closing this connection releases the session lock, including on failure.
+        cur.execute(
+            "SELECT pg_advisory_lock(hashtextextended(%s, 0))",
+            (f"connector-update:{uid}",),
         )
-        if rowcount == 0:
-            raise RuntimeError("Failed to update reload reference fields")
+        timestamp = datetime.now(timezone.utc)
+        with conn.transaction():
+            for profile in profiles:
+                for row in profile["rows"]:
+                    key = sandbox_scoped_exclusive_key(
+                        "Connectors", uid, provision_id, row["exclusive_key"]
+                    )
+                    db_claim_sandbox_exclusive_key(
+                        cur, uid, provision_id, "Connectors", row["id"], key,
+                        profile["profile_id"],
+                    )
 
+        # Keep old bindings and both old/new keys if application fails or times out.
+        result = relay_sandbox_mgr_request(
+            uid, f"https://{host}/mgr/api/v1/reload/connectors", "POST", profiles
+        )
+        with conn.transaction():
+            for profile in profiles:
+                profile_id = profile["profile_id"]
+                keys = [sandbox_scoped_exclusive_key(
+                    "Connectors", uid, provision_id, row["exclusive_key"]
+                ) for row in profile["rows"]]
+                cur.execute(
+                    '''DELETE FROM "SandboxExclusiveKey"
+                        WHERE user_uid=%s AND provision_id=%s
+                          AND ref_table='Connectors' AND profile_id=%s
+                          AND NOT (key = ANY(%s))''',
+                    (uid, provision_id, profile_id, keys),
+                )
+                cur.execute(
+                    '''DELETE FROM "SandboxReload"
+                        WHERE user_uid=%s AND provision_id=%s
+                          AND ref_table='Connectors' AND profile_id=%s''',
+                    (uid, provision_id, profile_id),
+                )
+                for row in profile["rows"]:
+                    cur.execute(
+                        '''INSERT INTO "SandboxReload"
+                            (user_uid, provision_id, init_timestamp, status,
+                             ref_table, ref_rid, profile_id)
+                            VALUES (%s, %s, %s, 'success', 'Connectors', %s, %s)''',
+                        (uid, provision_id, timestamp, row["id"], profile_id),
+                    )
     return result
 
 
-def sandbox_persona_prompt_relay(
-    provision_id: str,
-    prompt: str,
-    host: str,
-    profile="default",
-    **_vars,
-):
+def sandbox_persona_prompt_relay(provision_id, items, host, **_vars):
     uid = _vars['meta']['user_uid']
-    host = host or _vars['dep_result']['ProvisionProxy']['host']
-    query = urllib.parse.urlencode({"profile": profile})
-    url = f"https://{host}/mgr/api/v1/prompt/persona?{query}"
-    return relay_sandbox_mgr_request(uid, url, 'PUT', {"prompt": prompt})
+    url = f"https://{host}/mgr/api/v1/prompt/persona"
+    return relay_sandbox_mgr_request(uid, url, 'PUT', items)
 
 
 def sandbox_timezone_relay(provision_id: str, timezone_str: str, host: str, **_vars):
