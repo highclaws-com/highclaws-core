@@ -955,35 +955,6 @@ def db_get_any_live_sandbox_binding(user_uid, table):
         return cur.fetchone()
 
 
-def db_clear_sandbox_reload_refs(user_uid, provision_id, table, profile_id):
-    if table not in valid_reload_tables:
-        raise ValueError(f"Invalid reload table: {table}")
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
-        if profile_id is not None:
-            cur.execute(
-                '''DELETE FROM "SandboxReload"
-                    WHERE user_uid=%s AND provision_id=%s AND ref_table=%s AND profile_id=%s''',
-                (user_uid, provision_id, table, profile_id)
-            )
-            cur.execute(
-                '''DELETE FROM "SandboxExclusiveKey"
-                    WHERE user_uid=%s AND provision_id=%s AND ref_table=%s AND profile_id=%s''',
-                (user_uid, provision_id, table, profile_id)
-            )
-        else:
-            cur.execute(
-                '''DELETE FROM "SandboxReload"
-                    WHERE user_uid=%s AND provision_id=%s AND ref_table=%s''',
-                (user_uid, provision_id, table)
-            )
-            cur.execute(
-                '''DELETE FROM "SandboxExclusiveKey"
-                    WHERE user_uid=%s AND provision_id=%s AND ref_table=%s''',
-                (user_uid, provision_id, table)
-            )
-        return cur.rowcount
-
-
 def db_clear_removed_profile_reload_refs(user_uid, provision_id, profile_ids):
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         cur.execute(
@@ -1000,30 +971,31 @@ def db_clear_removed_profile_reload_refs(user_uid, provision_id, profile_ids):
         )
 
 
-def _sandbox_reload_ref_update(
-    user_uid: int, provision_id: str, table: str, rows: list[dict], profile_id: str | None
+def _sandbox_reload_ref_clear_and_update(
+    cur, user_uid: int, provision_id: str, table: str, rows: list[dict], profile_id: str | None
 ):
     if table not in valid_reload_tables:
         raise ValueError(f"Invalid reload table: {table}")
+    # Depending on table:
+    # - Connectors: deletes profile-A's connector records; other profiles' stay.
+    # - Models: profile_id is None, so it deletes the sandbox's model records.
+    # IS NOT DISTINCT FROM makes None match the stored NULL;
+    # plain `profile_id = NULL` never matches in SQL.
+    cur.execute(
+        '''DELETE FROM "SandboxReload"
+            WHERE user_uid=%s AND provision_id=%s AND ref_table=%s
+              AND profile_id IS NOT DISTINCT FROM %s''',
+        (user_uid, provision_id, table, profile_id),
+    )
     init_timestamp = datetime.now(timezone.utc)
-    try:
-        with psycopg.connect(db_url) as conn, conn.cursor() as cur:
-            for row in rows:
-                cur.execute(
-                    '''INSERT INTO "SandboxReload"
-                        (user_uid, provision_id, init_timestamp, last_timestamp, status, ref_table, ref_rid, profile_id)
-                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)''',
-                    (user_uid, provision_id, init_timestamp, None, "success", table, row['id'], profile_id)
-                )
-    except Exception:
-        with psycopg.connect(db_url) as conn, conn.cursor() as cur:
-            for row in rows:
-                cur.execute(
-                    '''DELETE FROM "SandboxExclusiveKey"
-                        WHERE user_uid=%s AND provision_id=%s AND ref_table=%s AND ref_rid=%s AND profile_id=%s''',
-                    (user_uid, provision_id, table, row['id'], profile_id)
-                )
-        raise
+    for row in rows:
+        cur.execute(
+            '''INSERT INTO "SandboxReload"
+                (user_uid, provision_id, init_timestamp, status,
+                 ref_table, ref_rid, profile_id)
+                VALUES (%s, %s, %s, 'success', %s, %s, %s)''',
+            (user_uid, provision_id, init_timestamp, table, row["id"], profile_id),
+        )
 
 
 ########################
@@ -1031,7 +1003,7 @@ def _sandbox_reload_ref_update(
 ########################
 cookie_name = os.getenv("JWT_COOKIE_NAME", "JWT_Token")
 
-def relay_sandbox_mgr_request(user_uid, dest_url, method, payload=None, restart=True):
+def relay_sandbox_mgr_request(user_uid, dest_url, method, payload=None):
     token = generate_jwt(user_uid, minutes=2)
 
     parsed_url = urllib.parse.urlparse(dest_url)
@@ -1040,11 +1012,8 @@ def relay_sandbox_mgr_request(user_uid, dest_url, method, payload=None, restart=
     # Route internally to bypass Cloudflare WAF/Bot Protection. The gateway
     # service receives the request; the original Host selects the sandbox route.
     internal_url = f"http://gateway{parsed_url.path}"
-    query_parts = [parsed_url.query] if parsed_url.query else []
-    if method == 'DELETE':
-        query_parts.append(f"restart={'true' if restart else 'false'}")
-    if query_parts:
-        internal_url += "?" + "&".join(query_parts)
+    if parsed_url.query:
+        internal_url += "?" + parsed_url.query
 
     headers = {
         "Cookie": f"{cookie_name}={token}",
@@ -1092,12 +1061,9 @@ def relay_sandbox_metrics_request(user_uid, sandbox_host):
 def sandbox_scoped_exclusive_key(table: str, user_uid: int, provision_id: str, exclusive_key: str):
     """
     Connectors: User-scoped lock to prevent a single user's sandboxes from bot conflicts.
-    Models: Provision-scoped lock to neutralize the constraint, allowing concurrent sharing.
     """
     if table == 'Connectors':
         return f"{user_uid}:{exclusive_key}"
-    elif table == "Models":
-        return f"{provision_id}:{exclusive_key}"
     else:
         raise NotImplementedError()
 
@@ -1120,6 +1086,18 @@ def guard_sandbox_exclusive_keys(user_uid, provision_id, profile_id, rows):
             )
 
 
+def guard_unique_requested_keys(profiles):
+    # Reject Discord connector 12 (credential discord123) requested twice in one request:
+    #   [{"profile_id": "profile-A", "rids": [12]}, {"profile_id": "profile-B", "rids": [12]}]
+    #   [{"profile_id": "profile-A", "rids": [12, 12]}]
+    keys = [row["exclusive_key"] for profile in profiles for row in profile["rows"]]
+    if len(set(keys)) != len(keys):
+        raise UserFacingError(
+            "reload_conflicting_binding",
+            "Exclusive key is requested more than once."
+        )
+
+
 def db_claim_sandbox_exclusive_key(
     cur, user_uid, provision_id, ref_table, ref_rid, key, profile_id
 ):
@@ -1129,9 +1107,6 @@ def db_claim_sandbox_exclusive_key(
     to one active profile per user. This prevents a single user's Connectors/Bots
     from having conflicts (e.g. rate limits or connection drops) when the exact same token
     is used concurrently in multiple profiles or sandboxes. (Cross-user conflicts are out of scope).
-
-    For Models, the caller neutralizes this user-level lock by passing a key formatted as
-    `provision_id:exclusive_key`, allowing model APIs to be shared concurrently across their sandboxes.
     """
     init_timestamp = datetime.now(timezone.utc)
     cur.execute(
@@ -1232,8 +1207,10 @@ def _sandbox_agents_reload_task(user_uid, provision_id, agents, host):
     unique_rows = list({model["id"]: model for model in models}.values())
     # Model bindings are irrelevant to profiles, so profile_id is None:
     # (user_uid, provision_id, None, model_id).
-    db_clear_sandbox_reload_refs(user_uid, provision_id, "Models", None)
-    _sandbox_reload_ref_update(user_uid, provision_id, "Models", unique_rows, None)
+    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        _sandbox_reload_ref_clear_and_update(
+            cur, user_uid, provision_id, "Models", unique_rows, None
+        )
     return result
 
 
@@ -1245,7 +1222,6 @@ def sandbox_reload_relay(uid, provision_id, profiles, host):
             "SELECT pg_advisory_lock(hashtextextended(%s, 0))",
             (f"connector-update:{uid}",),
         )
-        timestamp = datetime.now(timezone.utc)
         with conn.transaction():
             for profile in profiles:
                 for row in profile["rows"]:
@@ -1264,6 +1240,9 @@ def sandbox_reload_relay(uid, provision_id, profiles, host):
         with conn.transaction():
             for profile in profiles:
                 profile_id = profile["profile_id"]
+                # profile-A switches from Discord connector 12 to Telegram connector 15:
+                # its keys {discord123, telegram456} -> {telegram456}.
+                # telegram456 was claimed above; discord123 is released here.
                 keys = [sandbox_scoped_exclusive_key(
                     "Connectors", uid, provision_id, row["exclusive_key"]
                 ) for row in profile["rows"]]
@@ -1274,20 +1253,9 @@ def sandbox_reload_relay(uid, provision_id, profiles, host):
                           AND NOT (key = ANY(%s))''',
                     (uid, provision_id, profile_id, keys),
                 )
-                cur.execute(
-                    '''DELETE FROM "SandboxReload"
-                        WHERE user_uid=%s AND provision_id=%s
-                          AND ref_table='Connectors' AND profile_id=%s''',
-                    (uid, provision_id, profile_id),
+                _sandbox_reload_ref_clear_and_update(
+                    cur, uid, provision_id, "Connectors", profile["rows"], profile_id
                 )
-                for row in profile["rows"]:
-                    cur.execute(
-                        '''INSERT INTO "SandboxReload"
-                            (user_uid, provision_id, init_timestamp, status,
-                             ref_table, ref_rid, profile_id)
-                            VALUES (%s, %s, %s, 'success', 'Connectors', %s, %s)''',
-                        (uid, provision_id, timestamp, row["id"], profile_id),
-                    )
     return result
 
 

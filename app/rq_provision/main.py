@@ -39,6 +39,7 @@ from task_utils import (
     db_get_any_live_sandbox_binding,
     db_guard_free_or_user_connectors,
     guard_sandbox_exclusive_keys,
+    guard_unique_requested_keys,
     guard_and_resolve_agent_models,
     clear_unavailable_agent_model_rids,
     UserFacingError,
@@ -683,6 +684,7 @@ def update_sandbox_connectors(
             # Reject discord123 for profile2 if profile1 already holds its key.
             guard_sandbox_exclusive_keys(uid, provision_id, item.profile_id, rows)
             profiles.append({"profile_id": item.profile_id, "rows": rows})
+        guard_unique_requested_keys(profiles)
     except UserFacingError as e:
         raise HTTPException(
             status_code=400,
@@ -891,7 +893,7 @@ if __name__ == "__main__":
 
     # Without profile_id, updating or deleting one profile could only clean up
     # the entire sandbox, potentially removing other profiles' bindings and locks.
-    # task_utils.py:db_clear_sandbox_reload_refs() uses it to clean up one profile.
+    # task_utils.py:sandbox_reload_relay() uses it to clean up one profile.
     db_create_tables_if_not_exists(
         tables=['SandboxExclusiveKey'],
         extra_fields=[

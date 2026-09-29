@@ -133,7 +133,9 @@ POST /api/v1/sandbox/connectors/{provision_id}
 
 `app/rq_provision` then:
 
-1. Validates each row belongs to the user or is globally available.
+1. Validates each row belongs to the user or is globally available,
+   and rejects a connector key requested more than once
+   (connector `12` in both `profile-A` and `profile-B`).
 2. Queues one job, which acquires the same per-user advisory lock as agent updates.
 3. Reserves all requested keys in one transaction. Existing keys are accepted only for the same user, sandbox, and profile, allowing retries.
 4. Calls `POST /mgr/api/v1/reload/connectors` once with an array of `{profile_id, rows}` objects containing full connector records.
