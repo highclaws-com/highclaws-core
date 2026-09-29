@@ -16,6 +16,7 @@
 - Stay focused on one issue at a time.
 - Never use sub-agents.
 - Prefer the smallest, cleanest correct solution.
+- After every change, check references and remove everything that the change makes unused or obsolete.
 - Proactively recommend cleaner solutions, even when they require adjusting
   the stated requirements. If following an instruction would introduce
   unnecessary complexity or poor code, explain the tradeoff and propose
@@ -24,7 +25,7 @@
 - Do not add complexity when it can be avoided.
 - Fix the direct cause in its owning layer with the smallest clean change; broaden the change only when it simplifies architecture and reduces total complexity, never to add workarounds or fallbacks.
 
-- Do not modify or remove existing comments without a strong reason discussed with the user; silently deleting a comment is a violation.
+- Do not modify or remove existing comments or logging statements without a strong reason discussed with the user; silently deleting either is a violation.
 - Write comments that directly state what a variable or block records and its scope; do not make readers infer the meaning from implementation details.
 - In comments, prefer concrete before-and-after examples such as
   `/folder/item` -> `/folder/` over abstract descriptions of behavior.
