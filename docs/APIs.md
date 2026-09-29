@@ -182,7 +182,6 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | **GET** | `/mgr/api/v1/modelproxy/history` | **JWT (Owner)** | Returns the sandbox model-proxy usage ledger and current quota state. |
 | **GET** | `/mgr/api/v1/connectors` | **JWT (Owner)** | Lists loaded connector configs. |
 | **POST** | `/mgr/api/v1/reload/connectors` | **JWT (Owner)** | Overwrites sandbox connector configs. |
-| **DELETE**| `/mgr/api/v1/reload/connectors` | **JWT (Owner)** | Clears sandbox connector configs. |
 | **GET** | `/mgr/api/v1/timezone` | **JWT (Owner)** | Gets active timezone. |
 | **POST** | `/mgr/api/v1/reload/timezone` | **JWT (Owner)** | Applies new timezone. |
 | **POST** | `/mgr/api/v1/reload/locale` | **JWT (Owner)** | Applies new locale. |
