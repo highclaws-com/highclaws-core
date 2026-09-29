@@ -2002,31 +2002,30 @@ const activeActionItems = computed(() => {
               personaDialog.error = t('err_fetch_agents')
             } else {
               personaDialog.selectedProfile = personaDialog.agents[0].id
-            }
-
-            const [personas, presetRes] = await Promise.all([
-              Promise.all(personaDialog.agents.map(agent => fetchPersonaPrompt(agent.id))),
-              axios.get(`${connectorsApiPrefix}prompts/persona`, {
-                params: { limit: 10 }
+              const [personas, presetRes] = await Promise.all([
+                Promise.all(personaDialog.agents.map(agent => fetchPersonaPrompt(agent.id))),
+                axios.get(`${connectorsApiPrefix}prompts/persona`, {
+                  params: { limit: 10 }
+                })
+              ])
+              personaDialog.agents.forEach((agent, index) => {
+                personaDialog.prompts[agent.id] = personas[index].prompt || ''
               })
-            ])
-            personaDialog.agents.forEach((agent, index) => {
-              personaDialog.prompts[agent.id] = personas[index].prompt || ''
-            })
-            personaDialog.wordLimit = personas[0].word_limit
-            const draftPromptOption = {
-              label: t('draft_persona_prompt'),
-              prompt: personaPrompt.value,
-              isDraft: true
+              personaDialog.wordLimit = personas[0].word_limit
+              const draftPromptOption = {
+                label: t('draft_persona_prompt'),
+                prompt: personaPrompt.value,
+                isDraft: true
+              }
+              personaDialog.presets = [
+                draftPromptOption,
+                ...(presetRes.data.items || []).map(item => ({
+                  ...item,
+                  label: personaPromptOptionOneliner(item.prompt)
+                }))
+              ]
+              personaDialog.selectedPreset = draftPromptOption
             }
-            personaDialog.presets = [
-              draftPromptOption,
-              ...(presetRes.data.items || []).map(item => ({
-                ...item,
-                label: personaPromptOptionOneliner(item.prompt)
-              }))
-            ]
-            personaDialog.selectedPreset = draftPromptOption
           } catch (e) {
             console.error(e)
             personaDialog.error = parseErrorDetail(e, 'err_fetch_persona_prompt')
