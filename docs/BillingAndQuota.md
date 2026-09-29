@@ -226,7 +226,10 @@ Before creating a sandbox, provisioning:
 
 `guard_units()` takes a Postgres advisory transaction lock, sums active sandbox
 `vps_unit` values for the user, and rejects the request if the new sandbox
-would exceed `total_vps_units`.
+would exceed `total_vps_units`. It also counts orphan buckets: running units
+plus orphan buckets may not exceed `total_vps_units`, e.g. with 1 unit and
+1 orphan bucket, a new sandbox must recover that orphan
+(`bkt_quota_exceeded`). Deleting with `preserve_bkt=true` keeps this total.
 
 Admin user `uid == 1` bypasses billing checks.
 
@@ -246,6 +249,9 @@ Reconciliation deletes sandboxes when:
 Deletion is enqueued through `sandbox_provision_delete(...,
 preserve_bkt=True)`, so VPS/proxy resources are removed while bucket data can
 be preserved.
+
+Each cycle also deletes all orphan buckets of users whose `total_vps_units` is
+`0`, i.e. users without an `active` or `trialing` subscription.
 
 If the free-trial usage API cannot be reached or returns an invalid response,
 reconciliation fails open for existing sandboxes: it skips deletion for that

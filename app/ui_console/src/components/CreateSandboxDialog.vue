@@ -109,8 +109,11 @@
           optionValue="provision_id"
           :placeholder="$t('select_orphan_bkt')"
           class="w-full"
-          showClear
+          :showClear="!form.orphanBktRequired"
         />
+        <small v-if="form.orphanBktRequired" class="text-surface-500 dark:text-surface-400">
+          {{ $t('error_code_bkt_quota_exceeded') }}
+        </small>
       </div>
 
       <div class="flex flex-col gap-1">
@@ -207,6 +210,7 @@ const form = reactive({
   timezone: null,
   orphanBktProvisionId: null,
   orphanBkts: [],
+  orphanBktRequired: false,
   selectedInitialModel: null,
   initialAvailableModels: [],
   error: null,
@@ -281,6 +285,7 @@ const open = async () => {
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || null,
     orphanBktProvisionId: null,
     orphanBkts: [],
+    orphanBktRequired: false,
     selectedInitialModel: null,
     initialAvailableModels: [],
     error: null,
@@ -293,12 +298,17 @@ const open = async () => {
   } else {
     const [backups, models] = await Promise.allSettled([
       axios.get(`${props.provisionApiPrefix}orphan-bkt`, {
-        params: { include_claimed: false }
+        params: { include_claimed: false, limit: 100 }
       }),
       fetchAttachableModels()
     ])
     if (backups.status === 'fulfilled') {
       form.orphanBkts = backups.value.data.items || []
+      // Storage quota full with orphans kept: a new sandbox must recover one.
+      form.orphanBktRequired = backups.value.data.bkt_quota_full && form.orphanBkts.length > 0
+      if (form.orphanBktRequired) {
+        form.orphanBktProvisionId = form.orphanBkts[0].provision_id
+      }
     } else {
       console.error('Failed to fetch orphan backups:', backups.reason)
       toast.add({

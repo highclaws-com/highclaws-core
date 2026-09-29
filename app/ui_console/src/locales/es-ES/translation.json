@@ -318,6 +318,7 @@
   "err_trigger_backup": "No se pudo iniciar la copia de seguridad. Inténtalo de nuevo más tarde.",
   "orphan_storage": "Copia de archivos",
   "error_code_vps_quota_exceeded": "Cuota de sandboxes agotada ({pricing-link}).",
+  "error_code_bkt_quota_exceeded": "Has alcanzado el límite de copias: restaura una copia o elimina una para crear un nuevo sandbox.",
   "error_code_vps_quota_denied": "No te has suscrito a ningún plan o has agotado tus horas mensuales de prueba ({pricing-link}).",
   "error_code_host_capacity_unavailable": "La capacidad del servidor no está disponible temporalmente. Inténtalo de nuevo más tarde.",
   "log_off": "Cerrar sesión",
