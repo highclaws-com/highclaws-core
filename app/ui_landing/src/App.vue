@@ -91,7 +91,7 @@
         <!-- Hero Section -->
         <section
           id="hero"
-          class="flex flex-col items-center justify-center text-center px-4 py-20 min-h-[60vh]"
+          class="flex flex-col items-center text-center px-4 pt-20 min-h-[60vh]"
         >
           <h1 class="hero-title font-extrabold max-w-4xl">
             {{ t("hero_title_prefix")
@@ -153,6 +153,8 @@
           </div>
         </section>
 
+        <!-- Planet ground: continues the hero planet surface down to the page end -->
+        <div class="planet-ground">
         <!-- Interleaving Scroll Sections -->
         <section
           id="features"
@@ -784,6 +786,7 @@
             </nav>
           </div>
         </footer>
+        </div>
       </template>
     </main>
   </div>
@@ -1152,25 +1155,35 @@ onUnmounted(() => {
   -webkit-box-decoration-break: clone;
 }
 
+/* Planet surface colors: top at the horizon, bottom below the hero down to the page end */
+.main-content {
+  --planet-top: #bae6fd;
+  --planet-bottom: #38bdf8;
+}
+
+.p-dark .main-content {
+  --planet-top: #075985;
+  --planet-bottom: #082f49;
+}
+
 .hero-planet {
   --p-text-muted-color: #164e63;
   --p-primary-color: #155e75;
-  --planet-surface: linear-gradient(#bae6fd, #38bdf8);
   --planet-circle: circle 250vw at 50% calc(250vw + 2.25rem);
   margin-top: 1.5rem;
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
+  flex-grow: 1;
   width: calc(100% + 2rem);
-  padding-inline: 1rem;
+  padding: 0 1rem 5rem;
   isolation: isolate;
 }
 
 .p-dark .hero-planet {
   --p-text-muted-color: #e0f2fe;
   --p-primary-color: #67e8f9;
-  --planet-surface: linear-gradient(#075985, #082f49);
 }
 
 .hero-planet::before {
@@ -1178,18 +1191,11 @@ onUnmounted(() => {
   position: absolute;
   z-index: -1;
   inset: 0;
-  mask-image:
-    radial-gradient(
-      var(--planet-circle),
-      black calc(100% - 1px),
-      transparent 100%
-    ),
-    linear-gradient(
-      to bottom,
-      black calc(100% - 6rem),
-      transparent 100%
-    );
-  mask-composite: intersect;
+  mask-image: radial-gradient(
+    var(--planet-circle),
+    black calc(100% - 1px),
+    transparent 100%
+  );
   background:
     radial-gradient(
       var(--planet-circle),
@@ -1201,7 +1207,11 @@ onUnmounted(() => {
       color-mix(in srgb, var(--p-orange-500) 20%, transparent),
       transparent 55%
     ),
-    var(--planet-surface);
+    linear-gradient(var(--planet-top), var(--planet-bottom));
+}
+
+.planet-ground {
+  background: var(--planet-bottom);
 }
 
 .hero-sunrise {
