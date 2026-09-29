@@ -89,9 +89,10 @@
       <PricingSection v-if="isPricingRoute" :is-dark="isDark" standalone />
       <template v-else>
         <!-- Hero Section -->
+        <!-- min height: fills the first screen below the main pt-32 (8rem), so features start after scrolling -->
         <section
           id="hero"
-          class="flex flex-col items-center text-center px-4 pt-20 min-h-[60vh]"
+          class="flex flex-col items-center text-center px-4 pt-20 min-h-[calc(100svh-8rem)]"
         >
           <h1 class="hero-title font-extrabold max-w-4xl">
             {{ t("hero_title_prefix")
@@ -105,7 +106,7 @@
           <p class="hero-description">
             {{ t("hero_desc") }}
           </p>
-          <div class="flex flex-col items-center gap-4 z-20">
+          <div class="flex flex-col items-center gap-4 z-20 my-auto">
             <div class="flex items-center justify-center gap-4">
               <Button
                 :label="t('start_free')"
@@ -135,20 +136,25 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 class="inline-flex items-baseline gap-1 text-[var(--p-primary-color)] hover:underline"
+                @mouseenter="isHoveringStart = true"
+                @mouseleave="isHoveringStart = false"
               ><i class="pi pi-discord self-center" aria-hidden="true" /><span>{{ t('discord_trial') }}</span></a>
             </p>
           </div>
+          <!-- Lobsters standing on the planet horizon at 75% width:
+               horizon there is 2.25rem + 1.25vw from the top (circle 250vw: 250vw - sqrt(250vw^2 - 25vw^2));
+               their feet (56px down the 72px image) sit 12px below that line -->
           <img
             v-show="!isScrolledOrHoveringStart"
             :src="landingImg1"
             alt="Landing Graphic"
-            class="h-64 md:h-80 w-auto object-contain mt-8 mb-8 transition-all duration-300"
+            class="absolute left-[75%] top-[calc(2.25rem+1.25vw-44px)] h-[72px] w-auto -translate-x-1/2 transition-all duration-300"
           />
           <img
             v-show="isScrolledOrHoveringStart"
             :src="landingImg2"
             alt="Landing Graphic"
-            class="h-64 md:h-80 w-auto object-contain mt-8 mb-8 transition-all duration-300"
+            class="absolute left-[75%] top-[calc(2.25rem+1.25vw-44px)] h-[72px] w-auto -translate-x-1/2 transition-all duration-300"
           />
           </div>
         </section>
@@ -1177,7 +1183,7 @@ onUnmounted(() => {
   align-items: center;
   flex-grow: 1;
   width: calc(100% + 2rem);
-  padding: 0 1rem 5rem;
+  padding: 0 1rem 2.5rem;
   isolation: isolate;
 }
 
