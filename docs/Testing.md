@@ -187,11 +187,16 @@ curl -X POST http://localhost/mgr/api/v1/reload/connectors \
     -d @- <<EOF
 [
   {
-    "provider": "Telegram",
-    "key": {
-      "bot_token": "${TELEGRAM_BOT_TOKEN}",
-      "allowed_users": "${TELEGRAM_ALLOWED_USERS}"
-    }
+    "profile_id": "default",
+    "rows": [
+      {
+        "provider": "Telegram",
+        "key": {
+          "bot_token": "${TELEGRAM_BOT_TOKEN}",
+          "allowed_users": "${TELEGRAM_ALLOWED_USERS}"
+        }
+      }
+    ]
   }
 ]
 EOF
@@ -203,11 +208,16 @@ curl -X POST http://localhost/mgr/api/v1/reload/connectors \
     -d @- <<EOF
 [
   {
-    "provider": "Discord",
-    "key": {
-      "bot_token": "${DISCORD_BOT_TOKEN}",
-      "allowed_users": "${DISCORD_ALLOWED_USERS}"
-    }
+    "profile_id": "default",
+    "rows": [
+      {
+        "provider": "Discord",
+        "key": {
+          "bot_token": "${DISCORD_BOT_TOKEN}",
+          "allowed_users": "${DISCORD_ALLOWED_USERS}"
+        }
+      }
+    ]
   }
 ]
 EOF

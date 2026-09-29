@@ -1068,16 +1068,22 @@ def sandbox_scoped_exclusive_key(table: str, user_uid: int, provision_id: str, e
         raise NotImplementedError()
 
 
-def guard_sandbox_exclusive_keys(user_uid, provision_id, profile_id, rows):
+def guard_sandbox_exclusive_keys(user_uid, provision_id, profiles):
+    # Keys held by requested profiles are reset by this request, so they are free:
+    # [{"profile_id": "profile-A", "rids": []}, {"profile_id": "profile-B", "rids": [12]}]
+    # moves discord123 from profile-A to profile-B. Reject it only when
+    # another sandbox or a profile outside this request holds it.
     lock_keys = [sandbox_scoped_exclusive_key(
         "Connectors", user_uid, provision_id, row["exclusive_key"]
-    ) for row in rows]
+    ) for profile in profiles for row in profile["rows"]]
+    profile_ids = [profile["profile_id"] for profile in profiles]
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         cur.execute(
             '''SELECT 1 FROM "SandboxExclusiveKey"
-                WHERE key = ANY(%s) AND (provision_id != %s OR profile_id != %s)
+                WHERE key = ANY(%s)
+                  AND (provision_id != %s OR NOT (profile_id = ANY(%s)))
                 LIMIT 1''',
-            (lock_keys, provision_id, profile_id)
+            (lock_keys, provision_id, profile_ids)
         )
         if cur.fetchone():
             raise UserFacingError(
@@ -1101,7 +1107,7 @@ def guard_unique_requested_keys(profiles):
 def db_claim_sandbox_exclusive_key(
     cur, user_uid, provision_id, ref_table, ref_rid, key, profile_id
 ):
-    """Claim a key in the caller's transaction; accept the same profile on retry.
+    """Claim a key in the caller's transaction after the requested profiles were reset.
 
     This ensures that a given exclusive_key (like a bot token) can only be assigned
     to one active profile per user. This prevents a single user's Connectors/Bots
@@ -1114,11 +1120,7 @@ def db_claim_sandbox_exclusive_key(
             (user_uid, provision_id, init_timestamp, status,
              ref_table, ref_rid, key, profile_id)
             VALUES (%s, %s, %s, 'success', %s, %s, %s, %s)
-            ON CONFLICT (key) DO UPDATE
-            SET ref_rid = EXCLUDED.ref_rid
-            WHERE "SandboxExclusiveKey".user_uid = EXCLUDED.user_uid
-              AND "SandboxExclusiveKey".provision_id = EXCLUDED.provision_id
-              AND "SandboxExclusiveKey".profile_id = EXCLUDED.profile_id
+            ON CONFLICT (key) DO NOTHING
             RETURNING id''',
         (user_uid, provision_id, init_timestamp, ref_table, ref_rid, key, profile_id),
     )
@@ -1222,7 +1224,18 @@ def sandbox_reload_relay(uid, provision_id, profiles, host):
             "SELECT pg_advisory_lock(hashtextextended(%s, 0))",
             (f"connector-update:{uid}",),
         )
+        # One transaction: if the manager request fails or times out,
+        # the reset, claims, and bindings all roll back to the old state.
         with conn.transaction():
+            # Reset: release every key of the requested profiles, then claim the new set.
+            # Moving discord123 profile-A -> profile-B releases it from profile-A
+            # and claims it for profile-B in this one transaction.
+            cur.execute(
+                '''DELETE FROM "SandboxExclusiveKey"
+                    WHERE user_uid=%s AND provision_id=%s
+                      AND ref_table='Connectors' AND profile_id = ANY(%s)''',
+                (uid, provision_id, [profile["profile_id"] for profile in profiles]),
+            )
             for profile in profiles:
                 for row in profile["rows"]:
                     key = sandbox_scoped_exclusive_key(
@@ -1233,28 +1246,13 @@ def sandbox_reload_relay(uid, provision_id, profiles, host):
                         profile["profile_id"],
                     )
 
-        # Keep old bindings and both old/new keys if application fails or times out.
-        result = relay_sandbox_mgr_request(
-            uid, f"https://{host}/mgr/api/v1/reload/connectors", "POST", profiles
-        )
-        with conn.transaction():
+            result = relay_sandbox_mgr_request(
+                uid, f"https://{host}/mgr/api/v1/reload/connectors", "POST", profiles
+            )
             for profile in profiles:
-                profile_id = profile["profile_id"]
-                # profile-A switches from Discord connector 12 to Telegram connector 15:
-                # its keys {discord123, telegram456} -> {telegram456}.
-                # telegram456 was claimed above; discord123 is released here.
-                keys = [sandbox_scoped_exclusive_key(
-                    "Connectors", uid, provision_id, row["exclusive_key"]
-                ) for row in profile["rows"]]
-                cur.execute(
-                    '''DELETE FROM "SandboxExclusiveKey"
-                        WHERE user_uid=%s AND provision_id=%s
-                          AND ref_table='Connectors' AND profile_id=%s
-                          AND NOT (key = ANY(%s))''',
-                    (uid, provision_id, profile_id, keys),
-                )
                 _sandbox_reload_ref_clear_and_update(
-                    cur, uid, provision_id, "Connectors", profile["rows"], profile_id
+                    cur, uid, provision_id, "Connectors",
+                    profile["rows"], profile["profile_id"]
                 )
     return result
 
@@ -1265,15 +1263,17 @@ def sandbox_persona_prompt_relay(provision_id, items, host, **_vars):
     return relay_sandbox_mgr_request(uid, url, 'PUT', items)
 
 
-def sandbox_timezone_relay(provision_id: str, timezone_str: str, host: str, **_vars):
-    uid = _vars['meta']['user_uid']
-    host = host or _vars['dep_result']['ProvisionProxy']['host']
+def sandbox_timezone_relay(uid, provision_id, timezone_str, host, **_vars):
+    # Sandbox creation runs this as a bare task before the host is known:
+    # host=None -> read it from the ready ProvisionProxy row.
+    host = host or db_get_sandbox_proxy_host(uid, provision_id)
     url = f"https://{host}/mgr/api/v1/reload/timezone"
     return relay_sandbox_mgr_request(uid, url, 'POST', {"timezone": timezone_str})
 
 
-def sandbox_locale_relay(provision_id: str, locale_str: str, host: str, **_vars):
-    uid = _vars['meta']['user_uid']
-    host = host or _vars['dep_result']['ProvisionProxy']['host']
+def sandbox_locale_relay(uid, provision_id, locale_str, host):
+    # Sandbox creation runs this as a bare task before the host is known:
+    # host=None -> read it from the ready ProvisionProxy row.
+    host = host or db_get_sandbox_proxy_host(uid, provision_id)
     url = f"https://{host}/mgr/api/v1/reload/locale"
     return relay_sandbox_mgr_request(uid, url, 'POST', {"locale": locale_str})

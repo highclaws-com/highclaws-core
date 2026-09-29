@@ -137,16 +137,17 @@ POST /api/v1/sandbox/connectors/{provision_id}
    and rejects a connector key requested more than once
    (connector `12` in both `profile-A` and `profile-B`).
 2. Queues one job, which acquires the same per-user advisory lock as agent updates.
-3. Reserves all requested keys in one transaction. Existing keys are accepted only for the same user, sandbox, and profile, allowing retries.
+3. In one transaction, releases every key held by the requested profiles, then reserves the requested keys. A key held by another sandbox or by a profile outside the request is rejected.
 4. Calls `POST /mgr/api/v1/reload/connectors` once with an array of `{profile_id, rows}` objects containing full connector records.
 5. The manager clears and replaces each requested profile's connectors, then restarts the gateway once. It shares a lock with agent, persona, and timezone updates.
-6. After success, replaces `SandboxReload` bindings and releases removed keys in one transaction. The binding table's unique constraint rejects duplicate connector bindings.
+6. After success, replaces `SandboxReload` bindings in the same transaction. The binding table's unique constraint rejects duplicate connector bindings.
 
 An empty `rids` array clears ONLY that profile; omitted profiles remain unchanged.
 A top-level empty array is rejected. There is no separate reset relay.
-If the manager fails or times out, old bindings and old/new reservations remain.
-Retrying the same assignment is allowed. Cross-profile moves require clearing
-the old assignment first; swaps in one request are not supported.
+Reservation, the manager request, and the binding update run in one transaction:
+if the manager fails or times out, old bindings and reservations remain.
+Moves and swaps between requested profiles work in one request:
+`[{"profile_id": "profile-A", "rids": []}, {"profile_id": "profile-B", "rids": [12]}]`.
 
 ## Verification
 
