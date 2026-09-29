@@ -359,7 +359,7 @@ services:
         gateway.route: _root_
         gateway.host: model-pool.${GATEWAY_DOMAIN}
         gateway.port: 8317
-        gateway.limits: '{"rate":20,"burst":40,"conn":150}'
+        gateway.limits: '{"rate":200,"burst":400,"conn":1000}'
         gateway.limit_count: '{"count":60,"time_window":60,"key":"http_authorization"}'
         gateway.upstream_chash: '{"hash_on":"header","key":"Authorization"}'
       endpoint_mode: dnsrr
