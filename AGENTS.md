@@ -2,6 +2,8 @@
 
 - This project is designed to be easy to maintain: prioritize simplicity over optimization or defensive complexity.
 - Do not defensively catch unlikely failures; let them surface early and clearly.
+- Prefer failing fast, showing the error, and letting the user retry over adding
+  automatic recovery code. Keep the patch small while preserving required behavior.
 - When explaining, use concrete step-by-step examples with specific file paths and names; never use abstract descriptions.
 - Correctness comes before simplicity. Prefer the simplest solution only among solutions that are fully correct.
 - Assume there are no existing users and no running database. Do not add backward compatibility or migration code; prioritize the cleanest correct design.
