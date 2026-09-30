@@ -150,6 +150,16 @@ if the manager fails or times out, old bindings and reservations remain.
 Moves and swaps between requested profiles work in one request:
 `[{"profile_id": "profile-A", "rids": []}, {"profile_id": "profile-B", "rids": [12]}]`.
 
+## Sandbox Deletion
+
+Marking a sandbox `deleting` and removing its `SandboxExclusiveKey` locks and
+`SandboxReload` binding records happen in one database transaction.
+
+Deletion waits for running connector tasks, then marks the sandbox `deleting`
+before freeing its locks. Waiting connector tasks stop if the sandbox is being
+deleted or already deleted. Older provisioning tasks cannot change its status
+back to `success` or `failure`.
+
 ## Presets Are Not Live Sandbox Configuration
 
 **ConnectorsView manages saved credentials only. It does not manage sandboxes.**
@@ -163,6 +173,10 @@ them again whenever they set up or configure a sandbox.
 **Creating, editing, or deleting a preset must never update any sandbox.**
 For example, deleting a saved GPT-4o model does not stop a sandbox using it;
 editing a saved Telegram token does not replace a running sandbox's token.
+
+Deleting a preset leaves its existing binding references and credential
+reservations intact. Clear or replace the profile's connectors, remove the
+profile, or delete the sandbox to release its reservations.
 
 SandboxView owns sandbox configuration. Confirming its model or connector
 dialog sends the selected configuration through `rq_provision` to that sandbox.
