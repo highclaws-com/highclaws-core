@@ -348,12 +348,6 @@ defineExpose({ open })
   min-width: 0;
 }
 
-/* Fixed line height so a CJK placeholder such as "选择模型" is as tall as a
-   Latin selection such as "gpt-4o": 41px/37px -> 38px/38px. */
-.agent-card :deep(.p-select-label) {
-  line-height: 1.25rem;
-}
-
 .agent-avatar-box {
   position: relative;
   align-self: center;

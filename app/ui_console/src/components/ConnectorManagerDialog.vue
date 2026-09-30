@@ -235,7 +235,11 @@ defineExpose({ open })
   align-self: center;
 }
 
+/* Fixed height, like the name InputText in AgentManagerDialog, so "默认助手" and
+   "Jandy" rows are equally tall and the selects below them line up. */
 .profile-name {
+  height: 1.5rem;
+  line-height: 1.5rem;
   font-weight: 600;
   text-align: center;
   overflow: hidden;
@@ -247,12 +251,6 @@ defineExpose({ open })
    "Discord Bot, Telegram Assistant, Weixin" widens its item: 319px/319px -> 571px/319px. */
 :deep(.p-carousel-item) {
   min-width: 0;
-}
-
-/* Fixed line height so a CJK placeholder such as "选择连接器" is as tall as a
-   Latin selection such as "Discord": 41px/37px -> 38px/38px. */
-.profile-card :deep(.p-multiselect-label) {
-  line-height: 1.25rem;
 }
 
 .connector-provider-icon {
