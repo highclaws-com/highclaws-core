@@ -69,6 +69,9 @@ def init_db():
                     ON "Persona" (user_uid, modified_at DESC)
                 ''')
 
+                # Deleting a Models or Connectors row removes only its DB bindings
+                # and key locks; sandboxes are updated by the rq_provision delete
+                # endpoints before they call this service.
                 cur.execute('''
                     CREATE OR REPLACE FUNCTION cleanup_deleted_config_refs()
                     RETURNS trigger AS $$
@@ -392,6 +395,8 @@ def get_free_models(
 
 @app.delete("/api/v1/models/{row_id}")
 def delete_model(row_id: int, uid: int = Header(alias="X-User-Uid")):
+    # Deletes the row only; DELETE /provision/api/v1/models/{rid} pushes the
+    # change to sandboxes first, then calls this.
     query = 'DELETE FROM "Models" WHERE id = %s AND user_uid = %s'
     try:
         with psycopg.connect(DB_URL) as conn:
@@ -483,6 +488,8 @@ def get_connectors(
 
 @app.delete("/api/v1/connectors/{row_id}")
 def delete_connector(row_id: int, uid: int = Header(alias="X-User-Uid")):
+    # Deletes the row only; DELETE /provision/api/v1/connectors/{rid} pushes the
+    # change to sandboxes first, then calls this.
     query = 'DELETE FROM "Connectors" WHERE id = %s AND user_uid = %s'
     try:
         with psycopg.connect(DB_URL) as conn:

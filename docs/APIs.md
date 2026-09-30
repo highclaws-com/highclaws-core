@@ -82,6 +82,8 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **GET** | `/provision/api/v1/sandbox/usage/{provision_id}` | **JWT** | Returns recent CPU and memory utilization samples from Prometheus for an owned sandbox. |
 | **GET** | `/provision/api/v1/sandbox/reload/{provision_id}`| **JWT** | Returns currently configured/active connector or model IDs. |
 | **POST** | `/provision/api/v1/sandbox/connectors/{provision_id}`| **JWT** | Updates connector bindings. |
+| **DELETE**| `/provision/api/v1/connectors/{rid}` | **JWT** | Deletes the connector, then pushes each bound profile's remaining connectors to its sandbox. See [SandboxConnectors.md](SandboxConnectors.md#deleting-models-and-connectors). |
+| **DELETE**| `/provision/api/v1/models/{rid}` | **JWT** | Deletes the model, then pushes agents with it set to `null` to each sandbox that used it. |
 | **GET** | `/provision/api/v1/sandbox/agents/{provision_id}` | **JWT** | Lists agent profiles. |
 | **PUT** | `/provision/api/v1/sandbox/agents/{provision_id}` | **JWT** | Reconciles all agent profiles and model assignments. |
 | **POST** | `/provision/api/v1/sandbox/persona/{provision_id}`| **JWT** | Updates the AI agent persona. |
@@ -107,10 +109,10 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **POST** | `/connectors/api/v1/models` | **JWT** | Registers a model configuration (OpenAI, Anthropic, etc.). |
 | **GET** | `/connectors/api/v1/models` | **JWT** | Lists all model configurations registered by the user. |
 | **GET** | `/connectors/api/v1/free_models` | **JWT** | Lists model configurations registered under public user (UID=1). |
-| **DELETE**| `/connectors/api/v1/models/{row_id}` | **JWT** | Deletes a model configuration. |
+| **DELETE**| `/connectors/api/v1/models/{row_id}` | **JWT** | Deletes a model configuration row only; sandboxes are not updated. The UI deletes through `/provision/api/v1/models/{rid}`. |
 | **POST** | `/connectors/api/v1/connectors` | **JWT** | Registers a messaging connector configuration (WeChat, Feishu). |
 | **GET** | `/connectors/api/v1/connectors` | **JWT** | Lists all connector configurations registered by the user. |
-| **DELETE**| `/connectors/api/v1/connectors/{row_id}` | **JWT** | Deletes a connector configuration. |
+| **DELETE**| `/connectors/api/v1/connectors/{row_id}` | **JWT** | Deletes a connector configuration row only; sandboxes are not updated. The UI deletes through `/provision/api/v1/connectors/{rid}`. |
 | **POST** | `/connectors/api/v1/prompts/persona` | **JWT** | Stores a recent system prompt configuration. |
 | **GET** | `/connectors/api/v1/prompts/persona` | **JWT** | Returns recent persona prompts. |
 | **PATCH** | `/connectors/api/v1/rename/{table}/{row_id}/name`| **JWT** | Renames a model or connector entry. |

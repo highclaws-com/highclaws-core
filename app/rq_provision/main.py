@@ -760,8 +760,11 @@ def list_sandbox_agents(
         f"https://{proxy['host']}/mgr/api/v1/agents",
         "GET",
     )
-    # If a profile's saved model_rid was deleted, reset it to None so the UI
-    # shows no model and requires the user to configure one again.
+    # Safeguard for sandboxes that missed a model delete push (e.g. offline):
+    # such a sandbox still reports the deleted model's row ID as model_rid,
+    # so report it as None and the dialog cannot select a deleted model.
+    # Keep this guard.
+    # See docs/SandboxConnectors.md "Deleting Models And Connectors".
     clear_unavailable_agent_model_rids(result.get("agents", []), uid)
     return result
 

@@ -167,6 +167,10 @@ const fetchBoundRids = async (profileId) => (
   })
 ).data.rids
 
+// Keep only bound connector row IDs still in the user's connector list: a
+// profile bound to Discord (row ID 12) and Telegram (row ID 15), after Discord
+// is deleted: [12, 15] -> [15], so a stale connector is never selected or re-sent.
+// Keep this guard; see docs/SandboxConnectors.md "Deleting Models And Connectors".
 const toProfile = (agent, boundRids) => {
   const rids = boundRids.filter(id => getConnectorById(id))
   return { id: agent.id, display_name: agent.display_name, rids }

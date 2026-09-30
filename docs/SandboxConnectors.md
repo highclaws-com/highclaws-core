@@ -6,7 +6,7 @@ This document describes how to add a new IM connector provider to the sandbox co
 
 1. `app/ui_console` collects connector credentials and creates a connector record through `VITE_CONNECTORS_API_PREFIX`.
 2. `app/connectors` validates the provider payload, stores the key JSON in PostgreSQL, and derives an `exclusive_key` used to prevent conflicting sandbox bindings.
-3. `app/ui_console` attaches connector row IDs to a sandbox through `VITE_PROVISION_API_PREFIX`.
+3. `app/ui_console` attaches connector row IDs to a sandbox, and deletes connectors, through `VITE_PROVISION_API_PREFIX`.
 4. `app/rq_provision` validates ownership and reserves connector keys, then sends all requested profiles to the sandbox manager in one job.
 5. `app/sandbox_mgr` replaces connectors in each requested profile's `.env` and restarts the Hermes gateway supervisor program once, not the container.
 6. `app/ui_console` polls the remote sandbox `/mgr/api/v1/overview` endpoint and displays configured provider icons from the reported connector provider list.
@@ -118,7 +118,8 @@ These placeholders document the expected Hermes env format and give `reload_herm
 
 Sandbox attachment is provider-agnostic.
 
-The provisioning API accepts an array of profile assignments:
+The provisioning API accepts an array of profile assignments. In the examples
+below, `12` is the `Connectors` row ID of a Discord connector:
 
 ```text
 POST /api/v1/sandbox/connectors/{provision_id}
@@ -148,6 +149,43 @@ Reservation, the manager request, and the binding update run in one transaction:
 if the manager fails or times out, old bindings and reservations remain.
 Moves and swaps between requested profiles work in one request:
 `[{"profile_id": "profile-A", "rids": []}, {"profile_id": "profile-B", "rids": [12]}]`.
+
+## Deleting Models And Connectors
+
+Deleting a model or connector goes through `app/rq_provision`, the same service
+that applies bindings, so sandboxes using it are updated:
+
+Both endpoints read the row's bindings, delete the row in `app/connectors`
+(its trigger drops the bindings), then queue one push per binding:
+
+- `DELETE /provision/api/v1/connectors/{rid}`: for each profile bound to the
+  connector, queue `sandbox_reload_relay` with that profile's remaining
+  connectors. Example: a profile bound to Discord (row ID `12`) and Telegram
+  (row ID `15`); deleting Discord pushes `[12, 15]` -> `[15]`.
+- `DELETE /provision/api/v1/models/{rid}`: for each sandbox using the model,
+  queue `sandbox_agents_resync_task`. It reads the sandbox's agents, sets
+  `model_rid` to `null` on profiles whose model no longer exists, and pushes
+  the full list like `PUT /sandbox/agents/{provision_id}`. Example: deleting
+  `openai/gpt-4o` (row ID `12`) used by profile `default` pushes
+  `default: model_rid 12 -> null` and leaves other profiles unchanged.
+
+`app/rq_provision` only sends the update. If a sandbox is down, the push fails
+and the delete still goes through; nothing blocks, retries, or rolls back.
+Afterwards:
+
+- The sandbox tree keeps showing what that sandbox really has wired up, read
+  from its `/mgr/api/v1/overview`: a stale sandbox still shows `openai/gpt-4o`
+  or the Telegram icon.
+- The dialogs hide the stale item so the user cannot select it:
+  `clear_unavailable_agent_model_rids` in `app/rq_provision` reports a deleted
+  `model_rid` as `null`, and `ConnectorManagerDialog.vue` drops bound IDs
+  missing from the user's connector list.
+- The next Confirm of that dialog pushes the full list and removes the stale
+  item from the sandbox.
+
+Keep these dialog guards. They are the safeguard for sandboxes that missed a
+delete push, including other users' sandboxes when the admin (UID 1) deletes a
+shared free model, which pushes only to the admin's own sandboxes.
 
 ## Verification
 
