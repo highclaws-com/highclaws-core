@@ -81,12 +81,10 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **GET** | `/provision/api/v1/progress/{provision_id}` | **JWT** | Proxies provisioning details from the nodes. |
 | **GET** | `/provision/api/v1/sandbox/usage/{provision_id}` | **JWT** | Returns recent CPU and memory utilization samples from Prometheus for an owned sandbox. |
 | **GET** | `/provision/api/v1/sandbox/reload/{provision_id}`| **JWT** | Returns currently configured/active connector or model IDs. |
-| **POST** | `/provision/api/v1/sandbox/connectors/{provision_id}`| **JWT** | Updates connector bindings. |
-| **DELETE**| `/provision/api/v1/connectors/{rid}` | **JWT** | Deletes the connector, then pushes each bound profile's remaining connectors to its sandbox. See [SandboxConnectors.md](SandboxConnectors.md#deleting-models-and-connectors). |
-| **DELETE**| `/provision/api/v1/models/{rid}` | **JWT** | Deletes the model, then pushes agents with it set to `null` to each sandbox that used it. |
+| **PUT** | `/provision/api/v1/sandbox/connectors/{provision_id}`| **JWT** | Updates connector bindings. |
 | **GET** | `/provision/api/v1/sandbox/agents/{provision_id}` | **JWT** | Lists agent profiles. |
 | **PUT** | `/provision/api/v1/sandbox/agents/{provision_id}` | **JWT** | Reconciles all agent profiles and model assignments. |
-| **POST** | `/provision/api/v1/sandbox/persona/{provision_id}`| **JWT** | Updates the AI agent persona. |
+| **PUT** | `/provision/api/v1/sandbox/persona/{provision_id}`| **JWT** | Updates the AI agent persona. |
 | **POST** | `/provision/api/v1/sandbox/timezone/{provision_id}`| **JWT** | Updates the sandbox timezone. |
 | **GET** | `/provision/api/v1/sandbox/binding/{table}` | **JWT** | Retrieves active bindings on any live sandbox instance. |
 | **GET** | `/provision/api/v1/orphan-bkt` | **JWT** | Lists orphaned S3/JFS buckets (paginated) and whether the storage quota is full. |
@@ -100,6 +98,11 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 
 ## 4. Models & Connectors Configuration (`/connectors`)
 
+These are reusable credential presets, saved so users need not re-enter
+credentials whenever they configure a sandbox. Creating, editing, or deleting
+a preset must never update a sandbox. Only explicitly applying a configuration
+from SandboxView updates that sandbox.
+
 Defined in: [main.py](../app/connectors/main.py) & [weixin_plugin.py](../app/connectors/weixin_plugin.py)
 
 Exposed on the central server. The gateway enforces JWT validation on all paths under `/connectors/*`.
@@ -109,10 +112,10 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **POST** | `/connectors/api/v1/models` | **JWT** | Registers a model configuration (OpenAI, Anthropic, etc.). |
 | **GET** | `/connectors/api/v1/models` | **JWT** | Lists all model configurations registered by the user. |
 | **GET** | `/connectors/api/v1/free_models` | **JWT** | Lists model configurations registered under public user (UID=1). |
-| **DELETE**| `/connectors/api/v1/models/{row_id}` | **JWT** | Deletes a model configuration row only; sandboxes are not updated. The UI deletes through `/provision/api/v1/models/{rid}`. |
+| **DELETE**| `/connectors/api/v1/models/{row_id}` | **JWT** | Deletes a model preset; sandboxes are not updated. |
 | **POST** | `/connectors/api/v1/connectors` | **JWT** | Registers a messaging connector configuration (WeChat, Feishu). |
 | **GET** | `/connectors/api/v1/connectors` | **JWT** | Lists all connector configurations registered by the user. |
-| **DELETE**| `/connectors/api/v1/connectors/{row_id}` | **JWT** | Deletes a connector configuration row only; sandboxes are not updated. The UI deletes through `/provision/api/v1/connectors/{rid}`. |
+| **DELETE**| `/connectors/api/v1/connectors/{row_id}` | **JWT** | Deletes a connector preset; sandboxes are not updated. |
 | **POST** | `/connectors/api/v1/prompts/persona` | **JWT** | Stores a recent system prompt configuration. |
 | **GET** | `/connectors/api/v1/prompts/persona` | **JWT** | Returns recent persona prompts. |
 | **PATCH** | `/connectors/api/v1/rename/{table}/{row_id}/name`| **JWT** | Renames a model or connector entry. |
@@ -183,7 +186,7 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | **PUT** | `/mgr/api/v1/reload/agents` | **JWT (Owner)** | Reconciles all agent profiles and model assignments. |
 | **GET** | `/mgr/api/v1/modelproxy/history` | **JWT (Owner)** | Returns the sandbox model-proxy usage ledger and current quota state. |
 | **GET** | `/mgr/api/v1/connectors` | **JWT (Owner)** | Lists loaded connector configs. |
-| **POST** | `/mgr/api/v1/reload/connectors` | **JWT (Owner)** | Overwrites sandbox connector configs. |
+| **PUT** | `/mgr/api/v1/reload/connectors` | **JWT (Owner)** | Overwrites sandbox connector configs. |
 | **GET** | `/mgr/api/v1/timezone` | **JWT (Owner)** | Gets active timezone. |
 | **POST** | `/mgr/api/v1/reload/timezone` | **JWT (Owner)** | Applies new timezone. |
 | **POST** | `/mgr/api/v1/reload/locale` | **JWT (Owner)** | Applies new locale. |

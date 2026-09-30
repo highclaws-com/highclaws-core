@@ -182,7 +182,7 @@ Testing IM connectors and AI models end to end (in a local sandbox debug mode):
 ```sh
 TELEGRAM_BOT_TOKEN=_telegram_token_
 TELEGRAM_ALLOWED_USERS=_telegram_user_id_
-curl -X POST http://localhost/mgr/api/v1/reload/connectors \
+curl -X PUT http://localhost/mgr/api/v1/reload/connectors \
     -H "Content-Type: application/json" \
     -d @- <<EOF
 [
@@ -203,7 +203,7 @@ EOF
 
 DISCORD_BOT_TOKEN=_discord_token_
 DISCORD_ALLOWED_USERS=_discord_allow_user
-curl -X POST http://localhost/mgr/api/v1/reload/connectors \
+curl -X PUT http://localhost/mgr/api/v1/reload/connectors \
     -H "Content-Type: application/json" \
     -d @- <<EOF
 [

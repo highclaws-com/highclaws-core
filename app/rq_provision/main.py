@@ -666,7 +666,7 @@ def get_any_live_sandbox_binding(table: str, uid: int = Header(alias="X-User-Uid
     return db_get_any_live_sandbox_binding(uid, table)
 
 
-@app.post("/api/v1/sandbox/connectors/{provision_id}")
+@app.put("/api/v1/sandbox/connectors/{provision_id}")
 def update_sandbox_connectors(
     provision_id: str,
     payload: list[ProfileConnectorsPayload],
@@ -706,7 +706,7 @@ def update_sandbox_connectors(
     }
 
 
-@app.post("/api/v1/sandbox/persona/{provision_id}")
+@app.put("/api/v1/sandbox/persona/{provision_id}")
 def update_sandbox_persona_prompt(
     provision_id: str,
     payload: list[ProfilePersonaPayload],
@@ -760,11 +760,8 @@ def list_sandbox_agents(
         f"https://{proxy['host']}/mgr/api/v1/agents",
         "GET",
     )
-    # Safeguard for sandboxes that missed a model delete push (e.g. offline):
-    # such a sandbox still reports the deleted model's row ID as model_rid,
-    # so report it as None and the dialog cannot select a deleted model.
-    # Keep this guard.
-    # See docs/SandboxConnectors.md "Deleting Models And Connectors".
+    # A sandbox keeps a deleted model until its agents are saved again;
+    # report that model_rid as None. Keep this guard.
     clear_unavailable_agent_model_rids(result.get("agents", []), uid)
     return result
 

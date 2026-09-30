@@ -1253,7 +1253,7 @@ def sandbox_reload_relay(uid, provision_id, profiles, host):
                     )
 
             result = relay_sandbox_mgr_request(
-                uid, f"https://{host}/mgr/api/v1/reload/connectors", "POST", profiles
+                uid, f"https://{host}/mgr/api/v1/reload/connectors", "PUT", profiles
             )
             for profile in profiles:
                 _sandbox_reload_ref_clear_and_update(

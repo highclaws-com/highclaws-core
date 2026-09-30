@@ -1989,7 +1989,7 @@ const activeActionItems = computed(() => {
           personaDialog.visible = true
           personaDialog.editedProfiles = new Set()
           personaDialog.apiParams = () => ({
-            method: 'post',
+            method: 'put',
             url: `${provisionApiPrefix}sandbox/persona/${node.data.provision_id}`,
             params: { save_prompt: personaDialog.savePromptChecked },
             data: Array.from(personaDialog.editedProfiles, profileId => ({
