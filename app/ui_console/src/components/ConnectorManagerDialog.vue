@@ -52,9 +52,8 @@
                       :src="connectorIcon(c.provider)"
                       :alt="c.provider"
                       class="mr-2 connector-provider-icon"
-                      style="width: 18px; height: 18px;"
                     />
-                    <i v-else :class="connectorIcon(c.provider)" class="mr-2" style="width: 18px"></i>
+                    <i v-else :class="[connectorIcon(c.provider), 'mr-2', 'connector-provider-fallback']"></i>
                     <span>{{ c.name }}</span>
                   </div>
                   <span v-if="valueProps.value.length > 3">
@@ -70,9 +69,11 @@
                     :src="connectorIcon(optionProps.option.provider)"
                     :alt="optionProps.option.provider"
                     class="mr-2 connector-provider-icon"
-                    style="width: 18px; height: 18px;"
                   />
-                  <i v-else :class="connectorIcon(optionProps.option.provider)" class="mr-2" style="width: 18px"></i>
+                  <i
+                    v-else
+                    :class="[connectorIcon(optionProps.option.provider), 'mr-2', 'connector-provider-fallback']"
+                  ></i>
                   <div>{{ optionProps.option.name }}</div>
                 </div>
               </template>
@@ -254,7 +255,18 @@ defineExpose({ open })
 }
 
 .connector-provider-icon {
+  width: 18px;
+  height: 18px;
   object-fit: contain;
+}
+
+.connector-provider-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.125rem;
+  width: 18px;
+  height: 18px;
 }
 
 .p-dark .connector-provider-icon {
