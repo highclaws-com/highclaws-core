@@ -152,6 +152,11 @@ Moves and swaps between requested profiles work in one request:
 
 ## Presets Are Not Live Sandbox Configuration
 
+**ConnectorsView manages saved credentials only. It does not manage sandboxes.**
+It adds, renames, and deletes rows in `Models` and `Connectors` through
+`app/connectors`, and that is all. It has no `provision_id` or `profile_id`;
+`used_by` supplies names for display, not targets for sandbox updates.
+
 Model and connector presets save credentials so users do not have to enter
 them again whenever they set up or configure a sandbox.
 
