@@ -35,6 +35,7 @@ from task_utils import (
     assign_available,
     soft_delete_provision_records,
     hard_delete_provision_records,
+    lock_connector_updates,
     db_get_sandbox_reload_ref_rids,
     db_get_any_live_sandbox_binding,
     db_guard_free_or_user_connectors,
@@ -87,7 +88,6 @@ provision_tables_teardown_fn_table = dict(
     ProvisionProxy=task_teardown_mtls_proxy,
 )
 
-reload_tables = ['SandboxExclusiveKey', 'SandboxReload']
 INIT_DISK_NAME = os.environ['SANDBOX_INIT_DISK_NAME']
 connectors_api_url = os.getenv('CONNECTORS_API_URL')
 MAX_SANDBOX_AGENTS = int(os.environ["MAX_SANDBOX_AGENTS"])
@@ -405,13 +405,27 @@ def sandbox_provision_delete(
 
     provision = res[0]
 
+    with psycopg.connect(os.environ["DB_URL"]) as conn, conn.cursor() as cur:
+        lock_connector_updates(cur, uid)
+        cur.execute(
+            '''UPDATE "Sandbox" SET status='deleting', last_timestamp=CURRENT_TIMESTAMP
+                WHERE id=%s AND user_uid=%s AND status != 'deleted' ''',
+            (provision['id'], uid),
+        )
+        # Free this sandbox's locks and delete its binding records.
+        hard_delete_provision_records(cur, "SandboxExclusiveKey", uid, provision_id)
+        hard_delete_provision_records(cur, "SandboxReload", uid, provision_id)
+
     job_ids = dict()
     dep_jobs = list()
     for tab in provision_tables:
         rid = provision.get(f'{tab}_rid')
         if rid is None:
             continue
-
+        if provision.get(f'{tab}_status') in ('cleanup', 'deleted'):
+            # A previous delete request may have failed halfway through.
+            # Skip this finished part so the user can retry deleting the remaining parts.
+            continue
         if tab == "ProvisionBkt" and preserve_bkt:
             continue
 
@@ -426,10 +440,6 @@ def sandbox_provision_delete(
         )
         job_ids[tab] = job.id
         dep_jobs.append(job)
-
-    # Delete associated other tables
-    for tab in reload_tables:
-        hard_delete_provision_records(tab, uid, provision_id)
 
     # Delete the Sandbox table
     teardown_fn = partial(revoke_model_pool_keys, uid, provision_id)
@@ -909,8 +919,6 @@ if __name__ == "__main__":
         indexes=[
             # help sandbox-scoped reload cleanup
             ('user_provision_profile', 'user_uid, provision_id, profile_id'),
-            # help trigger cleanup when source config is deleted
-            ('user_ref', 'user_uid, ref_table, ref_rid')
         ]
     )
     db_create_tables_if_not_exists(
@@ -930,7 +938,7 @@ if __name__ == "__main__":
         indexes=[
             # help sandbox-scoped reload cleanup
             ('user_provision_profile', 'user_uid, provision_id, profile_id'),
-            # help UsedBy lookup and trigger cleanup
+            # Help find which sandboxes use a saved model or connector.
             ('user_ref', 'user_uid, ref_table, ref_rid')
         ]
     )

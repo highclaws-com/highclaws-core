@@ -354,6 +354,10 @@ def db_update_field(table, record_id, set_dict, allows_user=None):
 
         where_clause = "id=%s"
         where_values = [record_id]
+        # An older task may finish after deletion starts.
+        # Prevent rebirth: do not change a deleting or deleted row back to success or failure.
+        if set_dict.get("status") in ("success", "failure"):
+            where_clause += " AND status NOT IN ('deleting', 'cleanup', 'deleted')"
         if allows_user is not None:
             where_clause += " AND user_uid=%s"
             where_values.append(allows_user)
@@ -517,20 +521,22 @@ def noob_teardown(**kwargs):
     return None
 
 
-def soft_delete_provision_records(redis_queue, table, rid, teardown_fn, dep_jobs=None, enqueue=True):
+def soft_delete_provision_records(
+    redis_queue, table, rid, teardown_fn, dep_jobs=None, enqueue=True,
+):
+    # Soft delete keeps the database row, marks it 'deleting', and schedules deletion.
     if dep_jobs is None:
         dep_jobs = []
 
-    # Avoid enqueueing another teardown while deletion is already in progress.
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        # Allow the user to retry deletion when the status is 'deleting'.
         cur.execute(
-            f"""UPDATE "{table}" SET status='deleting', last_timestamp=%s
-                WHERE id=%s AND status NOT IN ('deleting', 'cleanup', 'deleted')""",
-            (datetime.now(timezone.utc), rid)
+            f'''UPDATE "{table}" SET status='deleting', last_timestamp=%s
+                WHERE id=%s AND status NOT IN ('cleanup', 'deleted')''',
+            (datetime.now(timezone.utc), rid),
         )
         if cur.rowcount == 0:
             raise HTTPException(status_code=409, detail="deletion conflict.")
-        conn.commit()
 
     job_kwargs = dict(
         meta=dict(
@@ -558,17 +564,12 @@ def soft_delete_provision_records(redis_queue, table, rid, teardown_fn, dep_jobs
     return job
 
 
-def hard_delete_provision_records(table, user_uid, provision_id):
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
-        cur.execute(
-            f'''DELETE FROM "{table}"
-                WHERE user_uid=%s AND provision_id=%s
-                RETURNING id''',
-            (user_uid, provision_id)
-        )
-        ids = [row[0] for row in cur.fetchall()]
-        conn.commit()
-        return ids
+def hard_delete_provision_records(cur, table, user_uid, provision_id):
+    # Hard delete removes the database rows instead of changing their status to "deleted"
+    cur.execute(
+        f'''DELETE FROM "{table}" WHERE user_uid=%s AND provision_id=%s''',
+        (user_uid, provision_id),
+    )
 
 
 #######################
@@ -1162,16 +1163,20 @@ def db_get_sandbox_proxy_host(user_uid, provision_id):
         return cur.fetchone()[0]
 
 
+def lock_connector_updates(cur, uid):
+    cur.execute(
+        "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+        (f"connector-update:{uid}",),
+    )
+
+
 def sandbox_agents_reload_task(user_uid, provision_id, agents, host):
     # One request connects conn-A to profile-A; another deletes profile-A.
     # Share the connector worker's lock so deletion cannot run between
     # connecting conn-A in the manager and saving its database binding.
     # Session-level pg_advisory_lock is incompatible with PgBouncer transaction pooling.
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
-        cur.execute(
-            "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
-            (f"connector-update:{user_uid}",),
-        )
+        lock_connector_updates(cur, user_uid)
         return _sandbox_agents_reload_task(user_uid, provision_id, agents, host)
 
 
@@ -1222,6 +1227,25 @@ def _sandbox_agents_reload_task(user_uid, provision_id, agents, host):
     return result
 
 
+def lock_and_check_sandbox_before_claiming_connector_keys(cur, uid, provision_id):
+    # The check looks at the sandbox state so we avoid operating on deleting/deleted ones.
+    # The lock ensures only one connector task or sandbox deletion reads the state
+    # at a time, so deletion cannot change the state during the connector changes.
+    # PostgreSQL releases the lock when sandbox_reload_relay's transaction ends.
+    lock_connector_updates(cur, uid)
+    cur.execute(
+        '''SELECT status FROM "Sandbox"
+            WHERE user_uid=%s AND provision_id=%s''',
+        (uid, provision_id),
+    )
+    sandbox = cur.fetchone()
+    if sandbox is None or sandbox[0] in ('deleting', 'cleanup', 'deleted'):
+        raise UserFacingError(
+            "reload_target_not_authorized",
+            "Sandbox is being deleted or already deleted.",
+        )
+
+
 def sandbox_reload_relay(uid, provision_id, profiles, host):
     with psycopg.connect(db_url, autocommit=True) as conn, conn.cursor() as cur:
         # One transaction: if the manager request fails or times out,
@@ -1229,10 +1253,7 @@ def sandbox_reload_relay(uid, provision_id, profiles, host):
         with conn.transaction():
             # Serialize this user's connector updates through reservation and application.
             # Session-level pg_advisory_lock is incompatible with PgBouncer transaction pooling.
-            cur.execute(
-                "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
-                (f"connector-update:{uid}",),
-            )
+            lock_and_check_sandbox_before_claiming_connector_keys(cur, uid, provision_id)
             # Reset: release every key of the requested profiles, then claim the new set.
             # Moving discord123 profile-A -> profile-B releases it from profile-A
             # and claims it for profile-B in this one transaction.
