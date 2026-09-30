@@ -125,6 +125,18 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **GET** | `/connectors/api/v1/connectors/weixin/qr/{session_id}/key`| **JWT** | Retrieves OAuth credentials after confirmation. |
 | **GET** | `/connectors/public/model-context` | None (Public) | Returns public model-context metadata used by clients. |
 
+### Persona History: Convenience, Not Exact Ranking
+
+**History helps users reuse prompts; it is not a search-ranking system.**
+Prompts left unedited for a long time should fall below recently edited and
+saved prompts. That is the ordering requirement.
+
+- **Order within the same saved batch does not matter.** Do not track keystroke
+  order to rank prompts within a batch.
+- Editing a prompt and then restoring its original text still counts as an
+  edit and may bump it in history when saved. **This is an intentional tradeoff
+  for simpler logic, not a bug.** No original-text comparison is required.
+
 ---
 
 ## 5. Admission & Waitlist Service (`/admission`)
