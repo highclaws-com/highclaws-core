@@ -405,6 +405,15 @@ def sandbox_provision_delete(
 
     provision = res[0]
 
+    # Keep this before the soft-delete loop below. The loop marks VPS/bucket/proxy
+    # rows 'deleting', and a retry on such a row fails with 409 "deletion conflict".
+    # If this ran after the loop, a crash between them would leave the sandbox's
+    # SandboxExclusiveKey rows forever: e.g. lock "{uid}:discord123" would block
+    # applying that Discord token to any sandbox, and no UI action can remove it.
+    # Delete associated other tables
+    for tab in reload_tables:
+        hard_delete_provision_records(tab, uid, provision_id)
+
     job_ids = dict()
     dep_jobs = list()
     for tab in provision_tables:
@@ -426,10 +435,6 @@ def sandbox_provision_delete(
         )
         job_ids[tab] = job.id
         dep_jobs.append(job)
-
-    # Delete associated other tables
-    for tab in reload_tables:
-        hard_delete_provision_records(tab, uid, provision_id)
 
     # Delete the Sandbox table
     teardown_fn = partial(revoke_model_pool_keys, uid, provision_id)
