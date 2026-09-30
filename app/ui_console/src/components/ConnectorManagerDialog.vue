@@ -14,6 +14,7 @@
         :num-visible="carouselNumVisible"
         :num-scroll="1"
         :show-indicators="false"
+        :show-navigators="profiles.length > carouselNumVisible"
         vertical-view-port-height="11rem"
       >
         <template #item="slotProps">
@@ -40,24 +41,23 @@
               fluid
             >
               <template #value="valueProps">
-                <div v-if="valueProps.value?.length" class="flex items-center gap-2 flex-wrap">
+                <div v-if="valueProps.value?.length" class="flex items-center gap-2">
                   <div
                     v-for="c in valueProps.value.slice(0, 3).map(getConnectorById)"
                     :key="c.id"
                     class="flex items-center"
-                    style="gap: 0.25rem;"
                   >
                     <img
                       v-if="!connectorIcon(c.provider).startsWith('pi ')"
                       :src="connectorIcon(c.provider)"
                       :alt="c.provider"
-                      class="connector-provider-icon"
-                      style="width: 14px; height: 14px;"
+                      class="mr-2 connector-provider-icon"
+                      style="width: 18px; height: 18px;"
                     />
-                    <i v-else :class="connectorIcon(c.provider)" style="width: 14px; font-size: 0.85rem"></i>
-                    <span style="font-size: 0.85rem">{{ c.name }}</span>
+                    <i v-else :class="connectorIcon(c.provider)" class="mr-2" style="width: 18px"></i>
+                    <span>{{ c.name }}</span>
                   </div>
-                  <span v-if="valueProps.value.length > 3" style="font-size: 0.85rem">
+                  <span v-if="valueProps.value.length > 3">
                     ...(+{{ valueProps.value.length - 3 }})
                   </span>
                 </div>
@@ -247,6 +247,12 @@ defineExpose({ open })
    "Discord Bot, Telegram Assistant, Weixin" widens its item: 319px/319px -> 571px/319px. */
 :deep(.p-carousel-item) {
   min-width: 0;
+}
+
+/* Fixed line height so a CJK placeholder such as "选择连接器" is as tall as a
+   Latin selection such as "Discord": 41px/37px -> 38px/38px. */
+.profile-card :deep(.p-multiselect-label) {
+  line-height: 1.25rem;
 }
 
 .connector-provider-icon {

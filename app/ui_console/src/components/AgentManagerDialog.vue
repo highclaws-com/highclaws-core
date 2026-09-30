@@ -14,6 +14,7 @@
         :num-visible="carouselNumVisible"
         :num-scroll="1"
         :show-indicators="false"
+        :show-navigators="carouselAgents.length > carouselNumVisible"
         vertical-view-port-height="11rem"
       >
         <template #item="slotProps">
@@ -345,6 +346,12 @@ defineExpose({ open })
    "anthropic/claude-3-5-sonnet-20241022" widens its item: 319px/319px -> 551px/319px. */
 :deep(.p-carousel-item) {
   min-width: 0;
+}
+
+/* Fixed line height so a CJK placeholder such as "选择模型" is as tall as a
+   Latin selection such as "gpt-4o": 41px/37px -> 38px/38px. */
+.agent-card :deep(.p-select-label) {
+  line-height: 1.25rem;
 }
 
 .agent-avatar-box {
