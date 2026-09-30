@@ -218,8 +218,19 @@
         </Column>
         <Column id="action" style="width: 60px; min-width: 60px">
           <template #body="slotProps">
-            <div class="action-buttons" v-if="isAliveSandbox(slotProps.node.data.status) || slotProps.node.data.type === 'orphan_storage'">
-              <template v-if="slotProps.node.data.status === 'ready' || isSandboxRemoteState(slotProps.node.data.status) || isActionableNodeType(slotProps.node.data.type)">
+            <!-- Keep the delete button on 'deleting' sandboxes so the user can retry a failed deletion. -->
+            <div
+              class="action-buttons"
+              v-if="isAliveSandbox(slotProps.node.data.status)
+                || slotProps.node.data.status === 'deleting'
+                || slotProps.node.data.type === 'orphan_storage'"
+            >
+              <template
+                v-if="slotProps.node.data.status === 'ready'
+                  || slotProps.node.data.status === 'deleting'
+                  || isSandboxRemoteState(slotProps.node.data.status)
+                  || isActionableNodeType(slotProps.node.data.type)"
+              >
                 <OverlayBadge v-if="sandboxTodoCount(slotProps.node) > 0" :value="badgeCapped(sandboxTodoCount(slotProps.node), 10)" severity="danger" class="sandbox-action-badge">
                   <Button
                     type="button"
@@ -1729,7 +1740,10 @@ const activeActionItems = computed(() => {
         restartAction,
         deleteAction
       ]
-    } else if (isSandboxRemoteState(node.data.status)) {
+    } else if (
+      isSandboxRemoteState(node.data.status)
+      || node.data.status === 'deleting'
+    ) {
       return [deleteAction]
     } else {
       const browser = (node.children || []).find(
