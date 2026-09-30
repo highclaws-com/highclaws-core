@@ -54,7 +54,6 @@
               optionLabel="name"
               optionValue="id"
               :placeholder="$t('select_model')"
-              :invalid="!slotProps.data.model_rid"
               :disabled="loading"
               :emptyMessage="$t('no_available_options')"
               :emptyFilterMessage="$t('no_available_options')"
@@ -135,14 +134,14 @@
         </template>
       </Carousel>
       <Message v-if="models.length === 0 || error" severity="error" size="small" variant="simple" class="w-full">
-        <template v-if="models.length === 0">
+        <template v-if="error">{{ error }}</template>
+        <template v-else>
           {{ $t('no_models_available') }}<a
             href="#"
             class="text-primary-500 hover:underline"
             @click.prevent="router.push({ path: '/connectors', query: { tab: 'models' } })"
           >{{ $t('go_to_models') }}</a>
         </template>
-        <template v-else>{{ error }}</template>
       </Message>
     </div>
     <template #footer>
@@ -212,7 +211,7 @@ const nameSchema = z.string().trim().min(1).max(64).regex(props.namePattern)
 const agentSchema = z.object({
   id: z.string().nullable(),
   display_name: nameSchema,
-  model_rid: z.number().int()
+  model_rid: z.number().int().nullable()
 })
 
 const isNameValid = (agent) => nameSchema.safeParse(agent.display_name).success
@@ -223,7 +222,6 @@ const nameError = computed(() => (
 ))
 const error = computed(() => requestError.value || nameError.value)
 const isValid = computed(() => (
-  models.value.length > 0 &&
   agents.value[0]?.id === 'default' &&
   agents.value.length <= maxAgents &&
   agents.value.every(agent => agentSchema.safeParse(agent).success)

@@ -140,7 +140,6 @@ const getConnectorById = (id) => connectors.value.find(c => c.id === id)
 
 const isValid = computed(() => (
   !loading.value &&
-  connectors.value.length > 0 &&
   profiles.value.length > 0
 ))
 
