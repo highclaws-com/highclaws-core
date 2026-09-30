@@ -416,6 +416,13 @@ def db_release_claimed_bkts(bkt_rids, uid, claimed_by_provision_id):
         ''', (bkt_rids, uid, claimed_by_provision_id))
 
 
+def record_user_facing_error(job, connection, type, value, tb):
+    if isinstance(value, UserFacingError):
+        job.meta['error_code'] = value.code
+        job.meta['error_message'] = str(value)
+        job.save_meta()
+
+
 def task_with_db_mark_failure(job, connection, type, value, tb):
     table, rid, uid, provision_id = (
         job.meta.get('table'), job.meta.get('rid'),
@@ -429,10 +436,7 @@ def task_with_db_mark_failure(job, connection, type, value, tb):
         except Exception as e:
             print(f"Failed to release claimed resources {release_claimed}: {e}")
 
-    if isinstance(value, UserFacingError):
-        job.meta['error_code'] = value.code
-        job.meta['error_message'] = str(value)
-        job.save_meta()
+    record_user_facing_error(job, connection, type, value, tb)
 
     error_trace = {
         "type": type.__name__,
@@ -489,6 +493,7 @@ def run_bare_task(redis_queue, func, dep_jobs=None):
         dep_jobs = []
 
     enqueue_kwargs = dict(
+        on_failure=record_user_facing_error,
         job_timeout=max_provision_timeout,
         result_ttl=max_broker_job_ttl,
         failure_ttl=max_broker_job_ttl,

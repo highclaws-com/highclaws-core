@@ -715,6 +715,8 @@ def update_sandbox_persona_prompt(
 ):
     if not payload or len({item.profile_id for item in payload}) != len(payload):
         raise HTTPException(status_code=400, detail="Expected unique profile IDs")
+    if any(not item.prompt.strip() for item in payload):
+        raise HTTPException(status_code=400, detail="Persona prompt cannot be empty")
     proxy = require_sandbox_proxy(uid, provision_id)
 
     redis_conn, redis_queue = get_redis_connection()
