@@ -296,6 +296,8 @@
   "select_persona_prompt_preset": "Persona-Vorlage auswählen",
   "save_persona_prompt": "Als Vorlage speichern",
   "persona_prompt_word_count": "{{count}} / {{limit}} Wörter",
+  "err_persona_prompt_empty": "{{name}}: Persona-Prompt ist leer.",
+  "err_persona_prompt_over_limit": "{{name}}: Persona-Prompt überschreitet {{limit}} Wörter.",
   "err_fetch_persona_prompt": "Persona-Prompt konnte nicht geladen werden. Bitte versuchen Sie es später erneut.",
   "err_update_persona_prompt_failed": "Persona-Prompt konnte nicht aktualisiert werden. Bitte versuchen Sie es später erneut.",
   "success_persona_prompt_updated": "Persona-Prompt aktualisiert.",

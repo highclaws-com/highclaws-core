@@ -421,8 +421,8 @@
             />
             <div class="flex justify-between items-start gap-3 w-full">
               <div style="flex: 1; min-width: 0;">
-                <Message v-if="personaDialog.error" size="small" severity="error" variant="simple">
-                  {{ personaDialog.error }}
+                <Message v-if="personaShownError" size="small" severity="error" variant="simple">
+                  {{ personaShownError }}
                 </Message>
               </div>
               <small :class="{ 'text-red-500': personaPromptStats.overLimit }" style="white-space: nowrap;">
@@ -1987,13 +1987,14 @@ const activeActionItems = computed(() => {
           personaDialog.error = null
           personaDialog.loading = true
           personaDialog.visible = true
+          personaDialog.editedProfiles = new Set()
           personaDialog.apiParams = () => ({
             method: 'post',
             url: `${provisionApiPrefix}sandbox/persona/${node.data.provision_id}`,
             params: { save_prompt: personaDialog.savePromptChecked },
-            data: personaDialog.agents.map(agent => ({
-              profile_id: agent.id,
-              prompt: personaDialog.prompts[agent.id]
+            data: Array.from(personaDialog.editedProfiles, profileId => ({
+              profile_id: profileId,
+              prompt: personaDialog.prompts[profileId]
             }))
           })
           personaDialog.click_off_toast = reloadJobToast({
@@ -2391,7 +2392,10 @@ const fetchPersonaPrompt = async (profileId) => (
 // Prompt of the profile selected in the dialog; switching profiles keeps other profiles' edits.
 const personaPrompt = computed({
   get: () => personaDialog.prompts[personaDialog.selectedProfile] ?? '',
-  set: (prompt) => { personaDialog.prompts[personaDialog.selectedProfile] = prompt }
+  set: (prompt) => {
+    personaDialog.prompts[personaDialog.selectedProfile] = prompt
+    personaDialog.editedProfiles.add(personaDialog.selectedProfile)
+  }
 })
 
 watch(personaPrompt, (newPrompt) => {
@@ -2417,13 +2421,26 @@ const personaPromptStats = computed(() => {
   return { count, overLimit: count > personaDialog.wordLimit }
 })
 
+const personaValidationError = computed(() => {
+  for (const agent of personaDialog.agents) {
+    const prompt = personaDialog.prompts[agent.id]
+    const name = agent.display_name || t('default_agent')
+    if (!prompt.trim()) {
+      return t('err_persona_prompt_empty', { name })
+    }
+    if (personaPromptWordCount(prompt) > personaDialog.wordLimit) {
+      return t('err_persona_prompt_over_limit', { name, limit: personaDialog.wordLimit })
+    }
+  }
+  return ''
+})
+
+const personaShownError = computed(() => personaDialog.error || personaValidationError.value)
+
 const isPersonaPromptInvalid = computed(() => (
   personaDialog.loading ||
-  !!personaDialog.error ||
-  personaDialog.agents.some(agent => {
-    const prompt = personaDialog.prompts[agent.id]
-    return !prompt.trim() || personaPromptWordCount(prompt) > personaDialog.wordLimit
-  })
+  !!personaShownError.value ||
+  personaDialog.editedProfiles.size === 0
 ))
 
 const timezoneDialog = reactive({

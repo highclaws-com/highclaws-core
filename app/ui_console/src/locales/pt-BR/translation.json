@@ -296,6 +296,8 @@
   "select_persona_prompt_preset": "Escolher predefinição",
   "save_persona_prompt": "Salvar como predefinição",
   "persona_prompt_word_count": "{{count}} / {{limit}} palavras",
+  "err_persona_prompt_empty": "{{name}}: o prompt de persona está vazio.",
+  "err_persona_prompt_over_limit": "{{name}}: o prompt de persona excede {{limit}} palavras.",
   "err_fetch_persona_prompt": "Não foi possível buscar o prompt de persona. Tente novamente mais tarde.",
   "err_update_persona_prompt_failed": "Não foi possível atualizar o prompt de persona. Tente novamente mais tarde.",
   "success_persona_prompt_updated": "Prompt de persona atualizado.",

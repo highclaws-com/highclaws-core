@@ -296,6 +296,8 @@
   "select_persona_prompt_preset": "Elegir preajuste de personalidad",
   "save_persona_prompt": "Guardar como preajuste",
   "persona_prompt_word_count": "{{count}} / {{limit}} palabras",
+  "err_persona_prompt_empty": "{{name}}: el prompt de personalidad está vacío.",
+  "err_persona_prompt_over_limit": "{{name}}: el prompt de personalidad supera las {{limit}} palabras.",
   "err_fetch_persona_prompt": "No se pudo obtener el prompt de personalidad. Inténtalo de nuevo más tarde.",
   "err_update_persona_prompt_failed": "No se pudo actualizar el prompt de personalidad. Inténtalo de nuevo más tarde.",
   "success_persona_prompt_updated": "El prompt de personalidad se ha actualizado.",

@@ -296,6 +296,8 @@
   "select_persona_prompt_preset": "Select a persona preset",
   "save_persona_prompt": "Save as preset",
   "persona_prompt_word_count": "{{count}} / {{limit}} words",
+  "err_persona_prompt_empty": "{{name}}: persona prompt is empty.",
+  "err_persona_prompt_over_limit": "{{name}}: persona prompt exceeds {{limit}} words.",
   "err_fetch_persona_prompt": "Failed to fetch persona prompt, please try again later.",
   "err_update_persona_prompt_failed": "Failed to update persona prompt, please try again later.",
   "success_persona_prompt_updated": "Persona prompt updated.",

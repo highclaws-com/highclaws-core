@@ -296,6 +296,8 @@
   "select_persona_prompt_preset": "Choisir un préréglage",
   "save_persona_prompt": "Enregistrer comme préréglage",
   "persona_prompt_word_count": "{{count}} / {{limit}} mots",
+  "err_persona_prompt_empty": "{{name}} : le prompt de persona est vide.",
+  "err_persona_prompt_over_limit": "{{name}} : le prompt de persona dépasse {{limit}} mots.",
   "err_fetch_persona_prompt": "Échec de la récupération du prompt de persona, veuillez réessayer plus tard.",
   "err_update_persona_prompt_failed": "Échec de la mise à jour du prompt de persona, veuillez réessayer plus tard.",
   "success_persona_prompt_updated": "Prompt de persona mis à jour.",

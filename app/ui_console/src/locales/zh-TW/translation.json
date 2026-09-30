@@ -296,6 +296,8 @@
   "select_persona_prompt_preset": "選擇角色預設集",
   "save_persona_prompt": "儲存為預設集",
   "persona_prompt_word_count": "{{count}} / {{limit}} 個字",
+  "err_persona_prompt_empty": "{{name}}：角色提示詞為空。",
+  "err_persona_prompt_over_limit": "{{name}}：角色提示詞超過 {{limit}} 個字。",
   "err_fetch_persona_prompt": "無法取得角色提示詞，請稍後再試。",
   "err_update_persona_prompt_failed": "無法更新角色提示詞，請稍後再試。",
   "success_persona_prompt_updated": "角色提示詞已更新。",
