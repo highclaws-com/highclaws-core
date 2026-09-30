@@ -1161,9 +1161,10 @@ def sandbox_agents_reload_task(user_uid, provision_id, agents, host):
     # One request connects conn-A to profile-A; another deletes profile-A.
     # Share the connector worker's lock so deletion cannot run between
     # connecting conn-A in the manager and saving its database binding.
-    with psycopg.connect(db_url, autocommit=True) as conn, conn.cursor() as cur:
+    # Session-level pg_advisory_lock is incompatible with PgBouncer transaction pooling.
+    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         cur.execute(
-            "SELECT pg_advisory_lock(hashtextextended(%s, 0))",
+            "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
             (f"connector-update:{user_uid}",),
         )
         return _sandbox_agents_reload_task(user_uid, provision_id, agents, host)
@@ -1218,15 +1219,15 @@ def _sandbox_agents_reload_task(user_uid, provision_id, agents, host):
 
 def sandbox_reload_relay(uid, provision_id, profiles, host):
     with psycopg.connect(db_url, autocommit=True) as conn, conn.cursor() as cur:
-        # Serialize this user's connector updates through reservation and application.
-        # Closing this connection releases the session lock, including on failure.
-        cur.execute(
-            "SELECT pg_advisory_lock(hashtextextended(%s, 0))",
-            (f"connector-update:{uid}",),
-        )
         # One transaction: if the manager request fails or times out,
         # the reset, claims, and bindings all roll back to the old state.
         with conn.transaction():
+            # Serialize this user's connector updates through reservation and application.
+            # Session-level pg_advisory_lock is incompatible with PgBouncer transaction pooling.
+            cur.execute(
+                "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+                (f"connector-update:{uid}",),
+            )
             # Reset: release every key of the requested profiles, then claim the new set.
             # Moving discord123 profile-A -> profile-B releases it from profile-A
             # and claims it for profile-B in this one transaction.
