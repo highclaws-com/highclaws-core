@@ -254,6 +254,13 @@ defineExpose({ open })
   min-width: 0;
 }
 
+/* A single profile spans the whole dialog; cap its select at about one
+   column wide (311px with two profiles) and center it: 640px -> 320px. */
+.profile-card > .p-multiselect {
+  max-width: 20rem;
+  align-self: center;
+}
+
 .connector-provider-icon {
   width: 18px;
   height: 18px;

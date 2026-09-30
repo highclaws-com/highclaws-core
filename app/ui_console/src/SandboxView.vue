@@ -1736,7 +1736,9 @@ const activeActionItems = computed(() => {
           todo: sandboxNeedsImConnector(node),
           command: () => connectorManagerDialog.value.open(
             node.key,
-            isLayoutDebug ? mockAgents : provisionDetails.value[node.key].agents
+            isLayoutDebug
+              ? node.children.find(child => child.data.type === 'ai_model').data.agents
+              : provisionDetails.value[node.key].agents
           )
         },
         {
