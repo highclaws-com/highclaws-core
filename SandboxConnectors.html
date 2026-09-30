@@ -191,8 +191,7 @@
       </p>
       <h3 style="margin-top:12px;">Indexes</h3>
       <div class="formula" style="font-size:0.75rem;">
-        <span class="arrow">user_provision_profile</span> &rarr; <code>(user_uid, provision_id, profile_id)</code> &mdash; profile-scoped cleanup<br>
-        <span class="arrow">user_ref</span> &rarr; <code>(user_uid, ref_table, ref_rid)</code> &mdash; trigger cleanup when source config is deleted
+        <span class="arrow">user_provision_profile</span> &rarr; <code>(user_uid, provision_id, profile_id)</code> &mdash; profile-scoped cleanup
       </div>
     </div>
   </div>
@@ -219,7 +218,7 @@
       <h3>Indexes</h3>
       <div class="formula" style="font-size:0.75rem;">
         <span class="arrow">user_provision_profile</span> &rarr; <code>(user_uid, provision_id, profile_id)</code> &mdash; profile-scoped cleanup<br>
-        <span class="arrow">user_ref</span> &rarr; <code>(user_uid, ref_table, ref_rid)</code> &mdash; UsedBy lookup and trigger cleanup
+        <span class="arrow">user_ref</span> &rarr; <code>(user_uid, ref_table, ref_rid)</code> &mdash; UsedBy lookup
       </div>
       <h3 style="margin-top:12px;">Purpose</h3>
       <p class="note" style="line-height:1.7">
@@ -290,13 +289,6 @@ graph LR
    SM["sandbox_mgr\nwrites all requested profiles\nrestarts gateway once"] -- "success: worker records bindings" --> SR
   SEK -- "prevents duplicate use\nof same credential" --> SM
 
-  M -. "after delete" .-> TRG["DB trigger\ncleanup_deleted_config_refs"]
-  C -. "after delete" .-> TRG
-  TRG -. "delete matching refs\nby user_uid + ref_table + ref_rid" .-> SR
-  TRG -. "release matching lock\nby user_uid + ref_table + ref_rid" .-> SEK
-
-  linkStyle 6,7,8,9 stroke:#f778ba,color:#f778ba
-
   style SOURCE fill:#0d1117,stroke:#58a6ff,color:#58a6ff
   style RELAY fill:#0d1117,stroke:#d2a8ff,color:#d2a8ff
   style M fill:#161b22,stroke:#58a6ff,color:#58a6ff
@@ -304,16 +296,17 @@ graph LR
   style SEK fill:#161b22,stroke:#d2a8ff,color:#d2a8ff
   style SR fill:#161b22,stroke:#f0883e,color:#f0883e
   style SM fill:#161b22,stroke:#7ee787,color:#7ee787
-  style TRG fill:#0f1a12,stroke:#7ee787,color:#7ee787
     </div>
   </div>
 </div>
 
 <div class="cleanup-note">
   <strong>Dangling refs:</strong> Deleting a row from <code>Models</code> or <code>Connectors</code>
-  now runs a PostgreSQL trigger that deletes matching rows from <code>SandboxReload</code> and
-  <code>SandboxExclusiveKey</code> by <code>(user_uid, ref_table, ref_rid)</code>. The already-running
-  sandbox is not changed; it keeps its locally reloaded config until another reload happens.
+  deletes only that row. The sandbox keeps running it, so its <code>SandboxReload</code> and
+  <code>SandboxExclusiveKey</code> rows stay until SandboxView reloads or removes that profile,
+  or the sandbox is destroyed. Example: after deleting Discord connector 12 applied to sandbox A,
+  applying the same bot token to sandbox B is still rejected with
+  <code>reload_conflicting_binding</code>.
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>

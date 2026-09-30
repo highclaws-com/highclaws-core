@@ -68,41 +68,6 @@ def init_db():
                     CREATE INDEX IF NOT EXISTS "idx_Persona_user_modified"
                     ON "Persona" (user_uid, modified_at DESC)
                 ''')
-
-                cur.execute('''
-                    CREATE OR REPLACE FUNCTION cleanup_deleted_config_refs()
-                    RETURNS trigger AS $$
-                    BEGIN
-                        DELETE FROM "SandboxReload"
-                        WHERE user_uid = OLD.user_uid
-                            AND ref_table = TG_TABLE_NAME
-                            AND ref_rid = OLD.id;
-
-                        DELETE FROM "SandboxExclusiveKey"
-                        WHERE user_uid = OLD.user_uid
-                            AND ref_table = TG_TABLE_NAME
-                            AND ref_rid = OLD.id;
-
-                        RETURN OLD;
-                    END;
-                    $$ LANGUAGE plpgsql
-                ''')
-
-                cur.execute('DROP TRIGGER IF EXISTS cleanup_deleted_model_refs ON "Models"')
-                cur.execute('''
-                    CREATE TRIGGER cleanup_deleted_model_refs
-                    AFTER DELETE ON "Models"
-                    FOR EACH ROW
-                    EXECUTE FUNCTION cleanup_deleted_config_refs()
-                ''')
-
-                cur.execute('DROP TRIGGER IF EXISTS cleanup_deleted_connector_refs ON "Connectors"')
-                cur.execute('''
-                    CREATE TRIGGER cleanup_deleted_connector_refs
-                    AFTER DELETE ON "Connectors"
-                    FOR EACH ROW
-                    EXECUTE FUNCTION cleanup_deleted_config_refs()
-                ''')
     except Exception as e:
         print(f"Failed to initialize database tables: {e}")
         raise

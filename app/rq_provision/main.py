@@ -909,8 +909,6 @@ if __name__ == "__main__":
         indexes=[
             # help sandbox-scoped reload cleanup
             ('user_provision_profile', 'user_uid, provision_id, profile_id'),
-            # help trigger cleanup when source config is deleted
-            ('user_ref', 'user_uid, ref_table, ref_rid')
         ]
     )
     db_create_tables_if_not_exists(
@@ -930,7 +928,7 @@ if __name__ == "__main__":
         indexes=[
             # help sandbox-scoped reload cleanup
             ('user_provision_profile', 'user_uid, provision_id, profile_id'),
-            # help UsedBy lookup and trigger cleanup
+            # help UsedBy lookup
             ('user_ref', 'user_uid, ref_table, ref_rid')
         ]
     )
