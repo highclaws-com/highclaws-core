@@ -120,7 +120,7 @@ const props = defineProps({
   mockConnectors: { type: Array, default: () => [] }
 })
 const emit = defineEmits(['submitted'])
-const { t } = useTranslation()
+const { t, i18next } = useTranslation()
 const router = useRouter()
 const visible = ref(false)
 const loading = ref(false)
@@ -143,9 +143,11 @@ const isValid = computed(() => (
   profiles.value.length > 0
 ))
 
+// Localize by error code, never show the backend's English message:
+// { detail: { code: 'reload_conflicting_binding' } } -> t('error_code_reload_conflicting_binding')
 const errorText = (err, fallback) => {
-  const detail = err.response?.data?.detail
-  return typeof detail === 'string' ? detail : detail?.message || t(fallback)
+  const code = err.response?.data?.detail?.code
+  return code && i18next.exists(`error_code_${code}`) ? t(`error_code_${code}`) : t(fallback)
 }
 
 const fetchConnectors = async () => {
@@ -239,6 +241,12 @@ defineExpose({ open })
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Carousel items share the row equally; without this, a long selection such as
+   "Discord Bot, Telegram Assistant, Weixin" widens its item: 319px/319px -> 571px/319px. */
+:deep(.p-carousel-item) {
+  min-width: 0;
 }
 
 .connector-provider-icon {

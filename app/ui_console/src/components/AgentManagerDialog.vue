@@ -341,6 +341,12 @@ defineExpose({ open })
   height: 100%;
 }
 
+/* Carousel items share the row equally; without this, a long model name such as
+   "anthropic/claude-3-5-sonnet-20241022" widens its item: 319px/319px -> 551px/319px. */
+:deep(.p-carousel-item) {
+  min-width: 0;
+}
+
 .agent-avatar-box {
   position: relative;
   align-self: center;

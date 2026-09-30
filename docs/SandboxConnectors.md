@@ -134,10 +134,10 @@ POST /api/v1/sandbox/connectors/{provision_id}
 `app/rq_provision` then:
 
 1. Validates each row belongs to the user or is globally available,
-   and rejects a connector key requested more than once
+   and rejects a connector key requested more than once with `reload_duplicate_binding`
    (connector `12` in both `profile-A` and `profile-B`).
 2. Queues one job, which acquires the same per-user advisory lock as agent updates.
-3. In one transaction, releases every key held by the requested profiles, then reserves the requested keys. A key held by another sandbox or by a profile outside the request is rejected.
+3. In one transaction, releases every key held by the requested profiles, then reserves the requested keys. A key held by another sandbox or by a profile outside the request is rejected with `reload_conflicting_binding`.
 4. Calls `POST /mgr/api/v1/reload/connectors` once with an array of `{profile_id, rows}` objects containing full connector records.
 5. The manager clears and replaces each requested profile's connectors, then restarts the gateway once. It shares a lock with agent, persona, and timezone updates.
 6. After success, replaces `SandboxReload` bindings in the same transaction. The binding table's unique constraint rejects duplicate connector bindings.

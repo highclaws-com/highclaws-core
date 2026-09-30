@@ -1099,7 +1099,7 @@ def guard_unique_requested_keys(profiles):
     keys = [row["exclusive_key"] for profile in profiles for row in profile["rows"]]
     if len(set(keys)) != len(keys):
         raise UserFacingError(
-            "reload_conflicting_binding",
+            "reload_duplicate_binding",
             "Exclusive key is requested more than once."
         )
 
