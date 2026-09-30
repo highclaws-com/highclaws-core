@@ -396,10 +396,17 @@
               :placeholder="$t('select_persona_prompt_preset')"
               :emptyMessage="$t('no_available_options')"
               :emptyFilterMessage="$t('no_available_options')"
+              :overlayStyle="{ width: 0 }"
               fluid
               :disabled="personaDialog.loading"
               @update:modelValue="(val) => personaPrompt = val.prompt"
-            />
+            >
+              <!-- The list is pinned to the select's width (PrimeVue's min-width wins
+                   over width 0); long prompts end with "..." at that width. -->
+              <template #option="{ option }">
+                <span style="overflow: hidden; text-overflow: ellipsis;">{{ option.label }}</span>
+              </template>
+            </Select>
           </div>
           <div class="flex flex-col gap-1">
             <label for="persona_prompt_text">{{ $t('persona_prompt_label') }}</label>
@@ -2023,7 +2030,7 @@ const activeActionItems = computed(() => {
                 draftPromptOption,
                 ...(presetRes.data.items || []).map(item => ({
                   ...item,
-                  label: personaPromptOptionOneliner(item.prompt)
+                  label: item.prompt
                 }))
               ]
               personaDialog.selectedPreset = draftPromptOption
@@ -2386,12 +2393,6 @@ const personaPrompt = computed({
   get: () => personaDialog.prompts[personaDialog.selectedProfile] ?? '',
   set: (prompt) => { personaDialog.prompts[personaDialog.selectedProfile] = prompt }
 })
-
-const personaPromptOptionOneliner = (prompt) => {
-  const max_length = 16
-  const text = (prompt || '').replace(/\s+/g, ' ').trim()
-  return text.length > max_length ? `${text.slice(0, max_length)}...` : text
-}
 
 watch(personaPrompt, (newPrompt) => {
   const draftPromptOption = personaDialog.presets[0]
