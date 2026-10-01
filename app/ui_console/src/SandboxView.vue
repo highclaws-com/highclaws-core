@@ -156,7 +156,10 @@
             <template v-if="slotProps.node.data.status && slotProps.node.data.status.includes(':')">
               <ProgressBar :value="progressPercentage(slotProps.node.data.status)" style="height: 1.5rem" />
             </template>
-            <template v-else-if="slotProps.node.data.type === 'sandbox' && isAliveSandbox(slotProps.node.data.status)">
+            <template
+              v-else-if="slotProps.node.data.type === 'sandbox'
+                && !sandboxState.isDeletionStarted(slotProps.node.data.status)"
+            >
               <div style="display: flex; gap: 0.5rem; align-items: center; color: var(--p-text-color-secondary);">
                 <template v-for="c in slotProps.node.data.connectors" :key="`${c.profile_id}:${c.provider}`">
                   <img
@@ -218,31 +221,14 @@
         </Column>
         <Column id="action" style="width: 60px; min-width: 60px">
           <template #body="slotProps">
-            <!-- Keep the delete button on 'deleting' sandboxes so the user can retry a failed deletion. -->
-            <div
-              class="action-buttons"
-              v-if="isAliveSandbox(slotProps.node.data.status)
-                || slotProps.node.data.status === 'deleting'
-                || slotProps.node.data.type === 'orphan_storage'"
-            >
-              <template
-                v-if="slotProps.node.data.status === 'ready'
-                  || slotProps.node.data.status === 'deleting'
-                  || isSandboxRemoteState(slotProps.node.data.status)
-                  || isActionableNodeType(slotProps.node.data.type)"
+            <div class="action-buttons" v-if="hasActionMenu(slotProps.node)">
+              <OverlayBadge
+                v-if="sandboxTodoCount(slotProps.node) > 0"
+                :value="badgeCapped(sandboxTodoCount(slotProps.node), 10)"
+                severity="danger"
+                class="sandbox-action-badge"
               >
-                <OverlayBadge v-if="sandboxTodoCount(slotProps.node) > 0" :value="badgeCapped(sandboxTodoCount(slotProps.node), 10)" severity="danger" class="sandbox-action-badge">
-                  <Button
-                    type="button"
-                    icon="pi pi-ellipsis-v"
-                    severity="secondary"
-                    text
-                    rounded
-                    @click="openActionMenu($event, slotProps.node)"
-                  />
-                </OverlayBadge>
                 <Button
-                  v-else
                   type="button"
                   icon="pi pi-ellipsis-v"
                   severity="secondary"
@@ -250,7 +236,16 @@
                   rounded
                   @click="openActionMenu($event, slotProps.node)"
                 />
-              </template>
+              </OverlayBadge>
+              <Button
+                v-else
+                type="button"
+                icon="pi pi-ellipsis-v"
+                severity="secondary"
+                text
+                rounded
+                @click="openActionMenu($event, slotProps.node)"
+              />
             </div>
           </template>
         </Column>
@@ -894,12 +889,6 @@ const rawProvisions = ref([])
 const provisionDetails = ref({})
 const pendingProvisionJobIds = ref({})
 
-const SANDBOX_REMOTE_STATES = ['sandbox_installing', 'reloading', 'failure', 'unreachable']
-const isSandboxRemoteState = (status) => {
-  if (!status) return false
-  return SANDBOX_REMOTE_STATES.includes(status) || status.startsWith('sandbox_installing:')
-}
-
 const mockNodes = [
   {
     key: '0',
@@ -1323,7 +1312,7 @@ const refreshViewList = async () => {
     await Promise.all(rawProvisions.value.map(async (provision) => {
       const details = await fetchSandboxStatus(provision)
       const hasPendingJob = await hasPendingProvisionJob(provision.provision_id)
-      if (!TERMINATE_STATES.includes(details?.status) || hasPendingJob) {
+      if (!sandboxState.isSettled(details?.status) || hasPendingJob) {
         hasActiveProvisioning = true
       }
       provisionDetails.value[provision.provision_id] = details
@@ -1428,7 +1417,19 @@ const stopEditing = async (node) => {
 }
 
 // --- States and Progress ---
-const TERMINATE_STATES = ['ready', 'failure', 'deleted']
+const sandboxState = {
+  base: (status) => status.split(':')[0],
+  isSettled: (status) => ['ready', 'failure', 'deleted'].includes(status),
+  isDeletionStarted: (status) => ['deleting', 'deleted'].includes(status),
+  menu: (status) => ({
+    ready: 'full',
+    unreachable: 'recovery',
+    reloading: 'delete_only',
+    sandbox_installing: 'delete_only',
+    failure: 'delete_only',
+    deleting: 'delete_only'
+  })[sandboxState.base(status)]
+}
 
 const getNodeIcon = (node) => {
   if (node.data.type === 'sandbox') return 'pi pi-fw pi-box'
@@ -1445,9 +1446,13 @@ const isActiveDisk = (date) => {
   return dayjs().diff(dayjs(date), 'minute') < 1
 }
 
-const isAliveSandbox = (s) => s !== 'deleted' && s !== 'deleting'
-
-const isActionableNodeType = (type) => ['ai_model', 'worktree', 'browser', 'database', 'orphan_storage'].includes(type)
+const hasActionMenu = (node) => {
+  if (node.data.type === 'sandbox') {
+    return sandboxState.menu(node.data.status) !== undefined
+  } else {
+    return true
+  }
+}
 
 const connectorIcon = (c) => {
   c = (c || '').toLowerCase()
@@ -1723,7 +1728,7 @@ const activeActionItems = computed(() => {
       }
     }
 
-    if (node.data.status === 'unreachable') {
+    if (sandboxState.menu(node.data.status) === 'recovery') {
       return [
         {
           key: 'resource_usage',
@@ -1740,10 +1745,7 @@ const activeActionItems = computed(() => {
         restartAction,
         deleteAction
       ]
-    } else if (
-      isSandboxRemoteState(node.data.status)
-      || node.data.status === 'deleting'
-    ) {
+    } else if (sandboxState.menu(node.data.status) === 'delete_only') {
       return [deleteAction]
     } else {
       const browser = (node.children || []).find(
