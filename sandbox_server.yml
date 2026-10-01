@@ -154,6 +154,17 @@ services:
       wireguard-server:
         condition: service_started
 
+  sandbox_egress_proxy:
+    image: gogost/gost:3.2
+    restart: always
+    command: ["-L=tcp://:1080/wireguard-server:1080"]
+    depends_on:
+      proxy:
+        condition: service_started
+    networks:
+      - browser_egress_net
+      - untrusted_net
+
   jfs_redis:
     image: redis:8.8.0
     container_name: ${JFS_REDIS_CONTAINER}
@@ -913,6 +924,7 @@ services:
     environment:
       - LOCAL_SEARCH_CLI_ENDPOINT=http://search_engine:8000
       - AGENT_BROWSER_CDP=http://web_browser:9223
+      - SANDBOX_EGRESS_PROXY_URL=socks5h://sandbox_egress_proxy:1080
       - AGENT_BROWSER_IDLE_TIMEOUT_MS=600000
       - NOTIFICATION_BASE_URL=http://sandbox_event:8000
     volumes:
