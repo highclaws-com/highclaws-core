@@ -677,6 +677,7 @@ services:
         - SEARCH_API_URL=/search-api/api/v1
         - UI_LAYOUT_DEBUG=${UI_LAYOUT_DEBUG}
         - MAX_UPLOAD_MB=${PUBLIC_MAX_UPLOAD_MB}
+        - CONSOLE_SANDBOX_URL=https://${GATEWAY_DOMAIN}/console/sandbox
     environment:
       - WOPI_TOKEN=${SANDBOX_WOPI_TOKEN}
       - WOPI_SERVER_URL=https://office.${SANDBOX_CA_DOMAIN}
