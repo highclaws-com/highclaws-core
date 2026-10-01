@@ -6,12 +6,12 @@
     "name": "Testversion",
     "period": "",
     "features": [
-      "Enthält alle Standard-Funktionen (mit einem kleinen Modell-Token-Kontingent zum Ausprobieren)",
+      "Enthält alle Standardpaket-Funktionen (mit einem kleinen Modell-Token-Kontingent zum Ausprobieren)",
       "Enthält monatlich 4 aufeinanderfolgende kostenlose Teststunden",
       "Die Testdauer kann mit einem Einladungscode verlängert werden"
     ],
     "warnings": [
-      "Die Sandbox wird am Ende der Testversion nicht automatisch gesichert"
+      "Der Arbeitsbereich wird am Ende der Testversion nicht automatisch gesichert"
     ],
     "buttonLabel": "Kostenlos testen"
   },
@@ -19,10 +19,10 @@
     "id": "standard",
     "tag": "BELIEBT",
     "highlight": true,
-    "name": "Standard",
-    "period": " / Monat / Sandbox",
+    "name": "Standardpaket",
+    "period": " / Monat / Arbeitsbereich",
     "features": [
-      "25 GB Speicher + mindestens 4 GiB nutzbarer Arbeitsspeicher in einer dauerhaft online verfügbaren Sandbox",
+      "25 GB Speicher + mindestens 4 GiB nutzbarer Arbeitsspeicher in einem dauerhaft online verfügbaren Arbeitsbereich",
       "Enthält monatlich Modell-Tokens im Wert von 20 US-Dollar",
       "Eigene Modellanbieter: Codex, OpenRouter, Zen, Hermes, Mimo und weitere",
       "Browser mit Oberfläche und Echtzeitfreigabe",
@@ -39,9 +39,9 @@
     "tag": "",
     "highlight": false,
     "name": "Einmonatige Testversion",
-    "period": " / Monat / Sandbox",
+    "period": " / Monat / Arbeitsbereich",
     "features": [
-      "Enthält alle Funktionen von Standard",
+      "Enthält alle Funktionen des Standardpakets",
       "Volles Erlebnis für einen Monat",
       "Unterstützt Alipay",
       "Nach Verbrauch zahlen, keine automatische Abrechnung",
@@ -57,9 +57,9 @@
     "tag": "BESTER WERT",
     "highlight": false,
     "name": "Jahresplan",
-    "period": " / Jahr / Sandbox",
+    "period": " / Jahr / Arbeitsbereich",
     "features": [
-      "Enthält alle Funktionen von Standard",
+      "Enthält alle Funktionen des Standardpakets",
       "Bestes Preis-Leistungs-Verhältnis"
     ],
     "buttonLabel": "Jahresplan abonnieren"

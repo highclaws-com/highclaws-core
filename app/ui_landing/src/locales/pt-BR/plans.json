@@ -6,12 +6,12 @@
     "name": "Teste",
     "period": "",
     "features": [
-      "Inclui todos os recursos Standard (com uma pequena quantidade de tokens de modelos para experimentar)",
+      "Inclui todos os recursos do plano Padrão (com uma pequena quantidade de tokens de modelos para experimentar)",
       "Inclui 4 horas consecutivas de teste grátis por mês",
       "O teste pode ser estendido com código de convite"
     ],
     "warnings": [
-      "O sandbox não será salvo automaticamente quando o teste terminar"
+      "O ambiente não será salvo automaticamente quando o teste terminar"
     ],
     "buttonLabel": "Teste grátis"
   },
@@ -19,18 +19,18 @@
     "id": "standard",
     "tag": "POPULAR",
     "highlight": true,
-    "name": "Standard",
-    "period": " / mês / sandbox",
+    "name": "Padrão",
+    "period": " / mês / ambiente",
     "features": [
-      "25 GB de armazenamento + pelo menos 4 GiB de memória utilizável em sandbox sempre on-line",
+      "25 GB de armazenamento + pelo menos 4 GiB de memória utilizável em um ambiente sempre disponível",
       "Inclui US$ 20 em tokens de modelos por mês",
       "Use seus provedores: Codex, OpenRouter, Zen, Hermes, Mimo e mais",
       "Navegador com interface e compartilhamento em tempo real",
       "Navegador de arquivos na nuvem com Rsync e WebDAV",
       "Tarefas agendadas e lista visual com registros",
-      "Backups automáticos de arquivos e memórias de IA",
+      "Cópias de segurança automáticas de arquivos e memórias de IA",
       "Conecte Telegram, Discord, Slack, Feishu, WeChat, Line e mais",
-      "Backup e pausa automática após mais de um mês sem atividade"
+      "Cópia de segurança e pausa automática após mais de um mês sem atividade"
     ],
     "buttonLabel": "Assinar agora"
   },
@@ -39,13 +39,13 @@
     "tag": "",
     "highlight": false,
     "name": "Teste de um mês",
-    "period": " / mês / sandbox",
+    "period": " / mês / ambiente",
     "features": [
-      "Inclui todos os recursos Standard",
+      "Inclui todos os recursos do plano Padrão",
       "Experiência completa por um mês",
       "Compatível com Alipay",
       "Pague conforme usar, sem cobrança automática",
-      "Backup automático ao fim do teste"
+      "Cópia de segurança automática ao fim do teste"
     ],
     "warnings": [
       "O saldo da conta não pode ser usado em planos de pagamento único"
@@ -57,9 +57,9 @@
     "tag": "MELHOR VALOR",
     "highlight": false,
     "name": "Anual",
-    "period": " / ano / sandbox",
+    "period": " / ano / ambiente",
     "features": [
-      "Inclui todos os recursos Standard",
+      "Inclui todos os recursos do plano Padrão",
       "Melhor custo-benefício"
     ],
     "buttonLabel": "Assinar anual"

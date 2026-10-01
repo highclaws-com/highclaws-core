@@ -6,12 +6,12 @@
     "name": "Prueba",
     "period": "",
     "features": [
-      "Incluye todas las funciones Standard (con una pequeña cantidad de tokens de modelos para probar)",
+      "Incluye todas las funciones del plan Estándar (con una pequeña cantidad de tokens de modelos para probar)",
       "Incluye 4 horas consecutivas de prueba gratis al mes",
       "La prueba se puede ampliar con un código de invitación"
     ],
     "warnings": [
-      "La sandbox no se respaldará automáticamente cuando termine la prueba"
+      "El entorno no se respaldará automáticamente cuando termine la prueba"
     ],
     "buttonLabel": "Prueba gratuita"
   },
@@ -19,10 +19,10 @@
     "id": "standard",
     "tag": "POPULAR",
     "highlight": true,
-    "name": "Standard",
-    "period": " / mes / sandbox",
+    "name": "Estándar",
+    "period": " / mes / entorno",
     "features": [
-      "25 GB de almacenamiento + al menos 4 GiB de memoria disponible en una sandbox siempre en línea",
+      "25 GB de almacenamiento + al menos 4 GiB de memoria disponible en un entorno siempre en línea",
       "Incluye 20 USD en tokens de modelos cada mes",
       "Usa tus propios proveedores: Codex, OpenRouter, Zen, Hermes, Mimo y más",
       "Navegador con interfaz y uso compartido en tiempo real",
@@ -39,9 +39,9 @@
     "tag": "",
     "highlight": false,
     "name": "Prueba de un mes",
-    "period": " / mes / sandbox",
+    "period": " / mes / entorno",
     "features": [
-      "Incluye todas las funciones Standard",
+      "Incluye todas las funciones del plan Estándar",
       "Experiencia completa durante un mes",
       "Compatible con Alipay",
       "Pago por uso, sin facturación automática",
@@ -57,9 +57,9 @@
     "tag": "MEJOR VALOR",
     "highlight": false,
     "name": "Anual",
-    "period": " / año / sandbox",
+    "period": " / año / entorno",
     "features": [
-      "Incluye todas las funciones Standard",
+      "Incluye todas las funciones del plan Estándar",
       "La mejor relación calidad-precio"
     ],
     "buttonLabel": "Suscribirse anualmente"

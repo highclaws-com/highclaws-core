@@ -6,7 +6,7 @@
     "name": "Essai",
     "period": "",
     "features": [
-      "Toutes les fonctionnalités Standard incluses (avec un petit quota de jetons de modèles pour essayer)",
+      "Toutes les fonctionnalités Classique incluses (avec un petit quota de jetons de modèles pour essayer)",
       "Comprend 4 heures consécutives d'essai gratuit par mois",
       "La durée de l'essai peut être prolongée via un code d'invitation"
     ],
@@ -19,7 +19,7 @@
     "id": "standard",
     "tag": "POPULAIRE",
     "highlight": true,
-    "name": "Standard",
+    "name": "Classique",
     "period": " / mois / bac à sable",
     "features": [
       "Bac à sable toujours en ligne avec 25 Go de stockage + au moins 4 GiB de mémoire utilisable",
@@ -41,7 +41,7 @@
     "name": "Essai d'un mois",
     "period": " / mois / bac à sable",
     "features": [
-      "Toutes les fonctionnalités Standard incluses",
+      "Toutes les fonctionnalités Classique incluses",
       "Expérience complète pendant un mois",
       "Prend en charge Alipay",
       "Paiement à l'usage, pas de facturation automatique",
@@ -59,7 +59,7 @@
     "name": "Annuel",
     "period": " / année / bac à sable",
     "features": [
-      "Toutes les fonctionnalités Standard incluses",
+      "Toutes les fonctionnalités Classique incluses",
       "Excellent rapport qualité-prix"
     ],
     "buttonLabel": "S'abonner à l'année"
