@@ -161,6 +161,14 @@
                 && !sandboxState.isDeletionStarted(slotProps.node.data.status)"
             >
               <div style="display: flex; gap: 0.5rem; align-items: center; color: var(--p-text-color-secondary);">
+                <a
+                  v-if="slotProps.node.data.homepage === 'live'"
+                  :href="`${slotProps.node.data.hostUrl}/`"
+                  target="_blank" rel="noopener"
+                  v-tooltip.top="$t('sandbox_homepage')"
+                  :aria-label="$t('sandbox_homepage')"
+                  style="color: inherit; font-size: 1.25rem;"
+                ><i class="pi pi-home"></i></a>
                 <template v-for="c in slotProps.node.data.connectors" :key="`${c.profile_id}:${c.provider}`">
                   <img
                     v-if="!connectorIcon(c.provider).startsWith('pi ')"
@@ -987,6 +995,7 @@ const nodes = computed(() => {
         scheduledUnreadCount: details.scheduledUnreadCount,
         created_at: item.init_timestamp,
         connectors: details.connectors || [],
+        homepage: details.homepage,
         modelProxyStats: details.modelProxyStats || {},
         provision_id: item.provision_id,
         rid: item.id,
@@ -1127,7 +1136,8 @@ const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp, mappedPort
   const remoteDesktopStatus = ov.data.guacamole?.status
   return {
     children, agents, connectors, initializationStatus,
-    modelProxyStats, scheduledUnreadCount, remoteDesktopStatus
+    modelProxyStats, scheduledUnreadCount, remoteDesktopStatus,
+    homepage: ov.data.homepage
   }
 }
 
