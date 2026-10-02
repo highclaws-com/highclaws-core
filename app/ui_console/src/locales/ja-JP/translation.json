@@ -320,7 +320,7 @@
   "err_trigger_backup": "バックアップを開始できませんでした。しばらくしてからもう一度お試しください。",
   "orphan_storage": "ファイルバックアップ",
   "error_code_vps_quota_exceeded": "サンドボックスの上限に達しました（{pricing-link}）。",
-  "error_code_bkt_quota_exceeded": "バックアップ数が上限に達しました。バックアップを復元するか、いずれかを削除してから新しいサンドボックスを作成してください。",
+  "error_code_bkt_quota_exceeded": "新しいサンドボックスを作成するには、十分なバックアップ枠を確保する必要があります。バックアップストレージを1つ選択して使用するか、1つ削除してください。",
   "error_code_vps_quota_denied": "プランに登録していないか、今月の試用時間を使い切りました（{pricing-link}）。",
   "error_code_host_capacity_unavailable": "サーバー容量が一時的に不足しています。しばらくしてからもう一度お試しください。",
   "log_off": "ログアウト",

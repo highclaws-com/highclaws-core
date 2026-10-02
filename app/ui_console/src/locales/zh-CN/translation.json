@@ -320,7 +320,7 @@
   "err_trigger_backup": "启动备份失败，请稍后再试。",
   "orphan_storage": "文件备份",
   "error_code_vps_quota_exceeded": "您的沙箱配额已用尽（{pricing-link}）。",
-  "error_code_bkt_quota_exceeded": "备份数量已达上限：请恢复一个备份，或删除一个备份后再创建新沙箱。",
+  "error_code_bkt_quota_exceeded": "新建沙箱必须预留足够的备份限额，请选择使用或者删除一份备份存储。",
   "error_code_vps_quota_denied": "您尚未订阅任何套餐，或者本月试用时长已耗尽（{pricing-link}）。",
   "error_code_host_capacity_unavailable": "服务器容量暂时不足，请稍后重试。",
   "log_off": "退出登录",

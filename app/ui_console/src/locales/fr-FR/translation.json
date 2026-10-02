@@ -320,7 +320,7 @@
   "err_trigger_backup": "Impossible de lancer la sauvegarde. Veuillez réessayer plus tard.",
   "orphan_storage": "Sauvegarde de fichiers",
   "error_code_vps_quota_exceeded": "Quota de sandbox épuisé ({pricing-link}).",
-  "error_code_bkt_quota_exceeded": "Nombre maximal de sauvegardes atteint : restaurez une sauvegarde ou supprimez-en une pour créer une nouvelle sandbox.",
+  "error_code_bkt_quota_exceeded": "Pour créer une nouvelle sandbox, vous devez réserver un quota de sauvegarde suffisant. Choisissez un stockage de sauvegarde à utiliser, ou supprimez-en un.",
   "error_code_vps_quota_denied": "Vous n'avez souscrit à aucun plan ou vos heures d'essai mensuelles ont été épuisées ({pricing-link}).",
   "error_code_host_capacity_unavailable": "La capacité du serveur est temporairement indisponible. Veuillez réessayer plus tard.",
   "log_off": "Se déconnecter",

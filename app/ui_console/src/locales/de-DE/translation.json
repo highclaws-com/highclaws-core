@@ -320,7 +320,7 @@
   "err_trigger_backup": "Sicherung konnte nicht gestartet werden. Bitte versuchen Sie es später erneut.",
   "orphan_storage": "Dateisicherung",
   "error_code_vps_quota_exceeded": "Sandbox-Kontingent aufgebraucht ({pricing-link}).",
-  "error_code_bkt_quota_exceeded": "Maximale Anzahl an Sicherungen erreicht: Stellen Sie eine Sicherung wieder her oder löschen Sie eine, um eine neue Sandbox zu erstellen.",
+  "error_code_bkt_quota_exceeded": "Für eine neue Sandbox muss ausreichend Sicherungskontingent reserviert sein. Wählen Sie einen Sicherungsspeicher zur Verwendung aus oder löschen Sie einen.",
   "error_code_vps_quota_denied": "Sie haben keinen Plan abonniert oder Ihre monatlichen Teststunden sind aufgebraucht ({pricing-link}).",
   "error_code_host_capacity_unavailable": "Serverkapazität ist vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut.",
   "log_off": "Abmelden",
