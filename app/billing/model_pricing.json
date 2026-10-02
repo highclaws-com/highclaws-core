@@ -8,44 +8,10 @@
     "output_price": 0.28,
     "cache_read_price": 0.0028
   },
-  "highclaws/claude-opus-4-6-thinking": {
-    "input_price": 5,
-    "output_price": 25,
-    "cache_read_price": 0.5,
-    "cache_write_price": 6.25
-  },
-  "highclaws/gemini-pro-agent": {
-    "input_price": 2,
-    "output_price": 12,
-    "cache_read_price": 0.2
-  },
-  "highclaws/gemini-3.7-flash-high": {
-    "input_price": 0.75,
-    "output_price": 3.75,
-    "cache_read_price": 0.075
-  },
   "highclaws/gemini-3.8-flash-high": {
     "input_price": 0.75,
     "output_price": 3.75,
     "cache_read_price": 0.075
-  },
-  "highclaws/gpt-5.6-luna": {
-    "input_price": 0.2,
-    "output_price": 1.2,
-    "cache_read_price": 0.02,
-    "cache_write_price": 0.25
-  },
-  "highclaws/gpt-5.6-sol": {
-    "input_price": 4,
-    "output_price": 20,
-    "cache_read_price": 0.4,
-    "cache_write_price": 5
-  },
-  "highclaws/gpt-5.6-terra": {
-    "input_price": 2,
-    "output_price": 12,
-    "cache_read_price": 0.2,
-    "cache_write_price": 2.5
   },
   "highclaws/gpt-reserve": {
     "input_price": 0.2,
@@ -53,55 +19,10 @@
     "cache_read_price": 0.02,
     "cache_write_price": 0.25
   },
-  "highclaws/glm-5.3-flash": {
-    "input_price": 0.15,
-    "output_price": 0.5,
-    "cache_read_price": 0.03
-  },
-  "highclaws/mimo-v2.5": {
-    "input_price": 0.14,
-    "output_price": 0.28,
-    "cache_read_price": 0.0028
-  },
-  "highclaws/mimo-v2.5-pro": {
-    "input_price": 0.435,
-    "output_price": 0.87,
-    "cache_read_price": 0.003625
-  },
   "highclaws/deepseek-flash": {
     "input_price": 0.15,
     "output_price": 0.6,
     "cache_read_price": 0.003
-  },
-  "highclaws/deepseek-v4-flash": {
-    "input_price": 0.15,
-    "output_price": 0.6,
-    "cache_read_price": 0.003
-  },
-  "highclaws/deepseek-v4-pro": {
-    "input_price": 0.66,
-    "output_price": 1.98,
-    "cache_read_price": 0.022
-  },
-  "highclaws/ox-alpha-free": {
-    "input_price": 0,
-    "output_price": 0,
-    "cache_read_price": 0
-  },
-  "highclaws/mimo-v2.5-free": {
-    "input_price": 0,
-    "output_price": 0,
-    "cache_read_price": 0
-  },
-  "highclaws/x-preview-f-free": {
-    "input_price": 0,
-    "output_price": 0,
-    "cache_read_price": 0
-  },
-  "highclaws/hy3-free": {
-    "input_price": 0,
-    "output_price": 0,
-    "cache_read_price": 0
   },
   "highclaws/mimo-v2.6-flash": {
     "input_price": 0.14,
@@ -112,5 +33,16 @@
     "input_price": 0.435,
     "output_price": 0.87,
     "cache_read_price": 0.003625
+  },
+  "highclaws/highclaws-flash": {
+    "input_price": 0.15,
+    "output_price": 0.6,
+    "cache_read_price": 0.003
+  },
+  "highclaws/highclaws-pro": {
+    "input_price": 2,
+    "output_price": 10,
+    "cache_read_price": 0.1,
+    "cache_write_price": 2.5
   }
 }

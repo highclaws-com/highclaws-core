@@ -22,26 +22,13 @@ MODELS_DEV_URL = "https://models.dev/api.json"
 # authoritative models.dev provider/model whose metadata it inherits.
 MODEL_REMAPPINGS = {
     "highclaws": {
-        "claude-opus-4-6-thinking": "anthropic/claude-opus-4-6",
-        "gemini-pro-agent": "google/gemini-3.1-pro-preview",
-        "gemini-3.7-flash-high": "google/gemini-3.7-flash",
         "gemini-3.8-flash-high": "google/gemini-3.8-flash",
-        "gpt-5.6-luna": "openai/gpt-5.6-luna",
-        "gpt-5.6-sol": "openai/gpt-5.6-sol",
-        "gpt-5.6-terra": "openai/gpt-5.6-terra",
         "gpt-reserve": "openai/gpt-5.6-luna",
-        "glm-5.3-flash": "opencode-go/glm-5.3-flash",
-        "mimo-v2.5": "opencode-go/mimo-v2.5",
-        "mimo-v2.5-pro": "opencode-go/mimo-v2.5-pro",
         "deepseek-flash": "deepseek/deepseek-flash",
-        "deepseek-v4-flash": "opencode-go/deepseek-v4-flash",
-        "deepseek-v4-pro": "opencode-go/deepseek-v4-pro",
-        "ox-alpha-free": "opencode-go/ox-alpha-free",
-        "mimo-v2.5-free": "opencode/mimo-v2.5-free",
-        "x-preview-f-free": "opencode/x-preview-f-free",
-        "hy3-free": "opencode/hy3-preview-free",
         "mimo-v2.6-flash": "opencode-go/mimo-v2.6-flash",
         "mimo-v2.6-pro": "opencode-go/mimo-v2.6-pro",
+        "highclaws-flash": "deepseek/deepseek-flash",
+        "highclaws-pro": "openai/gpt-6.1-sol",
     },
 }
 
