@@ -81,6 +81,25 @@ updates the shared period stats with an S3 lock to avoid lost updates from
 concurrent sandboxes. The stats object includes the accumulated raw metrics
 and their `used_s3_cents` estimate.
 
+Counters (`transferred_files`, `transferred_bytes`, `deleted_entries`) are
+summed across all sandboxes of the user. Gauges (`total_files`,
+`total_bytes`) are kept per `JFS_S3_KEY_NAME`, so each backup replaces only
+its own entry; storage cost sums `total_bytes` across all entries:
+
+```json
+{
+  "transferred_files": 12,
+  "transferred_bytes": 3400,
+  "deleted_entries": 1,
+  "total_files": {"user5-A": 30, "user5-B": 20},
+  "total_bytes": {"user5-A": 30, "user5-B": 20},
+  "used_s3_cents": 1
+}
+```
+
+A deleted sandbox's gauge entry stays until the period ends, so its stored
+bytes keep counting toward that period's usage.
+
 `app/billing/worker.py` polls open current periods every
 `BILLING_S3_USAGE_REFRESH_INTERVAL_SECONDS` (default `60`) in batches of
 `BILLING_S3_USAGE_REFRESH_BATCH_LIMIT` (default `100`). It copies
