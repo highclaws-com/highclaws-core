@@ -1041,6 +1041,21 @@ services:
       timeout: 5s
       retries: 5
 
+  # Gateway labels support only one destination port per container.
+  # So we need a dedicated proxy to send home page requests to port 8089.
+  sandbox_root:
+    image: gogost/gost:3.2
+    restart: always
+    command: ["-L=tcp://:8089/sandbox_env:8089?limiter.in=10MB&limiter.out=10MB"]
+    depends_on:
+      - sandbox_env
+    networks:
+      - untrusted_net
+    labels:
+      gateway.route: _root_
+      gateway.port: 8089
+      gateway.limits: '{"rate":20,"burst":40,"conn":8}'
+
 networks:
   proxy_net:
     attachable: true
