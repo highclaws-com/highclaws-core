@@ -254,7 +254,10 @@ def _delete_unentitled_orphan_bkts():
     from main import sandbox_orphan_bkt_delete
     for uid in users:
         try:
-            if _get_vps_quota(uid)["total_vps_units"] > 0:
+            if (
+                _get_vps_quota(uid)["total_vps_units"] > 0
+                and not _free_trial_exhausted(uid)
+            ):
                 continue
             for orphan in db_get_orphan_bkts(uid, limit=100):
                 print(
