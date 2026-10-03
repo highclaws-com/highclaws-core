@@ -147,7 +147,7 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 
 | Method | Path | External Auth | Description |
 | :--- | :--- | :--- | :--- |
-| **POST** | `/admission/api/v1/code/redeem` | **JWT** | Redeems invite code for subscriptions bonus. |
+| **POST** | `/admission/api/v1/code/redeem` | **JWT** | Redeems invite code: trial-hour bonus on the subscription, model-quota bonus for the current billing period. |
 | **GET** | `/admission/api/v1/code/validate/{invite_code}`| **JWT** | Validates invitation code status. |
 | **GET** | `/admission/api/v1/waitlist/emails` | **JWT** | Lists user's verified waitlist destinations. |
 | **PUT** | `/admission/api/v1/waitlist` | **JWT** | Joins waitlist queue with priority boost options. |

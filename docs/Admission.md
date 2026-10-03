@@ -235,9 +235,19 @@ Payload:
 Redemption is for users with an active-like Billing subscription. Admission:
 
 1. Validates and locks the `AdmissionCode` row with `SELECT ... FOR UPDATE`.
-2. Merges `AdmissionCode.bonus` into `BillingSubs.bonus`.
-3. Increments `AdmissionCode.used_count`.
-4. Deletes the user from `AdmissionQueue`.
+2. Sets `BillingSubs.trial_hours_addition` to the code's
+   `trial_hours_addition`, and resets trial clocks.
+3. Writes the code's `model_quota_dollars_addition` to the open
+   `BillingUsage` row and resets model usage.
+4. Increments `AdmissionCode.used_count`.
+5. Deletes the user from `AdmissionQueue`.
+
+Each bonus is granted once:
+
+- **Model quota** applies to the billing period it was redeemed in. A renewal
+  creates a new usage row without it.
+- **Trial hours** apply to the first trial after redeem. When the trial
+  heartbeat starts a later trial, it resets `trial_hours_addition` to `0`.
 
 `SELECT ... FOR UPDATE` takes an exclusive row lock on the selected code row
 until the transaction commits or rolls back. A concurrent `SELECT ... FOR UPDATE`
@@ -318,21 +328,20 @@ Users stay in `AdmissionQueue` until they redeem a code or call
 
 ## Billing Integration
 
-### `BillingSubs.bonus`
+### Redeemed Bonus Storage
 
-Billing has:
+The trial-hour bonus is stored on the subscription:
 
 ```sql
-bonus JSONB NOT NULL DEFAULT '{}'::jsonb
+-- BillingSubs
+trial_hours_addition INTEGER NOT NULL DEFAULT 0  -- 164
 ```
 
-Redeemed benefits are stored as:
+The model bonus is stored on the open billing-period usage row:
 
-```json
-{
-  "trial_hours_addition": 164,
-  "model_quota_dollars_addition": 10
-}
+```sql
+-- BillingUsage
+model_quota_dollars_addition INTEGER NOT NULL DEFAULT 0  -- 10
 ```
 
 `/api/v1/quota/vps/free-trial-usage` calculates effective trial quota as:
@@ -340,13 +349,13 @@ Redeemed benefits are stored as:
 ```sql
 (
   plan.monthly_quota__trial_hours
-  + COALESCE((sub.bonus->>'trial_hours_addition')::integer, 0)
+  + sub.trial_hours_addition
 ) * 3600
 ```
 
 The effective model quota is the plan quota multiplied by subscription quantity,
-plus `model_quota_dollars_addition`, converted to the quota engine's internal
-microdollar unit.
+plus the open usage row's `model_quota_dollars_addition`, converted to the
+quota engine's internal microdollar unit.
 
 ### Active-Plan Redeem
 
@@ -356,8 +365,9 @@ Existing subscribers call Admission directly:
 POST /admission/api/v1/code/redeem
 ```
 
-Admission applies the bonus to the active-like Billing subscription and consumes
-the code in one database transaction.
+Admission applies the trial-hour bonus to the active-like Billing subscription,
+the model bonus to its open usage row, and consumes the code in one database
+transaction.
 
 ### Checkout-Time Redeem
 

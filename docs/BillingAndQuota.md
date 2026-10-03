@@ -271,11 +271,13 @@ billed. The public
 
 ```text
 quota_per_plan_quantity[plan.name] × subscription quantity
-  + BillingSubs.bonus.model_quota_dollars_addition × 1,000,000
+  + BillingUsage.model_quota_dollars_addition × 1,000,000
   - user usage
 ```
 
-The invite-code model quota addition defaults to zero and is measured in dollars.
+The invite-code model quota addition defaults to zero and is measured in
+dollars. It is stored on the open `BillingUsage` row, so it applies to the
+billing period it was redeemed in and does not repeat after renewal.
 
 `sandbox_mgr` polls this quota and stops ClawShell when its local ledger reaches
 the limit. `GET /api/v1/quota/free-model` returns the raw model-usage JSON, so
