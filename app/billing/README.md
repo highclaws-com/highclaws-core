@@ -22,7 +22,7 @@ FastAPI billing service for Stripe-backed plans, subscriptions, usage periods, a
 - `GET /api/v1/quota/vps`: total VPS units available for a user.
 - `GET /api/v1/quota/vps/free-trial-usage`: rolling 30-day wall-clock free-trial VPS usage for a user.
 - `POST /internal/vps/trial-heartbeat/{uid}`: starts the user's trial timer when a VPS is actively used, unless the rolling trial is exhausted.
-- `GET /api/v1/quota/storage`: total S3 quota cents and current usage for a user.
+- `GET /api/v1/quota/storage`: total S3 quota cents and current usage for a user. This monthly dollar budget renews each billing period; it does not limit how many backups a user may keep (see `docs/BillingAndQuota.md`).
 
 User-facing API calls identify the user with the `X-User-Uid` header.
 

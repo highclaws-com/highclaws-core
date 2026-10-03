@@ -86,6 +86,11 @@ Deleting a sandbox with `preserve_bkt=true` leaves its `ProvisionBkt` row in
 `success` while the `Sandbox` row becomes `deleted`. The orphan-storage endpoint
 lists this row as recoverable storage.
 
+Preserving storage keeps the latest completed backup; it does not trigger a
+final backup. Orphan backups are retained only while the user is entitled and
+consume storage slots, not the monthly S3 dollar budget. See
+[Two Independent Storage Limits](BillingAndQuota.md#two-independent-storage-limits).
+
 Starting a restore calls `db_claim_orphan_bkt()`. Its single conditional SQL
 update changes the source row from `success` to `claimed`. Concurrent requests
 cannot claim the same row because only one update can match `status = 'success'`.
@@ -134,7 +139,7 @@ There are two paths that may delete S3 objects:
   sandbox when storage is not preserved;
 - `DELETE /api/v1/orphan-bkt/{provision_id}`, which explicitly deletes orphan
   storage. The billing enforcer also calls it for users without an entitled
-  subscription.
+  subscription or with an exhausted free trial.
 
 `task_teardown_s3_bucket()` deletes at most `S3_CLEANUP_OBJ_LIMIT` objects per
 call. If more objects remain, it returns `cleanup`; the cleanup worker continues
