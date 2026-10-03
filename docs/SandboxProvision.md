@@ -15,8 +15,8 @@ RQ jobs:
 3. Provision the VPS with `ProvisionVPS`.
 4. Provision the APISIX mTLS route with `ProvisionProxy`.
 
-For non-admin users, the API first tries to claim a prebuilt sandbox. If no
-prebuilt node is available, it provisions a new bucket, VPS, and proxy route.
+Every request provisions a new VPS and proxy route. Storage is either a new
+bucket or an existing orphan backup selected for recovery.
 
 The VPS provider is selected by `CLOUD_INIT_SPEC_PROVIDER_VPS`; supported
 values are `gce`, `selfhost`, and `localhost`.
@@ -163,9 +163,7 @@ from these injected environment values.
 example, `zh-CN`). Tutorial translation keys and top-level directories use the
 same exact locale tags.
 
-For admin prebuilds, it renames the sandbox to `__prebuilt__`.
-
-For normal users, it asks the provision API to initialize the requested agents.
+It asks the provision API to initialize the requested agents.
 
 This means VPS provisioning success and full sandbox readiness are separate
 milestones. The VPS can exist and have a route before the sandbox manager has

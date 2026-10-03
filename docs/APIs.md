@@ -201,7 +201,6 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | **PUT** | `/mgr/api/v1/reload/connectors` | **JWT (Owner)** | Overwrites sandbox connector configs. |
 | **GET** | `/mgr/api/v1/timezone` | **JWT (Owner)** | Gets active timezone. |
 | **POST** | `/mgr/api/v1/reload/timezone` | **JWT (Owner)** | Applies new timezone. |
-| **POST** | `/mgr/api/v1/reload/locale` | **JWT (Owner)** | Applies new locale. |
 | **GET** | `/mgr/api/v1/prompt/persona` | **JWT (Owner)** | Gets current system prompt. |
 | **PUT** | `/mgr/api/v1/prompt/persona` | **JWT (Owner)** | Sets new system prompt. |
 

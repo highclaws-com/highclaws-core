@@ -31,8 +31,6 @@ from task_utils import (
     run_bare_task,
     provision_tables,
     provision_summary,
-    claim_prebuilt_node,
-    assign_available,
     soft_delete_provision_records,
     hard_delete_provision_records,
     lock_connector_updates,
@@ -48,9 +46,7 @@ from task_utils import (
     sandbox_reload_relay,
     sandbox_persona_prompt_relay,
     sandbox_timezone_relay,
-    sandbox_locale_relay,
     sandbox_agents_reload_task,
-    sandbox_touch_disk_relay,
     relay_sandbox_mgr_request,
     relay_sandbox_metrics_request,
     revoke_model_pool_keys,
@@ -88,7 +84,6 @@ provision_tables_teardown_fn_table = dict(
     ProvisionProxy=task_teardown_mtls_proxy,
 )
 
-INIT_DISK_NAME = os.environ['SANDBOX_INIT_DISK_NAME']
 connectors_api_url = os.getenv('CONNECTORS_API_URL')
 MAX_SANDBOX_AGENTS = int(os.environ["MAX_SANDBOX_AGENTS"])
 
@@ -133,7 +128,7 @@ def sandbox_provision_start(
 
     init_agent_dicts = [agent.model_dump() for agent in init_agents] if init_agents else []
     try:
-        init_agent_models = guard_and_resolve_agent_models(
+        guard_and_resolve_agent_models(
             init_agent_dicts, uid
         )
     except UserFacingError as e:
@@ -184,14 +179,6 @@ def sandbox_provision_start(
     bkt_key = None
     claimed_bkt = []
     provision_id = new_uuid(16)
-    def_job = None
-    bkt_job = None
-    vps_job = None
-    proxy_job = None
-    touch_disk_job = None
-    init_job = None
-    timezone_job = None
-    locale_job = None
     node_id = new_uuid(4)
 
     if recover_provision_id:
@@ -204,120 +191,54 @@ def sandbox_provision_start(
         bkt_key = res['bkt_result']['bucket_key']
         claimed_bkt.append(res['bkt_rid'])
 
-    if uid == 1:
-        def_job = run_provision(redis_queue, "Sandbox", uid, provision_id,
-                                dict(name=name, node_id=node_id))
-        if bkt_key:
-            bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
-                                    partial(task_attach_s3_bucket, bkt_key, tier, s3_provider),
-                                    release_claimed_on_failure=claimed_bkt)
-        else:
-            bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
-                                    partial(task_provision_s3_bucket, tier, s3_provider))
-        vps_job = run_provision(redis_queue, "ProvisionVPS", uid, provision_id,
-                                partial(task_provision_vps_node, tier, [], node_id),
-                                dep_jobs=[bkt_job], release_claimed_on_failure=claimed_bkt)
-    else:
-        try:
-            free_node = claim_prebuilt_node(
-                uid, name, vps_unit, "Sandbox", provision_tables[:-1],
-                require_ready_magic_name=bool(init_agent_dicts),
-                in_transaction=lambda cur: billing_enforcer.guard_units(cur, uid, quota, vps_unit)
-            ) if not bkt_key else None  # attaching always provisions fresh
-
-        except UserFacingError as e:
-            raise HTTPException(status_code=403, detail={"code": e.code, "message": str(e)})
-
-        if free_node is None:
-            try:
-                def_job = run_provision(
-                    redis_queue, "Sandbox", uid, provision_id,
-                    dict(name=name, node_id=node_id, vps_unit=vps_unit),
-                    in_transaction=lambda cur: billing_enforcer.guard_units(cur, uid, quota, vps_unit)
-                )
-            except Exception as e:
-                db_release_claimed_bkts(claimed_bkt, uid, provision_id)
-                if isinstance(e, UserFacingError):
-                    raise HTTPException(
-                        status_code=403,
-                        detail={"code": e.code, "message": str(e)}
-                    )
-                raise
-            if bkt_key:
-                bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
-                                        partial(task_attach_s3_bucket, bkt_key, tier, s3_provider),
-                                        release_claimed_on_failure=claimed_bkt)
-            else:
-                bkt_job = run_provision(redis_queue, "ProvisionBkt", uid, provision_id,
-                                        partial(task_provision_s3_bucket, tier, s3_provider))
-            vps_job = run_provision(redis_queue, "ProvisionVPS", uid, provision_id,
-                                    partial(task_provision_vps_node, tier, init_agent_dicts, node_id,
-                                            timezone=timezone, locale=locale),
-                                    dep_jobs=[bkt_job], release_claimed_on_failure=claimed_bkt)
-            proxy_job = run_provision(redis_queue, "ProvisionProxy", uid, provision_id,
-                                      task_provision_mtls_proxy, dep_jobs=[vps_job],
-                                      release_claimed_on_failure=claimed_bkt)
-        else:
-            provision_id = free_node['provision_id']
-            node_id = free_node['node_id']
-            def_job = bkt_job = vps_job = None
-            mock_job = run_provision(redis_queue, "ProvisionVPS", uid, None,
-                                    partial(assign_available, provision_id))
-            proxy_job = run_provision(redis_queue, "ProvisionProxy", uid, provision_id,
-                                      task_provision_mtls_proxy, dep_jobs=[mock_job])
-            touch_disk_job = run_bare_task(
-                redis_queue,
-                partial(
-                    # update timestamp so user does not notice it is pre-built
-                    sandbox_touch_disk_relay, uid,
-                    INIT_DISK_NAME,
-                    proxy_job.id,
-                ),
-                dep_jobs=[proxy_job]
+    try:
+        def_job = run_provision(
+            redis_queue, "Sandbox", uid, provision_id,
+            dict(name=name, node_id=node_id, vps_unit=vps_unit),
+            in_transaction=lambda cur: billing_enforcer.guard_units(
+                cur, uid, quota, vps_unit
+            ),
+        )
+    except Exception as e:
+        db_release_claimed_bkts(claimed_bkt, uid, provision_id)
+        if isinstance(e, UserFacingError):
+            raise HTTPException(
+                status_code=403,
+                detail={"code": e.code, "message": str(e)}
             )
-            if locale:
-                locale_job = run_bare_task(
-                    redis_queue,
-                    partial(
-                        sandbox_locale_relay, uid, provision_id,
-                        locale, None
-                    ),
-                    dep_jobs=[proxy_job]
-                )
-
-            last_job = proxy_job
-            if timezone:
-                timezone_job = run_bare_task(
-                    redis_queue,
-                    partial(
-                        sandbox_timezone_relay, uid, provision_id,
-                        timezone, None
-                    ),
-                    dep_jobs=[last_job]
-                )
-                last_job = timezone_job
-            if init_agent_dicts:
-                init_job = run_bare_task(
-                    redis_queue,
-                    partial(
-                        sandbox_agents_reload_task, uid, provision_id,
-                        init_agent_models,
-                        None,
-                    ),
-                    dep_jobs=[last_job]
-                )
+        raise
+    if bkt_key:
+        bkt_job = run_provision(
+            redis_queue, "ProvisionBkt", uid, provision_id,
+            partial(task_attach_s3_bucket, bkt_key, tier, s3_provider),
+            release_claimed_on_failure=claimed_bkt,
+        )
+    else:
+        bkt_job = run_provision(
+            redis_queue, "ProvisionBkt", uid, provision_id,
+            partial(task_provision_s3_bucket, tier, s3_provider),
+        )
+    vps_job = run_provision(
+        redis_queue, "ProvisionVPS", uid, provision_id,
+        partial(
+            task_provision_vps_node, tier, init_agent_dicts, node_id,
+            timezone=timezone, locale=locale,
+        ),
+        dep_jobs=[bkt_job], release_claimed_on_failure=claimed_bkt,
+    )
+    proxy_job = run_provision(
+        redis_queue, "ProvisionProxy", uid, provision_id,
+        task_provision_mtls_proxy, dep_jobs=[vps_job],
+        release_claimed_on_failure=claimed_bkt,
+    )
 
     return {
         "provision_id": provision_id,
         "node_id": node_id,
-        "def_job_id": def_job.id if def_job else None,
-        "bkt_job_id": bkt_job.id if bkt_job else None,
-        "vps_job_id": vps_job.id if vps_job else None,
-        "proxy_job_id": proxy_job.id if proxy_job else None,
-        "init_job_id": init_job.id if init_job else None,
-        "touch_disk_job_id": touch_disk_job.id if touch_disk_job else None,
-        "timezone_job_id": timezone_job.id if timezone_job else None,
-        "locale_job_id": locale_job.id if locale_job else None,
+        "def_job_id": def_job.id,
+        "bkt_job_id": bkt_job.id,
+        "vps_job_id": vps_job.id,
+        "proxy_job_id": proxy_job.id,
         "recover_provision_id": recover_provision_id,
         "message": "Provisioning enqueued"
     }

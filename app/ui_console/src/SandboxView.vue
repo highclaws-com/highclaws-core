@@ -308,7 +308,7 @@
         :connectors-api-prefix="connectorsApiPrefix"
         :layout-debug="isLayoutDebug"
         :mock-models="mockModels"
-        @submitted="onSandboxCreateSubmitted"
+        @submitted="refreshViewList"
       />
 
       <!-- Resource Usage Dialog -->
@@ -895,7 +895,6 @@ const diskTooltip = (nodeData) => {
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 const rawProvisions = ref([])
 const provisionDetails = ref({})
-const pendingProvisionJobIds = ref({})
 
 const mockNodes = [
   {
@@ -1274,25 +1273,6 @@ const fetchSandboxStatus = async (provision) => {
   return { status, hostUrl, ...overview }
 }
 
-const hasPendingProvisionJob = async (provisionId) => {
-  const jobId = pendingProvisionJobIds.value[provisionId]
-  if (!jobId) return false
-
-  try {
-    const res = await axios.get(`${provisionApiPrefix}job/${jobId}`)
-    if (['queued', 'started', 'deferred'].includes(res.data.status)) {
-      return true
-    }
-  } catch (e) {
-    // If the best-effort job cannot be checked, do not poll forever.
-  }
-
-  /* extract and remove this finished job */
-  const { [provisionId]: _doneJobId, ...rest } = pendingProvisionJobIds.value
-  pendingProvisionJobIds.value = rest
-  return false
-}
-
 let pollTimer = null
 const refreshViewList = async () => {
   if (pollTimer) clearTimeout(pollTimer)
@@ -1321,8 +1301,7 @@ const refreshViewList = async () => {
 
     await Promise.all(rawProvisions.value.map(async (provision) => {
       const details = await fetchSandboxStatus(provision)
-      const hasPendingJob = await hasPendingProvisionJob(provision.provision_id)
-      if (!sandboxState.isSettled(details?.status) || hasPendingJob) {
+      if (!sandboxState.isSettled(details?.status)) {
         hasActiveProvisioning = true
       }
       provisionDetails.value[provision.provision_id] = details
@@ -2317,16 +2296,6 @@ const validateName = () => {
 const isCreateFormInvalid = () => {
   if (createForm.error) return true
   return !createForm.name
-}
-
-const onSandboxCreateSubmitted = (response) => {
-  if (response.data?.provision_id && response.data?.touch_disk_job_id) {
-    pendingProvisionJobIds.value = {
-      ...pendingProvisionJobIds.value,
-      [response.data.provision_id]: response.data.touch_disk_job_id
-    }
-  }
-  refreshViewList()
 }
 
 const initialConfirmDialogState = {

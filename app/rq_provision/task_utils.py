@@ -457,10 +457,9 @@ def run_provision(redis_queue, table, user_uid, provision_id, prov_func_or_field
     if dep_jobs is None:
         dep_jobs = []
 
-    if provision_id is not None:
-        rid = db_add_provision_record(table, user_uid, provision_id, in_transaction=in_transaction)
-    else:
-        rid = None
+    rid = db_add_provision_record(
+        table, user_uid, provision_id, in_transaction=in_transaction
+    )
 
     job_meta = dict(
         provision_id=provision_id,
@@ -711,74 +710,6 @@ def db_claim_orphan_bkt(user_uid: int, provision_id: str,
     with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
         cur.execute(query, (claimed_by_provision_id, user_uid, provision_id))
         return cur.fetchone()
-
-
-def claim_prebuilt_node(user_uid: int, name: str, vps_unit: int,
-                        def_table: str, tables: list[str],
-                        require_ready_magic_name: bool = False, in_transaction=None):
-    joins = "\n".join([
-        f'JOIN "{tab}" ON def.provision_id = "{tab}".provision_id'
-        for tab in tables
-    ])
-    conditions = "\n".join([
-        f'AND "{tab}".status = \'success\''
-        for tab in tables
-    ])
-
-    if require_ready_magic_name:
-        magic_condition = "AND def.name = '__prebuilt__'"
-    else:
-        magic_condition = ""
-
-    query = f"""
-        UPDATE "{def_table}"
-        SET user_uid = %s, name = %s, init_timestamp = %s
-        WHERE id = (
-            SELECT def.id
-            FROM "{def_table}" def
-            {joins}
-            WHERE def.user_uid = 1
-            {conditions}
-            {magic_condition}
-            AND def.vps_unit = %s
-            ORDER BY def.init_timestamp ASC
-            FOR UPDATE SKIP LOCKED
-            LIMIT 1
-        )
-        RETURNING *
-    """
-    try:
-        with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
-            if in_transaction:
-                in_transaction(cur)
-            cur.execute(query, [user_uid, name, datetime.now(timezone.utc), vps_unit])
-            row = cur.fetchone()
-            if not row:
-                return None
-            conn.commit()
-            return row
-    except UserFacingError:
-        raise
-    except Exception as e:
-        print(f"claim_prebuilt_node failed: {e}")
-        return None
-
-
-def assign_available(provision_id, meta=None, dep_result=None):
-    table = meta['table']
-
-    query = f"""
-        SELECT result FROM "{table}"
-        WHERE provision_id = %s
-    """
-
-    with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(query, [provision_id])
-        rows = cur.fetchall()
-
-    if not rows:
-        raise RuntimeError("No available instance to assign")
-    return rows[0]['result']
 
 
 #####################
@@ -1141,28 +1072,6 @@ def db_claim_sandbox_exclusive_key(
     return row[0]
 
 
-def sandbox_touch_disk_relay(user_uid: int, disk_name: str, proxy_job_id: str):
-    job = get_current_job()
-    proxy_job = Job.fetch(proxy_job_id, connection=job.connection)
-    host = proxy_job.result['host']
-    url = f"https://{host}/mgr/api/v1/disk/{disk_name}"
-
-    try:
-        return relay_sandbox_mgr_request(user_uid, url, 'POST')
-    except Exception as e:
-        return {"status": "ignored_error", "error": str(e)}
-
-
-def db_get_sandbox_proxy_host(user_uid, provision_id):
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
-        cur.execute(
-            '''SELECT result->>'host' FROM "ProvisionProxy"
-                WHERE user_uid=%s AND provision_id=%s AND status='success' ''',
-            (user_uid, provision_id),
-        )
-        return cur.fetchone()[0]
-
-
 def lock_connector_updates(cur, uid):
     cur.execute(
         "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
@@ -1181,12 +1090,6 @@ def sandbox_agents_reload_task(user_uid, provision_id, agents, host):
 
 
 def _sandbox_agents_reload_task(user_uid, provision_id, agents, host):
-    if host is None:
-        # Initial model setup runs as a bare task after proxy provisioning.
-        # Unlike run_provision(), run_bare_task() does not inject dependency
-        # results through _vars["dep_result"], so resolve the proxy host here.
-        host = db_get_sandbox_proxy_host(user_uid, provision_id)
-
     models = [agent["model"] for agent in agents if agent["model"] is not None]
 
     selfhost_models = [
@@ -1291,16 +1194,5 @@ def sandbox_persona_prompt_relay(provision_id, items, host, **_vars):
 
 
 def sandbox_timezone_relay(uid, provision_id, timezone_str, host, **_vars):
-    # Sandbox creation runs this as a bare task before the host is known:
-    # host=None -> read it from the ready ProvisionProxy row.
-    host = host or db_get_sandbox_proxy_host(uid, provision_id)
     url = f"https://{host}/mgr/api/v1/reload/timezone"
     return relay_sandbox_mgr_request(uid, url, 'POST', {"timezone": timezone_str})
-
-
-def sandbox_locale_relay(uid, provision_id, locale_str, host):
-    # Sandbox creation runs this as a bare task before the host is known:
-    # host=None -> read it from the ready ProvisionProxy row.
-    host = host or db_get_sandbox_proxy_host(uid, provision_id)
-    url = f"https://{host}/mgr/api/v1/reload/locale"
-    return relay_sandbox_mgr_request(uid, url, 'POST', {"locale": locale_str})

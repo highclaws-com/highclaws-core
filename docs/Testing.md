@@ -56,9 +56,7 @@ Testing sandbox provisioning:
 # testing Redis
 docker exec $(docker ps -q --filter "name=rq_api") \
     bash -c "echo -en 'PING\r\nQUIT\r\n' | nc rq_redis 6379"
-# testing prebuilt and on-demand provisioning via Web API
-docker exec $(docker ps -q --filter "name=rq_api") \
-    curl -H "X-User-Uid: 1" -X POST http://localhost:8000/api/v1/job/sandbox_low_tier1/prebuilt
+# testing on-demand provisioning via Web API
 docker exec $(docker ps -q --filter "name=rq_api") \
     curl -H "X-User-Uid: 4" -X POST http://localhost:8000/api/v1/job/sandbox_low_tier1/foo
 # assuming job_id=xxx-xxx-xxx
