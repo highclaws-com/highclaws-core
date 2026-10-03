@@ -256,11 +256,11 @@ def redeem_admission_code(
             if not admission_code:
                 raise HTTPException(status_code=400, detail="invalid_code")
 
-            # We intentionally ignore linked accounts to keep the logic simple.
+            # Apply the invite code bonus to the active subscription.
             cur.execute(
                 '''
                 UPDATE "BillingSubs"
-                SET bonus = %s, trial_started_at = NULL
+                SET bonus = %s
                 WHERE uid = %s
                   AND paygate_status = ANY(%s)
                 RETURNING bonus
@@ -277,6 +277,23 @@ def redeem_admission_code(
                     status_code=404,
                     detail="active_subscription_required"
                 )
+
+            # Reset trial clocks on current, canceled, and email-linked subscriptions.
+            cur.execute(
+                '''
+                UPDATE "BillingSubs"
+                SET trial_started_at = NULL
+                WHERE uid IN (
+                    SELECT b.uid
+                    FROM "AuthUsedEmail" a
+                    JOIN "AuthUsedEmail" b ON a.email = b.email
+                    WHERE a.uid = %s
+                    UNION
+                    SELECT %s
+                )
+                ''',
+                (uid, uid)
+            )
 
             cur.execute(
                 '''
