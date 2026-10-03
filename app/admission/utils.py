@@ -60,7 +60,7 @@ def get_reserved_sandbox_units():
                         plan.active_usage_bar__vps_unit * sub.quantity AS units,
                         (
                             plan.monthly_quota__trial_hours
-                            + COALESCE((sub.bonus->>'trial_hours_addition')::integer, 0)
+                            + sub.trial_hours_addition
                         ) AS trial_hours
                     FROM "BillingSubs" sub
                     JOIN "BillingPlans" plan ON sub.plan_id = plan.id

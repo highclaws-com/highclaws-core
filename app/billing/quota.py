@@ -226,10 +226,7 @@ def get_user_model_quota(uid: int):
                     usage.used_quota__model_tokens,
                     sub.quantity AS plan_quantity,
                     plan.name AS plan_name,
-                    COALESCE(
-                        (sub.bonus->>'model_quota_dollars_addition')::bigint,
-                        0
-                    ) AS model_quota_dollars_addition
+                    usage.model_quota_dollars_addition
                 FROM "BillingSubs" sub
                 JOIN "BillingPlans" plan ON plan.id = sub.intended_plan_id
                 JOIN "BillingUsage" usage ON usage.sub_id = sub.id
@@ -314,10 +311,7 @@ def _accumulate_model_usage(cur, totals):
                 usage.used_quota__model_tokens,
                 sub.quantity,
                 plan.name AS plan_name,
-                COALESCE(
-                    (sub.bonus->>'model_quota_dollars_addition')::bigint,
-                    0
-                ) AS model_quota_dollars_addition
+                usage.model_quota_dollars_addition
             FROM "ModelKeys" key
             JOIN "BillingUsage" usage ON usage.uid = key.user_uid
               AND usage.period_closed_at IS NULL

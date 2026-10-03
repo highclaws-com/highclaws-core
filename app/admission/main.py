@@ -3,7 +3,6 @@ import configparser
 import uvicorn
 import psycopg
 from psycopg.rows import dict_row
-from psycopg.types.json import Jsonb
 from fastapi import Body, FastAPI, Header, HTTPException, Query
 from fastapi.responses import Response
 from prometheus_client import CONTENT_TYPE_LATEST
@@ -256,23 +255,23 @@ def redeem_admission_code(
             if not admission_code:
                 raise HTTPException(status_code=400, detail="invalid_code")
 
-            # Apply the invite code bonus to the active subscription.
+            # Apply the trial-hour bonus to the active subscription. The model
+            # bonus is applied to the open usage row below.
+            code_bonus = admission_code["bonus"]
             cur.execute(
                 '''
                 UPDATE "BillingSubs"
-                SET bonus = %s
+                SET trial_hours_addition = %s
                 WHERE uid = %s
                   AND paygate_status = ANY(%s)
-                RETURNING bonus
                 ''',
                 (
-                    Jsonb(admission_code["bonus"]),
+                    code_bonus.get("trial_hours_addition", 0),
                     uid,
                     LIKELY_ACTIVE_STATUSES,
                 )
             )
-            sub = cur.fetchone()
-            if not sub:
+            if cur.rowcount == 0:
                 raise HTTPException(
                     status_code=404,
                     detail="active_subscription_required"
@@ -299,11 +298,15 @@ def redeem_admission_code(
                 '''
                 UPDATE "BillingUsage"
                 SET used_quota__model_tokens = '{}'::jsonb,
-                    model_usage_reset_at = now()
+                    model_usage_reset_at = now(),
+                    model_quota_dollars_addition = %s
                 WHERE uid = %s
                   AND period_closed_at IS NULL
                 ''',
-                (uid,)
+                (
+                    code_bonus.get("model_quota_dollars_addition", 0),
+                    uid,
+                )
             )
 
             cur.execute(
@@ -320,7 +323,7 @@ def redeem_admission_code(
 
     return {
         "status": "ok",
-        "bonus": sub["bonus"],
+        "bonus": code_bonus,
         "used_count": usage["used_count"],
         "max_uses": usage["max_uses"],
     }

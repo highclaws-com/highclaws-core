@@ -97,7 +97,7 @@ def main():
                     SET trial_started_at = now() - (
                         (
                           plan.monthly_quota__trial_hours
-                          + COALESCE((sub.bonus->>'trial_hours_addition')::integer, 0)
+                          + sub.trial_hours_addition
                         ) * interval '1 hour'
                         - %s * interval '1 second'
                     )

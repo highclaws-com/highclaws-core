@@ -229,7 +229,10 @@ def _init_db_schema():
                         paygate_customer_id TEXT,
                         paygate_sub_id TEXT UNIQUE,
                         paygate_cache JSONB,
-                        bonus JSONB NOT NULL DEFAULT '{}'::jsonb,
+                        -- Not on BillingUsage: a trial started on day 28 would
+                        -- lose its bonus at renewal and end early.
+                        -- The heartbeat sets it to 0 when the next trial starts.
+                        trial_hours_addition INTEGER NOT NULL DEFAULT 0,
                         trial_started_at TIMESTAMP WITH TIME ZONE,
                         paygate_balance_cents INTEGER NOT NULL DEFAULT 0,
                         paygate_auto_renew BOOLEAN NOT NULL DEFAULT TRUE,
@@ -264,6 +267,9 @@ def _init_db_schema():
                         used_quota__s3_cents INTEGER NOT NULL DEFAULT 0,
                         used_quota__model_tokens JSONB NOT NULL DEFAULT '{}'::jsonb,
                         model_usage_reset_at TIMESTAMP WITH TIME ZONE,
+                        -- Not on BillingSubs: the bonus would be added again
+                        -- every month after renewal.
+                        model_quota_dollars_addition INTEGER NOT NULL DEFAULT 0,
                         UNIQUE (sub_id, month_start),
                         CHECK (month_end > month_start),
                         CHECK (used_quota__s3_cents >= 0)
@@ -916,7 +922,7 @@ def get_vps_free_trial_usage(uid: int = Header(alias="X-User-Uid")):
                 SELECT MIN(trial.trial_started_at) AS month_trial_started_at,
                        (
                          plan.monthly_quota__trial_hours
-                         + COALESCE((sub.bonus->>'trial_hours_addition')::integer, 0)
+                         + sub.trial_hours_addition
                        ) * 3600 AS monthly_trial_seconds,
                        CASE
                          WHEN MIN(trial.trial_started_at) IS NULL THEN 0
@@ -932,14 +938,14 @@ def get_vps_free_trial_usage(uid: int = Header(alias="X-User-Uid")):
                         interval '30 days',
                         (
                             plan.monthly_quota__trial_hours
-                            + COALESCE((sub.bonus->>'trial_hours_addition')::integer, 0)
+                            + sub.trial_hours_addition
                         ) * interval '1 hour'
                     )
                 WHERE sub.uid = %s
                   AND sub.paygate_status = ANY(%s)
                   AND plan.price_cents = 0
                   AND plan.monthly_quota__trial_hours IS NOT NULL
-                GROUP BY plan.monthly_quota__trial_hours, sub.bonus
+                GROUP BY plan.monthly_quota__trial_hours, sub.trial_hours_addition
                 LIMIT 1
             ''', (associated_uids, uid, list(ENTITLED_STATUSES)))
             row = cur.fetchone()
@@ -971,7 +977,13 @@ def vps_trial_heartbeat(uid: int):
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute('''
                 UPDATE "BillingSubs" sub
-                SET trial_started_at = %s
+                SET trial_started_at = %s,
+                    -- First trial after redeem keeps the bonus; later trials reset it to 0.
+                    trial_hours_addition = CASE
+                        WHEN sub.trial_started_at IS NULL
+                            THEN sub.trial_hours_addition
+                        ELSE 0
+                    END
                 FROM "BillingPlans" plan
                 WHERE sub.plan_id = plan.id
                   AND sub.uid = %s
@@ -984,7 +996,7 @@ def vps_trial_heartbeat(uid: int):
                         interval '30 days',
                         (
                             plan.monthly_quota__trial_hours
-                            + COALESCE((sub.bonus->>'trial_hours_addition')::integer, 0)
+                            + sub.trial_hours_addition
                         ) * interval '1 hour'
                     )
                   )
