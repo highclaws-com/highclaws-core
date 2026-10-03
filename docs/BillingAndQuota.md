@@ -33,6 +33,83 @@ the user loses entitlement: `total_vps_units` is `0` (no `active` or `trialing`
 subscription) or the free trial is exhausted. The S3 dollar budget is never
 used to decide whether a backup may be retained.
 
+## Enforcement Goal And Accepted Gaps
+
+**Goal: the S3 bound is not a mathematically exact bound. It only prevents
+massive abuse.** Every entitled user's R2 cost must stay within a small,
+fixed multiple of what they pay. Gaps that exceed the budget by at most such
+a multiple are accepted to keep the code simple. Gaps that allow unbounded
+growth are not.
+
+The following gaps are known and accepted under this goal. The examples use
+a user with 2 slots, so their S3 budget is $2.00 per month.
+
+### 1. Orphan backups are not counted after renewal
+
+Each billing period's stats file starts empty, and only a running sandbox
+writes its own bucket's stored size. An orphan backup has no running sandbox,
+so from the next period on it counts as $0, although R2 still bills it.
+
+| Month | In R2 | R2 bills | Budget check counts |
+|---|---|---|---|
+| October | A running | $1.90 | $1.90 |
+| November | A orphan + B running | $3.80 | $1.90 (B only) |
+
+**Why accepted:** an orphan cannot grow after its sandbox is deleted, and it
+was within budget at its last backup. The number of orphans is capped by
+paid slots. Worst case is about `slots × budget`, the same multiple as the
+VPS units the user pays for. Orphans are deleted once the user loses
+entitlement, so the cost ends when payment ends.
+
+### 2. Deleted buckets keep counting until renewal
+
+A bucket's stored size stays in the period's stats file after the bucket is
+deleted. For example, deleting sandbox A ($1.50) without preserving its
+backup and creating sandbox B ($1.00) counts $2.50, so B's backups are
+skipped until the next period although R2 now bills only $1.00.
+
+**Why accepted:** this only overcounts, so it cannot increase R2 cost. The
+worst case is skipped backups for the rest of the period; no data is lost.
+
+### 3. Downgrades do not remove excess orphan backups
+
+Slots are enforced only when creating a sandbox. A user who downgrades from
+3 units to 1 keeps 3 orphan backups until they lose entitlement, but cannot
+create a sandbox until running sandboxes plus orphan backups fit within 1.
+
+**Why accepted:** the excess is bounded by slots the user previously paid
+for, cannot grow, and is deleted when entitlement ends.
+
+### 4. A deleting sandbox briefly frees its slot
+
+While a sandbox is `deleting`, it no longer counts as running, and its
+preserved bucket does not count as an orphan until deletion finishes. A user
+can create one extra sandbox during that window and end up one backup over
+their slots.
+
+**Why accepted:** each deletion allows at most one extra backup, the window
+is short, and it never repeats without the user paying for the sandboxes
+involved.
+
+### 5. Concurrent backups can briefly exceed the budget
+
+Each sandbox checks the budget before syncing, outside the stats lock. Two
+sandboxes with $0.10 left can each pass an $0.08 check and together spend
+$0.16.
+
+**Why accepted:** the overshoot is at most one backup per sandbox, and the
+next backup sees the saved usage and is skipped.
+
+### 6. A failed renewal payment deletes backups
+
+Stripe's `past_due` status (card retries after a failed renewal) is not
+entitled, so `total_vps_units` becomes `0`. Within minutes, sandboxes are
+deleted and their orphan backups are deleted too, even if the user fixes
+the card the next day.
+
+**Why accepted:** this errs toward lower cost. It is a product decision,
+not an abuse risk.
+
 ## Billing State
 
 Billing state is centered around three tables created by `app/billing/main.py`.
