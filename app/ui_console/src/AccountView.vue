@@ -16,7 +16,6 @@
               >
                 <Avatar
                   :image="account.avatarUrl"
-                  :label="account.avatarUrl ? null : avatarInitLetter"
                   shape="circle"
                   size="xlarge"
                   class="account-avatar"
@@ -551,7 +550,6 @@ const defaultAccount = {
 const account = reactive(isLayoutDebug ? { ...mockAccount } : { ...defaultAccount })
 invoiceTotalRecords.value = account.invoices.length
 
-const avatarInitLetter = computed(() => account.email ? account.email.slice(0, 1).toUpperCase() : '')
 const percent = (used, total) => total > 0 ? Math.min(100, Math.round((used / total) * 100)) : 0
 const backupPercent = computed(() => percent(account.backupUsed, account.backupTotal))
 const trialPercent = computed(() => percent(account.trialUsedSeconds, account.trialTotalSeconds))
@@ -707,10 +705,13 @@ const getAvatarSeed = () => SHA256((account.email || '').trim().toLowerCase()).t
 
 const updateAvatar = () => {
   if (!account.email) {
-    account.avatarUrl = 'https://www.gravatar.com/avatar/0?d=mp&s=200'
-    return
+    account.avatarUrl = 'https://www.gravatar.com/avatar/0?default=mp&size=200'
+  } else {
+    // random=<timestamp> makes every load a new URL, so a cached copy
+    // never hides a recent Gravatar change.
+    account.avatarUrl = 'https://www.gravatar.com/avatar/' + getAvatarSeed()
+      + `?default=404&size=200&random=${Date.now()}`
   }
-  account.avatarUrl = `https://www.gravatar.com/avatar/${getAvatarSeed()}?d=404&s=200`
 }
 
 const onAvatarError = () => {
