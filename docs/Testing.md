@@ -363,3 +363,13 @@ docker logs --tail 20 $(docker ps -q --filter "name=rq_billing_enforcer")
 docker exec $(docker ps -q --filter "name=billing[^_]") \
     python test.py --uid 2 --reset-trial-usage
 ```
+
+Keeping a free-trial test account running indefinitely:
+1. Subscribe the account to the free trial plan.
+2. In the Stripe dashboard, remove the free subscription's scheduled
+   cancellation so it renews monthly.
+3. Redeem a code with a huge `trial_hours_addition` (under ~596000; larger
+   overflows an integer).
+4. Whenever model usage gets low, redeem another such code: each redeem resets
+   model usage and restarts the trial. If the quota already ran out, reload
+   the sandbox's agents to get a new model key.
