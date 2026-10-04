@@ -1032,6 +1032,7 @@ services:
       - sandbox_net
       - untrusted_net
     labels:
+      autoheal: "true"
       gateway.route: mgr
       gateway.port: 8000
       gateway.limits: '{"conn":3}'
