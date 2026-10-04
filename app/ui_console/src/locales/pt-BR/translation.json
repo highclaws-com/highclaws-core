@@ -199,6 +199,7 @@
   "last_accessed": "último acesso {{time}}",
   "web_browser": "Navegador web",
   "browser": "Navegador",
+  "raw_stream": "Transmissão bruta",
   "egress_proxy": "Proxy de saída",
   "egress_proxy_description": "Configure um proxy SOCKS5 para o navegador, altere o IP de saída e atenda melhor aos requisitos de impressão digital geográfica dos sites.",
   "wireguard_endpoint": "Endpoint WireGuard do servidor",

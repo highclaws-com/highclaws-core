@@ -2134,6 +2134,14 @@ const activeActionItems = computed(() => {
         icon: 'pi pi-reply',
         command: () => openBrowserEgressDialog(node)
       },
+      {
+        key: 'raw_stream',
+        label: t('raw_stream'),
+        icon: 'pi pi-video',
+        command: () => {
+          openUrl(`${node.data.hostUrl}/web-browser-webrtc/?usr=admin&pwd=admin&cast=1&mute_chat=1`)
+        }
+      },
       { key: 'sep', separator: true },
       {
         key: 'clear_up_tabs',

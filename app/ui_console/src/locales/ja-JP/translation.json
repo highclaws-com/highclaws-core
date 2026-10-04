@@ -199,6 +199,7 @@
   "last_accessed": "最終アクセス {{time}}",
   "web_browser": "ウェブブラウザ",
   "browser": "ウェブブラウザ",
+  "raw_stream": "生ストリーム",
   "egress_proxy": "出口プロキシ",
   "egress_proxy_description": "ブラウザーに SOCKS5 プロキシを設定して送信元 IP を変更し、Web サイトの地理的なフィンガープリント要件に適合しやすくします。",
   "wireguard_endpoint": "サーバー WireGuard エンドポイント",

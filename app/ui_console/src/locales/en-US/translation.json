@@ -199,6 +199,7 @@
   "last_accessed": "last accessed {{time}}",
   "web_browser": "Web Browser",
   "browser": "Browser",
+  "raw_stream": "Raw Stream",
   "egress_proxy": "Egress Proxy",
   "egress_proxy_description": "Set a SOCKS5 proxy for the browser to change its egress IP and better match websites' geolocation fingerprint requirements.",
   "wireguard_endpoint": "Server WireGuard Endpoint",

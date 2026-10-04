@@ -199,6 +199,7 @@
   "last_accessed": "zuletzt aufgerufen {{time}}",
   "web_browser": "Webbrowser",
   "browser": "Browser",
+  "raw_stream": "Rohstream",
   "egress_proxy": "Ausgangsproxy",
   "egress_proxy_description": "Richten Sie einen SOCKS5-Proxy für den Browser ein, um seine Ausgangs-IP zu ändern und die Anforderungen von Websites an den geografischen Fingerabdruck besser zu erfüllen.",
   "wireguard_endpoint": "Server-WireGuard-Endpunkt",

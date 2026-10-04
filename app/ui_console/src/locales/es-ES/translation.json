@@ -199,6 +199,7 @@
   "last_accessed": "último acceso {{time}}",
   "web_browser": "Navegador web",
   "browser": "Navegador",
+  "raw_stream": "Transmisión sin procesar",
   "egress_proxy": "Proxy de salida",
   "egress_proxy_description": "Configura un proxy SOCKS5 para el navegador, cambia su IP de salida y adapta mejor su huella de geolocalización a los requisitos de los sitios web.",
   "wireguard_endpoint": "Extremo WireGuard del servidor",

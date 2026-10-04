@@ -199,6 +199,7 @@
   "last_accessed": "마지막 액세스: {{time}}",
   "web_browser": "웹 브라우저",
   "browser": "브라우저",
+  "raw_stream": "원본 스트림",
   "egress_proxy": "출구 프록시",
   "egress_proxy_description": "브라우저에 SOCKS5 프록시를 설정해 출구 IP를 변경하고 웹사이트의 지리적 핑거프린트 요구 사항에 더 잘 맞추세요.",
   "wireguard_endpoint": "서버 WireGuard 엔드포인트",

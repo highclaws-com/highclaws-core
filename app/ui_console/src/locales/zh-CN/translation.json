@@ -199,6 +199,7 @@
   "last_accessed": "最后访问 {{time}}",
   "web_browser": "浏览器",
   "browser": "浏览器",
+  "raw_stream": "原始画面",
   "egress_proxy": "出口代理",
   "egress_proxy_description": "设置浏览器 SOCKS5 代理，帮助改变浏览器的出口 IP，使其更符合网站的地理指纹要求。",
   "wireguard_endpoint": "服务端 WireGuard 端点",

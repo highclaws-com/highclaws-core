@@ -199,6 +199,7 @@
   "last_accessed": "dernier accès {{time}}",
   "web_browser": "Navigateur Web",
   "browser": "Navigateur Web",
+  "raw_stream": "Flux brut",
   "egress_proxy": "Proxy de sortie",
   "egress_proxy_description": "Configurez un proxy SOCKS5 pour le navigateur afin de modifier son adresse IP de sortie et de mieux répondre aux exigences de géolocalisation des sites web.",
   "wireguard_endpoint": "Point de terminaison WireGuard du serveur",
