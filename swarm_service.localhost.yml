@@ -8,7 +8,6 @@ services:
       - LOCALHOST_REPO_DIR=${LOCALHOST_REPO_DIR:?Set LOCALHOST_REPO_DIR to the absolute repository path}
       - LOCALHOST_PUBLIC_IP=${LOCALHOST_PUBLIC_IP:?Set LOCALHOST_PUBLIC_IP to an address reachable from the central gateway container}
       - LOCALHOST_HTTPS_PORT=${LOCALHOST_HTTPS_PORT:-10443}
-      - LOCALHOST_HTTP_PORT=${LOCALHOST_HTTP_PORT:-9080}
       - LOCALHOST_WG_PORT=${LOCALHOST_WG_PORT:-15182}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock

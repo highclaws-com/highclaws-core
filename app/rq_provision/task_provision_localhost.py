@@ -15,7 +15,6 @@ from task_utils import (
 
 SPEC_CFG_PATH = os.getenv("SPEC_CONFIGS", "/cloud-init/specs.ini")
 HTTPS_PORT = int(os.getenv("LOCALHOST_HTTPS_PORT", "10443"))
-HTTP_PORT = int(os.getenv("LOCALHOST_HTTP_PORT", "9080"))
 WG_PORT = int(os.getenv("LOCALHOST_WG_PORT", "15182"))
 
 
@@ -206,7 +205,6 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
         b"JFS_MOUNT_CONTAINER": f"{node_id}-jfs_mount".encode(),
         b"JFS_REDIS_CONTAINER": f"{node_id}-jfs_redis".encode(),
         b"SANDBOX_HTTPS_PORT": str(HTTPS_PORT).encode(),
-        b"SANDBOX_HTTP_PORT": str(HTTP_PORT).encode(),
         b"SANDBOX_WG_PORT": str(WG_PORT).encode(),
         b"JFS_CAPACITY_GB": str(capacity_gib).encode(),
         b"JFS_CACHE_SIZE_MB": str(capacity_gib * 1000).encode(),

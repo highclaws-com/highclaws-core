@@ -45,10 +45,15 @@ services:
       - target: 443
         published: ${SANDBOX_HTTPS_PORT:-443} # HTTPS
         mode: host
-      # DEBUG only: HTTP skips /mgr mTLS. Without docker-proxy, Docker exposes
-      # 127.0.0.1 ports via route_localnet, so same-L2 hosts can reach it.
+      # Plain-HTTP port for local debugging only; keep it disabled otherwise.
+      # Port 443 requires a client certificate for the /mgr admin API; this
+      # port does not. Binding to 127.0.0.1 is not enough to keep it private:
+      # the VM template turns off docker-proxy (scripts/pve_template_roll.init.sh),
+      # so Docker forwards 127.0.0.1 ports with NAT rules instead, and other
+      # machines on the same local network (e.g. VMs on the same Proxmox
+      # bridge) may be able to reach it.
       # - target: 80
-      #   published: ${SANDBOX_HTTP_PORT:-80} # HTTP
+      #   published: 80 # HTTP
       #   host_ip: 127.0.0.1
       #   mode: host
     environment:
