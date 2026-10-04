@@ -934,10 +934,7 @@ services:
     volumes:
       - ${SANDBOX_MNT_ROOT:?}/jfs/${SANDBOX_DISKS_FOLDER_NAME}:/worktrees
       - ${SANDBOX_MNT_ROOT:?}/jfs/supervisor:/home/agent/.supervisor
-      - ${SANDBOX_MNT_ROOT:?}/sandbox.configs/hermes/.env:/home/agent/.hermes/.env
-      - ${SANDBOX_MNT_ROOT:?}/sandbox.configs/hermes/config.yaml:/home/agent/.hermes/config.yaml
-      - ${SANDBOX_MNT_ROOT:?}/sandbox.configs/hermes/SOUL.md:/home/agent/.hermes/SOUL.md
-      - ${SANDBOX_MNT_ROOT:?}/sandbox.configs/hermes/profiles:/home/agent/.hermes/profiles
+      - ${SANDBOX_MNT_ROOT:?}/sandbox.configs/hermes:/home/agent/.hermes
       - ${SANDBOX_MNT_ROOT:?}/sandbox.configs/hermes/profile-staging:/home/agent/profile-staging
       - ${SANDBOX_MNT_ROOT:?}/sandbox.configs/AGENTS.md:/home/agent/AGENTS.md
     ports:
