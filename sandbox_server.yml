@@ -45,14 +45,12 @@ services:
       - target: 443
         published: ${SANDBOX_HTTPS_PORT:-443} # HTTPS
         mode: host
-      # DEBUG sandbox locally
-      # Keep the HTTP listener reachable from the sandbox host only.
-      # Public sandbox traffic, especially privileged /mgr APIs, must use
-      # HTTPS on port 443 where the sandbox gateway enforces client mTLS.
-      - target: 80
-        published: ${SANDBOX_HTTP_PORT:-80} # HTTP
-        host_ip: 127.0.0.1
-        mode: host
+      # DEBUG only: HTTP skips /mgr mTLS. Without docker-proxy, Docker exposes
+      # 127.0.0.1 ports via route_localnet, so same-L2 hosts can reach it.
+      # - target: 80
+      #   published: ${SANDBOX_HTTP_PORT:-80} # HTTP
+      #   host_ip: 127.0.0.1
+      #   mode: host
     environment:
       - APISIX_ADMIN_KEY=${GATEWAY_ADMIN_KEY}
       - APISIX_VIEWER_KEY=${GATEWAY_VIEWER_KEY}
