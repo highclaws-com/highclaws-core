@@ -30,7 +30,7 @@
       "Tareas programadas y lista visual con registros",
       "Copias automáticas de archivos y recuerdos de IA",
       "Conecta Telegram, Discord, Slack, Feishu, WeChat, Line y más",
-      "Copia de seguridad y pausa automática si no hay actividad durante más de un mes"
+      "Tras un mes completo sin actividad, cancelación automática al final del mes siguiente"
     ],
     "buttonLabel": "Suscribirse ahora"
   },

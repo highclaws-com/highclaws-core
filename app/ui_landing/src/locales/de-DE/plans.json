@@ -30,7 +30,7 @@
       "Geplante Aufgaben und visuelle Liste mit Ausführungsprotokollen",
       "Regelmäßige automatische Sicherung von Dateien und KI-Erinnerungen",
       "Verbindung zu Telegram, Discord, Slack, Feishu, WeChat, Line usw.",
-      "Bei mehr als einem Monat Inaktivität automatisch sichern und das Abonnement pausieren"
+      "Nach einem ganzen Monat Inaktivität automatische Kündigung zum Ende des Folgemonats"
     ],
     "buttonLabel": "Jetzt abonnieren"
   },

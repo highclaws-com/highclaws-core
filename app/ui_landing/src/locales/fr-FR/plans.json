@@ -30,7 +30,7 @@
       "Tâches planifiées et liste visuelle avec journaux d'exécution",
       "Sauvegarde automatique régulière des fichiers et mémoires de l'assistant IA",
       "Connexion à Telegram, Discord, Slack, Feishu, WeChat, Line, etc.",
-      "Sauvegarde automatique et suspension de l'abonnement si inactif plus d'un mois"
+      "Après un mois complet d'inactivité, résiliation automatique à la fin du mois suivant"
     ],
     "buttonLabel": "S'abonner"
   },
