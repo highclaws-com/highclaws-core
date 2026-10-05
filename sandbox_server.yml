@@ -976,6 +976,7 @@ services:
       dockerfile: Dockerfile
     restart: always
     volumes:
+      - web_browser_config:/mnt/web_browser_config
       - ${HOST_DOCKER_SOCKET}:/var/run/docker.sock
       - ${SANDBOX_MNT_ROOT:?}/jfs:/mnt/jfs:rslave
       - ${SANDBOX_MNT_ROOT:?}/rsync:/mnt/rsync
@@ -1011,6 +1012,7 @@ services:
       - MODEL_CONTEXT_URL=https://${SANDBOX_CA_DOMAIN}/connectors/public/model-context
       - BROWSER_HOST=web_browser
       - BROWSER_PORT=9223
+      - BROWSER_PROFILE_DIR=/mnt/web_browser_config
       - EVENT_API_BASE_URL=http://sandbox_event:8000
       - HERMES_API_KEY=${HERMES_DUMMY_API_KEY}
       - DB_HOST=db

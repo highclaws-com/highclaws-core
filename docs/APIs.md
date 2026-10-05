@@ -191,11 +191,15 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | **GET** | `/mgr/api/v1/browser/egress-switch` | **JWT (Owner)** | Returns whether browser egress is routed through the client. |
 | **PUT** | `/mgr/api/v1/browser/egress-switch` | **JWT (Owner)** | Enables browser egress through the registered client SOCKS proxy. |
 | **DELETE** | `/mgr/api/v1/browser/egress-switch` | **JWT (Owner)** | Disables client-routed browser egress. |
+| **PUT** | `/mgr/api/v1/browser/backup` | **JWT (Owner)** | Backs up the browser profile to `browser-profile.bkup.<YYYYMMDD-HHMMSS>.zip` in the worktrees root, and keeps only the newest `retention` backups (default 10). A running browser is stopped during the backup and started again afterwards. |
+| **PUT** | `/mgr/api/v1/browser/restore` | **JWT (Owner)** | Replaces the browser profile with the backup zip `name` in the worktrees root. A running browser is stopped during the restore and started again afterwards. |
 | **POST** | `/mgr/api/v1/db/{name}` | **JWT (Owner)** | Creates a user Postgres database and credentials. The default per-sandbox limit is two databases. |
 | **DELETE**| `/mgr/api/v1/db/{name}` | **JWT (Owner)** | Deletes user Postgres database. |
 | **GET** | `/mgr/api/v1/db` | **JWT (Owner)** | Lists custom databases. |
 | **GET** | `/mgr/api/v1/agents` | **JWT (Owner)** | Lists agent profiles. |
 | **PUT** | `/mgr/api/v1/reload/agents` | **JWT (Owner)** | Reconciles all agent profiles and model assignments. |
+| **PUT** | `/mgr/api/v1/agents/backup` | **JWT (Owner)** | Backs up all agent profiles to `agents-profile.bkup.<YYYYMMDD-HHMMSS>.zip` in the worktrees root, and keeps only the newest `retention` backups (default 10). |
+| **PUT** | `/mgr/api/v1/agents/restore` | **JWT (Owner)** | Restores all agent profiles from the backup zip `name` in the worktrees root, and removes every agent's model and messaging apps. The agents are stopped while the restore runs. |
 | **GET** | `/mgr/api/v1/modelproxy/history` | **JWT (Owner)** | Returns the sandbox model-proxy usage ledger and current quota state. |
 | **GET** | `/mgr/api/v1/connectors` | **JWT (Owner)** | Lists loaded connector configs. |
 | **PUT** | `/mgr/api/v1/reload/connectors` | **JWT (Owner)** | Overwrites sandbox connector configs. |
