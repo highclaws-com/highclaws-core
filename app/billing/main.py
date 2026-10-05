@@ -371,7 +371,7 @@ def _should_auto_cancel_subscription(
         WHERE uid = %s
           AND sub_id = %s
           AND period_closed_at IS NULL
-          AND now() >= month_end - interval '1 day'
+          AND now() >= month_end
           AND (last_disk_activity_at IS NULL OR last_disk_activity_at < month_start)
     ''', (uid, sub_id))
     return bool(cur.fetchone())
