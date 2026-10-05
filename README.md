@@ -490,6 +490,10 @@ Remember: After changing `config.env` or `clawshell.toml`, also force update
 old file after git replaces it. The others are inside bind-mounted folders, so
 they update at once.
 
+The same applies to single-file mounts in `gateway`, `model_pool`, and the UI
+services: force update the affected service when its mounted files change.
+`docker stack deploy` may leave unchanged services running.
+
 For image-baked, rebuild required: `hermes/fork`, `hermes/hooks`, `hermes/plugins`,
 `browser-cli`, `search-cli`, `supervisor/`, `sandbox-entrypoint.sh`.
 
