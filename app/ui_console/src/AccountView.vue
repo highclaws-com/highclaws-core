@@ -456,6 +456,7 @@ const mockAccount = {
   vpsQuota: 2,
 
   isPaid: true,
+  planRecurring: true,
   checkedAutoCancel: true,
   paygateAutoRenew: false,
   usageMonthStart: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
@@ -542,6 +543,7 @@ const defaultAccount = {
   vpsQuota: 0,
 
   isPaid: false,
+  planRecurring: false,
   checkedAutoCancel: true,
   paygateAutoRenew: false,
   usageMonthStart: null,
@@ -685,7 +687,8 @@ const hasActiveSubscription = computed(() =>
 )
 // Plan status tag, e.g.
 // active + auto-renew on -> { label: "Active", severity: "success" }
-// active + auto-renew off -> { label: "Not renewing", severity: "warn" }
+// active recurring plan + auto-renew off -> { label: "Not renewing", severity: "warn" }
+// active one-time or free plan -> { label: "Active", severity: "success" }
 // canceled or no subscription -> { label: "Canceled" / "Inactive", severity: "secondary" }
 const subscriptionTag = computed(() => {
   if (!account.subscriptionStatus) {
@@ -697,7 +700,7 @@ const subscriptionTag = computed(() => {
   )
   if (!hasActiveSubscription.value) {
     return { label, severity: 'secondary' }
-  } else if (!account.paygateAutoRenew) {
+  } else if (account.planRecurring && !account.paygateAutoRenew) {
     return { label: t('plan_status_not_renewing'), severity: 'warn' }
   } else {
     return { label, severity: 'success' }
@@ -762,6 +765,7 @@ const loadSubscription = async () => {
   account.showCredit = creditCents > 0
 
   account.isPaid = (plan?.price_cents || 0) > 0
+  account.planRecurring = intendedPlan?.recurring ?? false
   account.checkedAutoCancel = sub?.cancel_if_inactive ?? true
   account.paygateAutoRenew = sub?.paygate_auto_renew ?? false
   account.usageMonthStart = usage?.month_start
