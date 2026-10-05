@@ -88,7 +88,7 @@
   ],
   "pricing_title": "Unbeatable Prices",
   "pricing_desc": "Start for free, try a full month with a one-time payment, then subscribe and cancel anytime. <strong>Zero pressure.</strong>*",
-  "pricing_desc_footnote": "Inactive for a month? We can help you pause billing in time!",
+  "pricing_desc_footnote": "Inactive for a full month? We'll auto-cancel your plan at the end of the next month.",
   "success": "Success",
   "cancel_plan_button": "Cancel",
   "cancel_old_subscription": "Cancel Old Plan",

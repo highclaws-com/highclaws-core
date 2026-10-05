@@ -119,7 +119,11 @@
               <span class="summary-label">{{ $t('plan') }}</span>
               <div class="summary-value-row">
                 <span class="summary-value">{{ tPlan(account.plan) }}</span>
-                <Tag :value="tSubscriptionStatus(account.subscriptionStatus)" severity="success" rounded />
+                <Tag
+                  :value="subscriptionTag.label"
+                  :severity="subscriptionTag.severity"
+                  rounded
+                />
               </div>
               <div class="plan-note-row">
                 <div class="usage-caption">{{ planNote }}</div>
@@ -453,7 +457,7 @@ const mockAccount = {
 
   isPaid: true,
   checkedAutoCancel: true,
-  paygateAutoRenew: true,
+  paygateAutoRenew: false,
   usageMonthStart: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
   usageMonthEnd: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(),
   usageLastActivityAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
@@ -675,15 +679,30 @@ const tPlan = (name) => {
   if (!name || name === '-') return t('no_active_plan');
   return t('plan_name_' + name, { defaultValue: name });
 }
-const tSubscriptionStatus = (status) => {
-  const key = String(status || '').toLowerCase()
-  if (!key) return t('plan_status_inactive')
-  return t('plan_status_' + key, { defaultValue: status })
-}
 const likelyActiveStatus = ['active', 'trialing', 'past_due']
 const hasActiveSubscription = computed(() =>
   likelyActiveStatus.includes(account.subscriptionStatus?.toLowerCase())
 )
+// Plan status tag, e.g.
+// active + auto-renew on -> { label: "Active", severity: "success" }
+// active + auto-renew off -> { label: "Not renewing", severity: "warn" }
+// canceled or no subscription -> { label: "Canceled" / "Inactive", severity: "secondary" }
+const subscriptionTag = computed(() => {
+  if (!account.subscriptionStatus) {
+    return { label: t('plan_status_inactive'), severity: 'secondary' }
+  }
+  const label = t(
+    'plan_status_' + account.subscriptionStatus.toLowerCase(),
+    { defaultValue: account.subscriptionStatus }
+  )
+  if (!hasActiveSubscription.value) {
+    return { label, severity: 'secondary' }
+  } else if (!account.paygateAutoRenew) {
+    return { label: t('plan_status_not_renewing'), severity: 'warn' }
+  } else {
+    return { label, severity: 'success' }
+  }
+})
 const planActionLabel = computed(() =>
   t(hasActiveSubscription.value ? 'change_plan' : 'subscribe_plan')
 )

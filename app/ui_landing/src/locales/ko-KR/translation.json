@@ -88,7 +88,7 @@
   ],
   "pricing_title": "최고의 가격",
   "pricing_desc": "무료로 시작하고 일회성 결제로 한 달간 체험한 뒤 언제든 구독하고 취소하세요. <strong>부담 없습니다.</strong>*",
-  "pricing_desc_footnote": "한 달 동안 비활성 상태인가요? 제때 청구를 일시 중지할 수 있습니다!",
+  "pricing_desc_footnote": "한 달 내내 비활성 상태인가요? 다음 달 말에 플랜을 자동으로 취소합니다.",
   "success": "성공",
   "cancel_plan_button": "취소",
   "cancel_old_subscription": "기존 요금제 취소",

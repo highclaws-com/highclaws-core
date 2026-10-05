@@ -88,7 +88,7 @@
   ],
   "pricing_title": "圧倒的な低価格",
   "pricing_desc": "無料で開始、1回の支払いで1ヶ月お試し、そしていつでも解約可能なサブスクへ。<strong>負担ゼロ。</strong>*",
-  "pricing_desc_footnote": "1ヶ月未利用の場合、すぐに課金を一時停止できるようサポートします！",
+  "pricing_desc_footnote": "1ヶ月まるごと未利用の場合、翌月末に自動でプランを解約します。",
   "success": "成功",
   "cancel_plan_button": "解約",
   "cancel_old_subscription": "旧プランを解約",
