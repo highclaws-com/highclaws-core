@@ -23,7 +23,7 @@ MODELS_DEV_URL = "https://models.dev/api.json"
 MODEL_REMAPPINGS = {
     "highclaws": {
         "gemini-3.8-flash-high": "google/gemini-3.8-flash",
-        "gpt-reserve": "openai/gpt-5.6-luna",
+        "gpt-reserve": "openai/gpt-6-luna",
         "deepseek-flash": "deepseek/deepseek-flash",
         "mimo-v2.6-flash": "opencode-go/mimo-v2.6-flash",
         "mimo-v2.6-pro": "opencode-go/mimo-v2.6-pro",

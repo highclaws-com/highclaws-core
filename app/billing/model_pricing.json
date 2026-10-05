@@ -14,10 +14,10 @@
     "cache_read_price": 0.075
   },
   "highclaws/gpt-reserve": {
-    "input_price": 0.2,
-    "output_price": 1.2,
-    "cache_read_price": 0.02,
-    "cache_write_price": 0.25
+    "input_price": 0.1,
+    "output_price": 0.5,
+    "cache_read_price": 0.01,
+    "cache_write_price": 0.125
   },
   "highclaws/deepseek-flash": {
     "input_price": 0.15,
