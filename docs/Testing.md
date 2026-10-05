@@ -1,6 +1,6 @@
 ## Testing
 
-### Previewing UI layouts locally
+### UI layout preview
 
 Run the layout preview from any `app/ui_*` directory:
 
@@ -9,6 +9,8 @@ cd app/ui_login
 npm ci
 npm run preview:layout
 ```
+
+### Gateway
 
 Listing gateway routes:
 ```sh
@@ -21,11 +23,6 @@ Testing gateway rate limits:
 ```sh
 for i in {1..3}; do curl -sI http://localhost/test_conn_limit & done
 for i in {1..3}; do curl -sI http://localhost/test_rate_limit & done
-```
-
-To inspect CA volume:
-```sh
-docker volume inspect --format '{{ .Mountpoint }}' swarm-1_step_data
 ```
 
 Testing login/logout via `http://localhost/auth-test/login`, and test gateway route protection:
@@ -43,6 +40,21 @@ curl -k --resolve your_domain.com:your_ip \
     https://your_domain.com
 ```
 
+Testing large file upload cap at the gateway:
+```sh
+$ curl -i -F "file=@test.webm" http://localhost/file-api/api/upload
+HTTP/1.1 413 Request Entity Too Large
+```
+
+### CA volume
+
+To inspect CA volume:
+```sh
+docker volume inspect --format '{{ .Mountpoint }}' swarm-1_step_data
+```
+
+### Database connection
+
 Testing the end-to-end DB connection via `g-proxy-1`:
 ```sh
 # Optional: docker restart g-proxy-1
@@ -51,7 +63,8 @@ docker run --rm --network g_proxy_net postgres:18 psql \
     -c "\dt"
 ```
 
-Testing sandbox provisioning:
+### Sandbox provisioning
+
 ```sh
 # testing Redis
 docker exec $(docker ps -q --filter "name=rq_api") \
@@ -72,13 +85,15 @@ curl -b "JWT_Token=eyJh..." -H "Accept: application/json" -X POST \
     http://$HOSTNAME/provision/api/v1/job/sandbox_low_tier1/bar
 ```
 
-Testing Rsync:
+### Rsync
+
 ```
 RSYNC_PASSWORD="changeme!" rsync -r ./README.md rsync://rsync@$IP/data/${SANDBOX_INIT_DISK_NAME}
 ```
 
-Testing WOPI (`ZG9jdW1lbnQuZG9jeA` is the unpadded Base64URL code for
-`document.docx`):
+### WOPI
+
+`ZG9jdW1lbnQuZG9jeA` is the unpadded Base64URL code for `document.docx`:
 ```
 SANDBOX_WOPI_TOKEN=83f3bd15360ace9b63d6f4810ff20ac2
 SANDBOX_URL=https://b99cd81a-20260408-031542.pandacalws.cloud
@@ -87,7 +102,8 @@ curl -H "Authorization: Bearer $SANDBOX_WOPI_TOKEN" \
     -o document.docx
 ```
 
-Testing web-browser:
+### Web browser
+
 Remember to recreate `devtool_proxy` whenever `web_browser` is recreated, e.g.,
 `... --force-recreate web_browser devtool_proxy`.
 
@@ -132,7 +148,8 @@ agent-browser --cdp $CDP tab close 0 # close all but the last tab
 agent-browser --cdp $CDP open about:blank # make the last tab a blank page
 ```
 
-Testing search:
+### Search
+
 ```sh
 # test Tantivy
 docker build -t tantivy-wrapper:latest app/search_engine/tantivy_wrapper
@@ -155,7 +172,8 @@ search-cli search --tags '[ext:.txt]' # tag-only search
 search-cli --endpoint http://search_engine:8000 status
 ```
 
-Testing model API proxy:
+### Model API proxy
+
 ```sh
 virtual_key="vk-openrouter"
 docker exec -it sandbox-51-sandbox_env-1 \
@@ -175,6 +193,8 @@ docker exec -it sandbox-51-sandbox_env-1 \
     curl -sS http://sandbox_model_proxy:18790/v1/models \
     -H "Authorization: Bearer ${virtual_key}"
 ```
+
+### IM connectors
 
 Testing IM connectors and AI models end to end (in a local sandbox debug mode):
 ```sh
@@ -223,7 +243,8 @@ EOF
 curl -X GET http://localhost/mgr/api/v1/connectors
 ```
 
-For OpenAI codex OAuth:
+### OpenAI Codex OAuth
+
 ```sh
 jq '.tokens | {
     access_token,
@@ -264,13 +285,8 @@ application hits the natural expiration time first -- usually a couple of
 weeks -- will consume the refresh token, instantly breaking the session for the
 other application)
 
-Testing large file upload cap at the gateway:
-```sh
-$ curl -i -F "file=@test.webm" http://localhost/file-api/api/upload
-HTTP/1.1 413 Request Entity Too Large
-```
+### Hermes API gateway
 
-Testing Hermes API Gateway:
 ```sh
 curl -b "JWT_Token=eyJh..." -H "Accept: application/json" \
     -H 'Authorization: Bearer hermes-api-server-key' \
@@ -293,9 +309,10 @@ curl -b "JWT_Token=eyJh..." -H "Accept: application/json" \
     | jq -r '.choices[0].message.content'
 ```
 
-Testing billing and admission:
+### Billing and admission: local host setup
+
+Only if you test locally:
 ```sh
-# prepare -- ONLY IF you do local test:
 PVE_IP=192.168.232.2
 SSH_ADDR=root@$PVE_IP
 ssh -T $SSH_ADDR < ./scripts/pve_sandboxer.sh
@@ -305,8 +322,11 @@ ssh -T $SSH_ADDR < ./scripts/pve_sandboxer.sh
 export HOST_CAPACITY_SPARE_GIB=0
 export GENERAL_ADMISSION_RESERVE_UNITS=1
 # (deploy the stack) ...
+```
 
-# admission APIs
+### Admission APIs
+
+```sh
 docker exec $(docker ps -q --filter "name=admission[^_]") \
     curl -X POST -H 'X-User-Uid: 1' \
     http://localhost:8000/api/v1/host/toggle-status/$PVE_IP | jq
@@ -314,11 +334,11 @@ docker exec $(docker ps -q --filter "name=admission[^_]") \
     curl -H 'X-User-Uid: 1' http://localhost:8000/api/v1/host/state | jq
 docker exec $(docker ps -q --filter "name=admission[^_]") \
     curl -H 'X-User-Uid: 1' http://localhost:8000/api/v1/general_availability | jq
+```
 
-# allow user to create more sandboxes (pgweb)
-UPDATE "BillingSubs" SET quantity = 2 WHERE uid = 123456;
+### Invite codes
 
-# generate and validate invite code
+```sh
 source config.env
 curl -s -X POST https://$GATEWAY_DOMAIN/auth/login \
     -H 'Content-Type: application/json' \
@@ -329,28 +349,42 @@ curl -s -X POST https://$GATEWAY_DOMAIN/admission/api/v1/code/generate \
     -d '{"max_uses": 1, "expiry_hours": 42, "trial_hours_addition": 300, "model_quota_dollars_addition": 10}'
 curl -s -X GET https://$GATEWAY_DOMAIN/admission/api/v1/code/validate/42F2C636 \
     -b secrets/cookies.txt
+```
 
-# join / quit the waitlist
+### Waitlist
+
+```sh
+# join
 docker exec $(docker ps -q --filter "name=admission[^_]") \
     curl -s -X PUT http://localhost:8000/api/v1/waitlist \
     -H 'X-User-Uid: 3' -H 'Content-Type: application/json' \
     -d '{"email": "oauth_only_user@bind_mail.local", "invite_code": "42F2C636"}' | jq
+# quit
 docker exec $(docker ps -q --filter "name=admission[^_]") \
     curl -s -X DELETE http://localhost:8000/api/v1/waitlist \
     -H 'X-User-Uid: 3' | jq
+```
 
+### Associated UIDs and email sending
+
+```sh
 # query associated UIDs in terms of used Emails
 docker exec $(docker ps -q --filter "name=rq_api") \
     curl -s http://billing:8000/internal/associated-uids/123
 # email sending
 docker exec $(docker ps -q --filter "name=auth[^_]") \
     node email.js --sendto your@email.com
+```
 
+### Mocked billing data and trials
+
+These commands edit only the local database and do not call Stripe.
+```sh
 # mock a free-trial subscription
 docker exec $(docker ps -q --filter "name=billing[^_]") \
     python test.py --uid 1 --plan-name free_trial
 
-# delete locally mocked billing data for a user (does not call Stripe)
+# delete locally mocked billing data for a user
 docker exec $(docker ps -q --filter "name=billing[^_]") \
     python test.py --uid 1 --delete
 
@@ -364,12 +398,23 @@ docker exec $(docker ps -q --filter "name=billing[^_]") \
     python test.py --uid 2 --reset-trial-usage
 ```
 
-Keeping a free-trial test account running indefinitely:
+To allow a mocked user to create more sandboxes (pgweb):
+```sql
+UPDATE "BillingSubs" SET quantity = 2 WHERE uid = 123456;
+```
+For real Stripe subscriptions, webhooks overwrite this; use the Stripe
+Dashboard instead (see next section).
+
+### Long-running free-trial test account
+
 1. Subscribe the account to the free trial plan.
-2. In the Stripe dashboard, remove the free subscription's scheduled
-   cancellation so it renews monthly.
-3. Redeem a code with a huge `trial_hours_addition` (under ~596000; larger
-   overflows an integer).
-4. Whenever model usage gets low, redeem another such code: each redeem resets
-   model usage and restarts the trial. If the quota already ran out, reload
-   the sandbox's agents to get a new model key.
+2. In the Stripe dashboard, open Customers -> the test customer -> the free
+   subscription, and click "Don't cancel" to remove its scheduled cancellation
+   so it renews monthly.
+3. To allow more sandboxes, click "Update subscription" on the same
+   subscription and set the quantity (e.g. `3`) and choose "Apply immediately".
+   The webhook then instantly syncs the quantity to `BillingSubs.quantity`.
+4. Redeem a code with a huge `trial_hours_addition` (under ~596000; larger
+   overflows an integer), and again whenever model usage gets low: each
+   redeem resets model usage and the trial. If the quota already ran out,
+   reload the sandbox's agents to get a new model key.
