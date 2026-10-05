@@ -71,6 +71,7 @@
   "create_connector": "Criar conector",
   "create_model_help": "O nome usa o ID do modelo por padrão.",
   "create_connector_help": "Selecione um provedor e insira o token do bot e o canal. O nome usa o provedor por padrão.",
+  "recommended": "Recomendado",
   "create_slack_connector_help": "Copie o manifesto para o Slack e crie o aplicativo de bot. Em seguida, insira o token do bot Slack, o token do aplicativo e os IDs dos usuários permitidos.",
   "slack_manifest": "Manifesto do aplicativo Slack",
   "confirm_delete_model_prompt": "Tem certeza de que deseja excluir o modelo <b>{{subject}}</b>?",

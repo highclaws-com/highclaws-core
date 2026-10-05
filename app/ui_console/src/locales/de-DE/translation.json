@@ -71,6 +71,7 @@
   "create_connector": "Konnektor erstellen",
   "create_model_help": "Der Name wird standardmäßig aus der Modell-ID übernommen.",
   "create_connector_help": "Wählen Sie einen Anbieter und geben Sie anschließend Bot-Token und Kanal ein. Der Name wird standardmäßig aus dem Anbieter übernommen.",
+  "recommended": "Empfohlen",
   "create_slack_connector_help": "Kopieren Sie das Manifest in Slack und erstellen Sie die Bot-App. Geben Sie anschließend Slack-Bot-Token, App-Token und zugelassene Benutzer-IDs ein.",
   "slack_manifest": "Slack-App-Manifest",
   "confirm_delete_model_prompt": "Möchten Sie das Modell <b>{{subject}}</b> wirklich löschen?",

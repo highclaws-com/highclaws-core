@@ -71,6 +71,7 @@
   "create_connector": "コネクターを作成",
   "create_model_help": "名前はモデル ID になります。",
   "create_connector_help": "プロバイダーを選択し、Bot トークンとチャンネルを入力してください。名前はプロバイダーになります。",
+  "recommended": "おすすめ",
   "create_slack_connector_help": "マニフェストを Slack にコピーして Bot アプリを作成してから、Slack Bot トークン、App トークン、許可ユーザー ID を入力してください。",
   "slack_manifest": "Slack App マニフェスト",
   "confirm_delete_model_prompt": "モデル <b>{{subject}}</b> を削除してもよろしいですか？",

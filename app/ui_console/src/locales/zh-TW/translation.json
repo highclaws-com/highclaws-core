@@ -71,6 +71,7 @@
   "create_connector": "建立連接器",
   "create_model_help": "名稱預設為模型 ID。",
   "create_connector_help": "選擇供應商後，輸入 Bot Token 和頻道。名稱預設為供應商名稱。",
+  "recommended": "推薦",
   "create_slack_connector_help": "將資訊清單複製到 Slack 並建立機器人應用程式，然後輸入 Slack Bot Token、App Token 和允許的使用者 ID。",
   "slack_manifest": "Slack App 資訊清單",
   "confirm_delete_model_prompt": "確定要刪除模型 <b>{{subject}}</b> 嗎？",

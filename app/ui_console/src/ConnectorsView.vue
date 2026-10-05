@@ -337,12 +337,16 @@
                 </div>
               </template>
               <template #option="slotProps">
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 w-full">
                   <template v-if="!connectorProviderIcon(slotProps.option.value).startsWith('pi ')">
                     <img :src="connectorProviderIcon(slotProps.option.value)" class="dropdown-icon" />
                   </template>
                   <i v-else :class="connectorProviderIcon(slotProps.option.value)" class="dropdown-icon-i"></i>
                   <span>{{ slotProps.option.label }}</span>
+                  <b
+                    v-if="slotProps.option.recommended"
+                    class="ml-auto recommended-badge"
+                  >{{ tr('recommended') }}</b>
                 </div>
               </template>
               </Select>
@@ -844,25 +848,26 @@ const modelProviderOptions = [
 
 const connectorProviderOptions = [
   {
-    label: 'Telegram',
-    value: 'Telegram',
-    keysSchema: {
-      bot_token: { required: true, validator: '^\\d+:[A-Za-z0-9_-]+$' },
-      allow_all_users: { type: 'checkbox', default: true, validator: '^(true|false)$' },
-      allowed_users: { required: false, validator: '^\\d+(,\\d+)*$', disabled: (v) => v.allow_all_users },
-      home_channel: { required: false, validator: '^\\d*$' },
-      home_channel_name: { required: false, validator: '^.*$' }
-    }
-  },
-  {
     label: 'Discord',
     value: 'Discord',
+    recommended: true,
     keysSchema: {
       bot_token: { required: true, validator: '^.+$' },
       allow_all_users: { type: 'checkbox', default: true, validator: '^(true|false)$' },
       allowed_users: { required: false, validator: '^\\d+(,\\d+)*$', disabled: (v) => v.allow_all_users },
       allowed_roles: { required: false, validator: '^\\d+(,\\d+)*$', disabled: (v) => v.allow_all_users },
       allowed_channels: { required: false, validator: '^\\d+(,\\d+)*$' },
+      home_channel: { required: false, validator: '^\\d*$' },
+      home_channel_name: { required: false, validator: '^.*$' }
+    }
+  },
+  {
+    label: 'Telegram',
+    value: 'Telegram',
+    keysSchema: {
+      bot_token: { required: true, validator: '^\\d+:[A-Za-z0-9_-]+$' },
+      allow_all_users: { type: 'checkbox', default: true, validator: '^(true|false)$' },
+      allowed_users: { required: false, validator: '^\\d+(,\\d+)*$', disabled: (v) => v.allow_all_users },
       home_channel: { required: false, validator: '^\\d*$' },
       home_channel_name: { required: false, validator: '^.*$' }
     }
@@ -1460,6 +1465,11 @@ onUnmounted(() => {
   background: var(--p-surface-100);
   padding: 0.15rem 0.4rem;
   border-radius: 0.25rem;
+}
+
+/* "Recommended" marker at the right end of a provider dropdown option. */
+.recommended-badge {
+  color: var(--p-text-muted-color);
 }
 
 .used-by-tags {

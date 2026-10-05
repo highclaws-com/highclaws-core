@@ -71,6 +71,7 @@
   "create_connector": "Créer un connecteur",
   "create_model_help": "Le nom reprend l'ID du modèle.",
   "create_connector_help": "Sélectionnez un fournisseur, puis entrez le jeton du bot et le canal. Le nom reprend le fournisseur.",
+  "recommended": "Recommandé",
   "create_slack_connector_help": "Copiez le manifeste dans Slack et créez l'application bot, puis entrez le jeton du bot Slack, le jeton d'application et les ID utilisateurs autorisés.",
   "slack_manifest": "Manifeste d'application Slack",
   "confirm_delete_model_prompt": "Êtes-vous sûr de vouloir supprimer le modèle <b>{{subject}}</b> ?",

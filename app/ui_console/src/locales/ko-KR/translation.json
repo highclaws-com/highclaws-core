@@ -71,6 +71,7 @@
   "create_connector": "커넥터 생성",
   "create_model_help": "이름은 기본적으로 모델 ID가 사용됩니다.",
   "create_connector_help": "공급자를 선택한 다음 봇 토큰과 채널을 입력하세요. 이름은 기본적으로 공급자가 사용됩니다.",
+  "recommended": "권장",
   "create_slack_connector_help": "매니페스트를 Slack에 복사해 봇 앱을 만든 다음 Slack 봇 토큰, 앱 토큰 및 허용된 사용자 ID를 입력하세요.",
   "slack_manifest": "Slack 앱 매니페스트",
   "confirm_delete_model_prompt": "모델 <b>{{subject}}</b>을(를) 삭제하시겠습니까?",

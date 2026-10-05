@@ -71,6 +71,7 @@
   "create_connector": "Create Connector",
   "create_model_help": "The name defaults to the model ID.",
   "create_connector_help": "Select a provider, then enter the bot token and channel. The name defaults to the provider.",
+  "recommended": "Recommended",
   "create_slack_connector_help": "Copy the manifest into Slack and create the bot app, then enter the Slack bot token, app token, and allowed user IDs.",
   "slack_manifest": "Slack App Manifest",
   "confirm_delete_model_prompt": "Are you sure you want to delete the model <b>{{subject}}</b>?",
