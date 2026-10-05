@@ -483,8 +483,12 @@ Changes to these files reach newly provisioned sandboxes without rebuilding
 - `config.env` → `/config.env`
 - `app/rq_provision/cloud-init/*` → `/cloud-init`
 
-Deploy with `docker stack deploy` (`hc admin deploy --stack`), then force update
-`rq_api` and `rq_worker`.
+Deploy with `hc admin deploy --stack`.
+
+Remember: After changing `config.env` or `clawshell.toml`, also force update
+`rq_worker`: they are bind-mounted as single files, which keep pointing to the
+old file after git replaces it. The others are inside bind-mounted folders, so
+they update at once.
 
 For image-baked, rebuild required: `hermes/fork`, `hermes/hooks`, `hermes/plugins`,
 `browser-cli`, `search-cli`, `supervisor/`, `sandbox-entrypoint.sh`.
