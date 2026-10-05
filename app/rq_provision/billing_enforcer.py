@@ -2,7 +2,7 @@ import json
 import os
 import time
 import urllib.request
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import psycopg
 
@@ -24,6 +24,8 @@ LOCK_CLASS = 71001
 DEAD_STATUSES = ("deleted", "deleting", "failure")
 dead_status_sql = "(" + ", ".join(f"'{status}'" for status in DEAD_STATUSES) + ")"
 POLL_SECONDS = int(os.getenv("VPS_BILLING_ENFORCER_POLL_SECONDS", "60"))
+# Days an unentitled user's orphan bucket is kept before deletion.
+ORPHAN_BKT_RETENTION_DAYS = int(os.getenv("ORPHAN_BKT_RETENTION_DAYS", "30"))
 ACTIVE_SANDBOX_PAGE_SIZE = 100
 BILLING_API_URL = os.environ["BILLING_API_URL"].rstrip("/")
 BILLING_API_V1_URL = f"{BILLING_API_URL}/api/v1"
@@ -197,11 +199,9 @@ def _reconcile_user_vps(uid, rows):
     if _free_trial_exhausted(uid):
         to_delete = rows
         reason = "trial_hours_exceeded"
-        preserve_bkt = False
     else:
         to_delete = []
         reason = "within_quota"
-        preserve_bkt = True
 
         quota = _get_vps_quota(uid)
         running_units = sum(row["vps_unit"] for row in rows)
@@ -222,14 +222,13 @@ def _reconcile_user_vps(uid, rows):
     for row in to_delete:
         print(
             f"forcing sandbox deletion: uid={uid}, "
-            f"provision_id={row['provision_id']}, reason={reason}, "
-            f"preserve_bkt={preserve_bkt}",
+            f"provision_id={row['provision_id']}, reason={reason}",
             flush=True,
         )
         try:
             sandbox_provision_delete(
                 row["provision_id"],
-                preserve_bkt=preserve_bkt,
+                preserve_bkt=True,
                 uid=uid,
             )
             deleted += 1
@@ -260,6 +259,11 @@ def _delete_unentitled_orphan_bkts():
             ):
                 continue
             for orphan in db_get_orphan_bkts(uid, limit=100):
+                # created_at is when the sandbox was deleted (or last renamed).
+                if orphan["created_at"] > datetime.now(timezone.utc) - timedelta(
+                    days=ORPHAN_BKT_RETENTION_DAYS
+                ):
+                    continue
                 print(
                     f"deleting orphan bucket of unentitled user: uid={uid}, "
                     f"provision_id={orphan['provision_id']}",

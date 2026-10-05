@@ -30,7 +30,7 @@
       "Scheduled tasks and visual list with execution logs",
       "Automatic regular backup of files and AI assistant memories",
       "Connect to Telegram, Discord, Slack, Feishu, WeChat, Line, etc.",
-      "Auto-cancel at the end of the next month after a full month of inactivity"
+      "Auto-cancel at the end of the next month after a full month of inactivity; backups are kept for 30 days after last use"
     ],
     "buttonLabel": "Subscribe Now"
   },
