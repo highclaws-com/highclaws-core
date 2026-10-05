@@ -284,7 +284,9 @@ def _sum_model_usage_events(events):
     totals = defaultdict(lambda: defaultdict(lambda: defaultdict(int)))
     for event in events:
         api_key = event.get("api_key")
-        model = event.get("model")
+        # Client-requested model name, not the upstream one CPA executed:
+        # alias "pool-flash", not upstream "deepseek/deepseek-v4.1-flash".
+        model = event.get("alias")
         if not api_key or not model:
             continue
 
@@ -394,6 +396,7 @@ def accumulate_model_usage_batch(events):
     samples = [
         {
             "model": event.get("model"),
+            "alias": event.get("alias"),
             "token_breakdown": event.get("token_breakdown"),
             "has_api_key": bool(event.get("api_key")),
         }
