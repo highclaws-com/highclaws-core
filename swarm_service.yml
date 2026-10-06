@@ -683,7 +683,7 @@ services:
     build:
       context: ./app/rq_provision
       dockerfile: Dockerfile
-    environment:
+    environment: &rq-provision-env
       - PYTHONUNBUFFERED=1
       - CLOUD_INIT_SPEC_PROVIDER_GATEWAY=${CLOUD_INIT_SPEC_PROVIDER_GATEWAY:?}
       - CLOUD_INIT_SPEC_PROVIDER_VPS=${CLOUD_INIT_SPEC_PROVIDER_VPS:?}
@@ -749,42 +749,7 @@ services:
       - worker-pool
       - --num-workers
       - ${RQ_WORKER_POOL_SIZE}
-    environment:
-      - PYTHONUNBUFFERED=1
-      - CLOUD_INIT_SPEC_PROVIDER_GATEWAY=${CLOUD_INIT_SPEC_PROVIDER_GATEWAY:?}
-      - CLOUD_INIT_SPEC_PROVIDER_VPS=${CLOUD_INIT_SPEC_PROVIDER_VPS:?}
-      - CLOUD_INIT_SPEC_PROVIDER_S3=${CLOUD_INIT_SPEC_PROVIDER_S3:?}
-      - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
-      - REDIS_URL=redis://rq_redis:6379
-      - HOST_CAPACITY_SPARE_GIB=${HOST_CAPACITY_SPARE_GIB}
-      - MAX_QUEUE_PER_WORKER=${RQ_MAX_QUEUE_PER_WORKER}
-      - PROJECT_BUCKET_NAME=${JFS_S3_BUCKET_NAME}
-      - S3_CLEANUP_OBJ_LIMIT=${S3_CLEANUP_OBJ_LIMIT}
-      - PUBKEY_PATH=/secrets/id_ed25519.pub
-      - ROOT_CA_URL=https://step_ca:9000
-      - BOOTSTRAP_GIT_REMOTE=${SOURCE_GIT_REMOTE}
-      - BOOTSTRAP_DOCKER_USER_NAME=${DOCKER_USER_NAME}
-      - BOOTSTRAP_DOCKER_ACCESS_TOKEN=${DOCKER_ACCESS_TOKEN}
-      - BOOTSTRAP_DOCKER_REGISTRY=${DOCKER_REGISTRY}
-      - BOOTSTRAP_GITHUB_PAT=${GITHUB_PAT}
-      - SANDBOX_PROVISION_API_CALLBK_PREFIX=https://${GATEWAY_DOMAIN}/provision
-      - SANDBOX_CA_CALLBK_SNI=${STEPCA_CA_SNI}
-      - SANDBOX_INIT_DISK_NAME=${SANDBOX_INIT_DISK_NAME}
-      - MAX_RIDS_PER_RELOAD=${MAX_RIDS_PER_RELOAD}
-      - MAX_SANDBOX_AGENTS=${MAX_SANDBOX_AGENTS}
-      - JWT_COOKIE_NAME=JWT_Token
-      - JWT_SECRET_URL=http://auth:19721/secret
-      - GATEWAY_DOMAIN=${GATEWAY_DOMAIN}
-      - GATEWAY_ADMIN_URL=http://gateway:9180/apisix/admin
-      - GATEWAY_ADMIN_KEY=${GATEWAY_ADMIN_KEY}
-      - LOGIN_REDIRECT_URL=https://${GATEWAY_DOMAIN}/u/login
-      - LOGIN_REDIRECT_URL_ARGKEY=next
-      - CONNECTORS_API_URL=http://connectors:8000/api/v1
-      - BILLING_API_URL=http://billing:8000
-      - ADMISSION_URL=http://admission:8000
-      - MODEL_POOL_TASK_HOST=tasks.model_pool
-      - MODEL_POOL_MANAGEMENT_PASSWORD=${MODEL_POOL_MANAGEMENT_PASSWORD}
-      - PROMETHEUS_URL=http://prometheus:9090
+    environment: *rq-provision-env
     volumes:
       - ./app/rq_provision/cloud-init:/cloud-init
       - ./app/sandbox_env_default/hermes:/hermes
