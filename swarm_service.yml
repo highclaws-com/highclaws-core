@@ -320,13 +320,15 @@ services:
       - GATEWAY_DISABLE_JWT=${GATEWAY_DISABLE_JWT}
       - LOGIN_REDIRECT_URL=/u/login
       - LOGIN_REDIRECT_URL_ARGKEY=next
+      - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
     networks:
       - gateway_net
+      - proxy_net
     entrypoint:
       - "bash"
       - "-c"
       - |
-        npm install dockerode axios
+        npm install dockerode axios pg
         node discovery.js
     deploy:
       mode: global # Enforce singleton on the sole control node.
@@ -361,6 +363,7 @@ services:
         gateway.route: _root_
         gateway.host: model-pool.${GATEWAY_DOMAIN}
         gateway.port: 8317
+        gateway.model_allowlist: 'true'
         gateway.limits: '{"rate":200,"burst":400,"conn":1000}'
         gateway.limit_count: '{"count":60,"time_window":60,"key":"http_authorization"}'
         gateway.upstream_chash: '{"hash_on":"header","key":"Authorization"}'

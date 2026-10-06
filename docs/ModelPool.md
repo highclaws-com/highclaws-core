@@ -30,3 +30,16 @@ SELECT id, user_uid, provision_id, used_model_tokens
 FROM "ModelKeys"
 ORDER BY id DESC;
 ```
+
+## Gateway model allowlist
+
+`service_discovery` reads `SELECT DISTINCT model_id FROM "Models" WHERE user_uid = 1`
+into memory and pushes it into the `model_pool` route's `request-validation`
+plugin. The database is optional: if the query fails, the last known list is
+kept, and before the first success no allowlist is applied. Query timeouts keep a
+slow or dead database from stalling discovery.
+
+On the `model-pool.<domain>` host, only `POST /v1/chat/completions` is validated:
+its `body.model` must be one of the offered models. `GET /v1/models` and the
+management API keep their own routes without validation. All other paths are not
+exposed, so a model cannot be selected through a URL instead of the body.
