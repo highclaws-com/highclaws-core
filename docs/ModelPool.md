@@ -49,11 +49,39 @@ Because `model_pool` is multi-homed (attached to both `gateway_net` and `proxy_n
 uses `GATEWAY_NETWORK_NAME` to filter task IPs specifically on `gateway_net`, preventing APISIX
 from receiving unreachable database-network IPs.
 
-### Testing completions and allowlist
+## End-to-end testing workflow
 
-```bash
-curl -k -i -H "Authorization: Bearer <key>" \
-  -H "Content-Type: application/json" \
-  -d '{"model": "gemini-3.8-flash-high", "messages": [{"role": "user", "content": "hi"}]}' \
-  https://model-pool.testbench.test/v1/chat/completions
-```
+1. **Configure an upstream provider in CPA:**
+   Ensure `app/model_pool/config.yaml` contains valid credentials/endpoints for
+   the test model (e.g. Gemini, DeepSeek, or Opencode).
+
+2. **Register the model under admin (`user_uid = 1`):**
+   Log in to the console as `admin@admin.local` and add the model under the
+   provider (`highclaws/{model_id}`) with an arbitrary API key. Within 10 seconds,
+   `service_discovery` queries `Models` for `user_uid = 1` and updates APISIX's
+   allowlist.
+
+3. **Provision a sandbox for a stable key:**
+   Log in as a user (e.g. `test@test.local`) and provision a test sandbox. This
+   inserts a persistent key into `ModelKeys`, which the billing worker syncs to
+   CPA (avoiding the 30-second random fallback key used when `ModelKeys` is empty).
+
+4. **Positive test (allowed model):**
+   ```bash
+   curl -k -i -H "Authorization: Bearer <sandbox_key>" \
+     -H "Content-Type: application/json" \
+     -d '{"model": "gemini-3.8-flash-high", "messages": [{"role": "user", "content": "hi"}]}' \
+     https://model-pool.testbench.test/v1/chat/completions
+   ```
+   Returns `HTTP/2 200` with the model completion from the upstream provider.
+
+5. **Negative test (unauthorized model):**
+   Revise the payload to request an unregistered model:
+   ```bash
+   curl -k -i -H "Authorization: Bearer <sandbox_key>" \
+     -H "Content-Type: application/json" \
+     -d '{"model": "unauthorized-expensive-model", "messages": [{"role": "user", "content": "hi"}]}' \
+     https://model-pool.testbench.test/v1/chat/completions
+   ```
+   APISIX intercepts the request at the perimeter and returns `HTTP/2 403 model not allowed`
+   without forwarding to CPA.
