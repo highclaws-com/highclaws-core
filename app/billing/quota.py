@@ -374,24 +374,22 @@ def _over_quota_usage_ids(usage_by_id):
 
 def _db_revoke_model_keys(cur, usage_ids):
     if not usage_ids:
-        return []
+        return
 
     cur.execute(
         '''UPDATE "ModelKeys" key SET revoked_at=now()
             FROM "BillingUsage" usage
             WHERE usage.id=ANY(%s)
               AND key.user_uid=usage.uid
-              AND key.revoked_at IS NULL
-            RETURNING key.api_key''',
+              AND key.revoked_at IS NULL''',
         (usage_ids,),
     )
-    return [row["api_key"] for row in cur.fetchall()]
 
 
 def accumulate_model_usage_batch(events):
     """Add a batch of CPA events to the current billing periods."""
     if not events:
-        return []
+        return
 
     samples = [
         {
@@ -409,12 +407,12 @@ def accumulate_model_usage_batch(events):
 
     totals = _sum_model_usage_events(events)
     if not totals:
-        return []
+        return
 
     with psycopg.connect(DB_URL) as conn, conn.cursor(row_factory=dict_row) as cur:
         usage_by_id = _accumulate_model_usage(cur, totals)
         over_quota = _over_quota_usage_ids(usage_by_id)
-        return _db_revoke_model_keys(cur, over_quota)
+        _db_revoke_model_keys(cur, over_quota)
 
 
 if __name__ == "__main__":

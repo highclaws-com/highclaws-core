@@ -2,7 +2,6 @@ import os
 import json
 import base64
 import secrets
-import socket
 import subprocess
 import configparser
 import urllib.error
@@ -26,9 +25,6 @@ import traceback
 
 
 db_url = os.getenv('DB_URL', 'postgresql://postgres:postgres@localhost:5432/backend_db')
-MODEL_POOL_TASK_HOST = os.environ.get("MODEL_POOL_TASK_HOST", "tasks.model_pool")
-MODEL_POOL_PORT = int(os.environ.get("MODEL_POOL_PORT", "8317"))
-MODEL_POOL_MANAGEMENT_PASSWORD = os.environ.get("MODEL_POOL_MANAGEMENT_PASSWORD", "")
 BILLING_API_URL = os.environ.get("BILLING_API_URL", "").rstrip("/")
 
 
@@ -77,57 +73,6 @@ def new_uuid(prefix_nbytes):
     return f"{random_prefix}-{timestamp}"
 
 
-def model_pool_tasks():
-    return {
-        item[4][0]
-        for item in socket.getaddrinfo(
-            MODEL_POOL_TASK_HOST,
-            MODEL_POOL_PORT,
-            family=socket.AF_INET,
-            type=socket.SOCK_STREAM,
-        )
-    }
-
-
-def _set_model_pool_key_registered(api_key, registered):
-    success = True
-    try:
-        tasks = model_pool_tasks()
-    except Exception as error:
-        print(f"Failed to resolve model pool tasks: {error}")
-        return False
-
-    for task in tasks:
-        try:
-            if registered:
-                url = f"http://{task}:{MODEL_POOL_PORT}/v0/management/api-keys"
-                body = json.dumps({"old": api_key, "new": api_key}).encode()
-                method = "PATCH"
-            else:
-                url = (
-                    f"http://{task}:{MODEL_POOL_PORT}/v0/management/api-keys"
-                    f"?value={urllib.parse.quote(api_key)}"
-                )
-                body = None
-                method = "DELETE"
-            request = urllib.request.Request(
-                url,
-                data=body,
-                method=method,
-                headers={
-                    "X-Management-Key": MODEL_POOL_MANAGEMENT_PASSWORD,
-                    "Content-Type": "application/json",
-                },
-            )
-            with urllib.request.urlopen(request, timeout=10):
-                pass
-        except Exception as error:
-            success = False
-            action = "register" if registered else "delete"
-            print(f"Failed to {action} model pool key on {task}: {error}")
-    return success
-
-
 def ensure_model_pool_key(user_uid, provision_id):
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         cur.execute(
@@ -145,48 +90,26 @@ def ensure_model_pool_key(user_uid, provision_id):
         with urllib.request.urlopen(request, timeout=10) as response:
             quota = json.load(response)
         if quota["used_microdollars"] > quota["quota_microdollars"]:
-            cur.execute(
-                '''SELECT api_key FROM "ModelKeys"
-                    WHERE user_uid=%s AND provision_id=%s
-                    ORDER BY created_at DESC LIMIT 1''',
-                (user_uid, provision_id),
-            )
-            row = cur.fetchone()
-            if row is not None:
-                return row[0]
+            # This key is never registered, so reload does not grant model access.
+            wrong_model_key = f"vk-{secrets.token_urlsafe(32)}"
+            return wrong_model_key
 
-            api_key = f"vk-{secrets.token_urlsafe(32)}"
-            cur.execute(
-                '''INSERT INTO "ModelKeys"
-                    (user_uid, provision_id, api_key, revoked_at)
-                    VALUES (%s, %s, %s, now())''',
-                (user_uid, provision_id, api_key),
-            )
-            return api_key
-
-        api_key = f"vk-{secrets.token_urlsafe(32)}"
-        if not _set_model_pool_key_registered(api_key, True):
-            raise RuntimeError("Failed to register model pool key")
-
+        active_model_key = f"vk-{secrets.token_urlsafe(32)}"
         cur.execute(
             '''INSERT INTO "ModelKeys" (user_uid, provision_id, api_key)
                 VALUES (%s, %s, %s)''',
-            (user_uid, provision_id, api_key),
+            (user_uid, provision_id, active_model_key),
         )
-    return api_key
+    return active_model_key
 
 
 def revoke_model_pool_keys(user_uid, provision_id):
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
         cur.execute(
             '''UPDATE "ModelKeys" SET revoked_at=now()
-                WHERE user_uid=%s AND provision_id=%s AND revoked_at IS NULL
-                RETURNING api_key''',
+                WHERE user_uid=%s AND provision_id=%s AND revoked_at IS NULL''',
             (user_uid, provision_id),
         )
-        api_keys = [row[0] for row in cur.fetchall()]
-    for api_key in api_keys:
-        _set_model_pool_key_registered(api_key, False)
 
 
 def cloud_init_inject(cloud_init, inject_files, inject_vars, EX):
@@ -1092,13 +1015,13 @@ def sandbox_agents_reload_task(user_uid, provision_id, agents, host):
 def _sandbox_agents_reload_task(user_uid, provision_id, agents, host):
     models = [agent["model"] for agent in agents if agent["model"] is not None]
 
-    selfhost_models = [
+    pooled_models = [
         model for model in models
         if model.get("provider") == "highclaws" and model.get("user_uid") == 1
     ]
-    if selfhost_models:
+    if pooled_models:
         api_key = ensure_model_pool_key(user_uid, provision_id)
-        for model in selfhost_models:
+        for model in pooled_models:
             model["key"] = {"key": api_key}
 
     result = relay_sandbox_mgr_request(
@@ -1108,6 +1031,12 @@ def _sandbox_agents_reload_task(user_uid, provision_id, agents, host):
         {"agents": agents},
     )
 
+    if not pooled_models:
+        # Revoke only after relay_sandbox_mgr_request() succeeds.
+        # Retain the key on failure because the sandbox might still be using
+        # its previous configuration.
+        revoke_model_pool_keys(user_uid, provision_id)
+
     # Deleting a Hermes profile also removes its connector bindings.
     # Release its database tracking rows and exclusive IM locks so the
     # connectors can be assigned to another profile.
@@ -1116,9 +1045,6 @@ def _sandbox_agents_reload_task(user_uid, provision_id, agents, host):
         provision_id,
         [agent["id"] for agent in agents],
     )
-
-    if not selfhost_models:
-        revoke_model_pool_keys(user_uid, provision_id)
 
     unique_rows = list({model["id"]: model for model in models}.values())
     # Model bindings are irrelevant to profiles, so profile_id is None:

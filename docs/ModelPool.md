@@ -1,0 +1,21 @@
+# Model pool keys
+
+`ModelKeys` is the source of truth for application API keys. Provisioning inserts
+keys; teardown and billing set `revoked_at`.
+
+The billing worker reads all active keys once on startup and then at the interval
+defined by `MODEL_POOL_KEY_REFRESH_INTERVAL_SECONDS` in `app/billing/worker.py`,
+discovers `tasks.model_pool`, and replaces each replica's entire key list with
+`PUT /v0/management/api-keys`. This runs independently of usage collection.
+New replicas, new keys, and revocations are synchronized on the next cycle.
+
+A failed database read publishes nothing. A failed replica update is logged
+without preventing updates to other replicas; the next cycle tries again.
+During failures, replicas retain their previous keys until synchronization
+succeeds.
+
+CPA treats an empty key list as authentication disabled. When there are no
+active keys, billing sends a random, undistributed key instead. On a fresh
+installation, CPA starts with the template's `unset` key until billing first
+synchronizes it. CPA may instead load an existing config from its PostgreSQL
+store; billing overwrites its key list on the next cycle.

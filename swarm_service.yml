@@ -349,8 +349,7 @@ services:
       - proxy_net
     deploy:
       # PG stores OAuth tokens and configs; CPA keeps model API keys in memory.
-      # So our rq backend registers keys across all running tasks (tasks.model_pool),
-      # but when scaling up, newly added replicas would lack prior keys.
+      # Billing replaces every replica's API keys from ModelKeys on its key-sync interval.
       mode: replicated
       replicas: 1
       update_config:
@@ -721,8 +720,6 @@ services:
       - CONNECTORS_API_URL=http://connectors:8000/api/v1
       - BILLING_API_URL=http://billing:8000
       - ADMISSION_URL=http://admission:8000
-      - MODEL_POOL_TASK_HOST=tasks.model_pool
-      - MODEL_POOL_MANAGEMENT_PASSWORD=${MODEL_POOL_MANAGEMENT_PASSWORD}
       - PROMETHEUS_URL=http://prometheus:9090
     deploy:
       replicas: ${RQ_API_REPLICAS}
@@ -808,8 +805,6 @@ services:
       - JWT_SECRET_URL=http://auth:19721/secret
       - JWT_COOKIE_NAME=JWT_Token
       - MAX_SANDBOX_AGENTS=${MAX_SANDBOX_AGENTS}
-      - MODEL_POOL_TASK_HOST=tasks.model_pool
-      - MODEL_POOL_MANAGEMENT_PASSWORD=${MODEL_POOL_MANAGEMENT_PASSWORD}
     depends_on:
       - billing
       - rq_redis
