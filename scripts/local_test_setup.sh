@@ -7,9 +7,30 @@ cd "$repo_dir"
 test_username=test@test.local
 test_password='test'
 
+print_browser_access() {
+    local sandbox_host=${1:-}
+    local hosts=("$GATEWAY_DOMAIN" "$STEPCA_CA_SNI" "model-pool.${GATEWAY_DOMAIN}")
+    if [ -n "$sandbox_host" ]; then
+        hosts+=("$sandbox_host")
+    fi
+
+    tput bold
+    tput setaf 3
+    printf '\nRun this on the browser host for Web UI access:\n'
+    printf 'sudo ./scripts/update_local_hosts.sh'
+    printf ' %q' "$LOCALHOST_PUBLIC_IP" "${hosts[@]}"
+    printf '\n\nThen visit: https://%s/\n' "$GATEWAY_DOMAIN"
+    printf 'Model pool: https://model-pool.%s/\n' "$GATEWAY_DOMAIN"
+    if [ -n "$sandbox_host" ]; then
+        printf 'Unlock browser to trust: https://%s/\n' "$sandbox_host"
+    fi
+    printf 'Username: %s\n' "$test_username"
+    printf 'Password: %s\n' "$test_password"
+    tput sgr0
+}
+
 usage() {
-    printf 'Usage: %s [--reset-all|--reset-provision|--prebuild-provision|--submit-provision]\n' "$0" >&2
-    exit 2
+    printf 'Usage: %s [--setup-gateway|--reset-all|--reset-provision|--prebuild-provision|--submit-provision|--help]\n' "$0"
 }
 
 wait_for_container() {
@@ -123,7 +144,7 @@ prebuild_provision() {
     docker compose -f sandbox_server.yml build
 }
 
-run_updated_test() {
+setup_gateway() {
     source ./config.local.env
 
     # Replace central services without stopping existing sandboxes.
@@ -199,6 +220,8 @@ EOF
         --compose-file swarm_service.localhost.yml \
         swarm-1 \
         --resolve-image never
+
+    print_browser_access
 
     # Initialize Local Auth
     local auth_container
@@ -281,27 +304,21 @@ submit_provision() {
     done
 
     printf '\nnode_id=%s\n' "$node_id"
-    tput bold
-    tput setaf 3
-    printf '\nRun this on the browser host for Web UI access:\n'
-    printf 'sudo ./scripts/update_local_hosts.sh %q %q %q %q\n' \
-        "$LOCALHOST_PUBLIC_IP" \
-        "$GATEWAY_DOMAIN" \
-        "$STEPCA_CA_SNI" \
-        "${node_id}.${GATEWAY_DOMAIN}"
-    printf '\nThen visit: https://%s/\n' "$GATEWAY_DOMAIN"
-    printf 'Unlock browser to trust: https://%s/\n' "${node_id}.${GATEWAY_DOMAIN}"
-    printf 'Username: %s\n' "$test_username"
-    printf 'Password: %s\n' "$test_password"
-    tput sgr0
+    print_browser_access "${node_id}.${GATEWAY_DOMAIN}"
 }
 
 case $# in
     0)
-        run_updated_test
+        usage
         ;;
     1)
         case $1 in
+            --setup-gateway)
+                setup_gateway
+                ;;
+            --help|-h)
+                usage
+                ;;
             --reset-all)
                 reset_all
                 ;;
@@ -315,11 +332,13 @@ case $# in
                 submit_provision
                 ;;
             *)
-                usage
+                usage >&2
+                exit 2
                 ;;
         esac
         ;;
     *)
-        usage
+        usage >&2
+        exit 2
         ;;
 esac

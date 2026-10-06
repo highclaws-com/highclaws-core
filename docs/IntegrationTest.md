@@ -4,7 +4,9 @@ The entire workflow below is automated by `./scripts/local_test_setup.sh`.
 Always use `./scripts/local_test_setup.sh` and its command-line flags rather than
 running individual compose, swarm, or umount commands manually:
 
-- `./scripts/local_test_setup.sh`: builds and deploys/updates the entire stack.
+- `./scripts/local_test_setup.sh` or `--help`: prints help without starting setup.
+- `./scripts/local_test_setup.sh --setup-gateway`: builds and deploys/updates the
+  central stack and initializes local auth and the test subscription.
 - `./scripts/local_test_setup.sh --submit-provision`: provisions a test sandbox.
 - `./scripts/local_test_setup.sh --reset-provision`: tears down existing sandboxes and resets provision records.
 - `./scripts/local_test_setup.sh --reset-all`: nukes all containers, volumes, networks, and mounts.
