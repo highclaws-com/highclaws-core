@@ -386,6 +386,32 @@ def _db_revoke_model_keys(cur, usage_ids):
     )
 
 
+def _db_record_model_key_usage(cur, totals):
+    cur.execute(
+        '''SELECT api_key, used_model_tokens FROM "ModelKeys"
+            WHERE api_key = ANY(%s)
+            FOR UPDATE''',
+        (list(totals),),
+    )
+    key_updates = []
+    for row in cur.fetchall():
+        api_key = row["api_key"]
+        tokens_dict = row["used_model_tokens"] or {}
+        for model, tokens in totals[api_key].items():
+            model_usage = tokens_dict.setdefault(model, {})
+            for name, count in tokens.items():
+                model_usage[name] = model_usage.get(name, 0) + count
+        key_updates.append((json.dumps(tokens_dict), api_key))
+
+    if key_updates:
+        cur.executemany(
+            '''UPDATE "ModelKeys"
+                SET used_model_tokens = %s::jsonb
+                WHERE api_key = %s''',
+            key_updates,
+        )
+
+
 def accumulate_model_usage_batch(events):
     """Add a batch of CPA events to the current billing periods."""
     if not events:
@@ -410,6 +436,7 @@ def accumulate_model_usage_batch(events):
         return
 
     with psycopg.connect(DB_URL) as conn, conn.cursor(row_factory=dict_row) as cur:
+        _db_record_model_key_usage(cur, totals)
         usage_by_id = _accumulate_model_usage(cur, totals)
         over_quota = _over_quota_usage_ids(usage_by_id)
         _db_revoke_model_keys(cur, over_quota)

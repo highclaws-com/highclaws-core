@@ -282,6 +282,7 @@ def _init_db_schema():
                         user_uid INTEGER NOT NULL,
                         provision_id TEXT NOT NULL,
                         api_key TEXT NOT NULL UNIQUE,
+                        used_model_tokens JSONB NOT NULL DEFAULT '{}'::jsonb,
                         created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
                         revoked_at TIMESTAMP WITH TIME ZONE
                     )

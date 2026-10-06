@@ -19,3 +19,14 @@ active keys, billing sends a random, undistributed key instead. On a fresh
 installation, CPA starts with the template's `unset` key until billing first
 synchronizes it. CPA may instead load an existing config from its PostgreSQL
 store; billing overwrites its key list on the next cycle.
+
+## Per-key usage
+
+`ModelKeys.used_model_tokens` stores cumulative token usage per key in JSONB format,
+updated by the billing worker alongside usage processing:
+
+```sql
+SELECT id, user_uid, provision_id, used_model_tokens
+FROM "ModelKeys"
+ORDER BY id DESC;
+```
