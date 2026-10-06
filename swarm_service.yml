@@ -348,6 +348,9 @@ services:
       - gateway_net
       - proxy_net
     deploy:
+      # PG stores OAuth tokens and configs; CPA keeps model API keys in memory.
+      # So our rq backend registers keys across all running tasks (tasks.model_pool),
+      # but when scaling up, newly added replicas would lack prior keys.
       mode: replicated
       replicas: 1
       update_config:
@@ -362,6 +365,8 @@ services:
         gateway.limits: '{"rate":200,"burst":400,"conn":1000}'
         gateway.limit_count: '{"count":60,"time_window":60,"key":"http_authorization"}'
         gateway.upstream_chash: '{"hash_on":"header","key":"Authorization"}'
+      # Disables Swarm VIP load balancing so DNS (model_pool / tasks.model_pool)
+      # resolves directly to task overlay IPs for gateway consistent hashing.
       endpoint_mode: dnsrr
 
   collabora_wopi:
