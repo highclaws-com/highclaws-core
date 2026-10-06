@@ -33,13 +33,27 @@ ORDER BY id DESC;
 
 ## Gateway model allowlist
 
-`service_discovery` reads `SELECT DISTINCT model_id FROM "Models" WHERE user_uid = 1`
+`service_discovery` reads `SELECT DISTINCT model_id FROM "Models" WHERE user_uid = 1 ORDER BY model_id`
 into memory and pushes it into the `model_pool` route's `request-validation`
 plugin. The database is optional: if the query fails, the last known list is
-kept, and before the first success no allowlist is applied. Query timeouts keep a
-slow or dead database from stalling discovery.
+kept, and before the first success no allowlist is applied.
 
-On the `model-pool.<domain>` host, only `POST /v1/chat/completions` is validated:
-its `body.model` must be one of the offered models. `GET /v1/models` and the
-management API keep their own routes without validation. All other paths are not
-exposed, so a model cannot be selected through a URL instead of the body.
+APISIX's `_meta.filter` scopes `request-validation` strictly to `POST /v1/chat/completions/?$`,
+ensuring `body.model` is verified while allowing bodyless requests (`GET /v1/models` and
+management APIs) to pass through without schema failure.
+
+## Replica routing and consistent hashing
+
+`model_pool` uses `gateway.upstream_chash` with `Authorization` header hashing for session affinity.
+Because `model_pool` is multi-homed (attached to both `gateway_net` and `proxy_net`), `service_discovery`
+uses `GATEWAY_NETWORK_NAME` to filter task IPs specifically on `gateway_net`, preventing APISIX
+from receiving unreachable database-network IPs.
+
+### Testing completions and allowlist
+
+```bash
+curl -k -i -H "Authorization: Bearer <key>" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "gemini-3.8-flash-high", "messages": [{"role": "user", "content": "hi"}]}' \
+  https://model-pool.testbench.test/v1/chat/completions
+```
