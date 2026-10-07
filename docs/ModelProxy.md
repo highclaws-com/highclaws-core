@@ -62,6 +62,25 @@ Hermes while using the upstream Responses API.
 The management console and `sandbox_mgr` normally configure the selected model
 and credential. Do not commit a populated `real_key`.
 
+### Add a model provider
+
+1. Add a token-authenticated entry to `modelProviderOptions` in
+   `app/ui_console/src/ConnectorsView.vue`, with `api_token` and `model_id` fields.
+   The console stores the token as `key: {key: "..."}` in the `Models` row.
+2. Add the provider icon to `app/ui_console/src/assets/` and map it in
+   `ConnectorsView.vue`, `SandboxView.vue`, and
+   `components/CreateSandboxDialog.vue`.
+3. Add its upstream URL and `vk-{provider}` template to
+   `app/sandbox_model_proxy/clawshell.toml`. For example, Command Code uses
+   `https://api.commandcode.ai/provider` with
+   `provider = "openai:commandcode_base_url"`. An incoming
+   `/v1/chat/completions` becomes `/provider/v1/chat/completions` upstream.
+   `app/sandbox_mgr/file_config.py` reads this template to create each agent's
+   `vk-profile-{profile}` mapping with that agent's credential.
+4. Refresh `app/connectors/models_context.json` using
+   `scripts/update_models.py`. Providers listed in models.dev are matched by
+    upstream URL.
+
 ### CPA request header passthrough memo
 
 CLIProxyAPI does not automatically copy arbitrary client request headers to an

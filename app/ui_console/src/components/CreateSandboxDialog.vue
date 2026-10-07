@@ -179,6 +179,7 @@ import mimoIcon from '../assets/mimo.svg'
 import nousIcon from '../assets/nous.svg'
 import openaiIcon from '../assets/openai.svg'
 import opencodeZenIcon from '../assets/opencode.ico'
+import commandcodeIcon from '../assets/commandcode.svg'
 import openrouterIcon from '../assets/openrouter.svg'
 
 const props = defineProps({
@@ -222,6 +223,7 @@ const modelProviderIcon = (provider) => {
     nous: nousIcon,
     'opencode-zen': opencodeZenIcon,
     'opencode-go': opencodeZenIcon,
+    commandcode: commandcodeIcon,
     'openai-codex': openaiIcon,
     highclaws: highclawsIcon,
     'mimo-tokenplan': mimoIcon

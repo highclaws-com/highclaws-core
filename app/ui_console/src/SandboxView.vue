@@ -899,6 +899,7 @@ import openaiIcon from './assets/openai.svg'
 import openrouterIcon from './assets/openrouter.svg'
 import nousIcon from './assets/nous.svg'
 import opencodeZenIcon from './assets/opencode.ico'
+import commandcodeIcon from './assets/commandcode.svg'
 import weixinIcon from './assets/weixin.svg'
 import larkIcon from './assets/lark.svg'
 import lineIcon from './assets/line.png'
@@ -1568,6 +1569,7 @@ const modelProviderIcon = (provider) => {
     nous: nousIcon,
     'opencode-zen': opencodeZenIcon,
     'opencode-go': opencodeZenIcon,
+    commandcode: commandcodeIcon,
     'openai-codex': openaiIcon,
     highclaws: highclawsIcon,
     'mimo-tokenplan': mimoIcon,

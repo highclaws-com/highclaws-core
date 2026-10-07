@@ -480,6 +480,7 @@ import openaiIcon from './assets/openai.svg'
 import openrouterIcon from './assets/openrouter.svg'
 import nousIcon from './assets/nous.svg'
 import opencodeZenIcon from './assets/opencode.ico'
+import commandcodeIcon from './assets/commandcode.svg'
 import weixinIcon from './assets/weixin.svg'
 import larkIcon from './assets/lark.svg'
 import lineIcon from './assets/line.png'
@@ -554,6 +555,7 @@ const modelProviderIcon = (provider) => {
     nous: nousIcon,
     'opencode-zen': opencodeZenIcon,
     'opencode-go': opencodeZenIcon,
+    commandcode: commandcodeIcon,
     'openai-codex': openaiIcon,
     highclaws: highclawsIcon,
     'mimo-tokenplan': mimoIcon,
@@ -781,6 +783,24 @@ const modelProviderOptions = [
     }
   },
   {
+    label: 'OpenCode Go',
+    value: 'opencode-go',
+    authMethod: 'token',
+    keysSchema: {
+      api_token: { required: true, validator: '^.+$' },
+      model_id: { required: true, validator: '^.+$' }
+    }
+  },
+  {
+    label: 'Command Code',
+    value: 'commandcode',
+    authMethod: 'token',
+    keysSchema: {
+      api_token: { required: true, validator: '^.+$' },
+      model_id: { required: true, validator: '^.+$' }
+    }
+  },
+  {
     label: 'Nous Research',
     value: 'nous',
     authMethod: 'token',
@@ -792,15 +812,6 @@ const modelProviderOptions = [
   {
     label: 'OpenCode Zen',
     value: 'opencode-zen',
-    authMethod: 'token',
-    keysSchema: {
-      api_token: { required: true, validator: '^.+$' },
-      model_id: { required: true, validator: '^.+$' }
-    }
-  },
-  {
-    label: 'OpenCode Go',
-    value: 'opencode-go',
     authMethod: 'token',
     keysSchema: {
       api_token: { required: true, validator: '^.+$' },
