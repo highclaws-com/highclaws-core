@@ -317,6 +317,7 @@
   "backup_agents": "备份助手",
   "backup_browser": "备份登录",
   "browser_logins": "浏览器登录",
+  "browser_backup_patience_note": "为保证浏览器数据完整，备份需要重启服务，一般在一分钟以内完成，感谢你的耐心等待。",
   "no_backups": "暂无备份，请创建备份。",
   "backed_up": "最新备份快照",
   "jfs_snapshot_notice": "请确保你想保留的所有文件（包括前面步骤中的快照）都早于这次{{file_backup}}的快照，最终恢复的所有文件将会由这次{{file_backup}}决定。",

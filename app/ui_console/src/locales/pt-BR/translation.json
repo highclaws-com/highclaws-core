@@ -317,6 +317,7 @@
   "backup_agents": "Fazer backup dos assistentes",
   "backup_browser": "Fazer backup dos logins",
   "browser_logins": "Logins do navegador",
+  "browser_backup_patience_note": "Para preservar a integridade dos dados do navegador, o backup requer a reinicialização do serviço. Normalmente, ele é concluído em menos de um minuto. Agradecemos pela paciência.",
   "no_backups": "Nenhum backup ainda. Crie um backup.",
   "backed_up": "Snapshots de backup mais recentes",
   "jfs_snapshot_notice": "Certifique-se de que todos os arquivos que deseja manter (incluindo os snapshots das etapas anteriores) sejam anteriores a este snapshot de {{file_backup}}. Todos os arquivos da restauração final serão determinados por este {{file_backup}} para a recuperação.",

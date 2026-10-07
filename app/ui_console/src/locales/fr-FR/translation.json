@@ -317,6 +317,7 @@
   "backup_agents": "Sauvegarder les assistants",
   "backup_browser": "Sauvegarder les connexions",
   "browser_logins": "Connexions du navigateur",
+  "browser_backup_patience_note": "Pour préserver l’intégrité des données du navigateur, la sauvegarde nécessite un redémarrage du service. Elle se termine généralement en moins d’une minute. Merci pour ta patience.",
   "no_backups": "Aucune sauvegarde pour le moment. Crée une sauvegarde.",
   "backed_up": "Derniers instantanés de sauvegarde",
   "jfs_snapshot_notice": "Assure-toi que tous les fichiers à conserver (y compris les instantanés des étapes précédentes) sont antérieurs à cet instantané de {{file_backup}}. Tous les fichiers de la restauration finale seront déterminés par cette {{file_backup}} pour la récupération.",

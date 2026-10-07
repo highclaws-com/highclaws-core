@@ -1,5 +1,11 @@
 <template>
   <div class="flex flex-col gap-2">
+    <Message
+      v-if="kind === 'browser' && busy"
+      severity="info" size="small" icon="pi pi-info-circle"
+    >
+      {{ $t('browser_backup_patience_note') }}
+    </Message>
     <strong v-if="latestCompletedTime !== null">
       {{ $t('backed_up') }}
     </strong>
