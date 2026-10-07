@@ -2150,7 +2150,7 @@ const activeActionItems = computed(() => {
       {
         key: 'backup_agents',
         label: t('backup_agents'),
-        icon: 'pi pi-upload',
+        icon: 'pi pi-save',
         command: () => openProfileBackupDialog('agents', node.data.hostUrl)
       },
       { key: 'sep', separator: true },
@@ -2240,7 +2240,7 @@ const activeActionItems = computed(() => {
       {
         key: 'backup_browser',
         label: t('backup_browser'),
-        icon: 'pi pi-upload',
+        icon: 'pi pi-save',
         command: () => openProfileBackupDialog('browser', node.data.hostUrl)
       },
       { key: 'sep', separator: true },
