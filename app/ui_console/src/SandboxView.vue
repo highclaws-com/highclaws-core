@@ -627,10 +627,16 @@
                     @latest="backup.latest[step.kind] = $event"
                   >
                     <Message
+                      v-if="step.kind === 'jfs'"
+                      severity="info" size="small" icon="pi pi-info-circle"
+                    >
+                      {{ $t('jfs_backup_note', { file_backup: $t('orphan_storage') }) }}
+                    </Message>
+                    <Message
                       v-if="step.kind === 'jfs' && backup.latest.jfs != null && !backup.covered"
                       severity="warn" size="small" icon="pi pi-exclamation-triangle"
                     >
-                      {{ $t('jfs_snapshot_notice', { file_backup: $t('orphan_storage') }) }}
+                      {{ $t('jfs_backup_blocking_warn', { file_backup: $t('orphan_storage') }) }}
                     </Message>
                     <div class="flex items-center gap-2 mt-6">
                       <div style="flex: 1;">
