@@ -191,7 +191,7 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | **GET** | `/mgr/api/v1/browser/egress-switch` | **JWT (Owner)** | Returns whether browser egress is routed through the client. |
 | **PUT** | `/mgr/api/v1/browser/egress-switch` | **JWT (Owner)** | Enables browser egress through the registered client SOCKS proxy. |
 | **DELETE** | `/mgr/api/v1/browser/egress-switch` | **JWT (Owner)** | Disables client-routed browser egress. |
-| **GET** | `/mgr/api/v1/backups` | **JWT (Owner)** | Lists profile backup filenames newest first. Requires `kind=agents` or `kind=browser`; optional `recent_k` limits the returned array (default and maximum 10, minimum 0). |
+| **GET** | `/mgr/api/v1/backups` | **JWT (Owner)** | Lists profile backups newest first as `{name, timestamp}` objects; `timestamp` is the file's UTC modification time. Requires `kind=agents` or `kind=browser`; optional `recent_k` limits the returned array (default and maximum 10, minimum 0). |
 | **PUT** | `/mgr/api/v1/browser/backup` | **JWT (Owner)** | Backs up the browser profile to `browser-profile.bkup.<YYYYMMDD-HHMMSS>.zip` in the worktrees root, and keeps only the newest `retention` backups (default 10). A running browser is stopped during the backup and started again afterwards. |
 | **PUT** | `/mgr/api/v1/browser/restore` | **JWT (Owner)** | Replaces the browser profile with the backup zip `name` in the worktrees root. A running browser is stopped during the restore and started again afterwards. |
 | **POST** | `/mgr/api/v1/db/{name}` | **JWT (Owner)** | Creates a user Postgres database and credentials. The default per-sandbox limit is two databases. |
