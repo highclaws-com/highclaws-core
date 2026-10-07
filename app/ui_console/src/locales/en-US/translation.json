@@ -317,7 +317,7 @@
   "backup_agents": "Back Up Assistants",
   "backup_browser": "Backup Logins",
   "browser_logins": "Browser Logins",
-  "no_backups": "No backups yet",
+  "no_backups": "No backups yet. Please create a backup.",
   "backed_up": "Latest Backup Snapshots",
   "jfs_snapshot_notice": "Make sure all files you want to keep (including the snapshots from the previous steps) were created before this {{file_backup}} snapshot. All files in the final restore are determined by this {{file_backup}} for recovery.",
   "backup_started_at": "started {{time}}",

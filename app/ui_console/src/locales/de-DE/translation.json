@@ -317,7 +317,7 @@
   "backup_agents": "Assistenten sichern",
   "backup_browser": "Logins sichern",
   "browser_logins": "Browser-Logins",
-  "no_backups": "Noch keine Sicherungen",
+  "no_backups": "Noch keine Sicherungen. Bitte erstelle eine Sicherung.",
   "backed_up": "Neueste Sicherungs-Snapshots",
   "jfs_snapshot_notice": "Stelle sicher, dass alle Dateien, die du behalten möchtest (einschließlich der Snapshots aus den vorherigen Schritten), vor diesem {{file_backup}}-Snapshot erstellt wurden. Alle Dateien der endgültigen Wiederherstellung werden durch diese {{file_backup}} für die Wiederherstellung bestimmt.",
   "backup_started_at": "gestartet {{time}}",

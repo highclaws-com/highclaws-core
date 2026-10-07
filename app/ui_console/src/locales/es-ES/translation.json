@@ -317,7 +317,7 @@
   "backup_agents": "Respaldar asistentes",
   "backup_browser": "Respaldar inicios de sesión",
   "browser_logins": "Inicios de sesión del navegador",
-  "no_backups": "Aún no hay copias de seguridad",
+  "no_backups": "Aún no hay copias de seguridad. Crea una copia de seguridad.",
   "backed_up": "Últimas instantáneas de copia de seguridad",
   "jfs_snapshot_notice": "Asegúrate de que todos los archivos que quieras conservar (incluidas las instantáneas de los pasos anteriores) sean anteriores a esta instantánea de {{file_backup}}. Todos los archivos de la restauración final los determinará esta {{file_backup}} para la recuperación.",
   "backup_started_at": "iniciada {{time}}",

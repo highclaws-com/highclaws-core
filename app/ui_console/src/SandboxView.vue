@@ -564,6 +564,7 @@
         </div>
       </Dialog>
 
+      <!-- A Dedicated Dialog for Specific-Profile Backup -->
       <Dialog
         v-model:visible="backup.dialog.visible" modal :header="$t(backup.dialog.headerKey)"
         :style="{ width: '32rem', maxWidth: '90vw' }"
@@ -622,11 +623,15 @@
                     :host-url="confirmDialog.hostUrl"
                     :kind="step.kind"
                     :file-browser-url="withPreferredSettings(`${confirmDialog.hostUrl}/file-browser/`)"
-                    :prior-latest="[backup.latest.agents, backup.latest.browser]"
-                    :disabled="backup.busy || confirmDialog.loading"
-                    @busy="backup.busy = $event"
+                    :disabled="confirmDialog.loading"
                     @latest="backup.latest[step.kind] = $event"
                   >
+                    <Message
+                      v-if="step.kind === 'jfs' && backup.latest.jfs != null && !backup.covered"
+                      severity="warn" size="small" icon="pi pi-exclamation-triangle"
+                    >
+                      {{ $t('jfs_snapshot_notice', { file_backup: $t('orphan_storage') }) }}
+                    </Message>
                     <div class="flex items-center gap-2 mt-6">
                       <div style="flex: 1;">
                         <Button
@@ -634,7 +639,7 @@
                           :label="$t('get_started.back')"
                           icon="pi pi-arrow-left" severity="secondary"
                           style="width: 100%;"
-                          :disabled="backup.busy || confirmDialog.loading"
+                          :disabled="loading || confirmDialog.loading"
                           @click="activateCallback(String(index))"
                         />
                       </div>
@@ -651,7 +656,7 @@
                           :label="$t('get_started.next')"
                           icon="pi pi-arrow-right" iconPos="right"
                           style="width: 100%;"
-                          :disabled="backup.busy || confirmDialog.loading"
+                          :disabled="loading || confirmDialog.loading"
                           @click="activateCallback(String(index + 2))"
                         />
                         <Button
@@ -660,7 +665,7 @@
                           severity="danger"
                           style="width: 100%;"
                           :loading="confirmDialog.loading"
-                          :disabled="backup.confirmPending"
+                          :disabled="!backup.covered"
                           @click="onDialogConfirmClick(confirmDialog)"
                         />
                       </div>
@@ -684,7 +689,6 @@
             :label="$t('confirm')"
             severity="danger"
             :loading="confirmDialog.loading"
-            :disabled="backup.confirmPending"
             @click="onDialogConfirmClick(confirmDialog)"
             autofocus
           />
@@ -2432,10 +2436,11 @@ const backup = reactive({
     { kind: 'jfs', labelKey: 'orphan_storage' }
   ],
   latest: {},
-  busy: false,
-  confirmPending: computed(() => (
-    confirmDialog.showPreserveStorageCheckbox && confirmDialog.preserveStorage &&
-    (backup.busy || backup.latest.jfs == null)
+  covered: computed(() => (
+    (backup.latest.jfs ?? -Infinity) >= Math.max(
+      backup.latest.agents ?? -Infinity,
+      backup.latest.browser ?? -Infinity
+    )
   )),
   dialog: {
     visible: false, kind: 'agents', hostUrl: '', headerKey: 'backup_agents'
@@ -2451,6 +2456,9 @@ const backup = reactive({
 })
 
 const openConfirmDialog = (options) => {
+  // Reset backup.latest for each dialog opening. Object.assign is shallow, so
+  // putting these timestamps in a nested initial-state object would retain them.
+  backup.latest = {}
   Object.assign(confirmDialog, initialConfirmDialogState, options, {
     visible: true
   })

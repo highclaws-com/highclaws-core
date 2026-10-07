@@ -317,7 +317,7 @@
   "backup_agents": "備份助手",
   "backup_browser": "備份登入",
   "browser_logins": "瀏覽器登入",
-  "no_backups": "尚無備份",
+  "no_backups": "尚無備份，請建立備份。",
   "backed_up": "最新備份快照",
   "jfs_snapshot_notice": "請確保你想保留的所有檔案（包括前面步驟中的快照）都早於這次{{file_backup}}的快照，最終恢復的所有檔案將會由這次{{file_backup}}決定。",
   "backup_started_at": "於 {{time}} 開始",

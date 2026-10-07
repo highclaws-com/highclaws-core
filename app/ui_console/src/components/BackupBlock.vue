@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-2">
-    <strong v-if="!error && (backups.length || storageStatus?.start_time || storageStatus?.end_time)">
+    <strong v-if="latestCompletedTime !== null">
       {{ $t('backed_up') }}
     </strong>
     <div>
@@ -18,7 +18,7 @@
           >{{ backup.name }}</a>
         </li>
         <li v-if="storageStatus?.start_time || storageStatus?.end_time">
-          <span class="backup-time">{{ getBackupTimeText() }}</span>
+          <span class="backup-time">{{ getStorageStatusText() }}</span>
           <a
             :href="backupUrl()"
             class="backup-link text-primary-500 hover:underline"
@@ -34,10 +34,10 @@
       </Message>
     </div>
     <Message
-      v-if="showSnapshotNotice"
+      v-if="storageStatus?.quota_exceeded"
       severity="warn" size="small" icon="pi pi-exclamation-triangle"
     >
-      {{ $t('jfs_snapshot_notice', { file_backup: $t('orphan_storage') }) }}
+      {{ $t('backup_quota_exceeded') }}
     </Message>
     <Message v-if="error" severity="error" size="small" icon="pi pi-times-circle">
       {{ $t(error) }}
@@ -62,10 +62,9 @@ const props = defineProps({
   hostUrl: { type: String, required: true },
   kind: { type: String, required: true },
   fileBrowserUrl: { type: String, required: true },
-  priorLatest: { type: Array, default: () => [] },
   disabled: Boolean
 })
-const emit = defineEmits(['busy', 'latest'])
+const emit = defineEmits(['latest'])
 
 const { t, i18next } = useTranslation()
 const toast = useToast()
@@ -75,11 +74,12 @@ const storageStatus = ref(null)
 const fetching = ref(false)
 const busy = ref(false)
 const error = ref('')
-const snapshotTime = ref(Date.now())
+const currentTime = ref(Date.now())
 
 const controller = new AbortController()
 const requestConfig = { withCredentials: true, signal: controller.signal }
 let waitTimer
+let statusTimer
 
 const mockBackups = [
   {
@@ -102,32 +102,24 @@ const mockStorageStatus = {
   quota_exceeded: false
 }
 
-watch(busy, value => emit('busy', value))
-
-const latestTime = computed(() => {
+const latestCompletedTime = computed(() => {
   // Only a completed backup counts; a started-but-unfinished run is not restorable.
   const stamp = props.kind === 'jfs'
     ? storageStatus.value?.end_time
     : backups.value[0]?.timestamp
   const time = stamp ? Date.parse(stamp) : NaN
-  return Number.isNaN(time) ? null : time
+  return error.value || Number.isNaN(time) ? null : time
 })
 
-watch([latestTime, error], ([time, err]) => emit('latest', err ? null : time), { immediate: true })
-
-const showSnapshotNotice = computed(() => {
-  if (props.kind !== 'jfs' || error.value || latestTime.value === null) return false
-  const priorMax = Math.max(...props.priorLatest.map(time => time ?? -Infinity), -Infinity)
-  return latestTime.value > priorMax
-})
+watch(latestCompletedTime, time => emit('latest', time), { immediate: true })
 
 const formatTimeAgo = date => {
   // Accessing the current language refreshes relative time when the locale changes.
   const _lang = i18next.language
-  return dayjs(date).from(snapshotTime.value)
+  return dayjs(date).from(currentTime.value)
 }
 
-const getBackupTimeText = () => {
+const getStorageStatusText = () => {
   const { start_time: start, end_time: end } = storageStatus.value
   if (start && (!end || dayjs(start).isAfter(end))) {
     return t('backup_started_at', { time: formatTimeAgo(start) })
@@ -146,10 +138,6 @@ const backupUrl = name => {
   return url.toString()
 }
 
-const wait = ms => new Promise(resolve => {
-  waitTimer = setTimeout(resolve, ms)
-})
-
 const showError = (cause, key) => {
   if (!controller.signal.aborted) {
     console.error('Backup request failed:', cause)
@@ -158,11 +146,14 @@ const showError = (cause, key) => {
 }
 
 const loadStatus = async () => {
+  clearTimeout(statusTimer)
   fetching.value = true
   error.value = ''
   try {
     if (isLayoutDebug) {
-      await wait(800)
+      await new Promise(resolve => {
+        waitTimer = setTimeout(resolve, 800)
+      })
       if (Math.random() < 0.2) throw new Error('Mock backup status request failed')
       if (props.kind === 'jfs') {
         storageStatus.value = Math.random() < 0.3
@@ -182,7 +173,10 @@ const loadStatus = async () => {
       })
       backups.value = data
     }
-    snapshotTime.value = Date.now()
+    currentTime.value = Date.now()
+    if (props.kind === 'jfs' && !isLayoutDebug && !controller.signal.aborted) {
+      statusTimer = setTimeout(loadStatus, 10000)
+    }
   } catch (cause) {
     // A failed status request must not leave stale backups on screen.
     backups.value = []
@@ -193,37 +187,14 @@ const loadStatus = async () => {
   }
 }
 
-const triggerStorageBackup = async () => {
-  const statusUrl = `${props.hostUrl}/backup/api/v1/last_time`
-  const { data: previous } = await axios.get(statusUrl, requestConfig)
-  await axios.post(`${props.hostUrl}/backup/api/v1/trigger`, {}, requestConfig)
-  toast.add({
-    severity: 'success', summary: t('success'),
-    detail: t('success_trigger_backup'), life: 3000
-  })
-  let status
-  let waitingForStart
-  let running
-  do {
-    await wait(2000)
-    const { data } = await axios.get(statusUrl, requestConfig)
-    status = data
-
-    waitingForStart = status.start_time === previous.start_time
-    running = !status.quota_exceeded && (
-      !status.end_time || dayjs(status.end_time).isBefore(status.start_time)
-    )
-  } while (waitingForStart || running)
-  storageStatus.value = status
-  snapshotTime.value = Date.now()
-}
-
 const triggerBackup = async () => {
   busy.value = true
   error.value = ''
   try {
     if (isLayoutDebug) {
-      await wait(2000)
+      await new Promise(resolve => {
+        waitTimer = setTimeout(resolve, 2000)
+      })
       const outcome = Math.random()
       if (outcome < 0.2) {
         throw new Error('Mock backup request failed')
@@ -242,24 +213,20 @@ const triggerBackup = async () => {
           ...mockBackups.slice(0, 2)
         ]
       }
-      snapshotTime.value = Date.now()
+      currentTime.value = Date.now()
     } else if (props.kind === 'jfs') {
-      await triggerStorageBackup()
+      await axios.post(`${props.hostUrl}/backup/api/v1/trigger`, {}, requestConfig)
+      clearTimeout(statusTimer)
+      statusTimer = setTimeout(loadStatus, 2000)
     } else {
       await axios.put(`${props.hostUrl}/mgr/api/v1/${props.kind}/backup`, {}, requestConfig)
       await loadStatus()
     }
-    if (!storageStatus.value?.quota_exceeded) {
-      toast.add({
-        severity: 'success', summary: t('success'),
-        detail: t('success_backup'), life: 3000
-      })
-    } else {
-      toast.add({
-        severity: 'error', summary: t('error'),
-        detail: t('backup_quota_exceeded'), life: 5000
-      })
-    }
+    toast.add({
+      severity: 'success', summary: t('success'),
+      detail: t(props.kind === 'jfs' ? 'success_trigger_backup' : 'success_backup'),
+      life: 3000
+    })
   } catch (cause) {
     showError(cause, 'err_trigger_backup')
   } finally {
@@ -272,7 +239,7 @@ onMounted(loadStatus)
 onUnmounted(() => {
   controller.abort()
   clearTimeout(waitTimer)
-  emit('busy', false)
+  clearTimeout(statusTimer)
 })
 </script>
 
