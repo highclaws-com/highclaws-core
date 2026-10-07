@@ -99,7 +99,7 @@
   "rename": "Cambiar nombre",
   "restart_sandbox": "Reiniciar sandbox",
   "confirm_restart_prompt": "¿Seguro que quieres reiniciar el sandbox <b>{{subject}}</b>?",
-  "delete_sandbox": "Eliminar sandbox",
+  "delete_sandbox": "Crear copia de seguridad y eliminar",
   "delete_worktree": "Eliminar worktree",
   "show_all_records": "Todos los registros",
   "connect_to_im": "Conectar app de mensajería",

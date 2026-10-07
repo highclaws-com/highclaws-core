@@ -99,7 +99,7 @@
   "rename": "Renomear",
   "restart_sandbox": "Reiniciar sandbox",
   "confirm_restart_prompt": "Tem certeza de que deseja reiniciar o sandbox <b>{{subject}}</b>?",
-  "delete_sandbox": "Excluir sandbox",
+  "delete_sandbox": "Fazer backup e excluir",
   "delete_worktree": "Excluir worktree",
   "show_all_records": "Todos os registros",
   "connect_to_im": "Conectar app de mensagens",

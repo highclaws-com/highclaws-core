@@ -99,7 +99,7 @@
   "rename": "Umbenennen",
   "restart_sandbox": "Sandbox neustarten",
   "confirm_restart_prompt": "Möchten Sie die Sandbox <b>{{subject}}</b> wirklich neustarten?",
-  "delete_sandbox": "Sandbox löschen",
+  "delete_sandbox": "Sichern und löschen",
   "delete_worktree": "Worktree löschen",
   "show_all_records": "Alle Einträge",
   "connect_to_im": "Mit Messenger verbinden",
