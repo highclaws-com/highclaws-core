@@ -565,15 +565,15 @@
       </Dialog>
 
       <Dialog
-        v-model:visible="backupDialog.visible" modal :header="$t(backupDialog.headerKey)"
+        v-model:visible="backup.dialog.visible" modal :header="$t(backup.dialog.headerKey)"
         :style="{ width: '32rem', maxWidth: '90vw' }"
       >
         <div style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <BackupBlock
-            v-if="backupDialog.visible"
+            v-if="backup.dialog.visible"
             v-slot="{ triggerBackup, loading, disabled }"
-            :host-url="backupDialog.hostUrl" :kind="backupDialog.kind"
-            :file-browser-url="withPreferredSettings(`${backupDialog.hostUrl}/file-browser/`)"
+            :host-url="backup.dialog.hostUrl" :kind="backup.dialog.kind"
+            :file-browser-url="withPreferredSettings(`${backup.dialog.hostUrl}/file-browser/`)"
           >
             <div class="flex mt-6" style="justify-content: center;">
               <Button
@@ -606,13 +606,13 @@
             <Stepper v-model:value="confirmDialog.backupStep" linear class="backup-stepper">
               <StepList>
                 <Step
-                  v-for="(step, index) in backupSteps"
+                  v-for="(step, index) in backup.steps"
                   :key="step.kind" :value="String(index + 1)"
                 >{{ $t(step.labelKey) }}</Step>
               </StepList>
               <StepPanels>
                 <StepPanel
-                  v-for="(step, index) in backupSteps"
+                  v-for="(step, index) in backup.steps"
                   v-slot="{ activateCallback }"
                   :key="step.kind" :value="String(index + 1)"
                 >
@@ -622,10 +622,10 @@
                     :host-url="confirmDialog.hostUrl"
                     :kind="step.kind"
                     :file-browser-url="withPreferredSettings(`${confirmDialog.hostUrl}/file-browser/`)"
-                    :prior-latest="[backupLatest.agents, backupLatest.browser]"
-                    :disabled="backupsBusy || confirmDialog.loading"
-                    @busy="backupsBusy = $event"
-                    @latest="backupLatest[step.kind] = $event"
+                    :prior-latest="[backup.latest.agents, backup.latest.browser]"
+                    :disabled="backup.busy || confirmDialog.loading"
+                    @busy="backup.busy = $event"
+                    @latest="backup.latest[step.kind] = $event"
                   >
                     <div class="flex items-center gap-2 mt-6">
                       <div style="flex: 1;">
@@ -634,7 +634,7 @@
                           :label="$t('get_started.back')"
                           icon="pi pi-arrow-left" severity="secondary"
                           style="width: 100%;"
-                          :disabled="backupsBusy || confirmDialog.loading"
+                          :disabled="backup.busy || confirmDialog.loading"
                           @click="activateCallback(String(index))"
                         />
                       </div>
@@ -647,11 +647,11 @@
                       />
                       <div style="flex: 1; text-align: right;">
                         <Button
-                          v-if="index < backupSteps.length - 1"
+                          v-if="index < backup.steps.length - 1"
                           :label="$t('get_started.next')"
                           icon="pi pi-arrow-right" iconPos="right"
                           style="width: 100%;"
-                          :disabled="backupsBusy || confirmDialog.loading"
+                          :disabled="backup.busy || confirmDialog.loading"
                           @click="activateCallback(String(index + 2))"
                         />
                         <Button
@@ -660,7 +660,7 @@
                           severity="danger"
                           style="width: 100%;"
                           :loading="confirmDialog.loading"
-                          :disabled="confirmBackupPending"
+                          :disabled="backup.confirmPending"
                           @click="onDialogConfirmClick(confirmDialog)"
                         />
                       </div>
@@ -684,7 +684,7 @@
             :label="$t('confirm')"
             severity="danger"
             :loading="confirmDialog.loading"
-            :disabled="confirmBackupPending"
+            :disabled="backup.confirmPending"
             @click="onDialogConfirmClick(confirmDialog)"
             autofocus
           />
@@ -2151,7 +2151,7 @@ const activeActionItems = computed(() => {
         key: 'backup_agents',
         label: t('backup_agents'),
         icon: 'pi pi-save',
-        command: () => openProfileBackupDialog('agents', node.data.hostUrl)
+        command: () => backup.openProfileDialog('agents', node.data.hostUrl)
       },
       { key: 'sep', separator: true },
       {
@@ -2241,7 +2241,7 @@ const activeActionItems = computed(() => {
         key: 'backup_browser',
         label: t('backup_browser'),
         icon: 'pi pi-save',
-        command: () => openProfileBackupDialog('browser', node.data.hostUrl)
+        command: () => backup.openProfileDialog('browser', node.data.hostUrl)
       },
       { key: 'sep', separator: true },
       {
@@ -2425,30 +2425,30 @@ const initialConfirmDialogState = {
 }
 
 const confirmDialog = reactive({ ...initialConfirmDialogState })
-const backupSteps = [
-  { kind: 'agents', labelKey: 'ai_model' },
-  { kind: 'browser', labelKey: 'browser_logins' },
-  { kind: 'jfs', labelKey: 'orphan_storage' }
-]
-const backupLatest = reactive({})
-const backupsBusy = ref(false)
-const confirmBackupPending = computed(() => (
-  confirmDialog.showPreserveStorageCheckbox && confirmDialog.preserveStorage &&
-  (backupsBusy.value || backupLatest.jfs == null)
-))
-
-const backupDialog = reactive({
-  visible: false, kind: 'agents', hostUrl: '', headerKey: 'backup_agents'
+const backup = reactive({
+  steps: [
+    { kind: 'agents', labelKey: 'ai_model' },
+    { kind: 'browser', labelKey: 'browser_logins' },
+    { kind: 'jfs', labelKey: 'orphan_storage' }
+  ],
+  latest: {},
+  busy: false,
+  confirmPending: computed(() => (
+    confirmDialog.showPreserveStorageCheckbox && confirmDialog.preserveStorage &&
+    (backup.busy || backup.latest.jfs == null)
+  )),
+  dialog: {
+    visible: false, kind: 'agents', hostUrl: '', headerKey: 'backup_agents'
+  },
+  openProfileDialog(kind, hostUrl) {
+    Object.assign(backup.dialog, {
+      kind,
+      hostUrl,
+      headerKey: `backup_${kind}`,
+      visible: true
+    })
+  }
 })
-
-const openProfileBackupDialog = (kind, hostUrl) => {
-  Object.assign(backupDialog, {
-    kind,
-    hostUrl,
-    headerKey: `backup_${kind}`,
-    visible: true
-  })
-}
 
 const openConfirmDialog = (options) => {
   Object.assign(confirmDialog, initialConfirmDialogState, options, {
