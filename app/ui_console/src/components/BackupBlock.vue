@@ -3,7 +3,7 @@
     <strong v-if="!error && (backups.length || storageStatus?.start_time || storageStatus?.end_time)">
       {{ $t('backed_up') }}
     </strong>
-    <div class="backup-status">
+    <div>
       <span v-if="fetching && !backups.length && !storageStatus">
         {{ $t('status_reloading') }}
       </span>
@@ -193,6 +193,31 @@ const loadStatus = async () => {
   }
 }
 
+const triggerStorageBackup = async () => {
+  const statusUrl = `${props.hostUrl}/backup/api/v1/last_time`
+  const { data: previous } = await axios.get(statusUrl, requestConfig)
+  await axios.post(`${props.hostUrl}/backup/api/v1/trigger`, {}, requestConfig)
+  toast.add({
+    severity: 'success', summary: t('success'),
+    detail: t('success_trigger_backup'), life: 3000
+  })
+  let status
+  let waitingForStart
+  let running
+  do {
+    await wait(2000)
+    const { data } = await axios.get(statusUrl, requestConfig)
+    status = data
+
+    waitingForStart = status.start_time === previous.start_time
+    running = !status.quota_exceeded && (
+      !status.end_time || dayjs(status.end_time).isBefore(status.start_time)
+    )
+  } while (waitingForStart || running)
+  storageStatus.value = status
+  snapshotTime.value = Date.now()
+}
+
 const triggerBackup = async () => {
   busy.value = true
   error.value = ''
@@ -219,26 +244,7 @@ const triggerBackup = async () => {
       }
       snapshotTime.value = Date.now()
     } else if (props.kind === 'jfs') {
-      const statusUrl = `${props.hostUrl}/backup/api/v1/last_time`
-      const { data: previous } = await axios.get(statusUrl, requestConfig)
-      await axios.post(`${props.hostUrl}/backup/api/v1/trigger`, {}, requestConfig)
-      toast.add({
-        severity: 'success', summary: t('success'),
-        detail: t('success_trigger_backup'), life: 3000
-      })
-      let status
-      do {
-        await wait(2000)
-        const { data } = await axios.get(statusUrl, requestConfig)
-        status = data
-      } while (
-        status.start_time === previous.start_time ||
-        (!status.quota_exceeded && (
-          !status.end_time || dayjs(status.end_time).isBefore(status.start_time)
-        ))
-      )
-      storageStatus.value = status
-      snapshotTime.value = Date.now()
+      await triggerStorageBackup()
     } else {
       await axios.put(`${props.hostUrl}/mgr/api/v1/${props.kind}/backup`, {}, requestConfig)
       await loadStatus()
@@ -271,10 +277,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.backup-status {
-  font-size: 0.875rem;
-}
-
 .backup-list {
   list-style: none;
   margin: 0.25rem 0 0;

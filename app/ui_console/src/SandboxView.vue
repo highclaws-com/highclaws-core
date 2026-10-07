@@ -603,7 +603,7 @@
             v-show="confirmDialog.preserveStorage"
             class="flex flex-col"
           >
-            <Stepper v-model:value="backupStep" linear class="backup-stepper">
+            <Stepper v-model:value="confirmDialog.backupStep" linear class="backup-stepper">
               <StepList>
                 <Step
                   v-for="(step, index) in backupSteps"
@@ -617,7 +617,7 @@
                   :key="step.kind" :value="String(index + 1)"
                 >
                   <BackupBlock
-                    v-if="backupStep === String(index + 1)"
+                    v-if="confirmDialog.backupStep === String(index + 1)"
                     v-slot="{ triggerBackup, loading, disabled }"
                     :host-url="confirmDialog.hostUrl"
                     :kind="step.kind"
@@ -2419,6 +2419,7 @@ const initialConfirmDialogState = {
   errorKey: null,
   showPreserveStorageCheckbox: false,
   preserveStorage: false,
+  backupStep: '1',
   hostUrl: '',
   click_off_toast: null
 }
@@ -2429,7 +2430,6 @@ const backupSteps = [
   { kind: 'browser', labelKey: 'browser_logins' },
   { kind: 'jfs', labelKey: 'orphan_storage' }
 ]
-const backupStep = ref('1')
 const backupLatest = reactive({})
 const backupsBusy = ref(false)
 const confirmBackupPending = computed(() => (
@@ -2451,7 +2451,6 @@ const openProfileBackupDialog = (kind, hostUrl) => {
 }
 
 const openConfirmDialog = (options) => {
-  backupStep.value = '1'
   Object.assign(confirmDialog, initialConfirmDialogState, options, {
     visible: true
   })
