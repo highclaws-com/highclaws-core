@@ -564,49 +564,130 @@
         </div>
       </Dialog>
 
+      <Dialog
+        v-model:visible="backupDialog.visible" modal :header="$t(backupDialog.headerKey)"
+        :style="{ width: '32rem', maxWidth: '90vw' }"
+      >
+        <div style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
+          <BackupBlock
+            v-if="backupDialog.visible"
+            v-slot="{ triggerBackup, loading, disabled }"
+            :host-url="backupDialog.hostUrl" :kind="backupDialog.kind"
+            :file-browser-url="withPreferredSettings(`${backupDialog.hostUrl}/file-browser/`)"
+          >
+            <div class="flex mt-6" style="justify-content: center;">
+              <Button
+                :label="$t('trigger_backup')"
+                icon="pi pi-save"
+                :loading="loading" :disabled="disabled"
+                @click="triggerBackup"
+              />
+            </div>
+          </BackupBlock>
+        </div>
+      </Dialog>
+
       <!-- Confirm Dialog -->
       <Dialog v-model:visible="confirmDialog.visible" modal :header="$t(confirmDialog.headerKey)" :style="{ width: '32rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <span style="word-break: break-word; line-height: 1.6;" v-html="$t(confirmDialog.promptKey, { subject: confirmDialog.subject })"></span>
           <div v-if="confirmDialog.showPreserveStorageCheckbox" class="flex items-center gap-2 mt-2">
-            <Checkbox v-model="confirmDialog.preserveStorage" inputId="preserve_storage" name="preserve_storage" :binary="true" />
+            <Checkbox
+              v-model="confirmDialog.preserveStorage"
+              inputId="preserve_storage" name="preserve_storage" :binary="true"
+            />
             <label for="preserve_storage" class="cursor-pointer">{{ $t('preserve_storage') }}</label>
           </div>
-          <Message
-            v-if="confirmDialog.preserveStorage"
-            size="small"
-            :icon="!confirmDialog.backupLastTime ? 'pi pi-spin pi-spinner' : 'pi pi-info-circle'"
+          <div
+            v-if="confirmDialog.visible && confirmDialog.showPreserveStorageCheckbox"
+            v-show="confirmDialog.preserveStorage"
+            class="flex flex-col"
           >
-            <div v-if="!confirmDialog.backupLastTime">{{ $t('status_reloading') }}</div>
-            <div v-else>
-              <a class="text-primary-500 hover:underline" :href="withPreferredSettings(`${confirmDialog.hostUrl}/file-browser/?location=bkup`)"
-                 target="_blank" rel="noopener noreferrer">{{ $t('preserve_storage_click') }}</a>
-              <span>
-                {{ $t('preserve_storage_preview_state_text', { timeText: getBackupTimeText() }) }}
-              </span>
-              <a href="#" class="text-primary-500 hover:underline trigger-link" @click.prevent="handleBackupTriggerClick">
-                {{ $t('preserve_storage_click') }}
-              </a>
-              <span>
-                {{ $t('preserve_storage_trigger_again_text') }}
-              </span>
-            </div>
-          </Message>
-          <Message
-            v-if="confirmDialog.preserveStorage && confirmDialog.backupLastTime?.quota_exceeded"
-            severity="warn"
-            size="small"
-          >
-            {{ $t('backup_quota_exceeded') }}
-          </Message>
+            <Stepper v-model:value="backupStep" linear class="backup-stepper">
+              <StepList>
+                <Step
+                  v-for="(step, index) in backupSteps"
+                  :key="step.kind" :value="String(index + 1)"
+                >{{ $t(step.labelKey) }}</Step>
+              </StepList>
+              <StepPanels>
+                <StepPanel
+                  v-for="(step, index) in backupSteps"
+                  v-slot="{ activateCallback }"
+                  :key="step.kind" :value="String(index + 1)"
+                >
+                  <BackupBlock
+                    v-if="backupStep === String(index + 1)"
+                    v-slot="{ triggerBackup, loading, disabled }"
+                    :host-url="confirmDialog.hostUrl"
+                    :kind="step.kind"
+                    :file-browser-url="withPreferredSettings(`${confirmDialog.hostUrl}/file-browser/`)"
+                    :prior-latest="[backupLatest.agents, backupLatest.browser]"
+                    :disabled="backupsBusy || confirmDialog.loading"
+                    @busy="backupsBusy = $event"
+                    @latest="backupLatest[step.kind] = $event"
+                  >
+                    <div class="flex items-center gap-2 mt-6">
+                      <div style="flex: 1;">
+                        <Button
+                          v-if="index > 0"
+                          :label="$t('get_started.back')"
+                          icon="pi pi-arrow-left" severity="secondary"
+                          style="width: 100%;"
+                          :disabled="backupsBusy || confirmDialog.loading"
+                          @click="activateCallback(String(index))"
+                        />
+                      </div>
+                      <Button
+                        :label="$t('trigger_backup')"
+                        icon="pi pi-save"
+                        severity="secondary"
+                        :loading="loading" :disabled="disabled"
+                        @click="triggerBackup"
+                      />
+                      <div style="flex: 1; text-align: right;">
+                        <Button
+                          v-if="index < backupSteps.length - 1"
+                          :label="$t('get_started.next')"
+                          icon="pi pi-arrow-right" iconPos="right"
+                          style="width: 100%;"
+                          :disabled="backupsBusy || confirmDialog.loading"
+                          @click="activateCallback(String(index + 2))"
+                        />
+                        <Button
+                          v-else
+                          :label="$t('confirm')"
+                          severity="danger"
+                          style="width: 100%;"
+                          :loading="confirmDialog.loading"
+                          :disabled="confirmBackupPending"
+                          @click="onDialogConfirmClick(confirmDialog)"
+                        />
+                      </div>
+                    </div>
+                  </BackupBlock>
+                </StepPanel>
+              </StepPanels>
+            </Stepper>
+          </div>
           <Message v-if="confirmDialog.error" size="small" severity="error" variant="simple" class="mt-2">
             {{ confirmDialog.error }}
           </Message>
         </div>
-        <div class="flex" style="gap: 2rem; justify-content: center;">
+        <div
+          v-if="!confirmDialog.showPreserveStorageCheckbox || !confirmDialog.preserveStorage"
+          class="flex" style="gap: 2rem; justify-content: center;"
+        >
           <Button type="button" :label="$t('cancel')" severity="secondary" @click="confirmDialog.visible = false" :disabled="confirmDialog.loading"></Button>
-          <Button type="button" :label="$t('confirm')" severity="danger" :loading="confirmDialog.loading"
-                  @click="onDialogConfirmClick(confirmDialog)" autofocus></Button>
+          <Button
+            type="button"
+            :label="$t('confirm')"
+            severity="danger"
+            :loading="confirmDialog.loading"
+            :disabled="confirmBackupPending"
+            @click="onDialogConfirmClick(confirmDialog)"
+            autofocus
+          />
         </div>
       </Dialog>
 
@@ -797,6 +878,11 @@ import Select from 'primevue/select'
 import SelectButton from 'primevue/selectbutton'
 import Checkbox from 'primevue/checkbox'
 import Dialog from 'primevue/dialog'
+import Stepper from 'primevue/stepper'
+import StepList from 'primevue/steplist'
+import Step from 'primevue/step'
+import StepPanels from 'primevue/steppanels'
+import StepPanel from 'primevue/steppanel'
 import Message from 'primevue/message'
 import Toast from 'primevue/toast'
 import Paginator from 'primevue/paginator'
@@ -804,6 +890,7 @@ import OverlayBadge from 'primevue/overlaybadge'
 import { useToast } from 'primevue/usetoast'
 import { z } from 'zod'
 import ActionMenu from './components/ActionMenu.vue'
+import BackupBlock from './components/BackupBlock.vue'
 import AgentManagerDialog from './components/AgentManagerDialog.vue'
 import ConnectorManagerDialog from './components/ConnectorManagerDialog.vue'
 import CreateSandboxDialog from './components/CreateSandboxDialog.vue'
@@ -2058,6 +2145,12 @@ const activeActionItems = computed(() => {
           modelHistoryDialog.visible = true
         }
       },
+      {
+        key: 'backup_agents',
+        label: t('backup_agents'),
+        icon: 'pi pi-upload',
+        command: () => openProfileBackupDialog('agents', node.data.hostUrl)
+      },
       { key: 'sep', separator: true },
       {
         key: 'disconnect_ai_model',
@@ -2141,6 +2234,12 @@ const activeActionItems = computed(() => {
         command: () => {
           openUrl(`${node.data.hostUrl}/web-browser-webrtc/?usr=admin&pwd=admin&cast=1&mute_chat=1`)
         }
+      },
+      {
+        key: 'backup_browser',
+        label: t('backup_browser'),
+        icon: 'pi pi-upload',
+        command: () => openProfileBackupDialog('browser', node.data.hostUrl)
       },
       { key: 'sep', separator: true },
       {
@@ -2319,50 +2418,41 @@ const initialConfirmDialogState = {
   showPreserveStorageCheckbox: false,
   preserveStorage: false,
   hostUrl: '',
-  backupLastTime: null,
   click_off_toast: null
 }
 
 const confirmDialog = reactive({ ...initialConfirmDialogState })
+const backupSteps = [
+  { kind: 'agents', labelKey: 'ai_model' },
+  { kind: 'browser', labelKey: 'browser_logins' },
+  { kind: 'jfs', labelKey: 'orphan_storage' }
+]
+const backupStep = ref('1')
+const backupLatest = reactive({})
+const backupsBusy = ref(false)
+const confirmBackupPending = computed(() => (
+  confirmDialog.showPreserveStorageCheckbox && confirmDialog.preserveStorage &&
+  (backupsBusy.value || backupLatest.jfs == null)
+))
+
+const backupDialog = reactive({
+  visible: false, kind: 'agents', hostUrl: '', headerKey: 'backup_agents'
+})
+
+const openProfileBackupDialog = (kind, hostUrl) => {
+  Object.assign(backupDialog, {
+    kind,
+    hostUrl,
+    headerKey: `backup_${kind}`,
+    visible: true
+  })
+}
 
 const openConfirmDialog = (options) => {
+  backupStep.value = '1'
   Object.assign(confirmDialog, initialConfirmDialogState, options, {
     visible: true
   })
-  if (confirmDialog.showPreserveStorageCheckbox) {
-    fetchBackupLastTime()
-  }
-}
-
-const fetchBackupLastTime = () => {
-  confirmDialog.backupLastTime = null
-  axios.get(`${confirmDialog.hostUrl}/backup/api/v1/last_time`, { withCredentials: true })
-    .then(res => confirmDialog.backupLastTime = res.data)
-    .catch(() => confirmDialog.backupLastTime = { start_time: null, end_time: null })
-}
-
-const handleBackupTriggerClick = (e) => {
-  if (e.target.tagName === 'A') {
-    e.preventDefault()
-    confirmDialog.backupLastTime = null
-    axios.post(`${confirmDialog.hostUrl}/backup/api/v1/trigger`, {}, { withCredentials: true })
-      .then(() => toast.add({ severity: 'success', summary: t('success'), detail: t('success_trigger_backup'), life: 3000 }))
-      .catch(() => toast.add({ severity: 'error', summary: t('error'), detail: t('err_trigger_backup'), life: 3000 }))
-      .finally(() => setTimeout(fetchBackupLastTime, 2000))
-  }
-}
-
-const getBackupTimeText = () => {
-  const tInfo = confirmDialog.backupLastTime
-  if (!tInfo || (!tInfo.start_time && !tInfo.end_time)) return '-'
-
-  const start = tInfo.start_time ? dayjs(tInfo.start_time) : null
-  const end = tInfo.end_time ? dayjs(tInfo.end_time) : null
-
-  if (start && (!end || start.isAfter(end))) {
-    return t('backup_started_at', { time: start.fromNow() })
-  }
-  return end ? t('backup_finished_at', { time: end.fromNow() }) : '-'
 }
 
 const personaDialog = reactive({
