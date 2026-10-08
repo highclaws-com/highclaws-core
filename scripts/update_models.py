@@ -22,13 +22,12 @@ MODELS_DEV_URL = "https://models.dev/api.json"
 # authoritative models.dev provider/model whose metadata it inherits.
 MODEL_REMAPPINGS = {
     "highclaws": {
+        "claude-haiku-5-5": "anthropic/claude-haiku-5-5",
+        "claude-opus-5-5": "anthropic/claude-opus-5-5",
+        "gpt-6.1-sol": "openai/gpt-6.1-sol",
+        "gpt-6-astra": "openai/gpt-6-astra",
         "gemini-3.8-flash-high": "google/gemini-3.8-flash",
-        "gpt-reserve": "openai/gpt-6-luna",
-        "deepseek-flash": "deepseek/deepseek-flash",
-        "mimo-v2.6-flash": "opencode-go/mimo-v2.6-flash",
-        "mimo-v2.6-pro": "opencode-go/mimo-v2.6-pro",
         "highclaws-flash": "deepseek/deepseek-flash",
-        "highclaws-pro": "openai/gpt-6.1-sol",
     },
 }
 
