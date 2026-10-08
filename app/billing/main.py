@@ -1363,7 +1363,8 @@ class PlanSwitchRequest(BaseModel):
     success_url: str
     cancel_url: str
     return_url: str
-    quantity: int = Field(ge=1)
+    # Matches the pricing page's quantityOptions; quota scales with quantity.
+    quantity: int = Field(ge=1, le=3)
     email: str | None = None
     locale: str | None = None
     invite_code: str | None = None
