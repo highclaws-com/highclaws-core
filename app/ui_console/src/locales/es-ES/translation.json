@@ -321,7 +321,7 @@
   "no_backups": "Aún no hay copias de seguridad. Crea una copia de seguridad.",
   "backed_up": "Últimas instantáneas de copia de seguridad",
   "jfs_backup_note": "Asegúrate de que la última {{file_backup}} incluya todos los archivos que quieras conservar.",
-  "jfs_backup_blocking_warn": "La {{file_backup}} debe ser posterior a las instantáneas de los pasos anteriores para garantizar que se conserven.",
+  "jfs_backup_blocking_warn": "La {{file_backup}} debe ser posterior a las instantáneas de los pasos anteriores para garantizar que se conserven. Haz clic en «{{trigger_backup}}».",
   "jfs_backup_running_note": "La {{file_backup}} está en curso. Puede tardar un tiempo, según la cantidad de archivos que hayan cambiado desde la última copia. Puedes volver y eliminar este sandbox cuando termine.",
   "backup_started_at": "iniciada {{time}}",
   "backup_finished_at": "finalizada {{time}}",

@@ -321,7 +321,7 @@
   "no_backups": "Aucune sauvegarde pour le moment. Crée une sauvegarde.",
   "backed_up": "Derniers instantanés de sauvegarde",
   "jfs_backup_note": "Assure-toi que la dernière {{file_backup}} contient tous les fichiers que tu souhaites conserver.",
-  "jfs_backup_blocking_warn": "La {{file_backup}} doit être plus récente que les instantanés des étapes précédentes pour qu’ils soient conservés.",
+  "jfs_backup_blocking_warn": "La {{file_backup}} doit être plus récente que les instantanés des étapes précédentes pour qu’ils soient conservés. Clique sur « {{trigger_backup}} ».",
   "jfs_backup_running_note": "La {{file_backup}} est en cours. Elle peut prendre du temps selon la quantité de fichiers modifiés depuis la dernière sauvegarde. Tu pourras revenir supprimer cette sandbox une fois qu’elle sera terminée.",
   "backup_started_at": "démarré {{time}}",
   "backup_finished_at": "terminé {{time}}",

@@ -637,7 +637,10 @@
                         v-else-if="backup.latest.jfs != null && !backup.covered"
                         severity="warn" size="small" icon="pi pi-exclamation-triangle"
                       >
-                        {{ $t('jfs_backup_blocking_warn', { file_backup: $t('orphan_storage') }) }}
+                        {{ $t('jfs_backup_blocking_warn', {
+                          file_backup: $t('orphan_storage'),
+                          trigger_backup: $t('trigger_backup')
+                        }) }}
                       </Message>
                       <Message
                         v-else
@@ -679,7 +682,7 @@
                           severity="danger"
                           style="width: 100%;"
                           :loading="confirmDialog.loading"
-                          :disabled="!backup.covered || storageBackupRunning"
+                          :disabled="!backup.covered || storageBackupRunning || confirmDialog.loading"
                           @click="onDialogConfirmClick(confirmDialog)"
                         />
                       </div>

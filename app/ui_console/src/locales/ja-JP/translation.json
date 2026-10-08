@@ -321,7 +321,7 @@
   "no_backups": "バックアップはまだありません。バックアップを作成してください。",
   "backed_up": "最新のバックアップスナップショット",
   "jfs_backup_note": "最新の{{file_backup}}に、保持したいすべてのファイルが含まれていることを確認してください。",
-  "jfs_backup_blocking_warn": "前のステップのスナップショットを確実に保持するには、{{file_backup}}の日時がそれらの日時より後である必要があります。",
+  "jfs_backup_blocking_warn": "前のステップのスナップショットを確実に保持するには、{{file_backup}}の日時がそれらの日時より後である必要があります。「{{trigger_backup}}」を実行してください。",
   "jfs_backup_running_note": "{{file_backup}}を実行中です。前回のバックアップ以降に変更されたファイルの量によっては時間がかかる場合があります。完了後に改めてこのサンドボックスを削除してください。",
   "backup_started_at": "{{time}}に開始",
   "backup_finished_at": "{{time}}に完了",
