@@ -61,7 +61,7 @@
     <slot
       :trigger-backup="triggerBackup"
       :loading="requestBlocking"
-      :disabled="disabled"
+      :disabled="disabled || requestBlocking"
       :storage-backup-running="storageBackupRunning"
     />
   </div>
