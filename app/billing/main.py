@@ -197,6 +197,12 @@ def _init_db_schema():
         with psycopg.connect(DB_URL, autocommit=True) as conn:
             with conn.cursor() as cur:
                 cur.execute('''
+                    CREATE TABLE IF NOT EXISTS "BillingBlockedEmail" (
+                        email TEXT PRIMARY KEY
+                    )
+                ''')
+
+                cur.execute('''
                     CREATE TABLE IF NOT EXISTS "BillingPlans" (
                         id SERIAL PRIMARY KEY,
                         name TEXT NOT NULL,
@@ -1371,6 +1377,20 @@ def switch_plan(
 ):
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute('''
+                SELECT 1
+                FROM "AuthUsedEmail" used
+                JOIN "BillingBlockedEmail" blocked
+                  ON blocked.email = used.email
+                WHERE used.uid = %s
+                LIMIT 1
+            ''', (uid,))
+            if cur.fetchone():
+                raise HTTPException(
+                    status_code=403,
+                    detail="purchases_disabled",
+                )
+
             cur.execute('''
                 SELECT * FROM "BillingPlans"
                 WHERE id = %s
