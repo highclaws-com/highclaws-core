@@ -322,6 +322,7 @@
   "backed_up": "最新備份快照",
   "jfs_backup_note": "請確保最新{{file_backup}}涵蓋你想保留的所有檔案。",
   "jfs_backup_blocking_warn": "{{file_backup}}的時間必須晚於前面步驟中的快照，以確保它們最終保留。",
+  "jfs_backup_running_note": "{{file_backup}}正在進行中，耗時取決於自上次備份以來變更的檔案量。你可以在備份完成後再回來刪除此沙盒。",
   "backup_started_at": "於 {{time}} 開始",
   "backup_finished_at": "於 {{time}} 完成",
   "success_backup": "備份已完成。",

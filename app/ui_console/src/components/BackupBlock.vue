@@ -1,14 +1,24 @@
 <template>
   <div class="flex flex-col gap-2">
     <Message
-      v-if="kind === 'browser' && busy"
+      v-if="kind === 'browser' && requestBlocking"
       severity="info" size="small" icon="pi pi-info-circle"
     >
       {{ $t('browser_backup_patience_note') }}
     </Message>
-    <strong v-if="latestCompletedTime !== null">
-      {{ $t('backed_up') }}
-    </strong>
+    <div class="flex items-center gap-2">
+      <strong v-if="latestCompletedTime !== null">
+        {{ $t('backed_up') }}
+      </strong>
+      <Button
+        icon="pi pi-refresh" loadingIcon="pi pi-refresh pi-spin"
+        severity="secondary" text rounded size="small"
+        style="margin-left: auto;"
+        :aria-label="$t('refresh')"
+        :loading="fetching || requestBlocking || storageBackupRunning"
+        @click="loadStatus"
+      />
+    </div>
     <div>
       <span v-if="fetching && !backups.length && !storageStatus">
         {{ $t('status_reloading') }}
@@ -50,8 +60,9 @@
     </Message>
     <slot
       :trigger-backup="triggerBackup"
-      :loading="busy"
-      :disabled="disabled || fetching || busy"
+      :loading="requestBlocking"
+      :disabled="disabled"
+      :storage-backup-running="storageBackupRunning"
     />
   </div>
 </template>
@@ -61,6 +72,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import axios from 'axios'
 import dayjs from 'dayjs'
 import { useTranslation } from 'i18next-vue'
+import Button from 'primevue/button'
 import Message from 'primevue/message'
 import { useToast } from 'primevue/usetoast'
 
@@ -78,7 +90,7 @@ const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 const backups = ref([])
 const storageStatus = ref(null)
 const fetching = ref(false)
-const busy = ref(false)
+const requestBlocking = ref(false)
 const error = ref('')
 const currentTime = ref(Date.now())
 
@@ -119,6 +131,16 @@ const latestCompletedTime = computed(() => {
 
 watch(latestCompletedTime, time => emit('latest', time), { immediate: true })
 
+const isStorageBackupUnfinished = ({ start_time: start, end_time: end }) => (
+  Boolean(start) && (!end || dayjs(start).isAfter(end))
+)
+
+// A run skipped for quota also stays unfinished.
+const storageBackupRunning = computed(() => (
+  storageStatus.value !== null &&
+  !storageStatus.value.quota_exceeded && isStorageBackupUnfinished(storageStatus.value)
+))
+
 const formatTimeAgo = date => {
   // Accessing the current language refreshes relative time when the locale changes.
   const _lang = i18next.language
@@ -127,7 +149,7 @@ const formatTimeAgo = date => {
 
 const getStorageStatusText = () => {
   const { start_time: start, end_time: end } = storageStatus.value
-  if (start && (!end || dayjs(start).isAfter(end))) {
+  if (isStorageBackupUnfinished(storageStatus.value)) {
     return t('backup_started_at', { time: formatTimeAgo(start) })
   } else {
     return t('backup_finished_at', { time: formatTimeAgo(end) })
@@ -154,7 +176,6 @@ const showError = (cause, key) => {
 const loadStatus = async () => {
   clearTimeout(statusTimer)
   fetching.value = true
-  error.value = ''
   try {
     if (isLayoutDebug) {
       await new Promise(resolve => {
@@ -180,6 +201,7 @@ const loadStatus = async () => {
       backups.value = data
     }
     currentTime.value = Date.now()
+    error.value = ''
     if (props.kind === 'jfs' && !isLayoutDebug && !controller.signal.aborted) {
       statusTimer = setTimeout(loadStatus, 10000)
     }
@@ -194,7 +216,7 @@ const loadStatus = async () => {
 }
 
 const triggerBackup = async () => {
-  busy.value = true
+  requestBlocking.value = true
   error.value = ''
   try {
     if (isLayoutDebug) {
@@ -222,6 +244,10 @@ const triggerBackup = async () => {
       currentTime.value = Date.now()
     } else if (props.kind === 'jfs') {
       await axios.post(`${props.hostUrl}/backup/api/v1/trigger`, {}, requestConfig)
+      // Optimistic until the next status load.
+      storageStatus.value = {
+        ...storageStatus.value, start_time: dayjs().toISOString(), quota_exceeded: false
+      }
       clearTimeout(statusTimer)
       statusTimer = setTimeout(loadStatus, 2000)
     } else {
@@ -236,7 +262,7 @@ const triggerBackup = async () => {
   } catch (cause) {
     showError(cause, 'err_trigger_backup')
   } finally {
-    busy.value = false
+    requestBlocking.value = false
   }
 }
 

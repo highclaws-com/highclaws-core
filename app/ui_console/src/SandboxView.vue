@@ -619,25 +619,33 @@
                 >
                   <BackupBlock
                     v-if="confirmDialog.backupStep === String(index + 1)"
-                    v-slot="{ triggerBackup, loading, disabled }"
+                    v-slot="{ triggerBackup, loading, disabled, storageBackupRunning }"
                     :host-url="confirmDialog.hostUrl"
                     :kind="step.kind"
                     :file-browser-url="withPreferredSettings(`${confirmDialog.hostUrl}/file-browser/`)"
                     :disabled="confirmDialog.loading"
                     @latest="backup.latest[step.kind] = $event"
                   >
-                    <Message
-                      v-if="step.kind === 'jfs'"
-                      severity="info" size="small" icon="pi pi-info-circle"
-                    >
-                      {{ $t('jfs_backup_note', { file_backup: $t('orphan_storage') }) }}
-                    </Message>
-                    <Message
-                      v-if="step.kind === 'jfs' && backup.latest.jfs != null && !backup.covered"
-                      severity="warn" size="small" icon="pi pi-exclamation-triangle"
-                    >
-                      {{ $t('jfs_backup_blocking_warn', { file_backup: $t('orphan_storage') }) }}
-                    </Message>
+                    <template v-if="step.kind === 'jfs'">
+                      <Message
+                        v-if="storageBackupRunning"
+                        severity="info" size="small" icon="pi pi-info-circle"
+                      >
+                        {{ $t('jfs_backup_running_note', { file_backup: $t('orphan_storage') }) }}
+                      </Message>
+                      <Message
+                        v-else-if="backup.latest.jfs != null && !backup.covered"
+                        severity="warn" size="small" icon="pi pi-exclamation-triangle"
+                      >
+                        {{ $t('jfs_backup_blocking_warn', { file_backup: $t('orphan_storage') }) }}
+                      </Message>
+                      <Message
+                        v-else
+                        severity="info" size="small" icon="pi pi-info-circle"
+                      >
+                        {{ $t('jfs_backup_note', { file_backup: $t('orphan_storage') }) }}
+                      </Message>
+                    </template>
                     <div class="flex items-center gap-2 mt-6">
                       <div style="flex: 1;">
                         <Button
@@ -671,7 +679,7 @@
                           severity="danger"
                           style="width: 100%;"
                           :loading="confirmDialog.loading"
-                          :disabled="!backup.covered"
+                          :disabled="!backup.covered || storageBackupRunning"
                           @click="onDialogConfirmClick(confirmDialog)"
                         />
                       </div>

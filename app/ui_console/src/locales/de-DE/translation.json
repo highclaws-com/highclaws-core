@@ -322,6 +322,7 @@
   "backed_up": "Neueste Sicherungs-Snapshots",
   "jfs_backup_note": "Stelle sicher, dass die neueste {{file_backup}} alle Dateien enthält, die du behalten möchtest.",
   "jfs_backup_blocking_warn": "Die {{file_backup}} muss neuer sein als die Snapshots aus den vorherigen Schritten, damit diese erhalten bleiben.",
+  "jfs_backup_running_note": "Die {{file_backup}} läuft. Je nachdem, wie viele Dateien sich seit der letzten Sicherung geändert haben, kann dies eine Weile dauern. Du kannst zurückkommen und diese Sandbox löschen, sobald sie abgeschlossen ist.",
   "backup_started_at": "gestartet {{time}}",
   "backup_finished_at": "abgeschlossen {{time}}",
   "success_backup": "Sicherung abgeschlossen.",

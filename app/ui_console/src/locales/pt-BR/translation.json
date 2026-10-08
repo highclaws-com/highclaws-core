@@ -322,6 +322,7 @@
   "backed_up": "Snapshots de backup mais recentes",
   "jfs_backup_note": "Certifique-se de que o {{file_backup}} mais recente inclua todos os arquivos que deseja manter.",
   "jfs_backup_blocking_warn": "O {{file_backup}} deve ser posterior aos snapshots das etapas anteriores para garantir que eles sejam preservados.",
+  "jfs_backup_running_note": "O {{file_backup}} está em andamento. Pode demorar um pouco, dependendo de quantos arquivos foram alterados desde o último backup. Você pode voltar e excluir este sandbox quando ele terminar.",
   "backup_started_at": "iniciado {{time}}",
   "backup_finished_at": "concluído {{time}}",
   "success_backup": "Backup concluído.",
