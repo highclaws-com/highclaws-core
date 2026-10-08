@@ -345,6 +345,8 @@ def get_free_models(
                         {used_by_sql}
                     FROM "Models" m
                     WHERE m.user_uid = 1
+                      -- Admin rows named with a "_" prefix (e.g. "_foo") are hidden.
+                      AND NOT starts_with(m.name, '_')
                     ORDER BY used_by_total ASC, m.created_at DESC
                     LIMIT %s OFFSET %s
                 """

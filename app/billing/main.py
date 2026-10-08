@@ -449,6 +449,15 @@ def upsert_subscription(
         else 0
     )
 
+    # Safeguard for manual model keys, which no sandbox teardown revokes:
+    # an ended subscription (e.g. "canceled") revokes all the user's keys.
+    if paygate_status not in LIKELY_ACTIVE_STATUSES:
+        cur.execute(
+            '''UPDATE "ModelKeys" SET revoked_at = now()
+                WHERE user_uid = %s AND revoked_at IS NULL''',
+            (uid,),
+        )
+
     # Commit DB early to ensure payment state is saved even if S3 assignment fails
     cur.connection.commit()
 
@@ -1057,6 +1066,10 @@ def _checkout_plan(
             plan = cur.fetchone()
             if not plan:
                 raise HTTPException(status_code=404, detail="plan_not_found")
+            # A directly bought recurring $0 plan never ends, so a manual
+            # model key on it would get free model quota every period.
+            if plan["recurring"] and plan["price_cents"] == 0:
+                raise HTTPException(status_code=400, detail="plan_not_purchasable")
 
             # Setup the common checkout session parameters
             session_kwargs = {

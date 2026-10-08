@@ -1,7 +1,22 @@
 # Model pool keys
 
 `ModelKeys` is the source of truth for application API keys. Provisioning inserts
-keys; teardown and billing set `revoked_at`.
+keys; teardown and billing set `revoked_at`. Billing revokes a user's keys when
+the quota of the open billing period is exceeded, and when the subscription
+leaves `active`/`trialing`/`past_due` (e.g. `canceled`, `unpaid`).
+
+## Manual keys
+
+A manual key is not bound to any sandbox (`provision_id = 'manual'`), so sandbox
+teardown and agent reloads never revoke it. Its usage is billed to the user like
+a sandbox key. Issue one to a user with an active subscription:
+
+```bash
+hc admin models issue-manual-key <uid>
+```
+
+It prints the key. A user has at most one unrevoked manual key; after billing
+revokes it, issue a new one.
 
 The billing worker reads all active keys once on startup and then at the interval
 defined by `MODEL_POOL_KEY_REFRESH_INTERVAL_SECONDS` in `app/billing/worker.py`,
@@ -37,6 +52,11 @@ ORDER BY id DESC;
 into memory and pushes it into the `model_pool` route's `request-validation`
 plugin. The database is optional: if the query fails, the last known list is
 kept, and before the first success no allowlist is applied.
+
+Admin models named with a `_` prefix (e.g. `_foo`) stay in the allowlist but are
+hidden from the `free_models` list, i.e. the pooled-model dropdowns. Any pool key
+can still request them by `model_id`, so each must be priced in
+`app/billing/model_pricing.json`.
 
 APISIX's `_meta.filter` scopes `request-validation` strictly to `POST /v1/chat/completions/?$`,
 ensuring `body.model` is verified while allowing bodyless requests (`GET /v1/models` and
