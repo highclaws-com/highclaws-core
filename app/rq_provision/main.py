@@ -314,6 +314,7 @@ def should_keep_bkup_bkt_on_failed_recovery(provision, table):
 def sandbox_provision_delete(
     provision_id: str,
     preserve_bkt: bool = Query(default=False),
+    backups: dict = Body(default={}, embed=True),
     uid: int = Header(alias="X-User-Uid")):
     redis_conn, redis_queue = get_redis_connection()
     check_and_guard_workload(redis_conn, redis_queue)
@@ -336,6 +337,16 @@ def sandbox_provision_delete(
         # Free this sandbox's locks and delete its binding records.
         hard_delete_provision_records(cur, "SandboxExclusiveKey", uid, provision_id)
         hard_delete_provision_records(cur, "SandboxReload", uid, provision_id)
+        if preserve_bkt:
+            # Record the latest backup time (ms) per kind into the preserved
+            # bucket, so a later sandbox attaching it knows what can be restored,
+            # e.g. {"agents": 1791306000000, "browser": null, "jfs": 1791306060000}
+            cur.execute(
+                '''UPDATE "ProvisionBkt"
+                   SET result = result || jsonb_build_object('backups', %s::jsonb)
+                   WHERE provision_id=%s AND user_uid=%s''',
+                (json.dumps(backups), provision_id, uid),
+            )
 
     job_ids = dict()
     dep_jobs = list()

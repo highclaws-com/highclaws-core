@@ -1804,7 +1804,8 @@ const activeActionItems = computed(() => {
           apiParams: () => ({
             method: 'delete',
             url: `${provisionApiPrefix}provision/${node.key}`,
-            params: confirmDialog.preserveStorage ? { preserve_bkt: true } : {}
+            params: confirmDialog.preserveStorage ? { preserve_bkt: true } : {},
+            data: { backups: backup.latest }
           }),
           errorKey: 'err_delete_sandbox_failed',
           click_off_toast: reloadJobToast({
