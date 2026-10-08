@@ -1,11 +1,5 @@
 <template>
   <div class="flex flex-col gap-2">
-    <Message
-      v-if="kind === 'browser' && requestBlocking"
-      severity="info" size="small" icon="pi pi-info-circle"
-    >
-      {{ $t('browser_backup_patience_note') }}
-    </Message>
     <div class="flex items-center gap-2">
       <strong v-if="latestCompletedTime !== null">
         {{ $t('backed_up') }}
@@ -57,6 +51,12 @@
     </Message>
     <Message v-if="error" severity="error" size="small" icon="pi pi-times-circle">
       {{ $t(error) }}
+    </Message>
+    <Message
+      v-if="kind === 'browser' && requestBlocking"
+      severity="info" size="small" icon="pi pi-info-circle"
+    >
+      {{ $t('browser_backup_patience_note') }}
     </Message>
     <slot
       :trigger-backup="triggerBackup"
