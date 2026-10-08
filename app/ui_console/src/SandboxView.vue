@@ -643,7 +643,7 @@
                         }) }}
                       </Message>
                       <Message
-                        v-else
+                        v-else-if="backup.latest.jfs != null"
                         severity="info" size="small" icon="pi pi-info-circle"
                       >
                         {{ $t('jfs_backup_note', { file_backup: $t('orphan_storage') }) }}
