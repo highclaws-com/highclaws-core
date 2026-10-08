@@ -5,7 +5,8 @@
     "gemini-3.8-flash-high": 1048576,
     "gpt-6-astra": 1050000,
     "gpt-6.1-sol": 1050000,
-    "highclaws-flash": 1000000
+    "highclaws-flash": 1000000,
+    "highclaws-pro": 1000000
   },
   "mimo-tokenplan": {
     "mimo-v2-pro": 1048576,

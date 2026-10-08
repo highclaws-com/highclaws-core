@@ -41,5 +41,11 @@
     "input_price": 0.15,
     "output_price": 0.6,
     "cache_read_price": 0.003
+  },
+  "highclaws/highclaws-pro": {
+    "input_price": 4,
+    "output_price": 20,
+    "cache_read_price": 0.2,
+    "cache_write_price": 5
   }
 }

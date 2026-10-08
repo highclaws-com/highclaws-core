@@ -28,6 +28,7 @@ MODEL_REMAPPINGS = {
         "gpt-6-astra": "openai/gpt-6-astra",
         "gemini-3.8-flash-high": "google/gemini-3.8-flash",
         "highclaws-flash": "deepseek/deepseek-flash",
+        "highclaws-pro": "anthropic/claude-opus-5-5",
     },
 }
 
