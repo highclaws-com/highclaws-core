@@ -396,6 +396,9 @@ def list_orphan_bkt(
     orphans = db_get_orphan_bkts(
         uid, limit=limit, include_claimed=include_claimed, page=page
     )
+    for orphan in orphans:
+        # bkt_result contains S3 secrets; filter out all of it except backups.
+        orphan["backups"] = orphan.pop("bkt_result").get("backups")
     return {
         "items": orphans,
         "total_records": orphans[0]["total_count"] if orphans else 0,
