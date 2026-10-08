@@ -623,6 +623,7 @@ if (require.main === module) {
     .option('--bind-oauth', 'Bind an OAuth2 account to user by email')
     .option('--verify-email-and-password', 'Verify email and password')
     .option('--rotate-jwt', 'Rotate the JWT secret')
+    .option('--block-billing', 'Block purchases for an email (stored normalized)')
     .parse(process.argv);
 
   const options = program.opts();
@@ -729,6 +730,18 @@ if (require.main === module) {
         const [attempts, records] = await getLoginAttempts("127.0.0.1", user ? user.uid : null, N);
         console.log(`Failed consecutive attempts in last ${N} mins: ${attempts}`);
         console.log(records)
+
+      } else if (options.blockBilling) {
+        const [email] = program.args;
+        if (!email) {
+           console.error("Error: Please provide an email argument.");
+           process.exit(1);
+        }
+        const normalized = normalizeEmail(email);
+        await db('BillingBlockedEmail')
+          .insert({ email: normalized })
+          .onConflict('email').ignore();
+        console.log('[blocked email]', normalized);
 
       } else if (options.rotateJwt) {
         const newSecret = await rotateJwtSecret();
