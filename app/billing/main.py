@@ -1064,12 +1064,22 @@ def _checkout_plan(
                   AND price_internal_key IS NOT NULL
             ''', (plan_id,))
             plan = cur.fetchone()
+
             if not plan:
+                # invalid plan?
                 raise HTTPException(status_code=404, detail="plan_not_found")
-            # A directly bought recurring $0 plan never ends, so a manual
-            # model key on it would get free model quota every period.
-            if plan["recurring"] and plan["price_cents"] == 0:
+
+            elif plan["recurring"] and plan["price_cents"] == 0:
+                # A directly bought recurring $0 plan never ends, so a manual
+                # model key on it would get free model quota every period.
                 raise HTTPException(status_code=400, detail="plan_not_purchasable")
+
+            elif plan["price_cents"] == 0 and quantity != 1:
+                # Public checkout fixes free-plan quantity at 1 so users cannot
+                # multiply their model allowance. Dashboard changes remain allowed.
+                raise HTTPException(
+                    status_code=400, detail="free_plan_quantity_must_be_one"
+                )
 
             # Setup the common checkout session parameters
             session_kwargs = {
