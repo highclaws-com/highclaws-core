@@ -35,7 +35,7 @@
           v-model="form.selectedInitialModel"
           :options="form.initialAvailableModels"
           :loading="form.initializing"
-          :disabled="form.initializing"
+          :disabled="form.initializing || form.restoreAgents"
           optionLabel="name"
           :placeholder="$t('select_initial_model_note')"
           :emptyMessage="$t('no_available_options')"
@@ -113,6 +113,29 @@
         />
       </div>
 
+      <div
+        v-if="selectedOrphan?.backups?.agents || selectedOrphan?.backups?.browser"
+        class="flex flex-col gap-1"
+        role="group"
+        aria-labelledby="create_sandbox_restore_label"
+      >
+        <label id="create_sandbox_restore_label">
+          {{ $t('restore_on_start_label') }}
+        </label>
+        <div v-for="kind in ['agents', 'browser']" :key="kind" class="ms-3">
+          <label v-if="selectedOrphan.backups[kind]" class="flex items-center gap-2">
+            <Checkbox
+              v-model="form[kind === 'agents' ? 'restoreAgents' : 'restoreBrowser']"
+              binary
+            />
+            <small class="leading-6">
+              {{ $t(kind === 'agents' ? 'ai_model' : 'browser_logins') }}
+              ({{ formatBackupTimeAgo(selectedOrphan.backups[kind]) }})
+            </small>
+          </label>
+        </div>
+      </div>
+
       <div class="flex flex-col gap-1">
         <label for="create_sandbox_timezone">{{ $t('timezone') }}</label>
         <small class="text-surface-400 dark:text-surface-500 text-xs">
@@ -159,12 +182,14 @@
 
 <script setup>
 import axios from 'axios'
-import { computed, reactive } from 'vue'
+import dayjs from 'dayjs'
+import { computed, reactive, watch } from 'vue'
 import { TranslationComponent, useTranslation } from 'i18next-vue'
 import { countries, uniqueNamesGenerator } from 'unique-names-generator'
 import { z } from 'zod'
 
 import Button from 'primevue/button'
+import Checkbox from 'primevue/checkbox'
 import Dialog from 'primevue/dialog'
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
@@ -208,6 +233,8 @@ const form = reactive({
   timezone: null,
   orphanBktProvisionId: null,
   orphanBkts: [],
+  restoreAgents: false,
+  restoreBrowser: false,
   selectedInitialModel: null,
   initialAvailableModels: [],
   error: null,
@@ -216,6 +243,19 @@ const form = reactive({
 })
 
 const nameValidation = computed(() => nameSchema.safeParse(form.name))
+const selectedOrphan = computed(() => form.orphanBkts.find(
+  orphan => orphan.provision_id === form.orphanBktProvisionId
+))
+
+watch(selectedOrphan, orphan => {
+  form.restoreAgents = Boolean(orphan?.backups?.agents)
+  form.restoreBrowser = Boolean(orphan?.backups?.browser)
+})
+
+const formatBackupTimeAgo = timestamp => {
+  const _lang = i18next.language
+  return dayjs(timestamp).fromNow()
+}
 
 const modelProviderIcon = (provider) => {
   const icons = {
@@ -283,6 +323,8 @@ const open = async () => {
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || null,
     orphanBktProvisionId: null,
     orphanBkts: [],
+    restoreAgents: false,
+    restoreBrowser: false,
     selectedInitialModel: null,
     initialAvailableModels: [],
     error: null,
@@ -292,6 +334,28 @@ const open = async () => {
 
   if (props.layoutDebug) {
     form.initialAvailableModels = [...props.mockModels]
+    form.orphanBkts = [
+      {
+        provision_id: 'mock-backups-both',
+        name: 'Curaçao',
+        backups: { agents: 1791492577039, browser: 1791492565086 }
+      },
+      {
+        provision_id: 'mock-backups-agents',
+        name: 'Lima',
+        backups: { agents: 1791406177039, browser: null }
+      },
+      {
+        provision_id: 'mock-backups-browser',
+        name: 'Oslo',
+        backups: { agents: null, browser: 1791319765086 }
+      },
+      {
+        provision_id: 'mock-backups-none',
+        name: 'Tokyo',
+        backups: null
+      }
+    ]
   } else {
     const [backups, models] = await Promise.allSettled([
       axios.get(`${props.provisionApiPrefix}orphan-bkt`, {
@@ -336,6 +400,8 @@ const submit = async () => {
     const response = await axios.post(
       `${props.provisionApiPrefix}job/sandbox_low_tier1/${form.name}${query}`,
       {
+        restore_agents: Boolean(selectedOrphan.value && form.restoreAgents),
+        restore_browser: Boolean(selectedOrphan.value && form.restoreBrowser),
         init_agents: [{
           id: 'default',
           display_name: null,

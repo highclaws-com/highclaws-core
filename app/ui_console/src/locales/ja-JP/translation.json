@@ -1,4 +1,5 @@
 {
+  "restore_on_start_label": "起動時に復元するバックアップ（任意、いつでもエージェントに復元を依頼できます）",
   "sandbox_homepage": "サンドボックスのホームページ",
   "console_title": "コンソール",
   "sandbox_route_title": "サンドボックス管理",

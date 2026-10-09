@@ -1,4 +1,5 @@
 {
+  "restore_on_start_label": "Copias para restaurar al iniciar (opcional; puedes pedírselo al agente en cualquier momento)",
   "sandbox_homepage": "Página de inicio del sandbox",
   "console_title": "Consola",
   "sandbox_route_title": "Gestión de sandboxes",

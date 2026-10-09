@@ -118,6 +118,8 @@ def sandbox_provision_start(
         min_length=0,
         max_length=MAX_SANDBOX_AGENTS,
     ),
+    restore_agents: bool = Body(default=False, embed=True),
+    restore_browser: bool = Body(default=False, embed=True),
     timezone: str | None = Query(default=None),
     locale: str | None = Query(default=None),
     recover_provision_id: str | None = Query(default=None),
@@ -223,6 +225,7 @@ def sandbox_provision_start(
         partial(
             task_provision_vps_node, tier, init_agent_dicts, node_id,
             timezone=timezone, locale=locale,
+            restore_agents=restore_agents, restore_browser=restore_browser,
         ),
         dep_jobs=[bkt_job], release_claimed_on_failure=claimed_bkt,
     )

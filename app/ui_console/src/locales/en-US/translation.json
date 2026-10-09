@@ -1,4 +1,5 @@
 {
+  "restore_on_start_label": "Backups to restore at startup (optional; ask the agent to restore anytime)",
   "sandbox_homepage": "Sandbox home page",
   "console_title": "Console",
   "sandbox_route_title": "Sandbox Management",
