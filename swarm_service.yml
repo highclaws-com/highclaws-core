@@ -356,8 +356,6 @@ services:
       mode: replicated
       replicas: 1
       update_config:
-        parallelism: 1
-        delay: 10s
         order: start-first
         failure_action: rollback
       labels:
@@ -473,6 +471,8 @@ services:
       - EMAIL_SMTP_KEY=${EMAIL_SMTP_KEY}
       - EMAIL_DOMAIN=${EMAIL_DOMAIN}
     deploy:
+      update_config:
+        order: start-first
       labels:
         gateway.route: auth
         gateway.port: 19721
@@ -519,6 +519,8 @@ services:
       - ./assets/favicon-32x32.png:/app/dist/assets/favicon-32x32.png:ro
       - ./assets/favicon-16x16.png:/app/dist/assets/favicon-16x16.png:ro
     deploy:
+      update_config:
+        order: start-first
       labels:
         gateway.route: _only_root_, assets, pricing
         gateway.preserve_uri: 'true'
@@ -542,6 +544,8 @@ services:
       - ./assets/favicon-32x32.png:/app/dist/favicon-32x32.png:ro
       - ./assets/favicon-16x16.png:/app/dist/favicon-16x16.png:ro
     deploy:
+      update_config:
+        order: start-first
       labels:
         gateway.route: u
         gateway.port: 8080
@@ -562,6 +566,8 @@ services:
       - ./assets/favicon-32x32.png:/app/dist/favicon-32x32.png:ro
       - ./assets/favicon-16x16.png:/app/dist/favicon-16x16.png:ro
     deploy:
+      update_config:
+        order: start-first
       labels:
         gateway.route: _404_
         gateway.port: 8080
@@ -588,6 +594,8 @@ services:
       - ./assets/favicon-16x16.png:/app/dist/favicon-16x16.png:ro
       - ./app/sandbox_env_default/hermes/slack-manifest.json:/app/dist/slack-manifest.json:ro
     deploy:
+      update_config:
+        order: start-first
       labels:
         gateway.route: console
         gateway.protect: '["/"]'
@@ -653,6 +661,8 @@ services:
       - AUTH_DELETE_ACCOUNT_URL=http://auth:19721/delete_account
       - ADMISSION_URL=http://admission:8000
     deploy:
+      update_config:
+        order: start-first
       labels:
         gateway.route: billing
         # Keep /billing/webhook/stripe public for Stripe callbacks.
@@ -727,6 +737,8 @@ services:
       - PROMETHEUS_URL=http://prometheus:9090
     deploy:
       replicas: ${RQ_API_REPLICAS}
+      update_config:
+        order: start-first
       labels:
         gateway.route: provision
         gateway.protect: '["/api"]'
@@ -837,6 +849,8 @@ services:
     environment:
       - FORWARDED_ALLOW_IPS=*
     deploy:
+      update_config:
+        order: start-first
       labels:
         gateway.route: rq
         gateway.preserve_uri: 'true'
