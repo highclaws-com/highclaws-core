@@ -5,7 +5,6 @@ import secrets
 import shlex
 import subprocess
 import time
-from functools import partial
 from pathlib import Path
 from urllib.parse import quote
 
@@ -129,40 +128,35 @@ def render_cloud_init(spec_configs, ssh_pubkey, exchange_kwargs):
     )
 
 
-def ensure_host_capacity(
-    pve_ip, required_memory_gib, required_disk_gib, vps_units
-):
-    """Check capacity on the existing Proxmox host."""
+def get_host_free_gib(pve_ip):
+    """
+    Unallocated GiB on the Proxmox host after the spare,
+    e.g. 100 GiB free memory, 10 spare -> {"memory": 90, ...}.
+    """
     prox = connect_pve(pve_ip)
     node = prox.nodes.get()[0]["node"]
     node_status = prox.nodes(node).status.get()
     memory = node_status.get("memory", {})
-    free_memory = memory.get("total", 0) - memory.get("used", 0)
+    guests = prox.nodes(node).qemu.get() + prox.nodes(node).lxc.get()
+    allocated_memory = sum(
+        guest["maxmem"] for guest in guests if not guest.get("template")
+    )
+    free_memory = memory["total"] - max(memory["used"], allocated_memory)
 
     storage_status = prox.nodes(node).storage(STORAGE).status.get()
-    free_disk = storage_status.get("total", 0) - storage_status.get("used", 0)
-
-    if free_memory < (required_memory_gib + HOST_CAPACITY_SPARE_GIB) * GIB:
-        raise UserFacingError(
-            "host_capacity_unavailable",
-            f"Not enough memory on {node}: "
-            f"free={free_memory / GIB:.1f}GiB "
-            f"required={required_memory_gib}GiB spare={HOST_CAPACITY_SPARE_GIB}GiB"
-        )
-    if free_disk < (required_disk_gib + HOST_CAPACITY_SPARE_GIB) * GIB:
-        raise UserFacingError(
-            "host_capacity_unavailable",
-            f"Not enough {STORAGE} disk on {node}: "
-            f"free={free_disk / GIB:.1f}GiB "
-            f"required={required_disk_gib}GiB spare={HOST_CAPACITY_SPARE_GIB}GiB"
-        )
-
-    memory_per_unit = required_memory_gib / vps_units
-    disk_per_unit = required_disk_gib / vps_units
-    return min(
-        int((free_memory / GIB - HOST_CAPACITY_SPARE_GIB) / memory_per_unit),
-        int((free_disk / GIB - HOST_CAPACITY_SPARE_GIB) / disk_per_unit),
+    # Count each volume's full size, including templates and stopped guests.
+    allocated_disk = sum(
+        volume["size"]
+        for volume in prox.nodes(node).storage(STORAGE).content.get()
     )
+    free_disk = storage_status["total"] - max(
+        storage_status["used"], allocated_disk
+    )
+
+    return {
+        "memory": free_memory / GIB - HOST_CAPACITY_SPARE_GIB,
+        "disk": free_disk / GIB - HOST_CAPACITY_SPARE_GIB,
+    }
 
 
 def find_active_template(prox, node):
@@ -225,7 +219,6 @@ def task_provision_selfhost_node(tier, init_agents, node_id, **_vars):
     # parsing specs
     spec_configs = parse_spec_configs(SPEC_CFG_PATH, f"selfhost.{tier}")
     zones_to_try = json.loads(spec_configs["zones_to_try"])
-    vps_units = int(spec_configs["vps_unit"])
     required_memory = int(spec_configs["required_memory"])
     required_disk_size = int(spec_configs["required_disk_size"])
 
@@ -317,14 +310,12 @@ def task_provision_selfhost_node(tier, init_agents, node_id, **_vars):
                 print(f"Failed to remove VM {vmid} from {pve_ip}: {cleanup_error}", flush=True)
             raise
 
-    get_free_units_fn = partial(
-        ensure_host_capacity,
-        required_memory_gib=required_memory,
-        required_disk_gib=required_disk_size,
-        vps_units=vps_units,
-    )
-    return target_router.try_targets(
-        "selfhost", vps_units, zones_to_try, get_free_units_fn, allocate_fn
+    return target_router.target_route(
+        "selfhost",
+        {"memory": required_memory, "disk": required_disk_size},
+        zones_to_try,
+        get_host_free_gib,
+        allocate_fn,
     )
 
 

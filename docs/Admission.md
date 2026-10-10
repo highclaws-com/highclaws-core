@@ -24,10 +24,11 @@ The accepted trade-off is that a paid user may temporarily receive
 `host_capacity_unavailable` and retry later.
 
 Provisioning provides the hard guarantee. A short per-host PostgreSQL
-transaction checks live capacity and records in-flight units. The lock is
-released before Proxmox creates the VM, so provisioning remains parallel. If
-projected capacity is insufficient, only the new VM fails; existing VMs are not
-affected.
+transaction checks live capacity and records in-flight memory and disk GiB,
+e.g. a 9 GiB VM fits when 90 GiB free minus 9 GiB in flight leaves 81. The
+lock is released before Proxmox creates the VM, so provisioning remains
+parallel. If projected capacity is insufficient, only the new VM fails;
+existing VMs are not affected.
 
 Admission owns waitlist state, invite-code state, host capacity snapshots, and
 availability decisions. Billing owns plan checkout and subscription state, but
@@ -106,7 +107,10 @@ Stores admin-created marketing codes and system-generated waitlist access codes.
 
 ### Host State
 
-- `GET /api/v1/host/state`: admin-only host/capacity state snapshot.
+- `GET /api/v1/host/state`: admin-only host/capacity state snapshot. With
+  `provider`, `memory_gib` and `disk_gib`, it also returns `candidates`: online
+  hosts of that provider with room for one VM of that size, e.g.
+  `?provider=selfhost&memory_gib=9&disk_gib=50`.
 - `POST /api/v1/host/toggle-status/{host}`: admin-only `online`/`draining` toggle.
 - `DELETE /api/v1/host/{host}`: admin-only host removal.
 - `POST /internal/sync-usage`: worker updates runtime capacity and usage cache.
@@ -282,14 +286,30 @@ Host polling failures are isolated per host. A failed host is synced with no
 usable capacity instead of retaining its previous free-capacity snapshot, while
 successfully polled hosts remain available.
 
+Host RAM accounting counts configured memory for non-template VMs and
+containers, including stopped guests. Disk accounting counts each storage
+volume's full provisioned size, including template volumes. Each resource
+uses the greater of allocated capacity and physical usage, then keeps the
+configured host spare. Linked clones therefore each reserve their full disk
+size; the template volume is counted once separately.
+
+`scripts/pve_sandboxer.sh` grants `VM.Audit` and `VM.Config.Disk` on `/vms`
+through `GuestCapacityReader`, allowing both readers to list all guests and
+their storage volumes through the Proxmox API.
+Admission's checkout and invitation availability also uses this allocated
+capacity accounting rather than physical usage alone.
+
 RQ provisioning uses this in-memory host state only to discover online candidate
-hosts. If Admission cannot be reached, the provider's configured
-`zones_to_try` list is used as a discovery fallback. A successful Admission
-response with no candidates does not use the fallback. Regardless of discovery
+hosts, filtered by the VM's own memory and disk GiB rather than by units, so
+tiers of different sizes route correctly. If Admission cannot be reached, the
+provider's configured `zones_to_try` list is used as a discovery fallback.
+A successful Admission response with no candidates does not use the fallback.
+Regardless of discovery
 source, provisioning checks live provider capacity before creating the VM.
 Candidate selection spreads requests across capable hosts. A short PostgreSQL
-transaction reserves the requested units against live capacity before parallel
-provisioning begins; the transaction lock is not held during VM creation.
+transaction reserves the VM's memory and disk GiB against live capacity before
+parallel provisioning begins; the transaction lock is not held during VM
+creation.
 If projected capacity is insufficient, only the new provisioning request is
 rejected.
 

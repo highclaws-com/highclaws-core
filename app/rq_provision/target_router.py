@@ -22,16 +22,21 @@ def create_table():
             CREATE TABLE IF NOT EXISTS "ProvisionReservation" (
                 id SERIAL PRIMARY KEY,
                 target TEXT NOT NULL,
-                units INTEGER NOT NULL,
+                memory_gib REAL NOT NULL,
+                disk_gib REAL NOT NULL,
                 expires_at TIMESTAMPTZ NOT NULL
             )
         ''')
 
 
-def _discover_targets(provider: str, requested_units: int, fallback_targets):
-    """Find targets for the requested units, falling back if Admission is down."""
+def _discover_targets(provider: str, required, fallback_targets):
+    """Find targets with room for the VM, falling back if Admission is down."""
     try:
-        query = urlencode({"provider": provider, "requested_units": requested_units})
+        query = urlencode({
+            "provider": provider,
+            "memory_gib": required["memory"],
+            "disk_gib": required["disk"],
+        })
         req = Request(
             f"{ADMISSION_URL}/api/v1/host/state?{query}",
             headers={"X-User-Uid": "1"},
@@ -56,7 +61,7 @@ def lock_target(provider, target, resource):
 
 
 @contextmanager
-def _reserve(provider, target, requested_units, get_free_units_fn):
+def _reserve(provider, target, required, get_free_fn):
     reservation_target = f"{provider}:{target}"
     # Let K = reservation_target, the advisory lock key for this provider and host.
 
@@ -73,15 +78,21 @@ def _reserve(provider, target, requested_units, get_free_units_fn):
             WHERE target = %s AND expires_at <= now()
         ''', (reservation_target,))
 
-        # Add up already requested units on this host.
+        # Add up GiB already requested by in-flight provisions on this host.
         cur.execute('''
-            SELECT COALESCE(SUM(units), 0)
+            SELECT COALESCE(SUM(memory_gib), 0), COALESCE(SUM(disk_gib), 0)
             FROM "ProvisionReservation"
             WHERE target = %s
         ''', (reservation_target,))
+        reserved_memory_gib, reserved_disk_gib = cur.fetchone()
 
-        already_requested_units = cur.fetchone()[0]
-        if get_free_units_fn(target) - already_requested_units < requested_units:
+        # Free GiB after the host spare, e.g. {"memory": 90, "disk": 390}.
+        free = get_free_fn(target)
+        # e.g. 90 free - 9 reserved = 81 >= 9 required -> fits.
+        if (
+            free["memory"] - reserved_memory_gib < required["memory"]
+            or free["disk"] - reserved_disk_gib < required["disk"]
+        ):
             # Raising exits the psycopg `with` block, which rolls back the
             # transaction. PostgreSQL then releases the host lock automatically.
             raise UserFacingError(
@@ -90,10 +101,16 @@ def _reserve(provider, target, requested_units, get_free_units_fn):
             )
 
         cur.execute('''
-            INSERT INTO "ProvisionReservation" (target, units, expires_at)
-            VALUES (%s, %s, now() + make_interval(secs => %s))
+            INSERT INTO "ProvisionReservation"
+                (target, memory_gib, disk_gib, expires_at)
+            VALUES (%s, %s, %s, now() + make_interval(secs => %s))
             RETURNING id
-        ''', (reservation_target, requested_units, RESERVATION_TTL_SECONDS))
+        ''', (
+            reservation_target,
+            required["memory"],
+            required["disk"],
+            RESERVATION_TTL_SECONDS,
+        ))
         reservation_id = cur.fetchone()[0]
 
     # `with` ends! So here we commit/release(K), so provisioning can run in parallel
@@ -106,37 +123,44 @@ def _reserve(provider, target, requested_units, get_free_units_fn):
         try:
             with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
                 # On success, Proxmox live usage now must include the complete VM.
-                # On failure, the request should no longer claim units.
+                # On failure, the request should no longer claim capacity.
                 # Delete this row from the in-flight requests counter in either case.
                 cur.execute(
                     'DELETE FROM "ProvisionReservation" WHERE id = %s',
                     (reservation_id,),
                 )
         except Exception as exc:
-            # Ignore cleanup DB failures. Raising here after a successful provision
-            # would make try_targets() continue to another host and create a duplicate
-            # VM. The leftover reservation remains counted only until its TTL expires.
+            # Ignore cleanup DB failures. Raising here after a successful
+            # provision would make target_route() continue to another host and
+            # create a duplicate VM. The leftover reservation remains counted
+            # only until its TTL expires.
             print(f"Reservation cleanup failed: {reservation_id}: {exc}", flush=True)
 
 
-def try_targets(
-    provider, requested_units, fallback_targets, get_free_units_fn, allocate_fn
+def target_route(
+    provider,
+    required,
+    fallback_targets,
+    get_free_fn,
+    allocate_fn,
 ):
-    """Route allocation through freshly discovered targets."""
+    """
+    Route allocation through freshly discovered targets.
+
+    required is the VM size in GiB, e.g. {"memory": 9, "disk": 50}, used both
+    to pick candidate hosts and to reserve capacity on the chosen one.
+    """
     attempted = set()
 
     while len(attempted) < MAX_TARGET_ATTEMPTS:
-        targets = [
-            target
-            for target in _discover_targets(provider, requested_units, fallback_targets)
-            if target not in attempted
-        ]
+        discovered = _discover_targets(provider, required, fallback_targets)
+        targets = [target for target in discovered if target not in attempted]
         if not targets:
             break
         target = random.choice(targets)
         attempted.add(target)
         try:
-            with _reserve(provider, target, requested_units, get_free_units_fn):
+            with _reserve(provider, target, required, get_free_fn):
                 return allocate_fn(target)
         except Exception as exc:
             print(f"{target}: {type(exc).__name__}: {exc}", flush=True)

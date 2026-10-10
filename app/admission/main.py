@@ -170,7 +170,8 @@ def delete_host(host: str, uid: int = Header(alias="X-User-Uid")):
 @app.get("/api/v1/host/state")
 def get_host_state(
     provider: str | None = None,
-    requested_units: int | None = Query(default=None, ge=1),
+    memory_gib: float | None = Query(default=None, gt=0),
+    disk_gib: float | None = Query(default=None, gt=0),
     uid: int = Header(alias="X-User-Uid"),
 ):
     if uid != 1:
@@ -181,13 +182,9 @@ def get_host_state(
         "vps_unit_memory_gib": VPS_UNIT_MEMORY_GIB,
         "vps_unit_disk_gib": VPS_UNIT_DISK_GIB,
     }
-    if provider is not None and requested_units is not None:
+    if None not in (provider, memory_gib, disk_gib):
         result["candidates"] = get_host_candidates(
-            _hosts,
-            provider,
-            requested_units,
-            VPS_UNIT_MEMORY_GIB,
-            VPS_UNIT_DISK_GIB,
+            _hosts, provider, memory_gib, disk_gib
         )
     return result
 

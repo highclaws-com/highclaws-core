@@ -61,6 +61,15 @@ def _poll_selfhost(host_ip):
     node = prox.nodes.get()[0]["node"]
     node_status = prox.nodes(node).status.get()
     storage_status = prox.nodes(node).storage(PVE_STORAGE).status.get()
+    guests = prox.nodes(node).qemu.get() + prox.nodes(node).lxc.get()
+    allocated_memory = sum(
+        guest["maxmem"] for guest in guests if not guest.get("template")
+    )
+    # Count each volume's full size, including templates and stopped guests.
+    allocated_disk = sum(
+        volume["size"]
+        for volume in prox.nodes(node).storage(PVE_STORAGE).content.get()
+    )
 
     raw_ram = node_status.get("memory", {}).get("total", 0) / GIB
     raw_disk = storage_status.get("total", 0) / GIB
@@ -72,8 +81,8 @@ def _poll_selfhost(host_ip):
     return {
         "capacity": capacity_data,
         "usage": {
-            "ram": node_status.get("memory", {}).get("used", 0) / GIB,
-            "disk": storage_status.get("used", 0) / GIB,
+            "ram": max(node_status["memory"]["used"], allocated_memory) / GIB,
+            "disk": max(storage_status["used"], allocated_disk) / GIB,
             "cpu": node_status.get("cpu", 0.0)
         }
     }

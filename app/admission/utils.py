@@ -10,7 +10,11 @@ DEAD_STATUS_SQL = "('deleted', 'deleting', 'failure')"
 LIKELY_ACTIVE_STATUSES = ["active", "trialing", "past_due"]
 
 
-def get_host_candidates(hosts, provider, requested_units, unit_memory, unit_disk):
+def get_host_candidates(hosts, provider, memory_gib, disk_gib):
+    """
+    Online hosts with room for one VM of this size,
+    e.g. 9 GiB memory: 20 GiB free -> kept, 5 GiB free -> skipped.
+    """
     candidates = []
     for host, entry in hosts["capacity"].items():
         if (
@@ -22,11 +26,10 @@ def get_host_candidates(hosts, provider, requested_units, unit_memory, unit_disk
 
         capacity = entry["capacity"]
         usage = hosts["usage"][host]
-        free_units = max(0, min(
-            int((capacity["ram"] - usage["ram"]) / unit_memory),
-            int((capacity["disk"] - usage["disk"]) / unit_disk),
-        ))
-        if free_units >= requested_units:
+        if (
+            capacity["ram"] - usage["ram"] >= memory_gib
+            and capacity["disk"] - usage["disk"] >= disk_gib
+        ):
             candidates.append(host)
     return candidates
 
