@@ -207,6 +207,7 @@ def sandbox_provision_start(
                 detail={"code": e.code, "message": str(e)}
             )
         raise
+
     if bkt_key:
         bkt_job = run_provision(
             redis_queue, "ProvisionBkt", uid, provision_id,
@@ -218,6 +219,7 @@ def sandbox_provision_start(
             redis_queue, "ProvisionBkt", uid, provision_id,
             partial(task_provision_s3_bucket, tier, s3_provider),
         )
+
     vps_job = run_provision(
         redis_queue, "ProvisionVPS", uid, provision_id,
         partial(
@@ -228,6 +230,7 @@ def sandbox_provision_start(
         ),
         dep_jobs=[bkt_job], release_claimed_on_failure=claimed_bkt,
     )
+
     proxy_job = run_provision(
         redis_queue, "ProvisionProxy", uid, provision_id,
         task_provision_mtls_proxy, dep_jobs=[vps_job],
