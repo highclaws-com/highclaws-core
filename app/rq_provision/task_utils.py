@@ -332,20 +332,6 @@ def task_with_db_mark_success(job, connection, result, *args, **kwargs):
     db_update_field(table, rid, dict(status='success'))
 
 
-def db_release_claimed_bkts(bkt_rids, uid, claimed_by_provision_id):
-    if not bkt_rids:
-        return
-    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
-        cur.execute('''
-            UPDATE "ProvisionBkt"
-            SET status = 'success', result = result - 'claimed_by_provision_id'
-            WHERE id = ANY(%s)
-              AND user_uid = %s
-              AND status = 'claimed'
-              AND result->>'claimed_by_provision_id' = %s
-        ''', (bkt_rids, uid, claimed_by_provision_id))
-
-
 def record_user_facing_error(job, connection, type, value, tb):
     if isinstance(value, UserFacingError):
         job.meta['error_code'] = value.code
@@ -377,9 +363,17 @@ def task_with_db_mark_failure(job, connection, type, value, tb):
     db_update_field(table, rid, dict(result=json.dumps(error_trace)))
 
 
-def run_provision(redis_queue, table, user_uid, provision_id, prov_func_or_fields,
-                  dep_jobs=None, artificial_fail=False, release_claimed_on_failure=None,
-                  in_transaction=None):
+def run_provision(
+    redis_queue,
+    table,
+    user_uid,
+    provision_id,
+    prov_func_or_fields,
+    dep_jobs=None,
+    artificial_fail=False,
+    release_claimed_on_failure=None,
+    in_transaction=None,
+):
     if dep_jobs is None:
         dep_jobs = []
 
@@ -636,6 +630,20 @@ def db_claim_orphan_bkt(user_uid: int, provision_id: str,
     with psycopg.connect(DB_URL) as conn, conn.cursor(row_factory=dict_row) as cur:
         cur.execute(query, (claimed_by_provision_id, user_uid, provision_id))
         return cur.fetchone()
+
+
+def db_release_claimed_bkts(bkt_rids, uid, claimed_by_provision_id):
+    if not bkt_rids:
+        return
+    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
+        cur.execute('''
+            UPDATE "ProvisionBkt"
+            SET status = 'success', result = result - 'claimed_by_provision_id'
+            WHERE id = ANY(%s)
+              AND user_uid = %s
+              AND status = 'claimed'
+              AND result->>'claimed_by_provision_id' = %s
+        ''', (bkt_rids, uid, claimed_by_provision_id))
 
 
 #####################
