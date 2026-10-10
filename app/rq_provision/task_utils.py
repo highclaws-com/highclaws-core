@@ -922,10 +922,14 @@ def relay_sandbox_metrics_request(user_uid, sandbox_host):
 
 
 def query_prometheus_range(query, minutes, samples, end):
+    # Sandbox scrape interval in app/gateway/prometheus.yml; finest useful step.
+    scrape_seconds = 15
     start = end - minutes * 60
-    step = max(math.ceil((end - start) / samples), 15)
+    step = max(math.ceil((end - start) / samples), scrape_seconds)
+    # Average the query sampled every scrape inside each step,
+    # e.g. step 720s -> mean of 48 samples 15s apart.
     params = urllib.parse.urlencode({
-        "query": f"avg_over_time(({query})[{step}s:])",
+        "query": f"avg_over_time(({query})[{step}s:{scrape_seconds}s])",
         "start": start,
         "end": end,
         "step": step,
