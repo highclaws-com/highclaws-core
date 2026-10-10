@@ -730,6 +730,8 @@ def db_guard_free_or_user_connectors(table: str, rids: list, user_uid: int):
         )
         rows = cur.fetchall()
 
+    # One row per rid in request order, repeats kept for position pairing,
+    # e.g. rids [7, 9, 7] -> rows [r7, r9, r7].
     row_map = {row['id']: row for row in rows}
     result = []
     for rid in rids:
