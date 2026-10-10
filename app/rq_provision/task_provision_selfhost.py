@@ -52,10 +52,10 @@ SANDBOX_DEV_PORTS = range(8000, 8081)
 for port in SANDBOX_DEV_PORTS:
     SANDBOX_PORTS[port] = 10 + port - SANDBOX_DEV_PORTS.start
 
-pve_ssh_pubkey_path = Path(os.getenv("PVE_SSH_PUBKEY_PATH", "/secrets/id_ed25519.pub"))
-pve_ssh_key_path = Path(os.getenv("PVE_SSH_KEY_PATH", "/secrets/id_ed25519"))
-pve_token_dir = Path(os.getenv("PVE_TOKEN_DIR", "/secrets/pve"))
-spec_cfg_path = os.getenv("SPEC_CONFIGS", "/cloud-init/specs.ini")
+PVE_SSH_PUBKEY_PATH = Path(os.getenv("PVE_SSH_PUBKEY_PATH", "/secrets/id_ed25519.pub"))
+PVE_SSH_KEY_PATH = Path(os.getenv("PVE_SSH_KEY_PATH", "/secrets/id_ed25519"))
+PVE_TOKEN_DIR = Path(os.getenv("PVE_TOKEN_DIR", "/secrets/pve"))
+SPEC_CFG_PATH = os.getenv("SPEC_CONFIGS", "/cloud-init/specs.ini")
 
 
 def public_port(slot, guest_port):
@@ -72,7 +72,7 @@ def public_wg_port(slot):
 
 
 def connect_pve(pve_ip):
-    with open(pve_token_dir / f"{pve_ip}.token") as fh:
+    with open(PVE_TOKEN_DIR / f"{pve_ip}.token") as fh:
         token = json.load(fh)
 
     return ProxmoxAPI(
@@ -113,7 +113,7 @@ def delete_vm(prox, node, vmid):
 
 def render_cloud_init(spec_configs, ssh_pubkey, exchange_kwargs):
     cloud_init_file_path = os.path.join(
-        os.path.dirname(spec_cfg_path), spec_configs["cloud_init_path"]
+        os.path.dirname(SPEC_CFG_PATH), spec_configs["cloud_init_path"]
     )
     with open(cloud_init_file_path, "r") as cloud_init_file:
         cloud_init = cloud_init_file.read()
@@ -203,7 +203,7 @@ def ssh_copy(user, host, remote_path, content):
     cmd = [
         "ssh",
         "-F", "/dev/null",
-        "-i", str(pve_ssh_key_path),
+        "-i", str(PVE_SSH_KEY_PATH),
         "-o", "StrictHostKeyChecking=no",
         f"{user}@{host}",
         f"cat > {shlex.quote(remote_path)}",
@@ -223,13 +223,13 @@ def task_provision_selfhost_node(tier, init_agents, node_id, **_vars):
     provision_id = get_job_meta(job, "provision_id")
 
     # parsing specs
-    spec_configs = parse_spec_configs(spec_cfg_path, f"selfhost.{tier}")
+    spec_configs = parse_spec_configs(SPEC_CFG_PATH, f"selfhost.{tier}")
     zones_to_try = json.loads(spec_configs["zones_to_try"])
     vps_units = int(spec_configs["vps_unit"])
     required_memory = int(spec_configs["required_memory"])
     required_disk_size = int(spec_configs["required_disk_size"])
 
-    ssh_pubkey = pve_ssh_pubkey_path.read_text().strip()
+    ssh_pubkey = PVE_SSH_PUBKEY_PATH.read_text().strip()
     exchange_kwargs = dict(
         init_agents=init_agents,
         provision_id=provision_id,

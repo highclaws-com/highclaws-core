@@ -60,7 +60,7 @@ from task_provision_proxy    import task_provision_mtls_proxy, task_teardown_mtl
 
 
 app = FastAPI()
-spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
+SPEC_CFG_PATH = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
 
 
 def task_teardown_vps_node(provider, **kwargs):
@@ -80,7 +80,7 @@ provision_tables_teardown_fn_table = dict(
     ProvisionProxy=task_teardown_mtls_proxy,
 )
 
-connectors_api_url = os.getenv('CONNECTORS_API_URL')
+CONNECTORS_API_URL = os.getenv('CONNECTORS_API_URL')
 MAX_SANDBOX_AGENTS = int(os.environ["MAX_SANDBOX_AGENTS"])
 
 
@@ -147,7 +147,7 @@ def sandbox_provision_start(
     s3_provider = os.environ["CLOUD_INIT_SPEC_PROVIDER_S3"]
     try:
         # how many billing units does this tier count for
-        tier_config = parse_spec_configs(spec_cfg_path, f"{vps_provider}.{tier}")
+        tier_config = parse_spec_configs(SPEC_CFG_PATH, f"{vps_provider}.{tier}")
         vps_unit = int(tier_config.get("vps_unit", 1))
         if vps_unit != 1:
             raise ValueError(f"Unsupported VPS unit: {vps_unit}")
@@ -631,7 +631,7 @@ def update_sandbox_persona_prompt(
     if save_prompt:
         for item in payload:
             req = urllib.request.Request(
-                f"{connectors_api_url}/prompts/persona",
+                f"{CONNECTORS_API_URL}/prompts/persona",
                 data=json.dumps({"prompt": item.prompt}).encode('utf-8'),
                 headers={
                     'Content-Type': 'application/json',

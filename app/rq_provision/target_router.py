@@ -8,7 +8,7 @@ from urllib.request import Request, urlopen
 
 import psycopg
 
-from task_utils import UserFacingError, db_url
+from task_utils import UserFacingError, DB_URL
 
 
 ADMISSION_URL = os.getenv("ADMISSION_URL", "http://admission:8000").rstrip("/")
@@ -17,7 +17,7 @@ RESERVATION_TTL_SECONDS = int(os.getenv("RESERVATION_TTL_SECONDS", "900"))
 
 
 def create_table():
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         cur.execute('''
             CREATE TABLE IF NOT EXISTS "ProvisionReservation" (
                 id SERIAL PRIMARY KEY,
@@ -49,7 +49,7 @@ def _discover_targets(provider: str, requested_units: int, fallback_targets):
 @contextmanager
 def lock_target(provider, target, resource):
     lock_key = f"{provider}:{target}:{resource}"
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         # Only one worker can allocate this resource on this target at a time.
         cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (lock_key,))
         yield
@@ -61,7 +61,7 @@ def _reserve(provider, target, requested_units, get_free_units_fn):
     # Let K = reservation_target, the advisory lock key for this provider and host.
 
     # This "with" transaction is essentially an atomic test-and-increment operation.
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         # Acquire K. Another transaction requesting K waits here until this
         # transaction ends.
         cur.execute(
@@ -104,7 +104,7 @@ def _reserve(provider, target, requested_units, get_free_units_fn):
         # Python runs finally after provisioning returns or raises. A killed
         # worker cannot run it, so its reservation is later removed by TTL.
         try:
-            with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+            with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
                 # On success, Proxmox live usage now must include the complete VM.
                 # On failure, the request should no longer claim units.
                 # Delete this row from the in-flight requests counter in either case.

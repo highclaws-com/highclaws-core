@@ -10,9 +10,9 @@ from task_utils import (
     cloud_init_inject,
 )
 
-pubkey_path = os.getenv('PUBKEY_PATH', "/secrets/id_rsa.pub")
-gcp_json_path = os.getenv('GCP_JSON', "/secrets/gce_service_account.json")
-spec_cfg_path = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
+PUBKEY_PATH = os.getenv('PUBKEY_PATH', "/secrets/id_rsa.pub")
+GCP_JSON_PATH = os.getenv('GCP_JSON', "/secrets/gce_service_account.json")
+SPEC_CFG_PATH = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
 
 
 def parse_service_account_json(path):
@@ -31,14 +31,14 @@ def task_provision_gce_node(tier, init_agents, node_id, **_vars):
     provision_id = get_job_meta(job, "provision_id")
 
     # parsing secrets
-    with open(pubkey_path) as pub_key_file:
+    with open(PUBKEY_PATH) as pub_key_file:
         pubkey_content = pub_key_file.read().strip()
-    service_account_config = parse_service_account_json(gcp_json_path)
+    service_account_config = parse_service_account_json(GCP_JSON_PATH)
 
     # parsing specs
-    spec_configs = parse_spec_configs(spec_cfg_path, f"gce.{tier}")
+    spec_configs = parse_spec_configs(SPEC_CFG_PATH, f"gce.{tier}")
     cloud_init_file_path = os.path.join(
-        os.path.dirname(spec_cfg_path), spec_configs["cloud_init_path"]
+        os.path.dirname(SPEC_CFG_PATH), spec_configs["cloud_init_path"]
     )
     with open(cloud_init_file_path, 'r') as cloud_init_file:
         cloud_init = cloud_init_file.read()
@@ -121,7 +121,7 @@ def task_provision_gce_node(tier, init_agents, node_id, **_vars):
 
 
 def task_teardown_gce_node(node_name, data_center, **kwargs):
-    service_account_config = parse_service_account_json(gcp_json_path)
+    service_account_config = parse_service_account_json(GCP_JSON_PATH)
 
     update_job_meta("progress", f"Starting teardown for node {node_name}")
     ComputeEngine = get_driver(Provider.GCE)

@@ -2,12 +2,12 @@ import os
 import requests
 from task_utils import update_job_meta
 
-gateway_domain = os.getenv("GATEWAY_DOMAIN", None)
-gateway_admin_url = os.getenv("GATEWAY_ADMIN_URL", None)
-gateway_admin_key = os.getenv("GATEWAY_ADMIN_KEY", None)
-login_redirect_url = os.getenv("LOGIN_REDIRECT_URL")
-login_redirect_url_argkey = os.getenv("LOGIN_REDIRECT_URL_ARGKEY", "next")
-login_redirect_prefix = f"{login_redirect_url}?{login_redirect_url_argkey}="
+GATEWAY_DOMAIN = os.getenv("GATEWAY_DOMAIN", None)
+GATEWAY_ADMIN_URL = os.getenv("GATEWAY_ADMIN_URL", None)
+GATEWAY_ADMIN_KEY = os.getenv("GATEWAY_ADMIN_KEY", None)
+LOGIN_REDIRECT_URL = os.getenv("LOGIN_REDIRECT_URL")
+LOGIN_REDIRECT_URL_ARGKEY = os.getenv("LOGIN_REDIRECT_URL_ARGKEY", "next")
+login_redirect_prefix = f"{LOGIN_REDIRECT_URL}?{LOGIN_REDIRECT_URL_ARGKEY}="
 
 
 # APISIX plugin flow for this route:
@@ -49,7 +49,7 @@ def task_provision_mtls_proxy(**_vars):
         ]
     }
     route_id = f"sandbox-{node_id}"
-    host = f"{node_id}.{gateway_domain}"
+    host = f"{node_id}.{GATEWAY_DOMAIN}"
     data = {
         "name": f"{route_id}-route",
         "hosts": [host],
@@ -133,10 +133,10 @@ def task_provision_mtls_proxy(**_vars):
     }
 
     headers = {
-        "X-API-KEY": gateway_admin_key,
+        "X-API-KEY": GATEWAY_ADMIN_KEY,
         "Content-Type": "application/json"
     }
-    admin_url = f"{gateway_admin_url}/routes/{route_id}"
+    admin_url = f"{GATEWAY_ADMIN_URL}/routes/{route_id}"
     response = requests.put(admin_url, headers=headers, json=data, timeout=10)
 
     if not response.ok: print(f"🚨 {response.text}")
@@ -156,9 +156,9 @@ def task_teardown_mtls_proxy(route_id, **kwargs):
     update_job_meta("progress", "Tearing down mTLS proxy")
 
     headers = {
-        "X-API-KEY": gateway_admin_key
+        "X-API-KEY": GATEWAY_ADMIN_KEY
     }
-    admin_url = f"{gateway_admin_url}/routes/{route_id}"
+    admin_url = f"{GATEWAY_ADMIN_URL}/routes/{route_id}"
     response = requests.delete(admin_url, headers=headers, timeout=10)
 
     if response.status_code == 404:

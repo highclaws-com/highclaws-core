@@ -6,7 +6,7 @@ from botocore.config import Config
 from botocore.exceptions import ClientError
 import psycopg
 
-from task_utils import db_url, get_all_s3_tiers, update_job_meta, parse_spec_configs
+from task_utils import DB_URL, get_all_s3_tiers, update_job_meta, parse_spec_configs
 
 SPEC_CFG_PATH = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
 S3_SECRETS_INI_PATH = os.getenv('S3_SECRET_INI', "/secrets/s3.ini")
@@ -134,7 +134,7 @@ def task_teardown_s3_bucket(tier, provider, bucket_name, bucket_key, **kwargs):
 
 
 def cleanup_s3(client):
-    with psycopg.connect(db_url, autocommit=True) as conn, conn.cursor() as cur:
+    with psycopg.connect(DB_URL, autocommit=True) as conn, conn.cursor() as cur:
         cur.execute('''
                 SELECT id, result->>'bucket_name', result->>'bucket_key'
                 FROM "ProvisionBkt"

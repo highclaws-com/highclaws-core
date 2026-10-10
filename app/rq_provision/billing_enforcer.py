@@ -10,7 +10,7 @@ from task_utils import (
     UserFacingError,
     check_and_guard_workload,
     db_get_orphan_bkts,
-    db_url,
+    DB_URL,
     get_redis_connection,
     provision_tables,
     provision_summary,
@@ -111,7 +111,7 @@ def guard_units(cur, uid, quota, vps_unit):
 
 def bkt_quota_full(uid):
     quota = _get_vps_quota(uid)
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         active_units, orphan_bkts = _count_active_units_and_orphan_bkts(cur, uid)
     return active_units + orphan_bkts >= quota["total_vps_units"]
 
@@ -159,7 +159,7 @@ def _record_latest_user_disk_activity(uid, overviews):
     if last_disk_activity_at is None:
         return None
 
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         cur.execute('''
             UPDATE "BillingUsage"
             SET last_disk_activity_at = CASE
@@ -178,7 +178,7 @@ def _mark_sandboxes_ever_ready(uid, provision_ids):
     if not provision_ids:
         return
 
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         cur.execute('''
             UPDATE "Sandbox"
             SET ever_ready = TRUE
@@ -239,7 +239,7 @@ def _reconcile_user_vps(uid, rows):
 
 
 def _delete_unentitled_orphan_bkts():
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         cur.execute('''
             SELECT DISTINCT def.user_uid
             FROM "Sandbox" def
@@ -280,7 +280,7 @@ def _billing_enforcer_repeat():
     users = []
 
     try:
-        with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
             cur.execute(f'''
                 SELECT DISTINCT def.user_uid
                 FROM "Sandbox" def

@@ -26,9 +26,9 @@ from psycopg.rows import dict_row
 import traceback
 
 
-db_url = os.getenv('DB_URL', 'postgresql://postgres:postgres@localhost:5432/backend_db')
+DB_URL = os.getenv('DB_URL', 'postgresql://postgres:postgres@localhost:5432/backend_db')
 BILLING_API_URL = os.environ.get("BILLING_API_URL", "").rstrip("/")
-prometheus_url = os.getenv("PROMETHEUS_URL", "http://prometheus:9090")
+PROMETHEUS_URL = os.getenv("PROMETHEUS_URL", "http://prometheus:9090")
 
 
 ##############
@@ -77,7 +77,7 @@ def new_uuid(prefix_nbytes):
 
 
 def ensure_model_pool_key(user_uid, provision_id):
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         cur.execute(
             '''SELECT api_key FROM "ModelKeys"
                 WHERE user_uid=%s AND provision_id=%s AND revoked_at IS NULL''',
@@ -107,7 +107,7 @@ def ensure_model_pool_key(user_uid, provision_id):
 
 
 def revoke_model_pool_keys(user_uid, provision_id):
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         cur.execute(
             '''UPDATE "ModelKeys" SET revoked_at=now()
                 WHERE user_uid=%s AND provision_id=%s AND revoked_at IS NULL''',
@@ -163,15 +163,15 @@ def cloud_init_inject(cloud_init, inject_files, inject_vars, EX):
 #####################
 # Redis Queue Utils
 #####################
-max_queue_per_worker =  int(os.getenv('MAX_QUEUE_PER_WORKER', '1'))
-max_provision_timeout = int(os.getenv('MAX_PROVISION_TIMEOUT', '600')) # 10 min
-max_teardown_timeout = int(os.getenv('MAX_TEARDOWN_TIMEOUT', '30'))
-max_broker_job_ttl =    int(os.getenv('BROKER_JOB_TTL', '86400')) # 1 day
-redis_url = os.getenv('REDIS_URL', 'redis://localhost:6379')
+MAX_QUEUE_PER_WORKER =  int(os.getenv('MAX_QUEUE_PER_WORKER', '1'))
+MAX_PROVISION_TIMEOUT = int(os.getenv('MAX_PROVISION_TIMEOUT', '600')) # 10 min
+MAX_TEARDOWN_TIMEOUT = int(os.getenv('MAX_TEARDOWN_TIMEOUT', '30'))
+MAX_BROKER_JOB_TTL =    int(os.getenv('BROKER_JOB_TTL', '86400')) # 1 day
+REDIS_URL = os.getenv('REDIS_URL', 'redis://localhost:6379')
 
 
 def get_redis_connection(name="default"):
-    redis_conn = Redis.from_url(redis_url)
+    redis_conn = Redis.from_url(REDIS_URL)
     redis_queue = Queue(name, connection=redis_conn, is_async=True)
     return redis_conn, redis_queue
 
@@ -189,7 +189,7 @@ def check_and_guard_workload(redis_conn, redis_queue):
 
     # We only accept new jobs if the total jobs (queued, not running)
     # doesn't exceed max_allowed_in_queue.
-    max_allowed_in_queue = total_workers * max_queue_per_worker
+    max_allowed_in_queue = total_workers * MAX_QUEUE_PER_WORKER
     current_queue_len = len(redis_queue)
     if current_queue_len >= max_allowed_in_queue:
         busy_workers = sum(1 for w in workers if w.get_state() == 'busy')
@@ -227,7 +227,7 @@ def db_create_tables_if_not_exists(
     custom_fields += extra_fields
     fields_str = ',' + ','.join(custom_fields) if len(custom_fields) > 0 else ''
     provision_id_constraint = "UNIQUE" if unique_provision_id else ""
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         for table in tables:
             cur.execute(f"""
                 CREATE TABLE IF NOT EXISTS "{table}" (
@@ -253,7 +253,7 @@ def db_create_tables_if_not_exists(
 
 def db_add_provision_record(table, user_uid, provision_id, in_transaction=None):
     init_timestamp = datetime.now(timezone.utc)
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         if in_transaction:
             in_transaction(cur)
         cur.execute(
@@ -288,7 +288,7 @@ def db_update_field(table, record_id, set_dict, allows_user=None):
             where_clause += " AND user_uid=%s"
             where_values.append(allows_user)
 
-        with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
             cur.execute(
                 f'UPDATE "{table}" SET {set_string} WHERE {where_clause}',
                 tuple(values + where_values)
@@ -335,7 +335,7 @@ def task_with_db_mark_success(job, connection, result, *args, **kwargs):
 def db_release_claimed_bkts(bkt_rids, uid, claimed_by_provision_id):
     if not bkt_rids:
         return
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         cur.execute('''
             UPDATE "ProvisionBkt"
             SET status = 'success', result = result - 'claimed_by_provision_id'
@@ -400,9 +400,9 @@ def run_provision(redis_queue, table, user_uid, provision_id, prov_func_or_field
         meta=job_meta,
         on_success=task_with_db_mark_success,
         on_failure=task_with_db_mark_failure,
-        job_timeout=max_provision_timeout,
-        result_ttl=max_broker_job_ttl,
-        failure_ttl=max_broker_job_ttl
+        job_timeout=MAX_PROVISION_TIMEOUT,
+        result_ttl=MAX_BROKER_JOB_TTL,
+        failure_ttl=MAX_BROKER_JOB_TTL
     )
 
     if dep_jobs:
@@ -423,9 +423,9 @@ def run_bare_task(redis_queue, func, dep_jobs=None):
 
     enqueue_kwargs = dict(
         on_failure=record_user_facing_error,
-        job_timeout=max_provision_timeout,
-        result_ttl=max_broker_job_ttl,
-        failure_ttl=max_broker_job_ttl,
+        job_timeout=MAX_PROVISION_TIMEOUT,
+        result_ttl=MAX_BROKER_JOB_TTL,
+        failure_ttl=MAX_BROKER_JOB_TTL,
     )
     if dep_jobs:
         enqueue_kwargs['depends_on'] = Dependency(
@@ -453,7 +453,7 @@ def soft_delete_provision_records(
     if dep_jobs is None:
         dep_jobs = []
 
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         # Allow the user to retry deletion when the status is 'deleting'.
         cur.execute(
             f'''UPDATE "{table}" SET status='deleting', last_timestamp=%s
@@ -470,9 +470,9 @@ def soft_delete_provision_records(
         ),
         on_success=task_with_db_mark_teardown_status,
         on_failure=task_with_db_mark_teardown_status,
-        timeout=max_teardown_timeout,
-        result_ttl=max_broker_job_ttl,
-        failure_ttl=max_broker_job_ttl
+        timeout=MAX_TEARDOWN_TIMEOUT,
+        result_ttl=MAX_BROKER_JOB_TTL,
+        failure_ttl=MAX_BROKER_JOB_TTL
     )
 
     if dep_jobs:
@@ -560,7 +560,7 @@ def provision_summary(user_uid, def_table, tables,
         ORDER BY {order_by} LIMIT %s OFFSET %s
     """
 
-    with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
+    with psycopg.connect(DB_URL) as conn, conn.cursor(row_factory=dict_row) as cur:
         cur.execute(query, params)
         rows = cur.fetchall()
 
@@ -568,7 +568,7 @@ def provision_summary(user_uid, def_table, tables,
 
 
 def db_get_progress_addr(user_uid, provision_id):
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         cur.execute('''
             SELECT CONCAT(
                 result->'public_ips'->>0,
@@ -614,7 +614,7 @@ def db_get_orphan_bkts(
     query += " ORDER BY created_at DESC LIMIT %s OFFSET %s"
     params += [limit, page * limit]
 
-    with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
+    with psycopg.connect(DB_URL) as conn, conn.cursor(row_factory=dict_row) as cur:
         cur.execute(query, params)
         return cur.fetchall()
 
@@ -633,7 +633,7 @@ def db_claim_orphan_bkt(user_uid: int, provision_id: str,
           AND bkt.status = 'success'
         RETURNING bkt.id AS bkt_rid, bkt.result AS bkt_result
     '''
-    with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
+    with psycopg.connect(DB_URL) as conn, conn.cursor(row_factory=dict_row) as cur:
         cur.execute(query, (claimed_by_provision_id, user_uid, provision_id))
         return cur.fetchone()
 
@@ -641,13 +641,13 @@ def db_claim_orphan_bkt(user_uid: int, provision_id: str,
 #####################
 # CA certificates
 #####################
-root_ca_url = os.getenv('ROOT_CA_URL', "https://localhost:9000")
-root_ca_config = os.getenv('STEP_CONFIG', "/step/config/defaults.json")
-bootstrap_file = os.getenv('BOOTSTRAP_FILE', "/root/.step/config/defaults.json")
+ROOT_CA_URL = os.getenv('ROOT_CA_URL', "https://localhost:9000")
+ROOT_CA_CONFIG = os.getenv('STEP_CONFIG', "/step/config/defaults.json")
+BOOTSTRAP_FILE = os.getenv('BOOTSTRAP_FILE', "/root/.step/config/defaults.json")
 
 
 def _certs_cli_get_fingerprint():
-    with open(root_ca_config, 'r') as fh:
+    with open(ROOT_CA_CONFIG, 'r') as fh:
         j = json.load(fh)
     return j.get('fingerprint', 'N/A')
 
@@ -656,7 +656,7 @@ def certs_cli_bootstrap():
     fingerprint = _certs_cli_get_fingerprint()
     cmd = [
         "step", "ca", "bootstrap", "--force",
-        "--ca-url", root_ca_url, "--fingerprint", fingerprint
+        "--ca-url", ROOT_CA_URL, "--fingerprint", fingerprint
     ]
     subprocess.run(cmd, capture_output=True, text=True, check=True)
 
@@ -675,7 +675,7 @@ def certs_cli_gen_token(subject, alt_subject=None):
     return dict(
         token=token,
         root_ca_fingerprint=fingerprint,
-        root_ca_url=root_ca_url
+        root_ca_url=ROOT_CA_URL
     )
 
 
@@ -685,11 +685,11 @@ def certs_cli_gen_token(subject, alt_subject=None):
 import jwt as pyjwt
 from jwt.exceptions import InvalidTokenError
 
-jwt_secret_url = os.getenv('JWT_SECRET_URL')
+JWT_SECRET_URL = os.getenv('JWT_SECRET_URL')
 
 
 def _get_jwt_secret():
-    req = urllib.request.Request(jwt_secret_url)
+    req = urllib.request.Request(JWT_SECRET_URL)
     with urllib.request.urlopen(req, timeout=5) as response:
         secret = response.read().decode('utf-8')
     return secret
@@ -707,14 +707,14 @@ def generate_jwt(uid, minutes=10):
 ########################
 # Connectors
 ########################
-max_rids_per_reload = int(os.getenv('MAX_RIDS_PER_RELOAD', '6'))
+MAX_RIDS_PER_RELOAD = int(os.getenv('MAX_RIDS_PER_RELOAD', '6'))
 valid_reload_tables = {'Models', 'Connectors'}
 
 
 def db_guard_free_or_user_connectors(table: str, rids: list, user_uid: int):
     if table not in valid_reload_tables:
         raise ValueError(f"Invalid reload table: {table}")
-    if len(rids) > max_rids_per_reload:
+    if len(rids) > MAX_RIDS_PER_RELOAD:
         raise UserFacingError(
             "reload_too_many_targets",
             f"Reload target exceeds limit: {table}:{rids}"
@@ -722,7 +722,7 @@ def db_guard_free_or_user_connectors(table: str, rids: list, user_uid: int):
     if not rids:
         return []
 
-    with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
+    with psycopg.connect(DB_URL) as conn, conn.cursor(row_factory=dict_row) as cur:
         cur.execute(
             sql.SQL('SELECT * FROM {} WHERE id = ANY(%s) AND (user_uid=%s OR user_uid=1)')
                .format(sql.Identifier(table)),
@@ -769,7 +769,7 @@ def clear_unavailable_agent_model_rids(agents, user_uid):
     if not rids:
         return
 
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         cur.execute(
             'SELECT id FROM "Models" WHERE id = ANY(%s) AND (user_uid=%s OR user_uid=1)',
             (rids, user_uid),
@@ -784,7 +784,7 @@ def clear_unavailable_agent_model_rids(agents, user_uid):
 def db_get_sandbox_reload_ref_rids(user_uid, provision_id, table, profile_id):
     if table not in valid_reload_tables:
         raise ValueError(f"Invalid reload table: {table}")
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         cur.execute(
             '''SELECT ref_rid FROM "SandboxReload"
                 WHERE user_uid=%s AND provision_id=%s AND ref_table=%s AND profile_id=%s''',
@@ -794,7 +794,7 @@ def db_get_sandbox_reload_ref_rids(user_uid, provision_id, table, profile_id):
 
 
 def db_get_any_live_sandbox_binding(user_uid, table):
-    with psycopg.connect(db_url) as conn, conn.cursor(row_factory=dict_row) as cur:
+    with psycopg.connect(DB_URL) as conn, conn.cursor(row_factory=dict_row) as cur:
         query = sql.SQL(
             '''SELECT
                     s.provision_id,
@@ -821,7 +821,7 @@ def db_get_any_live_sandbox_binding(user_uid, table):
 
 
 def db_clear_removed_profile_reload_refs(user_uid, provision_id, profile_ids):
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         cur.execute(
             '''DELETE FROM "SandboxReload"
                 WHERE user_uid=%s AND provision_id=%s AND ref_table='Connectors'
@@ -866,7 +866,7 @@ def _sandbox_reload_ref_clear_and_update(
 ########################
 # Relay function
 ########################
-cookie_name = os.getenv("JWT_COOKIE_NAME", "JWT_Token")
+COOKIE_NAME = os.getenv("JWT_COOKIE_NAME", "JWT_Token")
 
 def relay_sandbox_mgr_request(user_uid, dest_url, method, payload=None):
     token = generate_jwt(user_uid, minutes=2)
@@ -881,7 +881,7 @@ def relay_sandbox_mgr_request(user_uid, dest_url, method, payload=None):
         internal_url += "?" + parsed_url.query
 
     headers = {
-        "Cookie": f"{cookie_name}={token}",
+        "Cookie": f"{COOKIE_NAME}={token}",
         # APISIX matches this hostname against the per-sandbox route.
         "Host": host
     }
@@ -915,7 +915,7 @@ def relay_sandbox_metrics_request(user_uid, sandbox_host):
     req = urllib.request.Request(
         "http://gateway/node-metrics/metrics",
         headers={
-            "Cookie": f"{cookie_name}={token}",
+            "Cookie": f"{COOKIE_NAME}={token}",
             "Host": sandbox_host,
         },
     )
@@ -937,7 +937,7 @@ def query_prometheus_range(query, minutes, samples, end):
         "step": step,
     })
     with urllib.request.urlopen(
-        f"{prometheus_url}/api/v1/query_range?{params}",
+        f"{PROMETHEUS_URL}/api/v1/query_range?{params}",
         timeout=5,
     ) as response:
         result = json.loads(response.read().decode("utf-8"))["data"]["result"]
@@ -1009,7 +1009,7 @@ def guard_sandbox_exclusive_keys(user_uid, provision_id, profiles):
         "Connectors", user_uid, provision_id, row["exclusive_key"]
     ) for profile in profiles for row in profile["rows"]]
     profile_ids = [profile["profile_id"] for profile in profiles]
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         cur.execute(
             '''SELECT 1 FROM "SandboxExclusiveKey"
                 WHERE key = ANY(%s)
@@ -1079,7 +1079,7 @@ def sandbox_agents_reload_task(user_uid, provision_id, agents, host):
     # Share the connector worker's lock so deletion cannot run between
     # connecting conn-A in the manager and saving its database binding.
     # Session-level pg_advisory_lock is incompatible with PgBouncer transaction pooling.
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         lock_connector_updates(cur, user_uid)
         return _sandbox_agents_reload_task(user_uid, provision_id, agents, host)
 
@@ -1121,7 +1121,7 @@ def _sandbox_agents_reload_task(user_uid, provision_id, agents, host):
     unique_rows = list({model["id"]: model for model in models}.values())
     # Model bindings are irrelevant to profiles, so profile_id is None:
     # (user_uid, provision_id, None, model_id).
-    with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         _sandbox_reload_ref_clear_and_update(
             cur, user_uid, provision_id, "Models", unique_rows, None
         )
@@ -1148,7 +1148,7 @@ def lock_and_check_sandbox_before_claiming_connector_keys(cur, uid, provision_id
 
 
 def sandbox_reload_relay(uid, provision_id, profiles, host):
-    with psycopg.connect(db_url, autocommit=True) as conn, conn.cursor() as cur:
+    with psycopg.connect(DB_URL, autocommit=True) as conn, conn.cursor() as cur:
         # One transaction: if the manager request fails or times out,
         # the reset, claims, and bindings all roll back to the old state.
         with conn.transaction():
