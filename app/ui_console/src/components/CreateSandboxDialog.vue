@@ -392,7 +392,7 @@ const submit = async () => {
   if (form.timezone) params.append('timezone', form.timezone)
   if (i18next.language) params.append('locale', i18next.language)
   if (form.orphanBktProvisionId) {
-    params.append('recover_provision_id', form.orphanBktProvisionId)
+    params.append('recover_storage', form.orphanBktProvisionId)
   }
   const query = params.toString() ? `?${params.toString()}` : ''
 

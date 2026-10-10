@@ -114,11 +114,11 @@ def sandbox_provision_start(
         min_length=0,
         max_length=MAX_SANDBOX_AGENTS,
     ),
+    recover_storage: str | None = Query(default=None),
     restore_agents: bool = Body(default=False, embed=True),
     restore_browser: bool = Body(default=False, embed=True),
     timezone: str | None = Query(default=None),
     locale: str | None = Query(default=None),
-    recover_provision_id: str | None = Query(default=None),
     uid: int = Header(alias="X-User-Uid")):
 
     redis_conn, redis_queue = get_redis_connection()
@@ -179,12 +179,12 @@ def sandbox_provision_start(
     provision_id = new_uuid(16)
     node_id = new_uuid(4)
 
-    if recover_provision_id:
-        res = db_claim_orphan_bkt(uid, recover_provision_id, provision_id)
+    if recover_storage:
+        res = db_claim_orphan_bkt(uid, recover_storage, provision_id)
         if not res:
             raise HTTPException(
                 status_code=400,
-                detail=f"Source provision not found or not an orphan: {recover_provision_id}"
+                detail=f"Source provision not found or not an orphan: {recover_storage}"
         )
         bkt_key = res['bkt_result']['bucket_key']
         claimed_bkt.append(res['bkt_rid'])
@@ -238,7 +238,7 @@ def sandbox_provision_start(
         "bkt_job_id": bkt_job.id,
         "vps_job_id": vps_job.id,
         "proxy_job_id": proxy_job.id,
-        "recover_provision_id": recover_provision_id,
+        "recover_storage": recover_storage,
         "message": "Provisioning enqueued"
     }
 

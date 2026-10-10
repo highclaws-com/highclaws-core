@@ -45,8 +45,8 @@ jobs:
           VITE_PROVISION_API_PREFIX: /provision/api/v1/
           VITE_CONNECTORS_API_PREFIX: /connectors/api/v1/
           VITE_BILLING_API_PREFIX: /billing/api/v1/
-          VITE_MAX_RIDS_PER_RELOAD: 5
-          VITE_MAX_SANDBOX_AGENTS: 5
+          VITE_MAX_RIDS_PER_RELOAD: 20
+          VITE_MAX_SANDBOX_AGENTS: 20
 
     steps:
     - uses: actions/checkout@v6
