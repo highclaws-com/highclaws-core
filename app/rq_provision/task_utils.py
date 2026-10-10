@@ -1,5 +1,7 @@
 import os
 import json
+import math
+import time
 import base64
 import secrets
 import subprocess
@@ -26,6 +28,7 @@ import traceback
 
 db_url = os.getenv('DB_URL', 'postgresql://postgres:postgres@localhost:5432/backend_db')
 BILLING_API_URL = os.environ.get("BILLING_API_URL", "").rstrip("/")
+prometheus_url = os.getenv("PROMETHEUS_URL", "http://prometheus:9090")
 
 
 ##############
@@ -916,6 +919,69 @@ def relay_sandbox_metrics_request(user_uid, sandbox_host):
     )
     with urllib.request.urlopen(req, timeout=10) as response:
         return response.read(), response.headers.get("Content-Type")
+
+
+def query_prometheus_range(query, minutes, samples, end):
+    start = end - minutes * 60
+    step = max(math.ceil((end - start) / samples), 15)
+    params = urllib.parse.urlencode({
+        "query": f"avg_over_time(({query})[{step}s:])",
+        "start": start,
+        "end": end,
+        "step": step,
+    })
+    with urllib.request.urlopen(
+        f"{prometheus_url}/api/v1/query_range?{params}",
+        timeout=5,
+    ) as response:
+        result = json.loads(response.read().decode("utf-8"))["data"]["result"]
+    if not result:
+        return []
+    return [
+        {"timestamp": timestamp, "value": float(value)}
+        for timestamp, value in result[0]["values"]
+    ]
+
+
+def query_sandbox_usage(node_id, minutes, samples):
+    node_id_json = json.dumps(node_id)
+    cpu_query = f'''
+        100 * (1 - avg(
+            rate(node_cpu_seconds_total{{sandbox={node_id_json},mode="idle"}}[1m])
+        ))
+    '''
+    memory_query = f'''
+        100 * (
+            1 - node_memory_MemAvailable_bytes{{sandbox={node_id_json}}}
+              / node_memory_MemTotal_bytes{{sandbox={node_id_json}}}
+        )
+    '''
+    memory_used_query = f'''
+        node_memory_MemTotal_bytes{{sandbox={node_id_json}}}
+      - node_memory_MemAvailable_bytes{{sandbox={node_id_json}}}
+    '''
+
+    end = int(time.time())
+    return {
+        "cpu_percent": query_prometheus_range(
+            cpu_query,
+            minutes,
+            samples,
+            end,
+        ),
+        "memory_percent": query_prometheus_range(
+            memory_query,
+            minutes,
+            samples,
+            end,
+        ),
+        "memory_used_bytes": query_prometheus_range(
+            memory_used_query,
+            minutes,
+            samples,
+            end,
+        ),
+    }
 
 
 def sandbox_scoped_exclusive_key(table: str, user_uid: int, provision_id: str, exclusive_key: str):
