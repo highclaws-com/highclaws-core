@@ -10,22 +10,24 @@ Storage has two limits that must not be confused:
 | Limit | What it controls | Renews monthly? |
 |---|---|---|
 | S3 dollar budget (`monthly_quota__s3_cents`) | Backup storage and operation cost within one billing period | Yes |
-| Storage slots (`total_vps_units`) | How many backups a user may keep: running sandboxes + orphan backups | No; follows the current subscription |
+| Storage slots (`total_vps_units`) | How many backups a user may keep: running sandbox units + orphan backups | No; follows the current subscription |
 
 **S3 dollar budget.** Each billing period starts with a fresh budget and fresh
 usage counters. Cost incurred in October belongs to October; it is not carried
 into November. A user who has used up the budget can still keep existing
 backups; new backups are skipped until the next period.
 
-**Storage slots.** A user may keep at most one bucket per sandbox they are
-allowed to run:
+**Storage slots.** A running sandbox uses its tier's `vps_unit` slots, and
+each orphan backup uses one slot:
 
 ```text
-running sandboxes + orphan backups <= total_vps_units
+running sandbox units + orphan backups <= total_vps_units
 ```
 
-With `total_vps_units = 3`, valid states include 3 running + 0 orphan,
-2 running + 1 orphan, and 0 running + 3 orphan.
+With `total_vps_units = 3` and 1-unit sandboxes, valid states include
+3 running + 0 orphan, 2 running + 1 orphan, and 0 running + 3 orphan. A
+2-unit sandbox uses 2 slots while running and leaves a 1-slot orphan backup
+when deleted with its backup preserved.
 
 **Dead users.** After a user's VPS resources are deleted, their orphan backups
 are the only remaining ongoing sandbox cost. Orphan backups are deleted when
@@ -75,7 +77,7 @@ worst case is skipped backups for the rest of the period; no data is lost.
 
 Slots are enforced only when creating a sandbox. A user who downgrades from
 3 units to 1 keeps 3 orphan backups until they lose entitlement, but cannot
-create a sandbox until running sandboxes plus orphan backups fit within 1.
+create a sandbox until running sandbox units plus orphan backups fit within 1.
 
 **Why accepted:** the excess is bounded by slots the user previously paid
 for, cannot grow, and is deleted when entitlement ends.
@@ -385,7 +387,7 @@ backups.
 Storage-slot enforcement is intentionally loose: it is strict only when
 creating a sandbox. For example, a user who downgrades from 3 units to 1 can
 keep 3 orphan backups until they lose entitlement; they cannot create a new
-sandbox until running sandboxes plus orphan backups fit within 1.
+sandbox until running sandbox units plus orphan backups fit within 1.
 
 If the free-trial usage API cannot be reached or returns an invalid response,
 reconciliation fails open for existing sandboxes: it skips deletion for that
