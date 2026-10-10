@@ -356,10 +356,12 @@ Before creating a sandbox, provisioning:
 
 `guard_units()` takes a Postgres advisory transaction lock, sums active sandbox
 `vps_unit` values for the user, and rejects the request if the new sandbox
-would exceed `total_vps_units`. It also counts orphan buckets: running units
-plus orphan buckets may not exceed `total_vps_units`, e.g. with 1 unit and
-1 orphan bucket, a new sandbox must recover that orphan
-(`bkt_quota_exceeded`). Deleting with `preserve_bkt=true` keeps this total.
+would exceed `total_vps_units`. A sandbox whose provisioning failed still
+counts until the user deletes it, matching the sandbox list and account usage.
+It also counts orphan buckets: running units plus orphan buckets may not
+exceed `total_vps_units`, e.g. with 1 unit and 1 orphan bucket, a new sandbox
+must recover that orphan (`bkt_quota_exceeded`). Deleting with
+`preserve_bkt=true` keeps this total.
 
 Admin user `uid == 1` bypasses billing checks.
 

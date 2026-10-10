@@ -78,12 +78,12 @@ def _count_active_units_and_orphan_bkts(cur, uid):
     cur.execute(f'''
         SELECT
             (
+                -- A failed sandbox stays listed, so it keeps its units until
+                -- the user deletes it.
                 SELECT COALESCE(SUM(def.vps_unit), 0)
                 FROM "Sandbox" def
-                LEFT JOIN "ProvisionVPS" vps ON def.provision_id = vps.provision_id
                 WHERE def.user_uid = %s
                   AND def.status NOT IN {dead_status_sql}
-                  AND (vps.id IS NULL OR vps.status NOT IN {dead_status_sql})
             ),
             (
                 SELECT COUNT(*)

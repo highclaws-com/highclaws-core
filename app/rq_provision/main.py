@@ -198,6 +198,8 @@ def sandbox_provision_start(
             ),
         )
     except Exception as e:
+        # If we relied on release_claimed_on_failure here, then a failed
+        # guard_units would leak the claim: it raises before any job exists.
         db_release_claimed_bkts(claimed_bkt, uid, provision_id)
         if isinstance(e, UserFacingError):
             raise HTTPException(
@@ -221,7 +223,8 @@ def sandbox_provision_start(
         partial(
             task_provision_vps_node, tier, init_agent_dicts, node_id,
             timezone=timezone, locale=locale,
-            restore_agents=restore_agents, restore_browser=restore_browser,
+            restore_agents=restore_agents,
+            restore_browser=restore_browser,
         ),
         dep_jobs=[bkt_job], release_claimed_on_failure=claimed_bkt,
     )
