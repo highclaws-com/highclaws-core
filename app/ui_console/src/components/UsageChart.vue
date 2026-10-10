@@ -14,96 +14,165 @@ import 'uplot/dist/uPlot.min.css'
 
 const props = defineProps({
   cpuPoints: { type: Array, default: () => [] },
-  memoryPoints: { type: Array, default: () => [] }
+  memoryPoints: { type: Array, default: () => [] },
+  memoryBytesPoints: { type: Array, default: () => [] }
 })
 
+const PLOT_HEIGHT = 300
+const GIB = 1024 ** 3
+
 const plotElement = ref()
-const timestamps = computed(() => props.cpuPoints.map(point => point.timestamp))
-let plot
-let resizeObserver
-let themeObserver
+let plot = null
+let resizeObserver = null
 
-const draw = async () => {
-  plot?.destroy()
-  plot = null
-  resizeObserver?.disconnect()
-  resizeObserver = null
-  if (!timestamps.value.length) return
+// Sorted timestamps of all series together,
+// e.g. CPU [t2, t3] + RAM [t1, t2] -> [t1, t2, t3].
+const timestamps = computed(() => {
+  const allPoints = [
+    ...props.cpuPoints,
+    ...props.memoryPoints,
+    ...props.memoryBytesPoints
+  ]
+  const unique = new Set(allPoints.map(point => point.timestamp))
+  return [...unique].sort((a, b) => a - b)
+})
 
-  await nextTick()
-  const element = plotElement.value
+// One series' values placed on the shared timestamps, null where it has
+// no point, e.g. CPU [t2: 28, t3: 30] on [t1, t2, t3] -> [null, 28, 30].
+const align = points => {
+  const valueByTimestamp = new Map(
+    points.map(point => [point.timestamp, point.value])
+  )
+  return timestamps.value.map(
+    timestamp => valueByTimestamp.get(timestamp) ?? null
+  )
+}
+
+// Hovered percent, e.g. 28.04 -> "28.0%"; no point -> "-".
+const percentLabel = value => {
+  if (value == null) {
+    return '-'
+  } else {
+    return `${value.toFixed(1)}%`
+  }
+}
+
+// Hovered RAM, e.g. 54.0 and 5218762752 bytes -> "54.0% (4.86 GiB)".
+// Bytes come from a separate query and can miss the newest point,
+// e.g. 54.0 with no bytes -> "54.0%".
+const memoryLabel = (value, bytes) => {
+  if (value == null || bytes == null) {
+    return percentLabel(value)
+  } else {
+    return `${percentLabel(value)} (${(bytes / GIB).toFixed(2)} GiB)`
+  }
+}
+
+const themeColors = () => {
   const dark = document.documentElement.classList.contains('p-dark')
-  const textColor = dark ? '#d1d5db' : '#4b5563'
-  const gridColor = dark ? '#4b5563' : '#d1d5db'
-  const cpuColor = dark ? '#60a5fa' : '#2563eb'
-  const memoryColor = dark ? '#fb923c' : '#ea580c'
-  const options = {
-    width: element.clientWidth,
-    height: 300,
+  return {
+    text: dark ? '#d1d5db' : '#4b5563',
+    grid: dark ? '#4b5563' : '#d1d5db',
+    cpu: dark ? '#60a5fa' : '#2563eb',
+    memory: dark ? '#fb923c' : '#ea580c'
+  }
+}
+
+const plotOptions = (width, memoryBytes) => {
+  const colors = themeColors()
+  const grid = { show: true, stroke: colors.grid, dash: [4, 4] }
+  return {
+    width,
+    height: PLOT_HEIGHT,
     cursor: { show: true },
     legend: { show: true },
     scales: { y: { range: [0, 100] } },
     axes: [
       {
-        stroke: textColor,
+        stroke: colors.text,
         border: { show: false },
         rotate: -45,
         size: 72,
-        grid: { show: true, stroke: gridColor, dash: [4, 4] }
+        grid
       },
       {
-        stroke: textColor,
+        stroke: colors.text,
         border: { show: false },
         values: (_u, values) => values.map(value => `${value}%`),
-        grid: { show: true, stroke: gridColor, dash: [4, 4] }
+        grid
       }
     ],
     series: [
       {},
       {
         label: 'CPU',
-        stroke: cpuColor,
+        stroke: colors.cpu,
         width: 2,
         points: { show: false },
-        value: (_u, value) => value == null ? '-' : `${value.toFixed(1)}%`
+        value: (_u, value) => percentLabel(value)
       },
       {
         label: 'RAM',
-        stroke: memoryColor,
+        stroke: colors.memory,
         width: 2,
         points: { show: false },
-        value: (_u, value) => value == null ? '-' : `${value.toFixed(1)}%`
+        value: (_u, value, _seriesIndex, index) => {
+          return memoryLabel(value, memoryBytes[index])
+        }
       }
     ]
   }
-  plot = new uPlot(options, [
+}
+
+const clear = () => {
+  resizeObserver?.disconnect()
+  resizeObserver = null
+  plot?.destroy()
+  plot = null
+}
+
+const draw = async () => {
+  // Wait for the plot element first, then clear and create with no await
+  // in between, so a data change and a theme change arriving together
+  // still leave one plot.
+  await nextTick()
+  clear()
+  if (!timestamps.value.length) return
+
+  const element = plotElement.value
+  const options = plotOptions(
+    element.clientWidth,
+    align(props.memoryBytesPoints)
+  )
+  const data = [
     timestamps.value,
-    props.cpuPoints.map(point => point.value),
-    props.memoryPoints.map(point => point.value)
-  ], element)
+    align(props.cpuPoints),
+    align(props.memoryPoints)
+  ]
+  plot = new uPlot(options, data, element)
 
   resizeObserver = new ResizeObserver(([entry]) => {
-    plot?.setSize({ width: entry.contentRect.width, height: 300 })
+    plot?.setSize({ width: entry.contentRect.width, height: PLOT_HEIGHT })
   })
   resizeObserver.observe(element)
 }
 
 watch(
-  () => [props.cpuPoints, props.memoryPoints],
+  () => [props.cpuPoints, props.memoryPoints, props.memoryBytesPoints],
   draw,
   { immediate: true }
 )
 
-themeObserver = new MutationObserver(draw)
+// Redraw with the new colors when the light/dark class on <html> changes.
+const themeObserver = new MutationObserver(draw)
 themeObserver.observe(document.documentElement, {
   attributes: true,
   attributeFilter: ['class']
 })
 
 onBeforeUnmount(() => {
-  resizeObserver?.disconnect()
-  themeObserver?.disconnect()
-  plot?.destroy()
+  themeObserver.disconnect()
+  clear()
 })
 </script>
 

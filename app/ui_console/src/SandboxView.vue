@@ -337,7 +337,12 @@
           <i class="pi pi-spin pi-spinner text-2xl"></i>
         </div>
         <Message v-else-if="usageDialog.error" severity="error">{{ usageDialog.error }}</Message>
-        <UsageChart v-else :cpu-points="usageDialog.cpu" :memory-points="usageDialog.memory" />
+        <UsageChart
+          v-else
+          :cpu-points="usageDialog.cpu"
+          :memory-points="usageDialog.memory"
+          :memory-bytes-points="usageDialog.memoryBytes"
+        />
       </Dialog>
 
       <!-- Model Usage History Dialog -->
@@ -1686,7 +1691,8 @@ const usageDialog = reactive({
   minutes: 1440,
   provisionId: '',
   cpu: [],
-  memory: []
+  memory: [],
+  memoryBytes: []
 })
 
 const usageMockPoints = (base, amplitude) => {
@@ -1707,6 +1713,11 @@ const loadSandboxUsage = async () => {
   if (isLayoutDebug) {
     usageDialog.cpu = usageMockPoints(28, 18)
     usageDialog.memory = usageMockPoints(54, 9)
+    // Mock a 9 GiB VM, e.g. 54% -> 4.86 GiB.
+    usageDialog.memoryBytes = usageDialog.memory.map(point => ({
+      timestamp: point.timestamp,
+      value: point.value / 100 * 9 * 1024 ** 3
+    }))
     usageDialog.loading = false
     return
   }
@@ -1717,6 +1728,7 @@ const loadSandboxUsage = async () => {
     )
     usageDialog.cpu = response.data.cpu_percent
     usageDialog.memory = response.data.memory_percent
+    usageDialog.memoryBytes = response.data.memory_used_bytes
   } catch (e) {
     console.error(e)
     usageDialog.error = t('err_load_usage_failed')
