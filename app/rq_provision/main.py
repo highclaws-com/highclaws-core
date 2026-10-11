@@ -771,8 +771,6 @@ def get_certs_token(subject: str, alt_subject: str | None = None):
 
 
 if __name__ == "__main__":
-    target_router.create_table()
-
     db_create_provision_tables(
         tables=['Sandbox'],
         extra_fields=[
@@ -794,9 +792,6 @@ if __name__ == "__main__":
         indexes=[('status', 'status')]
     )
 
-    # Without profile_id, updating or deleting one profile could only clean up
-    # the entire sandbox, potentially removing other profiles' bindings and locks.
-    # task_utils.py:sandbox_reload_relay() uses it to clean up one profile.
     db_create_provision_tables(
         tables=['SandboxExclusiveKey'],
         extra_fields=[
@@ -813,6 +808,7 @@ if __name__ == "__main__":
             ('user_provision_profile', 'user_uid, provision_id, profile_id'),
         ]
     )
+
     db_create_provision_tables(
         tables=['SandboxReload'],
         extra_fields=[
@@ -834,6 +830,8 @@ if __name__ == "__main__":
             ('user_ref', 'user_uid, ref_table, ref_rid')
         ]
     )
+
+    target_router.create_table()
 
     certs_cli_bootstrap()
 
