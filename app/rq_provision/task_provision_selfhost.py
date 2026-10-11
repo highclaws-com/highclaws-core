@@ -189,7 +189,7 @@ def find_free_slot(prox, node):
             return slot
 
     raise UserFacingError(
-        "host_capacity_unavailable", "No available selfhost sandbox IP slots"
+        "host_capacity_unavailable", "No free IP slot on host"
     )
 
 

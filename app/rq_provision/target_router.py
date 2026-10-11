@@ -87,7 +87,7 @@ def _reserve(provider, target, required, get_free_fn):
             # transaction. PostgreSQL then releases the host lock automatically.
             raise UserFacingError(
                 "host_capacity_unavailable",
-                "Server capacity is temporarily unavailable. Please try again later.",
+                "Not enough free memory or disk on host",
             )
 
         cur.execute('''
@@ -154,7 +154,8 @@ def target_route(
         except Exception as exc:
             print(f"{target}: {type(exc).__name__}: {exc}", flush=True)
 
-    raise UserFacingError(
-        "host_capacity_unavailable",
-        "Server capacity is temporarily unavailable. Please try again later.",
-    )
+    if attempted:
+        message = "All attempted hosts failed"
+    else:
+        message = "Admission found no host with room"
+    raise UserFacingError("host_capacity_unavailable", message)
