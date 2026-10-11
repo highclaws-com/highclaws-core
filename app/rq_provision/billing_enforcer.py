@@ -11,7 +11,7 @@ from task_utils import (
     check_and_guard_workload,
     db_get_orphan_bkts,
     DB_URL,
-    get_redis_connection,
+    get_redis_queue,
     provision_tables,
     provision_summary,
     relay_sandbox_mgr_request,
@@ -190,8 +190,8 @@ def _mark_sandboxes_ever_ready(uid, provision_ids):
 
 def _reconcile_user_vps(uid, rows):
 
-    redis_conn, redis_queue = get_redis_connection()
-    check_and_guard_workload(redis_conn, redis_queue)
+    redis_queue = get_redis_queue("default")
+    check_and_guard_workload(redis_queue)
 
     if not rows:
         return {"deleted": 0, "reason": "no_active_vps"}
@@ -275,7 +275,7 @@ def _delete_unentitled_orphan_bkts():
 
 
 def _billing_enforcer_repeat():
-    _, queue = get_redis_connection(BILLING_QUEUE)
+    queue = get_redis_queue(BILLING_QUEUE)
     results = []
     users = []
 
@@ -369,7 +369,7 @@ def _billing_enforcer_repeat():
 
 
 def main():
-    _, queue = get_redis_connection(BILLING_QUEUE)
+    queue = get_redis_queue(BILLING_QUEUE)
     queue.enqueue("billing_enforcer._billing_enforcer_repeat", job_id=BILLING_JOB_ID)
     print("VPS billing enforcer scheduler started", flush=True)
     os.execvp("rq", ["rq", "worker", BILLING_QUEUE, "--with-scheduler"])

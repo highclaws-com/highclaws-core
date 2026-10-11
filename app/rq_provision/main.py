@@ -23,7 +23,7 @@ from task_utils import (
     generate_jwt,
     certs_cli_gen_token,
     check_and_guard_workload,
-    get_redis_connection,
+    get_redis_queue,
     run_provision,
     run_bare_task,
     provision_tables,
@@ -121,8 +121,8 @@ def sandbox_provision_start(
     locale: str | None = Query(default=None),
     uid: int = Header(alias="X-User-Uid")):
 
-    redis_conn, redis_queue = get_redis_connection()
-    check_and_guard_workload(redis_conn, redis_queue)
+    redis_queue = get_redis_queue("default")
+    check_and_guard_workload(redis_queue)
 
     init_agent_dicts = [agent.model_dump() for agent in init_agents] if init_agents else []
     try:
@@ -252,9 +252,9 @@ def sandbox_provision_start(
 @app.get("/api/v1/job/{job_id}")
 def sandbox_provision_check(job_id: str):
     # Accepted risk: no uid check as job progress contains no sensitive info.
-    redis_conn, _ = get_redis_connection()
+    redis_queue = get_redis_queue("default")
     try:
-        job = Job.fetch(job_id, connection=redis_conn)
+        job = Job.fetch(job_id, connection=redis_queue.connection)
     except NoSuchJobError:
         raise HTTPException(status_code=404, detail="Task not found")
 
@@ -321,8 +321,8 @@ def sandbox_provision_delete(
     preserve_bkt: bool = Query(default=False),
     backups: dict = Body(default={}, embed=True),
     uid: int = Header(alias="X-User-Uid")):
-    redis_conn, redis_queue = get_redis_connection()
-    check_and_guard_workload(redis_conn, redis_queue)
+    redis_queue = get_redis_queue("default")
+    check_and_guard_workload(redis_queue)
 
     res = provision_summary(uid, "Sandbox", provision_tables,
                             result_src=provision_tables,
@@ -417,8 +417,8 @@ def list_orphan_bkt(
 def sandbox_orphan_bkt_delete(
     provision_id: str,
     uid: int = Header(alias="X-User-Uid")):
-    redis_conn, redis_queue = get_redis_connection()
-    check_and_guard_workload(redis_conn, redis_queue)
+    redis_queue = get_redis_queue("default")
+    check_and_guard_workload(redis_queue)
 
     res = db_get_orphan_bkts(uid, limit=1, provision_id=provision_id)
     if not res:
@@ -591,8 +591,8 @@ def update_sandbox_connectors(
             detail={"code": e.code, "message": str(e)}
         )
 
-    redis_conn, redis_queue = get_redis_connection()
-    check_and_guard_workload(redis_conn, redis_queue)
+    redis_queue = get_redis_queue("default")
+    check_and_guard_workload(redis_queue)
 
     reload_job = run_bare_task(
         redis_queue,
@@ -620,8 +620,8 @@ def update_sandbox_persona_prompt(
         raise HTTPException(status_code=400, detail="Persona prompt cannot be empty")
     proxy = require_sandbox_proxy(uid, provision_id)
 
-    redis_conn, redis_queue = get_redis_connection()
-    check_and_guard_workload(redis_conn, redis_queue)
+    redis_queue = get_redis_queue("default")
+    check_and_guard_workload(redis_queue)
 
     reload_job = run_provision(
         redis_queue, "SandboxReload", uid, provision_id,
@@ -687,8 +687,8 @@ def update_sandbox_agents(
             detail={"code": e.code, "message": str(e)},
         )
 
-    redis_conn, redis_queue = get_redis_connection()
-    check_and_guard_workload(redis_conn, redis_queue)
+    redis_queue = get_redis_queue("default")
+    check_and_guard_workload(redis_queue)
     reload_job = run_bare_task(
         redis_queue,
         partial(
@@ -710,8 +710,8 @@ def update_sandbox_timezone(
 ):
     proxy = require_sandbox_proxy(uid, provision_id)
 
-    redis_conn, redis_queue = get_redis_connection()
-    check_and_guard_workload(redis_conn, redis_queue)
+    redis_queue = get_redis_queue("default")
+    check_and_guard_workload(redis_queue)
 
     reload_job = run_provision(
         redis_queue, "SandboxReload", uid, provision_id,

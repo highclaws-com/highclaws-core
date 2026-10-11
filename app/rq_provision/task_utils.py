@@ -170,14 +170,13 @@ MAX_BROKER_JOB_TTL =    int(os.getenv('BROKER_JOB_TTL', '86400')) # 1 day
 REDIS_URL = os.getenv('REDIS_URL', 'redis://localhost:6379')
 
 
-def get_redis_connection(name="default"):
+def get_redis_queue(name):
     redis_conn = Redis.from_url(REDIS_URL)
-    redis_queue = Queue(name, connection=redis_conn, is_async=True)
-    return redis_conn, redis_queue
+    return Queue(name, connection=redis_conn, is_async=True)
 
 
-def check_and_guard_workload(redis_conn, redis_queue):
-    workers = Worker.all(connection=redis_conn)
+def check_and_guard_workload(redis_queue):
+    workers = Worker.all(queue=redis_queue)
     total_workers = len(workers)
 
     # Usually better to fail fast if the entire backend is down.
