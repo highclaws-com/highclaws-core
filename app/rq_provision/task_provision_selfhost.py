@@ -218,7 +218,6 @@ def task_provision_selfhost_node(tier, init_agents, node_id, **_vars):
 
     # parsing specs
     spec_configs = parse_spec_configs(SPEC_CFG_PATH, f"selfhost.{tier}")
-    zones_to_try = json.loads(spec_configs["zones_to_try"])
     required_memory = int(spec_configs["required_memory"])
     required_disk_size = int(spec_configs["required_disk_size"])
 
@@ -313,7 +312,6 @@ def task_provision_selfhost_node(tier, init_agents, node_id, **_vars):
     return target_router.target_route(
         "selfhost",
         {"memory": required_memory, "disk": required_disk_size},
-        zones_to_try,
         get_host_free_gib,
         allocate_fn,
     )

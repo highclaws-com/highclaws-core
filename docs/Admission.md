@@ -302,10 +302,8 @@ capacity accounting rather than physical usage alone.
 RQ provisioning uses this in-memory host state only to discover online candidate
 hosts, filtered by the VM's own memory and disk GiB rather than by units, so
 tiers of different sizes route correctly. If Admission cannot be reached, the
-provider's configured `zones_to_try` list is used as a discovery fallback.
-A successful Admission response with no candidates does not use the fallback.
-Regardless of discovery
-source, provisioning checks live provider capacity before creating the VM.
+provisioning request fails and the user retries later.
+Provisioning still checks live provider capacity before creating the VM.
 Candidate selection spreads requests across capable hosts. A short PostgreSQL
 transaction reserves the VM's memory and disk GiB against live capacity before
 parallel provisioning begins; the transaction lock is not held during VM

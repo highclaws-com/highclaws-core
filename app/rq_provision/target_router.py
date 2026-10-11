@@ -2,7 +2,6 @@ import json
 import os
 import random
 from contextlib import contextmanager
-from urllib.error import URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -29,26 +28,19 @@ def create_table():
         ''')
 
 
-def _discover_targets(provider: str, required, fallback_targets):
-    """Find targets with room for the VM, falling back if Admission is down."""
-    try:
-        query = urlencode({
-            "provider": provider,
-            "memory_gib": required["memory"],
-            "disk_gib": required["disk"],
-        })
-        req = Request(
-            f"{ADMISSION_URL}/api/v1/host/state?{query}",
-            headers={"X-User-Uid": "1"},
-        )
-        with urlopen(req, timeout=5) as response:
-            return json.loads(response.read().decode("utf-8"))["candidates"]
-    except (URLError, TimeoutError, ValueError, KeyError) as exc:
-        print(
-            f"Admission unavailable; using {provider} fallback targets: {exc}",
-            flush=True,
-        )
-        return fallback_targets
+def _discover_targets(provider: str, required):
+    """Find targets with room for the VM, e.g. ["88.99.70.94"]."""
+    query = urlencode({
+        "provider": provider,
+        "memory_gib": required["memory"],
+        "disk_gib": required["disk"],
+    })
+    req = Request(
+        f"{ADMISSION_URL}/api/v1/host/state?{query}",
+        headers={"X-User-Uid": "1"},
+    )
+    with urlopen(req, timeout=5) as response:
+        return json.loads(response.read().decode("utf-8"))["candidates"]
 
 
 @contextmanager
@@ -138,7 +130,6 @@ def _reserve(provider, target, required, get_free_fn):
 def target_route(
     provider,
     required,
-    fallback_targets,
     get_free_fn,
     allocate_fn,
 ):
@@ -151,7 +142,7 @@ def target_route(
     attempted = set()
 
     while len(attempted) < MAX_TARGET_ATTEMPTS:
-        discovered = _discover_targets(provider, required, fallback_targets)
+        discovered = _discover_targets(provider, required)
         targets = [target for target in discovered if target not in attempted]
         if not targets:
             break
