@@ -210,7 +210,7 @@ class UserFacingError(Exception):
         self.code = code
 
 
-def db_create_tables_if_not_exists(
+def db_create_provision_tables(
     tables,
     extra_fields=None,
     no_result=False, # whether to store job result

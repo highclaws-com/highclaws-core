@@ -15,7 +15,7 @@ from rq.exceptions import NoSuchJobError
 import billing_enforcer
 import target_router
 from task_utils import (
-    db_create_tables_if_not_exists,
+    db_create_provision_tables,
     db_release_claimed_bkts,
     db_update_field,
     certs_cli_bootstrap,
@@ -773,7 +773,7 @@ def get_certs_token(subject: str, alt_subject: str | None = None):
 if __name__ == "__main__":
     target_router.create_table()
 
-    db_create_tables_if_not_exists(
+    db_create_provision_tables(
         tables=['Sandbox'],
         extra_fields=[
             'name TEXT',
@@ -789,7 +789,7 @@ if __name__ == "__main__":
         ]
     )
 
-    db_create_tables_if_not_exists(
+    db_create_provision_tables(
         provision_tables,
         indexes=[('status', 'status')]
     )
@@ -797,7 +797,7 @@ if __name__ == "__main__":
     # Without profile_id, updating or deleting one profile could only clean up
     # the entire sandbox, potentially removing other profiles' bindings and locks.
     # task_utils.py:sandbox_reload_relay() uses it to clean up one profile.
-    db_create_tables_if_not_exists(
+    db_create_provision_tables(
         tables=['SandboxExclusiveKey'],
         extra_fields=[
             'ref_table TEXT',
@@ -813,7 +813,7 @@ if __name__ == "__main__":
             ('user_provision_profile', 'user_uid, provision_id, profile_id'),
         ]
     )
-    db_create_tables_if_not_exists(
+    db_create_provision_tables(
         tables=['SandboxReload'],
         extra_fields=[
             'ref_table TEXT',
