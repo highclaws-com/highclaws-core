@@ -2,6 +2,7 @@ import os
 import json
 import urllib.request
 from functools import partial
+from typing import Annotated
 
 from fastapi import Body, FastAPI, HTTPException, Header, Query, Path
 from fastapi.responses import Response
@@ -319,7 +320,7 @@ def should_keep_bkup_bkt_on_failed_recovery(provision, table):
 def sandbox_provision_delete(
     provision_id: str,
     preserve_bkt: bool = Query(default=False),
-    backups: dict = Body(default={}, embed=True),
+    backups: Annotated[dict, Body(embed=True)] = {},
     uid: int = Header(alias="X-User-Uid")):
     redis_queue = get_redis_queue("default")
     check_and_guard_workload(redis_queue)

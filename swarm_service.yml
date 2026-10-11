@@ -709,7 +709,7 @@ services:
       - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
       - REDIS_URL=redis://rq_redis:6379
       - HOST_CAPACITY_SPARE_GIB=${HOST_CAPACITY_SPARE_GIB}
-      - MAX_QUEUE_PER_WORKER=${RQ_MAX_QUEUE_PER_WORKER}
+      - MAX_QUEUE_PER_WORKER=${RQ_DEFAULT_MAX_QUEUE_PER_WORKER}
       - PROJECT_BUCKET_NAME=${JFS_S3_BUCKET_NAME}
       - S3_CLEANUP_OBJ_LIMIT=${S3_CLEANUP_OBJ_LIMIT}
       - PUBKEY_PATH=/secrets/id_ed25519.pub
@@ -815,6 +815,7 @@ services:
     command: ["python", "billing_enforcer.py"]
     environment:
       - PYTHONUNBUFFERED=1
+      - MAX_QUEUE_PER_WORKER=${RQ_BILLING_MAX_QUEUE_PER_WORKER}
       - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
       - REDIS_URL=redis://rq_redis:6379
       - BILLING_API_URL=http://billing:8000
