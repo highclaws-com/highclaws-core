@@ -57,21 +57,19 @@ def lock_target(provider, target, resource):
     with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         # Only one worker can allocate this resource on this target at a time.
         cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (lock_key,))
-        yield
+        yield cur
 
 
 @contextmanager
 def _reserve(provider, target, required, get_free_fn):
     reservation_target = f"{provider}:{target}"
-    # Let K = reservation_target, the advisory lock key for this provider and host.
+    # Let K = "{provider}:{target}:capacity", the advisory lock key for this
+    # provider and host.
 
     # This "with" transaction is essentially an atomic test-and-increment operation.
-    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
-        # Acquire K. Another transaction requesting K waits here until this
-        # transaction ends.
-        cur.execute(
-            "SELECT pg_advisory_xact_lock(hashtext(%s))", (reservation_target,)
-        )
+    # Acquire K. Another transaction requesting K waits here until this
+    # transaction ends.
+    with lock_target(provider, target, "capacity") as cur:
         # Delete expired reservations for this host.
         cur.execute('''
             DELETE FROM "ProvisionReservation"
