@@ -7,7 +7,8 @@ leaves `active`/`trialing`/`past_due` (e.g. `canceled`, `unpaid`).
 
 ## Manual keys
 
-A manual key is not bound to any sandbox (`provision_id = 'manual'`), so sandbox
+A manual key is not bound to any sandbox (`provision_id = 'manual-<random hex>'`,
+e.g. `manual-3f9a1c0b7e2d4a56`), so sandbox
 teardown and agent reloads never revoke it. Its usage is billed to the user like
 a sandbox key. Issue one to a user with an active subscription:
 
@@ -15,8 +16,9 @@ a sandbox key. Issue one to a user with an active subscription:
 hc admin models issue-manual-key <uid>
 ```
 
-It prints the key. A user has at most one unrevoked manual key; after billing
-revokes it, issue a new one.
+It prints the key. Each run issues a new key, so a user can hold several
+unrevoked manual keys; billing revokes them all together with the user's
+sandbox keys.
 
 The billing worker reads all active keys once on startup and then at the interval
 defined by `MODEL_POOL_KEY_REFRESH_INTERVAL_SECONDS` in `app/billing/worker.py`,
