@@ -31,6 +31,7 @@
               :options="connectors"
               optionLabel="name"
               optionValue="id"
+              :optionDisabled="takenByOtherProfile(slotProps.data)"
               filter
               :selectionLimit="maxRidsPerReload"
               :placeholder="$t('select_connector')"
@@ -137,6 +138,10 @@ const isNarrowScreen = ref(window.matchMedia('(max-width: 640px)').matches)
 window.matchMedia('(max-width: 640px)').onchange = (e) => { isNarrowScreen.value = e.matches }
 const carouselNumVisible = computed(() => (isNarrowScreen.value ? 1 : 2))
 const getConnectorById = (id) => connectors.value.find(c => c.id === id)
+// Connector 12 picked for profile-A is disabled for profile-B until deselected in profile-A.
+const takenByOtherProfile = (current) => (connector) => profiles.value.some(profile =>
+  profile.id !== current.id && profile.rids.includes(connector.id)
+)
 
 const isValid = computed(() => (
   !loading.value &&
@@ -144,7 +149,7 @@ const isValid = computed(() => (
 ))
 
 // Localize by error code, never show the backend's English message:
-// { detail: { code: 'reload_conflicting_binding' } } -> t('error_code_reload_conflicting_binding')
+// { detail: { code: 'reload_too_many_targets' } } -> t('error_code_reload_too_many_targets')
 const errorText = (err, fallback) => {
   const code = err.response?.data?.detail?.code
   return code && i18next.exists(`error_code_${code}`) ? t(`error_code_${code}`) : t(fallback)

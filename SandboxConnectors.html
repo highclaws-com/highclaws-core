@@ -180,8 +180,8 @@
         <code>db_claim_sandbox_exclusive_key()</code> runs
         <code>INSERT ... ON CONFLICT (key) DO NOTHING</code> in the same transaction.
         A key still held by another sandbox or by a profile outside the request is rejected.
-        API prechecks return HTTP 400; conflicts discovered by the worker fail the job
-        before contacting the manager.
+        A conflict fails the job before contacting the manager, and the console
+        shows its error code in the job toast.
         <br><br>
         <span style="color:#f0883e">Note:</span> The <code>key</code> format determines the lock's scope:
         <ul style="margin-top:4px; padding-left:20px;">

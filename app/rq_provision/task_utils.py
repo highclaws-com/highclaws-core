@@ -1008,42 +1008,6 @@ def sandbox_scoped_exclusive_key(table: str, user_uid: int, provision_id: str, e
         raise NotImplementedError()
 
 
-def guard_sandbox_exclusive_keys(user_uid, provision_id, profiles):
-    # Keys held by requested profiles are reset by this request, so they are free:
-    # [{"profile_id": "profile-A", "rids": []}, {"profile_id": "profile-B", "rids": [12]}]
-    # moves discord123 from profile-A to profile-B. Reject it only when
-    # another sandbox or a profile outside this request holds it.
-    lock_keys = [sandbox_scoped_exclusive_key(
-        "Connectors", user_uid, provision_id, row["exclusive_key"]
-    ) for profile in profiles for row in profile["rows"]]
-    profile_ids = [profile["profile_id"] for profile in profiles]
-    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
-        cur.execute(
-            '''SELECT 1 FROM "SandboxExclusiveKey"
-                WHERE key = ANY(%s)
-                  AND (provision_id != %s OR NOT (profile_id = ANY(%s)))
-                LIMIT 1''',
-            (lock_keys, provision_id, profile_ids)
-        )
-        if cur.fetchone():
-            raise UserFacingError(
-                "reload_conflicting_binding",
-                "Exclusive key is already used by another sandbox or profile."
-            )
-
-
-def guard_unique_requested_keys(profiles):
-    # Reject Discord connector 12 (credential discord123) requested twice in one request:
-    #   [{"profile_id": "profile-A", "rids": [12]}, {"profile_id": "profile-B", "rids": [12]}]
-    #   [{"profile_id": "profile-A", "rids": [12, 12]}]
-    keys = [row["exclusive_key"] for profile in profiles for row in profile["rows"]]
-    if len(set(keys)) != len(keys):
-        raise UserFacingError(
-            "reload_duplicate_binding",
-            "Exclusive key is requested more than once."
-        )
-
-
 def db_claim_sandbox_exclusive_key(
     cur, user_uid, provision_id, ref_table, ref_rid, key, profile_id
 ):
@@ -1064,8 +1028,8 @@ def db_claim_sandbox_exclusive_key(
             RETURNING id''',
         (user_uid, provision_id, init_timestamp, ref_table, ref_rid, key, profile_id),
     )
-    # Reject discord123 for profile2 if profile1 claimed it
-    # after this request passed the API's conflict check.
+    # Reject discord123 for profile2 if profile1 already holds it,
+    # including when both profiles request it in this transaction.
     row = cur.fetchone()
     if row is None:
         raise UserFacingError(

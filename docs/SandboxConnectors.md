@@ -134,14 +134,20 @@ PUT /api/v1/sandbox/connectors/{provision_id}
 
 `app/rq_provision` then:
 
-1. Validates each row belongs to the user or is globally available,
-   and rejects a connector key requested more than once with `reload_duplicate_binding`
-   (connector `12` in both `profile-A` and `profile-B`).
+1. Validates each row belongs to the user or is globally available.
 2. Queues one job, which acquires the same per-user advisory lock as agent updates.
-3. In one transaction, releases every key held by the requested profiles, then reserves the requested keys. A key held by another sandbox or by a profile outside the request is rejected with `reload_conflicting_binding`.
+3. In one transaction, releases every key held by the requested profiles, then
+   reserves the requested keys. The unique key constraint rejects duplicate
+   requests and keys held by another sandbox or a profile outside the request
+   with `reload_conflicting_binding`, before calling the manager.
 4. Calls `PUT /mgr/api/v1/reload/connectors` once with an array of `{profile_id, rows}` objects containing full connector records.
 5. The manager clears and replaces each requested profile's connectors, then restarts the gateway once. It shares a lock with agent, persona, and timezone updates.
 6. After success, replaces `SandboxReload` bindings in the same transaction. The binding table's unique constraint rejects duplicate connector bindings.
+
+The connector dialog disables connectors selected by another profile in the
+dialog. To move connector `12` from `profile-A` to `profile-B`, deselect it from
+`profile-A` first, then select it for `profile-B` and submit both changes.
+Reservation conflicts are reported through the background job's error toast.
 
 An empty `rids` array clears ONLY that profile; omitted profiles remain unchanged.
 A top-level empty array is rejected. There is no separate reset relay.

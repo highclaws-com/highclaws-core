@@ -279,7 +279,6 @@
   "reload_job_success": "Sandbox-Neuladen abgeschlossen.",
   "reload_job_failed": "Sandbox-Neuladen fehlgeschlagen. Bitte versuchen Sie es später erneut.",
   "error_code_reload_conflicting_binding": "Dieser Messenger ist bereits mit einer anderen Sandbox oder einem anderen KI-Assistenten verbunden.",
-  "error_code_reload_duplicate_binding": "Derselbe Messenger ist für mehr als einen KI-Assistenten ausgewählt.",
   "error_code_reload_target_not_authorized": "Berechtigungsfehler",
   "error_code_reload_too_many_targets": "Zu viele Elemente ausgewählt",
   "error_type_string_too_long": "Die Zeichenfolge darf höchstens {{max_length}} Zeichen enthalten",

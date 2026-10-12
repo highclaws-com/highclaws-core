@@ -279,7 +279,6 @@
   "reload_job_success": "沙箱重载已完成。",
   "reload_job_failed": "沙箱重载失败，请稍后再试。",
   "error_code_reload_conflicting_binding": "该通讯软件已连接到其他沙盒或 AI 助手。",
-  "error_code_reload_duplicate_binding": "同一个通讯软件被选给了多个 AI 助手。",
   "error_code_reload_target_not_authorized": "权限错误",
   "error_code_reload_too_many_targets": "选择的项目过多",
   "error_type_string_too_long": "长度不能超过 {{max_length}} 个字符",

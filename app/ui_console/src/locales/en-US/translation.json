@@ -279,7 +279,6 @@
   "reload_job_success": "Sandbox reload completed.",
   "reload_job_failed": "Sandbox reload failed, please try again later.",
   "error_code_reload_conflicting_binding": "This messaging app is already connected to another sandbox or AI assistant.",
-  "error_code_reload_duplicate_binding": "The same messaging app is selected for more than one AI assistant.",
   "error_code_reload_target_not_authorized": "Permission error",
   "error_code_reload_too_many_targets": "Too many items selected",
   "error_type_string_too_long": "String should have at most {{max_length}} characters",

@@ -35,8 +35,6 @@ from task_utils import (
     db_get_sandbox_reload_ref_rids,
     db_get_any_live_sandbox_binding,
     db_guard_free_or_user_connectors,
-    guard_sandbox_exclusive_keys,
-    guard_unique_requested_keys,
     guard_and_resolve_agent_models,
     clear_unavailable_agent_model_rids,
     UserFacingError,
@@ -584,8 +582,6 @@ def update_sandbox_connectors(
         for item in payload:
             rows = db_guard_free_or_user_connectors(table, item.rids, uid)
             profiles.append({"profile_id": item.profile_id, "rows": rows})
-        guard_unique_requested_keys(profiles)
-        guard_sandbox_exclusive_keys(uid, provision_id, profiles)
     except UserFacingError as e:
         raise HTTPException(
             status_code=400,

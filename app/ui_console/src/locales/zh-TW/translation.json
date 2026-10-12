@@ -279,7 +279,6 @@
   "reload_job_success": "沙盒重新載入已完成。",
   "reload_job_failed": "沙盒重新載入失敗，請稍後再試。",
   "error_code_reload_conflicting_binding": "此即時通訊已連接到其他沙盒或 AI 助手。",
-  "error_code_reload_duplicate_binding": "同一個即時通訊被選給了多個 AI 助手。",
   "error_code_reload_target_not_authorized": "權限錯誤",
   "error_code_reload_too_many_targets": "選取的項目過多",
   "error_type_string_too_long": "字串最多只能有 {{max_length}} 個字元",

@@ -279,7 +279,6 @@
   "reload_job_success": "サンドボックスのリロードが完了しました。",
   "reload_job_failed": "サンドボックスの再読み込みに失敗しました。しばらくしてからもう一度お試しください。",
   "error_code_reload_conflicting_binding": "このメッセージアプリは既に別のサンドボックスまたは AI アシスタントに接続されています。",
-  "error_code_reload_duplicate_binding": "同じメッセージアプリが複数の AI アシスタントに選択されています。",
   "error_code_reload_target_not_authorized": "権限エラー",
   "error_code_reload_too_many_targets": "選択した項目が多すぎます",
   "error_type_string_too_long": "文字列は最大 {{max_length}} 文字にする必要があります",

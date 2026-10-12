@@ -279,7 +279,6 @@
   "reload_job_success": "La recarga del sandbox se ha completado.",
   "reload_job_failed": "La recarga del sandbox ha fallado. Inténtalo de nuevo más tarde.",
   "error_code_reload_conflicting_binding": "Esta aplicación de mensajería ya está conectada a otro sandbox o asistente de IA.",
-  "error_code_reload_duplicate_binding": "La misma aplicación de mensajería está seleccionada para más de un asistente de IA.",
   "error_code_reload_target_not_authorized": "Error de permisos",
   "error_code_reload_too_many_targets": "Se han seleccionado demasiados elementos",
   "error_type_string_too_long": "La cadena debe tener como máximo {{max_length}} caracteres",
