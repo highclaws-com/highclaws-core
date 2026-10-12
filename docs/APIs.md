@@ -2,13 +2,12 @@
 
 This document summarizes the production HTTP APIs implemented by HighClaws Core (including checked-out submodules), grouped by service and showing the external authentication requirements enforced by the APISIX gateways and the upstream service.
 
-The paths below are the client-visible paths after gateway routing. Static SPA fallbacks, framework-generated FastAPI `/docs`, `/redoc`, and `/openapi.json` routes, test-only services, and the full API surfaces of third-party images such as Grafana, RQ Dashboard, Collabora, and PostgreSQL are outside this document. Internal or blocked endpoints are included only where they form an intentional control-plane contract; private implementation services are listed at the end so their non-public status is explicit.
+The paths below are the client-visible paths after gateway routing. Static SPA fallbacks, framework-generated FastAPI `/docs`, `/redoc`, and `/openapi.json` routes, test-only services, the full API surfaces of third-party images such as Grafana, RQ Dashboard, Collabora, and PostgreSQL, and endpoints reachable only on the internal service network are outside this document.
 
 Authentication labels used below:
 
 - **JWT**: the central gateway validates the `JWT_Token` cookie and supplies `X-User-Uid` to the upstream.
 - **JWT (Owner)**: the per-sandbox gateway additionally verifies that the JWT user owns the sandbox.
-- **Blocked**: APISIX `uri-blocker` prevents access through the public gateway; the route is callable only on the internal service network.
 - **Bearer key / provider signature**: the upstream service performs an additional authentication check after gateway routing.
 
 ---
@@ -33,9 +32,6 @@ These routes run on the central server and handle user registration, logins, and
 | **POST** | `/auth/login` | None (Public) | Logs in the user. Supported methods: `email_and_password` or `email_and_verify`. |
 | **POST** | `/auth/bind` | **JWT** | Binds/updates the email or password on the user's account (validated via Express middleware). |
 | **POST** | `/auth/logout` | None (Public) | Clears the `JWT_Token` cookie. |
-| **GET** | `/auth/secret` | **Blocked** | Internal JWT secret retrieval. Blocked from external access. |
-| **POST** | `/auth/email/code` | **Blocked** | Internal verification email trigger. Blocked from external access. |
-| **POST** | `/auth/delete_account/:uid` | **Blocked** | Internal account deletion. Blocked from external access. |
 
 ---
 
@@ -61,8 +57,6 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **DELETE**| `/billing/api/v1/subscription` | **JWT** | Cancels subscription (Graceful or Immediate). |
 | **POST** | `/billing/api/v1/plan/{plan_id}` | **JWT** | Switches subscription plan. |
 | **POST** | `/billing/api/v1/delete_account` | **JWT** | Clears account data and terminates user (if no active subscription). |
-| **GET** | `/billing/internal/associated-uids/{uid}` | **Blocked** | Internal associated account lookup. Blocked externally. |
-| **POST** | `/billing/internal/vps/trial-heartbeat/{uid}` | **Blocked** | Internal free trial usage tracking heartbeat. Blocked externally. |
 
 ---
 
@@ -157,8 +151,6 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **GET** | `/admission/api/v1/host/state` | **JWT (Admin)** | Gets host resource allocation/usage state (Admin only). |
 | **POST** | `/admission/api/v1/code/generate` | **JWT (Admin)** | Generates an invite code (Admin only). |
 | **GET** | `/admission/api/v1/general_availability` | **JWT** | Gets general availability and the current user's waitlist status. Supports `quick_check`. |
-| **GET** | `/admission/internal/metrics` | **Blocked** | Exposes Prometheus host-capacity and allocation metrics to internal monitoring. |
-| **POST** | `/admission/internal/sync-usage` | **Blocked** | Receive resource usage heartbeat. Blocked externally. |
 
 ---
 
@@ -256,8 +248,6 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | Method | Path | External Auth | Description |
 | :--- | :--- | :--- | :--- |
 | **OPTIONS / PROPFIND / MKCOL / GET / HEAD / DELETE / PUT / PROPPATCH / COPY / MOVE / LOCK / UNLOCK** | `/webdav/*` | WebDAV Token | Exposes standard WebDAV protocol verbs for direct file storage system mounts. |
-
-The WebDAV process has an internal `/healthz` probe, but because the public gateway preserves the `/webdav` prefix, that probe is not exposed as `/webdav/healthz`.
 
 ---
 
@@ -360,9 +350,7 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | **POST** | `/openai-endpoint/api/cron/fire` | NAS JWT | Receives a Chronos fire callback when cron support is available. |
 
 Every native route also has a `/openai-endpoint/p/{profile}/...` mirror for
-multiplexed Hermes profiles. Room-member grant endpoints are also registered
-under `/v1/room-members/*`; they are internal collaboration contracts rather
-than console APIs.
+multiplexed Hermes profiles.
 
 ---
 
@@ -389,24 +377,7 @@ These listeners are created only when their platform integration is enabled. The
 
 ---
 
-## 13. Sandbox Model Proxy (`clawshell` / port 18790)
-
-Defined in: [app.rs](../app/sandbox_model_proxy/clawshell/src/app.rs)
-
-Runs on port 18790 inside the sandbox instance. Acts as a secure local model
-proxy and filtered email reader.
-- **Exposure**: internal service network only; the container has no APISIX route.
-
-| Method | Path | Upstream Auth | Description |
-| :--- | :--- | :--- | :--- |
-| **GET** | `/v1/email/messages` | Authorized virtual bearer key | Lists permitted secure incoming emails for the key's configured IMAP account. |
-| **GET** | `/v1/email/messages/{id}` | Authorized virtual bearer key | Gets the parsed content of a permitted secure email message. |
-| **GET** | `/admin/stats` | Loopback source address | Returns running request, model-usage, and email-filter counters; non-loopback callers receive 403. |
-| **ANY** | `/` or `/{*path}` | Virtual bearer key | Intercepts OpenAI/Anthropic/OpenRouter-compatible requests, resolves the virtual key, and injects the protected upstream credential. |
-
----
-
-## 14. Sandbox Event & Notification Service (`/event`)
+## 13. Sandbox Event & Notification Service (`/event`)
 
 Defined in: [main.py](../app/sandbox_event/main.py)
 
@@ -428,7 +399,7 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 
 ---
 
-## 15. Certificate Authority Service (`step_ca` / port 9000)
+## 14. Certificate Authority Service (`step_ca` / port 9000)
 
 APISIX exposes only `/root`, `/roots.pem`, `/roots`, `/provisioners`, `/sign`, and `/renew` from the Smallstep CA API. Other CA endpoints, including `/revoke` and `/acme`, are not routed publicly by this deployment.
 
@@ -440,7 +411,7 @@ APISIX exposes only `/root`, `/roots.pem`, `/roots`, `/provisioners`, `/sign`, a
 
 ---
 
-## 16. Backup Service (`/backup`)
+## 15. Backup Service (`/backup`)
 
 Defined in: [backup.py](../app/sandbox_bkup/backup.py)
 
@@ -451,18 +422,3 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | :--- | :--- | :--- | :--- |
 | **GET** | `/backup/api/v1/last_time` | **JWT (Owner)** | Returns start/finish timestamps of the last backup run, and quota warnings. |
 | **POST** | `/backup/api/v1/trigger` | **JWT (Owner)** | Explicitly wakes the backup daemon worker thread to start backup. |
-
----
-
-## 17. Private Implementation Endpoints
-
-The following production processes expose HTTP endpoints only on the internal service network. They have no APISIX route and are not client-facing contracts.
-
-Defined in: [rq_exporter.py](../app/rq_provision/rq_exporter.py) and [Tantivy wrapper](../app/search_engine/tantivy_wrapper/src/main.rs).
-
-| Service | Method | Internal Path | Exposure | Purpose |
-| :--- | :--- | :--- | :--- | :--- |
-| RQ exporter | **GET** | `/metrics` | Internal only | Exposes provisioning queue metrics to Prometheus. |
-| Tantivy wrapper | **POST** | `/index_docs` | Internal only | Adds documents supplied by the search-engine daemon to the full-text index. |
-| Tantivy wrapper | **POST** | `/delete` | Internal only | Removes a document from the full-text index. |
-| Tantivy wrapper | **POST** | `/search` | Internal only | Executes the full-text portion of a sandbox search request. |
