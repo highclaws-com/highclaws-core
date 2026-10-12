@@ -213,8 +213,6 @@ class UserFacingError(Exception):
 def db_create_provision_tables(
     tables,
     extra_fields=None,
-    no_result=False, # whether to store job result
-    persistent=True, # whether table rows are soft-deleted rather than transient
     unique_provision_id=True,
     indexes=None
 ):
@@ -222,9 +220,7 @@ def db_create_provision_tables(
         extra_fields = []
     if indexes is None:
         indexes = []
-    custom_fields = [] if no_result else ['result JSONB']
-    custom_fields += extra_fields
-    fields_str = ',' + ','.join(custom_fields) if len(custom_fields) > 0 else ''
+    fields_str = ',' + ','.join(extra_fields) if extra_fields else ''
     provision_id_constraint = "UNIQUE" if unique_provision_id else ""
     with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         for table in tables:
@@ -236,14 +232,12 @@ def db_create_provision_tables(
                     init_timestamp TIMESTAMP WITH TIME ZONE NOT NULL,
                     last_timestamp TIMESTAMP WITH TIME ZONE,
                     status TEXT NOT NULL,
-                    job_id TEXT
+                    job_id TEXT,
+                    result JSONB
                     {fields_str}
                 )
             """)
             cur.execute(f'CREATE INDEX IF NOT EXISTS "idx_{table}_user_uid" ON "{table}" (user_uid)')
-            if persistent:
-                cur.execute(f'CREATE INDEX IF NOT EXISTS "idx_{table}_active" ON "{table}" (user_uid)'
-                    + " WHERE status != 'deleted'")
             for name, columns in indexes:
                 cur.execute(f'CREATE INDEX IF NOT EXISTS "idx_{table}_{name}" ON "{table}" ({columns})')
         conn.commit()

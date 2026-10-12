@@ -775,7 +775,6 @@ if __name__ == "__main__":
             'vps_unit INTEGER NOT NULL DEFAULT 1',
             'ever_ready BOOLEAN NOT NULL DEFAULT FALSE',
         ],
-        no_result=True,
         unique_provision_id=True,
         indexes=[
             ('name', 'name'),
@@ -796,8 +795,6 @@ if __name__ == "__main__":
             'key TEXT UNIQUE',
             'profile_id TEXT NOT NULL',
         ],
-        no_result=True,
-        persistent=False,
         unique_provision_id=False,
         indexes=[
             # help sandbox-scoped reload cleanup
@@ -817,7 +814,6 @@ if __name__ == "__main__":
             # This constraint rejects duplicate binding inserts.
             'UNIQUE (user_uid, provision_id, profile_id, ref_table, ref_rid)',
         ],
-        persistent=False,
         unique_provision_id=False,
         indexes=[
             # help sandbox-scoped reload cleanup
