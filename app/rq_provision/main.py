@@ -50,6 +50,7 @@ from task_utils import (
     db_get_orphan_bkts,
     db_claim_orphan_bkt,
     db_get_progress_addr,
+    db_user_owns_sandbox_node,
 )
 from task_provision_s3       import task_provision_s3_bucket, task_attach_s3_bucket, task_teardown_s3_bucket
 from task_provision_gce      import task_provision_gce_node, task_teardown_gce_node
@@ -753,14 +754,13 @@ def get_jwt(user_uid: int, uid: int = Header(alias="X-User-Uid")):
 
 
 @app.get("/api/v1/certs_token/{subject}")
-@app.get("/api/v1/certs_token/{subject}/{alt_subject}")
-def get_certs_token(subject: str, alt_subject: str | None = None):
-    # TODO: Any authenticated user can currently request a token for any
-    # subject. Exploiting it however requires matching an APISIX SNI and access to
-    # its network path, so we accept the lower risk for now. Later, verify that
-    # the subject belongs to the sandbox owned by X-User-Uid.
+def get_certs_token(subject: str, uid: int | None = Header(None, alias="X-User-Uid")):
+    # Users may only request their own sandbox, e.g. "a1b2.domain.com" needs
+    # node a1b2. The central gateway calls rq_api directly without X-User-Uid.
+    if uid is not None and not db_user_owns_sandbox_node(uid, subject.split(".")[0]):
+        raise HTTPException(status_code=403, detail="Subject not owned by user.")
     try:
-        certs_token = certs_cli_gen_token(subject, alt_subject=alt_subject)
+        certs_token = certs_cli_gen_token(subject)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"certs_cli: {e}")
 

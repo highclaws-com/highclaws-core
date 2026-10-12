@@ -609,6 +609,15 @@ def db_get_orphan_bkts(
         return cur.fetchall()
 
 
+def db_user_owns_sandbox_node(user_uid, node_id):
+    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
+        cur.execute(
+            'SELECT 1 FROM "Sandbox" WHERE user_uid=%s AND node_id=%s',
+            (user_uid, node_id),
+        )
+        return cur.fetchone() is not None
+
+
 def db_claim_orphan_bkt(user_uid: int, provision_id: str,
                         claimed_by_provision_id: str):
     query = '''
@@ -665,13 +674,11 @@ def certs_cli_bootstrap():
     subprocess.run(cmd, capture_output=True, text=True, check=True)
 
 
-def certs_cli_gen_token(subject, alt_subject=None):
+def certs_cli_gen_token(subject):
     cmd = [
         "step", "ca", "token", subject, "--force",
         "--password-file", "/step/secrets/password"
     ]
-    if alt_subject:
-        cmd += ["--san", alt_subject]
     result = subprocess.run(cmd, capture_output=True, text=True, check=True)
     token = result.stdout.strip()
 

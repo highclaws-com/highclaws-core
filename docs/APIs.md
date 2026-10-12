@@ -85,7 +85,6 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **DELETE**| `/provision/api/v1/orphan-bkt/{provision_id}` | **JWT** | Deletes an orphaned bucket. |
 | **POST** | `/provision/api/v1/sandbox/rename/{provision_id}/{new_name}` | **JWT** | Renames a sandbox. |
 | **GET** | `/provision/api/v1/certs_token/{subject}` | **JWT** | Obtains step-ca cert token for mTLS. |
-| **GET** | `/provision/api/v1/certs_token/{subject}/{alt_subject}` | **JWT** | Obtains a step-ca cert token containing both a primary and alternate subject. |
 | **GET** | `/provision/api/v1/jwt/{user_uid}` | **JWT (Admin)** | Generates a sandbox JWT. Admin role required (UID=1). |
 
 ---
