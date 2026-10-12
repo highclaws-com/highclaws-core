@@ -136,15 +136,16 @@ use **Configure agents**. Open the link in a new tab.
 **Completion condition:** The provisioning API returns a binding:
 
 ```text
-GET ${VITE_PROVISION_API_PREFIX}sandbox/model-binding
+GET ${VITE_PROVISION_API_PREFIX}sandbox/binding/Models
 ```
 
 The backend uses `db_get_any_live_sandbox_binding(uid, "Models")`. The helper
-starts with a non-deleted `Sandbox` owned by `X-User-Uid`, joins its successful
+starts with a successful `Sandbox` owned by `X-User-Uid`, joins its successful
 `SandboxReload` rows for the requested allowlisted table, and joins that table
-by the loaded record ID. The same helper can later query `Connectors` for an IM
-binding. The same SQL also joins the sandbox's successful `ProvisionProxy` and
-extracts its host, so the endpoint performs one database round trip. Model
+by the loaded record ID. The IM step queries `sandbox/binding/Connectors` with
+the same helper. When several sandboxes match, the most recently created one
+(highest `Sandbox.id`) is returned. The same SQL also joins the sandbox's
+successful `ProvisionProxy` and extracts its host, so the endpoint performs one database round trip. Model
 ownership is deliberately not filtered: a loaded model may belong either to
 the user or to the globally available model owner. One matching binding is returned
 directly as a flat row containing the sandbox, proxy, and binding fields. The
@@ -232,9 +233,10 @@ GET ${VITE_CONNECTORS_API_PREFIX}connectors?limit=1
 
 ### Connector bound to the sandbox
 
-The page loads the connectors bound to the selected sandbox from the provision
-API. The database query is scoped by both user and provision ID and aggregates
-all names into one result row. It never loads a paginated connector list for
+The page loads connector bindings from the provision API using the same
+`db_get_any_live_sandbox_binding` helper as the model step. It returns the
+newest live sandbox with a connector binding and aggregates that sandbox's
+connector names into one result row. It never loads a paginated connector list for
 this join, shows a connector dropdown, or submits a binding operation. Once
 complete, show all connector names and the sandbox name in the checklist label.
 
@@ -243,7 +245,7 @@ complete, show all connector names and the sandbox name in the checklist label.
 **Completion condition:** The provision API returns a connector binding:
 
 ```text
-GET ${VITE_PROVISION_API_PREFIX}sandbox/{provisionId}/connector-binding
+GET ${VITE_PROVISION_API_PREFIX}sandbox/binding/Connectors
 ```
 
 ### Google is open in the browser
@@ -274,7 +276,7 @@ of the exercise container's first row, opposite the short instruction. It
 opens `{hostUrl}/web-browser/`. Keep the quote block on the row below. The
 button must not appear as a separate action row or in Step 4.
 
-**Completion condition:** The selected sandbox reports
+**Completion condition:** The connector-bound sandbox reports
 `browser.status: "ok"` and `browser.tab_count > 0`. This is intentionally a
 beginner-friendly signal rather than strict proof of connector delivery.
 `browser.status: "ok"` alone is never completion; it only confirms that the

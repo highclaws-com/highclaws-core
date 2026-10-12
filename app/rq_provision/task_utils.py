@@ -821,6 +821,7 @@ def db_get_any_live_sandbox_binding(user_uid, table):
                 JOIN {} ref ON ref.id = sr.ref_rid
                 WHERE s.user_uid = %s
                   AND s.status = 'success'
+                ORDER BY s.id DESC
                 LIMIT 1'''
         ).format(sql.Identifier(table))
         cur.execute(query, (table, user_uid))
