@@ -382,6 +382,7 @@ def sandbox_provision_delete(
     job = soft_delete_provision_records(
         redis_queue, "Sandbox", provision.get('id'), teardown_fn, dep_jobs
     )
+    # Queue part jobs only after the Sandbox job depends on them.
     for dep_job in dep_jobs:
         redis_queue.enqueue_job(dep_job)
 

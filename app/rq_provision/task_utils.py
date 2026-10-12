@@ -472,8 +472,11 @@ def soft_delete_provision_records(
     job = redis_queue.create_job(fn, **job_kwargs)
     if enqueue:
         return redis_queue.enqueue_job(job)
-    job.save()
-    return job
+    else:
+        # Save without queuing so another job can depend on it;
+        # the caller enqueues it later.
+        job.save()
+        return job
 
 
 def hard_delete_provision_records(cur, table, user_uid, provision_id):
