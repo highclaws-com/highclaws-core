@@ -1050,17 +1050,17 @@ def lock_connector_updates(cur, uid):
     )
 
 
-def sandbox_agents_reload_task(user_uid, provision_id, agents, host):
+def sandbox_agents_reload_relay(user_uid, provision_id, agents, host):
     # One request connects conn-A to profile-A; another deletes profile-A.
     # Share the connector worker's lock so deletion cannot run between
     # connecting conn-A in the manager and saving its database binding.
     # Session-level pg_advisory_lock is incompatible with PgBouncer transaction pooling.
     with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         lock_connector_updates(cur, user_uid)
-        return _sandbox_agents_reload_task(user_uid, provision_id, agents, host)
+        return _sandbox_agents_reload_relay(user_uid, provision_id, agents, host)
 
 
-def _sandbox_agents_reload_task(user_uid, provision_id, agents, host):
+def _sandbox_agents_reload_relay(user_uid, provision_id, agents, host):
     models = [agent["model"] for agent in agents if agent["model"] is not None]
 
     pooled_models = [
@@ -1108,7 +1108,8 @@ def lock_and_check_sandbox_before_claiming_connector_keys(cur, uid, provision_id
     # The check looks at the sandbox state so we avoid operating on deleting/deleted ones.
     # The lock ensures only one connector task or sandbox deletion reads the state
     # at a time, so deletion cannot change the state during the connector changes.
-    # PostgreSQL releases the lock when sandbox_reload_relay's transaction ends.
+    # PostgreSQL releases the lock when the transaction in
+    # sandbox_connectors_reload_relay ends.
     lock_connector_updates(cur, uid)
     cur.execute(
         '''SELECT status FROM "Sandbox"
@@ -1123,7 +1124,7 @@ def lock_and_check_sandbox_before_claiming_connector_keys(cur, uid, provision_id
         )
 
 
-def sandbox_reload_relay(uid, provision_id, profiles, host):
+def sandbox_connectors_reload_relay(uid, provision_id, profiles, host):
     with psycopg.connect(DB_URL, autocommit=True) as conn, conn.cursor() as cur:
         # One transaction: if the manager request fails or times out,
         # the reset, claims, and bindings all roll back to the old state.

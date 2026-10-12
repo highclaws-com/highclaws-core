@@ -39,10 +39,10 @@ from task_utils import (
     clear_unavailable_agent_model_rids,
     UserFacingError,
     valid_reload_tables,
-    sandbox_reload_relay,
     sandbox_persona_prompt_relay,
     sandbox_timezone_relay,
-    sandbox_agents_reload_task,
+    sandbox_connectors_reload_relay,
+    sandbox_agents_reload_relay,
     relay_sandbox_mgr_request,
     relay_sandbox_metrics_request,
     query_sandbox_usage,
@@ -596,7 +596,7 @@ def update_sandbox_connectors(
     reload_job = run_bare_task(
         redis_queue,
         partial(
-            sandbox_reload_relay,
+            sandbox_connectors_reload_relay,
             uid, provision_id, profiles, proxy["host"],
         ),
     )
@@ -691,7 +691,7 @@ def update_sandbox_agents(
     reload_job = run_bare_task(
         redis_queue,
         partial(
-            sandbox_agents_reload_task,
+            sandbox_agents_reload_relay,
             uid,
             provision_id,
             agents,
