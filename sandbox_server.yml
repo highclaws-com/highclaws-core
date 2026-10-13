@@ -937,8 +937,10 @@ services:
       - ${SANDBOX_MNT_ROOT:?}/sandbox.configs/hermes:/home/agent/.hermes
       - ${SANDBOX_MNT_ROOT:?}/sandbox.configs/hermes/profile-staging:/home/agent/profile-staging
       - ${SANDBOX_MNT_ROOT:?}/sandbox.configs/AGENTS.md:/home/agent/AGENTS.md
+      - ${SANDBOX_MNT_ROOT:?}/reverse_ssh:/etc/ssh/reverse_ssh:ro
     ports:
       - "8000-8080:8000-8080"
+      - "2022:2022"
     mem_limit: 3g
     memswap_limit: 4g
     healthcheck:
@@ -980,6 +982,7 @@ services:
       - ${HOST_DOCKER_SOCKET}:/var/run/docker.sock
       - ${SANDBOX_MNT_ROOT:?}/jfs:/mnt/jfs:rslave
       - ${SANDBOX_MNT_ROOT:?}/rsync:/mnt/rsync
+      - ${SANDBOX_MNT_ROOT:?}/reverse_ssh:/mnt/reverse_ssh
       - ${SANDBOX_MNT_ROOT:?}/clawshell:/mnt/clawshell
       - ${SANDBOX_MNT_ROOT:?}/browser_egress:/mnt/browser_egress
       - ./secrets/models:/host_secrets
@@ -1006,6 +1009,7 @@ services:
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
       - RSYNC_SECRETS_FILE=/mnt/rsync/rsyncd.secrets
+      - REVERSE_SSH_DIR=/mnt/reverse_ssh
       - HOST_SECRETS_DIR=/host_secrets
       - MODEL_PROXY_STATS_FILE=/mnt/clawshell/stats.json
       - BROWSER_EGRESS_CONFIG_FILE=/mnt/browser_egress/wg_ip

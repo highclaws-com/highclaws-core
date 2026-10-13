@@ -252,6 +252,7 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
         upstream_port=443,
         webdav_port=8090,
         rsync_port=873,
+        reverse_ssh_port=2022,
         sandbox_public_wg_port=WG_PORT,
         **exchange,
     )

@@ -49,6 +49,7 @@ SANDBOX_PORTS = {
     8090: 3,
     443:  4,
     80:   5,
+    2022: 6,
 }
 SANDBOX_DEV_PORTS = range(8000, 8081)
 for port in SANDBOX_DEV_PORTS:
