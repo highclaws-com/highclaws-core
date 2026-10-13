@@ -482,6 +482,7 @@ import nousIcon from './assets/nous.svg'
 import opencodeZenIcon from './assets/opencode.ico'
 import commandcodeIcon from './assets/commandcode.svg'
 import weixinIcon from './assets/weixin.svg'
+import naonaoIcon from './assets/naonao.png'
 import larkIcon from './assets/lark.svg'
 import lineIcon from './assets/line.png'
 import mimoIcon from './assets/mimo.svg'
@@ -566,6 +567,7 @@ const modelProviderIcon = (provider) => {
 const connectorProviderIcon = (provider) => {
   const icons = {
     Discord: 'pi pi-discord',
+    NaoNao: naonaoIcon,
     Weixin: weixinIcon,
     Telegram: 'pi pi-telegram',
     Slack: 'pi pi-slack',
@@ -910,6 +912,19 @@ const connectorProviderOptions = [
       allow_all_users: { type: 'checkbox', default: true, validator: '^(true|false)$' },
       allowed_users: { required: false, validator: '^ou_[A-Za-z0-9]+(,ou_[A-Za-z0-9]+)*$', disabled: (v) => v.allow_all_users },
       home_channel: { required: false, validator: '^oc_[A-Za-z0-9]+$' }
+    }
+  },
+  {
+    label: 'NaoNao (闹闹)',
+    value: 'NaoNao',
+    keysSchema: {
+      bot_token: { required: true, validator: '^nn_bot_[A-Za-z0-9_-]+$' },
+      allow_all_users: { type: 'checkbox', default: true, validator: '^(true|false)$' },
+      allowed_users: {
+        required: false,
+        validator: '^[^,\\s]+(,[^,\\s]+)*$',
+        disabled: (v) => v.allow_all_users
+      }
     }
   },
   { label: 'Weixin (微信)', value: 'Weixin', keysSchema: {} },

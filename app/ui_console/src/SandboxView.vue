@@ -984,6 +984,7 @@ import nousIcon from './assets/nous.svg'
 import opencodeZenIcon from './assets/opencode.ico'
 import commandcodeIcon from './assets/commandcode.svg'
 import weixinIcon from './assets/weixin.svg'
+import naonaoIcon from './assets/naonao.png'
 import larkIcon from './assets/lark.svg'
 import lineIcon from './assets/line.png'
 import mimoIcon from './assets/mimo.svg'
@@ -1627,6 +1628,7 @@ const connectorIcon = (c) => {
     discord: 'pi pi-discord',
     slack: 'pi pi-slack',
     weixin: weixinIcon,
+    naonao: naonaoIcon,
     feishu: larkIcon,
     line: lineIcon,
     photon: 'pi pi-apple',
