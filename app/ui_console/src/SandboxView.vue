@@ -795,6 +795,63 @@
         </div>
       </Dialog>
 
+      <!-- Reverse SSH Dialog: `hc reverse-ssh --endpoint ... --key ...` values -->
+      <Dialog v-model:visible="reverseSshDialog.visible" modal :header="$t('connect_computer')" :style="{ width: '38rem', maxWidth: '90vw' }">
+        <div class="flex flex-col gap-4" style="margin-top: 0.5rem; margin-bottom: 1rem;">
+          <Message size="small" icon="pi pi-info-circle">
+            {{ $t('reverse_ssh_notice') }}
+          </Message>
+          <span style="word-break: break-word; line-height: 1.5;">{{ $t('reverse_ssh_description') }}</span>
+
+          <div class="flex flex-col gap-2 w-full">
+            <label for="reverse_ssh_endpoint" class="text-sm">{{ $t('reverse_ssh_endpoint') }}</label>
+            <div class="flex gap-2 w-full">
+              <InputText id="reverse_ssh_endpoint" :value="reverseSshDialog.endpoint" autocomplete="off" disabled style="flex: 1; min-width: 0;" />
+              <Button
+                icon="pi pi-copy"
+                @click="
+                  copyToClipboardWithToast(
+                    reverseSshDialog.endpoint,
+                    'address_copied_successfully'
+                  )
+                "
+                :disabled="!reverseSshDialog.endpoint"
+                v-tooltip.top="$t('copy')"
+              />
+            </div>
+          </div>
+          <div class="flex flex-col gap-2 w-full">
+            <label for="reverse_ssh_key" class="text-sm">{{ $t('reverse_ssh_key') }}</label>
+            <div class="flex gap-2 w-full">
+              <InputText id="reverse_ssh_key" :value="reverseSshDialog.key" autocomplete="off" disabled style="flex: 1; min-width: 0;" />
+              <ButtonGroup>
+                <Button icon="pi pi-refresh" severity="danger" @click="rotateReverseSshKey" :loading="reverseSshDialog.loading" v-tooltip.top="$t('rotate_key')"/>
+                <Button
+                  icon="pi pi-copy"
+                  @click="
+                    copyToClipboardWithToast(
+                      reverseSshDialog.key,
+                      'key_copied_successfully'
+                    )
+                  "
+                  :disabled="!reverseSshDialog.key"
+                  v-tooltip.top="$t('copy')"
+                  autofocus
+                />
+              </ButtonGroup>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <i class="pi pi-circle-fill" :style="{ color: reverseSshDialog.connected ? 'var(--p-green-500)' : 'var(--p-surface-400)' }"></i>
+            <span>{{ $t(reverseSshDialog.connected ? 'egress_status_connected' : 'egress_status_disconnected') }}</span>
+          </div>
+
+          <Message v-if="reverseSshDialog.error" size="small" severity="error" variant="simple">
+            {{ $t(reverseSshDialog.errorKey) }}
+          </Message>
+        </div>
+      </Dialog>
+
       <!-- DatabaseInfo Dialog -->
       <Dialog v-model:visible="dbInfoDialog.visible" modal :header="$t('database_details')" :style="{ width: '38rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
@@ -1027,7 +1084,8 @@ const mockNodes = [
           profile_display_name: 'bob', redacted_key: 'mock…0002'
         }
       ],
-      remoteDesktopStatus: 'ok'
+      remoteDesktopStatus: 'ok',
+      upstream_ip: '203.0.113.10', mapped_ports: { reverse_ssh: 10126 }
     },
     children: [
       { key: '0-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-0', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }], allAgents: [{ id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }], prompt_tokens_total: 2909005, completion_tokens_total: 40227, total_tokens_used: 2949232, historical_usage: { input_tokens: 2909005, output_tokens: 40227 } }, children: [] },
@@ -1038,7 +1096,7 @@ const mockNodes = [
   },
   {
     key: '1',
-    data: { type: 'sandbox', name: 'B', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 23, created_at: new Date(Date.now() - 1000 * 60 * 10).toISOString(), connectors: [], remoteDesktopStatus: 'stopped' },
+    data: { type: 'sandbox', name: 'B', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 23, created_at: new Date(Date.now() - 1000 * 60 * 10).toISOString(), connectors: [], remoteDesktopStatus: 'stopped', upstream_ip: '203.0.113.11', mapped_ports: { reverse_ssh: 10226 } },
     children: [
       { key: '1-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-1', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }], allAgents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }, { id: 'agent-writer', display_name: 'Writer', model_rid: null, model: null }], prompt_tokens_total: 305000, completion_tokens_total: 12000, total_tokens_used: 317000, historical_usage: { input_tokens: 305000, output_tokens: 12000 } }, children: [] },
       { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ok', hostUrl: 'https://example.com', upstream_ip: '203.0.113.11', mapped_ports: { wireguard: 10128 }, tabCount: 1, favicons: [], tabIds: ['mock-b'] } }
@@ -1112,7 +1170,9 @@ const nodes = computed(() => {
         modelProxyStats: details.modelProxyStats || {},
         provision_id: item.provision_id,
         rid: item.id,
-        remoteDesktopStatus: details.remoteDesktopStatus
+        remoteDesktopStatus: details.remoteDesktopStatus,
+        upstream_ip: details.upstream_ip,
+        mapped_ports: details.mapped_ports
       },
       children: details.children || []
     }
@@ -1250,7 +1310,9 @@ const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp, mappedPort
   return {
     children, agents, connectors, initializationStatus,
     modelProxyStats, scheduledUnreadCount, remoteDesktopStatus,
-    homepage: ov.data.homepage
+    homepage: ov.data.homepage,
+    upstream_ip: upstreamIp,
+    mapped_ports: mappedPorts
   }
 }
 
@@ -1444,6 +1506,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   if (pollTimer) clearTimeout(pollTimer)
+  clearInterval(reverseSshStatusTimer)
 })
 
 // --- Tooltip (v-tooltip and v-focus) ---
@@ -1990,6 +2053,24 @@ const activeActionItems = computed(() => {
           label: t('optional_services'),
           icon: 'pi pi-th-large',
           items: [
+            {
+              key: 'connect_computer',
+              label: t('connect_computer'),
+              icon: 'pi pi-arrow-right-arrow-left',
+              command: () => {
+                Object.assign(reverseSshDialog, {
+                  visible: true,
+                  hostUrl: node.data.hostUrl,
+                  endpoint: `${node.data.upstream_ip}:${node.data.mapped_ports.reverse_ssh}`,
+                  key: '',
+                  connected: false,
+                  loading: false,
+                  error: false,
+                  errorKey: ''
+                })
+                fetchReverseSshKey()
+              }
+            },
             {
               key: 'remote_desktop',
               label: t('remote_desktop'),
@@ -3085,6 +3166,89 @@ const rotateFileAccessSecret = async () => {
     fileAccessDialog.errorKey = fileAccessDialog.rotateErrorKey
   } finally {
     fileAccessDialog.loading = false
+  }
+}
+
+/* Values for `hc reverse-ssh`: endpoint is "<upstream_ip>:<reverse_ssh port>",
+   e.g. "203.0.113.5:11542"; key is the base64 from GET /mgr/api/v1/ssh/key. */
+const reverseSshDialog = reactive({
+  visible: false,
+  hostUrl: '',
+  endpoint: '',
+  key: '',
+  connected: false,
+  loading: false,
+  error: false,
+  errorKey: ''
+})
+
+/* Poll GET /mgr/api/v1/ssh/status every 5s while the dialog is open. */
+let reverseSshStatusTimer = null
+const fetchReverseSshStatus = async () => {
+  if (isLayoutDebug) {
+    reverseSshDialog.connected = !reverseSshDialog.connected
+    return
+  }
+  const res = await axios.get(`${reverseSshDialog.hostUrl}/mgr/api/v1/ssh/status`, {
+    headers: { 'Accept': 'application/json' },
+    timeout: 5000,
+    withCredentials: true
+  })
+  reverseSshDialog.connected = res.data.connected
+}
+watch(() => reverseSshDialog.visible, (visible) => {
+  clearInterval(reverseSshStatusTimer)
+  if (visible) {
+    fetchReverseSshStatus()
+    reverseSshStatusTimer = setInterval(fetchReverseSshStatus, 5000)
+  }
+})
+
+const fetchReverseSshKey = async () => {
+  reverseSshDialog.loading = true
+  reverseSshDialog.error = false
+  reverseSshDialog.key = ''
+  if (isLayoutDebug) {
+    reverseSshDialog.key = btoa('{"key": "mock", "host_key": "ssh-ed25519 mock"}')
+    reverseSshDialog.loading = false
+    return
+  }
+  try {
+    const res = await axios.get(`${reverseSshDialog.hostUrl}/mgr/api/v1/ssh/key`, {
+      headers: { 'Accept': 'application/json' },
+      timeout: 5000,
+      withCredentials: true
+    })
+    reverseSshDialog.key = res.data.key
+  } catch (e) {
+    reverseSshDialog.error = true
+    reverseSshDialog.errorKey = 'err_fetch_reverse_ssh_key'
+  } finally {
+    reverseSshDialog.loading = false
+  }
+}
+
+const rotateReverseSshKey = async () => {
+  reverseSshDialog.loading = true
+  reverseSshDialog.error = false
+  try {
+    const res = await axios.post(`${reverseSshDialog.hostUrl}/mgr/api/v1/ssh/key`, null, {
+      headers: { 'Accept': 'application/json' },
+      timeout: 15000,
+      withCredentials: true
+    })
+    reverseSshDialog.key = res.data.key
+    toast.add({
+      severity: 'success',
+      summary: t('success'),
+      detail: t('file_access_secret_rotated_successfully'),
+      life: 3000
+    })
+  } catch (e) {
+    reverseSshDialog.error = true
+    reverseSshDialog.errorKey = 'err_rotate_reverse_ssh_key'
+  } finally {
+    reverseSshDialog.loading = false
   }
 }
 
