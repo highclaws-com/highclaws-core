@@ -921,8 +921,8 @@ import homepageRoomImg from "@/assets/screenshot-homepage1.png";
 import homepagePortalImg from "@/assets/screenshot-homepage2.png";
 import homepageAgentsImg from "@/assets/screenshot-homepage3.png";
 import homepageAgentConfigImg from "@/assets/screenshot-homepage4.png";
-import scheduledBackupImg from "@/assets/picture-scheduled-backup.png";
-import supportingImImg from "@/assets/picture-supporting-many-im.png";
+import scheduledBackupImg from "@/assets/picture-scheduled-backup.jpg";
+import supportingImImg from "@/assets/picture-supporting-many-im.jpg";
 
 const { t } = useTranslation();
 const primevue = usePrimeVue();
