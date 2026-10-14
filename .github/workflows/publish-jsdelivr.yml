@@ -107,3 +107,23 @@ jobs:
         git push --force origin \
           "HEAD:refs/tags/$CDN_REF" \
           "HEAD:$GITHUB_REF"
+
+    - name: Delete old CDN tags
+      working-directory: ${{ matrix.app }}/dist
+      run: |
+        # Fetch only refs and commits; tag dates come from commit metadata.
+        git fetch --quiet --depth=1 --filter=blob:none origin \
+          '+refs/heads/*:refs/remotes/origin/*' \
+          '+refs/tags/sha-*:refs/tags/sha-*'
+
+        # Commits that a branch currently points to, e.g. the live `deploy`.
+        git for-each-ref --format='%(objectname)' refs/remotes/origin \
+          > "$RUNNER_TEMP/branch-heads"
+
+        # Tags after the newest 10, minus tags a branch points to.
+        git for-each-ref --sort=-creatordate \
+          --format='%(objectname) %(refname:short)' 'refs/tags/sha-*' \
+          | awk 'NR == FNR { keep[$1]; next }
+                 FNR > 10 && !($1 in keep) { print $2 }' \
+              "$RUNNER_TEMP/branch-heads" - \
+          | xargs --no-run-if-empty git push --quiet origin --delete
