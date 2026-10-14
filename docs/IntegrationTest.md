@@ -26,7 +26,7 @@ git push -f origin HEAD:test
 Wait until jsDelivr serves the assets (re-run the workflow if it stalls):
 
 ```bash
-curl -sf "https://cdn.jsdelivr.net/gh/highclaws-com/cdn-ui-landing@sha-$(git rev-parse --short=12 HEAD)/"
+curl -sf "https://fastly.jsdelivr.net/gh/highclaws-com/cdn-ui-landing@sha-$(git rev-parse --short=12 HEAD)/"
 ```
 
 Keep the checkout at this commit through the central Swarm build below, so
@@ -316,7 +316,7 @@ docker exec \
   --reset-provisions
 
 git push -f origin HEAD:test
-curl -sf "https://cdn.jsdelivr.net/gh/highclaws-com/cdn-ui-landing@sha-$(git rev-parse --short=12 HEAD)/"
+curl -sf "https://fastly.jsdelivr.net/gh/highclaws-com/cdn-ui-landing@sha-$(git rev-parse --short=12 HEAD)/"
 
 source ./config.local.env
 

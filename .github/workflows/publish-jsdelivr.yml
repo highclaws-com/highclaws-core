@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 env:
-  CDN_URL: https://cdn.jsdelivr.net/gh/highclaws-com
+  CDN_URL: https://fastly.jsdelivr.net/gh/highclaws-com
 
 jobs:
   publish:
