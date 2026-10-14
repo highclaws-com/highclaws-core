@@ -37,6 +37,7 @@
   "file_browser_img_title": "云端文件，多端同步",
   "file_viewer_img_title": "查看和编辑文件",
   "cronjob_list_img_title": "定时任务与运行记录",
+  "homepage_img_title": "装扮你的个性主页",
   "scheduled_backup_img_title": "所有文件定时全量备份",
   "supporting_im_img_title": "用熟悉的软件与 AI 对话",
   "qa_title": "常见问题",
@@ -80,6 +81,12 @@
     "支持开放的文件同步协议（Rsync 和 WebDAV），原生支持 Mac 和 Windows 访问，轻松在多设备间同步文件",
     "内置文件浏览器和强大的语义混合搜索，支持 PDF、Markdown、图片、视频和常用 Office 格式，让你和 AI 之间的文件分享和记忆检索变得非常容易",
     "完整的定时任务列表，展现任务运行和思考过程，轻松提高定时可靠性"
+  ],
+  "homepage_title": "订制你和 AI 的交互界面",
+  "homepage_desc": [
+    "摆脱插件和框架束缚，和你的助手自由地订制你们的交互主页",
+    "内置强大主页后端，囊括浏览器、文件列表、定时任务、对话历史、数据库等接口，任由你的想象力发挥",
+    "支持接入多个 AI 助手，通过订制界面轻松组织你的助手团队"
   ],
   "efficiency_title": "保持安心，不再无从下手",
   "efficiency_desc": [

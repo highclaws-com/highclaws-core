@@ -37,6 +37,7 @@
   "file_browser_img_title": "Archivos en la nube sincronizados",
   "file_viewer_img_title": "Ver y editar archivos",
   "cronjob_list_img_title": "Tareas programadas e historial de ejecución",
+  "homepage_img_title": "Decora tu página de inicio personal",
   "scheduled_backup_img_title": "Copias completas de seguridad programadas",
   "supporting_im_img_title": "Chatea con IA en tus apps",
   "qa_title": "Preguntas frecuentes",
@@ -80,6 +81,12 @@
     "Protocolos abiertos de sincronización como Rsync y WebDAV con acceso nativo en Mac y Windows",
     "Explorador de archivos integrado y búsqueda semántica híbrida para PDF, Markdown, imágenes, vídeo y formatos Office habituales",
     "Lista completa de tareas programadas con ejecución y razonamiento para mejorar la fiabilidad"
+  ],
+  "homepage_title": "Personaliza tu interfaz con la IA",
+  "homepage_desc": [
+    "Sin limitarte a plugins ni a módulos de frameworks: diseña libremente con tu asistente vuestra página de inicio interactiva, hasta el último píxel",
+    "Un potente backend de página de inicio integrado, con API para el navegador, listas de archivos, tareas programadas, historial de chats, bases de datos y más, para dar rienda suelta a tu imaginación",
+    "Conecta varios asistentes de IA y organiza fácilmente tu equipo de asistentes desde tu interfaz personalizada"
   ],
   "efficiency_title": "Tranquilidad, sin curvas de aprendizaje pronunciadas",
   "efficiency_desc": [

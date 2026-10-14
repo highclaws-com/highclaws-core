@@ -37,6 +37,7 @@
   "file_browser_img_title": "Arquivos na nuvem sincronizados",
   "file_viewer_img_title": "Ver e editar arquivos",
   "cronjob_list_img_title": "Tarefas agendadas e histórico de execução",
+  "homepage_img_title": "Decore sua página inicial personalizada",
   "scheduled_backup_img_title": "Backups completos e agendados",
   "supporting_im_img_title": "Converse com IA nos seus apps",
   "qa_title": "Perguntas frequentes",
@@ -80,6 +81,12 @@
     "Protocolos abertos de sincronização como Rsync e WebDAV com acesso nativo em Mac e Windows",
     "Navegador de arquivos integrado e busca semântica híbrida para PDF, Markdown, imagens, vídeo e formatos Office comuns",
     "Lista completa de tarefas agendadas com execução e raciocínio para melhorar a confiabilidade"
+  ],
+  "homepage_title": "Personalize sua interface com a IA",
+  "homepage_desc": [
+    "Sem se limitar a plugins ou módulos de frameworks: crie livremente com seu assistente a página inicial interativa de vocês, até o último pixel",
+    "Um poderoso backend de página inicial integrado, com APIs para navegador, listas de arquivos, tarefas agendadas, histórico de conversas, bancos de dados e mais, para dar asas à sua imaginação",
+    "Conecte vários assistentes de IA e organize facilmente sua equipe de assistentes pela sua interface personalizada"
   ],
   "efficiency_title": "Tranquilidade, sem curva de aprendizado íngreme",
   "efficiency_desc": [

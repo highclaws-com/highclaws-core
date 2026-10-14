@@ -37,6 +37,7 @@
   "file_browser_img_title": "Cloud Files Synced Across Devices",
   "file_viewer_img_title": "View and Edit Files",
   "cronjob_list_img_title": "Scheduled Tasks and Run History",
+  "homepage_img_title": "Decorate Your Personal Home Page",
   "scheduled_backup_img_title": "Scheduled Full Backups of Everything",
   "supporting_im_img_title": "Chat with AI in Familiar Apps",
   "qa_title": "Frequently Asked Questions",
@@ -80,6 +81,12 @@
     "Supports open file sync protocols (Rsync and WebDAV) with native access for Mac and Windows, easily syncing files across devices",
     "Features a built-in file browser and powerful hybrid semantic search. Supports PDF, Markdown, images, video, and common Office formats, making file sharing and memory retrieval between you and AI incredibly easy",
     "Comprehensive scheduled task list displaying execution and thought processes to easily improve reliability"
+  ],
+  "homepage_title": "Customize Your Interface with AI",
+  "homepage_desc": [
+    "Not limited to plugins or framework modules: freely shape your interactive home page with your assistant, down to every pixel",
+    "A powerful built-in home page backend with APIs for the browser, file lists, scheduled tasks, chat history, databases, and more, ready for whatever you can imagine",
+    "Connect multiple AI assistants and easily organize your assistant team through your custom interface"
   ],
   "efficiency_title": "Peace of mind, no more steep learning curves",
   "efficiency_desc": [

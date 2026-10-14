@@ -37,6 +37,7 @@
   "file_browser_img_title": "Cloud-Dateien auf allen Geräten synchron",
   "file_viewer_img_title": "Dateien ansehen und bearbeiten",
   "cronjob_list_img_title": "Geplante Aufgaben und Ausführungsverlauf",
+  "homepage_img_title": "Gestalte deine persönliche Startseite",
   "scheduled_backup_img_title": "Geplante Vollbackups aller Dateien",
   "supporting_im_img_title": "Mit KI in vertrauten Apps chatten",
   "qa_title": "Häufig gestellte Fragen",
@@ -80,6 +81,12 @@
     "Unterstützt offene Dateisynchronisierungsprotokolle wie Rsync und WebDAV mit nativem Zugriff unter Mac und Windows",
     "Integrierter Dateibrowser und leistungsstarke hybride semantische Suche für PDF, Markdown, Bilder, Videos und gängige Office-Formate",
     "Umfassende Liste geplanter Aufgaben mit Ausführungs- und Denkprozessen zur leichteren Verbesserung der Zuverlässigkeit"
+  ],
+  "homepage_title": "Gestalte deine Oberfläche mit der KI",
+  "homepage_desc": [
+    "Nicht auf Plugins oder Framework-Module beschränkt: Gestalte mit deinem Assistenten frei eure interaktive Startseite, bis ins letzte Pixel",
+    "Leistungsstarkes integriertes Startseiten-Backend mit APIs für Browser, Dateilisten, geplante Aufgaben, Chatverlauf, Datenbanken und mehr, deiner Fantasie sind keine Grenzen gesetzt",
+    "Binde mehrere KI-Assistenten ein und organisiere dein Assistenten-Team ganz einfach über deine eigene Oberfläche"
   ],
   "efficiency_title": "Entspannt arbeiten, ohne steile Lernkurve",
   "efficiency_desc": [

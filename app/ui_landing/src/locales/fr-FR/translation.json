@@ -37,6 +37,7 @@
   "file_browser_img_title": "Fichiers cloud synchronisés entre appareils",
   "file_viewer_img_title": "Voir et modifier les fichiers",
   "cronjob_list_img_title": "Tâches planifiées et historique d'exécution",
+  "homepage_img_title": "Décorez votre page d’accueil personnelle",
   "scheduled_backup_img_title": "Sauvegardes complètes planifiées",
   "supporting_im_img_title": "Discutez avec l'IA dans vos messageries",
   "qa_title": "Foire aux questions",
@@ -80,6 +81,12 @@
     "Prend en charge les protocoles de synchronisation ouverts (Rsync et WebDAV) avec accès natif pour Mac et Windows, pour synchroniser facilement vos fichiers",
     "Explorateur de fichiers intégré et puissante recherche sémantique hybride. Prend en charge les PDF, Markdown, images, vidéos et formats Office courants, facilitant grandement le partage de fichiers et la recherche dans la mémoire entre vous et l'IA",
     "Liste complète des tâches planifiées affichant l'exécution et les processus de réflexion pour améliorer facilement la fiabilité"
+  ],
+  "homepage_title": "Personnalisez votre interface avec l’IA",
+  "homepage_desc": [
+    "Sans vous limiter aux plugins ou aux modules d’un framework : façonnez librement avec votre assistant votre page d’accueil interactive, jusqu’au moindre pixel",
+    "Un puissant backend de page d’accueil intégré, avec des API pour le navigateur, les listes de fichiers, les tâches planifiées, l’historique des discussions, les bases de données et plus encore, pour laisser libre cours à votre imagination",
+    "Connectez plusieurs assistants IA et organisez facilement votre équipe d’assistants depuis votre interface personnalisée"
   ],
   "efficiency_title": "Tranquillité d'esprit, fini la courbe d'apprentissage difficile",
   "efficiency_desc": [

@@ -37,6 +37,7 @@
   "file_browser_img_title": "雲端檔案，多端同步",
   "file_viewer_img_title": "檢視與編輯檔案",
   "cronjob_list_img_title": "排程工作與執行記錄",
+  "homepage_img_title": "裝扮你的個性主頁",
   "scheduled_backup_img_title": "所有檔案定時完整備份",
   "supporting_im_img_title": "用熟悉的軟體與 AI 對話",
   "qa_title": "常見問題",
@@ -80,6 +81,12 @@
     "支援 Rsync、WebDAV 等開放檔案同步協定，可在 Mac 與 Windows 原生存取",
     "內建檔案瀏覽器與強大的混合語意搜尋，支援 PDF、Markdown、圖片、影片與常見 Office 格式",
     "完整的排程工作清單，可檢視執行與思考過程並提升可靠性"
+  ],
+  "homepage_title": "訂製你和 AI 的互動介面",
+  "homepage_desc": [
+    "擺脫外掛和框架束縛，和你的助理自由地訂製你們的互動主頁",
+    "內建強大主頁後端，涵蓋瀏覽器、檔案列表、排程任務、對話歷史、資料庫等介面，任由你的想像力發揮",
+    "支援接入多個 AI 助理，透過訂製介面輕鬆組織你的助理團隊"
   ],
   "efficiency_title": "安心使用，不再需要陡峭的學習曲線",
   "efficiency_desc": [

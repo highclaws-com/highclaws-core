@@ -532,7 +532,99 @@
             </div>
           </div>
 
-          <!-- Section 3: Efficiency -->
+          <!-- Section 3: Sandbox Home Page -->
+          <div class="flex flex-col md:flex-row-reverse gap-10 xl:gap-20">
+            <div class="relative z-20 w-full md:w-2/5">
+              <div
+                class="md:sticky md:top-32 flex flex-col w-full items-center md:items-start gap-6 py-8"
+              >
+                <Fieldset>
+                  <template #legend>
+                    <div class="flex items-center gap-2 px-2">
+                      <i
+                        class="pi pi-home text-[var(--p-primary-color)] text-2xl"
+                      />
+                      <span class="font-bold text-xl">{{
+                        t("homepage_title")
+                      }}</span>
+                    </div>
+                  </template>
+                  <ul
+                    class="m-0 pl-6 text-surface-400 text-lg text-left list-disc flex flex-col gap-3"
+                  >
+                    <li
+                      v-for="(item, index) in t('homepage_desc', {
+                        returnObjects: true,
+                      })"
+                      :key="index"
+                    >
+                      {{ item }}
+                    </li>
+                  </ul>
+                </Fieldset>
+              </div>
+            </div>
+            <div class="relative z-10 flex flex-col w-full md:w-3/5 gap-8">
+              <div class="relative w-full mt-6 group">
+                <div :class="stickerClass">
+                  {{ t("homepage_img_title") }}
+                </div>
+                <!-- Mac-style Window Frame -->
+                <div
+                  class="rounded-xl overflow-hidden border shadow-2xl"
+                  :class="
+                    isDark
+                      ? 'border-surface-700 bg-surface-900'
+                      : 'border-surface-300 bg-surface-100'
+                  "
+                >
+                  <!-- Title Bar -->
+                  <div
+                    class="flex items-center gap-2 px-4 py-3 border-b"
+                    :class="
+                      isDark
+                        ? 'bg-surface-800/80 border-surface-700'
+                        : 'bg-surface-200/80 border-surface-300'
+                    "
+                  >
+                    <div
+                      class="w-3 h-3 rounded-full bg-red-400 shadow-sm"
+                    ></div>
+                    <div
+                      class="w-3 h-3 rounded-full bg-yellow-400 shadow-sm"
+                    ></div>
+                    <div
+                      class="w-3 h-3 rounded-full bg-green-400 shadow-sm"
+                    ></div>
+                  </div>
+                  <!-- Screen Content -->
+                  <div class="flex justify-center bg-[#18181b] w-full">
+                    <Carousel
+                      :value="homepageImages"
+                      :numVisible="1"
+                      :numScroll="1"
+                      circular
+                      :autoplayInterval="3000"
+                      class="w-full"
+                    >
+                      <template #item="slotProps">
+                        <div class="flex justify-center w-full">
+                          <img
+                            :src="slotProps.data"
+                            class="w-full aspect-[8/5] object-contain rounded-sm"
+                            alt="Sandbox Home Page"
+                            loading="lazy"
+                          />
+                        </div>
+                      </template>
+                    </Carousel>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 4: Efficiency -->
           <div
             class="flex flex-col md:flex-row items-center gap-8 md:gap-12 pt-16"
           >
@@ -825,6 +917,10 @@ import fileBrowserImg from "@/assets/screenshot-file-browser.png";
 import fileViewerImg from "@/assets/screenshot-file-viewer.png";
 import cronjobListImg from "@/assets/screenshot-cronjob-list.png";
 import cronjobLogImg from "@/assets/screenshot-cronjob-log.png";
+import homepageRoomImg from "@/assets/screenshot-homepage1.png";
+import homepagePortalImg from "@/assets/screenshot-homepage2.png";
+import homepageAgentsImg from "@/assets/screenshot-homepage3.png";
+import homepageAgentConfigImg from "@/assets/screenshot-homepage4.png";
 import scheduledBackupImg from "@/assets/picture-scheduled-backup.png";
 import supportingImImg from "@/assets/picture-supporting-many-im.png";
 
@@ -870,6 +966,12 @@ watch(
  * -------------------------------------------------------------------------- */
 
 const cronjobImages = ref([cronjobListImg, cronjobLogImg]);
+const homepageImages = ref([
+  homepageRoomImg,
+  homepagePortalImg,
+  homepageAgentsImg,
+  homepageAgentConfigImg,
+]);
 
 const chartData = computed(() => {
   return {

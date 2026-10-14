@@ -37,6 +37,7 @@
   "file_browser_img_title": "기기 간 클라우드 파일 동기화",
   "file_viewer_img_title": "파일 보기 및 편집",
   "cronjob_list_img_title": "예약 작업과 실행 기록",
+  "homepage_img_title": "나만의 개성 있는 홈페이지 꾸미기",
   "scheduled_backup_img_title": "모든 파일 정기 전체 백업",
   "supporting_im_img_title": "익숙한 앱에서 AI와 대화",
   "qa_title": "자주 묻는 질문",
@@ -80,6 +81,12 @@
     "Mac과 Windows에서 Rsync와 WebDAV 같은 개방형 파일 동기화 프로토콜을 기본 지원",
     "PDF, Markdown, 이미지, 동영상, 일반 Office 형식을 위한 내장 파일 브라우저와 하이브리드 의미 검색",
     "실행과 추론 과정을 보여 주는 종합 예약 작업 목록"
+  ],
+  "homepage_title": "AI와의 인터페이스 맞춤 설정",
+  "homepage_desc": [
+    "플러그인이나 프레임워크 모듈에 얽매이지 않고, 비서와 함께 둘만의 인터랙티브 홈페이지를 픽셀 하나까지 자유롭게 만드세요",
+    "브라우저, 파일 목록, 예약 작업, 대화 기록, 데이터베이스 등의 API를 갖춘 강력한 홈페이지 백엔드 내장, 상상하는 대로 펼쳐 보세요",
+    "여러 AI 비서를 연결하고, 맞춤 인터페이스로 비서 팀을 손쉽게 구성하세요"
   ],
   "efficiency_title": "가파른 학습 곡선 없이 안심",
   "efficiency_desc": [
