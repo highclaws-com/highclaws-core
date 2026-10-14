@@ -10,6 +10,23 @@ npm ci
 npm run preview:layout
 ```
 
+#### Console plan notices
+
+Run from `app/ui_console`:
+
+| Preview | Command |
+| --- | --- |
+| Trial countdown | `VITE_DEBUG_PLAN_NOTICE=trial npm run preview:layout` |
+| Plan ends in three days | `VITE_DEBUG_PLAN_NOTICE=plan npm run preview:layout` |
+| Plan ended | `VITE_DEBUG_PLAN_NOTICE=ended npm run preview:layout` |
+| Normal layout without a notice | `npm run preview:layout` |
+
+Open `/sandbox` on the local URL printed by Vite (usually
+`http://localhost:5173/sandbox`). Restart the command to change scenarios.
+The trial starts with one hour remaining and displays days, hours, and minutes
+as applicable, rounded up to the next minute. These options only apply in
+layout-debug mode.
+
 ### Gateway
 
 Listing gateway routes:

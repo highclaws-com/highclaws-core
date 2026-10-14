@@ -1,4 +1,7 @@
 {
+  "trial_ends_notice": "Deine Testphase endet in {{time}}.",
+  "plan_ends_notice": "Dein Tarif endet am {{date}}.",
+  "plan_ended_notice": "Dein Tarif ist abgelaufen. Dateisicherungen werden einen Monat aufbewahrt; abonniere rechtzeitig, um sie wiederherzustellen.",
   "restore_on_start_label": "Backups beim Start wiederherstellen (optional; jederzeit über den Agenten möglich)",
   "sandbox_homepage": "Sandbox-Startseite",
   "console_title": "Konsole",

@@ -1,4 +1,7 @@
 {
+  "trial_ends_notice": "Votre essai se termine dans {{time}}.",
+  "plan_ends_notice": "Votre forfait se termine le {{date}}.",
+  "plan_ended_notice": "Votre forfait a pris fin. Les sauvegardes de fichiers sont conservées un mois ; abonnez-vous rapidement pour les restaurer.",
   "restore_on_start_label": "Sauvegardes à restaurer au démarrage (facultatif ; demandez à l’agent à tout moment)",
   "sandbox_homepage": "Page d’accueil du bac à sable",
   "console_title": "Console",

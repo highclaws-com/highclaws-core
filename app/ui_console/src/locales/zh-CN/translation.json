@@ -1,4 +1,7 @@
 {
+  "trial_ends_notice": "您的试用将在 {{time}} 后结束。",
+  "plan_ends_notice": "您的套餐将于 {{date}} 结束。",
+  "plan_ended_notice": "您的套餐已结束。文件备份会保留一个月，若想恢复使用，请及时订阅。",
   "restore_on_start_label": "启动时恢复的备份（可选，可随时让智能体恢复）",
   "sandbox_homepage": "沙箱主页",
   "console_title": "控制台",

@@ -1,4 +1,7 @@
 {
+  "trial_ends_notice": "Seu teste termina em {{time}}.",
+  "plan_ends_notice": "Seu plano termina em {{date}}.",
+  "plan_ended_notice": "Seu plano terminou. Os backups de arquivos são mantidos por um mês; assine em breve para restaurá-los.",
   "restore_on_start_label": "Backups para restaurar ao iniciar (opcional; peça ao agente a qualquer momento)",
   "sandbox_homepage": "Página inicial do sandbox",
   "console_title": "Console",

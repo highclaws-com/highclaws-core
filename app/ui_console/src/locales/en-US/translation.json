@@ -1,4 +1,7 @@
 {
+  "trial_ends_notice": "Your trial ends in {{time}}.",
+  "plan_ends_notice": "Your plan ends on {{date}}.",
+  "plan_ended_notice": "Your plan has ended. File backups are kept for one month; subscribe soon to restore them.",
   "restore_on_start_label": "Backups to restore at startup (optional; ask the agent to restore anytime)",
   "sandbox_homepage": "Sandbox home page",
   "console_title": "Console",

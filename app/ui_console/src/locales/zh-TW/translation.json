@@ -1,4 +1,7 @@
 {
+  "trial_ends_notice": "您的試用將在 {{time}} 後結束。",
+  "plan_ends_notice": "您的方案將於 {{date}} 結束。",
+  "plan_ended_notice": "您的方案已結束。檔案備份會保留一個月，若想恢復使用，請及時訂閱。",
   "restore_on_start_label": "啟動時還原的備份（選填，可隨時請智慧體還原）",
   "sandbox_homepage": "沙箱主頁",
   "console_title": "控制台",

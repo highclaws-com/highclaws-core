@@ -1106,15 +1106,24 @@ const mockNodes = [
   {
     key: '2',
     data: { type: 'sandbox', name: 'Deleted Sandbox', status: 'deleted', scheduledUnreadCount: 0, created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 365 * 3).toISOString(), connectors: [] },
-    children: []
+    children: [
+      { key: '2-orphan-storage', data: { type: 'orphan_storage', status: 'claimed', provision_id: 'mock-provision-2', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString() } }
+    ]
   },
   {
     key: '3',
+    data: { type: 'sandbox', name: 'Backed Up Sandbox', status: 'deleted', scheduledUnreadCount: 0, created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 20).toISOString(), connectors: [] },
+    children: [
+      { key: '3-orphan-storage', data: { type: 'orphan_storage', status: 'success', provision_id: 'mock-provision-3', created_at: new Date(Date.now() - 1000 * 60 * 60 * 3).toISOString() } }
+    ]
+  },
+  {
+    key: '4',
     data: { type: 'sandbox', name: 'C', status: 'provisioning', scheduledUnreadCount: 0, created_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(), connectors: [] },
     children: []
   },
   {
-    key: '4',
+    key: '5',
     data: { type: 'sandbox', name: 'D', status: 'failure', scheduledUnreadCount: 0, created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(), connectors: [] },
     children: []
   }

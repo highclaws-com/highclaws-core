@@ -1,4 +1,7 @@
 {
+  "trial_ends_notice": "Tu prueba termina en {{time}}.",
+  "plan_ends_notice": "Tu plan termina el {{date}}.",
+  "plan_ended_notice": "Tu plan ha terminado. Las copias de archivos se conservan un mes; suscríbete pronto para restaurarlas.",
   "restore_on_start_label": "Copias para restaurar al iniciar (opcional; puedes pedírselo al agente en cualquier momento)",
   "sandbox_homepage": "Página de inicio del sandbox",
   "console_title": "Consola",
