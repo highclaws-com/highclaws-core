@@ -914,19 +914,6 @@ const connectorProviderOptions = [
       home_channel: { required: false, validator: '^oc_[A-Za-z0-9]+$' }
     }
   },
-  {
-    label: 'NaoNao (闹闹)',
-    value: 'NaoNao',
-    keysSchema: {
-      bot_token: { required: true, validator: '^nn_bot_[A-Za-z0-9_-]+$' },
-      allow_all_users: { type: 'checkbox', default: true, validator: '^(true|false)$' },
-      allowed_users: {
-        required: false,
-        validator: '^[^,\\s]+(,[^,\\s]+)*$',
-        disabled: (v) => v.allow_all_users
-      }
-    }
-  },
   { label: 'Weixin (微信)', value: 'Weixin', keysSchema: {} },
   {
     label: 'LINE',
@@ -949,6 +936,19 @@ const connectorProviderOptions = [
       allowed_users: { required: false, validator: '^\\+[1-9]\\d{6,14}(,\\+[1-9]\\d{6,14})*$', disabled: (v) => v.allow_all_users },
       home_channel: { required: false, validator: '^.*$' },
       home_channel_name: { required: false, validator: '^.*$' }
+    }
+  },
+  {
+    label: 'NaoNao (闹闹)',
+    value: 'NaoNao',
+    keysSchema: {
+      bot_token: { required: true, validator: '^nn_bot_[A-Za-z0-9_-]+$' },
+      allow_all_users: { type: 'checkbox', default: true, validator: '^(true|false)$' },
+      allowed_users: {
+        required: false,
+        validator: '^[^,\\s]+(,[^,\\s]+)*$',
+        disabled: (v) => v.allow_all_users
+      }
     }
   },
 ]
