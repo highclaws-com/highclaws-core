@@ -85,13 +85,11 @@ const message = computed(() => {
       .map(([unit, value]) => new Intl.NumberFormat(i18next.language, {
         style: 'unit', unit, unitDisplay: 'long'
       }).format(value))
-    // Space digits from Chinese or Japanese units: `2天3小时` -> `2 天 3 小时`.
-    const cjkSpaced = new Intl.ListFormat(i18next.language, {
-      style: 'long', type: 'unit'
-    }).format(time)
-      .replace(/(\d)(?=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}])/gu, '$1 ')
-      .replace(/([\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}])(?=\d)/gu, '$1 ')
-    return t('trial_ends_notice', { time: cjkSpaced })
+    return t('trial_ends_notice', {
+      time: new Intl.ListFormat(i18next.language, {
+        style: 'long', type: 'unit'
+      }).format(time)
+    })
   }
 
   const sub = subscription.value
