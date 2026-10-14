@@ -1,7 +1,9 @@
 {
   "trial_ends_notice": "無料体験はあと {{time}} で終了します。",
   "plan_ends_notice": "プランは {{date}} に終了します。",
-  "plan_ended_notice": "プランは終了しました。ファイルバックアップは 1 か月保存されます。復元するには早めにご登録ください。",
+  "ended_notice": "{{subject}}は終了しました。ファイルバックアップは 1 か月保存されます。復元するには早めにご登録ください。",
+  "ended_subject_plan": "プラン",
+  "ended_subject_trial": "無料体験",
   "restore_on_start_label": "起動時に復元するバックアップ（任意、いつでもエージェントに復元を依頼できます）",
   "sandbox_homepage": "サンドボックスのホームページ",
   "console_title": "コンソール",

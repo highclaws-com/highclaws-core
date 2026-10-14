@@ -16,10 +16,11 @@ dayjs.extend(duration)
 
 const { t, i18next } = useTranslation()
 const subscription = ref(null)
+const plan = ref(null)
 const trial = ref(null)
 const now = ref(Date.now())
 let timer
-let countdownTimer
+let previewTimer
 let mounted = false
 
 if (import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true') {
@@ -31,9 +32,10 @@ if (import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true') {
       cycle_end: new Date(now.value + 3 * 86400000).toISOString()
     }
     if (scenario === 'trial') {
+      plan.value = { monthly_quota__trial_hours: 1 }
       trial.value = {
-        month_trial_started_at: new Date(now.value - 3600000).toISOString(),
-        monthly_trial_seconds: 7200,
+        month_trial_started_at: new Date(now.value).toISOString(),
+        monthly_trial_seconds: 3600,
         trial_exhausted: false
       }
     }
@@ -59,7 +61,14 @@ const planEnded = computed(() => {
 
 const message = computed(() => {
   if (!subscription.value) return ''
-  if (planEnded.value) return t('plan_ended_notice')
+  if (planEnded.value) {
+    return t('ended_notice', {
+      subject: t(plan.value?.monthly_quota__trial_hours != null
+        ? 'ended_subject_trial'
+        : 'ended_subject_plan'),
+      interpolation: { escapeValue: false }
+    })
+  }
   if (!['active', 'trialing'].includes(subscription.value.paygate_status)) return ''
 
   if (trial.value?.monthly_trial_seconds != null) {
@@ -104,6 +113,7 @@ async function refresh() {
       axios.get('/billing/api/v1/quota/vps/free-trial-usage')
     ])
     subscription.value = billing.data.subscription
+    plan.value = billing.data.plan
     trial.value = usage.data
     now.value = Date.now()
   } finally {
@@ -112,17 +122,20 @@ async function refresh() {
 }
 
 onMounted(() => {
-  countdownTimer = setInterval(() => { now.value = Date.now() }, 1000)
-  if (import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true') return
-  mounted = true
-  refresh()
-  window.addEventListener('focus', refresh)
+  if (import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true') {
+    // Layout preview advances the mock clock one minute per second.
+    previewTimer = setInterval(() => { now.value += 60000 }, 1000)
+  } else {
+    mounted = true
+    refresh()
+    window.addEventListener('focus', refresh)
+  }
 })
 
 onUnmounted(() => {
   mounted = false
   clearTimeout(timer)
-  clearInterval(countdownTimer)
+  clearInterval(previewTimer)
   window.removeEventListener('focus', refresh)
 })
 </script>
