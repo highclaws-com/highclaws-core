@@ -18,10 +18,7 @@ const { t, i18next } = useTranslation()
 const subscription = ref(null)
 const plan = ref(null)
 const trial = ref(null)
-const now = ref(Date.now())
 let timer
-let previewTimer
-let mounted = false
 
 if (import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true') {
   const scenario = import.meta.env.VITE_DEBUG_PLAN_NOTICE
@@ -29,39 +26,28 @@ if (import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true') {
     subscription.value = {
       paygate_status: scenario === 'ended' ? 'canceled' : 'active',
       paygate_auto_renew: false,
-      cycle_end: new Date(now.value + 3 * 86400000).toISOString()
+      cycle_end: new Date(Date.now() + 3 * 86400000).toISOString()
     }
     if (scenario === 'trial') {
       plan.value = { monthly_quota__trial_hours: 1 }
       trial.value = {
-        month_trial_started_at: new Date(now.value).toISOString(),
         monthly_trial_seconds: 3600,
+        trial_used_seconds: 0,
         trial_exhausted: false
       }
     }
   }
 }
 
-const trialEnd = computed(() => {
-  const usage = trial.value
-  return usage?.month_trial_started_at
-    ? Date.parse(usage.month_trial_started_at) + usage.monthly_trial_seconds * 1000
-    : null
-})
-
-const planEnded = computed(() => {
+const message = computed(() => {
   const sub = subscription.value
-  return Boolean(sub && (
+  if (!sub) return ''
+
+  // Stripe statuses of a subscription that lapsed after being active.
+  if (
     ['past_due', 'unpaid', 'canceled', 'paused'].includes(sub.paygate_status)
     || trial.value?.trial_exhausted
-    || (trialEnd.value !== null && trialEnd.value <= now.value)
-    || (!sub.paygate_auto_renew && Date.parse(sub.cycle_end) <= now.value)
-  ))
-})
-
-const message = computed(() => {
-  if (!subscription.value) return ''
-  if (planEnded.value) {
+  ) {
     return t('ended_notice', {
       subject: t(plan.value?.monthly_quota__trial_hours != null
         ? 'ended_subject_trial'
@@ -69,12 +55,12 @@ const message = computed(() => {
       interpolation: { escapeValue: false }
     })
   }
-  if (!['active', 'trialing'].includes(subscription.value.paygate_status)) return ''
+  if (!['active', 'trialing'].includes(sub.paygate_status)) return ''
 
   if (trial.value?.monthly_trial_seconds != null) {
-    const end = trialEnd.value
-      ?? now.value + trial.value.monthly_trial_seconds * 1000
-    const seconds = Math.max(0, Math.ceil((end - now.value) / 60000)) * 60
+    // Remaining trial time from the billing server, rounded up to a minute.
+    const left = trial.value.monthly_trial_seconds - trial.value.trial_used_seconds
+    const seconds = Math.max(0, Math.ceil(left / 60)) * 60
     const remaining = dayjs.duration(seconds % 86400, 'seconds')
     const units = [
       ['day', Math.floor(seconds / 86400)],
@@ -92,9 +78,8 @@ const message = computed(() => {
     })
   }
 
-  const sub = subscription.value
   const end = Date.parse(sub.cycle_end)
-  if (!sub.paygate_auto_renew && end - now.value <= 7 * 24 * 60 * 60 * 1000) {
+  if (!sub.paygate_auto_renew && end - Date.now() <= 7 * 86400000) {
     return t('plan_ends_notice', {
       date: new Date(end).toLocaleDateString(i18next.language),
       interpolation: { escapeValue: false }
@@ -104,36 +89,36 @@ const message = computed(() => {
 })
 
 async function refresh() {
-  clearTimeout(timer)
-  try {
-    const [billing, usage] = await Promise.all([
-      axios.get('/billing/api/v1/subscription'),
-      axios.get('/billing/api/v1/quota/vps/free-trial-usage')
-    ])
-    subscription.value = billing.data.subscription
-    plan.value = billing.data.plan
-    trial.value = usage.data
-    now.value = Date.now()
-  } finally {
-    if (mounted) timer = setTimeout(refresh, 60000)
-  }
+  const [billing, usage] = await Promise.all([
+    axios.get('/billing/api/v1/subscription'),
+    axios.get('/billing/api/v1/quota/vps/free-trial-usage')
+  ])
+  subscription.value = billing.data.subscription
+  plan.value = billing.data.plan
+  trial.value = usage.data
 }
 
 onMounted(() => {
   if (import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true') {
-    // Layout preview advances the mock clock one minute per second.
-    previewTimer = setInterval(() => { now.value += 60000 }, 1000)
+    // Layout preview uses up one trial minute per second.
+    timer = setInterval(() => {
+      if (!trial.value) return
+      const used = trial.value.trial_used_seconds + 60
+      trial.value = {
+        ...trial.value,
+        trial_used_seconds: used,
+        trial_exhausted: used >= trial.value.monthly_trial_seconds
+      }
+    }, 1000)
   } else {
-    mounted = true
     refresh()
+    timer = setInterval(refresh, 60000)
     window.addEventListener('focus', refresh)
   }
 })
 
 onUnmounted(() => {
-  mounted = false
-  clearTimeout(timer)
-  clearInterval(previewTimer)
+  clearInterval(timer)
   window.removeEventListener('focus', refresh)
 })
 </script>
