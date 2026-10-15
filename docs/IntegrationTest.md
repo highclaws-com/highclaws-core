@@ -23,10 +23,10 @@ A `test` push publishes the CDNs for the current commit only:
 git push -f origin HEAD:test
 ```
 
-Wait until jsDelivr serves the assets (re-run the workflow if it stalls):
+Wait until GitHub Pages publishes the assets and EdgeOne serves them:
 
 ```bash
-curl -sf "https://fastly.jsdelivr.net/gh/highclaws-com/cdn-ui-landing@sha-$(git rev-parse --short=12 HEAD)/"
+curl -sf "https://assets.highclaws.com/cdn-ui-landing/sha-$(git rev-parse --short=12 HEAD)/"
 ```
 
 Keep the checkout at this commit through the central Swarm build below, so
@@ -316,7 +316,7 @@ docker exec \
   --reset-provisions
 
 git push -f origin HEAD:test
-curl -sf "https://fastly.jsdelivr.net/gh/highclaws-com/cdn-ui-landing@sha-$(git rev-parse --short=12 HEAD)/"
+curl -sf "https://assets.highclaws.com/cdn-ui-landing/sha-$(git rev-parse --short=12 HEAD)/"
 
 source ./config.local.env
 

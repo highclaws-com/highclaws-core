@@ -82,7 +82,7 @@ When adding or renaming a build-time variable, check whether to update:
 - project top-level yaml files
 - `templates/config.env`, `config.env`, and the GitHub `CONFIG_ENV` secret;
 - every workflow that runs `npm run build` directly, such as
-  `publish-jsdelivr.yml`;
+  `publish-cdn.yml`;
 
 For `.github/workflows/publish-images.yml`, this workflow decides which
 Docker images are rebuilt on a push.

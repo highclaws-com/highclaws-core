@@ -1,4 +1,4 @@
-name: Publish to jsDelivr
+name: Publish CDN assets
 
 on:
   push:
@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 env:
-  CDN_URL: https://fastly.jsdelivr.net/gh/highclaws-com
+  CDN_URL: https://assets.highclaws.com
 
 jobs:
   publish:
@@ -81,7 +81,7 @@ jobs:
         VITE_SUPPORT_EMAIL: ${{ matrix.VITE_SUPPORT_EMAIL }}
         VITE_CLI_REPO_URL: ${{ matrix.VITE_CLI_REPO_URL }}
       run: |
-        VITE_CDN_PREFIX="${CDN_URL}/${{ matrix.repository }}@${CDN_REF}"
+        VITE_CDN_PREFIX="${CDN_URL}/${{ matrix.repository }}/${CDN_REF}"
         export VITE_CDN_PREFIX
 
         npm ci --no-audit --no-fund --prefix ${{ matrix.app }}
@@ -93,37 +93,29 @@ jobs:
       env:
         CDN_REPO_TOKEN: ${{ secrets.CDN_REPO_TOKEN }}
       run: |
-        cd ${{ matrix.app }}/dist
-
-        git init --initial-branch=publish
+        REPOSITORY=${{ github.repository_owner }}/${{ matrix.repository }}
+        git clone --single-branch --branch deploy \
+          "https://x-access-token:$CDN_REPO_TOKEN@github.com/$REPOSITORY.git" \
+          "$RUNNER_TEMP/cdn"
+        cd "$RUNNER_TEMP/cdn"
         git config user.name github-actions
         git config user.email github-actions@github.com
+
+        if [ ! -d "$CDN_REF" ]; then
+          cp -a "$GITHUB_WORKSPACE/${{ matrix.app }}/dist" "$CDN_REF"
+        fi
+
+        # Only deploy pushes prune: keep this build plus the 9 most recently
+        # published others, e.g. sha-aaa..sha-jjj kept, older sha-* removed.
+        if [ "$GITHUB_REF" = refs/heads/deploy ]; then
+          for dir in sha-*; do
+            [ "$dir" = "$CDN_REF" ] && continue
+            echo "$(git log -1 --format=%ct -- "$dir") $dir"
+          done | sort -rn | tail -n +10 | cut -d' ' -f2 | xargs -r rm -rf
+        fi
+
         git add --all
-        git commit --message "Publish $GITHUB_SHA"
-
-        REPOSITORY=${{ github.repository_owner }}/${{ matrix.repository }}
-        git remote add origin \
-          https://x-access-token:$CDN_REPO_TOKEN@github.com/$REPOSITORY.git
-        git push --force origin \
-          "HEAD:refs/tags/$CDN_REF" \
-          "HEAD:$GITHUB_REF"
-
-    - name: Delete old CDN tags
-      working-directory: ${{ matrix.app }}/dist
-      run: |
-        # Fetch only refs and commits; tag dates come from commit metadata.
-        git fetch --quiet --depth=1 --filter=blob:none origin \
-          '+refs/heads/*:refs/remotes/origin/*' \
-          '+refs/tags/sha-*:refs/tags/sha-*'
-
-        # Commits that a branch currently points to, e.g. the live `deploy`.
-        git for-each-ref --format='%(objectname)' refs/remotes/origin \
-          > "$RUNNER_TEMP/branch-heads"
-
-        # Tags after the newest 10, minus tags a branch points to.
-        git for-each-ref --sort=-creatordate \
-          --format='%(objectname) %(refname:short)' 'refs/tags/sha-*' \
-          | awk 'NR == FNR { keep[$1]; next }
-                 FNR > 10 && !($1 in keep) { print $2 }' \
-              "$RUNNER_TEMP/branch-heads" - \
-          | xargs --no-run-if-empty git push --quiet origin --delete
+        if ! git diff --cached --quiet; then
+          git commit --message "Publish $GITHUB_SHA"
+          git push origin HEAD:deploy
+        fi

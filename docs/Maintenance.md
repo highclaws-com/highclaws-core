@@ -18,7 +18,7 @@ export const MODE = 'off'
 1. Set `MODE` to `notice`.
 2. Update `injected_notice_summary` and `injected_notice_detail` in
    [`app/ui_notice/src/translate.json`](../app/ui_notice/src/translate.json).
-3. Deploy the commit through the `Publish to jsDelivr` workflow.
+3. Deploy the commit through the `Publish CDN assets` workflow.
 
 The Toast is i18n-aware and resolves the user's language via `i18next-browser-languagedetector`
 (querystring → cookie → localStorage → navigator).

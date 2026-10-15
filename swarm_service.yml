@@ -509,7 +509,7 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_LANDING_NAME: ${LANDING_NAME}
-        VITE_CDN_PREFIX: ${CDN_URL}/cdn-ui-landing@sha-${SOURCE_GIT_SHA}
+        VITE_CDN_PREFIX: ${CDN_URL}/cdn-ui-landing/sha-${SOURCE_GIT_SHA}
         VITE_LEGAL_BASE_URL: https://legal.${GATEWAY_DOMAIN}
         VITE_CLI_REPO_URL: ${CLI_REPO_URL}
         VITE_SUPPORT_EMAIL: help@highclaws.com
@@ -534,7 +534,7 @@ services:
       context: ./app/ui_login
       dockerfile: Dockerfile
       args:
-        - VITE_CDN_PREFIX=${CDN_URL}/cdn-ui-login@sha-${SOURCE_GIT_SHA}
+        - VITE_CDN_PREFIX=${CDN_URL}/cdn-ui-login/sha-${SOURCE_GIT_SHA}
         - VITE_AUTH_BASE_URL=/auth
         - VITE_UI_BASE=/u
         - VITE_REDIRECT_URL_ARGKEY=next
@@ -558,7 +558,7 @@ services:
       context: ./app/ui_404
       dockerfile: Dockerfile
       args:
-        - VITE_CDN_PREFIX=${CDN_URL}/cdn-ui-404@sha-${SOURCE_GIT_SHA}
+        - VITE_CDN_PREFIX=${CDN_URL}/cdn-ui-404/sha-${SOURCE_GIT_SHA}
         - VITE_REDIRECT_URL=https://${GATEWAY_DOMAIN}/
         - VITE_REDIRECT_TIMEOUT=10
     volumes:
@@ -580,7 +580,7 @@ services:
       context: ./app/ui_console
       dockerfile: Dockerfile
       args:
-        - VITE_CDN_PREFIX=${CDN_URL}/cdn-ui-console@sha-${SOURCE_GIT_SHA}
+        - VITE_CDN_PREFIX=${CDN_URL}/cdn-ui-console/sha-${SOURCE_GIT_SHA}
         - VITE_UI_BASE=/console
         - VITE_UI_LAYOUT_DEBUG=${UI_LAYOUT_DEBUG}
         - VITE_PROVISION_API_PREFIX=/provision/api/v1/

@@ -1,7 +1,15 @@
 # CDN Setup
 
-The `publish-jsdelivr` workflow publishes built UI assets to public GitHub
-repositories for jsDelivr.
+The `publish-cdn` workflow publishes built UI assets to public GitHub
+repositories. GitHub Pages serves them through EdgeOne at
+`https://assets.highclaws.com`.
+
+Each build lives at `/<repo>/sha-<12-character-commit>/`, with the
+contents of `dist` inside that directory. A source `deploy` push retains its
+current build and the nine most recently published other builds per repository.
+Source `test` pushes and tag pushes publish without pruning, so the directory
+count can exceed ten until the next `deploy` push. Existing commit directories
+are not overwritten on reruns or when the same commit reaches `deploy`.
 
 ## Required setup
 
@@ -12,7 +20,8 @@ repositories for jsDelivr.
    app/ui_<name> -> highclaws-com/cdn-ui-<name>
    ```
 
-   CDN repositories can be empty.
+   Initialize each repository with a `deploy` branch. In **Settings → Pages**,
+   select **Deploy from a branch**, branch **deploy**, folder **/ (root)**.
 
 2. Open the
    [prefilled fine-grained token form](https://github.com/settings/personal-access-tokens/new?name=CDN+publisher&description=Push+UI+dist+to+CDN+repositories&target_name=highclaws-com&contents=write).
@@ -62,17 +71,15 @@ repositories for jsDelivr.
    Click **Add secret**. Do not add it under Environments or Organization
    secrets, and do not add it as an Actions variable.
 
-4. Ensure every `cdn-ui-*` repository has no branch or tag rules that block
-   force pushes to:
-
-   ```text
-   deploy
-   sha-*
-   v*
-   ```
+4. Allow the token to push to each CDN repository's `deploy` branch.
+   The workflow uses ordinary commits and pushes, not tags or force pushes.
 
 5. Ensure GitHub Actions is enabled in the private source repository.
 
-6. Push the `deploy` branch or a tag such as `v1.2.3` to run the workflow.
+6. Serve `assets.highclaws.com` through EdgeOne with HTTPS origin
+   `highclaws-com.github.io` and origin Host header
+   `highclaws-com.github.io`. Set the node cache TTL to one hour.
 
-No npm token, npm organization configuration, or jsDelivr account is needed.
+7. Push the `deploy` or `test` branch, or a tag, to run the workflow.
+
+No npm token or npm organization configuration is needed.
