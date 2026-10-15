@@ -581,16 +581,29 @@
         :style="{ width: '32rem', maxWidth: '90vw' }"
       >
         <div style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
+          <Message size="small" icon="pi pi-info-circle" class="mb-4">
+            {{ $t(`backup_${backup.dialog.kind}_note`) }}
+          </Message>
           <BackupBlock
             v-if="backup.dialog.visible"
             v-slot="{ triggerBackup, loading, disabled }"
             :host-url="backup.dialog.hostUrl" :kind="backup.dialog.kind"
             :file-browser-url="withPreferredSettings(`${backup.dialog.hostUrl}/file-browser/`)"
           >
-            <div class="flex mt-6" style="justify-content: center;">
+            <div class="flex items-center gap-2 mt-6">
+              <template v-if="backup.dialog.kind === 'agents'">
+                <label for="auto_backup_switch">{{ $t('auto_backup') }}</label>
+                <ToggleSwitch
+                  inputId="auto_backup_switch"
+                  :model-value="backup.dialog.autoBackupEnabled"
+                  :disabled="backup.dialog.autoBackupLoading"
+                  @update:model-value="backup.requestAutoBackup($event)"
+                />
+              </template>
               <Button
                 :label="$t('trigger_backup')"
                 icon="pi pi-save"
+                style="margin-left: auto;"
                 :loading="loading" :disabled="disabled"
                 @click="triggerBackup"
               />
@@ -1146,6 +1159,25 @@ const mockConnectors = [
 const mockAgents = [
   { id: 'default', display_name: 'Default Assistant' },
   { id: 'agent-research', display_name: 'Researcher' }
+]
+
+// Persona prompt responses per mock agent, shaped like GET /mgr/api/v1/prompt/persona.
+const mockPersonas = {
+  default: {
+    prompt: 'You are a friendly general-purpose assistant.',
+    word_count: 6,
+    word_limit: 500
+  },
+  'agent-research': {
+    prompt: 'You are a careful researcher who cites sources.',
+    word_count: 8,
+    word_limit: 500
+  }
+}
+
+// Saved persona presets, shaped like the items of GET prompts/persona.
+const mockPersonaPresets = [
+  { prompt: 'You are a concise assistant who answers in short bullet points.' }
 ]
 
 const mockModels = [
@@ -2240,11 +2272,9 @@ const activeActionItems = computed(() => {
               personaDialog.error = t('err_fetch_agents')
             } else {
               personaDialog.selectedProfile = personaDialog.agents[0].id
-              const [personas, presetRes] = await Promise.all([
+              const [personas, presetItems] = await Promise.all([
                 Promise.all(personaDialog.agents.map(agent => fetchPersonaPrompt(agent.id))),
-                axios.get(`${connectorsApiPrefix}prompts/persona`, {
-                  params: { limit: 10 }
-                })
+                fetchPersonaPresets()
               ])
               personaDialog.agents.forEach((agent, index) => {
                 personaDialog.prompts[agent.id] = personas[index].prompt || ''
@@ -2257,7 +2287,7 @@ const activeActionItems = computed(() => {
               }
               personaDialog.presets = [
                 draftPromptOption,
-                ...(presetRes.data.items || []).map(item => ({
+                ...presetItems.map(item => ({
                   ...item,
                   label: item.prompt
                 }))
@@ -2285,7 +2315,10 @@ const activeActionItems = computed(() => {
         key: 'backup_agents',
         label: t('backup_agents'),
         icon: 'pi pi-save',
-        command: () => backup.openProfileDialog('agents', node.data.hostUrl)
+        command: () => {
+          backup.openProfileDialog('agents', node.data.hostUrl)
+          backup.requestAutoBackup(null)
+        }
       },
       { key: 'sep', separator: true },
       {
@@ -2573,15 +2606,43 @@ const backup = reactive({
     )
   )),
   dialog: {
-    visible: false, kind: 'agents', hostUrl: '', headerKey: 'backup_agents'
+    visible: false, kind: 'agents', hostUrl: '', headerKey: 'backup_agents',
+    // Whether agents are backed up automatically; null while loading.
+    autoBackupEnabled: null,
+    autoBackupLoading: false
   },
   openProfileDialog(kind, hostUrl) {
     Object.assign(backup.dialog, {
       kind,
       hostUrl,
       headerKey: `backup_${kind}`,
+      autoBackupEnabled: null,
       visible: true
     })
+  },
+  // requestAutoBackup(null) reads the switch; requestAutoBackup(false) turns it off.
+  async requestAutoBackup(enabled) {
+    backup.dialog.autoBackupLoading = true
+    try {
+      if (isLayoutDebug) {
+        backup.dialog.autoBackupEnabled = enabled ?? true
+      } else {
+        const res = await axios({
+          method: enabled === null ? 'get' : 'put',
+          url: `${backup.dialog.hostUrl}/mgr/api/v1/agents/auto-backup`,
+          data: { enabled },
+          withCredentials: true
+        })
+        backup.dialog.autoBackupEnabled = res.data.enabled
+      }
+    } catch (e) {
+      console.error('Auto backup request failed:', e)
+      toast.add({
+        severity: 'error', summary: t('error'), detail: t('err_auto_backup'), life: 5000
+      })
+    } finally {
+      backup.dialog.autoBackupLoading = false
+    }
   }
 })
 
@@ -2612,14 +2673,30 @@ const personaDialog = reactive({
   click_off_toast: null
 })
 
-const fetchPersonaPrompt = async (profileId) => (
-  await axios.get(`${personaDialog.hostUrl}/mgr/api/v1/prompt/persona`, {
-    params: { profile: profileId },
-    headers: { 'Accept': 'application/json' },
-    timeout: 5000,
-    withCredentials: true
-  })
-).data
+const fetchPersonaPrompt = async (profileId) => {
+  if (isLayoutDebug) {
+    return mockPersonas[profileId]
+  } else {
+    const res = await axios.get(`${personaDialog.hostUrl}/mgr/api/v1/prompt/persona`, {
+      params: { profile: profileId },
+      headers: { 'Accept': 'application/json' },
+      timeout: 5000,
+      withCredentials: true
+    })
+    return res.data
+  }
+}
+
+const fetchPersonaPresets = async () => {
+  if (isLayoutDebug) {
+    return mockPersonaPresets
+  } else {
+    const res = await axios.get(`${connectorsApiPrefix}prompts/persona`, {
+      params: { limit: 10 }
+    })
+    return res.data.items || []
+  }
+}
 
 // Prompt of the profile selected in the dialog; switching profiles keeps other profiles' edits.
 const personaPrompt = computed({
