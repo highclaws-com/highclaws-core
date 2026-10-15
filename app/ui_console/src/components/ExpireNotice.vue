@@ -4,7 +4,6 @@
     severity="warn"
     size="small"
     closable
-    class="expire-notice"
     @close="dismiss"
   >
     {{ notice.text }}
@@ -146,11 +145,3 @@ onUnmounted(() => {
 })
 defineExpose({ refresh })
 </script>
-
-<style scoped>
-.expire-notice {
-  width: calc(100% - 2rem);
-  max-width: 1168px;
-  margin: 1rem auto 0;
-}
-</style>

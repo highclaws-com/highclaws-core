@@ -1,7 +1,7 @@
 <template>
   <Toast />
-  <ExpireNotice ref="expireNotice" />
   <div class="sandbox-view">
+    <ExpireNotice ref="expireNotice" />
     <Toolbar class="sandbox-toolbar">
       <template #start>
         <div class="flex items-center gap-2 show-deleted-control">

@@ -1,7 +1,7 @@
 {
   "trial_ends_notice": "您的试用将在 {{time}}后结束。",
   "plan_ends_notice": "您的套餐将于 {{date}} 结束，且不会自动续订。",
-  "ended_notice": "您的{{subject}}已结束。文件备份会保留一个月，若想恢复使用，请及时订阅。",
+  "ended_notice": "您的{{subject}}已结束。文件备份会保留一个月，请及时订阅以恢复使用。",
   "ended_subject_plan": "套餐",
   "ended_subject_trial": "试用",
   "restore_on_start_label": "启动时恢复的备份（可选，可随时让智能体恢复）",
