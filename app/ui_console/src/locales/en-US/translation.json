@@ -1,6 +1,6 @@
 {
   "trial_ends_notice": "Your trial ends in {{time}}.",
-  "plan_ends_notice": "Your plan ends on {{date}}.",
+  "plan_ends_notice": "Your plan ends on {{date}} and will not renew automatically.",
   "ended_notice": "{{subject}} has ended. File backups are kept for one month; subscribe soon to restore them.",
   "ended_subject_plan": "Your plan",
   "ended_subject_trial": "Your trial",

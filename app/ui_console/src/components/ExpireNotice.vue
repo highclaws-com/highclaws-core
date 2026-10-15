@@ -1,6 +1,13 @@
 <template>
-  <Message v-if="message" severity="warn" class="expire-notice">
-    {{ message }}
+  <Message
+    v-if="notice && dismissedKey !== notice.key"
+    severity="warn"
+    size="small"
+    closable
+    class="expire-notice"
+    @close="dismiss"
+  >
+    {{ notice.text }}
   </Message>
 </template>
 
@@ -18,6 +25,9 @@ const { t, i18next } = useTranslation()
 const subscription = ref(null)
 const plan = ref(null)
 const trial = ref(null)
+const dismissedKey = ref(sessionStorage.getItem('expire_notice_dismiss_key'))
+const MINUTE = dayjs.duration(1, 'minute').asMilliseconds()
+const HOUR = dayjs.duration(1, 'hour').asMilliseconds()
 let timer
 
 if (import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true') {
@@ -39,41 +49,55 @@ if (import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true') {
   }
 }
 
-const message = computed(() => {
-  const sub = subscription.value
-  if (!sub) return ''
+const notice = computed(() => {
+  if (!subscription.value) return null
 
   // Stripe statuses of a subscription that lapsed after being active.
   if (
-    ['past_due', 'unpaid', 'canceled', 'paused'].includes(sub.paygate_status)
+    ['past_due', 'unpaid', 'canceled', 'paused'].includes(subscription.value.paygate_status)
     || trial.value?.trial_exhausted
   ) {
-    return t('ended_notice', {
-      subject: t(plan.value?.monthly_quota__trial_hours != null
-        ? 'ended_subject_trial'
-        : 'ended_subject_plan'),
-      interpolation: { escapeValue: false }
-    })
+    return {
+      key: 'ended_notice',
+      text: t('ended_notice', {
+        subject: t(plan.value?.monthly_quota__trial_hours != null
+          ? 'ended_subject_trial'
+          : 'ended_subject_plan'),
+        interpolation: { escapeValue: false }
+      })
+    }
   }
-  if (!['active', 'trialing'].includes(sub.paygate_status)) return ''
+  if (!['active', 'trialing'].includes(subscription.value.paygate_status)) return null
 
   if (trial.value?.monthly_trial_seconds != null) {
-    // Remaining trial time from the billing server.
     const left = trial.value.monthly_trial_seconds - trial.value.trial_used_seconds
-    return t('trial_ends_notice', {
-      time: dayjs.duration(left, 'seconds').humanize()
-    })
+    return {
+      key: 'trial_ends_notice',
+      text: t('trial_ends_notice', {
+        time: dayjs.duration(left, 'seconds').humanize()
+      })
+    }
   }
 
-  const end = Date.parse(sub.cycle_end)
-  if (!sub.paygate_auto_renew && end - Date.now() <= 7 * 86400000) {
-    return t('plan_ends_notice', {
-      date: new Date(end).toLocaleDateString(i18next.language),
-      interpolation: { escapeValue: false }
-    })
+  const end = Date.parse(subscription.value.cycle_end)
+  if (
+    !subscription.value.paygate_auto_renew
+    && end - Date.now() <= dayjs.duration(7, 'days').asMilliseconds()
+  ) {
+    return {
+      key: 'plan_ends_notice',
+      text: t('plan_ends_notice', {
+        date: new Date(end).toLocaleDateString(i18next.language),
+        interpolation: { escapeValue: false }
+      })
+    }
   }
-  return ''
+  return null
 })
+
+const dismiss = () => {
+  sessionStorage.setItem('expire_notice_dismiss_key', dismissedKey.value = notice.value?.key)
+}
 
 async function refresh() {
   const [billing, usage] = await Promise.all([
@@ -83,6 +107,21 @@ async function refresh() {
   subscription.value = billing.data.subscription
   plan.value = billing.data.plan
   trial.value = usage.data
+
+  let delay = HOUR
+  if (notice.value?.key === 'trial_ends_notice') {
+    const remaining = dayjs.duration(
+      trial.value.monthly_trial_seconds - trial.value.trial_used_seconds,
+      'seconds'
+    ).asMilliseconds()
+    if (remaining <= HOUR) {
+      delay = MINUTE
+    } else {
+      delay = Math.min(HOUR, remaining - HOUR)
+    }
+  }
+  clearTimeout(timer)
+  timer = setTimeout(refresh, delay)
 }
 
 onMounted(() => {
@@ -99,13 +138,12 @@ onMounted(() => {
     }, 1000)
   } else {
     refresh()
-    timer = setInterval(refresh, 60000)
     window.addEventListener('focus', refresh)
   }
 })
 
 onUnmounted(() => {
-  clearInterval(timer)
+  clearTimeout(timer)
   window.removeEventListener('focus', refresh)
 })
 </script>

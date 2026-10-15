@@ -1,6 +1,6 @@
 {
   "trial_ends_notice": "Seu teste termina em {{time}}.",
-  "plan_ends_notice": "Seu plano termina em {{date}}.",
+  "plan_ends_notice": "Seu plano termina em {{date}} e não será renovado automaticamente.",
   "ended_notice": "{{subject}} terminou. Os backups de arquivos são mantidos por um mês; assine em breve para restaurá-los.",
   "ended_subject_plan": "Seu plano",
   "ended_subject_trial": "Seu teste",

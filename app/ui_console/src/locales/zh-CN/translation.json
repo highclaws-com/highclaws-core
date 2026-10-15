@@ -1,6 +1,6 @@
 {
   "trial_ends_notice": "您的试用将在 {{time}}后结束。",
-  "plan_ends_notice": "您的套餐将于 {{date}} 结束。",
+  "plan_ends_notice": "您的套餐将于 {{date}} 结束，且不会自动续订。",
   "ended_notice": "您的{{subject}}已结束。文件备份会保留一个月，若想恢复使用，请及时订阅。",
   "ended_subject_plan": "套餐",
   "ended_subject_trial": "试用",

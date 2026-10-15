@@ -1,6 +1,6 @@
 {
   "trial_ends_notice": "Deine Testphase endet in {{time}}.",
-  "plan_ends_notice": "Dein Tarif endet am {{date}}.",
+  "plan_ends_notice": "Dein Tarif endet am {{date}} und wird nicht automatisch verlängert.",
   "ended_notice": "{{subject}} ist abgelaufen. Dateisicherungen werden einen Monat aufbewahrt; abonniere rechtzeitig, um sie wiederherzustellen.",
   "ended_subject_plan": "Dein Tarif",
   "ended_subject_trial": "Deine Testphase",

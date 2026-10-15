@@ -1,6 +1,6 @@
 {
   "trial_ends_notice": "無料体験はあと {{time}}で終了します。",
-  "plan_ends_notice": "プランは {{date}} に終了します。",
+  "plan_ends_notice": "プランは {{date}} に終了し、自動更新されません。",
   "ended_notice": "{{subject}}は終了しました。ファイルバックアップは 1 か月保存されます。復元するには早めにご登録ください。",
   "ended_subject_plan": "プラン",
   "ended_subject_trial": "無料体験",

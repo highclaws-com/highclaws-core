@@ -1,6 +1,6 @@
 {
   "trial_ends_notice": "Votre essai se termine dans {{time}}.",
-  "plan_ends_notice": "Votre forfait se termine le {{date}}.",
+  "plan_ends_notice": "Votre forfait se termine le {{date}} et ne sera pas renouvelé automatiquement.",
   "ended_notice": "{{subject}} a pris fin. Les sauvegardes de fichiers sont conservées un mois ; abonnez-vous rapidement pour les restaurer.",
   "ended_subject_plan": "Votre forfait",
   "ended_subject_trial": "Votre essai",

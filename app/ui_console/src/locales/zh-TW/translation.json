@@ -1,6 +1,6 @@
 {
   "trial_ends_notice": "您的試用將在 {{time}}後結束。",
-  "plan_ends_notice": "您的方案將於 {{date}} 結束。",
+  "plan_ends_notice": "您的方案將於 {{date}} 結束，且不會自動續訂。",
   "ended_notice": "您的{{subject}}已結束。檔案備份會保留一個月，若想恢復使用，請及時訂閱。",
   "ended_subject_plan": "方案",
   "ended_subject_trial": "試用",
