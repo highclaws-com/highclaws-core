@@ -46,8 +46,6 @@
       </template>
     </Toolbar>
 
-    <ExpireNotice />
-
     <!-- Main Content -->
     <main class="main-container">
       <router-view />
@@ -65,7 +63,6 @@ import Toolbar from 'primevue/toolbar'
 import Button from 'primevue/button'
 import Menu from 'primevue/menu'
 import Drawer from 'primevue/drawer'
-import ExpireNotice from './components/ExpireNotice.vue'
 
 const { i18next, t } = useTranslation()
 const primevue = usePrimeVue()

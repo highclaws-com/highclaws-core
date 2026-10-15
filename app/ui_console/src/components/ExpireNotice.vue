@@ -138,14 +138,13 @@ onMounted(() => {
     }, 1000)
   } else {
     refresh()
-    window.addEventListener('focus', refresh)
   }
 })
 
 onUnmounted(() => {
   clearTimeout(timer)
-  window.removeEventListener('focus', refresh)
 })
+defineExpose({ refresh })
 </script>
 
 <style scoped>

@@ -1,5 +1,6 @@
 <template>
   <Toast />
+  <ExpireNotice ref="expireNotice" />
   <div class="sandbox-view">
     <Toolbar class="sandbox-toolbar">
       <template #start>
@@ -10,7 +11,12 @@
       </template>
       <template #end>
         <div class="flex gap-2">
-          <Button :label="$t('refresh')" icon="pi pi-refresh" severity="secondary" @click="refreshViewList" />
+          <Button
+            :label="$t('refresh')"
+            icon="pi pi-refresh"
+            severity="secondary"
+            @click="refreshViewList(); expireNotice.refresh()"
+          />
           <Button :label="$t('create')" icon="pi pi-plus" severity="primary" @click="createSandboxDialog.open()" />
         </div>
       </template>
@@ -977,6 +983,7 @@ import BackupBlock from './components/BackupBlock.vue'
 import AgentManagerDialog from './components/AgentManagerDialog.vue'
 import ConnectorManagerDialog from './components/ConnectorManagerDialog.vue'
 import CreateSandboxDialog from './components/CreateSandboxDialog.vue'
+import ExpireNotice from './components/ExpireNotice.vue'
 import UsageChart from './components/UsageChart.vue'
 import openaiIcon from './assets/openai.svg'
 import openrouterIcon from './assets/openrouter.svg'
@@ -1000,6 +1007,7 @@ const { t, i18next } = useTranslation()
 const toast = useToast()
 const router = useRouter()
 const createSandboxDialog = ref()
+const expireNotice = ref()
 const isInitialDebouncing = ref(true)
 const expandedKeys = ref({})
 
