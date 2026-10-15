@@ -58,23 +58,10 @@ const message = computed(() => {
   if (!['active', 'trialing'].includes(sub.paygate_status)) return ''
 
   if (trial.value?.monthly_trial_seconds != null) {
-    // Remaining trial time from the billing server, rounded up to a minute.
+    // Remaining trial time from the billing server.
     const left = trial.value.monthly_trial_seconds - trial.value.trial_used_seconds
-    const seconds = Math.max(0, Math.ceil(left / 60)) * 60
-    const remaining = dayjs.duration(seconds % 86400, 'seconds')
-    const units = [
-      ['day', Math.floor(seconds / 86400)],
-      ['hour', remaining.hours()],
-      ['minute', remaining.minutes()]
-    ]
-    const time = units.filter(([, value]) => value > 0)
-      .map(([unit, value]) => new Intl.NumberFormat(i18next.language, {
-        style: 'unit', unit, unitDisplay: 'long'
-      }).format(value))
     return t('trial_ends_notice', {
-      time: new Intl.ListFormat(i18next.language, {
-        style: 'long', type: 'unit'
-      }).format(time)
+      time: dayjs.duration(left, 'seconds').humanize()
     })
   }
 
