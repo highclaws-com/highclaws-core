@@ -153,7 +153,7 @@ def sandbox_provision_start(
         raise HTTPException(status_code=400, detail=f"Unsupported VPS tier: {tier}")
 
     quota = None
-    if uid not in [0, 1]:
+    if uid != 0:
         try:
             quota = billing_enforcer.require_avail_vps_quota(uid)
             # If we sent this heartbeat before the quota check, then a denied

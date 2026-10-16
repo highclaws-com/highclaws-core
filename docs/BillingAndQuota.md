@@ -343,8 +343,8 @@ time again. Once the first heartbeat saves a new start, the second leaves it
 unchanged.
 
 Provision-time enforcement lives in `app/rq_provision/billing_enforcer.py` and
-is called from sandbox creation in `app/rq_provision/main.py` for non-admin
-users.
+is called from sandbox creation in `app/rq_provision/main.py` for users other
+than UID `0`.
 
 Before creating a sandbox, provisioning:
 
@@ -356,35 +356,42 @@ Before creating a sandbox, provisioning:
 
 `guard_units()` takes a Postgres advisory transaction lock, sums active sandbox
 `vps_unit` values for the user, and rejects the request if the new sandbox
-would exceed `total_vps_units`. A sandbox whose provisioning failed still
-counts until the user deletes it, matching the sandbox list and account usage.
+would exceed `total_vps_units`. Failed and deleting sandboxes do not count,
+e.g. a user can create a new sandbox right after deleting one.
 It also counts orphan buckets: running units plus orphan buckets may not
 exceed `total_vps_units`, e.g. with 1 unit and 1 orphan bucket, a new sandbox
 must recover that orphan (`bkt_quota_exceeded`). Deleting with
 `preserve_bkt=true` keeps this total.
 
-Admin user `uid == 1` bypasses billing checks.
+UID `0` (gateway bootstrap) bypasses billing checks. UID `1` (admin) is
+billed like any other user; it owns the shared model pool, not sandboxes, and
+is not expected to create any.
 
 Background enforcement also lives in `app/rq_provision/billing_enforcer.py`. It
 runs as an RQ scheduler worker and repeats every
 `VPS_BILLING_ENFORCER_POLL_SECONDS`, default `60`.
 
-Each cycle finds non-admin users with active `Sandbox` and `ProvisionVPS` rows.
+Each cycle finds users other than UID `0` with active `Sandbox` and
+`ProvisionVPS` rows.
 For each user, it sends a free-trial heartbeat and then reconciles actual VPS
 usage.
 
 Reconciliation deletes sandboxes when:
 
-- The free trial is exhausted: sandboxes are deleted with
-  `preserve_bkt=False`, so their buckets are deleted too.
+- The free trial is exhausted: all sandboxes are deleted with
+  `preserve_bkt=True`, so their buckets become orphan backups.
 - Active VPS units exceed the user's current `total_vps_units`: excess
   sandboxes are deleted with `preserve_bkt=True`, so their buckets become
   orphan backups.
 
-Each cycle also deletes all orphan backups of users who have lost entitlement:
-`total_vps_units` is `0` (no `active` or `trialing` subscription) or the free
-trial is exhausted. A user who still has entitlement keeps their orphan
-backups.
+Each cycle also deletes orphan backups older than `ORPHAN_BKT_RETENTION_DAYS`
+(default `30`) of users who have lost entitlement: `total_vps_units` is `0` (no
+`active` or `trialing` subscription) or the free trial is exhausted. A user who
+still has entitlement keeps their orphan backups.
+
+Background enforcement only inspects sandboxes whose `Sandbox` and
+`ProvisionVPS` rows are both live (not `deleted`, `deleting` or `failure`),
+and leaves failed or deleting sandboxes for the user to delete or retry.
 
 Storage-slot enforcement is intentionally loose: it is strict only when
 creating a sandbox. For example, a user who downgrades from 3 units to 1 can

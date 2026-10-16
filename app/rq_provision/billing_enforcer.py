@@ -1,19 +1,16 @@
 import json
 import os
-import time
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from collections import defaultdict
+from datetime import datetime, timedelta
 
 import psycopg
+from psycopg.rows import dict_row
 
 from task_utils import (
     UserFacingError,
-    check_and_guard_workload,
-    db_get_orphan_bkts,
     DB_URL,
     get_redis_queue,
-    provision_tables,
-    provision_summary,
     relay_sandbox_mgr_request,
 )
 
@@ -26,50 +23,54 @@ dead_status_sql = "(" + ", ".join(f"'{status}'" for status in DEAD_STATUSES) + "
 POLL_SECONDS = int(os.getenv("VPS_BILLING_ENFORCER_POLL_SECONDS", "60"))
 # Days an unentitled user's orphan bucket is kept before deletion.
 ORPHAN_BKT_RETENTION_DAYS = int(os.getenv("ORPHAN_BKT_RETENTION_DAYS", "30"))
-ACTIVE_SANDBOX_PAGE_SIZE = 100
 BILLING_API_URL = os.environ["BILLING_API_URL"].rstrip("/")
 BILLING_API_V1_URL = f"{BILLING_API_URL}/api/v1"
 
 
 ################################################################################
-# 0. common functions
+# 0. billing API
 ################################################################################
-def _get_vps_quota(uid):
+def _billing_request(url, uid=None, method="GET"):
+    headers = {"Accept": "application/json"}
+    if uid is not None:
+        headers["X-User-Uid"] = str(uid)
     req = urllib.request.Request(
-        f"{BILLING_API_V1_URL}/quota/vps",
-        headers={"Accept": "application/json", "X-User-Uid": str(uid)},
+        url,
+        data=b"" if method == "POST" else None,
+        headers=headers,
+        method=method,
     )
     with urllib.request.urlopen(req, timeout=10) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 
+def _get_vps_quota(uid):
+    return _billing_request(f"{BILLING_API_V1_URL}/quota/vps", uid=uid)
+
+
 def _free_trial_exhausted(uid):
-    req = urllib.request.Request(
-        f"{BILLING_API_V1_URL}/quota/vps/free-trial-usage",
-        headers={"Accept": "application/json", "X-User-Uid": str(uid)},
+    trial = _billing_request(
+        f"{BILLING_API_V1_URL}/quota/vps/free-trial-usage", uid=uid
     )
-    with urllib.request.urlopen(req, timeout=10) as resp:
-        trial = json.loads(resp.read().decode("utf-8"))
     return bool(trial["trial_exhausted"])
 
 
+def _entitled(uid, quota):
+    return quota["total_vps_units"] > 0 and not _free_trial_exhausted(uid)
+
+
 def trial_heartbeat(uid):
-    req = urllib.request.Request(
-        f"{BILLING_API_URL}/internal/vps/trial-heartbeat/{uid}",
-        data=b"",
-        headers={"Accept": "application/json", "Content-Type": "application/json"},
-        method="POST",
+    _billing_request(
+        f"{BILLING_API_URL}/internal/vps/trial-heartbeat/{uid}", method="POST"
     )
-    with urllib.request.urlopen(req, timeout=10) as resp:
-        pass
 
 
 ################################################################################
-# 1. those used by main.py
+# 1. provision-time checks, used by main.py
 ################################################################################
 def require_avail_vps_quota(uid):
     quota = _get_vps_quota(uid)
-    if quota["total_vps_units"] <= 0 or _free_trial_exhausted(uid):
+    if not _entitled(uid, quota):
         raise UserFacingError("vps_quota_denied", "No available VPS quota")
     return quota
 
@@ -78,8 +79,8 @@ def _count_active_units_and_orphan_bkts(cur, uid):
     cur.execute(f'''
         SELECT
             (
-                -- A failed sandbox stays listed, so it keeps its units until
-                -- the user deletes it.
+                -- Failed and deleting sandboxes free their units, e.g. a user
+                -- can create a new sandbox right after deleting one.
                 SELECT COALESCE(SUM(def.vps_unit), 0)
                 FROM "Sandbox" def
                 WHERE def.user_uid = %s
@@ -98,15 +99,15 @@ def _count_active_units_and_orphan_bkts(cur, uid):
 
 
 def guard_units(cur, uid, quota, vps_unit):
-    if quota is None: return
-    cur.execute("SELECT pg_advisory_xact_lock(%s, %s)", (LOCK_CLASS, uid))
-    active_units, orphan_bkts = _count_active_units_and_orphan_bkts(cur, uid)
-    if active_units + vps_unit > quota["total_vps_units"]:
-        raise UserFacingError("vps_quota_exceeded", "VPS quota exceeded")
-    # Each sandbox unit owns one bucket, either running or orphan, e.g. with
-    # 2 units: 1 running + 1 orphan -> a new sandbox must recover the orphan.
-    if active_units + orphan_bkts + vps_unit > quota["total_vps_units"]:
-        raise UserFacingError("bkt_quota_exceeded", "Storage quota exceeded")
+    if quota is not None:
+        cur.execute("SELECT pg_advisory_xact_lock(%s, %s)", (LOCK_CLASS, uid))
+        active_units, orphan_bkts = _count_active_units_and_orphan_bkts(cur, uid)
+        if active_units + vps_unit > quota["total_vps_units"]:
+            raise UserFacingError("vps_quota_exceeded", "VPS quota exceeded")
+        # Each sandbox unit owns one bucket, either running or orphan, e.g. with
+        # 2 units: 1 running + 1 orphan -> a new sandbox must recover the orphan.
+        if active_units + orphan_bkts + vps_unit > quota["total_vps_units"]:
+            raise UserFacingError("bkt_quota_exceeded", "Storage quota exceeded")
 
 
 def bkt_quota_full(uid):
@@ -117,250 +118,231 @@ def bkt_quota_full(uid):
 
 
 ################################################################################
-# 2. those used by worker
+# 2. background enforcement, run by the worker
 ################################################################################
-def _active_user_vps_rows(uid):
-    rows = []
-    page = 0
-    while True:
-        page_rows = provision_summary(
-            uid,
-            "Sandbox",
-            provision_tables,
-            result_src=provision_tables,
-            limit=ACTIVE_SANDBOX_PAGE_SIZE,
-            page=page,
-        )
-        # provision_summary does not filter deleting and failure
-        rows.extend(
-            row for row in page_rows
-            if row["status"] not in DEAD_STATUSES
-            and row.get("ProvisionVPS_status") not in DEAD_STATUSES
-        )
-        if len(page_rows) < ACTIVE_SANDBOX_PAGE_SIZE:
-            break
-        page += 1
-        time.sleep(1)
-    return rows
+def _live_sandboxes_by_user():
+    # Live sandboxes of each billed user, newest first, e.g.
+    # {42: [{"provision_id": "sbx-C", "vps_unit": 1, "host": ...}, ...]}
+    with psycopg.connect(DB_URL) as conn, conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(f'''
+            SELECT def.user_uid, def.provision_id, def.vps_unit,
+                   proxy.result->>'host' AS host
+            FROM "Sandbox" def
+            JOIN "ProvisionVPS" vps ON def.provision_id = vps.provision_id
+            LEFT JOIN "ProvisionProxy" proxy
+                   ON def.provision_id = proxy.provision_id
+            WHERE def.user_uid != 0
+              AND def.status NOT IN {dead_status_sql}
+              AND vps.status NOT IN {dead_status_sql}
+            ORDER BY def.user_uid, def.init_timestamp DESC
+        ''')
+        rows = cur.fetchall()
+
+    sandboxes_by_user = defaultdict(list)
+    for row in rows:
+        sandboxes_by_user[row["user_uid"]].append(row)
+    return sandboxes_by_user
 
 
-def _record_latest_user_disk_activity(uid, overviews):
-    last_disk_activity_at = None
-    for overview in overviews:
-        for disk in overview.get("disks", {}).get("disks", []):
-            if not disk.get("last_accessed_at"):
-                continue
-            accessed_at = datetime.fromisoformat(
-                str(disk["last_accessed_at"]).replace("Z", "+00:00")
+def _fetch_overviews(uid, sandboxes):
+    # Overviews of the sandboxes that answered, keyed by provision_id.
+    # A sandbox still installing may have no proxy host yet; it is skipped.
+    overviews = {}
+    for sandbox in sandboxes:
+        if sandbox["host"] is None:
+            continue
+        try:
+            overviews[sandbox["provision_id"]] = relay_sandbox_mgr_request(
+                uid,
+                f'https://{sandbox["host"]}/mgr/api/v1/overview',
+                "GET",
             )
-            if last_disk_activity_at is None or accessed_at > last_disk_activity_at:
-                last_disk_activity_at = accessed_at
-
-    if last_disk_activity_at is None:
-        return None
-
-    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
-        cur.execute('''
-            UPDATE "BillingUsage"
-            SET last_disk_activity_at = CASE
-                WHEN last_disk_activity_at IS NULL OR last_disk_activity_at < %s THEN %s
-                ELSE last_disk_activity_at
-            END
-            WHERE uid = %s
-              AND period_closed_at IS NULL
-              AND month_start <= now()
-              AND month_end > now()
-        ''', (last_disk_activity_at, last_disk_activity_at, uid))
-    return last_disk_activity_at
+        except Exception as e:
+            print(
+                f'Sandbox overview fetch failed for uid={uid}, '
+                f'provision_id={sandbox["provision_id"]}: '
+                f'{type(e).__name__}: {e}',
+                flush=True,
+            )
+    return overviews
 
 
 def _mark_sandboxes_ever_ready(uid, provision_ids):
-    if not provision_ids:
-        return
-
-    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
-        cur.execute('''
-            UPDATE "Sandbox"
-            SET ever_ready = TRUE
-            WHERE user_uid = %s
-              AND provision_id = ANY(%s)
-              AND ever_ready = FALSE
-        ''', (uid, provision_ids))
+    if provision_ids:
+        with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
+            cur.execute('''
+                UPDATE "Sandbox"
+                SET ever_ready = TRUE
+                WHERE user_uid = %s
+                  AND provision_id = ANY(%s)
+                  AND ever_ready = FALSE
+            ''', (uid, provision_ids))
 
 
-def _reconcile_user_vps(uid, rows):
+def _record_latest_user_disk_activity(uid, overviews):
+    last_disk_activity_at = max(
+        (
+            datetime.fromisoformat(disk["last_accessed_at"])
+            for overview in overviews
+            for disk in overview.get("disks", {}).get("disks", [])
+            if disk.get("last_accessed_at")
+        ),
+        default=None,
+    )
 
-    redis_queue = get_redis_queue("default")
-    check_and_guard_workload(redis_queue)
+    if last_disk_activity_at is not None:
+        with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
+            cur.execute('''
+                UPDATE "BillingUsage"
+                SET last_disk_activity_at = GREATEST(last_disk_activity_at, %s)
+                WHERE uid = %s
+                  AND period_closed_at IS NULL
+                  AND month_start <= now()
+                  AND month_end > now()
+            ''', (last_disk_activity_at, uid))
+    return last_disk_activity_at
 
-    if not rows:
-        return {"deleted": 0, "reason": "no_active_vps"}
+
+def _reconcile_user_vps(uid, sandboxes):
+    from main import sandbox_provision_delete
 
     if _free_trial_exhausted(uid):
-        to_delete = rows
+        to_delete = sandboxes
         reason = "trial_hours_exceeded"
     else:
         to_delete = []
         reason = "within_quota"
 
-        quota = _get_vps_quota(uid)
-        running_units = sum(row["vps_unit"] for row in rows)
-        quota_units = quota['total_vps_units']
+        running_units = sum(sandbox["vps_unit"] for sandbox in sandboxes)
+        quota_units = _get_vps_quota(uid)["total_vps_units"]
         print(
             f"checking VPS units: uid={uid}, running_units={running_units}, "
             f"quota_units={quota_units}",
             flush=True,
         )
-        while running_units > quota_units:
-            row = rows.pop(0)
-            to_delete.append(row)
-            running_units -= row["vps_unit"]
+        # Delete the newest sandboxes first until usage fits the quota, e.g.
+        # newest-first units [2, 1, 1] with quota 2 -> delete only the first.
+        for sandbox in sandboxes:
+            if running_units <= quota_units:
+                break
+            to_delete.append(sandbox)
+            running_units -= sandbox["vps_unit"]
             reason = "vps_units_exceeded"
 
     deleted = 0
-    from main import sandbox_provision_delete
-    for row in to_delete:
+    for sandbox in to_delete:
         print(
             f"forcing sandbox deletion: uid={uid}, "
-            f"provision_id={row['provision_id']}, reason={reason}",
+            f"provision_id={sandbox['provision_id']}, reason={reason}",
             flush=True,
         )
         try:
             sandbox_provision_delete(
-                row["provision_id"],
+                sandbox["provision_id"],
                 preserve_bkt=True,
                 uid=uid,
             )
             deleted += 1
         except Exception as e:
-            print(f"delete enqueue failed for {row['provision_id']}: {type(e).__name__}: {e}", flush=True)
+            print(f"delete enqueue failed for {sandbox['provision_id']}: {type(e).__name__}: {e}", flush=True)
 
     return {"deleted": deleted, "reason": reason}
 
 
+def _enforce_user(uid, sandboxes):
+    overviews = _fetch_overviews(uid, sandboxes)
+
+    try:
+        _mark_sandboxes_ever_ready(uid, list(overviews))
+    except Exception as e:
+        print(
+            f"Sandbox ready marker failed for uid={uid}: "
+            f"{type(e).__name__}: {e}",
+            flush=True,
+        )
+
+    last_disk_activity_at = None
+    try:
+        last_disk_activity_at = _record_latest_user_disk_activity(
+            uid, overviews.values()
+        )
+    except Exception as e:
+        print(
+            f"Sandbox usage reconcile failed for uid={uid}: "
+            f"{type(e).__name__}: {e}",
+            flush=True,
+        )
+
+    try:
+        trial_heartbeat(uid)
+        return {
+            "uid": uid,
+            "last_disk_activity_at": (
+                last_disk_activity_at.isoformat()
+                if last_disk_activity_at else None
+            ),
+            **_reconcile_user_vps(uid, sandboxes),
+        }
+    except Exception as e:
+        print(f"VPS billing reconcile failed for uid={uid}: {type(e).__name__}: {e}", flush=True)
+        return None
+
+
 def _delete_unentitled_orphan_bkts():
+    from main import sandbox_orphan_bkt_delete
+
+    # Orphan buckets past retention, e.g. {42: ["sbx-A", "sbx-B"]}.
+    # COALESCE(last_timestamp, init_timestamp) is when the sandbox was
+    # deleted (or last renamed).
     with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         cur.execute('''
-            SELECT DISTINCT def.user_uid
+            SELECT def.user_uid, def.provision_id
             FROM "Sandbox" def
             JOIN "ProvisionBkt" bkt ON def.provision_id = bkt.provision_id
-            WHERE def.user_uid NOT IN (0, 1)
+            WHERE def.user_uid != 0
               AND def.status = 'deleted'
               AND bkt.status = 'success'
-        ''')
-        users = [row[0] for row in cur.fetchall()]
+              AND COALESCE(def.last_timestamp, def.init_timestamp)
+                  < now() - make_interval(days => %s)
+        ''', (ORPHAN_BKT_RETENTION_DAYS,))
+        expired_bkts_by_user = defaultdict(list)
+        for uid, provision_id in cur.fetchall():
+            expired_bkts_by_user[uid].append(provision_id)
 
-    from main import sandbox_orphan_bkt_delete
-    for uid in users:
+    for uid, provision_ids in expired_bkts_by_user.items():
         try:
-            if (
-                _get_vps_quota(uid)["total_vps_units"] > 0
-                and not _free_trial_exhausted(uid)
-            ):
-                continue
-            for orphan in db_get_orphan_bkts(uid, limit=100):
-                # created_at is when the sandbox was deleted (or last renamed).
-                if orphan["created_at"] > datetime.now(timezone.utc) - timedelta(
-                    days=ORPHAN_BKT_RETENTION_DAYS
-                ):
-                    continue
-                print(
-                    f"deleting orphan bucket of unentitled user: uid={uid}, "
-                    f"provision_id={orphan['provision_id']}",
-                    flush=True,
-                )
-                sandbox_orphan_bkt_delete(orphan["provision_id"], uid=uid)
+            if not _entitled(uid, _get_vps_quota(uid)):
+                for provision_id in provision_ids:
+                    print(
+                        f"deleting orphan bucket of unentitled user: uid={uid}, "
+                        f"provision_id={provision_id}",
+                        flush=True,
+                    )
+                    sandbox_orphan_bkt_delete(provision_id, uid=uid)
         except Exception as e:
             print(f"orphan bucket cleanup failed for uid={uid}: {type(e).__name__}: {e}", flush=True)
 
 
 def _billing_enforcer_repeat():
-    queue = get_redis_queue(BILLING_QUEUE)
     results = []
-    users = []
 
+    sandboxes_by_user = {}
     try:
-        with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
-            cur.execute(f'''
-                SELECT DISTINCT def.user_uid
-                FROM "Sandbox" def
-                JOIN "ProvisionVPS" vps ON def.provision_id = vps.provision_id
-                WHERE def.user_uid NOT IN (0, 1)
-                  AND def.status NOT IN {dead_status_sql}
-                  AND vps.status NOT IN {dead_status_sql}
-            ''')
-            users = [row[0] for row in cur.fetchall()]
+        sandboxes_by_user = _live_sandboxes_by_user()
     except Exception as e:
         print(f"VPS billing active_users query failed: {type(e).__name__}: {e}", flush=True)
 
-    for uid in users:
-        try:
-            rows = _active_user_vps_rows(uid)
-        except Exception as e:
-            print(
-                f"Active sandbox query failed for uid={uid}: "
-                f"{type(e).__name__}: {e}",
-                flush=True,
-            )
-            continue
-
-        last_disk_activity_at = None
-        overviews = []
-        ready_provision_ids = []
-        for row in rows:
-            try:
-                overview = relay_sandbox_mgr_request(
-                    uid,
-                    f'https://{row["ProvisionProxy_result"]["host"]}/mgr/api/v1/overview',
-                    "GET",
-                )
-                overviews.append(overview)
-                ready_provision_ids.append(row["provision_id"])
-            except Exception as e:
-                print(
-                    f'Sandbox overview fetch failed for uid={uid}, '
-                    f'provision_id={row["provision_id"]}: '
-                    f'{type(e).__name__}: {e}',
-                    flush=True,
-                )
-
-        try:
-            _mark_sandboxes_ever_ready(uid, ready_provision_ids)
-        except Exception as e:
-            print(
-                f"Sandbox ready marker failed for uid={uid}: "
-                f"{type(e).__name__}: {e}",
-                flush=True,
-            )
-
-        try:
-            last_disk_activity_at = _record_latest_user_disk_activity(uid, overviews)
-        except Exception as e:
-            print(
-                f"Sandbox usage reconcile failed for uid={uid}: "
-                f"{type(e).__name__}: {e}",
-                flush=True,
-            )
-
-        try:
-            trial_heartbeat(uid)
-            results.append({
-                "uid": uid,
-                "last_disk_activity_at": (
-                    last_disk_activity_at.isoformat()
-                    if last_disk_activity_at else None
-                ),
-                **_reconcile_user_vps(uid, rows.copy()),
-            })
-        except Exception as e:
-            print(f"VPS billing reconcile failed for uid={uid}: {type(e).__name__}: {e}", flush=True)
+    for uid, sandboxes in sandboxes_by_user.items():
+        result = _enforce_user(uid, sandboxes)
+        if result is not None:
+            results.append(result)
 
     try:
         _delete_unentitled_orphan_bkts()
     except Exception as e:
         print(f"orphan bucket cleanup query failed: {type(e).__name__}: {e}", flush=True)
 
-    queue.enqueue_in(
+    get_redis_queue(BILLING_QUEUE).enqueue_in(
         timedelta(seconds=POLL_SECONDS),
         "billing_enforcer._billing_enforcer_repeat",
         job_id=BILLING_JOB_ID
@@ -368,6 +350,9 @@ def _billing_enforcer_repeat():
     return results
 
 
+################################################################################
+# 3. entrypoint
+################################################################################
 def main():
     queue = get_redis_queue(BILLING_QUEUE)
     queue.enqueue("billing_enforcer._billing_enforcer_repeat", job_id=BILLING_JOB_ID)
