@@ -409,9 +409,7 @@ def list_orphan_bkt(
     return {
         "items": orphans,
         "total_records": orphans[0]["total_count"] if orphans else 0,
-        "bkt_quota_full": (
-            uid not in [0, 1] and billing_enforcer.bkt_quota_full(uid)
-        ),
+        "bkt_quota_full": billing_enforcer.bkt_quota_full(uid),
     }
 
 
