@@ -1,4 +1,5 @@
 import os
+import ssl
 import json
 import math
 import time
@@ -655,21 +656,26 @@ def db_release_claimed_bkts(bkt_rids, uid, claimed_by_provision_id):
 # CA certificates
 #####################
 ROOT_CA_URL = os.getenv('ROOT_CA_URL', "https://localhost:9000")
-ROOT_CA_CONFIG = os.getenv('STEP_CONFIG', "/step/config/defaults.json")
-BOOTSTRAP_FILE = os.getenv('BOOTSTRAP_FILE', "/root/.step/config/defaults.json")
 
 
-def _certs_cli_get_fingerprint():
-    with open(ROOT_CA_CONFIG, 'r') as fh:
-        j = json.load(fh)
-    return j.get('fingerprint', 'N/A')
+def _fetch_root_ca_fingerprint():
+    with urllib.request.urlopen(
+        f"{ROOT_CA_URL}/roots.pem",
+        context=ssl._create_unverified_context(),
+        timeout=10,
+    ) as response:
+        roots_pem = response.read()
+    result = subprocess.run(
+        ["step", "certificate", "fingerprint", "-"],
+        input=roots_pem, capture_output=True, check=True,
+    )
+    return result.stdout.decode().strip()
 
 
 def certs_cli_bootstrap():
-    fingerprint = _certs_cli_get_fingerprint()
     cmd = [
         "step", "ca", "bootstrap", "--force",
-        "--ca-url", ROOT_CA_URL, "--fingerprint", fingerprint
+        "--ca-url", ROOT_CA_URL, "--fingerprint", _fetch_root_ca_fingerprint()
     ]
     subprocess.run(cmd, capture_output=True, text=True, check=True)
 
@@ -677,15 +683,20 @@ def certs_cli_bootstrap():
 def certs_cli_gen_token(subject):
     cmd = [
         "step", "ca", "token", subject, "--force",
-        "--password-file", "/step/secrets/password"
+        "--password-file", "/dev/stdin"
     ]
-    result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+    result = subprocess.run(
+        cmd,
+        input=os.environ["STEPCA_INIT_PASSWORD"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
     token = result.stdout.strip()
 
-    fingerprint = _certs_cli_get_fingerprint()
     return dict(
         token=token,
-        root_ca_fingerprint=fingerprint,
+        root_ca_fingerprint=_fetch_root_ca_fingerprint(),
         root_ca_url=ROOT_CA_URL
     )
 
@@ -697,12 +708,18 @@ import jwt as pyjwt
 from jwt.exceptions import InvalidTokenError
 
 JWT_SECRET_URL = os.getenv('JWT_SECRET_URL')
+JWT_SECRET_CACHE_SECONDS = 15
+_jwt_secret_cache = (None, 0.0)
 
 
 def _get_jwt_secret():
-    req = urllib.request.Request(JWT_SECRET_URL)
-    with urllib.request.urlopen(req, timeout=5) as response:
-        secret = response.read().decode('utf-8')
+    global _jwt_secret_cache
+    secret, fetched_at = _jwt_secret_cache
+    if secret is None or time.monotonic() - fetched_at > JWT_SECRET_CACHE_SECONDS:
+        req = urllib.request.Request(JWT_SECRET_URL)
+        with urllib.request.urlopen(req, timeout=5) as response:
+            secret = response.read().decode('utf-8')
+        _jwt_secret_cache = (secret, time.monotonic())
     return secret
 
 

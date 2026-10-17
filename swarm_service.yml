@@ -735,6 +735,7 @@ services:
       - BILLING_API_URL=http://billing:8000
       - ADMISSION_URL=http://admission:8000
       - PROMETHEUS_URL=http://prometheus:9090
+      - STEPCA_INIT_PASSWORD=${STEPCA_INIT_PASSWORD}
     deploy:
       replicas: ${RQ_API_REPLICAS}
       update_config:
@@ -744,12 +745,8 @@ services:
         gateway.protect: '["/api"]'
         gateway.internal: '["/internal"]'
         gateway.port: 8000
-      placement:
-        constraints:
-          - node.labels.control == true
     volumes:
       - ./app/rq_provision/cloud-init:/cloud-init
-      - step_data:/step
     depends_on:
       - step_ca
       - rq_redis

@@ -85,8 +85,8 @@ Ensure the new root now shows `"active": true` and the old root shows
 ## Step 4: Restart Caching Services
 
 > [!CAUTION]
-> `rq_api` caches the Root CA fingerprint on boot. You must restart it so it
-> can hand out the new fingerprint to booting gateways, otherwise they will fail
+> `rq_api` pins the Root CA on boot to sign CA tokens. You must restart it so
+> it can keep issuing tokens to booting gateways, otherwise they will fail
 > verification and crash.
 
 **Command (Swarm):**

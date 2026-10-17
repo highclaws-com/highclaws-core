@@ -81,6 +81,11 @@ Step root CA fingerprint
 
 The fingerprint prevents a MITM from substituting a different private CA.
 
+`rq_api` hands both out through `/api/v1/certs_token`. It does not mount
+`step_data`, so it can run on any node. It reads the fingerprint of the first
+(active) root from `https://step_ca:9000/roots.pem` over the internal network,
+and signs one-time tokens with the `STEPCA_INIT_PASSWORD` environment variable.
+
 List the private roots and identify the active one:
 
 ```sh
