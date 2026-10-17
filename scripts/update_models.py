@@ -27,6 +27,7 @@ MODEL_REMAPPINGS = {
         "claude-opus-5-5": "anthropic/claude-opus-5-5",
         "gpt-6.1-sol": "openai/gpt-6.1-sol",
         "gpt-6-astra": "openai/gpt-6-astra",
+        "deepseek-flash": "deepseek/deepseek-flash",
         "highclaws-flash": "deepseek/deepseek-flash",
         "highclaws-pro": "openai/gpt-6.1-sol",
     },

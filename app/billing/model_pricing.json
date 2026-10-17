@@ -8,6 +8,11 @@
     "output_price": 0.28,
     "cache_read_price": 0.0028
   },
+  "highclaws/gemini-3.8-flash-high": {
+    "input_price": 0.75,
+    "output_price": 3.75,
+    "cache_read_price": 0.075
+  },
   "highclaws/claude-haiku-5-5": {
     "input_price": 0.1,
     "output_price": 0.5,
@@ -32,10 +37,10 @@
     "cache_read_price": 1,
     "cache_write_price": 12.5
   },
-  "highclaws/gemini-3.8-flash-high": {
-    "input_price": 0.75,
-    "output_price": 3.75,
-    "cache_read_price": 0.075
+  "highclaws/deepseek-flash": {
+    "input_price": 0.15,
+    "output_price": 0.6,
+    "cache_read_price": 0.003
   },
   "highclaws/highclaws-flash": {
     "input_price": 0.15,
