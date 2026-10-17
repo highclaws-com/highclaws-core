@@ -646,6 +646,68 @@ services:
       - gateway_net
       - proxy_net
 
+  # HTTP calls among these services go one way, with no loop:
+  # rq_provision -> billing -> admission.
+  # Listed dependencies first: admission, billing, then rq_*.
+  admission:
+    # Singleton: host capacity and usage are held in process-local memory;
+    # multiple replicas can return inconsistent candidates after load balancing.
+    image: ghcr.io/highclaws-com/service-admission:latest
+    build:
+      context: ./app/admission
+      dockerfile: Dockerfile
+    environment:
+      - PYTHONUNBUFFERED=1
+      - CLOUD_INIT_SPEC_PROVIDER_VPS=${CLOUD_INIT_SPEC_PROVIDER_VPS:?}
+      - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
+      - CODE_EXPIRY_HOURS=${ADMISSION_CODE_EXPIRY_HOURS}
+    volumes:
+      - ./secrets/provision:/secrets:ro
+      - ./app/rq_provision/cloud-init:/cloud-init:ro
+    deploy:
+      mode: global # Enforce singleton on the sole control node.
+      labels:
+        gateway.route: admission
+        gateway.protect: '["/api"]'
+        gateway.internal: '["/internal"]'
+        gateway.port: 8000
+      placement:
+        constraints:
+          - node.labels.control == true
+    networks:
+      - gateway_net
+      - proxy_net
+
+  admission_worker:
+    # Singleton: waitlist candidates are selected without SKIP LOCKED;
+    # multiple instances could send duplicate invitation emails.
+    image: ghcr.io/highclaws-com/service-admission:latest
+    build:
+      context: ./app/admission
+      dockerfile: Dockerfile
+    command: ["python", "worker.py"]
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
+      - ADMISSION_URL=http://admission:8000
+      - AUTH_URL=http://auth:19721
+      - CODE_EXPIRY_HOURS=${ADMISSION_CODE_EXPIRY_HOURS}
+      - REACHOUT_MAX_COUNT=${ADMISSION_REACHOUT_MAX_COUNT}
+      - HOST_CAPACITY_SPARE_GIB=${HOST_CAPACITY_SPARE_GIB}
+      - GENERAL_ADMISSION_RESERVE_UNITS=${GENERAL_ADMISSION_RESERVE_UNITS}
+    volumes:
+      - ./secrets/provision:/secrets:ro
+    depends_on:
+      - admission
+    deploy:
+      mode: global # Enforce singleton on the sole control node.
+      placement:
+        constraints:
+          - node.labels.control == true
+    networks:
+      - gateway_net
+      - proxy_net
+
   billing:
     image: ghcr.io/highclaws-com/service-billing:latest
     build:
@@ -864,65 +926,6 @@ services:
           - node.labels.control == true
     networks:
       - gateway_net
-
-  admission:
-    # Singleton: host capacity and usage are held in process-local memory;
-    # multiple replicas can return inconsistent candidates after load balancing.
-    image: ghcr.io/highclaws-com/service-admission:latest
-    build:
-      context: ./app/admission
-      dockerfile: Dockerfile
-    environment:
-      - PYTHONUNBUFFERED=1
-      - CLOUD_INIT_SPEC_PROVIDER_VPS=${CLOUD_INIT_SPEC_PROVIDER_VPS:?}
-      - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
-      - CODE_EXPIRY_HOURS=${ADMISSION_CODE_EXPIRY_HOURS}
-    volumes:
-      - ./secrets/provision:/secrets:ro
-      - ./app/rq_provision/cloud-init:/cloud-init:ro
-    deploy:
-      mode: global # Enforce singleton on the sole control node.
-      labels:
-        gateway.route: admission
-        gateway.protect: '["/api"]'
-        gateway.internal: '["/internal"]'
-        gateway.port: 8000
-      placement:
-        constraints:
-          - node.labels.control == true
-    networks:
-      - gateway_net
-      - proxy_net
-
-  admission_worker:
-    # Singleton: waitlist candidates are selected without SKIP LOCKED;
-    # multiple instances could send duplicate invitation emails.
-    image: ghcr.io/highclaws-com/service-admission:latest
-    build:
-      context: ./app/admission
-      dockerfile: Dockerfile
-    command: ["python", "worker.py"]
-    environment:
-      - PYTHONUNBUFFERED=1
-      - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
-      - ADMISSION_URL=http://admission:8000
-      - AUTH_URL=http://auth:19721
-      - CODE_EXPIRY_HOURS=${ADMISSION_CODE_EXPIRY_HOURS}
-      - REACHOUT_MAX_COUNT=${ADMISSION_REACHOUT_MAX_COUNT}
-      - HOST_CAPACITY_SPARE_GIB=${HOST_CAPACITY_SPARE_GIB}
-      - GENERAL_ADMISSION_RESERVE_UNITS=${GENERAL_ADMISSION_RESERVE_UNITS}
-    volumes:
-      - ./secrets/provision:/secrets:ro
-    depends_on:
-      - admission
-    deploy:
-      mode: global # Enforce singleton on the sole control node.
-      placement:
-        constraints:
-          - node.labels.control == true
-    networks:
-      - gateway_net
-      - proxy_net
 
 networks:
   gateway_net:
