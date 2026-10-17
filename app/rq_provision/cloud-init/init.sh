@@ -13,7 +13,7 @@ git_deploy_branch=deploy
 git init
 git remote add origin $BOOTSTRAP_GIT_REMOTE
 ssh-keyscan github.com >> ~/.ssh/known_hosts
-git config --system url."https://${BOOTSTRAP_GITHUB_PAT}@github.com/".insteadOf "git@github.com:"
+git config --system url."https://x-access-token:${BOOTSTRAP_GITHUB_PAT}@github.com/".insteadOf "git@github.com:"
 git fetch --depth=1 origin $git_deploy_branch
 git checkout $git_deploy_branch
 
