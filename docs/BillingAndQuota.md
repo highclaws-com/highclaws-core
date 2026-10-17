@@ -368,13 +368,15 @@ billed like any other user; it owns the shared model pool, not sandboxes, and
 is not expected to create any.
 
 Background enforcement also lives in `app/rq_provision/billing_enforcer.py`. It
-runs as an RQ scheduler worker and repeats every
-`VPS_BILLING_ENFORCER_POLL_SECONDS`, default `60`.
+runs as a plain loop and waits `VPS_BILLING_ENFORCER_POLL_SECONDS` (default
+`60`) after each cycle ends before starting the next.
 
 Each cycle finds users other than UID `0` with active `Sandbox` and
 `ProvisionVPS` rows.
-For each user, it sends a free-trial heartbeat and then reconciles actual VPS
-usage.
+For each user, it re-reads that user's sandboxes right before enforcing, sends
+a free-trial heartbeat and then reconciles actual VPS usage. For example, if a
+cycle starts at 12:00 and reaches uid 42 at 12:40, it uses uid 42's sandboxes
+as of 12:40, not 12:00.
 
 Reconciliation deletes sandboxes when:
 

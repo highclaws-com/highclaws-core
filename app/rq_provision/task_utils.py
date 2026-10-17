@@ -880,7 +880,9 @@ def _sandbox_reload_ref_clear_and_update(
 ########################
 COOKIE_NAME = os.getenv("JWT_COOKIE_NAME", "JWT_Token")
 
-def relay_sandbox_mgr_request(user_uid, dest_url, method, payload=None):
+def relay_sandbox_mgr_request(
+    user_uid, dest_url, method, payload=None, timeout=60
+):
     token = generate_jwt(user_uid, minutes=2)
 
     parsed_url = urllib.parse.urlparse(dest_url)
@@ -909,7 +911,7 @@ def relay_sandbox_mgr_request(user_uid, dest_url, method, payload=None):
         method=method
     )
     try:
-        with urllib.request.urlopen(req, timeout=60) as response:
+        with urllib.request.urlopen(req, timeout=timeout) as response:
             result_body = response.read().decode('utf-8')
             return json.loads(result_body) if result_body else {}
     except urllib.error.HTTPError as e:

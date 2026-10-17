@@ -806,8 +806,8 @@ services:
       - proxy_net
 
   rq_billing_enforcer:
-    # Singleton: the recurring reconciliation loop has no DB-wide lock and
-    # relies on one fixed RQ job ID to avoid duplicate scheduling.
+    # Singleton: the recurring reconciliation loop has no DB-wide lock, so a
+    # second replica would send duplicate delete requests for the same sandbox.
     image: ghcr.io/highclaws-com/service-rq-provision:latest
     build:
       context: ./app/rq_provision
