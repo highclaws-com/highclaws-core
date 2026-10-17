@@ -28,6 +28,15 @@
   the better alternative before implementing. Do not silently override
   the requirement or blindly implement it.
 - Do not add complexity when it can be avoided.
+- Avoid giving one thing a second name. Unless a new name is required,
+  every assignment, argument, copy, or install keeps the existing name:
+  no alias variable, no renamed file or command, no added or stripped
+  extension.
+  - Bad: `baz = bar`. Good: use `bar` directly.
+  - Bad: `sandbox_files = read_hermes_configs()`.
+    Good: `configs = read_hermes_configs()`.
+  - Bad: `COPY overwrite-agent-init.sh /usr/local/bin/overwrite-agent-init`.
+    Good: `COPY overwrite-agent-init.sh /usr/local/bin/overwrite-agent-init.sh`.
 - Fix the direct cause in its owning layer with the smallest clean change; broaden the change only when it simplifies architecture and reduces total complexity, never to add workarounds or fallbacks.
 
 - Do not modify or remove existing comments or logging statements without a strong reason discussed with the user; silently deleting either is a violation.
