@@ -31,6 +31,9 @@ DB_ENTITLEMENT_FIELDS=[
 ]
 
 ADMISSION_URL = os.environ.get("ADMISSION_URL", "http://admission:8000")
+# Set only by app/billing/docker-compose.yml: skips the admission
+# capacity check at checkout, so billing runs without admission.
+BILLING_TEST = os.environ.get("BILLING_TEST") == "1"
 LIKELY_ACTIVE_STATUSES = ("active", "trialing", "past_due")
 ENTITLED_STATUSES = ("active", "trialing")
 CHECKOUT_CAPACITY_LOCK_ID = 42001
@@ -1142,7 +1145,7 @@ def _checkout_plan(
             # Invite-code checkout is gated by code validity; this capacity gate
             # only blocks organic checkout when general availability is gone.
             requested_vps_units = (plan["active_usage_bar__vps_unit"] or 0) * quantity
-            if requested_vps_units > 0 and not invite_code:
+            if requested_vps_units > 0 and not invite_code and not BILLING_TEST:
                 cur.execute('SELECT pg_advisory_xact_lock(%s)', (CHECKOUT_CAPACITY_LOCK_ID,))
                 try:
                     availability = _admission_request(
