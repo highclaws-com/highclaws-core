@@ -157,6 +157,8 @@ def _seed_billing_plans_from_stripe(cur):
                     f"Stripe price {price.id} is missing lookup_key"
                 )
 
+            # Same paygate_price_id: update that row in place.
+            # New paygate_price_id: keep the old row for existing subscriptions,
             cur.execute('''
                 UPDATE "BillingPlans"
                 SET price_internal_key = NULL
@@ -313,22 +315,17 @@ def _init_db_schema():
                     ON "BillingSubs" (paygate_status)
                     WHERE paygate_status IN ('active', 'trialing', 'past_due')
                 ''')
-                # Supports the S3 usage refresh worker scanning open usage periods in month_start order.
+                # Supports the S3 worker's id cursor over open usage periods.
                 cur.execute('''
-                    CREATE INDEX IF NOT EXISTS "idx_BillingUsage_open_periods"
-                    ON "BillingUsage" (month_start)
+                    CREATE INDEX IF NOT EXISTS "idx_BillingUsage_open_by_id"
+                    ON "BillingUsage" (id)
                     WHERE period_closed_at IS NULL
                 ''')
-                # Supports current open usage joins by subscription for quota and subscription APIs.
+                # Supports open usage lookups by uid: model usage accumulation,
+                # rq disk activity updates, and admission code redemption.
                 cur.execute('''
-                    CREATE INDEX IF NOT EXISTS "idx_BillingUsage_open_by_sub"
-                    ON "BillingUsage" (sub_id, month_start DESC)
-                    WHERE period_closed_at IS NULL
-                ''')
-                # Supports scanning inactive users by their current usage period disk activity.
-                cur.execute('''
-                    CREATE INDEX IF NOT EXISTS "idx_BillingUsage_last_disk_activity_at"
-                    ON "BillingUsage" (last_disk_activity_at)
+                    CREATE INDEX IF NOT EXISTS "idx_BillingUsage_open_by_uid"
+                    ON "BillingUsage" (uid)
                     WHERE period_closed_at IS NULL
                 ''')
 
