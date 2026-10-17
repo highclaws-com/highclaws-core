@@ -18,11 +18,21 @@ jobs:
     steps:
     - uses: actions/checkout@v6
 
+    - name: Detect change
+      id: changed
+      uses: ./.github/actions/detect-change
+      with:
+        # Redeploy only when publish-cdn.yml publishes cdn-ui-notice/sha-<commit>,
+        # otherwise the Worker would point at a missing CDN folder.
+        path: app/ui_notice/
+
     - uses: actions/setup-node@v6
+      if: steps.changed.outputs.changed == 'true'
       with:
         node-version: 24
 
     - name: Deploy notice Worker
+      if: steps.changed.outputs.changed == 'true'
       env:
         CONFIG_ENV: ${{ secrets.CONFIG_ENV }}
       run: |

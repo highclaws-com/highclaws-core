@@ -51,18 +51,31 @@ jobs:
     steps:
     - uses: actions/checkout@v6
 
+    - name: Detect change
+      id: changed
+      uses: ./.github/actions/detect-change
+      with:
+        path: ${{ matrix.app }}/
+        # Test builds need every CDN folder at sha-<HEAD>, even without UI changes.
+        always: ${{ github.ref == 'refs/heads/test' }}
+
     - name: Checkout tutorial
-      if: matrix.app == 'app/ui_console'
+      if: >-
+        steps.changed.outputs.changed == 'true'
+        && matrix.app == 'app/ui_console'
       run: git submodule update --init app/ui_console/tutorial
 
     - uses: actions/setup-node@v6
+      if: steps.changed.outputs.changed == 'true'
       with:
         node-version: 24
 
     - name: Set CDN ref
+      if: steps.changed.outputs.changed == 'true'
       run: echo "CDN_REF=sha-${GITHUB_SHA:0:12}" >> "$GITHUB_ENV"
 
     - name: Build
+      if: steps.changed.outputs.changed == 'true'
       env:
         VITE_AUTH_BASE_URL: ${{ matrix.VITE_AUTH_BASE_URL }}
         VITE_UI_BASE: ${{ matrix.VITE_UI_BASE }}
@@ -90,6 +103,7 @@ jobs:
         cp assets/* ${{ matrix.app }}/dist/assets/
 
     - name: Push dist
+      if: steps.changed.outputs.changed == 'true'
       env:
         CDN_REPO_TOKEN: ${{ secrets.CDN_REPO_TOKEN }}
       run: |

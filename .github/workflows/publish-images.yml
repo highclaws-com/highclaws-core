@@ -16,38 +16,20 @@ jobs:
     steps:
     - uses: actions/checkout@v6
 
-    - name: Detect changed images
+    - name: Detect change
+      id: changes
+      uses: ./.github/actions/detect-change
+
+    - name: Select changed images
       id: changed
       shell: bash
       env:
-        GH_TOKEN: ${{ github.token }}
+        CHANGED_ALL: ${{ steps.changes.outputs.all }}
+        CHANGED_FILES: ${{ steps.changes.outputs.files }}
       run: |
         declare -a SERVICES=()
         declare -a IMAGES=()
-
-        # Tags always rebuild every image to publish a complete versioned set.
-        if [ "$GITHUB_REF_TYPE" = tag ]; then
-          CHANGED_ALL=true
-          echo "Tag push detected; selecting all images"
-        else
-          CHANGED_ALL=false
-          BEFORE="${{ github.event.before }}"
-
-          echo "Comparing push range:"
-          echo "  before: $BEFORE"
-          echo "  after:  $GITHUB_SHA"
-
-          # Compare remotely because the shallow checkout does not contain the previous commit.
-          COMPARE_URL="repos/$GITHUB_REPOSITORY/compare/$BEFORE...$GITHUB_SHA"
-          CHANGED_FILE="$RUNNER_TEMP/changed-files"
-
-          if gh api "$COMPARE_URL" --jq '.files[].filename' > "$CHANGED_FILE"; then
-            CHANGED="$(<"$CHANGED_FILE")"
-          else
-            echo "::warning::Unable to compare push range; selecting all images"
-            CHANGED_ALL=true
-          fi
-        fi
+        CHANGED="$(jq -r '.[]' <<<"$CHANGED_FILES")"
 
         echo "Changed files:"
         echo "${CHANGED:-all}"

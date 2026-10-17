@@ -1,0 +1,66 @@
+name: Detect change
+description: Compare a push range, selecting all files for tags or forced builds.
+
+inputs:
+  path:
+    description: Directory prefix to check; empty selects any changed file.
+    default: ''
+  always:
+    description: Skip comparison and select all files.
+    default: 'false'
+
+outputs:
+  changed:
+    description: Whether the requested path needs a build.
+    value: ${{ steps.detect.outputs.changed }}
+  all:
+    description: Whether every path needs a build.
+    value: ${{ steps.detect.outputs.all }}
+  files:
+    description: JSON array of changed filenames.
+    value: ${{ steps.detect.outputs.files }}
+
+runs:
+  using: composite
+  steps:
+  - id: detect
+    shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BEFORE: ${{ github.event.before }}
+      CHECK_PATH: ${{ inputs.path }}
+      ALWAYS: ${{ inputs.always }}
+    run: |
+      FILES='[]'
+      # Tags always rebuild every image to publish a complete versioned set.
+      if [ "$GITHUB_REF_TYPE" = tag ] || [ "$ALWAYS" = true ]; then
+        CHANGED_ALL=true
+      else
+        CHANGED_ALL=false
+        echo "Comparing push range: $BEFORE...$GITHUB_SHA"
+
+        # Compare remotely because the shallow checkout does not contain the previous commit.
+        COMPARE_URL="repos/$GITHUB_REPOSITORY/compare/$BEFORE...$GITHUB_SHA"
+        if FILES="$(gh api "$COMPARE_URL" --jq '[.files[].filename]')"; then
+          FILES="$(jq -c . <<<"$FILES")"
+        else
+          echo "::warning::Unable to compare push range; selecting all paths"
+          CHANGED_ALL=true
+          FILES='[]'
+        fi
+      fi
+
+      if [ "$CHANGED_ALL" = true ]; then
+        CHANGED=true
+      else
+        CHANGED="$(jq --arg path "$CHECK_PATH" \
+          'any(.[]; startswith($path))' <<<"$FILES")"
+      fi
+
+      echo "Changed files: $FILES"
+      echo "Select all: $CHANGED_ALL; path '$CHECK_PATH' changed: $CHANGED"
+      {
+        echo "changed=$CHANGED"
+        echo "all=$CHANGED_ALL"
+        echo "files=$FILES"
+      } >> "$GITHUB_OUTPUT"
