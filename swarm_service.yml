@@ -519,6 +519,7 @@ services:
       - ./assets/favicon-32x32.png:/app/dist/assets/favicon-32x32.png:ro
       - ./assets/favicon-16x16.png:/app/dist/assets/favicon-16x16.png:ro
     deploy:
+      replicas: 2
       update_config:
         order: start-first
       labels:
@@ -544,6 +545,7 @@ services:
       - ./assets/favicon-32x32.png:/app/dist/favicon-32x32.png:ro
       - ./assets/favicon-16x16.png:/app/dist/favicon-16x16.png:ro
     deploy:
+      replicas: 2
       update_config:
         order: start-first
       labels:
@@ -566,6 +568,7 @@ services:
       - ./assets/favicon-32x32.png:/app/dist/favicon-32x32.png:ro
       - ./assets/favicon-16x16.png:/app/dist/favicon-16x16.png:ro
     deploy:
+      replicas: 2
       update_config:
         order: start-first
       labels:
@@ -594,6 +597,7 @@ services:
       - ./assets/favicon-16x16.png:/app/dist/favicon-16x16.png:ro
       - ./app/sandbox_env_default/hermes/slack-manifest.json:/app/dist/slack-manifest.json:ro
     deploy:
+      replicas: 2
       update_config:
         order: start-first
       labels:
