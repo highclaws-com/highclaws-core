@@ -121,6 +121,7 @@
   "err_connector_name_too_long": "Name must be 128 characters or fewer.",
   "err_connector_name_invalid_format": "Name can only contain letters, numbers, hyphens, underscores, slashes, dots, and colons.",
   "enter_sandbox_name": "Enter sandbox name",
+  "create_sandbox": "Create Sandbox",
   "err_create_sandbox_failed": "Failed to create sandbox, please try again later.",
   "patient_wait_sandbox_ready": "Creating a sandbox can take up to 5 minutes.",
   "err_create_worktree_failed": "Failed to create worktree, please try again later.",

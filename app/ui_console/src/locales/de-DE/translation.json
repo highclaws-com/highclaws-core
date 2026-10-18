@@ -123,6 +123,7 @@
   "err_connector_name_too_long": "Der Name darf höchstens 128 Zeichen lang sein.",
   "err_connector_name_invalid_format": "Der Name darf nur Buchstaben, Zahlen, Bindestriche, Unterstriche, Schrägstriche, Punkte und Doppelpunkte enthalten.",
   "enter_sandbox_name": "Sandbox-Namen eingeben",
+  "create_sandbox": "Sandbox erstellen",
   "err_create_sandbox_failed": "Sandbox konnte nicht erstellt werden. Bitte versuchen Sie es später erneut.",
   "patient_wait_sandbox_ready": "Die Erstellung der Sandbox kann bis zu 5 Minuten dauern. Bitte haben Sie etwas Geduld!",
   "err_create_worktree_failed": "Worktree konnte nicht erstellt werden. Bitte versuchen Sie es später erneut.",

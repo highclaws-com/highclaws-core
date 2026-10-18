@@ -123,6 +123,7 @@
   "err_connector_name_too_long": "名称最多包含 128 个字符。",
   "err_connector_name_invalid_format": "名称只能包含字母、数字、连字符、下划线、斜杠、点和冒号。",
   "enter_sandbox_name": "输入沙箱名称",
+  "create_sandbox": "创建沙箱",
   "err_create_sandbox_failed": "创建沙箱失败，请稍后再试。",
   "patient_wait_sandbox_ready": "沙箱创建可长达 5 分钟，请耐心等待！",
   "err_create_worktree_failed": "创建工作树失败，请稍后再试。",

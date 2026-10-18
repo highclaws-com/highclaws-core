@@ -2,7 +2,7 @@
   <Dialog
     v-model:visible="form.visible"
     modal
-    :header="$t('create')"
+    :header="$t('create_sandbox')"
     :style="{ width: '28rem', maxWidth: '90vw' }"
   >
     <div class="flex flex-col gap-4 sandbox-form">
@@ -91,7 +91,7 @@
         </Select>
         <small
           v-if="form.selectedInitialModel?.isFree"
-          class="text-surface-500 dark:text-surface-400"
+          class="text-surface-400 dark:text-surface-500 text-xs"
         >
           {{ $t('free_model_notice') }}
         </small>

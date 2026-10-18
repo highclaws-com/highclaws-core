@@ -2059,7 +2059,7 @@ const activeActionItems = computed(() => {
               icon: 'pi pi-folder',
               command: () => {
                 createForm.subject = 'worktree'
-                createForm.headerKey = 'create'
+                createForm.headerKey = 'create_worktree'
                 createForm.name = ''
                 createForm.apiParams = () => ({
                   method: 'post',
@@ -2485,7 +2485,7 @@ const activeActionItems = computed(() => {
         icon: 'pi pi-copy',
         command: () => {
           createForm.subject = 'worktree';
-          createForm.headerKey = 'create';
+          createForm.headerKey = 'create_worktree';
           createForm.name = '';
           createForm.apiParams = () => ({
             method: 'post',
