@@ -36,18 +36,6 @@ write_files:
     encoding: b64
     content: SANDBOX_CLAWSHELL_CONFIG_IN_BASE64
 
-  - path: /opt/sandbox/mnt/sandbox.configs/hermes/.env
-    encoding: b64
-    content: SANDBOX_HERMES_ENV_IN_BASE64
-
-  - path: /opt/sandbox/mnt/sandbox.configs/hermes/config.yaml
-    encoding: b64
-    content: SANDBOX_HERMES_CONFIG_IN_BASE64
-
-  - path: /opt/sandbox/mnt/sandbox.configs/hermes/SOUL.md
-    encoding: b64
-    content: SANDBOX_HERMES_SOUL_IN_BASE64
-
 runcmd:
   # Disable swap to prevent disk thrashing and protect the host machine's IO
   - swapoff -a

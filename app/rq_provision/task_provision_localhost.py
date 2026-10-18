@@ -162,8 +162,6 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
     rendered_files = _render_files(
         parse_spec_configs(SPEC_CFG_PATH, f"localhost.{tier}"), exchange,
     )
-    hermes_dir = configs_dir / "hermes"
-    hermes_dir.mkdir(parents=True, exist_ok=True)
 
     rendered_env = rendered_files["SANDBOX_ENV_IN_BASE64"].decode()
     rendered_env = "\n".join(
@@ -175,15 +173,6 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
 
     (configs_dir / "clawshell.toml").write_bytes(
         rendered_files["SANDBOX_CLAWSHELL_CONFIG_IN_BASE64"]
-    )
-    (hermes_dir / ".env").write_bytes(
-        rendered_files["SANDBOX_HERMES_ENV_IN_BASE64"]
-    )
-    (hermes_dir / "config.yaml").write_bytes(
-        rendered_files["SANDBOX_HERMES_CONFIG_IN_BASE64"]
-    )
-    (hermes_dir / "SOUL.md").write_bytes(
-        rendered_files["SANDBOX_HERMES_SOUL_IN_BASE64"]
     )
 
     env = _evaluate_env(init_env)

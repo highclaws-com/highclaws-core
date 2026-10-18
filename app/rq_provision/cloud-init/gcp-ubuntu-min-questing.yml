@@ -31,18 +31,6 @@ write_files:
     encoding: b64
     content: SANDBOX_CLAWSHELL_CONFIG_IN_BASE64
 
-  - path: /opt/sandbox/mnt/sandbox.configs/hermes/.env
-    encoding: b64
-    content: SANDBOX_HERMES_ENV_IN_BASE64
-
-  - path: /opt/sandbox/mnt/sandbox.configs/hermes/config.yaml
-    encoding: b64
-    content: SANDBOX_HERMES_CONFIG_IN_BASE64
-
-  - path: /opt/sandbox/mnt/sandbox.configs/hermes/SOUL.md
-    encoding: b64
-    content: SANDBOX_HERMES_SOUL_IN_BASE64
-
 runcmd:
   # Install an up-to-date Docker release to mitigate the "Copy Fail" vulnerability.
   - curl --retry 5 --retry-delay 5 --retry-connrefused -fsSL https://get.docker.com -o get-docker.sh

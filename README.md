@@ -475,10 +475,6 @@ Changes to these files reach newly provisioned sandboxes without rebuilding
 `service-sandbox-env-default`:
 
 - `app/sandbox_env_default/hermes/AGENTS.md` → `/hermes/AGENTS.md`
-- `app/sandbox_env_default/hermes/env` → `/hermes/env`
-- `app/sandbox_env_default/hermes/config.yaml` → `/hermes/config.yaml`
-- `app/sandbox_env_default/hermes/SOUL.md` → `/hermes/SOUL.md` (also baked as
-  `SOUL.init.md`; rebuild if that copy matters)
 - `app/sandbox_model_proxy/clawshell.toml` → `/clawshell.toml`
 - `config.env` → `/config.env`
 - `app/rq_provision/cloud-init/*` → `/cloud-init`

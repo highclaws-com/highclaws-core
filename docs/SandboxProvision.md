@@ -64,9 +64,6 @@ Cloud-init writes bootstrap files under `/opt/sandbox`, including:
 - `/opt/sandbox/progress/tracker.sh`
 - `/opt/sandbox/mnt/sandbox.configs/AGENTS.md`
 - `/opt/sandbox/mnt/sandbox.configs/clawshell.toml`
-- `/opt/sandbox/mnt/sandbox.configs/hermes/.env`
-- `/opt/sandbox/mnt/sandbox.configs/hermes/config.yaml`
-- `/opt/sandbox/mnt/sandbox.configs/hermes/SOUL.md`
 
 Then cloud-init starts a small progress tracker and runs:
 
