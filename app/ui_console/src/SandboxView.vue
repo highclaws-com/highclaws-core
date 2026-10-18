@@ -319,8 +319,26 @@
 
       <!-- Resource Usage Dialog -->
       <Dialog v-model:visible="usageDialog.visible" modal :header="$t('resource_usage')" :style="{ width: '48rem', maxWidth: '92vw' }">
-        <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; margin-bottom: 1rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 1rem;">
+          <Button
+            type="button"
+            class="usage-node-id"
+            :label="usageDialog.nodeId"
+            icon="pi pi-copy"
+            icon-pos="right"
+            severity="secondary"
+            text
+            size="small"
+            v-tooltip.top="$t('copy')"
+            @click="
+              copyToClipboardWithToast(
+                usageDialog.nodeId,
+                'sandbox_id_copied_successfully'
+              )
+            "
+          />
           <SelectButton
+            style="flex-shrink: 0;"
             v-model="usageDialog.minutes"
             :options="usageRanges"
             option-label="label"
@@ -1094,6 +1112,7 @@ const mockNodes = [
     key: '0',
     data: {
       type: 'sandbox', name: 'very-long-sandbox-name-up-to-32c', status: 'ready',
+      node_id: '3f9c2b7e-20261018-142233',
       hostUrl: 'https://example.com', scheduledUnreadCount: 3,
       created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(),
       connectors: [
@@ -1118,7 +1137,7 @@ const mockNodes = [
   },
   {
     key: '1',
-    data: { type: 'sandbox', name: 'B', status: 'ready', hostUrl: 'https://example.com', scheduledUnreadCount: 23, created_at: new Date(Date.now() - 1000 * 60 * 10).toISOString(), connectors: [], remoteDesktopStatus: 'stopped', upstream_ip: '203.0.113.11', mapped_ports: { reverse_ssh: 10226 } },
+    data: { type: 'sandbox', name: 'B', status: 'ready', node_id: '8b1e5d0c-20261017-091504', hostUrl: 'https://example.com', scheduledUnreadCount: 23, created_at: new Date(Date.now() - 1000 * 60 * 10).toISOString(), connectors: [], remoteDesktopStatus: 'stopped', upstream_ip: '203.0.113.11', mapped_ports: { reverse_ssh: 10226 } },
     children: [
       { key: '1-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-1', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }], allAgents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }, { id: 'agent-writer', display_name: 'Writer', model_rid: null, model: null }], prompt_tokens_total: 305000, completion_tokens_total: 12000, total_tokens_used: 317000, historical_usage: { input_tokens: 305000, output_tokens: 12000 } }, children: [] },
       { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ok', hostUrl: 'https://example.com', upstream_ip: '203.0.113.11', mapped_ports: { wireguard: 10128 }, tabCount: 1, favicons: [], tabIds: ['mock-b'] } }
@@ -1219,6 +1238,7 @@ const nodes = computed(() => {
         homepage: details.homepage,
         modelProxyStats: details.modelProxyStats || {},
         provision_id: item.provision_id,
+        node_id: item.node_id,
         rid: item.id,
         remoteDesktopStatus: details.remoteDesktopStatus,
         upstream_ip: details.upstream_ip,
@@ -1804,6 +1824,7 @@ const usageDialog = reactive({
   error: '',
   minutes: 1440,
   provisionId: '',
+  nodeId: '',
   cpu: [],
   memory: [],
   memoryBytes: []
@@ -1962,6 +1983,7 @@ const activeActionItems = computed(() => {
           icon: 'pi pi-chart-line',
           command: () => {
             usageDialog.provisionId = node.key
+            usageDialog.nodeId = node.data.node_id
             usageDialog.minutes = 1440
             usageDialog.visible = true
             loadSandboxUsage()
@@ -2220,6 +2242,7 @@ const activeActionItems = computed(() => {
           icon: 'pi pi-chart-line',
           command: () => {
             usageDialog.provisionId = node.key
+            usageDialog.nodeId = node.data.node_id
             usageDialog.minutes = 1440
             usageDialog.visible = true
             loadSandboxUsage()
@@ -3544,6 +3567,20 @@ const onPageChange = (event) => {
   align-items: center;
   justify-content: flex-end;
   width: 100%;
+}
+
+/* Sandbox node ID button in the resource usage toolbar, i.e. the
+   <node_id> in <node_id>.domain.com; a narrow dialog cuts it,
+   e.g. "3f9c2b7e-20261018-142233" -> "3f9c2b7e-2026…". */
+.usage-node-id {
+  min-width: 0;
+}
+
+.usage-node-id :deep(.p-button-label) {
+  font-family: monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .model-history-content {

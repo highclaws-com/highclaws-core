@@ -200,6 +200,7 @@
   "password_copied_successfully": "Passwort wurde erfolgreich in die Zwischenablage kopiert.",
   "file_access_secret_rotated_successfully": "Zugriffsanmeldedaten wurden erfolgreich erneuert.",
   "address_copied_successfully": "Adresse wurde erfolgreich in die Zwischenablage kopiert.",
+  "sandbox_id_copied_successfully": "Sandbox-ID wurde erfolgreich in die Zwischenablage kopiert.",
   "wireguard_public_key_copied_successfully": "Der öffentliche WireGuard-Schlüssel wurde erfolgreich in die Zwischenablage kopiert.",
   "manifest_copied_successfully": "Manifest wurde erfolgreich in die Zwischenablage kopiert.",
   "rsync_example_command": "Beispielbefehl",

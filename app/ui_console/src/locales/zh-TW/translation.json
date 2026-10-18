@@ -200,6 +200,7 @@
   "password_copied_successfully": "已成功將密碼複製到剪貼簿。",
   "file_access_secret_rotated_successfully": "已成功輪換存取憑證。",
   "address_copied_successfully": "已成功將位址複製到剪貼簿。",
+  "sandbox_id_copied_successfully": "已成功將沙箱 ID 複製到剪貼簿。",
   "wireguard_public_key_copied_successfully": "WireGuard 公開金鑰已成功複製到剪貼簿。",
   "manifest_copied_successfully": "已成功將資訊清單複製到剪貼簿。",
   "rsync_example_command": "指令範例",
