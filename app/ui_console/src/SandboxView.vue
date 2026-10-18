@@ -169,7 +169,7 @@
               <div style="display: flex; gap: 0.5rem; align-items: center; color: var(--p-text-color-secondary);">
                 <a
                   v-if="slotProps.node.data.homepage === 'live'"
-                  :href="`${slotProps.node.data.hostUrl}/`"
+                  :href="withPreferredSettings(`${slotProps.node.data.hostUrl}/`)"
                   target="_blank" rel="noopener"
                   v-tooltip.top="$t('sandbox_homepage')"
                   :aria-label="$t('sandbox_homepage')"
