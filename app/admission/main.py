@@ -97,8 +97,9 @@ with psycopg.connect(DB_URL, autocommit=True) as conn:
                 CHECK (max_uses >= 1),
                 CHECK (used_count >= 0)
             );
-            CREATE INDEX IF NOT EXISTS idx_admissioncode_expires_at
-                ON "AdmissionCode" (expires_at);
+            -- Supports invite-code accounting by owner uid.
+            CREATE INDEX IF NOT EXISTS idx_admissioncode_uid
+                ON "AdmissionCode" (uid);
         ''')
 
     with conn.cursor(row_factory=dict_row) as cur:

@@ -215,7 +215,8 @@ def db_create_provision_tables(
     tables,
     extra_fields=None,
     unique_provision_id=True,
-    indexes=None
+    indexes=None,
+    user_uid_index=True
 ):
     if extra_fields is None:
         extra_fields = []
@@ -238,7 +239,9 @@ def db_create_provision_tables(
                     {fields_str}
                 )
             """)
-            cur.execute(f'CREATE INDEX IF NOT EXISTS "idx_{table}_user_uid" ON "{table}" (user_uid)')
+            # Skip when another index already starts with user_uid.
+            if user_uid_index:
+                cur.execute(f'CREATE INDEX IF NOT EXISTS "idx_{table}_user_uid" ON "{table}" (user_uid)')
             for name, columns in indexes:
                 cur.execute(f'CREATE INDEX IF NOT EXISTS "idx_{table}_{name}" ON "{table}" ({columns})')
         conn.commit()

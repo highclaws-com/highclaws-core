@@ -799,7 +799,8 @@ if __name__ == "__main__":
         indexes=[
             # help sandbox-scoped reload cleanup
             ('user_provision_profile', 'user_uid, provision_id, profile_id'),
-        ]
+        ],
+        user_uid_index=False
     )
 
     db_create_provision_tables(
@@ -816,11 +817,12 @@ if __name__ == "__main__":
         ],
         unique_provision_id=False,
         indexes=[
-            # help sandbox-scoped reload cleanup
-            ('user_provision_profile', 'user_uid, provision_id, profile_id'),
             # Help find which sandboxes use a saved model or connector.
-            ('user_ref', 'user_uid, ref_table, ref_rid')
-        ]
+            ('user_ref', 'user_uid, ref_table, ref_rid'),
+            # Help count a saved model or connector's users across all users.
+            ('ref', 'ref_table, ref_rid')
+        ],
+        user_uid_index=False
     )
 
     target_router.create_table()
