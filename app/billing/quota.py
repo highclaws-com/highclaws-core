@@ -9,6 +9,9 @@ from s3 import create_s3_client, query_s3_usage_cents, publish_s3_quota_file
 from s3 import mock_s3_usage as mock_s3_usage_file
 
 DB_URL = os.environ["DB_URL"]
+# Provider prefix of model_pricing.json keys: alias "pool-flash" is
+# billed as "{MODEL_POOL_PROVIDER}/pool-flash".
+MODEL_POOL_PROVIDER = os.environ.get("MODEL_POOL_PROVIDER")
 
 
 def quota_refresh_s3_usage_batched(s3_client, last_usage_id, limit=100):
@@ -300,7 +303,7 @@ def _sum_model_usage_events(events):
             "output_tokens": max(0, output_tokens.get("total_tokens", 0)),
         }
         for name, count in tokens.items():
-            totals[api_key][f"highclaws/{model}"][name] += count
+            totals[api_key][f"{MODEL_POOL_PROVIDER}/{model}"][name] += count
     return totals
 
 

@@ -13,6 +13,7 @@ FastAPI billing service for Stripe-backed plans, subscriptions, usage periods, a
 - `STRIPE_METADATA_TRIAL_HOURS_QUOTA_KEY`: Stripe product metadata key for trial-hours quota.
 - `STRIPE_METADATA_S3_CENTS_QUOTA_KEY`: Stripe product metadata key for S3 cents quota.
 - `STRIPE_METADATA_VPS_UNIT_QUOTA_KEY`: Stripe product metadata key for VPS unit quota.
+- `MODEL_POOL_PROVIDER`: provider prefix of `model_pricing.json` keys (e.g. `highclaws` for `highclaws/claude-opus-5-5`).
 
 ## Main APIs
 
@@ -30,7 +31,7 @@ User-facing API calls identify the user with the `X-User-Uid` header.
 
 The unusual part of this service is that one-time Stripe payments are converted into non-renewing Stripe subscriptions.
 
-`equivalent_recurring_plan()` is the key function for this flow. When a user completes Checkout in `payment` mode, the webhook handler:
+`_equivalent_recurring_plan()` is the key function for this flow. When a user completes Checkout in `payment` mode, the webhook handler:
 
 1. Takes the selected one-time `BillingPlans.id` from Stripe Checkout metadata.
 2. Finds a recurring `BillingPlans` row with the same price and quota entitlements.
@@ -128,7 +129,9 @@ To nuke all billing tables,
 DROP TABLE IF EXISTS
   "BillingPlans",
   "BillingSubs",
-  "BillingUsage"
+  "BillingUsage",
+  "ModelKeys",
+  "BillingBlockedEmail"
 CASCADE;
 ```
 and then you have to re-deploy and create tables:
