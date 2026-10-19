@@ -64,12 +64,14 @@ function getCookieOptions(req, maxAgeSeconds = null) {
  * - Computes token expiration based on `JWT_EXPIRE_DAYS` or development mode constraints.
  * - Injects standard claims along with any provided `extraFields`.
  * - Sets the cookie securely (omitting `httpOnly` only in development mode).
+ * - Records the successful login (IP and method) in AuthRecord.
  *
  * @param {Object} res - The Express response object used to set the cookie.
+ * @param {string} method - Login method, e.g. 'email_and_password' or 'google'.
  * @param {Object} [claims={}] - Additional custom claims to embed in the JWT.
  * @returns {Promise<{token: string, payload: Object}>} The generated token and its decoded payload object.
  */
-async function grantTokenAsSetCookie(req, res, claims={}) {
+async function grantTokenAsSetCookie(req, res, method, claims={}) {
   const isDev = process.env.NODE_ENV === 'development';
   const now = Math.floor(Date.now() / 1000);
   const durationSeconds = isDev ? 10 : JWT_EXPIRE_DAYS * 24 * 60 * 60;
@@ -86,6 +88,8 @@ async function grantTokenAsSetCookie(req, res, claims={}) {
   });
 
   res.cookie(JWT_COOKIE_NAME, token, getCookieOptions(req, durationSeconds));
+  const ip_addr = req.headers['x-real-ip'] || req.ip || "127.0.0.1";
+  await database.storeLoginAttempt(ip_addr, claims.uid, method, true);
   return { token, payload };
 }
 
@@ -127,7 +131,6 @@ async function login_via_email_and_password(ipAddress, email, password) {
     // 2. Verify Credentials
     if (user && user.hashed_password && await passhash.verifyPassword(user.hashed_password, password)) {
       // Success logic
-      await database.storeLoginAttempt(ipAddress, uid, true);
       return {
         pass: true,
         uid: user.uid, email, displayName: email, newlyCreated: false,
@@ -136,7 +139,7 @@ async function login_via_email_and_password(ipAddress, email, password) {
 
     } else {
       // Failure logic
-      await database.storeLoginAttempt(ipAddress, uid, false);
+      await database.storeLoginAttempt(ipAddress, uid, 'email_and_password', false);
       return {
         pass: false,
         reason: 'invalid_credentials',
@@ -313,14 +316,18 @@ function EnableOAuth2Routes(app, providers) {
                   : 'binding_failed_internal_error';
                 return res.redirect(failureUrl + errCode);
               }
-              await grantTokenAsSetCookie(req, res, {...mappedProfile, provider, uid, newlyCreated: false});
+              await grantTokenAsSetCookie(
+                req, res, provider, {...mappedProfile, provider, uid, newlyCreated: false}
+              );
 
             } else {
               const [uid, created] = await database.createOrMapUserWithOauth2(
                 provider, mappedProfile.oauth2_sub, mappedProfile
               );
               newlyCreated = created;
-              await grantTokenAsSetCookie(req, res, {...mappedProfile, provider, uid, newlyCreated});
+              await grantTokenAsSetCookie(
+                req, res, provider, {...mappedProfile, provider, uid, newlyCreated}
+              );
             }
 
             // Redirect to the original state (unencoded)
@@ -511,7 +518,7 @@ app.post('/login', async (req, res) => {
 
   if (msg.pass) {
     const claims = msg;
-    await grantTokenAsSetCookie(req, res, claims);
+    await grantTokenAsSetCookie(req, res, method, claims);
   }
   res.json(msg);
 });

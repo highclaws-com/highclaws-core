@@ -95,6 +95,9 @@ async function initializeDB(reset = false) {
         table.increments('id').primary();
         table.string('ip_address', 45).notNullable(); // IPv6 length
         table.integer('uid').references('uid').inTable('AuthUser').onDelete('CASCADE').nullable();
+        // Login method: 'email_and_password', 'email_and_verify',
+        // or an OAuth2 provider ('google', 'github')
+        table.string('method', 32).notNullable();
         table.boolean('successful').notNullable();
         table.timestamp('timestamp').defaultTo(db.fn.now());
 
@@ -420,13 +423,15 @@ async function deleteUserByUid(uid) {
  * Store login attempt
  * @param {string} ip_address
  * @param {number|null} uid - User ID if known, null otherwise
+ * @param {string} method - Login method, e.g. 'email_and_password' or 'google'
  * @param {boolean} success
  */
-async function storeLoginAttempt(ip_address, uid, success) {
+async function storeLoginAttempt(ip_address, uid, method, success) {
   try {
     await db('AuthRecord').insert({
       ip_address,
       uid, // Can be null if user not found
+      method,
       successful: success,
       timestamp: now()
     });
@@ -720,9 +725,9 @@ if (require.main === module) {
           } else {
             console.log("User has no password set (OAuth2 only?)");
           }
-          await storeLoginAttempt("127.0.0.1", user.uid, successful);
+          await storeLoginAttempt("127.0.0.1", user.uid, 'email_and_password', successful);
         } else {
-          await storeLoginAttempt("127.0.0.1", null, false);
+          await storeLoginAttempt("127.0.0.1", null, 'email_and_password', false);
           console.log("User not found.");
         }
 
