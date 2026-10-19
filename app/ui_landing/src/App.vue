@@ -252,7 +252,7 @@
                     ></div>
                   </div>
                   <!-- Screen Content -->
-                  <div class="flex justify-center bg-[#18181b] p-4 md:p-6">
+                  <div class="flex justify-center bg-[var(--p-zinc-900)] p-4 md:p-6">
                     <img
                       :src="sandboxConsoleImg"
                       class="w-full object-cover rounded-sm"
@@ -296,7 +296,7 @@
                     ></div>
                   </div>
                   <!-- Screen Content -->
-                  <div class="flex justify-center bg-[#18181b] p-4 md:p-6">
+                  <div class="flex justify-center bg-[var(--p-zinc-900)] p-4 md:p-6">
                     <img
                       :src="freeModelsImg"
                       class="w-[82%] aspect-[8/5] object-contain rounded-sm"
@@ -374,7 +374,7 @@
                     ></div>
                   </div>
                   <!-- Screen Content -->
-                  <div class="flex justify-center bg-[#18181b] p-4 md:p-6">
+                  <div class="flex justify-center bg-[var(--p-zinc-900)] p-4 md:p-6">
                     <img
                       :src="webBrowserImg"
                       class="w-full object-cover rounded-sm"
@@ -418,7 +418,7 @@
                     ></div>
                   </div>
                   <!-- Screen Content -->
-                  <div class="flex justify-center bg-[#18181b] p-4 md:p-6">
+                  <div class="flex justify-center bg-[var(--p-zinc-900)] p-4 md:p-6">
                     <img
                       :src="fileBrowserImg"
                       class="w-full object-cover rounded-sm"
@@ -462,7 +462,7 @@
                     ></div>
                   </div>
                   <!-- Screen Content -->
-                  <div class="flex justify-center bg-[#18181b] p-4 md:p-6">
+                  <div class="flex justify-center bg-[var(--p-zinc-900)] p-4 md:p-6">
                     <img
                       :src="fileViewerImg"
                       class="w-full object-cover rounded-sm"
@@ -506,7 +506,7 @@
                     ></div>
                   </div>
                   <!-- Screen Content -->
-                  <div class="flex justify-center bg-[#18181b] w-full">
+                  <div class="flex justify-center bg-[var(--p-zinc-900)] w-full">
                     <Carousel
                       :value="cronjobImages"
                       :numVisible="1"
@@ -598,7 +598,7 @@
                     ></div>
                   </div>
                   <!-- Screen Content -->
-                  <div class="flex justify-center bg-[#18181b] w-full">
+                  <div class="flex justify-center bg-[var(--p-zinc-900)] w-full">
                     <Carousel
                       :value="homepageImages"
                       :numVisible="1"
@@ -721,7 +721,7 @@
               <div class="w-3 h-3 rounded-full bg-green-400 shadow-sm"></div>
             </div>
             <!-- Terminal Content -->
-            <div class="bg-[#18181b] p-4 md:p-6 font-mono text-sm md:text-base">
+            <div class="bg-[var(--p-zinc-900)] p-4 md:p-6 font-mono text-sm md:text-base">
               <p class="m-0 mb-3 text-slate-300">
                 {{ t("agent_prompt_instruction") }}
               </p>
@@ -1275,8 +1275,8 @@ onUnmounted(() => {
 }
 
 .hero-planet {
-  --p-text-muted-color: #164e63;
-  --p-primary-color: #155e75;
+  --p-text-muted-color: var(--p-cyan-900);
+  --p-primary-color: var(--p-cyan-800);
   --planet-circle: circle 250vw at 50% calc(250vw + 2.25rem);
   margin-top: 1.5rem;
   position: relative;
@@ -1290,8 +1290,8 @@ onUnmounted(() => {
 }
 
 .p-dark .hero-planet {
-  --p-text-muted-color: #e0f2fe;
-  --p-primary-color: #67e8f9;
+  --p-text-muted-color: var(--p-sky-100);
+  --p-primary-color: var(--p-cyan-300);
 }
 
 .hero-planet::before {
@@ -1411,7 +1411,7 @@ onUnmounted(() => {
 }
 
 .reflected-section-title {
-  color: #ea580c;
+  color: var(--p-orange-600);
   letter-spacing: 0.01em;
   padding: 0 0.08em;
   background: linear-gradient(

@@ -79,11 +79,11 @@ onMounted(async () => {
 }
 
 .text-secondary {
-  color: var(--p-text-color-secondary, #6b7280);
+  color: var(--p-text-color-secondary, var(--p-gray-500));
 }
 
 .primary-link {
-  color: var(--p-primary-color, #3b82f6);
+  color: var(--p-primary-color, var(--p-blue-500));
   text-decoration: none;
   font-weight: 500;
 }

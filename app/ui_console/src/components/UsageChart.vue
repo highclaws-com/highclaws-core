@@ -187,13 +187,13 @@ onBeforeUnmount(() => {
 }
 
 .plot {
-  color: #4b5563;
+  color: var(--p-gray-600);
   width: 100%;
 }
 
 :deep(.u-cursor-x),
 :deep(.u-cursor-y) {
-  border-color: #4b5563;
+  border-color: var(--p-gray-600);
 }
 
 :deep(.u-legend .u-series:first-child) {
@@ -208,11 +208,11 @@ onBeforeUnmount(() => {
 }
 
 :global(.p-dark) .plot {
-  color: #d1d5db;
+  color: var(--p-gray-300);
 }
 
 :global(.p-dark) :deep(.u-cursor-x),
 :global(.p-dark) :deep(.u-cursor-y) {
-  border-color: #d1d5db;
+  border-color: var(--p-gray-300);
 }
 </style>
