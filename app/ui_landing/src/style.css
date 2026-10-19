@@ -3,7 +3,7 @@
 body {
   margin: 0;
   font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
-  background-color: var(--p-sky-300);
+  background-color: var(--p-sky-50);
   color: var(--p-surface-900);
 }
 

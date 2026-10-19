@@ -1265,13 +1265,13 @@ onUnmounted(() => {
 
 /* Planet surface colors: top at the horizon, bottom below the hero down to the page end */
 .main-content {
-  --planet-top: #bae6fd;
-  --planet-bottom: #38bdf8;
+  --planet-top: var(--p-sky-200);
+  --planet-bottom: var(--p-sky-300);
 }
 
 .p-dark .main-content {
-  --planet-top: #075985;
-  --planet-bottom: #082f49;
+  --planet-top: var(--p-sky-800);
+  --planet-bottom: var(--p-sky-950);
 }
 
 .hero-planet {
