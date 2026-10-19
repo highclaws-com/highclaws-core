@@ -795,6 +795,7 @@ services:
       - JWT_COOKIE_NAME=JWT_Token
       - JWT_SECRET_URL=http://auth:19721/secret
       - GATEWAY_DOMAIN=${GATEWAY_DOMAIN}
+      - MODEL_POOL_DOMAIN=${MODEL_POOL_DOMAIN}
       - GATEWAY_ADMIN_URL=http://gateway:9180/apisix/admin
       - GATEWAY_ADMIN_KEY=${GATEWAY_ADMIN_KEY}
       - LOGIN_REDIRECT_URL=https://${GATEWAY_DOMAIN}/u/login

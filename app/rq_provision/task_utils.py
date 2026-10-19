@@ -126,6 +126,7 @@ def cloud_init_inject(cloud_init, inject_files, inject_vars, EX):
     # stick with the pub domain so we don't need to worry about X-Forwarded-Host
     # see: https://github.com/apache/apisix/issues/12721
     env_gateway_domain = os.getenv('GATEWAY_DOMAIN')
+    env_model_pool_domain = os.getenv('MODEL_POOL_DOMAIN')
 
     env_sandbox_ca_callbk_sni = os.getenv('SANDBOX_CA_CALLBK_SNI')
     env_sandbox_provision_api_callbk_prefix = os.getenv('SANDBOX_PROVISION_API_CALLBK_PREFIX')
