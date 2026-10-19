@@ -439,6 +439,10 @@ def upsert_subscription(
     cur.execute('SELECT monthly_quota__s3_cents, price_cents FROM "BillingPlans" WHERE id = %s', (plan_id,))
     plan = cur.fetchone()
 
+    # Evaluated before quota_rolling: rolling closes the ended period
+    # (e.g. Sep 1 -> Oct 1) that this check looks for.
+    # Acted on after commit: cancel_subscription updates this BillingSubs
+    # row from its own connection and would block on our row lock.
     auto_cancel = _should_auto_cancel_subscription(
         cur, uid, sub_id, paygate_status, cancel_if_inactive, plan["price_cents"]
     )
