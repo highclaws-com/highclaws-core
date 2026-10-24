@@ -41,11 +41,12 @@ def task_provision_mtls_proxy(**_vars):
             ["uri", "!", "~~", "^(/file-api/wopi/|/webdav(/|$))"]
         ]
     }
-    # The relay_sandbox_mgr_request uses http://gateway/... to bypass Cloudflare, so
-    # we skip http2https for /mgr requests. But /mgr keeps requiring JWT.
+    # The relay_sandbox_mgr_request and relay_sandbox_metrics_request use
+    # http://gateway/... to bypass Cloudflare, so we skip http2https for /mgr
+    # and /node-metrics requests. Both keep requiring JWT.
     http_bypass_meta = {
         "filter": [
-            ["uri", "!", "~~", "^/mgr"]
+            ["uri", "!", "~~", "^/(mgr|node-metrics)"]
         ]
     }
     route_id = f"sandbox-{node_id}"

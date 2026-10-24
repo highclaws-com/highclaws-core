@@ -157,7 +157,7 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
     env_file = sandbox_mnt_dir / ".env"
     configs_dir = sandbox_mnt_dir / "sandbox.configs"
     agents_file = configs_dir / "AGENTS.md"
-    sandbox_mnt_dir.mkdir(parents=True, exist_ok=True)
+    configs_dir.mkdir(parents=True, exist_ok=True)
 
     rendered_files = _render_files(
         parse_spec_configs(SPEC_CFG_PATH, f"localhost.{tier}"), exchange,
