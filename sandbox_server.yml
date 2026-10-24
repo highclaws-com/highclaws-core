@@ -1036,8 +1036,9 @@ services:
       - MAX_SANDBOX_AGENTS=${MAX_SANDBOX_AGENTS}
       - SEARCH_ENGINE_URL=http://search_engine:8000
     depends_on:
+      # Wait for Hermes seeding and supervisord, e.g. for the backup restore.
       sandbox_env:
-        condition: service_started
+        condition: service_healthy
     networks:
       - sandbox_net
       - untrusted_net
