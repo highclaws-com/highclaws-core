@@ -662,16 +662,19 @@ def db_release_claimed_bkts(bkt_rids, uid, claimed_by_provision_id):
 ROOT_CA_URL = os.getenv('ROOT_CA_URL', "https://localhost:9000")
 
 
-def _fetch_root_ca_fingerprint():
+def fetch_roots_pem():
     with urllib.request.urlopen(
         f"{ROOT_CA_URL}/roots.pem",
         context=ssl._create_unverified_context(),
         timeout=10,
     ) as response:
-        roots_pem = response.read()
+        return response.read()
+
+
+def _fetch_root_ca_fingerprint():
     result = subprocess.run(
         ["step", "certificate", "fingerprint", "-"],
-        input=roots_pem, capture_output=True, check=True,
+        input=fetch_roots_pem(), capture_output=True, check=True,
     )
     return result.stdout.decode().strip()
 
