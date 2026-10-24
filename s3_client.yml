@@ -1,12 +1,12 @@
 x-seaweed: &seaweed_vols_base
-  image: chrislusf/seaweedfs
+  image: chrislusf/seaweedfs:4.48
   restart: always
   networks:
     - seaweed_net
 
 services:
   wireguard_client:
-    image: lscr.io/linuxserver/wireguard
+    image: linuxserver/wireguard:1.0.20260223-r0-ls127
     cap_add:
       - NET_ADMIN
     environment:
@@ -23,7 +23,7 @@ services:
       - seaweed_net
 
   proxy:
-    image: gogost/gost
+    image: gogost/gost:3.3.1
     restart: always
     network_mode: service:wireguard_client
     environment:
@@ -34,7 +34,7 @@ services:
       - wireguard_client
 
   seaweed_master:
-    image: chrislusf/seaweedfs
+    image: chrislusf/seaweedfs:4.48
     restart: always
     command: "master -volumeSizeLimitMB=${SEAWEED_VOLUME_SIZE_MB}"
     ports:
@@ -74,7 +74,7 @@ services:
         condition: service_healthy
 
   seaweed_filer:
-    image: chrislusf/seaweedfs
+    image: chrislusf/seaweedfs:4.48
     restart: always
     command: >
       filer

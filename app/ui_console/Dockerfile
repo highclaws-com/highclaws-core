@@ -1,4 +1,4 @@
-FROM node:20-alpine AS builder
+FROM node:24.22.1-alpine3.24 AS builder
 
 WORKDIR /app
 
@@ -19,7 +19,7 @@ ARG VITE_MAX_SANDBOX_AGENTS
 COPY . .
 RUN npm run build
 
-FROM node:20-alpine
+FROM node:24.22.1-alpine3.24
 
 WORKDIR /app
 

@@ -8,6 +8,7 @@
 - Correctness comes before simplicity. Prefer the simplest solution only among solutions that are fully correct.
 - Assume there are no existing users and no running database. Do not add backward compatibility or migration code; prioritize the cleanest correct design.
 - Never create a commit without the user's explicit approval and without first satisfying every condition the user specified for that commit.
+- Do not remind the user what remains to be committed, pushed, or deployed.
 - Keep responses and implementations concise.
 - For readable duration labels across top-level code and submodules, prefer
   Day.js `duration(value, unit).humanize()` over custom Intl formatting.

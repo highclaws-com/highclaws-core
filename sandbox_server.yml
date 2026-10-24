@@ -1,12 +1,12 @@
 services:
 
   etcd:
-    image: bitnamilegacy/etcd:3.5.11
+    image: gcr.io/etcd-development/etcd:v3.6.16
     restart: always
     volumes:
-      - etcd_data:/bitnami/etcd
+      - etcd_data:/etcd-data
     environment:
-      ALLOW_NONE_AUTHENTICATION: "yes"
+      ETCD_DATA_DIR: /etcd-data
       ETCD_ADVERTISE_CLIENT_URLS: "http://etcd:2379"
       ETCD_LISTEN_CLIENT_URLS: "http://0.0.0.0:2379"
       ETCD_AUTO_COMPACTION_MODE: "revision"
@@ -15,7 +15,7 @@ services:
       - sandbox_net
 
   node_exporter:
-    image: prom/node-exporter:v1.12.0
+    image: prom/node-exporter:v1.12.1
     restart: always
     command:
       - --path.rootfs=/host
@@ -116,7 +116,7 @@ services:
   #    gateway.port: 8080
 
   wireguard-server:
-    image: linuxserver/wireguard:1.0.20250521
+    image: linuxserver/wireguard:1.0.20260223-r0-ls127
     ports:
       - "${SANDBOX_WG_PORT:-51820}:51820/udp"
     cap_add:
@@ -136,7 +136,7 @@ services:
       - browser_egress_net
 
   proxy:
-    image: gogost/gost:3.2
+    image: gogost/gost:3.3.1
     restart: always
     network_mode: service:wireguard-server
     environment:
@@ -158,7 +158,7 @@ services:
         condition: service_started
 
   sandbox_egress_proxy:
-    image: gogost/gost:3.2
+    image: gogost/gost:3.3.1
     restart: always
     command: ["-L=tcp://:1080/wireguard-server:1080"]
     depends_on:
@@ -169,7 +169,7 @@ services:
       - untrusted_net
 
   jfs_redis:
-    image: redis:8.8.0
+    image: redis:8.8.3-trixie
     container_name: ${JFS_REDIS_CONTAINER}
     restart: always
     # expose Redis port only for testing!
@@ -384,8 +384,10 @@ services:
       - NEKO_WEBRTC_ICELITE=1 # Neko: You figure out how to reach me!
       - NEKO_SESSION_IMPLICIT_HOSTING=true # automatically grants control
       - TZ=${SANDBOX_INIT_TIME_ZONE}
-    cap_add:
-      - SYS_ADMIN
+    # Docker's default seccomp profile plus clone/clone3/setns/unshare, so
+    # Chromium can build its namespace sandbox without CAP_SYS_ADMIN.
+    security_opt:
+      - seccomp=./seccomp-chromium.json
     mem_limit: 3g
     memswap_limit: 4g
     shm_size: "1gb"
@@ -421,7 +423,7 @@ services:
       - ${HOST_DOCKER_SOCKET}:/var/run/docker.sock
 
   devtool_proxy:
-    image: gogost/gost:3.2
+    image: gogost/gost:3.3.1
     restart: always
     network_mode: service:web_browser
     command: -L tcp://:9223/127.0.0.1:9222
@@ -439,7 +441,7 @@ services:
       start_period: 20s
 
   #web_browser_test:
-  #  image: node:20-slim
+  #  image: node:24.22.1-trixie-slim
   #  working_dir: /app
   #  volumes:
   #    - ./app/web_browser/test:/app
@@ -698,7 +700,7 @@ services:
       gateway.limits: '{"conn": 120}'
 
   db:
-    image: pgvector/pgvector:pg18
+    image: pgvector/pgvector:0.8.7-pg18-trixie
     restart: always
     environment:
       POSTGRES_USER: postgres
@@ -796,7 +798,7 @@ services:
       gateway.port: 8080
 
   # event_frontend_debug:
-  #   image: node:20-slim
+  #   image: node:24.22.1-trixie-slim
   #   working_dir: /app
   #   volumes:
   #     - ./app/sandbox_event/test:/app:ro
@@ -1053,7 +1055,7 @@ services:
   # Gateway labels support only one destination port per container.
   # So we need a dedicated proxy to send home page requests to port 8089.
   sandbox_root:
-    image: gogost/gost:3.2
+    image: gogost/gost:3.3.1
     restart: always
     command: ["-L=tcp://:8089/sandbox_env:8089?limiter.in=10MB&limiter.out=10MB"]
     depends_on:

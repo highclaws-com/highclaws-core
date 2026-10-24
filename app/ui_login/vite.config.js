@@ -8,7 +8,7 @@ export default defineConfig({
   plugins: [
     vue(),
     nodePolyfills({
-      include: ['crypto', 'util', 'stream', 'events', 'buffer', 'string_decoder', 'vm'],
+      include: ['util', 'stream', 'events', 'buffer', 'string_decoder', 'vm'],
     })
   ],
   resolve: {

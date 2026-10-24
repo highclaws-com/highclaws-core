@@ -1,4 +1,4 @@
-FROM node:20-alpine AS builder
+FROM node:24.22.1-alpine3.24 AS builder
 
 WORKDIR /app
 
@@ -14,7 +14,7 @@ ARG VITE_COOKIE_DOMAIN
 ARG VITE_CLI_REPO_URL
 RUN npm run build
 
-FROM node:20-alpine
+FROM node:24.22.1-alpine3.24
 
 WORKDIR /app
 

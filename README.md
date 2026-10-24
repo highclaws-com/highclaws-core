@@ -151,12 +151,14 @@ docker exec $(docker ps -qf "name=wireguard_client") wg show # check WG stats
 To test the pooled DB endpoint locally:
 ```sh
 docker run --rm --network container:db_1-wireguard_client-1 \
-    postgres:18 psql postgresql://$DB_USER:$DB_PASS@db:5432/backend_db -c "\dt"
+    postgres:18.6-trixie psql postgresql://$DB_USER:$DB_PASS@db:5432/backend_db -c "\dt"
 ```
 
-Visit http://localhost:5433 for a `pgweb` WebUI.
+Visit http://localhost:5433 for a `pgweb` WebUI (remotely: `hc admin db --webui`).
 
 ### S3
+Note: `s3_client.yml` is a local-test example, not a production-ready S3/R2 replacement.
+
 Here is an example `.yml` to create a distributed S3 service, including vol8081, vol8082, volmeta in `./mnt`:
 ```sh
 SEAWEED_HOST0=$HOSTNAME WG_CLIENT_IP=10.8.0.2 \
@@ -236,7 +238,7 @@ docker exec $(docker ps -qf "name=wireguard-server") curl 10.8.0.2:8333   # S3
 Since wireguard-server is not the endpoint where services actually use, testing
 end-to-end DB connection usually requires testing their proxy container:
 ```sh
-docker run --rm --network g_proxy_net postgres:18 psql \
+docker run --rm --network g_proxy_net postgres:18.6-trixie psql \
     postgresql://$DB_USER:$DB_PASS@wireguard-server:5432/backend_db \
     -c "\dt"
 ```
@@ -425,7 +427,7 @@ docker exec db_1-wireguard_client-1 ping 10.8.0.51
 And on the swarm node, double check if the database is actually connected:
 ```sh
 docker run --rm --network container:$(docker ps -qf "name=wireguard-server") \
-    postgres:18 psql postgresql://$DB_USER:$DB_PASS@$WG_DB_IP:5432/backend_db -c "\dt"
+    postgres:18.6-trixie psql postgresql://$DB_USER:$DB_PASS@$WG_DB_IP:5432/backend_db -c "\dt"
 ```
 
 If remote IP is not reachable, you may need to configure remote VPS firewall
@@ -528,8 +530,8 @@ On the swarm nodes:
 Update and pre-build a VM template
 ```sh
 URL_PREFIX=https://cloud.debian.org/images/cloud
-URL_PATH=trixie/20260623-2518
-URL_IMG=debian-13-genericcloud-amd64-20260623-2518.qcow2
+URL_PATH=trixie/20261021-2638
+URL_IMG=debian-13-genericcloud-amd64-20261021-2638.qcow2
 ./scripts/pve_template_roll.sh $PVE_IP \
     ${URL_PREFIX}/${URL_PATH}/${URL_IMG}
 # To test a hello-world provisioning:

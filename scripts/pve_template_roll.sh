@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-EXAMPLE_URL="https://cloud.debian.org/images/cloud/trixie/20260525-2489/"
-EXAMPLE_URL+="debian-13-genericcloud-amd64-20260525-2489.qcow2"
+EXAMPLE_URL="https://cloud.debian.org/images/cloud/trixie/20261021-2638/"
+EXAMPLE_URL+="debian-13-genericcloud-amd64-20261021-2638.qcow2"
 
 if [ $# -ne 2 ]; then
 	echo "Example:"

@@ -74,7 +74,7 @@ docker volume inspect --format '{{ .Mountpoint }}' swarm-1_step_data
 Testing the end-to-end DB connection via `g-proxy-1`:
 ```sh
 # Optional: docker restart g-proxy-1
-docker run --rm --network g_proxy_net postgres:18 psql \
+docker run --rm --network g_proxy_net postgres:18.6-trixie psql \
     postgresql://$DB_USER:$DB_PASS@wireguard-server:5432/backend_db \
     -c "\dt"
 ```

@@ -1,14 +1,14 @@
-FROM python:3.12-slim
+FROM python:3.14.9-slim-trixie
 
 WORKDIR /app
 
 # Install uv directly
-RUN pip install --no-cache-dir uv
+RUN pip install --no-cache-dir pip==26.2.2 uv==0.13.5
 
-COPY pyproject.toml .
+COPY pyproject.toml uv.lock ./
 
-RUN uv pip compile pyproject.toml -o requirements.txt && \
-    uv pip install --system -r requirements.txt
+RUN uv sync --locked --no-dev --no-install-project --no-cache
+ENV PATH="/app/.venv/bin:${PATH}"
 
 COPY . .
 

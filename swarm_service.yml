@@ -3,12 +3,12 @@ services:
   etcd:
     # Singleton: this is a single-member etcd deployment backed by one data
     # volume; extra unclustered instances would split the gateway config state.
-    image: bitnamilegacy/etcd:3.5.11
+    image: gcr.io/etcd-development/etcd:v3.6.16
     restart: always
     volumes:
-      - etcd_data:/bitnami/etcd
+      - etcd_data:/etcd-data
     environment:
-      ALLOW_NONE_AUTHENTICATION: "yes"
+      ETCD_DATA_DIR: /etcd-data
       ETCD_ADVERTISE_CLIENT_URLS: "http://etcd:2379"
       ETCD_LISTEN_CLIENT_URLS: "http://0.0.0.0:2379"
       ETCD_AUTO_COMPACTION_MODE: "revision"
@@ -24,7 +24,7 @@ services:
   prometheus:
     # Singleton: Prometheus writes one local TSDB; multiple instances would
     # maintain divergent scrape histories instead of forming an HA pair.
-    image: prom/prometheus:v2.55.1
+    image: prom/prometheus:v3.15.1
     restart: always
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
@@ -46,7 +46,7 @@ services:
       - gateway_net
 
   node_exporter:
-    image: prom/node-exporter:v1.12.0
+    image: prom/node-exporter:v1.12.1
     restart: always
     command:
       - '--path.rootfs=/host'
@@ -102,7 +102,7 @@ services:
   grafana:
     # Singleton: Grafana stores its state in one local data volume (including
     # its SQLite database), which is not safe for concurrent replicas.
-    image: grafana/grafana:11.6.16
+    image: grafana/grafana:13.2.4
     user: root
     entrypoint:
       - sh
@@ -231,7 +231,7 @@ services:
   acme:
     # Singleton: one renewal daemon owns the shared ACME account and certificate
     # files; multiple daemons could race issuance and renewal operations.
-    image: neilpang/acme.sh:3.1.4
+    image: neilpang/acme.sh:3.1.6
     volumes:
       - acme_data:/acme.sh
     environment:
@@ -301,7 +301,7 @@ services:
   service_discovery:
     # Singleton: this process continuously reconciles shared APISIX routes;
     # multiple reconcilers could race and overwrite each other's route updates.
-    image: node:20-slim
+    image: node:24.22.1-trixie-slim
     working_dir: /app
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
@@ -329,7 +329,7 @@ services:
       - "bash"
       - "-c"
       - |
-        npm install dockerode axios pg
+        npm install --no-audit --no-fund dockerode@5.0.1 axios@1.20.0 pg@8.23.1
         node discovery.js
     deploy:
       mode: global # Enforce singleton on the sole control node.
@@ -339,7 +339,7 @@ services:
           - node.labels.control == true
 
   model_pool:
-    image: eceasy/cli-proxy-api:latest
+    image: eceasy/cli-proxy-api:v8.0.41
     environment:
       - PGSTORE_DSN=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
       - PGSTORE_SCHEMA=model_pool
@@ -371,7 +371,7 @@ services:
       endpoint_mode: dnsrr
 
   collabora_wopi:
-    image: collabora/code:25.04.9.4.1
+    image: collabora/code:26.04.5.2.1
     restart: always
     environment:
       - username=admin
@@ -610,7 +610,7 @@ services:
   rq_redis:
     # Singleton: this is a standalone Redis instance backed by one data volume;
     # extra unclustered instances would split queues, jobs, and worker state.
-    image: redis:8.8.0-trixie
+    image: redis:8.8.3-trixie
     restart: always
     command: >
       redis-server
@@ -901,7 +901,7 @@ services:
       - proxy_net
 
   rq_dashboard:
-    image: python:3.11-alpine
+    image: python:3.11.17-alpine3.24
     command:
       - sh
       - -c

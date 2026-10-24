@@ -22,12 +22,11 @@
     "ip": "1.2.3.6",
     "container": "db",
     "ssh_key": "~/.ssh/id_ed25519",
-    "ssh_usr": "changeme",
-    "web_port": 5433
+    "ssh_usr": "changeme"
   },
   "pve_base_image": {
     "url_prefix": "https://cloud.debian.org/images/cloud",
-    "url_path": "trixie/20260623-2518",
-    "url_img": "debian-13-genericcloud-amd64-20260623-2518.qcow2"
+    "url_path": "trixie/20261021-2638",
+    "url_img": "debian-13-genericcloud-amd64-20261021-2638.qcow2"
   }
 }

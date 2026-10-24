@@ -32,6 +32,25 @@ Services are defined in `sandbox_server.yml`:
 
 The commented `web_browser_test` service is not part of the production runtime.
 
+## Chromium seccomp profile
+
+`sandbox_server.yml` applies `seccomp-chromium.json` to `web_browser` so Chromium
+can use its namespace sandbox without `CAP_SYS_ADMIN`.
+
+Source: [`moby/profiles` default profile at commit
+`4b8214fc4971e06172938a1f1554ccff6647ee80`][seccomp-source]. Only two changes:
+
+- Remove the conditional `clone3` rule returning ENOSYS (errno 38).
+- Unconditionally allow `clone`, `clone3`, `setns`, and `unshare`.
+
+When updating Docker, compare against that release's default profile and reapply
+these changes as needed. Verify Chromium starts as `neko` without `--no-sandbox`.
+The local headless test exited 0 with this profile; Docker's default produced
+“No usable sandbox”. This confirms the profile works, not that every allowance
+is necessary.
+
+[seccomp-source]: https://github.com/moby/profiles/blob/4b8214fc4971e06172938a1f1554ccff6647ee80/seccomp/default.json
+
 ## Request paths
 
 The browser first loads the HighClaws UI:

@@ -11,7 +11,7 @@ echo "Installing Docker..."
 mkdir -p /etc/docker
 echo '{"userland-proxy": false}' > /etc/docker/daemon.json
 curl -fsSL https://get.docker.com -o /tmp/get-docker.sh
-VERSION=29.4.2 sh /tmp/get-docker.sh
+VERSION=29.9.2 sh /tmp/get-docker.sh
 
 systemctl enable --now docker
 until docker info >/dev/null 2>&1; do sleep 1; done
