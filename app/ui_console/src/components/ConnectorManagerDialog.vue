@@ -20,7 +20,7 @@
         <template #item="slotProps">
           <div class="profile-card">
             <Avatar
-              v-bind="avatarProps(slotProps.data.display_name)"
+              v-bind="avatarProps(slotProps.data.display_name || $t('default_agent'))"
               shape="circle"
               size="xlarge"
               class="profile-avatar"
