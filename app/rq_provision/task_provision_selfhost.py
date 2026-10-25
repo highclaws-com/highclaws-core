@@ -275,6 +275,8 @@ def task_provision_selfhost_node(tier, init_agents, node_id, **_vars):
                 ssh_copy("root", pve_ip, f"/var/lib/vz/snippets/{snippet_name}", cloud_init)
 
                 prox.nodes(node).qemu(vmid).config.post(
+                    # Start the sandbox again when the Proxmox host reboots.
+                    onboot=1,
                     cores=CORES,
                     cpu=CPU,
                     memory=required_memory * 1024,
