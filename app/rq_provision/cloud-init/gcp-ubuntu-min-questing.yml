@@ -35,6 +35,8 @@ runcmd:
   # Install an up-to-date Docker release to mitigate the "Copy Fail" vulnerability.
   - curl --retry 5 --retry-delay 5 --retry-connrefused -fsSL https://get.docker.com -o get-docker.sh
   - VERSION=29.9.2 sh get-docker.sh
+  # Disable automatic package upgrades to prevent CPU starvation during boot
+  - systemctl disable --now apt-daily.timer apt-daily-upgrade.timer
   # Disable affected kernel modules and clear caches to mitigate "Dirty Frag".
   - sh -c "printf 'install esp4 /bin/false\ninstall esp6 /bin/false\ninstall rxrpc /bin/false\n' > /etc/modprobe.d/dirtyfrag.conf; rmmod esp4 esp6 rxrpc 2>/dev/null; echo 3 > /proc/sys/vm/drop_caches; true"
   # Initial provisioning progress tracker HTTP server
