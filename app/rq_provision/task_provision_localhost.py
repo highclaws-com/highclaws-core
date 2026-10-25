@@ -48,6 +48,22 @@ def _compose(project, env_file, *args, check=True):
     return result
 
 
+def _update_collabora_hosts(flag, node_id):
+    # Add or remove "<node-id>.testbench.test:<host IP>" on the
+    # swarm-1_collabora_wopi service; Swarm then restarts Collabora.
+    entry = (
+        f"{node_id}.{os.environ['GATEWAY_DOMAIN']}"
+        f":{os.environ['LOCALHOST_PUBLIC_IP']}"
+    )
+    subprocess.run(
+        [
+            "docker", "service", "update", "--detach", flag, entry,
+            os.environ["LOCALHOST_COLLABORA_SERVICE"],
+        ],
+        check=True,
+    )
+
+
 def _prepare_runtime_binds(project, env_file, sandbox_mnt_dir):
     """Create missing directory bind sources under this sandbox's mnt root."""
     repo_dir = Path(os.environ["LOCALHOST_REPO_DIR"])
@@ -232,6 +248,11 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
         _compose(node_id, env_file, "down", "-v", "--remove-orphans", check=False)
         raise
 
+    # Collabora fetches documents from the sandbox by its public name, e.g.
+    # https://<node-id>.testbench.test/file-api/wopi/..., which no DNS serves
+    # locally. Resolve it to this host, where the central gateway listens.
+    _update_collabora_hosts("--host-add", node_id)
+
     return dict(
         provider="localhost",
         node_name=f"localhost-{node_id}",
@@ -251,4 +272,5 @@ def task_teardown_localhost_node(node_id, **_kwargs):
     repo_dir = Path(os.environ["LOCALHOST_REPO_DIR"])
     env_file = repo_dir / "mnt" / node_id / ".env"
     _compose(node_id, env_file, "down", "-v", "--remove-orphans")
+    _update_collabora_hosts("--host-rm", node_id)
     return {"status": "deleted"}

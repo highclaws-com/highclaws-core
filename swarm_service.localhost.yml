@@ -9,6 +9,8 @@ services:
       - LOCALHOST_PUBLIC_IP=${LOCALHOST_PUBLIC_IP:?Set LOCALHOST_PUBLIC_IP to an address reachable from the central gateway container}
       - LOCALHOST_HTTPS_PORT=${LOCALHOST_HTTPS_PORT:-10443}
       - LOCALHOST_WG_PORT=${LOCALHOST_WG_PORT:-15182}
+      # Swarm template, e.g. "swarm-1" -> "swarm-1_collabora_wopi".
+      - LOCALHOST_COLLABORA_SERVICE={{index .Service.Labels "com.docker.stack.namespace"}}_collabora_wopi
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ${LOCALHOST_REPO_DIR:?Set LOCALHOST_REPO_DIR to the absolute repository path}:${LOCALHOST_REPO_DIR:?Set LOCALHOST_REPO_DIR to the absolute repository path}

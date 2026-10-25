@@ -9,7 +9,10 @@ test_password='test'
 
 print_browser_access() {
     local sandbox_host=${1:-}
-    local hosts=("$GATEWAY_DOMAIN" "$STEPCA_CA_SNI" "model-pool.${GATEWAY_DOMAIN}")
+    local hosts=(
+        "$GATEWAY_DOMAIN" "$STEPCA_CA_SNI"
+        "model-pool.${GATEWAY_DOMAIN}" "office.${GATEWAY_DOMAIN}"
+    )
     if [ -n "$sandbox_host" ]; then
         hosts+=("$sandbox_host")
     fi
