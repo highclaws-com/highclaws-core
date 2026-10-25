@@ -2,10 +2,10 @@
 
 Upgrade one Proxmox host at a time.
 
-1. Shut down all VMs on the host cleanly:
+1. Shut down guests, forcing any that do not stop within 60 seconds:
 
    ```sh
-   qm stopall
+   pvenode stopall --timeout 60 --force-stop 1
    ```
 
 2. Upgrade host packages:
@@ -29,5 +29,5 @@ Upgrade one Proxmox host at a time.
 5. If VMs do not start automatically on boot:
 
    ```sh
-   qm startall
+   pvenode startall --force 1
    ```
