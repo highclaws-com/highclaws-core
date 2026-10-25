@@ -38,6 +38,7 @@ pveum acl modify /vms --users "$SANDBOX_USER" \
 
 # Disk allocation permissions live on the storage path.
 pveum acl modify "/storage/local-lvm" --users "$SANDBOX_USER" --roles "$SANDBOX_ROLE"
+pveum acl modify "/storage/local" --users "$SANDBOX_USER" --roles "$SANDBOX_ROLE"
 
 # Capacity reads live on the node path.
 pveum acl modify "/nodes" --users "$SANDBOX_USER" --roles "$SANDBOX_ROLE"
