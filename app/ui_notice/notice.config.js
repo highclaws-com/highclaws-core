@@ -1,3 +1,3 @@
 // Maintenance:
 //   MODE            — "off": normal; "notice": inject notice; "maintenance": show maintenance page.
-export const MODE = 'maintenance'
+export const MODE = 'off'
