@@ -29,7 +29,7 @@
   "completion_tokens": "生成：{{count}} 個 Token",
   "model_usage_history": "歷史統計",
   "resource_usage": "資源監控",
-  "optional_services": "可選服務",
+  "connect_local": "連接本機",
   "data_space": "資料空間",
   "range_10m": "10 分鐘",
   "range_1h": "1 小時",

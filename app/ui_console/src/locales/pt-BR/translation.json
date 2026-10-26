@@ -29,7 +29,7 @@
   "completion_tokens": "Decodificação: {{count}} tokens",
   "model_usage_history": "Estatísticas históricas",
   "resource_usage": "Monitor de recursos",
-  "optional_services": "Serviços opcionais",
+  "connect_local": "Conectar localmente",
   "data_space": "Espaço de dados",
   "range_10m": "10 min",
   "range_1h": "1 hora",

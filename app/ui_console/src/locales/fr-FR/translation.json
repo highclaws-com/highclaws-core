@@ -29,7 +29,7 @@
   "completion_tokens": "Décodé : {{count}} jetons",
   "model_usage_history": "Statistiques historiques",
   "resource_usage": "Moniteur de ressources",
-  "optional_services": "Services optionnels",
+  "connect_local": "Se connecter localement",
   "data_space": "Espace de données",
   "range_10m": "10 min",
   "range_1h": "1 heure",

@@ -29,7 +29,7 @@
   "completion_tokens": "디코드: {{count}}개 토큰",
   "model_usage_history": "사용 기록",
   "resource_usage": "리소스 모니터",
-  "optional_services": "선택적 서비스",
+  "connect_local": "로컬 연결",
   "data_space": "데이터 공간",
   "range_10m": "10분",
   "range_1h": "1시간",

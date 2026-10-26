@@ -29,7 +29,7 @@
   "completion_tokens": "Ausgabe: {{count}} Token",
   "model_usage_history": "Nutzungsverlauf",
   "resource_usage": "Ressourcenmonitor",
-  "optional_services": "Optionale Dienste",
+  "connect_local": "Lokal verbinden",
   "data_space": "Datenraum",
   "range_10m": "10 Min.",
   "range_1h": "1 Std.",

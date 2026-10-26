@@ -2122,9 +2122,9 @@ const activeActionItems = computed(() => {
           ]
         },
         {
-          key: 'optional_services',
-          label: t('optional_services'),
-          icon: 'pi pi-th-large',
+          key: 'connect_local',
+          label: t('connect_local'),
+          icon: 'pi pi-sitemap',
           items: [
             {
               key: 'connect_computer',
@@ -2158,81 +2158,6 @@ const activeActionItems = computed(() => {
                   error: null
                 })
               }
-            },
-            {
-              key: 'toggle_browser',
-              label: t(browser?.data.status !== 'ok'
-                ? 'start_browser'
-                : 'close_browser'),
-              icon: 'pi pi-globe',
-              command: async () => {
-                if (browser?.data.status !== 'ok') {
-                  toast.add({
-                    severity: 'info',
-                    summary: t('info'),
-                    detail: t('success_browser_starting'),
-                    life: 3000
-                  })
-                  try {
-                    await axios.put(`${node.data.hostUrl}/mgr/api/v1/browser`, null, {
-                      headers: { 'Accept': 'application/json' },
-                      timeout: 15000,
-                      withCredentials: true
-                    })
-                    /* PUT /mgr/browser returns once containers restart, but the
-                       CDP endpoint may not be ready yet, so refetch until the
-                       browser row shows up (deadline 12s). */
-                    const browserDeadline = Date.now() + 12000
-                    ;(function refetchUntilBrowserUp() {
-                      setTimeout(async () => {
-                        await refreshViewList()
-                        const details = provisionDetails.value[node.data.provision_id]
-                        if (details?.children?.some(child => child.data.type === 'browser')) {
-                          toast.add({
-                            severity: 'success',
-                            summary: t('success'),
-                            detail: t('success_browser_started'),
-                            life: 3000
-                          })
-                          return
-                        }
-                        if (Date.now() > browserDeadline) {
-                          return
-                        }
-                        refetchUntilBrowserUp()
-                      }, 2000)
-                    })()
-                  } catch (error) {
-                    console.error('Failed to start browser:', error)
-                    toast.add({
-                      severity: 'error',
-                      summary: t('error'),
-                      detail: parseErrorDetail(error, 'err_start_browser_failed'),
-                      life: 5000
-                    })
-                  }
-                } else {
-                  openConfirmDialog({
-                    subject: t('web_browser'),
-                    headerKey: 'close_browser',
-                    promptKey: 'confirm_close_browser_prompt',
-                    apiParams: {
-                      method: 'delete',
-                      url: `${node.data.hostUrl}/mgr/api/v1/browser`,
-                      headers: { 'Accept': 'application/json' },
-                      timeout: 15000,
-                      withCredentials: true
-                    },
-                    errorKey: 'err_close_browser_failed',
-                    click_off_toast: () => toast.add({
-                      severity: 'success',
-                      summary: t('success'),
-                      detail: t('success_close_browser'),
-                      life: 3000
-                    })
-                  })
-                }
-              }
             }
           ]
         },
@@ -2249,6 +2174,81 @@ const activeActionItems = computed(() => {
           }
         },
         { key: 'sep', separator: true },
+        {
+          key: 'toggle_browser',
+          label: t(browser?.data.status !== 'ok'
+            ? 'start_browser'
+            : 'close_browser'),
+          icon: 'pi pi-globe',
+          command: async () => {
+            if (browser?.data.status !== 'ok') {
+              toast.add({
+                severity: 'info',
+                summary: t('info'),
+                detail: t('success_browser_starting'),
+                life: 3000
+              })
+              try {
+                await axios.put(`${node.data.hostUrl}/mgr/api/v1/browser`, null, {
+                  headers: { 'Accept': 'application/json' },
+                  timeout: 15000,
+                  withCredentials: true
+                })
+                /* PUT /mgr/browser returns once containers restart, but the
+                   CDP endpoint may not be ready yet, so refetch until the
+                   browser row shows up (deadline 12s). */
+                const browserDeadline = Date.now() + 12000
+                ;(function refetchUntilBrowserUp() {
+                  setTimeout(async () => {
+                    await refreshViewList()
+                    const details = provisionDetails.value[node.data.provision_id]
+                    if (details?.children?.some(child => child.data.type === 'browser')) {
+                      toast.add({
+                        severity: 'success',
+                        summary: t('success'),
+                        detail: t('success_browser_started'),
+                        life: 3000
+                      })
+                      return
+                    }
+                    if (Date.now() > browserDeadline) {
+                      return
+                    }
+                    refetchUntilBrowserUp()
+                  }, 2000)
+                })()
+              } catch (error) {
+                console.error('Failed to start browser:', error)
+                toast.add({
+                  severity: 'error',
+                  summary: t('error'),
+                  detail: parseErrorDetail(error, 'err_start_browser_failed'),
+                  life: 5000
+                })
+              }
+            } else {
+              openConfirmDialog({
+                subject: t('web_browser'),
+                headerKey: 'close_browser',
+                promptKey: 'confirm_close_browser_prompt',
+                apiParams: {
+                  method: 'delete',
+                  url: `${node.data.hostUrl}/mgr/api/v1/browser`,
+                  headers: { 'Accept': 'application/json' },
+                  timeout: 15000,
+                  withCredentials: true
+                },
+                errorKey: 'err_close_browser_failed',
+                click_off_toast: () => toast.add({
+                  severity: 'success',
+                  summary: t('success'),
+                  detail: t('success_close_browser'),
+                  life: 3000
+                })
+              })
+            }
+          }
+        },
         restartAction,
         deleteAction
       ]

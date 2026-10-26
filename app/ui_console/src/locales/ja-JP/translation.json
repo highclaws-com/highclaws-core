@@ -29,7 +29,7 @@
   "completion_tokens": "出力：{{count}} トークン",
   "model_usage_history": "履歴統計",
   "resource_usage": "リソース監視",
-  "optional_services": "オプションサービス",
+  "connect_local": "ローカルに接続",
   "data_space": "データスペース",
   "range_10m": "10 分",
   "range_1h": "1 時間",
