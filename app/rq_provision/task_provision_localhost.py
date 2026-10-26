@@ -22,6 +22,7 @@ def _compose_cmd(project, env_file, *args):
     repo_dir = Path(os.environ["LOCALHOST_REPO_DIR"])
     return [
         "docker", "compose",
+        "--progress=plain",
         "-p", project,
         "-f", str(repo_dir / "sandbox_server.yml"),
         # Route the sandbox callback domains to the local central gateway.
@@ -36,14 +37,11 @@ def _compose(project, env_file, *args, check=True):
     result = subprocess.run(
         _compose_cmd(project, env_file, *args),
         cwd=repo_dir,
-        stderr=subprocess.PIPE,
-        text=True,
     )
     if check and result.returncode != 0:
         raise RuntimeError(
             f"docker compose {' '.join(args)}"
             f" returned exit status {result.returncode}"
-            f"\n{result.stderr}"
         )
     return result
 
