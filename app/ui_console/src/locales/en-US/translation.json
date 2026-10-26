@@ -333,7 +333,7 @@
   "browser_backup_patience_note": "To preserve browser data integrity, the backup requires a service restart. It usually completes in under a minute. Thanks for being patient.",
   "no_backups": "No backups yet.",
   "backed_up": "Latest Backup Snapshots",
-  "jfs_backup_note": "Make sure the latest {{file_backup}} includes all the files you want to keep.",
+  "jfs_backup_note": "Before clicking Confirm, make sure the latest {{file_backup}} includes all the files you want to keep.",
   "jfs_backup_blocking_warn": "The {{file_backup}} must be newer than the snapshots from the previous steps to ensure they are preserved. Please click “{{trigger_backup}}”.",
   "jfs_backup_running_note": "The {{file_backup}} is in progress. It may take a while, depending on how many files have changed since the last backup. You can come back and delete this sandbox once it finishes.",
   "backup_started_at": "started {{time}}",
