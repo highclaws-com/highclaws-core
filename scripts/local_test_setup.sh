@@ -33,7 +33,15 @@ print_browser_access() {
 }
 
 usage() {
-    printf 'Usage: %s [--setup-gateway|--reset-all|--reset-provision|--prebuild-provision|--submit-provision|--help]\n' "$0"
+    printf 'Usage: %s [ACTION]\n\n' "$0"
+    printf 'Actions:\n'
+    printf '  --setup-gateway\n'
+    printf '  --reset-all\n'
+    printf '  --reset-provision\n'
+    printf '  --reset-provision-quota\n'
+    printf '  --prebuild-provision\n'
+    printf '  --submit-provision\n'
+    printf '  --help\n'
 }
 
 wait_for_container() {
@@ -125,13 +133,16 @@ reset_all() {
 
 reset_provision() {
     source ./config.local.env
-    sandboxes_down
+    local action=$1
+    if [ "$action" = "--reset-provisions" ]; then
+        sandboxes_down
+    fi
 
     local billing_container
     billing_container=$(wait_for_container swarm-1_billing)
     docker exec "$billing_container" python test.py \
         --uid 2 \
-        --reset-provisions
+        "$@"
     docker exec "$billing_container" python test.py \
         --uid 2 \
         --reset-trial-usage
@@ -334,7 +345,10 @@ case $# in
                 reset_all
                 ;;
             --reset-provision)
-                reset_provision
+                reset_provision --reset-provisions
+                ;;
+            --reset-provision-quota)
+                reset_provision --plan-name free_trial
                 ;;
             --prebuild-provision)
                 prebuild_provision
