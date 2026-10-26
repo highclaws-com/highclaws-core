@@ -340,6 +340,8 @@ services:
         mount | grep -q 'on /mnt/jfs-bkup type fuse.juicefs' || exit 1
         exec python3 /app/backup.py
     depends_on:
+      sandbox_mgr:
+        condition: service_healthy
       jfs_mount:
         condition: service_healthy
       jfs_mount_bkup:
