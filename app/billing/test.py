@@ -48,9 +48,6 @@ def main():
     parser.add_argument("--months", type=int, default=1)
     args = parser.parse_args()
 
-    # Keep this helper DB-only; production upsert also publishes S3 quota files.
-    billing.quota_assign_user_s3_budget = lambda cur, usage, total: usage
-
     with psycopg.connect(billing.DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             if args.reset_provisions:
