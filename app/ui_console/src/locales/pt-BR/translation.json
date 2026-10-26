@@ -331,7 +331,7 @@
   "backup_browser_note": "O backup salva o perfil padrão do Chrome do navegador, incluindo os logins de todos os sites.",
   "browser_logins": "Logins do navegador",
   "browser_backup_patience_note": "Para preservar a integridade dos dados do navegador, o backup requer a reinicialização do serviço. Normalmente, ele é concluído em menos de um minuto. Agradecemos pela paciência.",
-  "no_backups": "Nenhum backup ainda. Crie um backup.",
+  "no_backups": "Nenhum backup ainda.",
   "backed_up": "Snapshots de backup mais recentes",
   "jfs_backup_note": "Certifique-se de que o {{file_backup}} mais recente inclua todos os arquivos que deseja manter.",
   "jfs_backup_blocking_warn": "O {{file_backup}} deve ser posterior aos snapshots das etapas anteriores para garantir que eles sejam preservados. Clique em “{{trigger_backup}}”.",

@@ -331,7 +331,7 @@
   "backup_browser_note": "La sauvegarde enregistre le profil Chrome standard du navigateur, y compris les connexions à tous les sites web.",
   "browser_logins": "Connexions du navigateur",
   "browser_backup_patience_note": "Pour préserver l’intégrité des données du navigateur, la sauvegarde nécessite un redémarrage du service. Elle se termine généralement en moins d’une minute. Merci pour ta patience.",
-  "no_backups": "Aucune sauvegarde pour le moment. Crée une sauvegarde.",
+  "no_backups": "Aucune sauvegarde pour le moment.",
   "backed_up": "Derniers instantanés de sauvegarde",
   "jfs_backup_note": "Assure-toi que la dernière {{file_backup}} contient tous les fichiers que tu souhaites conserver.",
   "jfs_backup_blocking_warn": "La {{file_backup}} doit être plus récente que les instantanés des étapes précédentes pour qu’ils soient conservés. Clique sur « {{trigger_backup}} ».",

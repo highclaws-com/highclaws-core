@@ -331,7 +331,7 @@
   "backup_browser_note": "La copia de seguridad guarda el perfil estándar de Chrome del navegador, incluidos los inicios de sesión de todos los sitios web.",
   "browser_logins": "Inicios de sesión del navegador",
   "browser_backup_patience_note": "Para preservar la integridad de los datos del navegador, la copia de seguridad requiere reiniciar el servicio. Normalmente se completa en menos de un minuto. Gracias por tu paciencia.",
-  "no_backups": "Aún no hay copias de seguridad. Crea una copia de seguridad.",
+  "no_backups": "Aún no hay copias de seguridad.",
   "backed_up": "Últimas instantáneas de copia de seguridad",
   "jfs_backup_note": "Asegúrate de que la última {{file_backup}} incluya todos los archivos que quieras conservar.",
   "jfs_backup_blocking_warn": "La {{file_backup}} debe ser posterior a las instantáneas de los pasos anteriores para garantizar que se conserven. Haz clic en «{{trigger_backup}}».",

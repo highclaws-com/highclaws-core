@@ -331,7 +331,7 @@
   "backup_browser_note": "Die Sicherung speichert das Standard-Chrome-Profil des Browsers, einschließlich der Logins für alle Websites.",
   "browser_logins": "Browser-Logins",
   "browser_backup_patience_note": "Um die Integrität der Browserdaten zu gewährleisten, muss der Dienst für die Sicherung neu gestartet werden. Dies dauert normalerweise weniger als eine Minute. Danke für deine Geduld.",
-  "no_backups": "Noch keine Sicherungen. Bitte erstelle eine Sicherung.",
+  "no_backups": "Noch keine Sicherungen.",
   "backed_up": "Neueste Sicherungs-Snapshots",
   "jfs_backup_note": "Stelle sicher, dass die neueste {{file_backup}} alle Dateien enthält, die du behalten möchtest.",
   "jfs_backup_blocking_warn": "Die {{file_backup}} muss neuer sein als die Snapshots aus den vorherigen Schritten, damit diese erhalten bleiben. Klicke auf „{{trigger_backup}}“.",
