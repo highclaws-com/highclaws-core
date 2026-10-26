@@ -23,13 +23,13 @@ S3_REFRESH_BATCH_LIMIT = int(
 )
 MODEL_POOL_TASK_HOST = os.environ.get("MODEL_POOL_TASK_HOST", "tasks.model_pool")
 MODEL_POOL_PORT = int(os.environ.get("MODEL_POOL_PORT", "8317"))
-MODEL_POOL_MANAGEMENT_PASSWORD = os.environ["MODEL_POOL_MANAGEMENT_PASSWORD"]
+MODEL_POOL_MANAGEMENT_PASSWORD = os.environ.get("MODEL_POOL_MANAGEMENT_PASSWORD", "")
 MODEL_POOL_USAGE_BATCH_SIZE = 500
 MODEL_POOL_KEY_REFRESH_INTERVAL_SECONDS = 30
 DB_URL = os.environ["DB_URL"]
 
 
-def sync_model_keys():
+def sync_model_keys(*, fail_on_error=False):
     with psycopg.connect(DB_URL, connect_timeout=10) as conn:
         with conn.cursor() as cur:
             cur.execute('SET statement_timeout = 10000')
@@ -59,6 +59,8 @@ def sync_model_keys():
                 pass
         except Exception as error:
             print(f"model key sync failed for {task}: {error}", flush=True)
+            if fail_on_error:
+                raise
 
 
 def refresh_model_keys():

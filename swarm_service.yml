@@ -726,6 +726,8 @@ services:
       - STRIPE_METADATA_S3_CENTS_QUOTA_KEY=${STRIPE_METADATA_S3_CENTS_QUOTA_KEY}
       - AUTH_DELETE_ACCOUNT_URL=http://auth:19721/delete_account
       - ADMISSION_URL=http://admission:8000
+      - MODEL_POOL_TASK_HOST=tasks.model_pool
+      - MODEL_POOL_MANAGEMENT_PASSWORD=${MODEL_POOL_MANAGEMENT_PASSWORD}
       - MODEL_POOL_PROVIDER=${MODEL_POOL_PROVIDER}
     deploy:
       update_config:

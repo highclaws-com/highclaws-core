@@ -22,6 +22,7 @@ from quota import (
     quota_rolling,
 )
 from s3 import create_usage_bucket_if_missing
+from worker import sync_model_keys
 
 DB_URL = os.environ["DB_URL"]
 DB_ENTITLEMENT_FIELDS=[
@@ -752,6 +753,12 @@ def get_plans():
 @app.get("/api/v1/quota/free-model")
 def get_user_model_quota_handler(uid: int = Header(alias="X-User-Uid")):
     return get_user_model_quota(uid)
+
+
+@app.post("/internal/model-keys/sync")
+def sync_model_keys_handler():
+    sync_model_keys(fail_on_error=True)
+    return {"status": "success"}
 
 
 @app.get("/public/model-quota/{provision_id}")

@@ -77,6 +77,15 @@ def new_uuid(prefix_nbytes):
     return f"{random_prefix}-{timestamp}"
 
 
+def sync_model_pool_keys():
+    request = urllib.request.Request(
+        f"{BILLING_API_URL}/internal/model-keys/sync",
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=10):
+        pass
+
+
 def ensure_model_pool_key(user_uid, provision_id):
     with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         cur.execute(
@@ -104,6 +113,9 @@ def ensure_model_pool_key(user_uid, provision_id):
                 VALUES (%s, %s, %s)''',
             (user_uid, provision_id, active_model_key),
         )
+    # The billing worker syncs keys periodically, but actively trigger
+    # key sync now so the user's new key is immediately ready in the pool.
+    sync_model_pool_keys()
     return active_model_key
 
 
