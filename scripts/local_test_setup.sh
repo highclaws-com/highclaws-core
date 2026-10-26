@@ -265,6 +265,9 @@ EOF
 
 submit_provision() {
     source ./config.local.env
+    reserved_ports=$(sysctl -n net.ipv4.ip_local_reserved_ports)
+    sudo sysctl -w \
+        "net.ipv4.ip_local_reserved_ports=${reserved_ports:+$reserved_ports,}$SANDBOX_WEBRTC_EPR"
 
     # Submit A Provision Request
     local rq_api_container
@@ -293,8 +296,9 @@ submit_provision() {
         curl -sS -H 'X-User-Uid: 1' \
         'http://localhost:8000/api/v1/jwt/2' | jq -r '.token')
 
-    while true; do
-        ready=$(docker exec "$gateway" curl -sS \
+    deadline=$((SECONDS + 180))
+    while (( SECONDS < deadline )); do
+        ready=$(docker exec "$gateway" curl -sS --max-time 5 \
             -b "JWT_Token=$token" \
             -H "Host: ${node_id}.${GATEWAY_DOMAIN}" \
             http://localhost/mgr/api/v1/ready 2>/dev/null | \
@@ -305,6 +309,10 @@ submit_provision() {
         docker service logs --tail 20 swarm-1_rq_worker
         sleep 5
     done
+    if [ "$ready" != ready ]; then
+        printf 'Timed out waiting for sandbox %s\n' "$node_id" >&2
+        return 1
+    fi
 
     printf '\nnode_id=%s\n' "$node_id"
     print_browser_access "${node_id}.${GATEWAY_DOMAIN}"
