@@ -2623,7 +2623,7 @@ const backup = reactive({
   ],
   latest: {},
   covered: computed(() => (
-    (backup.latest.jfs ?? -Infinity) >= Math.max(
+    (backup.latest.jfs ?? -Infinity) > Math.max(
       backup.latest.agents ?? -Infinity,
       backup.latest.browser ?? -Infinity
     )
