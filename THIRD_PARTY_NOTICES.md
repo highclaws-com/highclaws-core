@@ -35,6 +35,7 @@ artifacts; this file is not a substitute for those notices or legal advice.
 | Node.js, Python, Debian, Alpine, Rust, Docker CLI, curl, and uv images | Build and runtime bases/tools | Multiple permissive and copyleft licenses | Container redistribution must retain the license material shipped by each image and all installed OS packages. Do not strip `/usr/share/licenses`, `/usr/share/doc`, or equivalent notice directories without reproducing required notices elsewhere. |
 | agent-browser code under `app/sandbox_env_default/browser-cli` | Vendored source tree | Apache-2.0 | Preserve its LICENSE and third-party notices, including axe-core notices; mark modified source files. |
 | clawshell under `app/sandbox_model_proxy/clawshell` | Vendored source tree | Apache-2.0 | Preserve its LICENSE and notices; mark modified source files. |
+| Buzz CLI under `app/sandbox_env_default/Dockerfile` | Compiled from the pinned `block/buzz` release into the sandbox image | Apache-2.0 | Preserve the upstream LICENSE (installed at `/usr/share/licenses/buzz-cli/LICENSE`) and attribution notices; mark modified source files. |
 
 ## Application dependencies
 
@@ -51,6 +52,7 @@ and `LICENSE-axe-core-THIRD-PARTY.txt`.
 ## Authoritative project links
 
 - Apache Guacamole: <https://guacamole.apache.org/>
+- Buzz: <https://github.com/block/buzz>
 - Neko: <https://github.com/m1k1o/neko>
 - CloakBrowser: <https://github.com/CloakHQ/CloakBrowser>
 - Collabora Online: <https://github.com/CollaboraOnline/online>
