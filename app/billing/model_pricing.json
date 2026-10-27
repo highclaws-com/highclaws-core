@@ -31,6 +31,12 @@
     "cache_read_price": 0.1,
     "cache_write_price": 2.5
   },
+  "highclaws/gpt-6.1-terra": {
+    "input_price": 1,
+    "output_price": 5,
+    "cache_read_price": 0.05,
+    "cache_write_price": 1.25
+  },
   "highclaws/gpt-6-astra": {
     "input_price": 10,
     "output_price": 50,
@@ -41,6 +47,22 @@
     "input_price": 0.15,
     "output_price": 0.6,
     "cache_read_price": 0.003
+  },
+  "highclaws/glm-5.3-flash": {
+    "input_price": 0.15,
+    "output_price": 0.5,
+    "cache_read_price": 0.03,
+    "cache_write_price": 0
+  },
+  "highclaws/mimo-v2.6-flash": {
+    "input_price": 0.14,
+    "output_price": 0.28,
+    "cache_read_price": 0.0028
+  },
+  "highclaws/minimax-m3.1-flash": {
+    "input_price": 0.15,
+    "output_price": 0.6,
+    "cache_read_price": 0.015
   },
   "highclaws/highclaws-flash": {
     "input_price": 0.15,
