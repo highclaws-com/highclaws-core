@@ -386,6 +386,7 @@
 
 <script setup>
 import axios from 'axios'
+import { createParser } from 'eventsource-parser'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { TranslationComponent, useTranslation } from 'i18next-vue'
@@ -460,6 +461,38 @@ class PlanData {
   }
 }
 
+async function readResponsesText(body) {
+  let text = ''
+  const parser = createParser({
+    onEvent: (event) => {
+      let data = null
+      try {
+        data = JSON.parse(event.data)
+      } catch {
+        return
+      }
+      if (event.event === 'response.output_text.delta' && typeof data.delta === 'string') {
+        text += data.delta
+      } else if (event.event === 'response.output_text.done' && typeof data.text === 'string') {
+        text = data.text
+      }
+    }
+  })
+  const reader = body.getReader()
+  const decoder = new TextDecoder()
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      parser.feed(decoder.decode(value, { stream: true }))
+    }
+    parser.feed(decoder.decode())
+  } finally {
+    reader.releaseLock()
+  }
+  return text
+}
+
 class SandboxData {
   sandboxCount = 0
   modelBinding = null
@@ -499,40 +532,45 @@ class SandboxData {
     this.modelHealthy = null
     this.modelResponse = ''
     this.testRunning = true
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 20000)
+    const greeting =
+      'Respond with one brief, plain-text greeting to the user. ' +
+      `Do not call tools. Reply in ${currentLanguage.value}.`
     try {
-      const response = await axios.post(
+      const response = await fetch(
         `${this.hostUrl}/openai-endpoint/v1/responses`,
         {
-          model: 'hermes-agent',
-          stream: false,
-          store: false,
-          input: [{
-            role: 'user',
-            content: 'Respond with one brief, plain-text greeting to the user. ' +
-              `Do not call tools. Reply in ${currentLanguage.value}.`
-          }]
-        },
-        {
-          withCredentials: true,
-          timeout: 20000,
+          method: 'POST',
+          credentials: 'include',
+          signal: controller.signal,
           headers: {
-            Accept: 'application/json',
+            Accept: 'text/event-stream',
             'Content-Type': 'application/json',
             Authorization: 'Bearer hermes-api-server-key'
-          }
+          },
+          body: JSON.stringify({
+            model: 'hermes-agent',
+            stream: true,
+            store: false,
+            input: [{ role: 'user', content: greeting }]
+          })
         }
       )
-      const result = response.data
-      const assistantText = result.output[0].content[0].text.trim()
-      if (result.status !== 'completed' || !assistantText) {
+      if (!response.ok || !response.body) {
+        throw new Error(`HTTP ${response.status}`)
+      }
+      const text = await readResponsesText(response.body)
+      if (!text.trim()) {
         throw new Error('Empty model response')
       }
-      this.modelResponse = assistantText
+      this.modelResponse = text.trim()
       this.modelHealthy = true
     } catch (error) {
       this.modelHealthy = false
       console.error('Model health check failed', error)
     } finally {
+      clearTimeout(timeout)
       this.testRunning = false
     }
   }

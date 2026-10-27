@@ -177,18 +177,19 @@ Reply in {locale}.
 POST {hostUrl}/openai-endpoint/v1/responses
 ```
 
-The request uses `model: "hermes-agent"`, `stream: false`, `store: false`, the
+The request uses `model: "hermes-agent"`, `stream: true`, `store: false`, the
 fixed compatibility bearer `hermes-api-server-key`, and
-`withCredentials: true`. The bearer is not the authorization boundary: the
+`withCredentials: true` (`credentials: "include"` for `fetch`). The bearer is not the authorization boundary: the
 central gateway verifies the user's login cookie, authorizes the sandbox,
-and proxies the request over mTLS.
+and proxies the request over mTLS. Accumulate `response.output_text.delta`
+events, the same contract the file-browser chat drawer uses.
 
 **Primary action:** Click **Send greeting**. This is a health-test action, not
 a model configuration action. Get Started never sends the probe
 automatically and contains no model binding controls.
 
-**Completion condition:** The response has `status: "completed"` and contains
-a non-empty assistant `output_text`. Display that exact text in the quote
+**Completion condition:** The stream yields non-empty accumulated
+`output_text`. Display that exact text in the quote
 block, then mark **Model endpoint working** complete. If Hermes returns
 `X-Hermes-Session-Id`, delete that temporary health-check session as
 best-effort cleanup.
