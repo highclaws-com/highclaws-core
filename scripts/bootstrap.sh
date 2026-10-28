@@ -35,7 +35,7 @@ print_browser_access() {
 usage() {
     printf 'Usage: %s [ACTION]\n\n' "$0"
     printf 'Actions:\n'
-    printf '  --setup-local-swarm\n'
+    printf '  --setup\n'
     printf '  --reset-all\n'
     printf '  --reset-local-sandbox\n'
     printf '  --reset-local-sandbox-quota\n'
@@ -369,7 +369,7 @@ case $# in
         ;;
     1)
         case $1 in
-            --setup-local-swarm)
+            --setup)
                 setup_local_swarm
                 ;;
             --help|-h)

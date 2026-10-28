@@ -5,7 +5,7 @@ Always use `./scripts/bootstrap.sh` and its command-line flags rather than
 running individual compose, swarm, or umount commands manually:
 
 - `./scripts/bootstrap.sh` or `--help`: prints help without starting setup.
-- `./scripts/bootstrap.sh --setup-local-swarm`: builds and deploys/updates the
+- `./scripts/bootstrap.sh --setup`: builds and deploys/updates the
   central stack and initializes local auth and the test subscription.
 - `./scripts/bootstrap.sh --provision-local-sandbox`: provisions a test sandbox.
 - `./scripts/bootstrap.sh --reset-local-sandbox`: tears down existing sandboxes
