@@ -63,6 +63,7 @@ elif [ "$BOOTSTRAP_MODE" == "swarm" ]; then
     if [ -z "$BOOTSTRAP_MASTER_AD_PRIVATE_ADDR" ]; then
         # manager
         docker swarm init > docker-swarm.log 2>&1
+        docker node update --label-add control=true "$(docker info --format '{{.Swarm.NodeID}}')"
         export BUILDKIT_PROGRESS=plain
         docker compose --progress=plain -f sandbox_server.yml -p g up \
             wireguard-server proxy \
