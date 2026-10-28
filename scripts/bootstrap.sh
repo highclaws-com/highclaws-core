@@ -218,9 +218,6 @@ setup_local_swarm() {
 s3.configure -access_key any -secret_key any -user admin -actions Admin,Read,Write -apply
 EOF
 
-    # Prepare Sandbox Images
-    prebuild_local_sandbox
-
     # Build And Deploy The Central Swarm
     docker compose \
         -f swarm_service.yml \
