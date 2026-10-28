@@ -353,8 +353,7 @@ services:
     deploy:
       # PG stores OAuth tokens and configs; CPA keeps model API keys in memory.
       # Billing replaces every replica's API keys from ModelKeys on its key-sync interval.
-      mode: replicated
-      replicas: 1
+      mode: global
       update_config:
         order: start-first
         failure_action: rollback
@@ -387,10 +386,7 @@ services:
     networks:
       - gateway_net
     deploy:
-      mode: replicated
-      replicas: ${COLLABORA_WOPI_REPLICAS:-1}
-      placement:
-        max_replicas_per_node: 1
+      mode: global
       resources:
         reservations:
           memory: 512M
