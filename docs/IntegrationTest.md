@@ -16,13 +16,22 @@ running individual compose, swarm, or umount commands manually:
   and trial usage.
 - `./scripts/bootstrap.sh --reset-all`: nukes all containers, volumes, networks, and mounts.
 - `./scripts/bootstrap.sh --prebuild-local-sandbox`: pulls and builds sandbox images.
-- `./scripts/bootstrap.sh --provision-swarm-node`: temporarily sets `config.env`
-  to the running local gateway's WireGuard ID plus one, refreshes the worker,
-  and provisions a remote swarm node. It waits for the VPS job to finish,
-  then restores the original ID and refreshes the worker again on exit.
-  Connect the new node to the backend peers after provisioning, following the
-  README's remote swarm bootstrap instructions. Repeated invocations use the same
-  ID while the local gateway's ID stays unchanged.
+- `./scripts/bootstrap.sh --provision-swarm-1st-node`: creates the first manager
+  of a new swarm with the manager address and join token temporarily cleared.
+- `./scripts/bootstrap.sh --provision-swarm-new-node <manager-address> <join-token>`:
+  joins an existing swarm using the supplied address and token, injected into
+  the temporary `config.env`.
+- `./scripts/bootstrap.sh --delete-swarm-node <provision_id>`: queues deletion
+  of the swarm node and its associated resources as user `0`.
+- `./scripts/bootstrap.sh --list-swarm-nodes`: lists provisions owned by user `0`.
+
+Both swarm provisioning commands temporarily set `config.env`
+to the running local gateway's WireGuard ID plus one, refresh the worker,
+and provision a remote swarm node. They wait for the VPS job to finish,
+then restore the original settings and refresh the worker again on exit.
+For the first manager, connect the backend peers after provisioning, following
+the README's remote swarm bootstrap instructions. Repeated invocations use the
+same ID while the local gateway's ID stays unchanged.
 
 If port conflicts occur (e.g. `Bind for 0.0.0.0:8000 failed`), kill the conflicting
 processes holding the ports using `sudo fuser -k <port>/tcp`.

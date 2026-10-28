@@ -42,7 +42,10 @@ usage() {
     printf '  --reset-local-sandbox-quota\n'
     printf '  --prebuild-local-sandbox\n'
     printf '  --provision-local-sandbox\n'
-    printf '  --provision-swarm-node\n'
+    printf '  --provision-swarm-1st-node\n'
+    printf '  --provision-swarm-new-node <manager-address> <join-token>\n'
+    printf '  --delete-swarm-node <provision_id>\n'
+    printf '  --list-swarm-nodes\n'
     printf '  --help\n'
 }
 
@@ -289,8 +292,22 @@ provision_swarm_node() {
     printf 'Provisioning swarm node with WG_SERVER_ID=%s\n' "$server_id"
 
     # Restore the template and refresh its worker mount when the script exits.
-    trap 'sed -i "s/^export WG_SERVER_ID=.*/export WG_SERVER_ID=$WG_SERVER_ID/" config.env;
+    config_env=$(<config.env)
+    trap 'printf "%s\n" "$config_env" > config.env;
         docker service update --force swarm-1_rq_worker' EXIT
+
+    # Clear join settings for the first node; inject them for additional nodes.
+    if [ "$1" = --provision-swarm-1st-node ]; then
+        sed -i \
+            -e '/^export BOOTSTRAP_MASTER_AD_PRIVATE_ADDR=/c\export BOOTSTRAP_MASTER_AD_PRIVATE_ADDR=' \
+            -e '/^export BOOTSTRAP_SWARM_TOKEN=/c\export BOOTSTRAP_SWARM_TOKEN=' \
+            config.env
+    else
+        sed -i \
+            -e "/^export BOOTSTRAP_MASTER_AD_PRIVATE_ADDR=/c\\export BOOTSTRAP_MASTER_AD_PRIVATE_ADDR=$2" \
+            -e "/^export BOOTSTRAP_SWARM_TOKEN=/c\\export BOOTSTRAP_SWARM_TOKEN=$3" \
+            config.env
+    fi
 
     # Temporarily set the new node's ID and refresh the worker's template mount.
     sed -i "s/^export WG_SERVER_ID=.*/export WG_SERVER_ID=$server_id/" config.env
@@ -321,6 +338,24 @@ provision_swarm_node() {
         printf 'Timed out waiting for swarm node %s\n' "$server_id" >&2
         return 1
     fi
+}
+
+list_swarm_nodes() {
+    rq_api_container=$(wait_for_container swarm-1_rq_api)
+    docker exec "$rq_api_container" \
+        curl --fail-with-body -sS \
+        -H 'X-User-Uid: 0' \
+        http://localhost:8000/api/v1/provisions |
+        jq '.items | map({provision_id, init_timestamp})'
+}
+
+delete_swarm_node() {
+    rq_api_container=$(wait_for_container swarm-1_rq_api)
+    docker exec "$rq_api_container" \
+        curl --fail-with-body -sS \
+        -H 'X-User-Uid: 0' \
+        -X DELETE \
+        "http://localhost:8000/api/v1/provision/$1"
 }
 
 provision_local_sandbox() {
@@ -369,44 +404,39 @@ provision_local_sandbox() {
     print_browser_access "${node_id}.${GATEWAY_DOMAIN}"
 }
 
-case $# in
-    0)
+case ${1:---help} in
+    --help|-h)
         usage
         ;;
-    1)
-        case $1 in
-            --setup)
-                setup_local_swarm
-                ;;
-            --setup-and-deploy-cdn)
-                setup_local_swarm "$1"
-                ;;
-            --help|-h)
-                usage
-                ;;
-            --reset-all)
-                reset_all
-                ;;
-            --reset-local-sandbox)
-                reset_local_sandbox --reset-provisions
-                ;;
-            --reset-local-sandbox-quota)
-                reset_local_sandbox --plan-name free_trial
-                ;;
-            --prebuild-local-sandbox)
-                prebuild_local_sandbox
-                ;;
-            --provision-local-sandbox)
-                provision_local_sandbox
-                ;;
-            --provision-swarm-node)
-                provision_swarm_node
-                ;;
-            *)
-                usage >&2
-                exit 2
-                ;;
-        esac
+    --setup)
+        setup_local_swarm
+        ;;
+    --setup-and-deploy-cdn)
+        setup_local_swarm "$1"
+        ;;
+    --reset-all)
+        reset_all
+        ;;
+    --reset-local-sandbox)
+        reset_local_sandbox --reset-provisions
+        ;;
+    --reset-local-sandbox-quota)
+        reset_local_sandbox --plan-name free_trial
+        ;;
+    --prebuild-local-sandbox)
+        prebuild_local_sandbox
+        ;;
+    --provision-local-sandbox)
+        provision_local_sandbox
+        ;;
+    --provision-swarm-1st-node|--provision-swarm-new-node)
+        provision_swarm_node "$@"
+        ;;
+    --list-swarm-nodes)
+        list_swarm_nodes
+        ;;
+    --delete-swarm-node)
+        delete_swarm_node "${2:?Provide <provision_id>}"
         ;;
     *)
         usage >&2
