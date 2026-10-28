@@ -37,10 +37,10 @@ usage() {
     printf 'Actions:\n'
     printf '  --setup-gateway\n'
     printf '  --reset-all\n'
-    printf '  --reset-provision\n'
-    printf '  --reset-provision-quota\n'
-    printf '  --prebuild-provision\n'
-    printf '  --submit-provision\n'
+    printf '  --reset-local-sandbox\n'
+    printf '  --reset-local-sandbox-quota\n'
+    printf '  --prebuild-local-sandbox\n'
+    printf '  --provision-local-sandbox\n'
     printf '  --help\n'
 }
 
@@ -344,16 +344,16 @@ case $# in
             --reset-all)
                 reset_all
                 ;;
-            --reset-provision)
+            --reset-local-sandbox)
                 reset_provision --reset-provisions
                 ;;
-            --reset-provision-quota)
+            --reset-local-sandbox-quota)
                 reset_provision --plan-name free_trial
                 ;;
-            --prebuild-provision)
+            --prebuild-local-sandbox)
                 prebuild_provision
                 ;;
-            --submit-provision)
+            --provision-local-sandbox)
                 submit_provision
                 ;;
             *)
