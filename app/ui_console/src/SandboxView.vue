@@ -1425,6 +1425,12 @@ const fetchSandboxStatus = async (provision) => {
     return { status, hostUrl, ...overview }
   }
 
+  // Step 0: Storage/Bucket Check
+  if (provision.ProvisionBkt_status === 'failure') {
+    status = 'failure'
+    return { status, hostUrl, ...overview }
+  }
+
   // Step 1: VPS Check
   if (provision.ProvisionVPS_status !== 'success') {
     if (provision.ProvisionVPS_status === 'failure') {
