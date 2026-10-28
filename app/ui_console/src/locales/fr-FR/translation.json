@@ -42,7 +42,7 @@
   "cache_read_tokens": "Lecture cache",
   "cache_write_tokens": "Écriture cache",
   "disconnect_ai_model": "Tout déconnecter",
-  "confirm_disconnect_ai_model_prompt": "Êtes-vous sûr de vouloir déconnecter le modèle IA <b>{{subject}}</b> ?",
+  "confirm_disconnect_ai_model_prompt": "Déconnecter tous les modèles IA ?",
   "err_disconnect_ai_model_failed": "Échec de la déconnexion du modèle IA, veuillez réessayer plus tard.",
   "models_route_title": "Gestion des modèles",
   "delete": "Supprimer",

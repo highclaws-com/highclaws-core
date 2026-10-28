@@ -2351,7 +2351,6 @@ const activeActionItems = computed(() => {
         danger: true,
         command: () => {
           openConfirmDialog({
-            subject: t('ai_model'),
             headerKey: 'disconnect_ai_model',
             promptKey: 'confirm_disconnect_ai_model_prompt',
             apiParams: {

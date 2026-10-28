@@ -42,7 +42,7 @@
   "cache_read_tokens": "キャッシュ読取",
   "cache_write_tokens": "キャッシュ書込",
   "disconnect_ai_model": "すべて切断",
-  "confirm_disconnect_ai_model_prompt": "AIモデル <b>{{subject}}</b> を切断してもよろしいですか？",
+  "confirm_disconnect_ai_model_prompt": "すべてのAIモデルを切断しますか？",
   "err_disconnect_ai_model_failed": "AI モデルの切断に失敗しました。しばらくしてからもう一度お試しください。",
   "models_route_title": "モデル管理",
   "delete": "削除",
