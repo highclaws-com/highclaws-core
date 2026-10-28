@@ -5,7 +5,7 @@ Always use `./scripts/bootstrap.sh` and its command-line flags rather than
 running individual compose, swarm, or umount commands manually:
 
 - `./scripts/bootstrap.sh` or `--help`: prints help without starting setup.
-- `./scripts/bootstrap.sh --setup-gateway`: builds and deploys/updates the
+- `./scripts/bootstrap.sh --setup-local-swarm`: builds and deploys/updates the
   central stack and initializes local auth and the test subscription.
 - `./scripts/bootstrap.sh --provision-local-sandbox`: provisions a test sandbox.
 - `./scripts/bootstrap.sh --reset-local-sandbox`: tears down existing sandboxes
@@ -14,6 +14,13 @@ running individual compose, swarm, or umount commands manually:
   and trial usage.
 - `./scripts/bootstrap.sh --reset-all`: nukes all containers, volumes, networks, and mounts.
 - `./scripts/bootstrap.sh --prebuild-local-sandbox`: pulls and builds sandbox images.
+- `./scripts/bootstrap.sh --provision-swarm-node`: temporarily sets `config.env`
+  to the running local gateway's WireGuard ID plus one, refreshes the worker,
+  and provisions a remote swarm node. It waits for the VPS job to finish,
+  then restores the original ID and refreshes the worker again on exit.
+  Connect the new node to the backend peers after provisioning, following the
+  README's remote swarm bootstrap instructions. Repeated invocations use the same
+  ID while the local gateway's ID stays unchanged.
 
 If port conflicts occur (e.g. `Bind for 0.0.0.0:8000 failed`), kill the conflicting
 processes holding the ports using `sudo fuser -k <port>/tcp`.

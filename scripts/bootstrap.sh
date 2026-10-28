@@ -35,12 +35,13 @@ print_browser_access() {
 usage() {
     printf 'Usage: %s [ACTION]\n\n' "$0"
     printf 'Actions:\n'
-    printf '  --setup-gateway\n'
+    printf '  --setup-local-swarm\n'
     printf '  --reset-all\n'
     printf '  --reset-local-sandbox\n'
     printf '  --reset-local-sandbox-quota\n'
     printf '  --prebuild-local-sandbox\n'
     printf '  --provision-local-sandbox\n'
+    printf '  --provision-swarm-node\n'
     printf '  --help\n'
 }
 
@@ -131,7 +132,7 @@ reset_all() {
     sudo rm -rf mnt
 }
 
-reset_provision() {
+reset_local_sandbox() {
     source ./config.local.env
     local action=$1
     if [ "$action" = "--reset-provisions" ]; then
@@ -148,7 +149,7 @@ reset_provision() {
         --reset-trial-usage
 }
 
-prebuild_provision() {
+prebuild_local_sandbox() {
     source ./config.local.env
 
     printf '%s\n' "$GITHUB_PAT" |
@@ -158,7 +159,7 @@ prebuild_provision() {
     docker compose -f sandbox_server.yml build
 }
 
-setup_gateway() {
+setup_local_swarm() {
     source ./config.local.env
 
     # Replace central services without stopping existing sandboxes.
@@ -218,7 +219,7 @@ s3.configure -access_key any -secret_key any -user admin -actions Admin,Read,Wri
 EOF
 
     # Prepare Sandbox Images
-    prebuild_provision
+    prebuild_local_sandbox
 
     # Build And Deploy The Central Swarm
     docker compose \
@@ -274,21 +275,56 @@ EOF
 
 }
 
-submit_provision() {
+provision_swarm_node() {
+    source ./config.env
+
+    server_id=$(docker exec g-wireguard-server-1 printenv WG_SERVER_ID)
+    server_id=$((server_id + 1))
+    printf 'Provisioning swarm node with WG_SERVER_ID=%s\n' "$server_id"
+
+    # Restore the template and refresh its worker mount when the script exits.
+    trap 'sed -i "s/^export WG_SERVER_ID=.*/export WG_SERVER_ID=$WG_SERVER_ID/" config.env;
+        docker service update --force swarm-1_rq_worker' EXIT
+
+    # Temporarily set the new node's ID and refresh the worker's template mount.
+    sed -i "s/^export WG_SERVER_ID=.*/export WG_SERVER_ID=$server_id/" config.env
+    docker service update --force swarm-1_rq_worker
+
+    rq_api_container=$(wait_for_container swarm-1_rq_api)
+    response=$(docker exec "$rq_api_container" \
+        curl --fail-with-body -sS \
+        -H 'X-User-Uid: 0' \
+        -X POST \
+        "http://localhost:8000/api/v1/job/swarm_mid_tier1/swarm-$server_id")
+    printf '%s\n' "$response"
+    vps_job_id=$(jq -er '.vps_job_id' <<<"$response")
+
+    # Keep the template in place until the VPS provisioning job finishes.
+    deadline=$((SECONDS + 180))
+    while (( SECONDS < deadline )); do
+        ready=$(docker exec "$rq_api_container" curl -sS --max-time 5 \
+            "http://localhost:8000/api/v1/job/$vps_job_id" 2>/dev/null | \
+            jq -r '.status' 2>/dev/null || true)
+        if [ "$ready" = finished ]; then
+            break
+        fi
+        docker service logs --tail 20 swarm-1_rq_worker
+        sleep 5
+    done
+    if [ "$ready" != finished ]; then
+        printf 'Timed out waiting for swarm node %s\n' "$server_id" >&2
+        return 1
+    fi
+}
+
+provision_local_sandbox() {
     source ./config.local.env
     reserved_ports=$(sysctl -n net.ipv4.ip_local_reserved_ports)
     sudo sysctl -w \
         "net.ipv4.ip_local_reserved_ports=${reserved_ports:+$reserved_ports,}$SANDBOX_WEBRTC_EPR"
 
     # Submit A Provision Request
-    local rq_api_container
     rq_api_container=$(wait_for_container swarm-1_rq_api)
-    until docker exec "$rq_api_container" \
-        curl -fsS http://localhost:8000/openapi.json >/dev/null; do
-        sleep 1
-    done
-    local node_id
-    local response
     response=$(docker exec "$rq_api_container" \
         curl -sS \
         -H 'X-User-Uid: 2' \
@@ -300,9 +336,7 @@ submit_provision() {
     node_id=$(jq -er '.node_id' <<<"$response")
 
     # Verify The Result
-    local gateway
     gateway=$(wait_for_container swarm-1_gateway)
-    local token
     token=$(docker exec "$rq_api_container" \
         curl -sS -H 'X-User-Uid: 1' \
         'http://localhost:8000/api/v1/jwt/2' | jq -r '.token')
@@ -335,8 +369,8 @@ case $# in
         ;;
     1)
         case $1 in
-            --setup-gateway)
-                setup_gateway
+            --setup-local-swarm)
+                setup_local_swarm
                 ;;
             --help|-h)
                 usage
@@ -345,16 +379,19 @@ case $# in
                 reset_all
                 ;;
             --reset-local-sandbox)
-                reset_provision --reset-provisions
+                reset_local_sandbox --reset-provisions
                 ;;
             --reset-local-sandbox-quota)
-                reset_provision --plan-name free_trial
+                reset_local_sandbox --plan-name free_trial
                 ;;
             --prebuild-local-sandbox)
-                prebuild_provision
+                prebuild_local_sandbox
                 ;;
             --provision-local-sandbox)
-                submit_provision
+                provision_local_sandbox
+                ;;
+            --provision-swarm-node)
+                provision_swarm_node
                 ;;
             *)
                 usage >&2
