@@ -1,18 +1,71 @@
 {
   "domain": "example.com",
+  "dashboards": {
+    "login": {
+      "url": "https://example.com/u/login",
+      "memo": "admin@admin.local"
+    },
+    "grafana": {
+      "url": "https://example.com/grafana/dashboards",
+      "memo": "app_admin"
+    },
+    "models": {
+      "url": "https://model-pool.example.com/management.html",
+      "memo": "gateway admin key"
+    },
+    "gcp": {
+      "url": "https://console.cloud.google.com",
+      "memo": "changeme"
+    },
+    "resend": {
+      "url": "https://resend.com/emails",
+      "memo": "changeme"
+    },
+    "github": {
+      "url": "https://github.com/example/repo",
+      "memo": "changeme"
+    },
+    "cloudflare": {
+      "url": "https://dash.cloudflare.com/",
+      "memo": "changeme"
+    },
+    "hetzner": {
+      "url": "https://robot.hetzner.com/",
+      "memo": "changeme"
+    },
+    "stripe": {
+      "url": "https://dashboard.stripe.com/",
+      "memo": "changeme"
+    },
+    "edgeone": {
+      "url": "https://console.tencentcloud.com/edgeone/",
+      "memo": "changeme"
+    },
+    "lark": {
+      "url": "https://www.larksuite.com/",
+      "memo": "changeme"
+    }
+  },
   "swarm": [
     {
       "ip": "1.2.3.4",
-      "ssh_key": "~/.ssh/id_ed25519",
+      "ssh_key": "secrets/provision/id_ed25519",
       "ssh_usr": "sandbox",
       "src_path": "/opt/sandbox",
       "manager": true
+    },
+    {
+      "ip": "1.2.3.7",
+      "ssh_key": "secrets/provision/id_ed25519",
+      "ssh_usr": "sandbox",
+      "src_path": "/opt/sandbox",
+      "manager": false
     }
   ],
   "pve": [
     {
       "ip": "1.2.3.5",
-      "ssh_key": "~/.ssh/id_ed25519",
+      "ssh_key": "secrets/provision/id_ed25519",
       "ssh_usr": "root",
       "web_port": 8006,
       "web_pass": "changeme!"
@@ -21,7 +74,7 @@
   "db": {
     "ip": "1.2.3.6",
     "container": "db",
-    "ssh_key": "~/.ssh/id_ed25519",
+    "ssh_key": "secrets/provision/id_ed25519",
     "ssh_usr": "changeme"
   },
   "pve_base_image": {
