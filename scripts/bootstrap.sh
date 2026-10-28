@@ -36,6 +36,7 @@ usage() {
     printf 'Usage: %s [ACTION]\n\n' "$0"
     printf 'Actions:\n'
     printf '  --setup\n'
+    printf '  --setup-and-deploy-cdn\n'
     printf '  --reset-all\n'
     printf '  --reset-local-sandbox\n'
     printf '  --reset-local-sandbox-quota\n'
@@ -162,11 +163,12 @@ prebuild_local_sandbox() {
 setup_local_swarm() {
     source ./config.local.env
 
+    if [ "${1:-}" = --setup-and-deploy-cdn ]; then
+        git push -f origin HEAD:test
+    fi
+
     # Replace central services without stopping existing sandboxes.
     docker stack rm swarm-1 || true
-
-    # Publish The CDN UI Assets for This Test
-    git push -f origin HEAD:test
 
     # Configure The Host
     if [ "$(docker info --format '{{.Swarm.LocalNodeState}}')" = inactive ]; then
@@ -219,10 +221,17 @@ s3.configure -access_key any -secret_key any -user admin -actions Admin,Read,Wri
 EOF
 
     # Build And Deploy The Central Swarm
-    docker compose \
-        -f swarm_service.yml \
-        -f swarm_service.localhost.yml \
-        build
+
+    # This step only builds images. The localhost file changes UI asset URLs.
+    # Its networks, environment variables, and mounts are used at deployment below.
+    if [ "${1:-}" = --setup-and-deploy-cdn ]; then
+        docker compose -f swarm_service.yml build
+    else
+        docker compose \
+            -f swarm_service.yml \
+            -f swarm_service.localhost.yml \
+            build
+    fi
 
     wait_for_stack_down swarm-1
 
@@ -368,6 +377,9 @@ case $# in
         case $1 in
             --setup)
                 setup_local_swarm
+                ;;
+            --setup-and-deploy-cdn)
+                setup_local_swarm "$1"
                 ;;
             --help|-h)
                 usage

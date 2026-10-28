@@ -1,4 +1,27 @@
 services:
+  ui_landing:
+    build:
+      args:
+        VITE_CDN_PREFIX: ""
+
+  ui_login:
+    build:
+      args:
+        VITE_CDN_PREFIX: /u
+
+  ui_404:
+    build:
+      args:
+        VITE_CDN_PREFIX: /not-found
+    deploy:
+      labels:
+        gateway.route: _404_, not-found
+
+  ui_console:
+    build:
+      args:
+        VITE_CDN_PREFIX: /console
+
   gateway:
     networks:
       - localhost_simulated_internet

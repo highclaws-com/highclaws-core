@@ -7,6 +7,8 @@ running individual compose, swarm, or umount commands manually:
 - `./scripts/bootstrap.sh` or `--help`: prints help without starting setup.
 - `./scripts/bootstrap.sh --setup`: builds and deploys/updates the
   central stack and initializes local auth and the test subscription.
+- `./scripts/bootstrap.sh --setup-and-deploy-cdn`: pushes `HEAD:test` to publish
+  CDN assets and sets up the central stack with CDN-backed UIs.
 - `./scripts/bootstrap.sh --provision-local-sandbox`: provisions a test sandbox.
 - `./scripts/bootstrap.sh --reset-local-sandbox`: tears down existing sandboxes
   and resets provision records.
@@ -25,22 +27,15 @@ running individual compose, swarm, or umount commands manually:
 If port conflicts occur (e.g. `Bind for 0.0.0.0:8000 failed`), kill the conflicting
 processes holding the ports using `sudo fuser -k <port>/tcp`.
 
-## Publish The CDN UI Assets
+## Local UI Assets
 
-A `test` push publishes the CDNs for the current commit only:
+`swarm_service.localhost.yml` builds the UIs with local asset paths.
+Local setup does not require a GitHub push or CDN publication.
 
-```bash
-git push -f origin HEAD:test
-```
-
-Wait until GitHub Pages publishes the assets and EdgeOne serves them:
-
-```bash
-curl -sf "https://assets.highclaws.com/cdn-ui-landing/sha-$(git rev-parse --short=12 HEAD)/"
-```
-
-Keep the checkout at this commit through the central Swarm build below, so
-`SOURCE_GIT_SHA` matches the published assets.
+To test CDN publication and CDN-backed UIs, run
+`./scripts/bootstrap.sh --setup-and-deploy-cdn` instead. It builds the UIs with
+the CDN URLs from `swarm_service.yml`. Wait for the GitHub CDN publication
+workflow to finish before checking the pages.
 
 ## Configure The Host
 
