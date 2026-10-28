@@ -14,7 +14,7 @@ SSH_USER=${1}
 PVE_IP=${2}
 SSH_ADDR=$SSH_USER@$PVE_IP
 PVE_KEY=${PVE_KEY:-./secrets/provision/id_ed25519}
-SSH_OPTS="-i $PVE_KEY -o StrictHostKeyChecking=no"
+SSH_OPTS="-i $PVE_KEY -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR"
 
 set -e
 

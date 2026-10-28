@@ -10,8 +10,9 @@ user=${6:-sandbox}
 
 bkup_dir=${HOME:?HOME is not set}
 file=step-ca_$(date -u +%Y%m%dT%H%M%SZ).tar.gz
+SSH_OPTS="-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR"
 
-ssh -i "$key" "$user@$ip" \
+ssh $SSH_OPTS -i "$key" "$user@$ip" \
     "$SUDO bash -s -- '$volume' '/tmp/$file' '$user'" <<'REMOTE'
 set -e
 volume=$1
@@ -28,7 +29,7 @@ chown "$owner" "$archive"
 chmod 600 "$archive"
 REMOTE
 
-scp -i "$key" "$user@$ip:/tmp/$file" "$bkup_dir/"
-ssh -i "$key" "$user@$ip" "rm -f /tmp/$file"
+scp $SSH_OPTS -i "$key" "$user@$ip:/tmp/$file" "$bkup_dir/"
+ssh $SSH_OPTS -i "$key" "$user@$ip" "rm -f /tmp/$file"
 find "$bkup_dir" -maxdepth 1 -type f -name 'step-ca_*.tar.gz' -mmin "+$((retention_days * 1440))" -delete
 echo "Step CA backup saved to $bkup_dir/$file"

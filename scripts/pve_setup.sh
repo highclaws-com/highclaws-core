@@ -5,7 +5,7 @@ fi;
 PVE_IP=${1}
 SSH_ADDR=root@$PVE_IP
 PVE_KEY=./secrets/provision/id_ed25519
-SSH_OPTS="-i $PVE_KEY -o StrictHostKeyChecking=no"
+SSH_OPTS="-i $PVE_KEY -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR"
 SANDBOX_VG=${SANDBOX_VG:-vg0}
 
 set -e

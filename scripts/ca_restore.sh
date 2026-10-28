@@ -10,9 +10,10 @@ user=${6:-sandbox}
 
 volume=${stack}_step_data
 remote_bkup=/tmp/step-ca-restore.tar.gz
+SSH_OPTS="-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR"
 
-scp -i "$key" "$bkup" "$user@$ip:$remote_bkup"
-ssh -i "$key" "$user@$ip" \
+scp $SSH_OPTS -i "$key" "$bkup" "$user@$ip:$remote_bkup"
+ssh $SSH_OPTS -i "$key" "$user@$ip" \
     "$SUDO bash -s -- '$stack' '$volume' '$remote_bkup'" <<'REMOTE'
 set -e
 stack=$1
