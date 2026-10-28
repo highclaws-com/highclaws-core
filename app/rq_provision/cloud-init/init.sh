@@ -59,6 +59,8 @@ if [ "$BOOTSTRAP_MODE" == "sandbox" ]; then
     done
 
 elif [ "$BOOTSTRAP_MODE" == "swarm" ]; then
+    # swarm services like *gateway* relies on local code in submodules
+    git submodule update --init --recursive --depth 1
 
     if [ -z "$BOOTSTRAP_MASTER_AD_PRIVATE_ADDR" ]; then
         # manager
