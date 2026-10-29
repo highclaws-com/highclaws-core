@@ -1025,6 +1025,7 @@ import weixinIcon from './assets/weixin.svg'
 import naonaoIcon from './assets/naonao.png'
 import larkIcon from './assets/lark.svg'
 import lineIcon from './assets/line.png'
+import buzzIcon from './assets/buzz.svg'
 import mimoIcon from './assets/mimo.svg'
 import highclawsIcon from './assets/highclaws.svg'
 import sandboxPlaceholder from './assets/sandbox-placeholder.png'
@@ -1707,6 +1708,7 @@ const connectorIcon = (c) => {
     feishu: larkIcon,
     line: lineIcon,
     photon: 'pi pi-apple',
+    buzz: buzzIcon,
   }
   return icons[c] || 'pi pi-link'
 }

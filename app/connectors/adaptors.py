@@ -81,4 +81,13 @@ def connector_keys(provider: str, auth_method: str, key: dict[str, Any]) -> tupl
         _required(key, "project_secret")
         return _fingerprint(f"{provider}:{project_id}"), _redact_token(project_id)
 
+    if provider == "Buzz":
+        relay_url = _required(key, "relay_url")
+        private_key = _required(key, "private_key")
+        # Reserve the supplied private key per provider and relay.
+        return (
+            _fingerprint(f"{provider}:{relay_url}:{private_key}"),
+            _redact_token(private_key),
+        )
+
     raise NotImplementedError(f"Provider {provider} not implemented")

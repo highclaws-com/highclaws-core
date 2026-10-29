@@ -485,6 +485,7 @@ import weixinIcon from './assets/weixin.svg'
 import naonaoIcon from './assets/naonao.png'
 import larkIcon from './assets/lark.svg'
 import lineIcon from './assets/line.png'
+import buzzIcon from './assets/buzz.svg'
 import mimoIcon from './assets/mimo.svg'
 import highclawsIcon from './assets/highclaws.svg'
 import modelsPlaceholder from './assets/models-placeholder.png'
@@ -574,6 +575,7 @@ const connectorProviderIcon = (provider) => {
     Feishu: larkIcon,
     Line: lineIcon,
     Photon: 'pi pi-apple',
+    Buzz: buzzIcon,
   }
   return icons[provider] || 'pi pi-link'
 }
@@ -875,6 +877,21 @@ const connectorProviderOptions = [
     }
   },
   {
+    label: 'Buzz',
+    value: 'Buzz',
+    keysSchema: {
+      relay_url: {
+        required: true,
+        validator: '^https://[^\\s/]+(?:/[^\\s]*)?$'
+      },
+      private_key: { required: true, validator: '^\\S+$' },
+      watched_channels: { required: false },
+      home_channel: { required: false },
+      allow_all_users: { type: 'checkbox', default: false, validator: '^(true|false)$' },
+      allowed_users: { required: false, disabled: (v) => v.allow_all_users }
+    }
+  },
+  {
     label: 'Telegram',
     value: 'Telegram',
     keysSchema: {
@@ -975,6 +992,8 @@ const onProviderChange = () => {
     } else if (createForm.provider === 'Feishu') {
       createForm.keyValues.domain = 'feishu'
       createForm.helpKey = 'create_connector_help'
+    } else if (createForm.provider === 'Buzz') {
+      createForm.helpKey = 'create_buzz_connector_help'
     } else {
       createForm.helpKey = 'create_connector_help'
     }
