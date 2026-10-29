@@ -879,6 +879,7 @@ const connectorProviderOptions = [
   {
     label: 'Buzz',
     value: 'Buzz',
+    recommended: true,
     keysSchema: {
       relay_url: {
         required: true,
