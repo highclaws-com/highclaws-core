@@ -884,10 +884,10 @@ const connectorProviderOptions = [
         required: true,
         validator: '^https://[^\\s/]+(?:/[^\\s]*)?$'
       },
-      private_key: { required: true, validator: '^\\S+$' },
+      private_key: { required: true, validator: '^nsec1\\S+$' },
       watched_channels: { required: false },
       home_channel: { required: false },
-      allow_all_users: { type: 'checkbox', default: false, validator: '^(true|false)$' },
+      allow_all_users: { type: 'checkbox', default: true, validator: '^(true|false)$' },
       allowed_users: { required: false, disabled: (v) => v.allow_all_users }
     }
   },
