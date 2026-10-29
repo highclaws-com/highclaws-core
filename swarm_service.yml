@@ -399,6 +399,7 @@ services:
         gateway.unsafe_uri: "true"
         gateway.websocket: "true"
         gateway.protect: '["/"]'
+        gateway.upstream_chash: '{"hash_on":"vars","key":"arg_WOPISrc"}'
       endpoint_mode: dnsrr
 
   echo1:
