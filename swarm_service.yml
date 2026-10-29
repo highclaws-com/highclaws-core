@@ -120,17 +120,17 @@ services:
     volumes:
       - grafana_data:/data
     deploy:
-      mode: global # Enforce singleton on the sole control node.
+      replicas: 1
       resources:
         limits:
-          memory: 512M
+          memory: 1G
       labels:
         gateway.route: grafana
         gateway.preserve_uri: 'true'
         gateway.port: 3000
       placement:
         constraints:
-          - node.labels.control == true
+          - node.labels.control != true
     networks:
       - gateway_net
 
