@@ -346,7 +346,7 @@ list_swarm_nodes() {
         curl --fail-with-body -sS \
         -H 'X-User-Uid: 0' \
         http://localhost:8000/api/v1/provisions |
-        jq '.items | map({provision_id, init_timestamp})'
+        jq '.items | map({provision_id, init_timestamp, ip: .ProvisionProxy_result.upstream_ip})'
 }
 
 delete_swarm_node() {
