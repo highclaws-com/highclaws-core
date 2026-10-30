@@ -112,6 +112,14 @@ docker service update --force swarm-1_model_pool
 Check the stored state first (e.g. in pgweb): if a replica overwrote a disable,
 fix the row's `disabled` value, then restart immediately.
 
+To check that every replica holds the same credentials and provider keys, and
+to see each replica's in-memory ok/total upstream calls per credential or key
+(the management page's dots, reset on restart), run:
+
+```bash
+hc admin models monitor-pool-replicas
+```
+
 A rate-limited credential that stays enabled does not fail requests after the
 restart, it only costs an extra upstream call: on a 429, CPA retries the same
 request on the next untried credential, for both streaming and non-streaming
