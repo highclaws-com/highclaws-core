@@ -332,19 +332,24 @@ Set Stripe sandbox credentials in `secrets/config.env`:
 ```sh
 export STRIPE_TEST_PUBLIC_KEY=pk_test_...
 export STRIPE_TEST_SECRET_KEY=sk_test_...
-export STRIPE_TEST_WEBHOOK_SECRET=whsec_...
 ```
 
 `config.local.env` maps these to `STRIPE_*` after loading `config.env`.
 Production uses the original `STRIPE_*` values. These are real Stripe sandbox
 credentials.
 
+No webhook secret or dashboard webhook is needed locally. With
+`--billing-test`, bootstrap reads the Stripe CLI's webhook secret, deploys
+billing with it, and starts a `stripe-listen` container that forwards sandbox
+events to `https://localhost/billing/webhook/stripe`. Check it with
+`docker logs -f stripe-listen`.
+
 `./scripts/bootstrap.sh setup` creates a mocked subscription for the test user
 (uid 2, customer `cus_mock_uid_2`) for fast tests without Stripe. Stripe cannot
 check out that fake customer, so to test checkout or model package purchases,
-set up a fresh stack with `./scripts/bootstrap.sh setup --billing-test`. It
-skips the mocked subscription, and the test user buys a plan through Stripe
-sandbox checkout, which creates a real sandbox customer.
+run `./scripts/bootstrap.sh setup --billing-test`. It keeps `test@test.local` but
+removes any mocked subscription, so the user can buy a plan through Stripe
+sandbox checkout to create a real sandbox customer.
 
 Only if you test locally:
 ```sh

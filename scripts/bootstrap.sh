@@ -174,9 +174,19 @@ setup_local_swarm() {
         esac
     done
 
+    # include local test environment
     source ./config.local.env
 
+    if "$billing_test"; then
+        # The Stripe CLI signs forwarded events with this secret.
+        STRIPE_WEBHOOK_SECRET=$(docker run --rm \
+            -e STRIPE_API_KEY="$STRIPE_SECRET_KEY" \
+            stripe/stripe-cli:latest listen --print-secret)
+        export STRIPE_WEBHOOK_SECRET
+    fi
+
     if "$cdn_test"; then
+        # push to trigger CI/CD builds for CDN repos
         git push -f origin HEAD:test
     fi
 
@@ -212,7 +222,7 @@ setup_local_swarm() {
         sleep 1
     done
 
-    # Start Local S3
+    # Start and Setup Local S3
     SEAWEED_HOST0="$HOSTNAME" WG_CLIENT_IP=10.8.0.2 \
         docker compose -f s3_client.yml -p s3_2 \
         up -d --remove-orphans
@@ -228,15 +238,13 @@ setup_local_swarm() {
         curl -fsS http://localhost:8888/ >/dev/null; do
         sleep 1
     done
-    docker exec -i s3_2-seaweed_filer-1 \
-        weed shell -master=seaweed_master:9333 <<'EOF'
-s3.configure -access_key any -secret_key any -user admin -actions Admin,Read,Write -apply
-EOF
+    printf '%s\n' \
+        's3.configure -access_key any -secret_key any -user admin -actions Admin,Read,Write -apply' |
+        docker exec -i s3_2-seaweed_filer-1 weed shell -master=seaweed_master:9333
 
     # Build And Deploy The Central Swarm
 
     # This step only builds images. The localhost file changes UI asset URLs.
-    # Its networks, environment variables, and mounts are used at deployment below.
     if "$cdn_test"; then
         docker compose -f swarm_service.yml build
     else
@@ -257,29 +265,40 @@ EOF
 
     print_browser_access
 
-    # Initialize Local Auth
+    # Billing Test requires Stripe CLI Local Webhook
+    if "$billing_test"; then
+        # Forward Stripe sandbox events to local billing.
+        docker rm -f stripe-listen >/dev/null 2>&1 || true
+        docker run -d --name stripe-listen --restart unless-stopped \
+            --net host -e STRIPE_API_KEY="$STRIPE_SECRET_KEY" \
+            stripe/stripe-cli:latest listen --skip-verify \
+            --forward-to https://localhost/billing/webhook/stripe \
+            -e checkout.session.completed \
+            -e checkout.session.async_payment_succeeded \
+            -e checkout.session.async_payment_failed \
+            -e customer.subscription.updated \
+            -e customer.subscription.deleted \
+            -e customer.updated \
+            -e invoice.created
+    fi
+
+    # Initialize a Test User (UID=2)
     local auth_container
     auth_container=$(wait_for_container swarm-1_auth)
-    if docker exec "$auth_container" node database.js \
+    if ! docker exec "$auth_container" node database.js \
         --lookup-user-by AuthUser.uid 2 2>/dev/null | grep -q 'found user'; then
-        return
-    fi
-    until docker exec "$auth_container" node database.js --reset 2>/dev/null; do
-        sleep 1
-    done
-    docker exec "$auth_container" node database.js \
-        --change-email \
-        no_password_user@no_password_user.local \
-        "$test_username"
-    docker exec "$auth_container" node database.js \
-        --bind-or-change-password "$test_username" "$test_password"
-
-    # Stripe checkout needs a real sandbox customer, not the mock one.
-    if "$billing_test"; then
-        return
+        until docker exec "$auth_container" node database.js --reset 2>/dev/null; do
+            sleep 1
+        done
+        docker exec "$auth_container" node database.js \
+            --change-email \
+            no_password_user@no_password_user.local \
+            "$test_username"
+        docker exec "$auth_container" node database.js \
+            --bind-or-change-password "$test_username" "$test_password"
     fi
 
-    # Add A Mock Subscription
+    # Clean Up Test User Subscription for Idempotency
     local billing_container
     billing_container=$(wait_for_container swarm-1_billing)
     until docker exec "$billing_container" \
@@ -290,12 +309,16 @@ EOF
     docker exec "$billing_container" python test.py \
         --uid 2 \
         --delete
-    docker exec "$billing_container" python test.py \
-        --uid 2 \
-        --plan-name free_trial
-    docker exec "$billing_container" python test.py \
-        --uid 2 \
-        --reset-trial-usage
+
+    # Add a Mock Subscription if We Aren't Testing Billing
+    if ! "$billing_test"; then
+        docker exec "$billing_container" python test.py \
+            --uid 2 \
+            --plan-name free_trial
+        docker exec "$billing_container" python test.py \
+            --uid 2 \
+            --reset-trial-usage
+    fi
 
 }
 

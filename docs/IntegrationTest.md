@@ -8,8 +8,9 @@ running individual compose, swarm, or umount commands manually:
 - `./scripts/bootstrap.sh setup`: builds and deploys/updates the
   central stack and initializes local auth and the mocked test subscription.
   The options below can be combined, e.g. `setup --billing-test --cdn-test`:
-  - `--billing-test`: skips the mocked subscription so the test user can buy a
-    plan through Stripe sandbox checkout (see `docs/Testing.md`).
+  - `--billing-test`: removes any mocked subscription so the test user can buy
+    a plan through Stripe sandbox checkout, and forwards Stripe webhooks to
+    local billing (see `docs/Testing.md`).
   - `--cdn-test`: pushes `HEAD:test` to publish CDN assets and sets up the
     central stack with CDN-backed UIs.
 - `./scripts/bootstrap.sh --provision-local-sandbox`: provisions a test sandbox.
