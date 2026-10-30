@@ -74,6 +74,50 @@ Because `model_pool` is multi-homed (attached to both `gateway_net` and `proxy_n
 uses `GATEWAY_NETWORK_NAME` to filter task IPs specifically on `gateway_net`, preventing APISIX
 from receiving unreachable database-network IPs.
 
+## Management page changes across replicas
+
+CPA keeps OAuth credentials (e.g. `claude-<id>-<email>.json`) in the
+`model_pool.auth_store` table and its config (providers, routing, model
+aliases) in `model_pool.config_store`, but each replica reads both tables only
+once, at startup (`PostgresStore.Bootstrap` in CPA `cmd/server/main.go`). After
+that, a replica serves from its local copy in `/tmp/cli-proxy-api/pgstore/`;
+the periodic `full client load complete` log line re-reads that directory, not
+the database. The API key list is the exception: billing pushes it to every
+replica on each key-sync cycle (see above).
+
+The management page reaches only the replica the gateway routes it to. That
+replica updates its local copy and writes the row; the other replicas never see
+the change. Example with 4 replicas, after adding a new Claude credential and
+disabling the old one through the page:
+
+| Replica | Old credential | New credential |
+|---|---|---|
+| 10.0.1.80 | enabled | missing |
+| 10.0.1.81 | enabled | missing |
+| 10.0.1.82 | enabled | missing |
+| 10.0.1.83 | disabled | enabled |
+
+Keys hashed to `.80`–`.82` keep hitting the old credential (e.g. Anthropic's
+`429 rate_limit_error`). Writes also flow back: when `.82` refreshes the old
+token, it writes its stale copy (`disabled: false`) over the row, undoing the
+disable. Replicas holding the pre-refresh token then fail with `invalid grant`.
+
+After any credential or config change in the management page, restart every
+replica so each one reloads the tables:
+
+```bash
+docker service update --force swarm-1_model_pool
+```
+
+Check the stored state first (e.g. in pgweb): if a replica overwrote a disable,
+fix the row's `disabled` value, then restart immediately.
+
+A rate-limited credential that stays enabled does not fail requests after the
+restart, it only costs an extra upstream call: on a 429, CPA retries the same
+request on the next untried credential, for both streaming and non-streaming
+requests, and session affinity never re-picks a credential already tried in
+that request.
+
 ## End-to-end testing workflow
 
 1. **Configure an upstream provider in CPA:**
