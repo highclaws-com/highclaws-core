@@ -9,7 +9,7 @@ COPY --from=docker-cli /usr/local/libexec/docker/cli-plugins/docker-compose /usr
 WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential curl netcat-openbsd openssh-client \
+    build-essential curl netcat-openbsd \
     && rm -rf /var/lib/apt/lists/* \
     && pip install --no-cache-dir pip==26.2.2 uv==0.13.5
 

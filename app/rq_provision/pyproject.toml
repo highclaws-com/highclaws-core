@@ -16,4 +16,5 @@ dependencies = [
     "proxmoxer>=2.2.0",
     "PyJWT>=2.0.0",
     "requests",
+    "pycdlib>=1.22.0",
 ]

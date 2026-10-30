@@ -1,13 +1,12 @@
+import io
 import json
 import os
 import re
 import secrets
-import shlex
-import subprocess
 import time
 from pathlib import Path
-from urllib.parse import quote
 
+import pycdlib
 from proxmoxer import ProxmoxAPI
 
 import target_router
@@ -26,6 +25,8 @@ CIUSER = os.getenv("PVE_CIUSER", "sandbox")
 CORES = int(os.getenv("PVE_VM_CORES", "2"))
 CPU = os.getenv("PVE_VM_CPU", "host")
 STORAGE = os.getenv("PVE_STORAGE", "local-lvm")
+# Directory storage that holds each VM's cloud-init seed ISO.
+SEED_STORAGE = "local"
 GUEST_NET_PREFIX = os.getenv("PVE_GUEST_NET_PREFIX", "10.20.0")
 GUEST_GW_IP = os.getenv("PVE_GUEST_GW_IP", "10.20.0.1")
 MAX_TASK_WAIT_SECONDS = int(os.getenv("PVE_MAX_TASK_WAIT_SECONDS", "60"))
@@ -53,7 +54,6 @@ for port in SANDBOX_DEV_PORTS:
     SANDBOX_PORTS[port] = 10 + port - SANDBOX_DEV_PORTS.start
 
 PVE_SSH_PUBKEY_PATH = Path(os.getenv("PVE_SSH_PUBKEY_PATH", "/secrets/id_ed25519.pub"))
-PVE_SSH_KEY_PATH = Path(os.getenv("PVE_SSH_KEY_PATH", "/secrets/id_ed25519"))
 PVE_TOKEN_DIR = Path(os.getenv("PVE_TOKEN_DIR", "/secrets/pve"))
 SPEC_CFG_PATH = os.getenv("SPEC_CONFIGS", "/cloud-init/specs.ini")
 
@@ -194,22 +194,30 @@ def find_free_slot(prox, node):
     )
 
 
-def ssh_copy(user, host, remote_path, content):
-    cmd = [
-        "ssh",
-        "-F", "/dev/null",
-        "-i", str(PVE_SSH_KEY_PATH),
-        "-o", "StrictHostKeyChecking=no",
-        f"{user}@{host}",
-        f"cat > {shlex.quote(remote_path)}",
-    ]
-    subprocess.run(
-        cmd,
-        input=content,
-        text=True,
-        check=True,
-        timeout=MAX_TASK_WAIT_SECONDS,
-    )
+def seed_iso_name(vmid):
+    return f"cloud-init-for-vm{vmid}.iso"
+
+
+def upload_seed_iso(prox, node, vmid, files):
+    """
+    Upload a NoCloud seed ISO through the Proxmox API, e.g.
+    {"user-data": ..., "meta-data": ...} -> local:iso/cloud-init-for-vm111.iso.
+    """
+    iso = pycdlib.PyCdlib()
+    iso.new(interchange_level=3, joliet=3, rock_ridge="1.09", vol_ident="cidata")
+    for i, (name, content) in enumerate(files.items()):
+        data = content.encode()
+        iso.add_fp(
+            io.BytesIO(data), len(data), f"/F{i}.;1",
+            rr_name=name, joliet_path=f"/{name}",
+        )
+    buf = io.BytesIO()
+    iso.write_fp(buf)
+    buf.seek(0)
+    # proxmoxer sends the file object's name as the uploaded filename.
+    buf.name = seed_iso_name(vmid)
+    upid = prox.nodes(node).storage(SEED_STORAGE).upload.post(content="iso", filename=buf)
+    wait_task(prox, node, upid, "upload seed iso")
 
 
 def task_provision_selfhost_node(tier, init_agents, node_id, **_vars):
@@ -270,21 +278,25 @@ def task_provision_selfhost_node(tier, init_agents, node_id, **_vars):
                 exchange_kwargs["sandbox_public_wg_port"] = public_wg_port(slot)
                 exchange_kwargs["public_port_8000"] = public_port(slot, 8000)
                 exchange_kwargs["public_port_8080"] = public_port(slot, 8080)
-                cloud_init = render_cloud_init(spec_configs, ssh_pubkey, exchange_kwargs)
-                snippet_name = f"cloud-init-for-vm{vmid}.yml"
-                ssh_copy("root", pve_ip, f"/var/lib/vz/snippets/{snippet_name}", cloud_init)
-
                 prox.nodes(node).qemu(vmid).config.post(
                     # Start the sandbox again when the Proxmox host reboots.
                     onboot=1,
                     cores=CORES,
                     cpu=CPU,
                     memory=required_memory * 1024,
-                    ciuser=CIUSER,
-                    sshkeys=quote(ssh_pubkey),
                     ipconfig0=f"ip={assign_ip}/24,gw={GUEST_GW_IP}",
-                    cicustom=f"user=local:snippets/{snippet_name}",
                 )
+
+            # The seed ISO replaces the template's Proxmox cloud-init drive on ide2,
+            # so it carries the network config Proxmox renders from ipconfig0.
+            upload_seed_iso(prox, node, vmid, {
+                "user-data": render_cloud_init(spec_configs, ssh_pubkey, exchange_kwargs),
+                "meta-data": f"instance-id: {node_name}\n",
+                "network-config": prox.nodes(node).qemu(vmid).cloudinit.dump.get(type="network"),
+            })
+            prox.nodes(node).qemu(vmid).config.post(
+                ide2=f"{SEED_STORAGE}:iso/{seed_iso_name(vmid)},media=cdrom",
+            )
             update_job_meta("progress", "4/5")
 
             upid = prox.nodes(node).qemu(vmid).status.start.post()

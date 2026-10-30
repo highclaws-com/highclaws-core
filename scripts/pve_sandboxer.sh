@@ -6,7 +6,7 @@ SANDBOX_ROLE=SandboxProvisioner
 GUEST_AUDIT_ROLE=GuestCapacityReader
 SANDBOX_POOL=sandbox-pool
 SANDBOX_TOKEN=sandboxer_token
-SANDBOX_PRIVS="VM.Allocate VM.Audit VM.Clone VM.Config.CDROM VM.Config.CPU VM.Config.Cloudinit VM.Config.Disk VM.Config.Memory VM.Config.Network VM.Config.Options VM.PowerMgmt Datastore.AllocateSpace Datastore.Audit Sys.Audit SDN.Use"
+SANDBOX_PRIVS="VM.Allocate VM.Audit VM.Clone VM.Config.CDROM VM.Config.CPU VM.Config.Cloudinit VM.Config.Disk VM.Config.Memory VM.Config.Network VM.Config.Options VM.PowerMgmt Datastore.AllocateSpace Datastore.AllocateTemplate Datastore.Audit Sys.Audit SDN.Use"
 
 if ! pveum user list | grep -qw "$SANDBOX_USER"; then
 	pveum user add "$SANDBOX_USER"
