@@ -327,6 +327,18 @@ curl -b "JWT_Token=eyJh..." -H "Accept: application/json" \
 
 ### Billing and admission: local host setup
 
+Set Stripe sandbox credentials in `secrets/config.env`:
+
+```sh
+export STRIPE_TEST_PUBLIC_KEY=pk_test_...
+export STRIPE_TEST_SECRET_KEY=sk_test_...
+export STRIPE_TEST_WEBHOOK_SECRET=whsec_...
+```
+
+`config.local.env` maps these to `STRIPE_*` after loading `config.env`.
+Production uses the original `STRIPE_*` values. These are real Stripe sandbox
+credentials; local bootstrap still creates a mocked subscription for user 2.
+
 Only if you test locally:
 ```sh
 PVE_IP=192.168.232.2
