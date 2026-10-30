@@ -35,8 +35,9 @@ print_browser_access() {
 usage() {
     printf 'Usage: %s [ACTION]\n\n' "$0"
     printf 'Actions:\n'
-    printf '  --setup\n'
-    printf '  --setup-and-deploy-cdn\n'
+    printf '  setup [--billing-test] [--cdn-test]\n'
+    printf '    --billing-test: use Stripe sandbox checkout instead of mock billing\n'
+    printf '    --cdn-test: push the test branch and build with CDN asset URLs\n'
     printf '  --reset-all\n'
     printf '  --reset-local-sandbox\n'
     printf '  --reset-local-sandbox-quota\n'
@@ -164,9 +165,18 @@ prebuild_local_sandbox() {
 }
 
 setup_local_swarm() {
+    local billing_test=false cdn_test=false
+    for option in "$@"; do
+        case "$option" in
+            --billing-test) billing_test=true ;;
+            --cdn-test) cdn_test=true ;;
+            *) printf 'Unknown setup option: %s\n' "$option" >&2; return 2 ;;
+        esac
+    done
+
     source ./config.local.env
 
-    if [ "${1:-}" = --setup-and-deploy-cdn ]; then
+    if "$cdn_test"; then
         git push -f origin HEAD:test
     fi
 
@@ -227,7 +237,7 @@ EOF
 
     # This step only builds images. The localhost file changes UI asset URLs.
     # Its networks, environment variables, and mounts are used at deployment below.
-    if [ "${1:-}" = --setup-and-deploy-cdn ]; then
+    if "$cdn_test"; then
         docker compose -f swarm_service.yml build
     else
         docker compose \
@@ -263,6 +273,11 @@ EOF
         "$test_username"
     docker exec "$auth_container" node database.js \
         --bind-or-change-password "$test_username" "$test_password"
+
+    # Stripe checkout needs a real sandbox customer, not the mock one.
+    if "$billing_test"; then
+        return
+    fi
 
     # Add A Mock Subscription
     local billing_container
@@ -408,11 +423,9 @@ case ${1:---help} in
     --help|-h)
         usage
         ;;
-    --setup)
-        setup_local_swarm
-        ;;
-    --setup-and-deploy-cdn)
-        setup_local_swarm "$1"
+    setup)
+        shift
+        setup_local_swarm "$@"
         ;;
     --reset-all)
         reset_all

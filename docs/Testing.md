@@ -337,7 +337,14 @@ export STRIPE_TEST_WEBHOOK_SECRET=whsec_...
 
 `config.local.env` maps these to `STRIPE_*` after loading `config.env`.
 Production uses the original `STRIPE_*` values. These are real Stripe sandbox
-credentials; local bootstrap still creates a mocked subscription for user 2.
+credentials.
+
+`./scripts/bootstrap.sh setup` creates a mocked subscription for the test user
+(uid 2, customer `cus_mock_uid_2`) for fast tests without Stripe. Stripe cannot
+check out that fake customer, so to test checkout or model package purchases,
+set up a fresh stack with `./scripts/bootstrap.sh setup --billing-test`. It
+skips the mocked subscription, and the test user buys a plan through Stripe
+sandbox checkout, which creates a real sandbox customer.
 
 Only if you test locally:
 ```sh
@@ -445,4 +452,4 @@ Dashboard instead (see next section).
 4. Redeem a code with a huge `trial_hours_addition` (under ~596000; larger
    overflows an integer), and again whenever model usage gets low: each
    redeem resets model usage and the trial. If the quota already ran out,
-   reload the sandbox's agents to get a new model key.
+   model access comes back within 30 seconds, at the next model key sync.

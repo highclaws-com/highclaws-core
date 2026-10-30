@@ -6,7 +6,7 @@ git submodule update --init --recursive
 Copy and fill in `./secrets` from `./templates`.
 
 ```sh
-./scripts/bootstrap.sh --setup
+./scripts/bootstrap.sh setup
 ./scripts/bootstrap.sh --provision-swarm-new-node $(hc admin swarm worker-join-info)
 # copy the public IP from output below, to the swarm list in ./secrets/cli.json
 ./scripts/bootstrap.sh --list-swarm-nodes
