@@ -2,8 +2,11 @@
 
 `ModelKeys` is the source of truth for application API keys. Provisioning inserts
 keys; teardown and billing set `revoked_at`. Billing revokes a user's keys when
-the quota of the open billing period is exceeded, and when the subscription
-leaves `active`/`trialing`/`past_due` (e.g. `canceled`, `unpaid`).
+the subscription leaves `active`/`trialing`/`past_due` (e.g. `canceled`,
+`unpaid`). Running out of quota does not revoke keys: the key sync leaves out
+keys of users whose usage has reached the quota of the open billing period, and
+adds them back on the next sync once the quota has room again (e.g. after
+buying a model package).
 
 ## Manual keys
 
@@ -17,8 +20,8 @@ hc admin models issue-manual-key <uid>
 ```
 
 It prints the key. Each run issues a new key, so a user can hold several
-unrevoked manual keys; billing revokes them all together with the user's
-sandbox keys.
+unrevoked manual keys; billing revokes them, and the key sync leaves them out,
+together with the user's sandbox keys.
 
 The billing worker reads all active keys once on startup and then at the interval
 defined by `MODEL_POOL_KEY_REFRESH_INTERVAL_SECONDS` in `app/billing/worker.py`,

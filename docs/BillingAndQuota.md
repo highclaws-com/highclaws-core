@@ -148,9 +148,11 @@ re-subscription, and billing-period changes.
 - `month_start`, `month_end`: usage period boundaries.
 - `period_closed_at`: set after the period is closed.
 - `used_quota__s3_cents`: last refreshed storage usage cost.
-- `used_quota__model_tokens`: accumulated token counters and reconciliation
-checkpoints keyed by `provider/model_id`.
-- `model_usage_reset_at`: version timestamp for an explicit model-usage reset.
+- `used_quota__model_tokens`: accumulated token counters keyed by
+`provider/model_id`.
+- `model_usage_reset_at`: time of the last invite-code model-usage reset.
+- `model_quota_dollars_addition`: extra model quota dollars for this period,
+from invite codes and purchased model packages.
 
 Stripe webhook handling calls `upsert_subscription()` when checkout completes
 or a subscription changes. That function saves `BillingSubs`, calls
@@ -223,53 +225,29 @@ The user-facing storage quota API is `GET /api/v1/quota/storage`. It returns:
 
 ## Shared Model Quota
 
-`sandbox_mgr` reports saved model usage plus the current ClawShell `stats.json`.
-When the configured model changes, it saves those counters under the old model
-and resets `stats.json`.
-
-The billing enforcer sums the current counters from all active sandboxes for a
-user. `BillingUsage.used_quota__model_tokens` stores both the durable accumulated
-usage and the previous active-sandbox snapshot:
+Usage is counted in the model pool, not in the sandbox. Every second the billing
+worker pops each model pool replica's usage queue, sums the tokens per key, and
+adds them under one row lock to the key's `ModelKeys.used_model_tokens` and to
+the user's open `BillingUsage.used_quota__model_tokens`:
 
 ```json
 {
   "provider/model_id": {
     "input_tokens": 100,
-    "output_tokens": 20,
-    "last": {
-      "input_tokens": 10,
-      "output_tokens": 2
-    }
+    "cache_read_tokens": 40,
+    "cache_write_tokens": 10,
+    "output_tokens": 20
   }
 }
 ```
 
-`input_tokens` and `output_tokens` are the durable accumulated counters. `last`
-is the previous aggregate reported by the currently active sandboxes. Under a
-row lock, each reconciliation applies only the positive delta:
-
-```text
-accumulated += max(0, current - last)
-last = current
-```
-
-This keeps accumulated usage when a sandbox is deleted while allowing a newly
-created sandbox to start its local counters at zero. Reconciliation processes
-the union of accumulated and current model names, so `last` is also reset to
-zero for a model that disappears from all active sandboxes. Existing rows
-without `last` use their accumulated counters as the initial checkpoint.
-
-The update is guarded by `usage_id`, `uid`, the open-period state, and
-`model_usage_reset_at`. An explicit reset clears the JSON and changes
-`model_usage_reset_at`; a billing-period change creates a new usage row and
-changes `period_start`. `sandbox_mgr` clears its local ledger when either reset
-version changes.
+The model name is the alias the client requested, e.g. `highclaws/pool-flash`.
+Deleting a sandbox keeps its usage, because the counters live in the database.
 
 `app/billing/model_pricing.json` defines dollar-per-million-token prices; its
-`_` entry is the fallback for models without an explicit entry. Pricing reads
-only `input_tokens` and `output_tokens`, so the nested `last` checkpoint is not
-billed. The public
-`GET /public/model-quota/{provision_id}` endpoint calculates:
+`_` entry is the fallback for models without an explicit entry. Cache read and
+write tokens fall back to the input price when a model has no cache price. The
+public `GET /public/model-quota/{provision_id}` endpoint calculates:
 
 ```text
 quota_per_plan_quantity[plan.name] × subscription quantity
@@ -277,14 +255,38 @@ quota_per_plan_quantity[plan.name] × subscription quantity
   - user usage
 ```
 
-The invite-code model quota addition defaults to zero and is measured in
-dollars. It is stored on the open `BillingUsage` row, so it applies to the
-billing period it was redeemed in and does not repeat after renewal.
+`model_quota_dollars_addition` defaults to zero and is measured in dollars. It
+is stored on the open `BillingUsage` row, so it applies to the billing period it
+was granted in and does not repeat after renewal. Two things change it:
 
-`sandbox_mgr` polls this quota and stops ClawShell when its local ledger reaches
-the limit. `GET /api/v1/quota/free-model` returns the raw model-usage JSON, so
-clients should read the documented token counters and ignore reconciliation
-metadata they do not use.
+- **Invite code:** resets model usage to zero and replaces the addition with the
+  code's value, e.g. a code worth 5 turns an addition of 10 into 5.
+- **Model package purchase:** adds the paid dollars and keeps usage, e.g. buying
+  7 turns an addition of 10 into 17.
+
+Billing enforces this quota in the model pool: the key sync leaves out keys of
+users whose usage has reached it, so the pool rejects their requests, and adds
+them back once the quota has room again (see `docs/ModelPool.md`). Sandboxes
+keep the same key throughout. `GET /api/v1/quota/free-model` returns the raw
+model-usage JSON.
+
+## Model Package Purchase
+
+`POST /api/v1/model-package` with `amount_dollars` (whole dollars, at least 1)
+sells extra model quota for the current billing period:
+
+1. Billing requires an active-like subscription with an open billing period
+   that has not ended, and returns a Stripe Checkout URL for a one-time USD
+   payment. The usage row id is stored in the Checkout metadata.
+2. When the payment is paid, the Checkout webhook inserts a
+   `BillingModelPackages` row keyed by the Checkout session id, so a redelivered
+   webhook grants the dollars only once.
+3. It adds the dollars to that usage row's `model_quota_dollars_addition`. If
+   that period has ended by then, it refunds the payment instead.
+4. A user who had run out can use models again after the next key sync, within
+   `MODEL_POOL_KEY_REFRESH_INTERVAL_SECONDS` (30 seconds).
+
+Unused package dollars expire with the billing period.
 
 ## VPS Compute Quota Maintenance
 

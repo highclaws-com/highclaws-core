@@ -27,8 +27,10 @@ The proxy reads:
   counters on the sandbox host.
 
 `sandbox_mgr` reports saved model usage plus the current `stats.json` counters.
-On model changes it stops ClawShell, saves the final counters under the old
-model, and resets `stats.json` for the next model.
+On every agent update it stops ClawShell, adds the counters to `history.json`,
+resets `stats.json`, and starts ClawShell again. Billing does not use these
+counters; it counts pooled-model usage in the model pool
+(see `docs/BillingAndQuota.md`).
 
 ## Routing
 

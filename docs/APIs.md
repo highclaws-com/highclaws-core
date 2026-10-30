@@ -45,7 +45,7 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | :--- | :--- | :--- | :--- |
 | **POST** | `/billing/webhook/stripe` | None (Public) | Receives Stripe webhook events. |
 | **GET** | `/billing/public/plans` | None (Public) | Lists all available subscription plans. |
-| **GET** | `/billing/public/model-quota/{provision_id}` | None (Public) | Returns the current model-usage period, pricing, used amount, and quota for an active sandbox. Used by the sandbox manager; returns 404 when unavailable. |
+| **GET** | `/billing/public/model-quota/{provision_id}` | None (Public) | Returns the current model-usage period, pricing, used amount, and quota for an active sandbox. Returns 404 when unavailable. |
 | **GET** | `/billing/api/v1/quota/free-model` | **JWT** | Returns the current user's per-model token usage, aggregate model quota in microdollars, and the per-model pricing table. |
 | **GET** | `/billing/api/v1/subscription` | **JWT** | Gets the current user's active/intended plans and usage. |
 | **GET** | `/billing/api/v1/invoices` | **JWT** | Lists Stripe invoices for the logged-in user. |
@@ -56,6 +56,7 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **PUT** | `/billing/api/v1/auto_cancel` | **JWT** | Updates auto-cancel preference. |
 | **DELETE**| `/billing/api/v1/subscription` | **JWT** | Cancels subscription (Graceful or Immediate). |
 | **POST** | `/billing/api/v1/plan/{plan_id}` | **JWT** | Switches subscription plan. |
+| **POST** | `/billing/api/v1/model-package` | **JWT** | Returns a Stripe Checkout URL to buy whole-dollar extra model quota for the current billing period. |
 | **POST** | `/billing/api/v1/delete_account` | **JWT** | Clears account data and terminates user (if no active subscription). |
 
 ---
@@ -192,7 +193,7 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | **PUT** | `/mgr/api/v1/reload/agents` | **JWT (Owner)** | Reconciles all agent profiles and model assignments. |
 | **PUT** | `/mgr/api/v1/agents/backup` | **JWT (Owner)** | Backs up all agent profiles to `agents-profile.bkup.<YYYYMMDD-HHMMSS>.zip` in the worktrees root, and keeps only the newest 10 backups. |
 | **PUT** | `/mgr/api/v1/agents/restore` | **JWT (Owner)** | Restores all agent profiles from the backup zip `name` in the worktrees root, and removes every agent's model and messaging apps. The agents are stopped while the restore runs. |
-| **GET** | `/mgr/api/v1/modelproxy/history` | **JWT (Owner)** | Returns the sandbox model-proxy usage ledger and current quota state. |
+| **GET** | `/mgr/api/v1/modelproxy/history` | **JWT (Owner)** | Returns the sandbox model-proxy token counters. |
 | **GET** | `/mgr/api/v1/connectors` | **JWT (Owner)** | Lists loaded connector configs. |
 | **PUT** | `/mgr/api/v1/reload/connectors` | **JWT (Owner)** | Overwrites sandbox connector configs. |
 | **GET** | `/mgr/api/v1/timezone` | **JWT (Owner)** | Gets active timezone. |

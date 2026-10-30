@@ -97,16 +97,6 @@ def ensure_model_pool_key(user_uid, provision_id):
         if row is not None:
             return row[0]
 
-        request = urllib.request.Request(
-            f"{BILLING_API_URL}/public/model-quota/{provision_id}"
-        )
-        with urllib.request.urlopen(request, timeout=10) as response:
-            quota = json.load(response)
-        if quota["used_microdollars"] > quota["quota_microdollars"]:
-            # This key is never registered, so reload does not grant model access.
-            wrong_model_key = f"vk-{secrets.token_urlsafe(32)}"
-            return wrong_model_key
-
         active_model_key = f"vk-{secrets.token_urlsafe(32)}"
         cur.execute(
             '''INSERT INTO "ModelKeys" (user_uid, provision_id, api_key)

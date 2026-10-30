@@ -9,7 +9,9 @@ import urllib.request
 import psycopg
 
 from quota import (
+    LIKELY_ACTIVE_STATUSES,
     accumulate_model_usage_batch,
+    calculate_model_usage_cost,
     quota_refresh_s3_usage_batched,
 )
 from s3 import create_s3_client, create_usage_bucket_if_missing
@@ -34,10 +36,27 @@ def sync_model_keys(*, fail_on_error=False):
         with conn.cursor() as cur:
             cur.execute('SET statement_timeout = 10000')
             cur.execute(
-                '''SELECT api_key FROM "ModelKeys"
-                    WHERE revoked_at IS NULL'''
+                '''SELECT DISTINCT ON (key.api_key)
+                        key.api_key,
+                        usage.used_quota__model_tokens,
+                        sub.quantity,
+                        plan.name,
+                        usage.model_quota_dollars_addition
+                    FROM "ModelKeys" key
+                    JOIN "BillingSubs" sub ON sub.uid = key.user_uid
+                      AND sub.paygate_status = ANY(%s)
+                    JOIN "BillingPlans" plan ON plan.id = sub.intended_plan_id
+                    JOIN "BillingUsage" usage ON usage.sub_id = sub.id
+                      AND usage.period_closed_at IS NULL
+                    WHERE key.revoked_at IS NULL
+                    ORDER BY key.api_key, usage.month_start DESC''',
+                (list(LIKELY_ACTIVE_STATUSES),),
             )
-            keys = [row[0] for row in cur.fetchall()]
+            keys = []
+            for api_key, tokens, quantity, plan_name, addition in cur.fetchall():
+                quota = calculate_model_usage_cost(tokens, quantity, plan_name, addition)
+                if quota["used_microdollars"] < quota["quota_microdollars"]:
+                    keys.append(api_key)
 
     # CPA disables authentication for an empty list; we need some placeholder key here.
     if not keys:

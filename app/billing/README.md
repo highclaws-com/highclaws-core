@@ -18,6 +18,7 @@ FastAPI billing service for Stripe-backed plans, subscriptions, usage periods, a
 ## Main APIs
 
 - `POST /api/v1/plan/{plan_id}`: select, upgrade, downgrade, or checkout a plan.
+- `POST /api/v1/model-package`: checkout extra model quota for the current billing period (see `docs/BillingAndQuota.md`).
 - `POST /webhook/stripe`: Stripe webhook endpoint.
 - `GET /api/v1/subscription`: current subscription, plan, usage, and cached Stripe subscription.
 - `GET /api/v1/quota/vps`: total VPS units available for a user.

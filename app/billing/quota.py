@@ -1,3 +1,4 @@
+import functools
 import json
 import math
 import os
@@ -9,6 +10,7 @@ from s3 import create_s3_client, query_s3_usage_cents, publish_s3_quota_file
 from s3 import mock_s3_usage as mock_s3_usage_file
 
 DB_URL = os.environ["DB_URL"]
+LIKELY_ACTIVE_STATUSES = ("active", "trialing", "past_due")
 # Provider prefix of model_pricing.json keys: alias "pool-flash" is
 # billed as "{MODEL_POOL_PROVIDER}/pool-flash".
 MODEL_POOL_PROVIDER = os.environ.get("MODEL_POOL_PROVIDER")
@@ -184,17 +186,23 @@ def mock_s3_usage(uid, used_s3_cents):
     )
 
 
+@functools.cache
+def _load_model_pricing():
+    # The file is baked into the image, so it cannot change while running.
+    with open(
+        os.environ.get("MODEL_PRICING_PATH", "/app/model_pricing.json"),
+        encoding="utf-8",
+    ) as f:
+        return json.load(f)
+
+
 def calculate_model_usage_cost(
     used_model_tokens,
     plan_quantity,
     plan_name,
     model_quota_dollars_addition=0,
 ):
-    with open(
-        os.environ.get("MODEL_PRICING_PATH", "/app/model_pricing.json"),
-        encoding="utf-8",
-    ) as f:
-        pricing = json.load(f)
+    pricing = _load_model_pricing()
 
     used_microdollars = 0
     for model, used in used_model_tokens.items():
@@ -313,16 +321,12 @@ def _accumulate_model_usage(cur, totals):
             SELECT
                 key.api_key,
                 usage.id,
-                usage.used_quota__model_tokens,
-                sub.quantity,
-                plan.name AS plan_name,
-                usage.model_quota_dollars_addition
+                usage.used_quota__model_tokens
             FROM "ModelKeys" key
             JOIN "BillingUsage" usage ON usage.uid = key.user_uid
               AND usage.period_closed_at IS NULL
             JOIN "BillingSubs" sub ON sub.id = usage.sub_id
               AND sub.paygate_status IN ('active', 'trialing', 'past_due')
-            JOIN "BillingPlans" plan ON plan.id = sub.intended_plan_id
             WHERE key.api_key = ANY(%s)
             ORDER BY usage.id
             FOR UPDATE OF usage
@@ -336,11 +340,6 @@ def _accumulate_model_usage(cur, totals):
             row["id"],
             {
                 "tokens": row["used_quota__model_tokens"] or {},
-                "quantity": row["quantity"],
-                "plan_name": row["plan_name"],
-                "model_quota_dollars_addition": (
-                    row["model_quota_dollars_addition"]
-                ),
             },
         )
         for model, tokens in totals[row["api_key"]].items():
@@ -356,36 +355,6 @@ def _accumulate_model_usage(cur, totals):
             (json.dumps(usage["tokens"]), usage_id)
             for usage_id, usage in usage_by_id.items()
         ],
-    )
-
-    return usage_by_id
-
-
-def _over_quota_usage_ids(usage_by_id):
-    over = []
-    for usage_id, usage in usage_by_id.items():
-        quota = calculate_model_usage_cost(
-            usage["tokens"],
-            usage["quantity"],
-            usage["plan_name"],
-            usage["model_quota_dollars_addition"],
-        )
-        if quota["used_microdollars"] > quota["quota_microdollars"]:
-            over.append(usage_id)
-    return over
-
-
-def _db_revoke_model_keys(cur, usage_ids):
-    if not usage_ids:
-        return
-
-    cur.execute(
-        '''UPDATE "ModelKeys" key SET revoked_at=now()
-            FROM "BillingUsage" usage
-            WHERE usage.id=ANY(%s)
-              AND key.user_uid=usage.uid
-              AND key.revoked_at IS NULL''',
-        (usage_ids,),
     )
 
 
@@ -440,9 +409,7 @@ def accumulate_model_usage_batch(events):
 
     with psycopg.connect(DB_URL) as conn, conn.cursor(row_factory=dict_row) as cur:
         _db_record_model_key_usage(cur, totals)
-        usage_by_id = _accumulate_model_usage(cur, totals)
-        over_quota = _over_quota_usage_ids(usage_by_id)
-        _db_revoke_model_keys(cur, over_quota)
+        _accumulate_model_usage(cur, totals)
 
 
 if __name__ == "__main__":

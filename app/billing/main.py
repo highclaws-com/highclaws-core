@@ -16,6 +16,7 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
 from quota import (
+    LIKELY_ACTIVE_STATUSES,
     get_sandbox_model_quota,
     get_user_model_quota,
     quota_assign_user_s3_budget,
@@ -35,7 +36,6 @@ ADMISSION_URL = os.environ.get("ADMISSION_URL", "http://admission:8000")
 # Set only by app/billing/docker-compose.yml: skips the admission
 # capacity check at checkout, so billing runs without admission.
 BILLING_TEST = os.environ.get("BILLING_TEST") == "1"
-LIKELY_ACTIVE_STATUSES = ("active", "trialing", "past_due")
 ENTITLED_STATUSES = ("active", "trialing")
 CHECKOUT_CAPACITY_LOCK_ID = 42001
 
