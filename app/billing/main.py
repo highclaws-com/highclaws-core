@@ -288,6 +288,20 @@ def _init_db_schema():
                     )
                 ''')
 
+                # One row per purchased extra model package.
+                # session_id is the Stripe Checkout session id, so a redelivered
+                # webhook grants the dollars only once.
+                cur.execute('''
+                    CREATE TABLE IF NOT EXISTS "BillingModelPackages" (
+                        id SERIAL PRIMARY KEY,
+                        session_id TEXT NOT NULL UNIQUE,
+                        uid INTEGER NOT NULL,
+                        dollars INTEGER NOT NULL,
+                        created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+                        CHECK (dollars >= 1)
+                    )
+                ''')
+
                 cur.execute('''
                     CREATE TABLE IF NOT EXISTS "ModelKeys" (
                         id SERIAL PRIMARY KEY,
@@ -481,7 +495,44 @@ def upsert_subscription(
             print(f"Failed to auto cancel idle subscription for uid {uid}: {e}", flush=True)
 
 
+def _handle_model_package_checkout(cur, session):
+    """Grant model dollars to the purchased period, or refund an expired purchase."""
+    uid = int(session.metadata.uid)
+    dollars = int(session.metadata.amount_dollars)
+
+    cur.execute('''
+        INSERT INTO "BillingModelPackages" (session_id, uid, dollars)
+        VALUES (%s, %s, %s)
+        ON CONFLICT (session_id) DO NOTHING
+        RETURNING id
+    ''', (session.id, uid, dollars))
+    if cur.fetchone() is None:
+        print(f"Model package {session.id} was already processed.")
+        return True
+
+    cur.execute('''
+        UPDATE "BillingUsage"
+        SET model_quota_dollars_addition = model_quota_dollars_addition + %s
+        WHERE id = %s AND uid = %s
+          AND period_closed_at IS NULL
+          AND month_start <= now() AND month_end > now()
+        RETURNING id
+    ''', (dollars, int(session.metadata.usage_id), uid))
+    if cur.fetchone() is None:
+        stripe.Refund.create(
+            payment_intent=session.payment_intent,
+            idempotency_key=f"{session.id}_expired_model_package",
+        )
+        print(f"Refunded model package {session.id}: billing period ended.")
+    else:
+        print(f"Granted {dollars} USD model quota to uid {uid}.")
+    return True
+
+
 def _handle_onetime_payment_checkout(cur, session):
+    if session.metadata.get("purchase_type") == "model_package":
+        return _handle_model_package_checkout(cur, session)
+
     recurring_plan = _equivalent_recurring_plan(cur, session.metadata.plan_id)
     if not recurring_plan:
         raise ValueError(
@@ -1492,6 +1543,90 @@ def switch_plan(
             locale=payload.locale,
             invite_code=payload.invite_code,
         )
+
+
+class ModelPackageRequest(BaseModel):
+    success_url: str
+    cancel_url: str
+    # Whole dollars of model quota granted for the current billing period.
+    amount_dollars: int = Field(ge=1)
+    locale: str | None = None
+
+
+@app.post("/api/v1/model-package")
+def buy_model_package(
+    payload: ModelPackageRequest,
+    uid: int = Header(alias="X-User-Uid")
+):
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute('''
+                SELECT 1
+                FROM "AuthUsedEmail" used
+                JOIN "BillingBlockedEmail" blocked
+                  ON blocked.email = used.email
+                WHERE used.uid = %s
+                LIMIT 1
+            ''', (uid,))
+            if cur.fetchone():
+                raise HTTPException(
+                    status_code=403,
+                    detail="purchases_disabled",
+                )
+
+            # The grant lands on the open usage period, so the user needs an
+            # active subscription with one.
+            cur.execute('''
+                SELECT sub.paygate_customer_id, usage.id AS usage_id
+                FROM "BillingSubs" sub
+                JOIN "BillingUsage" usage ON usage.sub_id = sub.id
+                    AND usage.period_closed_at IS NULL
+                    AND usage.month_start <= now() AND usage.month_end > now()
+                WHERE sub.uid = %s
+                  AND sub.paygate_status = ANY(%s)
+            ''', (uid, list(LIKELY_ACTIVE_STATUSES)))
+            sub = cur.fetchone()
+            if not sub:
+                raise HTTPException(
+                    status_code=400,
+                    detail="active_subscription_required"
+                )
+
+    session_kwargs = {
+        "mode": "payment",
+        "invoice_creation": {"enabled": True},
+        "success_url": payload.success_url,
+        "cancel_url": payload.cancel_url,
+        "line_items": [{
+            "price_data": {
+                "currency": "usd",
+                "product_data": {"name": "Extra Model Package"},
+                "unit_amount": payload.amount_dollars * 100,
+            },
+            "quantity": 1,
+        }],
+        "metadata": {
+            "uid": str(uid),
+            "purchase_type": "model_package",
+            "amount_dollars": str(payload.amount_dollars),
+            "usage_id": str(sub["usage_id"]),
+        },
+    }
+
+    if sub["paygate_customer_id"]:
+        session_kwargs["customer"] = sub["paygate_customer_id"]
+
+    stripe_locale = _normalize_stripe_locale(payload.locale)
+    if stripe_locale:
+        session_kwargs["locale"] = stripe_locale
+
+    try:
+        session = stripe.checkout.Session.create(**session_kwargs)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    return {"checkout_url": session.url}
+
 
 @app.post("/api/v1/delete_account")
 def delete_account(
