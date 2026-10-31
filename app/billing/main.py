@@ -277,6 +277,9 @@ def _init_db_schema():
                         last_disk_activity_at TIMESTAMP WITH TIME ZONE,
                         used_quota__s3_cents INTEGER NOT NULL DEFAULT 0,
                         used_quota__model_tokens JSONB NOT NULL DEFAULT '{}'::jsonb,
+                        -- When the billing worker last added model tokens
+                        -- to this row.
+                        last_token_activity_at TIMESTAMP WITH TIME ZONE,
                         model_usage_reset_at TIMESTAMP WITH TIME ZONE,
                         -- Not on BillingSubs: the bonus would be added again
                         -- every month after renewal.

@@ -150,6 +150,8 @@ re-subscription, and billing-period changes.
 - `used_quota__s3_cents`: last refreshed storage usage cost.
 - `used_quota__model_tokens`: accumulated token counters keyed by
 `provider/model_id`.
+- `last_token_activity_at`: when the billing worker last added model tokens
+to this period.
 - `model_usage_reset_at`: time of the last invite-code model-usage reset.
 - `model_quota_dollars_addition`: extra model quota dollars for this period,
 from invite codes and purchased model packages.

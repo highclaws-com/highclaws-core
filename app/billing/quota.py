@@ -331,7 +331,8 @@ def _accumulate_model_usage(cur, totals):
 
     cur.executemany(
         '''UPDATE "BillingUsage"
-            SET used_quota__model_tokens = %s::jsonb
+            SET used_quota__model_tokens = %s::jsonb,
+                last_token_activity_at = now()
             WHERE id = %s''',
         [
             (json.dumps(usage["tokens"]), usage_id)
