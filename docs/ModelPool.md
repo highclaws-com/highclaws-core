@@ -144,9 +144,9 @@ Label the node once (`<node>` is an ID or HOSTNAME from `hc admin swarm list-nod
 hc admin swarm label-node <node> model_oauth=1
 ```
 
-Public paths are only the management page and login callbacks, e.g.
-`https://model-oauth-1.<domain>/management.html`. Its `/v1` API is only
-reachable inside the cluster, at `http://model_oauth_1:8317`.
+Its management page is at `https://model-oauth-1.<domain>/management.html`.
+`model_pool` reaches it at `http://model_oauth_1:8317`. Its `/v1` API is also
+public, so replace the `unset` API key right after the first deploy.
 
 One-time setup, in the management pages:
 

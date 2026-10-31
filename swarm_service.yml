@@ -394,10 +394,10 @@ services:
           # One node, one label value: model_oauth_2 (`== 2`) gets another node and IP.
           - node.labels.model_oauth == 1
       labels:
-        # Public: only the management page and login callbacks,
-        # e.g. https://model-oauth-1.<domain>/management.html.
-        gateway.route: management.html,v0/management,v8/management,anthropic/callback,codex/callback,antigravity/callback
-        gateway.preserve_uri: 'true'
+        # Only the admin uses this host, for the management page. Model calls
+        # come from model_pool inside the cluster, not through the gateway.
+        # So the default gateway limits are enough.
+        gateway.route: _root_
         gateway.host: model-oauth-1.${GATEWAY_DOMAIN}
         gateway.port: 8317
 
