@@ -182,6 +182,12 @@ direct debugging. Set `LOCALHOST_HTTPS_PORT` before deploying the central stack
 to override it. Normal requests through the central gateway use the sandbox
 container's port `443` and do not depend on this host port.
 
+> [!WARNING]
+> Only one localhost sandbox can run per host, even with a multi-unit plan:
+> every sandbox publishes the same host ports, e.g. `10443`, so a second
+> sandbox's `docker compose up` fails and the console shows "Server capacity
+> is temporarily unavailable".
+
 ## Build And Deploy The Central Swarm
 
 Build the central services with localhost overrides:
