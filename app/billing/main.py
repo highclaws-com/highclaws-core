@@ -530,7 +530,7 @@ def _handle_model_package_checkout(cur, session):
 
 
 def _handle_onetime_payment_checkout(cur, session):
-    if session.metadata.get("purchase_type") == "model_package":
+    if getattr(session.metadata, "purchase_type", None) == "model_package":
         return _handle_model_package_checkout(cur, session)
 
     recurring_plan = _equivalent_recurring_plan(cur, session.metadata.plan_id)
