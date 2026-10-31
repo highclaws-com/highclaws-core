@@ -88,6 +88,18 @@ def _poll_selfhost(host_ip):
     }
 
 
+@register_poll_fn("localhost")
+def _poll_localhost(host_ip):
+    # Local test: fake capacity, e.g. set both to 0 to simulate a full server.
+    return {
+        "capacity": {
+            "ram": float(os.environ["LOCALHOST_CAPACITY_RAM_GIB"]),
+            "disk": float(os.environ["LOCALHOST_CAPACITY_DISK_GIB"]),
+        },
+        "usage": {"ram": 0.0, "disk": 0.0, "cpu": 0.0},
+    }
+
+
 def fetch_host_state():
     req = urllib.request.Request(
         f"{ADMISSION_URL}/api/v1/host/state",

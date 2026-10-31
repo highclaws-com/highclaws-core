@@ -26,6 +26,11 @@ services:
     networks:
       - localhost_simulated_internet
 
+  admission_worker:
+    environment:
+      - LOCALHOST_CAPACITY_RAM_GIB=${LOCALHOST_CAPACITY_RAM_GIB:?}
+      - LOCALHOST_CAPACITY_DISK_GIB=${LOCALHOST_CAPACITY_DISK_GIB:?}
+
   rq_worker:
     environment:
       - LOCALHOST_REPO_DIR=${LOCALHOST_REPO_DIR:?Set LOCALHOST_REPO_DIR to the absolute repository path}
