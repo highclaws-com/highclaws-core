@@ -51,3 +51,4 @@
 - Backend should generally accept the input it receives. It may add special handling for errors or inputs that could make the backend insecure; other correctness enforcement belongs at the UI.
 - Local tests should mimic production. Keep any divergence minimal, so the
   test-only code cannot add bugs of its own.
+- Answer exactly what was asked, in concise and non-verbose language. Leave out side findings, explanations, and next steps unless the user asks.
