@@ -126,6 +126,43 @@ request on the next untried credential, for both streaming and non-streaming
 requests, and session affinity never re-picks a credential already tried in
 that request.
 
+## OAuth logins in `model_pool_1`
+
+Every replica refreshes every OAuth login it loaded, with no coordination. With
+4 replicas, each one ends up holding a different token for the same login, e.g.
+`claude-0d9cce7a-...json` refreshed on `.81` while `.79` still holds the
+original, and the provider may revoke the login once a spent refresh token is
+reused. So OAuth logins (Claude, Codex, Antigravity) live only in single-task
+services such as `model_pool_1`, each with its own schema (`model_pool_1`) and
+the same `app/model_pool/config.yaml` seed; `model_pool` keeps the provider API
+keys and spreads them across node IPs.
+
+`model_pool_1` runs only on the node labeled `model_pool=1`. A node holds one
+`model_pool` value, so a later `model_pool_2` (label `model_pool=2`) runs on a
+different node with a different egress IP. Label the node once, on a manager:
+
+```bash
+docker node update --label-add model_pool=1 <node>
+```
+
+Its public route only serves the management page and the login callbacks, e.g.
+`https://model-pool-1.<domain>/management.html`; its `/v1` API is reachable
+only inside the cluster at `http://model_pool_1:8317`.
+
+One-time wiring, both in the management pages:
+
+1. In `https://model-pool-1.<domain>/management.html`, replace the `unset`
+   API key with a random key, delete the seeded provider API keys, and log in
+   to each OAuth account.
+2. In `https://model-pool.<domain>/management.html`, delete the OAuth
+   credentials and add provider keys pointing to `http://model_pool_1:8317`
+   with that key: a Claude key group for Claude models (keeps the Anthropic
+   Messages format), a Codex key group for Codex models, and an
+   OpenAI-compatible group for the rest. Then restart `model_pool` (see above).
+
+A changed login in `model_pool_1` needs no restart, since its only task
+already holds it.
+
 ## End-to-end testing workflow
 
 1. **Configure an upstream provider in CPA:**

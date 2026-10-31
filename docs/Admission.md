@@ -60,9 +60,10 @@ administrator must only keep usable hosts there. Restarting Admission therefore
 intentionally restores every configured host to `online`, including a host that
 was temporarily marked `draining` at runtime.
 
-With `CLOUD_INIT_SPEC_PROVIDER_VPS=localhost` (local tests), Admission ignores
-`PVE_TOKEN_DIR` and registers one host, `localhost`, whose capacity is this
-machine's memory and root disk.
+With `CLOUD_INIT_SPEC_PROVIDER_VPS=localhost` (local tests), these hosts get
+provider `localhost`, whose capacity is the fake `LOCALHOST_CAPACITY_RAM_GIB`
+and `LOCALHOST_CAPACITY_DISK_GIB` from `config.local.env`, with zero usage.
+Set both to `0` to simulate a full server.
 
 ### `AdmissionQueue`
 
@@ -278,8 +279,8 @@ The worker calls the Admission API through `ADMISSION_URL`, which is set to
 `http://admission:8000` in the Swarm service configuration.
 
 1. Fetch host state from Admission.
-2. Poll each online provider host: Proxmox for `selfhost`, `/proc/meminfo` and
-   the root disk for `localhost`.
+2. Poll each online provider host: Proxmox for `selfhost`, fixed values from
+   env vars for `localhost`.
 3. Compute `total_units` and `total_free_units`.
 4. Sync runtime capacity to `POST /internal/sync-usage`.
 5. Release a new waitlist batch only after the previous active invite batch is
