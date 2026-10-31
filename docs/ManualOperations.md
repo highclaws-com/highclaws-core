@@ -383,7 +383,7 @@ On success, set your domain name DNS A record to point to this IP (assuming it i
 * optionally, an CNAME type `www` hostname.
 * an A type `@` root;
 * an A type `model-pool` hostname pointing to the gateway;
-* an A type `model-pool-1` hostname pointing to the gateway;
+* an A type `model-oauth-1` hostname pointing to the gateway;
 * an A type `office` hostname pointing to the gateway;
 * an A type `*` hostname (without a proxy as CF prohibits video streaming);
 * For wildcards certificate (required for DNS-only proxy for wildcards domain):
@@ -475,7 +475,7 @@ old file after git replaces it. The others are inside bind-mounted folders, so
 they update at once.
 
 The same applies to single-file mounts in `gateway`, `model_pool`,
-`model_pool_1`, and the UI
+`model_oauth_1`, and the UI
 services: force update the affected service when its mounted files change.
 `docker stack deploy` may leave unchanged services running.
 

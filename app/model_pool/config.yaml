@@ -21,47 +21,7 @@ redis-usage-queue-retention-seconds: 60
 ws-auth: true
 disable-cooling: true
 
-openai-compatibility:
-  - name: "Opencode Zen"
-    base-url: "https://opencode.ai/zen/v1"
-    models:
-      - name: "mimo-v2.5-free"
-        alias: ""
-      - name: "hy3-free"
-        alias: ""
-
-  - name: "Opencode Go"
-    base-url: "https://opencode.ai/zen/go/v1"
-    models:
-      - name: "deepseek-v4-flash"
-        alias: ""
-      - name: "mimo-v2.5-pro"
-        alias: ""
-      - name: "mimo-v2.5"
-        alias: ""
-      - name: "qwen3.8-flash"
-        alias: ""
-      - name: "glm-5.3-flash"
-        alias: ""
-      - name: "qwen3.8-max"
-        alias: ""
-      - name: "omen-alpha"
-        alias: ""
-    headers:
-      x-opencode-session: "$x-opencode-session"
-
-  - name: "qwen3.8-27b-fp8"
-    base-url: "https://glucose-mats-cars-hart.trycloudflare.com/v1"
-    models:
-      - name: "Qwen/Qwen3.8-27B-FP8"
-        alias: ""
-
-oauth-model-alias:
-  codex:
-    - name: "gpt-reserve"
-      alias: "gpt-5.6-luna"
-      fork: true
-
 # passthrough-headers only controls upstream response headers. Client request
-# headers must be copied explicitly under the matching provider as above.
+# headers must be copied explicitly under the matching provider (see
+# docs/ModelProxy.md).
 passthrough-headers: false

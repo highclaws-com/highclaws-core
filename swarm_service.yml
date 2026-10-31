@@ -369,6 +369,38 @@ services:
       # resolves directly to task overlay IPs for gateway consistent hashing.
       endpoint_mode: dnsrr
 
+  # Holds only OAuth logins; model_pool should send their requests here.
+  # Add model_oauth_2, model_oauth_3, ... to scale to more nodes.
+  model_oauth_1:
+    image: eceasy/cli-proxy-api:v8.0.41
+    environment:
+      - PGSTORE_DSN=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
+      - PGSTORE_SCHEMA=model_oauth_1
+      - PGSTORE_LOCAL_PATH=/tmp/cli-proxy-api
+      - MANAGEMENT_PASSWORD=${MODEL_POOL_MANAGEMENT_PASSWORD}
+    volumes:
+      - ./app/model_pool/config.yaml:/CLIProxyAPI/config.example.yaml:ro
+    networks:
+      - gateway_net
+      - proxy_net
+    deploy:
+      # One replica only. Many replicas refresh the same login separately,
+      # so their tokens differ. That is risky.
+      replicas: 1
+      update_config:
+        order: stop-first
+      placement:
+        constraints:
+          # One node, one label value: model_oauth_2 (`== 2`) gets another node and IP.
+          - node.labels.model_oauth == 1
+      labels:
+        # Public: only the management page and login callbacks,
+        # e.g. https://model-oauth-1.<domain>/management.html.
+        gateway.route: management.html,v0/management,v8/management,anthropic/callback,codex/callback,antigravity/callback
+        gateway.preserve_uri: 'true'
+        gateway.host: model-oauth-1.${GATEWAY_DOMAIN}
+        gateway.port: 8317
+
   collabora_wopi:
     image: collabora/code:26.04.5.2.1
     restart: always
