@@ -108,12 +108,14 @@ sandboxes_down() {
             down
         then
             abort_sandbox_fuse_mounts
+            # Leftovers (e.g. swarm-held overlay networks) are handled
+            # by the caller, so don't abort the whole teardown here.
             docker compose \
                 -p "$node_id" \
                 -f sandbox_server.yml \
                 -f sandbox_server.localhost.yml \
                 --env-file "$env_file" \
-                down
+                down || true
         fi
         sudo umount -l "$sandbox_dir"/jfs* 2>/dev/null || true
         sudo rm -rf "$sandbox_dir"
@@ -128,10 +130,15 @@ reset_all() {
 
     sandboxes_down
     docker stack rm swarm-1 || true
-    wait_for_stack_down swarm-1
     docker ps -q | xargs -r docker stop
     docker ps -aq | xargs -r docker rm -f
     docker container prune -f
+    # Leaving the swarm drops all swarm state, including orphaned
+    # network-attachment tasks that keep overlay networks "in use".
+    # `setup` re-initializes the swarm.
+    if [ "$(docker info --format '{{.Swarm.LocalNodeState}}')" != inactive ]; then
+        docker swarm leave --force
+    fi
     docker volume ls -q | xargs -r docker volume rm
     docker network prune -f
     sudo umount -l mnt/*/jfs* 2>/dev/null || true
