@@ -45,7 +45,6 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | :--- | :--- | :--- | :--- |
 | **POST** | `/billing/webhook/stripe` | None (Public) | Receives Stripe webhook events. |
 | **GET** | `/billing/public/plans` | None (Public) | Lists all available subscription plans. |
-| **GET** | `/billing/public/model-quota/{provision_id}` | None (Public) | Returns the current model-usage period, pricing, used amount, and quota for an active sandbox. Returns 404 when unavailable. |
 | **GET** | `/billing/api/v1/quota/free-model` | **JWT** | Returns the current user's per-model token usage, aggregate model quota in microdollars, and the per-model pricing table. |
 | **GET** | `/billing/api/v1/subscription` | **JWT** | Gets the current user's active/intended plans and usage. |
 | **GET** | `/billing/api/v1/invoices` | **JWT** | Lists Stripe invoices for the logged-in user. |

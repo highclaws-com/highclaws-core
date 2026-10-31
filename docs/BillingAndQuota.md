@@ -246,8 +246,9 @@ Deleting a sandbox keeps its usage, because the counters live in the database.
 
 `app/billing/model_pricing.json` defines dollar-per-million-token prices; its
 `_` entry is the fallback for models without an explicit entry. Cache read and
-write tokens fall back to the input price when a model has no cache price. The
-public `GET /public/model-quota/{provision_id}` endpoint calculates:
+write tokens fall back to the input price when a model has no cache price.
+`GET /api/v1/quota/free-model` returns the used amount and the quota; the
+remaining quota is:
 
 ```text
 quota_per_plan_quantity[plan.name] × subscription quantity

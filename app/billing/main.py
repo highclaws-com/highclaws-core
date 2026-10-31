@@ -17,7 +17,6 @@ from pydantic import BaseModel, Field
 
 from quota import (
     LIKELY_ACTIVE_STATUSES,
-    get_sandbox_model_quota,
     get_user_model_quota,
     quota_assign_user_s3_budget,
     quota_rolling,
@@ -810,14 +809,6 @@ def get_user_model_quota_handler(uid: int = Header(alias="X-User-Uid")):
 def sync_model_keys_handler():
     sync_model_keys(fail_on_error=True)
     return {"status": "success"}
-
-
-@app.get("/public/model-quota/{provision_id}")
-def get_sandbox_model_quota_handler(provision_id: str):
-    quota = get_sandbox_model_quota(provision_id)
-    if quota is None:
-        raise HTTPException(status_code=404, detail="model_quota_not_available")
-    return quota
 
 
 class AutoCancelPreferenceRequest(BaseModel):

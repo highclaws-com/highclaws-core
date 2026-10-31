@@ -273,24 +273,6 @@ def get_user_model_quota(uid: int):
     }
 
 
-def get_sandbox_model_quota(provision_id: str):
-    with psycopg.connect(DB_URL) as conn, conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(
-            '''
-            SELECT user_uid
-            FROM "Sandbox"
-            WHERE provision_id = %s
-              AND status NOT IN ('deleted', 'deleting', 'failure')
-            ''',
-            (provision_id,),
-        )
-        row = cur.fetchone()
-        if row is None:
-            return None
-
-    return get_user_model_quota(row["user_uid"])
-
-
 def _sum_model_usage_events(events):
     totals = defaultdict(lambda: defaultdict(lambda: defaultdict(int)))
     for event in events:
