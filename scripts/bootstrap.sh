@@ -41,6 +41,7 @@ usage() {
     printf '  --reset-all\n'
     printf '  --reset-local-sandbox\n'
     printf '  --reset-local-sandbox-quota\n'
+    printf '  --reset-local-subscription\n'
     printf '  --prebuild-local-sandbox\n'
     printf '  --provision-local-sandbox\n'
     printf '  --provision-swarm-1st-node\n'
@@ -458,6 +459,9 @@ case ${1:---help} in
         ;;
     --reset-local-sandbox-quota)
         reset_local_sandbox --plan-name free_trial
+        ;;
+    --reset-local-subscription)
+        reset_local_sandbox --delete
         ;;
     --prebuild-local-sandbox)
         prebuild_local_sandbox
