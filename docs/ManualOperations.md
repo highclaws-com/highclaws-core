@@ -139,7 +139,7 @@ docker run --rm --network container:db_1-wireguard_client-1 \
     postgres:18.6-trixie psql postgresql://$DB_USER:$DB_PASS@db:5432/backend_db -c "\dt"
 ```
 
-Visit http://localhost:5433 for a `pgweb` WebUI (remotely: `hc admin db --webui`).
+Visit http://localhost:5433 for a `pgweb` WebUI (remotely: `hc admin db --pgweb`).
 
 ### S3
 Note: `s3_client.yml` is a local-test example, not a production-ready S3/R2 replacement.
