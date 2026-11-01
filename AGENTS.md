@@ -1,5 +1,18 @@
+# Production Service Maintenance
+
+- "Put on maintenance" or "put a maintenance notice on" means the full
+  maintenance page, `MODE = 'maintenance'` in
+  `app/ui_notice/notice.config.js`. Use `MODE = 'notice'` (toast only) only
+  when the user announces future maintenance, e.g. "we will do maintenance in
+  3 days, put a notice on first".
+- Never touch `master` for this: commit and push only on `deploy`.
+
 # Working Preferences
 
+- Other agents may be working on different tasks in this same tree and its
+  submodules. Never touch changes you did not make: do not run
+  `git reset --hard`, `git checkout -- .`, `git restore`, `git clean`,
+  `git stash`, or any other command that discards or moves local changes.
 - This project is designed to be easy to maintain: prioritize simplicity over optimization or defensive complexity.
 - Do not defensively catch unlikely failures; let them surface early and clearly.
 - Prefer failing fast, showing the error, and letting the user retry over adding
