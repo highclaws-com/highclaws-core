@@ -6,6 +6,9 @@
   when the user announces future maintenance, e.g. "we will do maintenance in
   3 days, put a notice on first".
 - Never touch `master` for this: commit and push only on `deploy`.
+- To turn maintenance off, drop the maintenance commit from `deploy` (move
+  `deploy` back to its parent with a force push) instead of adding an "off"
+  commit.
 
 # Working Preferences
 
