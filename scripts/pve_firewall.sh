@@ -59,6 +59,10 @@ ss -lunp
 ##############
 iptables -F INPUT
 
+# Drop IPv4 TCP packets carrying IP options (header length > 20 bytes).
+# Blocks CVE-2026-98432 until the host runs a fixed kernel.
+iptables -A INPUT -p tcp -m u32 --u32 "0>>24&0xF=6:15" -j DROP
+
 for ip in "$@"; do
 	iptables -A INPUT -p tcp --dport 8006 -s "$ip" -j ACCEPT
 done
