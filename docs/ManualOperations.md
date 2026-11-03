@@ -426,8 +426,8 @@ On GCE, `./scripts/gce_firewall_apply_allow_rules.sh` creates these rules.
 
 Do not open `tcp:9180` (APISIX Admin API); it is not published.
 Swarm nodes talk to each other over internal IPs, so no swarm ports need to be
-exposed. Sandboxes run on self-hosted Proxmox, not on GCE, so sandbox ports do
-not apply to the swarm VPS firewall.
+exposed. Sandboxes run on separate Proxmox hosts, so sandbox ports do not
+apply to the swarm VPS firewall.
 
 Finally deploy the stack for the control node:
 ```sh

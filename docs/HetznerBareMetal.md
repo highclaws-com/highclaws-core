@@ -1,46 +1,31 @@
-### Hetzner PVE server
+# Hetzner Proxmox Server (Example)
+
+Sandboxes run on any server with Proxmox VE. This is one example: installing
+Proxmox VE on a Hetzner dedicated server.
+
 Panel: https://robot.hetzner.com/server
 
-SSH and set up:
+Boot the server into the rescue system, SSH in, and install:
 ```sh
 installimage
 # Select "Others" -> "Proxmox VE"
 # In the editor, click "10 Quit"
 # Install... (~15 min)
 reboot
-# assuming PVE IP is $PVE_IP
-./scripts/pve_setup.sh $PVE_IP
-# to allow swarm access
-./scripts/pve_firewall.sh root $PVE_IP <swarm-ip-1> <swarm-ip-2> ...
-# test access
-curl --insecure https://$PVE_IP:8006/ | head -10
-```
-where we have to allow **ALL swarm nodes** to access PVE because `rq_worker`
-could be placed on any node. However, setting incorrect swarm IPs can be
-useful in testing both the deletion of failed provisions or simulating the
-full capacity of the PVE.
-
-On the swarm nodes:
-```sh
-./scripts/pve_save_secrets.sh root $PVE_IP
 ```
 
-(Optional) Utilize the PVE firewall setup script to secure swarm nodes as well:
+Then, from this repository, set up the server for sandboxes. For example,
+for `1.2.3.5`:
 ```sh
-./scripts/pve_firewall.sh sandbox <swarm-ip>
+./scripts/pve_setup.sh 1.2.3.5
 ```
+`ssh-copy-id` asks once for the root password from the Hetzner panel.
+The script uses the volume group `vg0`, which `installimage` creates for
+Proxmox VE. It sets up the sandbox network (`vmbr1` and NAT), the LVM thin
+pool storage, and the sandbox API token, then applies the Proxmox firewall.
+It ends with `🎉 PVE ready!`.
 
-Update and pre-build a VM template
-```sh
-URL_PREFIX=https://cloud.debian.org/images/cloud
-URL_PATH=trixie/20261021-2638
-URL_IMG=debian-13-genericcloud-amd64-20261021-2638.qcow2
-./scripts/pve_template_roll.sh $PVE_IP \
-    ${URL_PREFIX}/${URL_PATH}/${URL_IMG}
-# To test a hello-world provisioning:
-uv run --with requests --with proxmoxer -- \
-    scripts/pve_test.py \
-    --pve-ip $PVE_IP \
-    --assign-ip 10.20.0.65/24 \
-    --cloud-init app/rq_provision/cloud-init/selfhost-debian-trixie.hello.yml
-```
+This is also how you get the Proxmox secrets that bootstrapping needs. The
+script saves them locally, e.g. for `1.2.3.5`:
+* `secrets/provision/pve/1.2.3.5.pem`: the Proxmox root CA;
+* `secrets/provision/pve/1.2.3.5.token`: the sandbox API token.
