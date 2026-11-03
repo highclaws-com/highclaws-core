@@ -416,16 +416,18 @@ docker run --rm --network container:$(docker ps -qf "name=wireguard-server") \
     postgres:18.6-trixie psql postgresql://$DB_USER:$DB_PASS@$WG_DB_IP:5432/backend_db -c "\dt"
 ```
 
-If remote IP is not reachable, you may need to configure remote VPS firewall
-to **allow all UDP ingress** (for WireGuard and WebRTC).
+If the remote IP is not reachable, check the swarm node's VPS firewall
+(e.g., GCE VPC firewall rules). Swarm nodes only need these ingress ports:
+* `udp:51820` for WireGuard (`wireguard-server`), from `0.0.0.0/0`;
+* `tcp:443` and `tcp:80` for the gateway (GCE: the `http-server` and
+  `https-server` network tags).
 
-In addition, ensure that the VPS firewall allows the following ports open:
-* Gateway `tcp:443` and `tcp:80`, optionally `tcp:9180` for APISIX Admin API/UI;
-* `tcp:8912` for sandbox bootstrap progress checking;
-* `tcp:873` for sandbox rsync;
-* `tcp:8079` for sandbox webdav;
-* And for agent to build website, open range `tcp:8000` to `tcp:8080` by convention.
-* Providers like GCE uses internal IPs globally, no ports need to be exposed for swarm.
+On GCE, `./scripts/gce_firewall_apply_allow_rules.sh` creates these rules.
+
+Do not open `tcp:9180` (APISIX Admin API); it is not published.
+Swarm nodes talk to each other over internal IPs, so no swarm ports need to be
+exposed. Sandboxes run on self-hosted Proxmox, not on GCE, so sandbox ports do
+not apply to the swarm VPS firewall.
 
 Finally deploy the stack for the control node:
 ```sh
