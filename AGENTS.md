@@ -60,6 +60,9 @@
 - Write comments that directly state what a variable or block records and its scope; do not make readers infer the meaning from implementation details.
 - In comments, prefer concrete before-and-after examples such as
   `/folder/item` -> `/folder/` over abstract descriptions of behavior.
+- In comments and docs, do not number headings or sections, and never refer
+  to a step or section by number (e.g. "see step 4", "Section 3"); refer to
+  it by name. Numbers break whenever steps are inserted.
 - Before editing, identify the canonical data model and remove obsolete abstractions instead of adapting them.
 - Do not expand a focused fix into API, schema, or frontend changes without explicit approval.
 - Prefer reading authoritative data directly; do not add derived metadata or compatibility layers without a concrete need.
