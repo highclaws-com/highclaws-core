@@ -12,8 +12,9 @@ Production needs all of these. Their keys go into `secrets/`.
   [GoogleCloudComputeEngine.md](GoogleCloudComputeEngine.md).
 * **Proxmox VE servers** for sandboxes. Given Hetzner as an example, see
   [HetznerBareMetal.md](HetznerBareMetal.md).
-* **Cloudflare** for DNS and certificates, including the DNS records of the
-  services below. See [Cloudflare.md](Cloudflare.md).
+* **Cloudflare** for DNS, certificates, and the notice Worker (maintenance
+  notice and page), including the DNS records of the services below. See
+  [Cloudflare.md](Cloudflare.md).
 * **Resend** sends login codes (`app/auth/email.js`). Verify the domain
   `EMAIL_DOMAIN` and set the API key as `EMAIL_SMTP_KEY`.
 * **Stripe** for payments. See "Stripe Setup" in
@@ -23,10 +24,13 @@ Production needs all of these. Their keys go into `secrets/`.
   `secrets/provision/s3.ini`.
 * **CDN** for UI assets at `CDN_URL`. Given EdgeOne in front of GitHub Pages
   as an example, see [CDN.md](CDN.md).
-* **Legal pages** (terms and privacy) on GitHub Pages. See
+* **Legal pages** (terms and privacy). Given GitHub Pages as an example, see
   [LegalPages.md](LegalPages.md).
-* **GitHub Actions secrets** in the core repository: `CDN_REPO_TOKEN` and
-  `CONFIG_ENV` (the content of `secrets/config.env`).
+* **CI pipeline** that builds images and UI assets. Given GitHub Actions as
+  an example, add the repository secrets `CDN_REPO_TOKEN` and `CONFIG_ENV`
+  (the content of `secrets/config.env`) to **this repository only**.
+  Submodule repositories need no secrets; their workflows use the built-in
+  `GITHUB_TOKEN`.
 
 ## Generate the SSH Key Pair
 
@@ -54,7 +58,8 @@ The local test swarm provisions swarm nodes through its `swarm-1_rq_worker`:
 ```
 
 Swarm nodes check out the `deploy` branch and pull its images. Push the code,
-then wait for the `publish-images` workflow to finish:
+then wait for the CI pipeline to publish the images (given GitHub Actions as
+an example, the `publish-images` workflow):
 ```sh
 git push origin master:deploy
 ```

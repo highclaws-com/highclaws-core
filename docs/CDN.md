@@ -6,9 +6,9 @@ repositories. GitHub Pages serves them through EdgeOne at
 
 Each build lives at `/<repo>/sha-<12-character-commit>/`, with the
 contents of `dist` inside that directory. A source `deploy` push retains its
-current build and the 999 most recently published other builds per repository.
+current build and the 99 most recently published other builds per repository.
 Source `test` pushes and tag pushes publish without pruning, so the directory
-count can exceed 1000 until the next `deploy` push. Existing commit directories
+count can exceed 100 until the next `deploy` push. Existing commit directories
 are not overwritten on reruns or when the same commit reaches `deploy`.
 
 ## Required setup

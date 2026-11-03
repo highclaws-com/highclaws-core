@@ -12,6 +12,18 @@ On Cloudflare Domain -> Get your API token:
 - set `CF_*` variables in `./secrets/config.env`
 - Go to domain Security -> Settings -> Disable Block AI bots (Blocks AI Bots scope: Do not block (off))
 
+## Notice Worker
+
+The notice service runs as the Cloudflare Worker `ui-notice`
+(`app/ui_notice/worker.js`) on the route `GATEWAY_DOMAIN/*`, in front of the
+gateway. It shows the maintenance notice or page set in
+`app/ui_notice/notice.config.js`.
+
+The CI pipeline deploys it with `wrangler` on every `deploy` push. It uses
+the API token above (the Workers permissions) and `CF_ACCOUNT_ID` from
+`secrets/config.env`. The route only applies while the apex record is
+proxied.
+
 ## Cloudflare DNS Records
 
 Records the website needs, for `GATEWAY_DOMAIN=example.com`.
@@ -32,22 +44,33 @@ through the API token above. Do not add them by hand.
 
 ## Email Sending (Resend)
 
-Copy these from the Resend domain page:
+Copy the exact values from the Resend domain page; they depend on the
+domain's region:
 
 | Type | Name | Content |
 |---|---|---|
-| MX | `send` | `10 feedback-smtp.us-east-1.amazonses.com` |
-| TXT | `send` | `v=spf1 include:amazonses.com ~all` |
+| MX | `send` | the feedback SMTP host |
+| TXT | `send` | the SPF record |
 | TXT | `resend._domainkey` | the DKIM key `p=...` |
+
+Given a domain in `us-east-1` as an example, the MX record is
+`10 feedback-smtp.us-east-1.amazonses.com` and the SPF record is
+`v=spf1 include:amazonses.com ~all`.
 
 ## CDN and Legal Pages
 
 | Type | Name | Content |
 |---|---|---|
-| CNAME | `assets` | EdgeOne target, e.g. `assets.example.com.eo.dnse3.com`, DNS only |
-| TXT | `edgeonereclaim` | EdgeOne domain verification |
-| CNAME | `legal` | `<github-org>.github.io` |
-| TXT | `_gh-<github-org>-o` | GitHub domain verification |
+| CNAME | `assets` | your CDN's target host, DNS only |
+| TXT | your CDN's verification name | your CDN's domain verification value |
+| CNAME | `legal` | your legal pages host |
+| TXT | your host's verification name | your host's domain verification value |
+
+Given EdgeOne as an example CDN, `assets` points to
+`assets.example.com.eo.dnse3.com`, and its verification record is the TXT
+`edgeonereclaim`. Given GitHub Pages as an example legal pages host, `legal`
+points to `<github-org>.github.io`, and its verification record is the TXT
+`_gh-<github-org>-o`.
 
 Optional: mailbox MX/SPF records (e.g. Lark) and search engine verification
 TXT records. The website does not need them.
