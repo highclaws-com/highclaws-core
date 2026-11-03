@@ -7,17 +7,37 @@ they follow the Blue/Green flow in
 
 ## 0. Prerequisites
 
+Complete the shared setup in [README.md](../README.md#setup)
+(submodules and `./secrets`).
+
 * The GCE service account key is at
   `secrets/provision/gce_service_account.json`.
 * The production database node runs `db_client.yml` and is listed under
   `db` in `secrets/cli.json`.
-* The local test swarm is running (`./scripts/bootstrap.sh setup`).
-  Its `swarm-1_rq_worker` provisions the GCE nodes.
-* The code to deploy is on `deploy`, and the `publish-images` workflow
-  has finished. Swarm nodes check out `deploy` and pull its images:
-  ```sh
-  git push origin master:deploy
-  ```
+
+On Cloudflare Domain -> Get your API token:
+- add Zone.DNS Edit permission
+- add Account.Workers-Scripts Edit permission
+- add Zone.Workers-Routes Edit permission
+- select Account and Zone Resources to the right account and domain
+- set `CF_*` variables in `./secrets/config.env`
+- Go to domain Security -> Settings -> Disable Block AI bots (Blocks AI Bots scope: Do not block (off))
+
+On Github core repository, go to `Repo settings` -> `Secrets and variables` -> `Actions`.
+In `Repository secrets`, add
+- `CDN_REPO_TOKEN` (a fine-grained PAT token, see `./docs/CDN.md`)
+- `CONFIG_ENV` (essentially `./secrets/config.env`)
+
+Start the local test swarm. Its `swarm-1_rq_worker` provisions the GCE nodes:
+```sh
+./scripts/bootstrap.sh setup
+```
+
+Put the code to deploy on `deploy`, and wait for the `publish-images`
+workflow to finish. Swarm nodes check out `deploy` and pull its images:
+```sh
+git push origin master:deploy
+```
 
 ## 1. Open the GCE Firewall
 
@@ -26,6 +46,8 @@ This creates the rules once per GCP project; they apply to all future nodes:
 ```sh
 ./scripts/gce_firewall_apply_allow_rules.sh
 ```
+It ends by listing the project's firewall rules; check for `allow-wireguard`,
+`default-allow-http`, and `default-allow-https`.
 
 ## 2. Provision the Manager Node
 
@@ -34,6 +56,12 @@ This creates the rules once per GCP project; they apply to all future nodes:
 ```
 Cloud-init runs `docker swarm init`, labels the node `control=true`,
 starts the WireGuard server, and logs in to the image registry.
+
+If provisioning fails or times out, read the local provisioning worker's
+error (e.g., a missing GCE permission):
+```sh
+docker service logs --tail 60 swarm-1_rq_worker
+```
 
 Find its public IP:
 ```sh
@@ -51,6 +79,12 @@ Add it to `swarm` in `secrets/cli.json`, e.g. for `1.2.3.4`:
 }
 ```
 
+Check that SSH works and the node joined the swarm:
+```sh
+hc admin swarm                  # nodes in secrets/cli.json
+hc admin swarm fetch-node-info  # swarm NodeID, memory, disk per node
+```
+
 ## 3. Provision Worker Nodes
 
 `hc admin swarm worker-join-info` prints `<manager-address> <join-token>`:
@@ -59,7 +93,10 @@ Add it to `swarm` in `secrets/cli.json`, e.g. for `1.2.3.4`:
     $(hc admin swarm worker-join-info)
 ```
 Repeat per worker, and add each to `swarm` in `secrets/cli.json` with
-`"manager": false`.
+`"manager": false`. Check that every node is `Ready`:
+```sh
+hc admin swarm list-nodes
+```
 
 To remove an extra node:
 ```sh
@@ -87,7 +124,9 @@ Then remove its entry from `secrets/cli.json`.
 hc admin wg-connect db-swarm
 ```
 It peers `db_1-wireguard_client-1` with `g-wireguard-server-1` on the
-manager and prints `wg show` for both. Check for a `latest handshake` line.
+manager and prints `wg show` for both. Check that the manager peer shows a
+recent `latest handshake` and non-zero `received`. If it does not, the
+manager's `udp:51820` is blocked (see step 1).
 
 ## 6. Restore the Step CA
 
@@ -97,6 +136,11 @@ manager **before** the first stack deploy. It refuses to run once
 `swarm-1_step_data` exists:
 ```sh
 ./scripts/ca_restore.sh 1.2.3.4 ~/step-ca_<timestamp>.tar.gz
+```
+Check that the volume holds `certs`, `config`, and `secrets`:
+```sh
+ssh -i secrets/provision/id_ed25519 sandbox@1.2.3.4 \
+    'sudo ls $(sudo docker volume inspect -f "{{.Mountpoint}}" swarm-1_step_data)'
 ```
 
 ## 7. Upload Secrets, Checkout, and Firewall
@@ -113,6 +157,7 @@ The manager already has `control=true`. Pick a node for `model_oauth`:
 ```sh
 hc admin swarm list-nodes
 hc admin swarm label-node <node-id-or-hostname> model_oauth=1
+hc admin swarm list-nodes   # check both labels
 ```
 
 ## 9. Deploy the Stack and Restore Sandbox Routes
@@ -127,7 +172,19 @@ database and prints `Restored: <host>` per sandbox.
 Check the services:
 ```sh
 hc admin swarm list-stack
+hc admin swarm print-service swarm-1_rq_api
 ```
+
+If a service does not converge, read its task errors and logs on the manager:
+```sh
+ssh -i secrets/provision/id_ed25519 sandbox@1.2.3.4 \
+    'sudo docker service ps --no-trunc swarm-1_rq_api;
+     sudo docker service logs --tail 30 swarm-1_rq_api'
+```
+* `error from registry: unauthorized`: the manager has no registry login
+  (`/root/.docker/config.json` is missing).
+* `connection to server at "10.0.1.2", port 5432 failed`: the database
+  tunnel is down (see step 5).
 
 ## 10. Validate and Switch DNS
 
