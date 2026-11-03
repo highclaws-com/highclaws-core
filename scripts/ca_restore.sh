@@ -1,6 +1,20 @@
 #!/usr/bin/env bash
 set -e
 
+if [ $# -eq 0 ] || [ "$1" = -h ] || [ "$1" = --help ]; then
+    printf 'Usage: %s <node-ip> <backup> [ssh-key] [sudo] [stack] [ssh-user]\n\n' "$0"
+    printf 'Restore a Step CA backup into the <stack>_step_data volume.\n'
+    printf 'The volume must not exist yet on the node.\n\n'
+    printf 'Defaults:\n'
+    printf '  ssh-key:  secrets/provision/id_ed25519\n'
+    printf '  sudo:     sudo\n'
+    printf '  stack:    swarm-1\n'
+    printf '  ssh-user: sandbox\n\n'
+    printf 'Example:\n'
+    printf '  %s 1.2.3.4 step-ca_20261102T051904Z.tar.gz\n' "$0"
+    exit 0
+fi
+
 ip=$1
 bkup=$2
 key=${3:-secrets/provision/id_ed25519}
