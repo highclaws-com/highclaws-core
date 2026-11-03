@@ -5,8 +5,9 @@ repositories. GitHub Pages serves them through EdgeOne at
 `https://assets.highclaws.com`.
 
 Each build lives at `/<repo>/sha-<12-character-commit>/`, with the
-contents of `dist` inside that directory. A source `deploy` push retains its
-current build and the 99 most recently published other builds per repository.
+contents of `dist` inside that directory. A source `deploy` push retains
+`CDN_KEEP_BUILDS` (100) builds per repository: its current build and the 99
+most recently published others.
 Source `test` pushes and tag pushes publish without pruning, so the directory
 count can exceed 100 until the next `deploy` push. Existing commit directories
 are not overwritten on reruns or when the same commit reaches `deploy`.

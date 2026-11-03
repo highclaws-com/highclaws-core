@@ -10,6 +10,9 @@ permissions:
 
 env:
   CDN_URL: https://assets.highclaws.com
+  # Builds each CDN repository keeps on a deploy push, including the current
+  # one, e.g. 100 -> this build plus the 99 most recent others.
+  CDN_KEEP_BUILDS: 100
 
 jobs:
   publish:
@@ -119,13 +122,13 @@ jobs:
           cp -a "$GITHUB_WORKSPACE/${{ matrix.app }}/dist" "$CDN_REF"
         fi
 
-        # Only deploy pushes prune: keep this build plus the 999 most recently
-        # published others; older sha-* directories are removed.
+        # Only deploy pushes prune: keep this build plus the CDN_KEEP_BUILDS - 1
+        # most recently published others; older sha-* directories are removed.
         if [ "$GITHUB_REF" = refs/heads/deploy ]; then
           for dir in sha-*; do
             [ "$dir" = "$CDN_REF" ] && continue
             echo "$(git log -1 --format=%ct -- "$dir") $dir"
-          done | sort -rn | tail -n +1000 | cut -d' ' -f2 | xargs -r rm -rf
+          done | sort -rn | tail -n +"$CDN_KEEP_BUILDS" | cut -d' ' -f2 | xargs -r rm -rf
         fi
 
         git add --all
