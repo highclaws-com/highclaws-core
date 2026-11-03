@@ -341,6 +341,7 @@
   "backup_started_at": "启动于{{time}}",
   "backup_finished_at": "于{{time}}完成",
   "success_backup": "备份已完成。",
+  "backup_still_running": "备份正在进行，请稍后刷新。",
   "err_fetch_backup": "加载备份状态失败，请稍后重试。",
   "view_backed_up_worktrees": "查看已备份工作树",
   "backup_quota_exceeded": "无法建立新备份：文件操作已超限额，请在限额重置后再试。",

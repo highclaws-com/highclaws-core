@@ -341,6 +341,7 @@
   "backup_started_at": "iniciado {{time}}",
   "backup_finished_at": "concluído {{time}}",
   "success_backup": "Backup concluído.",
+  "backup_still_running": "Backup em andamento. Atualize mais tarde.",
   "err_fetch_backup": "Não foi possível carregar o status do backup. Tente novamente mais tarde.",
   "view_backed_up_worktrees": "Ver worktrees com backup",
   "backup_quota_exceeded": "Não foi possível criar um novo backup: a cota de operações de arquivo foi excedida. Tente novamente após a redefinição da cota.",

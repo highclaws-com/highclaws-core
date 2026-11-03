@@ -341,6 +341,7 @@
   "backup_started_at": "{{time}}に開始",
   "backup_finished_at": "{{time}}に完了",
   "success_backup": "バックアップが完了しました。",
+  "backup_still_running": "バックアップ中です。後で更新してください。",
   "err_fetch_backup": "バックアップ状態を取得できませんでした。しばらくしてからもう一度お試しください。",
   "view_backed_up_worktrees": "バックアップ済みのワークツリーを表示",
   "backup_quota_exceeded": "ファイル操作のクォータを超過したため、新しいバックアップを作成できません。クォータのリセット後にもう一度お試しください。",

@@ -251,7 +251,15 @@ const triggerBackup = async () => {
       clearTimeout(statusTimer)
       statusTimer = setTimeout(loadStatus, 2000)
     } else {
-      await axios.put(`${props.hostUrl}/mgr/api/v1/${props.kind}/backup`, {}, requestConfig)
+      const { status } = await axios.put(
+        `${props.hostUrl}/mgr/api/v1/${props.kind}/backup`, {}, requestConfig
+      )
+      if (status === 202) {
+        toast.add({
+          severity: 'info', summary: t('info'), detail: t('backup_still_running'), life: 5000
+        })
+        return
+      }
       await loadStatus()
     }
     toast.add({
