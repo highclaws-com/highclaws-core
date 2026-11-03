@@ -1,0 +1,145 @@
+# Bootstrap
+
+How to bootstrap the central swarm on GCE from nothing, in order.
+If an old cluster exists, insert the steps marked **(Old cluster)**;
+they follow the Blue/Green flow in
+[ServiceContinuity.md, Section 3](ServiceContinuity.md#3-service-replacement-flow).
+
+## 0. Prerequisites
+
+* The GCE service account key is at
+  `secrets/provision/gce_service_account.json`.
+* The production database node runs `db_client.yml` and is listed under
+  `db` in `secrets/cli.json`.
+* The local test swarm is running (`./scripts/bootstrap.sh setup`).
+  Its `swarm-1_rq_worker` provisions the GCE nodes.
+* The code to deploy is on `deploy`, and the `publish-images` workflow
+  has finished. Swarm nodes check out `deploy` and pull its images:
+  ```sh
+  git push origin master:deploy
+  ```
+
+## 1. Open the GCE Firewall
+
+Swarm nodes need `udp:51820` (WireGuard) and `tcp:80`/`tcp:443` (gateway).
+This creates the rules once per GCP project; they apply to all future nodes:
+```sh
+./scripts/gce_firewall_apply_allow_rules.sh
+```
+
+## 2. Provision the Manager Node
+
+```sh
+./scripts/bootstrap.sh --provision-swarm-1st-node
+```
+Cloud-init runs `docker swarm init`, labels the node `control=true`,
+starts the WireGuard server, and logs in to the image registry.
+
+Find its public IP:
+```sh
+./scripts/bootstrap.sh --list-swarm-nodes
+```
+
+Add it to `swarm` in `secrets/cli.json`, e.g. for `1.2.3.4`:
+```json
+{
+  "ip": "1.2.3.4",
+  "ssh_key": "secrets/provision/id_ed25519",
+  "ssh_usr": "sandbox",
+  "src_path": "/opt/sandbox",
+  "manager": true
+}
+```
+
+## 3. Provision Worker Nodes
+
+`hc admin swarm worker-join-info` prints `<manager-address> <join-token>`:
+```sh
+./scripts/bootstrap.sh --provision-swarm-new-node \
+    $(hc admin swarm worker-join-info)
+```
+Repeat per worker, and add each to `swarm` in `secrets/cli.json` with
+`"manager": false`.
+
+To remove an extra node:
+```sh
+./scripts/bootstrap.sh --list-swarm-nodes
+./scripts/bootstrap.sh --delete-swarm-node <provision_id>
+hc admin swarm prune-nodes
+```
+Then remove its entry from `secrets/cli.json`.
+
+## 4. (Old cluster) Back Up the CA and Fence the Old Cluster
+
+* Back up the old Step CA; this writes `~/step-ca_<timestamp>.tar.gz`:
+  ```sh
+  ./scripts/ca_bkup.sh <old-manager-ip>
+  ```
+* For Blue/Green, validate the new release in isolation first
+  (ServiceContinuity.md, Section 3, step 1).
+* Fence the old cluster before the next step: put it in maintenance mode and
+  stop its database-writing services. Only one cluster may write to the
+  production database (ServiceContinuity.md, Section 2).
+
+## 5. Connect the Database
+
+```sh
+hc admin wg-connect db-swarm
+```
+It peers `db_1-wireguard_client-1` with `g-wireguard-server-1` on the
+manager and prints `wg show` for both. Check for a `latest handshake` line.
+
+## 6. Restore the Step CA
+
+Skip this for a brand-new deployment: `step_ca` then creates a new CA.
+With a backup (from an old cluster or disaster recovery), restore it on the
+manager **before** the first stack deploy. It refuses to run once
+`swarm-1_step_data` exists:
+```sh
+./scripts/ca_restore.sh 1.2.3.4 ~/step-ca_<timestamp>.tar.gz
+```
+
+## 7. Upload Secrets, Checkout, and Firewall
+
+```sh
+hc admin swarm post-updates
+```
+This uploads secrets to all swarm nodes and the db node, updates the
+checkout, applies the host firewall, and restarts bind-mount services.
+
+## 8. Label Nodes
+
+The manager already has `control=true`. Pick a node for `model_oauth`:
+```sh
+hc admin swarm list-nodes
+hc admin swarm label-node <node-id-or-hostname> model_oauth=1
+```
+
+## 9. Deploy the Stack and Restore Sandbox Routes
+
+```sh
+hc admin deploy --stack --recover-sandbox-proxies
+```
+`--stack` waits until all services converge. Then
+`--recover-sandbox-proxies` recreates each sandbox's gateway route from the
+database and prints `Restored: <host>` per sandbox.
+
+Check the services:
+```sh
+hc admin swarm list-stack
+```
+
+## 10. Validate and Switch DNS
+
+Point your browser host at the new manager, then check login and a sandbox:
+```sh
+sudo ./scripts/update_local_hosts.sh 1.2.3.4 <domain> <sandbox-host>
+```
+
+Then point the Cloudflare A records to the manager IP.
+Services do not need public DNS to converge: they reach each other over the
+swarm overlay network, and `acme` verifies certificates through Cloudflare
+DNS TXT records.
+
+**(Old cluster)** When the new cluster is stable, retire the old one
+(ServiceContinuity.md, Section 3, step 7).
