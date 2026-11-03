@@ -21,9 +21,7 @@ for `1.2.3.5`:
 ```
 `ssh-copy-id` asks once for the root password from the Hetzner panel.
 The script uses the volume group `vg0`, which `installimage` creates for
-Proxmox VE. It sets up the sandbox network (`vmbr1` and NAT), the LVM thin
-pool storage, and the sandbox API token, then applies the Proxmox firewall.
-It ends with `🎉 PVE ready!`.
+Proxmox VE. It ends with `🎉 PVE ready!`.
 
 This is also how you get the Proxmox secrets that bootstrapping needs. The
 script saves them locally, e.g. for `1.2.3.5`:

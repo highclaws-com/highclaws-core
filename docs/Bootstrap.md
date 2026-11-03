@@ -1,22 +1,23 @@
 # Bootstrap
 
-If an old cluster is still running, also do the steps marked
-**(Old cluster)**. They follow the Blue/Green flow in
-[ServiceContinuity.md](ServiceContinuity.md).
+To replace an old cluster or restore from backups, follow
+[ServiceContinuity.md](ServiceContinuity.md) alongside this guide.
 
 ## Prepare Third-Party Services
 
 Production needs all of these. Their keys go into `secrets/`.
 
-* **Cloud VMs** for swarm nodes. Given Google Cloud as an example, see
-  [GoogleCloudComputeEngine.md](GoogleCloudComputeEngine.md).
+* **Cloud VMs** for swarm nodes. Given a Google Cloud free trial as an
+  example, it provides the service account key at
+  `secrets/provision/gce_service_account.json`; see
+  [GoogleCloudFreeTrial.md](GoogleCloudFreeTrial.md).
 * **Proxmox VE servers** for sandboxes. Given Hetzner as an example, see
   [HetznerBareMetal.md](HetznerBareMetal.md).
-* **Cloudflare** for DNS, certificates, and the notice Worker (maintenance
-  notice and page), including the DNS records of the services below. See
-  [Cloudflare.md](Cloudflare.md).
-* **Resend** sends login codes (`app/auth/email.js`). Verify the domain
-  `EMAIL_DOMAIN` and set the API key as `EMAIL_SMTP_KEY`.
+* **DNS provider** for the domain, certificates, and the maintenance notice,
+  including the DNS records of the services below. Given Cloudflare as an
+  example, see [Cloudflare.md](Cloudflare.md).
+* **Resend** sends login codes. Verify the domain `EMAIL_DOMAIN` and set
+  the API key as `EMAIL_SMTP_KEY`.
 * **Stripe** for payments. See "Stripe Setup" in
   [app/billing/README.md](../app/billing/README.md), and set `STRIPE_*`.
 * **S3-compatible storage** for sandbox file backups. Given Cloudflare R2 as
@@ -34,49 +35,49 @@ Production needs all of these. Their keys go into `secrets/`.
 
 ## Generate the SSH Key Pair
 
-One key pair serves every SSH login: swarm nodes, sandbox VMs, Proxmox
-hosts, and the database server. Generate it without a passphrase, because
-scripts and `rq_worker` use it non-interactively:
+You need at least one SSH key pair, at `secrets/provision/id_ed25519`.
+Provisioning injects its public key into new swarm nodes and sandbox VMs.
+Generate it without a passphrase, because scripts and provisioning use it
+non-interactively:
 ```sh
 ssh-keygen -t ed25519 -N "" -f secrets/provision/id_ed25519
 ```
-This writes `secrets/provision/id_ed25519` and
-`secrets/provision/id_ed25519.pub`:
-* provisioning injects the public key into new swarm nodes and sandbox VMs;
-* `./scripts/pve_setup.sh` copies it to each Proxmox host;
-* add the public key to `~/.ssh/authorized_keys` of the database server's
-  SSH user by hand.
 
-Every `ssh_key` in `secrets/cli.json` points to
-`secrets/provision/id_ed25519`.
+The same key pair can also serve the Proxmox hosts (`./scripts/pve_setup.sh`
+copies it there) and the database server (add the public key to its
+`~/.ssh/authorized_keys` by hand). To use other keys, set them per host with
+`ssh_key` in `secrets/cli.json`.
 
 ## Prepare the Local Control Environment
 
-The local test swarm provisions swarm nodes through its `swarm-1_rq_worker`:
+Build and link the `hc` CLI, which later steps use. After a code change,
+`npm run build` updates the linked `hc`:
+```sh
+(cd cli && npm ci && npm run build && sudo npm link)
+```
+
+The local test swarm provisions the swarm nodes:
 ```sh
 ./scripts/bootstrap.sh setup
 ```
 
-Swarm nodes check out the `deploy` branch and pull its images. Push the code,
-then wait for the CI pipeline to publish the images (given GitHub Actions as
-an example, the `publish-images` workflow):
+## Publish Images and CDN Assets
+
+The CI pipeline publishes the service images and the UI assets on the CDN,
+and deploys the notice Worker. Swarm nodes pull those images, and the UI loads
+its assets from the CDN. Trigger the pipeline by pushing to `deploy`, then
+wait for it to finish. Given GitHub Actions as an example, watch the runs on
+the repository's Actions page:
 ```sh
 git push origin master:deploy
 ```
 
 ## Set Up the Database Server
 
-The production database runs outside the swarm, on its own server, with
-`docker compose` and [db_client.yml](../db_client.yml): PostgreSQL,
-PgBouncer, pgweb, and a WireGuard client. Set it up following that file, and
-list the server under `db` in `secrets/cli.json`.
-
-The database is a singleton: one PostgreSQL instance is the only source of
-truth, which keeps the data consistent. Swarm nodes can be destroyed and
-rebuilt at any time; the database must not be. It holds the state a new
-swarm needs to resume where the old one stopped. Given a free-tier GCE node
-as an example, the database server costs nothing to keep running apart from
-the swarm, so losing or rebuilding the swarm never touches the data.
+The production database is a singleton for data consistency, so it runs
+outside the swarm on its own server. Given a free-tier GCE node as an
+example, set it up following [db_client.yml](../db_client.yml), then list the
+server under `db` in `secrets/cli.json`.
 
 ## Open the Cloud Firewall
 
@@ -86,16 +87,14 @@ all future nodes:
 ```sh
 ./scripts/gce_firewall_apply_allow_rules.sh
 ```
-The script ends by listing the firewall rules. Check that `allow-wireguard`,
-`default-allow-http`, and `default-allow-https` are there.
+The script ends by listing the firewall rules; check that the new rules are
+there.
 
 ## Provision the Manager Node
 
 ```sh
 ./scripts/bootstrap.sh --provision-swarm-1st-node
 ```
-Cloud-init runs `docker swarm init`, labels the node `control=true`, starts
-the WireGuard server, and logs in to the image registry.
 
 If provisioning fails or times out, read the error from the local
 provisioning worker (e.g., a missing cloud permission):
@@ -119,6 +118,9 @@ Add the node to `swarm` in `secrets/cli.json`. For example, for `1.2.3.4`:
 }
 ```
 
+This first node is the control node: it has the label `control=true`, which
+runs the singleton services. Keep that label on this one node only.
+
 Check that SSH works and the node is in the swarm:
 ```sh
 hc admin swarm                  # nodes in secrets/cli.json
@@ -126,6 +128,13 @@ hc admin swarm fetch-node-info  # swarm NodeID, memory, disk per node
 ```
 
 ## Provision Worker Nodes
+
+Workers let the stateless swarm services scale out. They are optional with a
+high-end manager node.
+
+Swarm nodes default to a medium size. Given the Google Cloud free trial as an
+example, three default nodes (one manager and two workers) use up its credit
+in about three months.
 
 `hc admin swarm worker-join-info` prints `<manager-address> <join-token>`.
 Run this once per worker:
@@ -149,12 +158,8 @@ hc admin swarm prune-nodes
 
 ## Set Up Proxmox Hosts
 
-Sandboxes run as VMs on self-hosted Proxmox VE hosts
-(`CLOUD_INIT_SPEC_PROVIDER_VPS=selfhost`). Install Proxmox VE on each server
-first.
-
-Set up networking, storage, and the sandbox API token. For example, for
-`1.2.3.5`:
+Sandboxes run as VMs on self-hosted Proxmox VE hosts. Install Proxmox VE on
+each server first, then prepare it for sandboxes. For example, for `1.2.3.5`:
 ```sh
 ./scripts/pve_setup.sh 1.2.3.5
 ```
@@ -173,7 +178,7 @@ Add the host to `pve` in `secrets/cli.json`:
 }
 ```
 
-Pick the Debian base image (saved as `pve_base_image` in `secrets/cli.json`),
+Pick the base image (saved as `pve_base_image` in `secrets/cli.json`),
 then build the VM template on every host:
 ```sh
 hc admin pve --base-images
@@ -194,133 +199,119 @@ uv run --with requests --with proxmoxer -- \
     --cloud-init app/rq_provision/cloud-init/selfhost-debian-trixie.hello.yml
 ```
 
-`hc admin swarm post-updates` opens the Proxmox firewall to all swarm nodes,
-because `rq_worker` can run on any node. For testing, whitelisting wrong swarm IPs simulates a
-full Proxmox host and tests deletion of failed provisions.
-
-## (Old cluster) Back Up the CA and Fence the Old Cluster
-
-Back up the old Step CA. This writes `~/step-ca_<timestamp>.tar.gz`:
-```sh
-./scripts/ca_bkup.sh <old-manager-ip>
-```
-
-For Blue/Green, validate the new release in isolation first, with a test
-database and a test CA.
-
-Then fence the old cluster: put it in maintenance mode and stop its
-database-writing services. Only one cluster may write to the production
-database.
-
 ## Connect the Database
+
+> [!WARNING]
+> If an old cluster still uses this database, fence it first. Only one cluster
+> may write to the production database. See
+> [ServiceContinuity.md](ServiceContinuity.md).
 
 Connect the database server to the manager over WireGuard:
 ```sh
 hc admin wg-connect db-swarm
 ```
-This peers `db_1-wireguard_client-1` with `g-wireguard-server-1` and prints
-`wg show` for both. Check that the manager peer has a recent
+It prints `wg show` for both sides. Check that the manager peer has a recent
 `latest handshake` and non-zero `received`. If not, `udp:51820` is blocked
 in the cloud firewall.
 
-## Restore the Step CA
-
-For a brand-new deployment, skip this step; `step_ca` creates a new CA.
-
-With a CA backup (from an old cluster or for disaster recovery), restore it
-on the manager **before** the first stack deploy. The script refuses to run
-once `swarm-1_step_data` exists:
-```sh
-./scripts/ca_restore.sh 1.2.3.4 ~/step-ca_<timestamp>.tar.gz
-```
-
-Check that the volume holds `certs`, `config`, and `secrets`:
-```sh
-ssh -i secrets/provision/id_ed25519 sandbox@1.2.3.4 \
-    'sudo ls $(sudo docker volume inspect -f "{{.Mountpoint}}" swarm-1_step_data)'
-```
-
 ## Upload Secrets and Update Nodes
 
+Upload secrets, update the checkout, and apply the firewalls on all nodes.
+This also opens each Proxmox host to all swarm nodes, because provisioning can
+run on any node:
 ```sh
 hc admin swarm post-updates
 ```
-This command:
-* opens the Proxmox firewall to all swarm nodes;
-* saves each Proxmox host's CA and API token into `secrets/provision/pve/`;
-* uploads secrets to all swarm nodes and the db node;
-* updates the checkout on all swarm nodes;
-* applies the swarm host firewall;
-* restarts services that use bind mounts.
-
-## Label Nodes
-
-The manager already has `control=true`. Pick one node for `model_oauth`, then
-check both labels:
-```sh
-hc admin swarm list-nodes
-hc admin swarm label-node <node-id-or-hostname> model_oauth=1
-hc admin swarm list-nodes
-```
 
 ## Deploy the Stack
+
+> [!WARNING]
+> If sandboxes from an old cluster still exist, restore its Step CA before the
+> first stack deploy. Otherwise the first deploy creates a new CA, and those
+> sandboxes reject it. See [ServiceContinuity.md](ServiceContinuity.md).
 
 ```sh
 hc admin deploy --stack --recover-sandbox-proxies
 ```
 `--stack` waits until all services converge. Then `--recover-sandbox-proxies`
-recreates each sandbox's gateway route from the database and prints
-`Restored: <host>` per sandbox.
+recreates each sandbox's gateway route from the database.
 
-Check the services:
+Check the services, e.g. `swarm-1_rq_api`:
 ```sh
 hc admin swarm list-stack
 hc admin swarm print-service swarm-1_rq_api
 ```
 
-If a service does not converge, read its task errors and logs on the manager:
+If a service does not converge, read its task errors and logs on the manager,
+e.g. for `swarm-1_rq_api`:
 ```sh
 ssh -i secrets/provision/id_ed25519 sandbox@1.2.3.4 \
     'sudo docker service ps --no-trunc swarm-1_rq_api;
      sudo docker service logs --tail 30 swarm-1_rq_api'
 ```
 
-Common errors:
-* `error from registry: unauthorized`: the manager has no registry login
-  (`/root/.docker/config.json` is missing).
-* `connection to server at "10.0.1.2", port 5432 failed`: the database
-  tunnel is down.
+## Point DNS to the Swarm
 
-## Validate and Switch DNS
+Point all the domain's DNS A records to the control node's IP (the first
+node), which is the most stable.
 
-Point your browser host at the new manager, then check login and a sandbox:
+Optionally, also point `model-pool` to the worker IPs. Every node runs the
+gateway, so this spreads the traffic and egress bandwidth across nodes. DNS
+does not check node health, so remove a node's records before taking it down.
+
+## Offer In-Plan Models (Optional)
+
+In-plan models are the models included in your users' plans, paid from the
+plan's model credits. Skip this if you offer none; users can still bring
+their own model providers.
+
+In-plan models run in two services. Both have a management page; log in with
+`GATEWAY_ADMIN_KEY`:
+* `model-pool` is the pool that sandboxes call. It runs on every node and
+  holds provider API keys.
+* `model-oauth-1` holds OAuth logins (subscription accounts). It runs as a
+  single copy, because each copy refreshes OAuth tokens on its own and
+  several copies would end up with conflicting tokens. `model-pool` forwards
+  OAuth models to it.
+
+Pick the node that runs `model-oauth-1`:
 ```sh
-sudo ./scripts/update_local_hosts.sh 1.2.3.4 <domain> <sandbox-host>
+hc admin swarm label-node <node-id-or-hostname> model_oauth=1
 ```
 
-Then point the Cloudflare A records to the manager IP.
+At `https://model-oauth-1.example.com/management.html`, replace the `unset`
+API key with a random key, set `disable-cooling` to `false`, then log in to
+each OAuth account.
 
-Public DNS is not needed for the services to converge. They reach each other
-over the swarm overlay network, and `acme` verifies certificates through
-Cloudflare DNS TXT records.
+At `https://model-pool.example.com/management.html`, add your provider API
+keys. To serve the OAuth models, also add a provider with the base URL
+`http://model_oauth_1:8317` and the key you just set.
 
-**(Old cluster)** When the new cluster is stable, retire the old one.
+`model-pool` runs one copy per node, and the gateway uses consistent hashing
+on the `Authorization` header to send each key's requests to a fixed copy.
+The management page's own requests go through the same hashing, so they land
+on one fixed copy too. Your changes reach only that copy, and other copies
+load settings only at startup. Every time you change the configuration,
+restart all copies to sync them. Otherwise each user gets whatever settings
+their own copy has, so different users see different configurations:
+```sh
+ssh -i secrets/provision/id_ed25519 sandbox@1.2.3.4 \
+    'sudo docker service update --force swarm-1_model_pool'
+```
 
-## Set Up Models
+For the same reason, the page's usage numbers count only its own copy. To
+see the usage of all copies, and confirm that they are in sync:
+```sh
+hc admin models monitor-pool-replicas
+```
 
-Skip this step if the production database already has the admin models.
-See [ModelPool.md](ModelPool.md) for details.
-
-Log in to the CPA management pages with `GATEWAY_ADMIN_KEY`:
-* `https://model-oauth-1.example.com/management.html`: replace the `unset`
-  API key, then log in to each OAuth account.
-* `https://model-pool.example.com/management.html`: add the upstream
-  providers, including `http://model_oauth_1:8317` with that key.
-
-Then log your browser in as the admin (UID `1`):
+Finally, publish the in-plan models to your users. Users see the models that
+the admin user (UID `1`) has added, and the pool accepts only those models.
+To open the console as the admin:
 ```sh
 hc admin jwt --uid 1
 ```
-In the console, add each model under its provider. Within 10 seconds,
-`service_discovery` reads the admin's models (`"Models" WHERE user_uid = 1`)
-and updates the gateway's model allowlist.
+Then, on the AI Models page, add each in-plan model you offer, with the
+platform's own pool as the provider.
+
+See [ModelPool.md](ModelPool.md) for details.

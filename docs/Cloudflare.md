@@ -14,30 +14,26 @@ On Cloudflare Domain -> Get your API token:
 
 ## Notice Worker
 
-The notice service runs as the Cloudflare Worker `ui-notice`
-(`app/ui_notice/worker.js`) on the route `GATEWAY_DOMAIN/*`, in front of the
-gateway. It shows the maintenance notice or page set in
-`app/ui_notice/notice.config.js`.
-
-The CI pipeline deploys it with `wrangler` on every `deploy` push. It uses
-the API token above (the Workers permissions) and `CF_ACCOUNT_ID` from
-`secrets/config.env`. The route only applies while the apex record is
-proxied.
+The notice service runs as a Cloudflare Worker in front of the gateway and
+shows the maintenance notice or page. The CI pipeline deploys it on every
+`deploy` push, using the API token above and `CF_ACCOUNT_ID` from
+`secrets/config.env`. It only runs while the apex record is proxied.
 
 ## Cloudflare DNS Records
 
 Records the website needs, for `GATEWAY_DOMAIN=example.com`.
-`<manager-ip>` is the swarm manager's public IP.
+`<node-ip>` is a swarm node's public IP. Every node runs the gateway, so add
+one record per node to spread the traffic.
 
 | Type | Name | Content | Proxy | Purpose |
 |---|---|---|---|---|
-| A | `example.com` | `<manager-ip>` | Proxied | gateway: landing, login, console |
+| A | `example.com` | `<node-ip>` | Proxied | gateway: landing, login, console |
 | CNAME | `www` | `example.com` | Proxied | `www` alias |
-| A | `office` | `<manager-ip>` | Proxied | Collabora office |
-| A | `model-pool` | `<manager-ip>` | Proxied | model pool API and management page |
-| A | `model-oauth-1` | `<manager-ip>` | Proxied | OAuth model proxy management page |
-| A | `ca` | `<manager-ip>` | DNS only | Step CA (`STEPCA_CA_SNI`); TLS must reach the gateway directly |
-| A | `*` | `<manager-ip>` | DNS only | sandbox hosts, e.g. `<node_id>.example.com` |
+| A | `office` | `<node-ip>` | Proxied | Collabora office |
+| A | `model-pool` | `<node-ip>` | Proxied | model pool API and management page |
+| A | `model-oauth-1` | `<node-ip>` | Proxied | OAuth model proxy management page |
+| A | `ca` | `<node-ip>` | DNS only | Step CA (`STEPCA_CA_SNI`); TLS must reach the gateway directly |
+| A | `*` | `<node-ip>` | DNS only | sandbox hosts, e.g. `<node_id>.example.com` |
 
 Certificates: `acme` creates the `_acme-challenge` TXT records itself
 through the API token above. Do not add them by hand.
