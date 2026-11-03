@@ -22,10 +22,14 @@
   automatic recovery code. Keep the patch small while preserving required behavior.
 - When explaining, use concrete step-by-step examples with specific file paths and names; never use abstract descriptions.
 - Correctness comes before simplicity. Prefer the simplest solution only among solutions that are fully correct.
-- Assume there are no existing users and no running database. Do not add backward compatibility or migration code; prioritize the cleanest correct design.
+- Assume there are no existing users and nothing running: no database, no
+  deployed container, no already-created copy of a template file (e.g. a
+  config copied into each agent profile). Change only the source: code,
+  templates, and images. Do not add backward compatibility or migration
+  code, do not write scripts that patch existing instances, and do not test
+  or discuss how existing instances would pick up a change. Prioritize the
+  cleanest correct design.
 - Never create a commit without the user's explicit approval and without first satisfying every condition the user specified for that commit.
-- Do not remind the user what remains to be committed, pushed, or deployed.
-- Keep responses and implementations concise.
 - For readable duration labels across top-level code and submodules, prefer
   Day.js `duration(value, unit).humanize()` over custom Intl formatting.
   Accept its rounding and locale wording.
@@ -33,9 +37,7 @@
 - Keep branding separate from implementation. Renaming the project must not require edits throughout the codebase; centralize necessary user-facing branding.
 - For mutually exclusive branches, prefer explicit `if`/`else`; do not use an
   early `return` merely to avoid the `else`.
-- In assessments, state only problems and required changes. Do not list what is already correct unless explicitly asked.
 - Avoid long lines; format complex code, queries, and commands across readable lines.
-- Stay focused on one issue at a time.
 - Never use sub-agents.
 - Prefer the smallest, cleanest correct solution.
 - After every change, check references and remove everything that the change makes unused or obsolete.
@@ -70,4 +72,14 @@
 - Backend should generally accept the input it receives. It may add special handling for errors or inputs that could make the backend insecure; other correctness enforcement belongs at the UI.
 - Local tests should mimic production. Keep any divergence minimal, so the
   test-only code cannot add bugs of its own.
-- Answer exactly what was asked, in concise and non-verbose language. Leave out side findings, explanations, and next steps unless the user asks.
+- Keep implementations concise.
+- Stay focused on one issue at a time.
+- Answer exactly what was asked, in concise and non-verbose language:
+  - Report only the outcome of the task you were given. Leave out side
+    findings, explanations, and next steps unless the user asks.
+  - Never mention git or rollout state: what is staged, unstaged,
+    uncommitted, or unpushed; submodule pointers; changes made by others;
+    or whether to rebuild images, recreate containers, or restart services.
+    When the user asks for a commit, report only the commit you made.
+  - In assessments, state only problems and required changes. Do not list
+    what is already correct unless explicitly asked.
