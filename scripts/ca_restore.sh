@@ -11,7 +11,7 @@ if [ $# -eq 0 ] || [ "$1" = -h ] || [ "$1" = --help ]; then
     printf '  stack:    swarm-1\n'
     printf '  ssh-user: sandbox\n\n'
     printf 'Example:\n'
-    printf '  %s 1.2.3.4 step-ca_20261102T051904Z.tar.gz\n' "$0"
+    printf '  %s 1.2.3.4 path/to/step-ca-backup.tar.gz\n' "$0"
     exit 0
 fi
 
