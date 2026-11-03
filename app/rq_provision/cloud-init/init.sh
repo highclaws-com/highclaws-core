@@ -48,6 +48,7 @@ if [ "$BOOTSTRAP_MODE" == "sandbox" ]; then
         # docker login
         echo $BOOTSTRAP_DOCKER_ACCESS_TOKEN | docker login $BOOTSTRAP_DOCKER_REGISTRY \
             -u $BOOTSTRAP_DOCKER_USER_NAME --password-stdin > docker-login.log 2>&1
+
         # docker compose
         if docker compose --progress=plain -f sandbox_server.yml -p $BOOTSTRAP_NODE_ID up \
             --detach --remove-orphans --quiet-pull --pull missing \
@@ -75,4 +76,8 @@ elif [ "$BOOTSTRAP_MODE" == "swarm" ]; then
         docker swarm join --token $BOOTSTRAP_SWARM_TOKEN \
             $BOOTSTRAP_MASTER_AD_PRIVATE_ADDR > docker-swarm.log 2>&1
     fi
+
+    # docker login
+    echo $BOOTSTRAP_DOCKER_ACCESS_TOKEN | docker login $BOOTSTRAP_DOCKER_REGISTRY \
+        -u $BOOTSTRAP_DOCKER_USER_NAME --password-stdin > docker-login.log 2>&1
 fi
