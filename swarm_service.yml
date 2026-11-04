@@ -63,7 +63,7 @@ services:
   rq_exporter:
     # Singleton: one read-only exporter is sufficient for the shared RQ Redis;
     # extra instances would duplicate collectors for the same queue backend.
-    image: ghcr.io/highclaws-com/service-rq-provision:latest
+    image: ${IMAGE_PREFIX}/service-rq-provision:latest
     restart: always
     command: ["python", "rq_exporter.py"]
     environment:
@@ -479,7 +479,7 @@ services:
         gateway.internal: '["/internal"]'
 
   auth:
-    image: ghcr.io/highclaws-com/service-auth:latest
+    image: ${IMAGE_PREFIX}/service-auth:latest
     build:
       context: ./app/auth
       dockerfile: Dockerfile
@@ -512,7 +512,7 @@ services:
       - proxy_net
 
   auth_test:
-    image: ghcr.io/highclaws-com/service-auth:latest
+    image: ${IMAGE_PREFIX}/service-auth:latest
     build:
       context: ./app/auth
       dockerfile: Dockerfile
@@ -532,7 +532,7 @@ services:
       - gateway_net
 
   ui_landing:
-    image: ghcr.io/highclaws-com/service-ui-landing:latest
+    image: ${IMAGE_PREFIX}/service-ui-landing:latest
     build:
       context: ./app/ui_landing
       dockerfile: Dockerfile
@@ -559,7 +559,7 @@ services:
       - gateway_net
 
   ui_login:
-    image: ghcr.io/highclaws-com/service-ui-login:latest
+    image: ${IMAGE_PREFIX}/service-ui-login:latest
     build:
       context: ./app/ui_login
       dockerfile: Dockerfile
@@ -584,7 +584,7 @@ services:
       - gateway_net
 
   ui_404:
-    image: ghcr.io/highclaws-com/service-ui-404:latest
+    image: ${IMAGE_PREFIX}/service-ui-404:latest
     build:
       context: ./app/ui_404
       dockerfile: Dockerfile
@@ -607,7 +607,7 @@ services:
       - gateway_net
 
   ui_console:
-    image: ghcr.io/highclaws-com/service-ui-console:latest
+    image: ${IMAGE_PREFIX}/service-ui-console:latest
     build:
       context: ./app/ui_console
       dockerfile: Dockerfile
@@ -659,7 +659,7 @@ services:
       - gateway_net
 
   connectors:
-    image: ghcr.io/highclaws-com/service-connectors:latest
+    image: ${IMAGE_PREFIX}/service-connectors:latest
     build:
       context: ./app/connectors
       dockerfile: Dockerfile
@@ -681,7 +681,7 @@ services:
   admission:
     # Singleton: host capacity and usage are held in process-local memory;
     # multiple replicas can return inconsistent candidates after load balancing.
-    image: ghcr.io/highclaws-com/service-admission:latest
+    image: ${IMAGE_PREFIX}/service-admission:latest
     build:
       context: ./app/admission
       dockerfile: Dockerfile
@@ -710,7 +710,7 @@ services:
   admission_worker:
     # Singleton: waitlist candidates are selected without SKIP LOCKED;
     # multiple instances could send duplicate invitation emails.
-    image: ghcr.io/highclaws-com/service-admission:latest
+    image: ${IMAGE_PREFIX}/service-admission:latest
     build:
       context: ./app/admission
       dockerfile: Dockerfile
@@ -738,7 +738,7 @@ services:
       - proxy_net
 
   billing:
-    image: ghcr.io/highclaws-com/service-billing:latest
+    image: ${IMAGE_PREFIX}/service-billing:latest
     build:
       context: ./app/billing
       dockerfile: Dockerfile
@@ -772,7 +772,7 @@ services:
       - proxy_net
 
   billing_worker:
-    image: ghcr.io/highclaws-com/service-billing:latest
+    image: ${IMAGE_PREFIX}/service-billing:latest
     build:
       context: ./app/billing
       dockerfile: Dockerfile
@@ -796,7 +796,7 @@ services:
       - proxy_net
 
   rq_api:
-    image: ghcr.io/highclaws-com/service-rq-provision:latest
+    image: ${IMAGE_PREFIX}/service-rq-provision:latest
     build:
       context: ./app/rq_provision
       dockerfile: Dockerfile
@@ -855,7 +855,7 @@ services:
       - proxy_net
 
   rq_worker:
-    image: ghcr.io/highclaws-com/service-rq-provision:latest
+    image: ${IMAGE_PREFIX}/service-rq-provision:latest
     build:
       context: ./app/rq_provision
       dockerfile: Dockerfile
@@ -880,7 +880,7 @@ services:
   rq_s3_cleanup:
     # Singleton: cleanup rows are not claimed with a DB lock; multiple
     # instances could process the same S3 prefix concurrently.
-    image: ghcr.io/highclaws-com/service-rq-provision:latest
+    image: ${IMAGE_PREFIX}/service-rq-provision:latest
     build:
       context: ./app/rq_provision
       dockerfile: Dockerfile
@@ -905,7 +905,7 @@ services:
   rq_billing_enforcer:
     # Singleton: the recurring reconciliation loop has no DB-wide lock, so a
     # second replica would send duplicate delete requests for the same sandbox.
-    image: ghcr.io/highclaws-com/service-rq-provision:latest
+    image: ${IMAGE_PREFIX}/service-rq-provision:latest
     build:
       context: ./app/rq_provision
       dockerfile: Dockerfile
