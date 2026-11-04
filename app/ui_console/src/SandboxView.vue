@@ -1563,6 +1563,11 @@ const refreshViewList = async () => {
     if (hasActiveProvisioning) {
       pollTimer = setTimeout(refreshViewList, 4000)
     }
+    const lastPage = Math.max(0, Math.ceil(totalProvisions.value / itemsPerPage.value) - 1)
+    if (currentPage.value > lastPage) {
+      currentPage.value = lastPage
+      await refreshViewList()
+    }
 
   } catch (error) {
     console.error("Failed to load provisions:", error)

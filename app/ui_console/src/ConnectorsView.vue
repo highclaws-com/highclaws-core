@@ -1385,6 +1385,11 @@ const refreshList = async () => {
       allConnectors.value = response.data.items || []
       totalConnectors.value = response.data.total_records || allConnectors.value.length
     }
+    const lastPage = Math.max(0, Math.ceil(activeTotalRecords.value / itemsPerPage.value) - 1)
+    if (currentPage.value > lastPage) {
+      currentPage.value = lastPage
+      await refreshList()
+    }
   } catch (error) {
     console.error('Refresh failed:', error)
     toast.add({ severity: 'error', summary: tr('error'), detail: tr('err_refresh_failed'), life: 5000 })
