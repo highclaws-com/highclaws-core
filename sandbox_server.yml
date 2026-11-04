@@ -951,7 +951,9 @@ services:
       test: ["CMD", "curl", "-fsS", "--max-time", "5", "http://127.0.0.1:8642/health"]
       interval: 10s
       timeout: 5s
-      retries: 6
+      # An agent restore stops the gateway for minutes: unhealthy only after
+      # 10s x 60 = 10 minutes down, so autoheal does not kill the restore.
+      retries: 60
       start_period: 30s
     entrypoint: ["/bin/sh", "-c"]
     command:
