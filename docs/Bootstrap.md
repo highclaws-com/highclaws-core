@@ -72,6 +72,15 @@ the repository's Actions page:
 git push origin master:deploy
 ```
 
+To publish without CI, run the same script locally. It publishes from the
+local `deploy` branch, so move that branch first. For example, to publish the
+`ui_console` image and CDN assets, and the `ui_event` image:
+```sh
+git branch -f deploy HEAD
+./scripts/deploy_prepare.sh --images --cdn ui_console
+./scripts/deploy_prepare.sh --images --sandbox ui_event
+```
+
 ## Set Up the Database Server
 
 The production database is a singleton for data consistency, so it runs

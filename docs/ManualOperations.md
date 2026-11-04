@@ -66,11 +66,15 @@ docker logs -ft $(docker ps -q --filter "name=gateway")
 When adding or renaming a build-time variable, check whether to update:
 - project top-level yaml files
 - `templates/config.env`, `config.env`, and the GitHub `CONFIG_ENV` secret;
-- every workflow that runs `npm run build` directly, such as
-  `publish-cdn.yml`;
 
-For `.github/workflows/publish-images.yml`, this workflow decides which
-Docker images are rebuilt on a push.
+The CDN build reads its `VITE_*` values from the `build.args` in
+`swarm_service.yml`, so it needs no separate update. The exception is
+`ui_notice`, which has no service there: its values are set in
+`scripts/deploy_prepare.sh`.
+
+`scripts/deploy_prepare.sh` decides which Docker images and CDN assets are
+published on a push: those of the `app/` modules changed since the previous
+push.
 
 ## Client Services (Storage Providers)
 Before hosting a client service, double check if an existing one is running.
