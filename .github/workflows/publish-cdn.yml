@@ -8,131 +8,26 @@ on:
 permissions:
   contents: read
 
-env:
-  CDN_URL: https://assets.highclaws.com
-  # Builds each CDN repository keeps on a deploy push, including the current
-  # one, e.g. 100 -> this build plus the 99 most recent others.
-  CDN_KEEP_BUILDS: 100
-
 jobs:
   publish:
     runs-on: ubuntu-latest
 
-    strategy:
-      matrix:
-        include:
-        - app: app/ui_landing
-          repository: cdn-ui-landing
-          VITE_LANDING_NAME: HighClaws
-          VITE_LEGAL_BASE_URL: https://legal.highclaws.com
-          VITE_SUPPORT_EMAIL: help@highclaws.com
-          VITE_CLI_REPO_URL: https://github.com/highclaws-com/cli
-        - app: app/ui_404
-          repository: cdn-ui-404
-          VITE_REDIRECT_URL: https://highclaws.com/
-          VITE_REDIRECT_TIMEOUT: 10
-        - app: app/ui_notice
-          repository: cdn-ui-notice
-          VITE_UI_LAYOUT_DEBUG: false
-          VITE_SUPPORT_EMAIL: help@highclaws.com
-        - app: app/ui_login
-          repository: cdn-ui-login
-          VITE_AUTH_BASE_URL: /auth
-          VITE_UI_BASE: /u
-          VITE_REDIRECT_URL_ARGKEY: next
-          VITE_REDIRECT_URL_FALLBACK: /console
-        - app: app/ui_console
-          repository: cdn-ui-console
-          VITE_UI_BASE: /console
-          VITE_UI_LAYOUT_DEBUG: false
-          VITE_PROVISION_API_PREFIX: /provision/api/v1/
-          VITE_CONNECTORS_API_PREFIX: /connectors/api/v1/
-          VITE_BILLING_API_PREFIX: /billing/api/v1/
-          VITE_MAX_RIDS_PER_RELOAD: 20
-          VITE_MAX_SANDBOX_AGENTS: 20
-
     steps:
     - uses: actions/checkout@v6
-
-    - name: Detect change
-      id: changed
-      uses: ./.github/actions/detect-change
       with:
-        path: ${{ matrix.app }}/
-        # Test builds need every CDN folder at sha-<HEAD>, even without UI changes.
-        always: ${{ github.ref == 'refs/heads/test' }}
-
-    - name: Checkout tutorial
-      if: >-
-        steps.changed.outputs.changed == 'true'
-        && matrix.app == 'app/ui_console'
-      run: git submodule update --init app/ui_console/tutorial
+        fetch-depth: 0
 
     - uses: actions/setup-node@v6
-      if: steps.changed.outputs.changed == 'true'
       with:
         node-version: 24
 
-    - name: Set CDN ref
-      if: steps.changed.outputs.changed == 'true'
-      run: echo "CDN_REF=sha-${GITHUB_SHA:0:12}" >> "$GITHUB_ENV"
+    - uses: ./.github/actions/config-env
+      with:
+        config-env: ${{ secrets.CONFIG_ENV }}
 
-    - name: Build
-      if: steps.changed.outputs.changed == 'true'
+    - name: Build and push dist
       env:
-        VITE_AUTH_BASE_URL: ${{ matrix.VITE_AUTH_BASE_URL }}
-        VITE_UI_BASE: ${{ matrix.VITE_UI_BASE }}
-        VITE_REDIRECT_URL: ${{ matrix.VITE_REDIRECT_URL }}
-        VITE_REDIRECT_TIMEOUT: ${{ matrix.VITE_REDIRECT_TIMEOUT }}
-        VITE_REDIRECT_URL_ARGKEY: ${{ matrix.VITE_REDIRECT_URL_ARGKEY }}
-        VITE_REDIRECT_URL_FALLBACK: ${{ matrix.VITE_REDIRECT_URL_FALLBACK }}
-        VITE_UI_LAYOUT_DEBUG: ${{ matrix.VITE_UI_LAYOUT_DEBUG }}
-        VITE_PROVISION_API_PREFIX: ${{ matrix.VITE_PROVISION_API_PREFIX }}
-        VITE_CONNECTORS_API_PREFIX: ${{ matrix.VITE_CONNECTORS_API_PREFIX }}
-        VITE_BILLING_API_PREFIX: ${{ matrix.VITE_BILLING_API_PREFIX }}
-        VITE_MAX_RIDS_PER_RELOAD: ${{ matrix.VITE_MAX_RIDS_PER_RELOAD }}
-        VITE_MAX_SANDBOX_AGENTS: ${{ matrix.VITE_MAX_SANDBOX_AGENTS }}
-        VITE_LANDING_NAME: ${{ matrix.VITE_LANDING_NAME }}
-        VITE_LEGAL_BASE_URL: ${{ matrix.VITE_LEGAL_BASE_URL }}
-        VITE_SUPPORT_EMAIL: ${{ matrix.VITE_SUPPORT_EMAIL }}
-        VITE_CLI_REPO_URL: ${{ matrix.VITE_CLI_REPO_URL }}
-      run: |
-        VITE_CDN_PREFIX="${CDN_URL}/${{ matrix.repository }}/${CDN_REF}"
-        export VITE_CDN_PREFIX
-
-        npm ci --no-audit --no-fund --prefix ${{ matrix.app }}
-        npm run build --prefix ${{ matrix.app }}
-        mkdir -p ${{ matrix.app }}/dist/assets
-        cp assets/* ${{ matrix.app }}/dist/assets/
-
-    - name: Push dist
-      if: steps.changed.outputs.changed == 'true'
-      env:
+        # all on the test branch, otherwise the commit before this push.
+        BEFORE: ${{ github.ref == 'refs/heads/test' && 'all' || github.event.before }}
         CDN_REPO_TOKEN: ${{ secrets.CDN_REPO_TOKEN }}
-      run: |
-        REPOSITORY=${{ github.repository_owner }}/${{ matrix.repository }}
-        git clone --single-branch --branch deploy \
-          "https://x-access-token:$CDN_REPO_TOKEN@github.com/$REPOSITORY.git" \
-          "$RUNNER_TEMP/cdn"
-        cd "$RUNNER_TEMP/cdn"
-        git config user.name github-actions
-        git config user.email github-actions@github.com
-
-        if [ ! -d "$CDN_REF" ]; then
-          cp -a "$GITHUB_WORKSPACE/${{ matrix.app }}/dist" "$CDN_REF"
-        fi
-
-        # Only deploy pushes prune: keep this build plus the CDN_KEEP_BUILDS - 1
-        # most recently published others; older sha-* directories are removed.
-        if [ "$GITHUB_REF" = refs/heads/deploy ]; then
-          for dir in sha-*; do
-            [ "$dir" = "$CDN_REF" ] && continue
-            echo "$(git log -1 --format=%ct -- "$dir") $dir"
-          done | sort -rn | tail -n +"$CDN_KEEP_BUILDS" | cut -d' ' -f2 | xargs -r rm -rf
-        fi
-
-        git add --all
-        if ! git diff --cached --quiet; then
-          git commit --message "Publish $GITHUB_SHA"
-          git push origin HEAD:deploy
-        fi
+      run: ./scripts/deploy_prepare.sh --cdn $(./scripts/deploy_prepare.sh --changed-since "$BEFORE")

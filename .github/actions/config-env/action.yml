@@ -1,0 +1,25 @@
+name: Config env
+description: >-
+  Write the CONFIG_ENV secret to secrets/config.env, which config.env sources.
+  scripts/deploy_prepare.sh removes it again on exit under GitHub Actions.
+
+inputs:
+  config-env:
+    description: Contents of the CONFIG_ENV secret.
+    required: true
+
+runs:
+  using: composite
+  steps:
+  - shell: bash
+    env:
+      CONFIG_ENV: ${{ inputs.config-env }}
+    run: |
+      if [ -z "$CONFIG_ENV" ]; then
+        echo "::error::CONFIG_ENV secret is empty"
+        exit 1
+      fi
+
+      mkdir -p secrets
+      printf '%s\n' "$CONFIG_ENV" > secrets/config.env
+      chmod 600 secrets/config.env
