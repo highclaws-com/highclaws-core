@@ -1,4 +1,5 @@
 mnt/
+bin/
 secrets/
 __pycache__/
 .venv/
