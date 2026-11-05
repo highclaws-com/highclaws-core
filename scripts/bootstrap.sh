@@ -69,16 +69,6 @@ wait_for_container() {
     return 1
 }
 
-wait_for_stack_down() {
-    local namespace=$1
-    while \
-        [ -n "$(docker service ls -q --filter label=com.docker.stack.namespace=$namespace)" ] || \
-        [ -n "$(docker network ls -q --filter label=com.docker.stack.namespace=$namespace)" ]
-    do
-        sleep 1
-    done
-}
-
 abort_sandbox_fuse_mounts() {
     local mountpoint
     local connection
@@ -198,9 +188,6 @@ setup_local_swarm() {
         git push -f origin HEAD:test
     fi
 
-    # Replace central services without stopping existing sandboxes.
-    docker stack rm swarm-1 || true
-
     # Configure The Host
     if [ "$(docker info --format '{{.Swarm.LocalNodeState}}')" = inactive ]; then
         docker swarm init
@@ -262,14 +249,21 @@ setup_local_swarm() {
             build
     fi
 
-    wait_for_stack_down swarm-1
-
+    # Update central services in place, preserving the stack's overlay networks.
     docker stack deploy \
         --prune \
         --compose-file swarm_service.yml \
         --compose-file swarm_service.localhost.yml \
         swarm-1 \
         --resolve-image never
+
+    # Refresh rebuilt :latest images and mounted source without recreating networks.
+    local services service
+    services=$(docker service ls -q \
+        --filter label=com.docker.stack.namespace=swarm-1)
+    for service in $services; do
+        docker service update --force --no-resolve-image --detach=false "$service"
+    done
 
     print_browser_access
 
