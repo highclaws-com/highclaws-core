@@ -27,4 +27,8 @@ jobs:
     - name: Build and push
       env:
         BEFORE: ${{ github.event.before }}
-      run: ./scripts/deploy_prepare.sh --images $(./scripts/deploy_prepare.sh --changed-since "$BEFORE")
+      run: |
+        echo "BEFORE: $BEFORE"
+        modules=$(./scripts/deploy_prepare.sh --changed-since "$BEFORE")
+        echo "Changed modules:" ${modules:-(none)}
+        ./scripts/deploy_prepare.sh --images $modules

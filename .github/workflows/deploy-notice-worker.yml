@@ -32,4 +32,8 @@ jobs:
         # Redeploy only when publish-cdn.yml publishes cdn-ui-notice/sha-<commit>,
         # otherwise the Worker would point at a missing CDN folder.
         BEFORE: ${{ github.event.before }}
-      run: ./scripts/deploy_prepare.sh --notice-worker $(./scripts/deploy_prepare.sh --changed-since "$BEFORE")
+      run: |
+        echo "BEFORE: $BEFORE"
+        modules=$(./scripts/deploy_prepare.sh --changed-since "$BEFORE")
+        echo "Changed modules:" ${modules:-(none)}
+        ./scripts/deploy_prepare.sh --notice-worker $modules

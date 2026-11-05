@@ -30,4 +30,8 @@ jobs:
         # all on the test branch, otherwise the commit before this push.
         BEFORE: ${{ github.ref == 'refs/heads/test' && 'all' || github.event.before }}
         CDN_REPO_TOKEN: ${{ secrets.CDN_REPO_TOKEN }}
-      run: ./scripts/deploy_prepare.sh --cdn $(./scripts/deploy_prepare.sh --changed-since "$BEFORE")
+      run: |
+        echo "BEFORE: $BEFORE"
+        modules=$(./scripts/deploy_prepare.sh --changed-since "$BEFORE")
+        echo "Changed modules:" ${modules:-(none)}
+        ./scripts/deploy_prepare.sh --cdn $modules
