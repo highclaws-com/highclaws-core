@@ -427,7 +427,7 @@
           <Message v-if="createForm.error" size="small" severity="error" variant="simple">
             {{ createForm.error }}
           </Message>
-          <small v-else class="text-surface-500 dark:text-surface-400">{{ tr(createForm.helpKey) }}</small>
+          <small v-else-if="createForm.helpKey" class="text-surface-500 dark:text-surface-400">{{ tr(createForm.helpKey) }}</small>
         </div>
         <div class="flex" style="gap: 2rem; justify-content: center;">
           <Button type="button" :label="tr('cancel')" severity="secondary" @click="createForm.visible = false" :disabled="createForm.loading"></Button>
@@ -1092,7 +1092,7 @@ const onProviderChange = () => {
   }
 
   if (activeTabKey.value === 'Passwords') {
-    createForm.helpKey = 'create_password_help'
+    createForm.helpKey = createForm.provider ? '' : 'create_password_help'
   } else if (activeTabKey.value === 'Connectors') {
     if (createForm.provider === 'Weixin') {
       createForm.helpKey = 'weixin_qr_help'
