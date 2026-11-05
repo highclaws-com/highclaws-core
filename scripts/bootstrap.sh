@@ -35,9 +35,10 @@ print_browser_access() {
 usage() {
     printf 'Usage: %s [ACTION]\n\n' "$0"
     printf 'Actions:\n'
-    printf '  setup [--billing-test] [--cdn-test]\n'
+    printf '  setup [--billing-test] [--cdn-test] [--force-update]\n'
     printf '    --billing-test: use Stripe sandbox checkout instead of mock billing\n'
     printf '    --cdn-test: push the test branch and build with CDN asset URLs\n'
+    printf '    --force-update: refresh all central services after deployment\n'
     printf '  --reset-all\n'
     printf '  --reset-local-sandbox\n'
     printf '  --reset-local-sandbox-quota\n'
@@ -163,11 +164,12 @@ prebuild_local_sandbox() {
 }
 
 setup_local_swarm() {
-    local billing_test=false cdn_test=false
+    local billing_test=false cdn_test=false force_update=false
     for option in "$@"; do
         case "$option" in
             --billing-test) billing_test=true ;;
             --cdn-test) cdn_test=true ;;
+            --force-update) force_update=true ;;
             *) printf 'Unknown setup option: %s\n' "$option" >&2; return 2 ;;
         esac
     done
@@ -258,12 +260,14 @@ setup_local_swarm() {
         --resolve-image never
 
     # Refresh rebuilt :latest images and mounted source without recreating networks.
-    local services service
-    services=$(docker service ls -q \
-        --filter label=com.docker.stack.namespace=swarm-1)
-    for service in $services; do
-        docker service update --force --no-resolve-image --detach=false "$service"
-    done
+    if "$force_update"; then
+        docker service scale swarm-1_grafana=0 swarm-1_model_oauth_1=0
+        services=$(docker service ls -q \
+            --filter label=com.docker.stack.namespace=swarm-1)
+        for service in $services; do
+            docker service update --force --no-resolve-image --detach=false "$service"
+        done
+    fi
 
     print_browser_access
 
