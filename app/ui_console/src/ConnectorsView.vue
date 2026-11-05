@@ -320,7 +320,6 @@
                   :id="`model_${keyName}`"
                   v-model="createForm.keyValues[keyName]"
                   autocomplete="off"
-                  :placeholder="keyDef.placeholder"
                   :invalid="createForm.errorField === keyName"
                   :autofocus="index === 0"
                   @keydown.enter.prevent.stop="onDialogConfirmClick(createForm)"
@@ -415,7 +414,6 @@
                     :id="`connector_${keyName}`"
                     v-model="createForm.keyValues[keyName]"
                     autocomplete="off"
-                    :placeholder="keyDef.placeholder"
                     :disabled="isKeyDisabled(keyName, keyDef)"
                     :invalid="createForm.errorField === keyName"
                     :autofocus="index === 0"
@@ -1059,7 +1057,7 @@ const passwordProviderOptions = [
       server_url: {
         required: false,
         validator: '^https://[^\\s/]+(?:/[^\\s]*)?$',
-        placeholder: 'https://vault.bitwarden.eu'
+        default: 'https://vault.bitwarden.com'
       }
     }
   },
