@@ -55,6 +55,20 @@ def init_db():
                     )
                 ''')
                 cur.execute('''
+                    CREATE TABLE IF NOT EXISTS "Passwords" (
+                        id SERIAL PRIMARY KEY,
+                        user_uid INTEGER NOT NULL,
+                        name TEXT NOT NULL,
+                        provider TEXT NOT NULL,
+                        auth_method TEXT DEFAULT 'token',
+                        key JSONB,
+                        exclusive_key TEXT NOT NULL,
+                        redacted_token TEXT,
+                        created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        UNIQUE (user_uid, exclusive_key)
+                    )
+                ''')
+                cur.execute('''
                     CREATE TABLE IF NOT EXISTS "Persona" (
                         id SERIAL PRIMARY KEY,
                         user_uid INTEGER NOT NULL,
@@ -227,7 +241,8 @@ def rename_table_record(
 ):
     table_map = {
         "models": "Models",
-        "connectors": "Connectors"
+        "connectors": "Connectors",
+        "passwords": "Passwords",
     }
     db_table = table_map.get(table.lower())
     if db_table is None:
@@ -240,7 +255,10 @@ def rename_table_record(
             with conn.cursor() as cur:
                 cur.execute(query, (payload.name, row_id, uid))
                 if cur.rowcount == 0:
-                    raise HTTPException(status_code=404, detail="Record not found or not authorized")
+                    raise HTTPException(
+                        status_code=404,
+                        detail="Record not found or not authorized",
+                    )
                 conn.commit()
                 return {"status": "ok", "id": row_id, "name": payload.name}
     except HTTPException:
@@ -452,6 +470,97 @@ def get_connectors(
 @app.delete("/api/v1/connectors/{row_id}")
 def delete_connector(row_id: int, uid: int = Header(alias="X-User-Uid")):
     query = 'DELETE FROM "Connectors" WHERE id = %s AND user_uid = %s'
+    try:
+        with psycopg.connect(DB_URL) as conn:
+            with conn.cursor() as cur:
+                cur.execute(query, (row_id, uid))
+                if cur.rowcount == 0:
+                    raise HTTPException(status_code=404, detail="Record not found or not authorized")
+                conn.commit()
+                return {"status": "deleted", "id": row_id}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/v1/passwords")
+def add_password(payload: ConnectorPayload, uid: int = Header(alias="X-User-Uid")):
+    validate_name(payload.name)
+
+    try:
+        exclusive_key, redacted_token = adaptors.password_keys(
+            payload.provider,
+            payload.auth_method,
+            payload.key,
+        )
+    except NotImplementedError as e:
+        raise HTTPException(status_code=501, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    query = """
+        INSERT INTO "Passwords"
+        (user_uid, name, provider, auth_method, key, exclusive_key, redacted_token)
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
+        RETURNING id
+    """
+    try:
+        with psycopg.connect(DB_URL) as conn:
+            with conn.cursor() as cur:
+                cur.execute(query, (
+                    uid,
+                    payload.name,
+                    payload.provider,
+                    payload.auth_method,
+                    json.dumps(payload.key),
+                    exclusive_key,
+                    redacted_token
+                ))
+                row_id = cur.fetchone()[0]
+                conn.commit()
+                return {"status": "ok", "id": row_id}
+    except psycopg.errors.UniqueViolation:
+        raise HTTPException(status_code=409, detail="A password manager with this key already exists.")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/v1/passwords")
+def get_passwords(
+    uid: int = Header(alias="X-User-Uid"),
+    limit: int = Query(50, ge=1),
+    offset: int = Query(0, ge=0),
+    sort_field: str = Query("created_at"),
+    sort_order: int = Query(-1, ge=-1, le=1)
+):
+    limit = min(limit, 50)
+    order_by = sort_clause("p", sort_field, sort_order, ["provider"])
+    used_by_sql = used_by_clause("p", "Passwords")
+    try:
+        with psycopg.connect(DB_URL) as conn:
+            with conn.cursor(row_factory=dict_row) as cur:
+                query = f"""
+                    SELECT p.id, p.name, p.provider, p.auth_method,
+                        p.redacted_token, p.exclusive_key, p.created_at,
+                        COUNT(*) OVER() AS total_count,
+                        {used_by_sql}
+                    FROM "Passwords" p
+                    WHERE p.user_uid = %s
+                    ORDER BY {order_by}
+                    LIMIT %s OFFSET %s
+                """
+                cur.execute(query, (uid, limit, offset))
+                rows = cur.fetchall()
+                total_records = rows[0]['total_count'] if rows else 0
+                return {"items": rows, "total_records": total_records, "your_uid": uid}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.delete("/api/v1/passwords/{row_id}")
+def delete_password(row_id: int, uid: int = Header(alias="X-User-Uid")):
+    query = 'DELETE FROM "Passwords" WHERE id = %s AND user_uid = %s'
     try:
         with psycopg.connect(DB_URL) as conn:
             with conn.cursor() as cur:

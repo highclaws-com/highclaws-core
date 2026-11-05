@@ -91,3 +91,22 @@ def connector_keys(provider: str, auth_method: str, key: dict[str, Any]) -> tupl
         )
 
     raise NotImplementedError(f"Provider {provider} not implemented")
+
+
+def password_keys(provider: str, auth_method: str, key: dict[str, Any]) -> tuple[str, str]:
+    if provider == "Bitwarden":
+        client_id = _required(key, "client_id")
+        _required(key, "client_secret")
+        _required(key, "master_password")
+        server_url = str(key.get("server_url") or "").strip()
+        if server_url and not server_url.startswith("https://"):
+            raise ValueError("Invalid server_url")
+        return _fingerprint(f"{provider}:{server_url}:{client_id}"), _redact_token(client_id)
+
+    if provider == "OnePassword":
+        raw_token = _required(key, "service_account_token")
+        if not raw_token.startswith("ops_"):
+            raise ValueError("Invalid service_account_token")
+        return _fingerprint(f"{provider}:{raw_token}"), _redact_token(raw_token)
+
+    raise NotImplementedError(f"Provider {provider} not implemented")

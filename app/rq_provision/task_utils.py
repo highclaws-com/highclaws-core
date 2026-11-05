@@ -745,7 +745,7 @@ def generate_jwt(uid, minutes=10):
 # Connectors
 ########################
 MAX_RIDS_PER_RELOAD = int(os.getenv('MAX_RIDS_PER_RELOAD', '6'))
-valid_reload_tables = {'Models', 'Connectors'}
+valid_reload_tables = {'Models', 'Connectors', 'Passwords'}
 
 
 def db_guard_free_or_user_connectors(table: str, rids: list, user_uid: int):
@@ -862,7 +862,8 @@ def db_clear_removed_profile_reload_refs(user_uid, provision_id, profile_ids):
     with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         cur.execute(
             '''DELETE FROM "SandboxReload"
-                WHERE user_uid=%s AND provision_id=%s AND ref_table='Connectors'
+                WHERE user_uid=%s AND provision_id=%s
+                  AND ref_table IN ('Connectors', 'Passwords')
                   AND NOT (profile_id = ANY(%s))''',
             (user_uid, provision_id, profile_ids)
         )
@@ -1185,6 +1186,23 @@ def sandbox_connectors_reload_relay(uid, provision_id, profiles, host):
             for profile in profiles:
                 _sandbox_reload_ref_clear_and_update(
                     cur, uid, provision_id, "Connectors",
+                    profile["rows"], profile["profile_id"]
+                )
+    return result
+
+
+def sandbox_passwords_reload_relay(uid, provision_id, profiles, host):
+    # Password managers are not exclusive: one 1Password token may serve many sandboxes,
+    # so there is no SandboxExclusiveKey claim, only the binding rows.
+    with psycopg.connect(DB_URL, autocommit=True) as conn, conn.cursor() as cur:
+        with conn.transaction():
+            lock_and_check_sandbox_before_claiming_connector_keys(cur, uid, provision_id)
+            result = relay_sandbox_mgr_request(
+                uid, f"https://{host}/mgr/api/v1/reload/passwords", "PUT", profiles
+            )
+            for profile in profiles:
+                _sandbox_reload_ref_clear_and_update(
+                    cur, uid, provision_id, "Passwords",
                     profile["rows"], profile["profile_id"]
                 )
     return result

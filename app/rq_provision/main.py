@@ -42,6 +42,7 @@ from task_utils import (
     sandbox_persona_prompt_relay,
     sandbox_timezone_relay,
     sandbox_connectors_reload_relay,
+    sandbox_passwords_reload_relay,
     sandbox_agents_reload_relay,
     relay_sandbox_mgr_request,
     relay_sandbox_metrics_request,
@@ -89,7 +90,7 @@ class ProfilePersonaPayload(BaseModel):
     prompt: str = Field(max_length=10_000)
 
 
-class ProfileConnectorsPayload(BaseModel):
+class GeneralConnReloadPayload(BaseModel):
     profile_id: str
     rids: list[int]
 
@@ -567,44 +568,6 @@ def get_any_live_sandbox_binding(table: str, uid: int = Header(alias="X-User-Uid
     return db_get_any_live_sandbox_binding(uid, table)
 
 
-@app.put("/api/v1/sandbox/connectors/{provision_id}")
-def update_sandbox_connectors(
-    provision_id: str,
-    payload: list[ProfileConnectorsPayload],
-    uid: int = Header(alias="X-User-Uid")
-):
-    table = "Connectors"
-    # validate user ownership first
-    proxy = require_sandbox_proxy(uid, provision_id)
-    if not payload or len({item.profile_id for item in payload}) != len(payload):
-        raise HTTPException(status_code=400, detail="Expected unique profile IDs")
-    profiles = []
-    try:
-        for item in payload:
-            rows = db_guard_free_or_user_connectors(table, item.rids, uid)
-            profiles.append({"profile_id": item.profile_id, "rows": rows})
-    except UserFacingError as e:
-        raise HTTPException(
-            status_code=400,
-            detail={"code": e.code, "message": str(e)}
-        )
-
-    redis_queue = get_redis_queue("default")
-    check_and_guard_workload(redis_queue)
-
-    reload_job = run_bare_task(
-        redis_queue,
-        partial(
-            sandbox_connectors_reload_relay,
-            uid, provision_id, profiles, proxy["host"],
-        ),
-    )
-    return {
-        "message": "Reload enqueued",
-        "reload_job_id": reload_job.id,
-    }
-
-
 @app.put("/api/v1/sandbox/persona/{provision_id}")
 def update_sandbox_persona_prompt(
     provision_id: str,
@@ -698,6 +661,64 @@ def update_sandbox_agents(
         ),
     )
     return {"message": "Agents update enqueued", "reload_job_id": reload_job.id}
+
+
+@app.put("/api/v1/sandbox/{table}/{provision_id}")
+def update_sandbox_connectors(
+    table: str,
+    provision_id: str,
+    payload: list[GeneralConnReloadPayload],
+    uid: int = Header(alias="X-User-Uid")
+):
+    if table == "connectors":
+        table = "Connectors"
+        relay_func = sandbox_connectors_reload_relay
+    elif table == "passwords":
+        table = "Passwords"
+        relay_func = sandbox_passwords_reload_relay
+    else:
+        raise HTTPException(status_code=404, detail="Unsupported table")
+    # validate user ownership first
+    proxy = require_sandbox_proxy(uid, provision_id)
+    if not payload or len({item.profile_id for item in payload}) != len(payload):
+        raise HTTPException(status_code=400, detail="Expected unique profile IDs")
+    profiles = []
+    try:
+        for item in payload:
+            rows = db_guard_free_or_user_connectors(table, item.rids, uid)
+            # An agent's .env has one OP_SERVICE_ACCOUNT_TOKEN and one BW_SESSION,
+            # so a second 1Password or Bitwarden would overwrite the first.
+            # For several 1Password vaults, grant one service account access to all of them.
+            # No DB constraint covers this: SandboxReload's UNIQUE only blocks the same row twice.
+            if (
+                table == "Passwords"
+                and len({row["provider"] for row in rows}) != len(rows)
+            ):
+                raise UserFacingError(
+                    "reload_duplicate_password_provider",
+                    f"At most one password manager per provider: {item.profile_id}",
+                )
+            profiles.append({"profile_id": item.profile_id, "rows": rows})
+    except UserFacingError as e:
+        raise HTTPException(
+            status_code=400,
+            detail={"code": e.code, "message": str(e)}
+        )
+
+    redis_queue = get_redis_queue("default")
+    check_and_guard_workload(redis_queue)
+
+    reload_job = run_bare_task(
+        redis_queue,
+        partial(
+            relay_func,
+            uid, provision_id, profiles, proxy["host"],
+        ),
+    )
+    return {
+        "message": "Reload enqueued",
+        "reload_job_id": reload_job.id,
+    }
 
 
 @app.post("/api/v1/sandbox/timezone/{provision_id}")
