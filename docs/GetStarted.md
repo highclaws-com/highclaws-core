@@ -213,7 +213,7 @@ Show the short instruction exercise once the connector is bound. This keeps
 the full checklist visible while its completion state changes. When
 configuration is incomplete, replace the affected check's completed-state
 label with the relevant link-styled action. Open `/console/sandbox` or
-`/console/connectors?tab=connectors` in a new tab, and restore the
+`/console/connectors?tab=Connectors` in a new tab, and restore the
 completed-state label once the check is complete.
 
 Get Started does not name, select, open, or explain how to access a particular
@@ -222,7 +222,7 @@ app in their normal way.
 
 ### Connector created
 
-**Primary action:** Link to `/console/connectors?tab=connectors`.
+**Primary action:** Link to `/console/connectors?tab=Connectors`.
 
 **Completion condition:** The authenticated connector count is greater than
 zero. Request one row and use `total_records`, so pagination does not affect

@@ -1063,24 +1063,21 @@ const passwordProviderOptions = [
   }
 ]
 
-const activeProviderOptions = computed(() => {
-  if (activeTabKey.value === 'Passwords') {
-    return passwordProviderOptions
-  } else {
-    return connectorProviderOptions
-  }
-})
+// Each tab only offers its own providers: a messaging tab must not list Bitwarden.
+const activeProviderOptions = computed(() => ({
+  Models: modelProviderOptions,
+  Connectors: connectorProviderOptions,
+  Passwords: passwordProviderOptions,
+}[activeTabKey.value]))
 
 const getProviderOption = (options, value) => options.find(option => option.value === value)
 
 const onProviderChange = () => {
   createForm.error = null
   createForm.errorField = ''
-  let options = activeProviderOptions.value
-  if (activeTabKey.value === 'Models') {
-    options = modelProviderOptions
+  const cloneKeysSchema = {
+    ...(getProviderOption(activeProviderOptions.value, createForm.provider)?.keysSchema || {})
   }
-  const cloneKeysSchema = { ...(getProviderOption(options, createForm.provider)?.keysSchema || {}) }
   createForm.keysSchema = cloneKeysSchema
   createForm.keyValues = {}
   for (const [keyName, keyDef] of Object.entries(createForm.keysSchema)) {
