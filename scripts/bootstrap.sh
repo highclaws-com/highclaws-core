@@ -265,7 +265,11 @@ setup_local_swarm() {
         services=$(docker service ls -q \
             --filter label=com.docker.stack.namespace=swarm-1)
         for service in $services; do
-            docker service update --force --no-resolve-image --detach=false "$service"
+            docker service update --force --no-resolve-image --detach=true "$service"
+        done
+        # Wait for auth and billing before running initialization in their containers.
+        for service in swarm-1_auth swarm-1_billing; do
+            docker service update --no-resolve-image --detach=false "$service"
         done
     fi
 
