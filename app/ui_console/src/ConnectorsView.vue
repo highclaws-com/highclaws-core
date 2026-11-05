@@ -739,6 +739,15 @@ const mockConnectors = [
     redacted_token: 'wx_abc...123456',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 12).toISOString(),
     used_by: [{ user_uid: 'u2', name: 'Sandbox E' }]
+  },
+  {
+    id: 'c6',
+    name: 'Buzz',
+    provider: 'Buzz',
+    channel: 'relay',
+    redacted_token: 'lzq1...7f3a',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(),
+    used_by: [{ user_uid: 'u2', name: 'Sandbox F' }]
   }
 ]
 

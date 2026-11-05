@@ -1,6 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 466 309" width="32" height="32">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="78.5 0 309 309">
   <!-- Black bee mark on a transparent background; the console's dark-mode
-       filter inverts it to white. The mask cuts out the eyes and stripes. -->
+       filter inverts it to white. The mask cuts out the eyes and stripes.
+       Square viewBox: the icon box is square, and the 466-wide drawing would
+       otherwise render at ~2/3 height. The side edges trim the wing tips. -->
   <defs>
     <mask id="bee-mask">
       <circle cx="91.7" cy="154.5" r="91.7" fill="white"/>
