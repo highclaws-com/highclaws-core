@@ -469,7 +469,7 @@
   "password_managers": "Mots de passe",
   "connect_passwords": "Accorder l'accès aux mots de passe",
   "send_password_grant": "Envoyer l'accès",
-  "connect_passwords_description": "Connectez un gestionnaire de mots de passe tiers à vos agents IA pour qu’ils puissent saisir ses mots de passe sans les exposer dans l’environnement ni le contexte.",
+  "connect_passwords_description": "Connectez un gestionnaire de mots de passe tiers à vos agents IA pour qu’ils puissent saisir les mots de passe stockés dans le gestionnaire sans les exposer dans l’environnement ni le contexte.",
   "create_password": "Connecter un gestionnaire de mots de passe",
   "create_first_password": "Connectez votre gestionnaire de mots de passe",
   "create_password_help": "Sélectionnez un gestionnaire de mots de passe à connecter. Vous pourrez ensuite accorder l'accès à vos agents en un clic.",

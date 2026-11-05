@@ -469,7 +469,7 @@
   "password_managers": "Contraseñas",
   "connect_passwords": "Conceder acceso a contraseñas",
   "send_password_grant": "Enviar acceso",
-  "connect_passwords_description": "Conecta un gestor de contraseñas de terceros a tus agentes de IA para que puedan introducir sus contraseñas sin filtrarlas al entorno ni al contexto.",
+  "connect_passwords_description": "Conecta un gestor de contraseñas de terceros a tus agentes de IA para que puedan introducir las contraseñas almacenadas en el gestor sin filtrarlas al entorno ni al contexto.",
   "create_password": "Conectar gestor de contraseñas",
   "create_first_password": "Conecta tu gestor de contraseñas",
   "create_password_help": "Selecciona un gestor de contraseñas para conectarlo. Después podrás conceder acceso a tus agentes con un clic.",

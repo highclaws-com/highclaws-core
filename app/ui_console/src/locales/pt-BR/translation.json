@@ -469,7 +469,7 @@
   "password_managers": "Senhas",
   "connect_passwords": "Conceder acesso às senhas",
   "send_password_grant": "Enviar acesso",
-  "connect_passwords_description": "Conecte um gerenciador de senhas de terceiros aos seus agentes de IA para que eles possam preencher as senhas sem vazá-las para o ambiente ou o contexto.",
+  "connect_passwords_description": "Conecte um gerenciador de senhas de terceiros aos seus agentes de IA para que eles possam preencher as senhas armazenadas no gerenciador sem vazá-las para o ambiente ou o contexto.",
   "create_password": "Conectar gerenciador de senhas",
   "create_first_password": "Conecte seu gerenciador de senhas",
   "create_password_help": "Selecione um gerenciador de senhas para conectar. Depois, você pode conceder acesso aos seus agentes com um clique.",

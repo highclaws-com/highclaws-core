@@ -469,7 +469,7 @@
   "password_managers": "Passwörter",
   "connect_passwords": "Passwortzugriff gewähren",
   "send_password_grant": "Zugriff senden",
-  "connect_passwords_description": "Verbinden Sie einen externen Passwort-Manager mit Ihren KI-Agenten, damit diese Passwörter eingeben können, ohne sie in Umgebung oder Kontext preiszugeben.",
+  "connect_passwords_description": "Verbinden Sie einen externen Passwort-Manager mit Ihren KI-Agenten, damit diese die im Manager gespeicherten Passwörter eingeben können, ohne sie in Umgebung oder Kontext preiszugeben.",
   "create_password": "Passwort-Manager verbinden",
   "create_first_password": "Verbinden Sie Ihren Passwort-Manager",
   "create_password_help": "Wählen Sie einen Passwort-Manager zum Verbinden aus. Danach können Sie Ihren Agenten mit einem Klick Zugriff gewähren.",

@@ -469,7 +469,7 @@
   "password_managers": "密碼管理",
   "connect_passwords": "授權密碼",
   "send_password_grant": "傳送授權",
-  "connect_passwords_description": "為 AI 助手接入第三方密碼管理器，讓助手能夠填寫其中的密碼而不洩露到環境和上下文。",
+  "connect_passwords_description": "為 AI 助手接入第三方密碼管理器，讓助手能夠填寫管理器裡的密碼而不洩露到環境和上下文。",
   "create_password": "接入密碼管理器",
   "create_first_password": "連接您的密碼管理器",
   "create_password_help": "選擇一個密碼管理器接入。之後可一鍵授權助手使用。",
