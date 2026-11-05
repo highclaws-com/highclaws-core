@@ -1092,13 +1092,7 @@ const onProviderChange = () => {
   }
 
   if (activeTabKey.value === 'Passwords') {
-    if (createForm.provider === 'Bitwarden') {
-      createForm.helpKey = 'create_bitwarden_password_help'
-    } else if (createForm.provider === 'OnePassword') {
-      createForm.helpKey = 'create_onepassword_password_help'
-    } else {
-      createForm.helpKey = 'create_password_help'
-    }
+    createForm.helpKey = 'create_password_help'
   } else if (activeTabKey.value === 'Connectors') {
     if (createForm.provider === 'Weixin') {
       createForm.helpKey = 'weixin_qr_help'
