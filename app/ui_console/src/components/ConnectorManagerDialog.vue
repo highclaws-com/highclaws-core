@@ -99,7 +99,7 @@
     <template #footer>
       <div class="flex" style="gap: 2rem; justify-content: center; width: 100%;">
         <Button type="button" :label="$t('cancel')" severity="secondary" @click="visible = false" :disabled="loading" />
-        <Button type="button" :label="$t('confirm')" @click="save" :loading="loading" :disabled="!isValid" />
+        <Button type="button" :label="$t(i18nKeys.submit || 'confirm')" @click="save" :loading="loading" :disabled="!isValid" />
       </div>
     </template>
   </Dialog>
@@ -145,7 +145,7 @@ const tableI18nKeys = {
     saveError: 'err_connect_im_failed',
   },
   Passwords: {
-    header: 'connect_passwords', description: 'connect_passwords_description',
+    header: 'connect_passwords', description: 'connect_passwords_description', submit: 'send_password_grant',
     select: 'select_password', none: 'no_passwords_available',
     goTo: 'go_to_connectors', fetchError: 'err_fetch_passwords',
     saveError: 'err_connect_passwords_failed',
