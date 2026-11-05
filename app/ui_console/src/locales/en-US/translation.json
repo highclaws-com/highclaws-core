@@ -465,5 +465,26 @@
     "step_ready": "Everything is ready",
     "go_to_sandbox": "Go to sandbox",
     "good_to_go": "Everything is ready—start working with your AI assistant!"
-  }
+  },
+  "password_managers": "Passwords",
+  "connect_passwords": "Password Management",
+  "connect_passwords_description": "Set up a third-party password manager for your AI agents. They can use its passwords to sign in to websites, but cannot see the passwords themselves.",
+  "create_password": "Connect Password Manager",
+  "create_first_password": "Connect your password manager",
+  "create_password_help": "Select a password manager. Agents you connect it to can log in to websites for you.",
+  "create_bitwarden_password_help": "Find the API key in the Bitwarden web vault: Settings → Security → Keys → View API key. The master password unlocks the vault inside your sandbox.",
+  "create_onepassword_password_help": "Create a service account at 1Password.com → Developer → Service Accounts, and grant it only the vaults your agents should use.",
+  "client_id": "Client ID",
+  "client_secret": "Client Secret",
+  "master_password": "Master Password",
+  "server_url": "Server URL",
+  "service_account_token": "Service Account Token",
+  "err_create_password_failed": "Failed to connect the password manager, please try again later.",
+  "success_create_password": "Password manager connected.",
+  "select_password": "Select Password Manager",
+  "no_passwords_available": "No password managers connected yet. ",
+  "err_fetch_passwords": "Failed to fetch password managers, please try again later.",
+  "err_connect_passwords_failed": "Failed to connect password managers. Check the master password and API key, then try again.",
+  "success_reload_passwords": "Password managers updated.",
+  "error_code_reload_duplicate_password_provider": "Each agent can use only one password manager of each kind."
 }

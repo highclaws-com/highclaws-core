@@ -465,5 +465,26 @@
     "step_ready": "Todo está listo",
     "go_to_sandbox": "Ir a la sandbox",
     "good_to_go": "Todo listo: ¡empieza a trabajar con tu asistente de IA!"
-  }
+  },
+  "password_managers": "Contraseñas",
+  "connect_passwords": "Gestión de contraseñas",
+  "connect_passwords_description": "Configura un gestor de contraseñas de terceros para tus agentes de IA. Pueden usar sus contraseñas para iniciar sesión en sitios web, pero no pueden verlas.",
+  "create_password": "Conectar gestor de contraseñas",
+  "create_first_password": "Conecta tu gestor de contraseñas",
+  "create_password_help": "Elige un gestor de contraseñas. Los agentes conectados podrán iniciar sesión en sitios web por ti.",
+  "create_bitwarden_password_help": "La clave API está en la caja fuerte web de Bitwarden: Configuración → Seguridad → Claves → Ver clave API. La contraseña maestra desbloquea la caja fuerte dentro de tu sandbox.",
+  "create_onepassword_password_help": "Crea una cuenta de servicio en 1Password.com → Desarrollador → Cuentas de servicio y dale solo las bóvedas que usarán tus agentes.",
+  "client_id": "Client ID",
+  "client_secret": "Client Secret",
+  "master_password": "Contraseña maestra",
+  "server_url": "URL del servidor",
+  "service_account_token": "Token de cuenta de servicio",
+  "err_create_password_failed": "No se pudo conectar el gestor de contraseñas. Inténtalo más tarde.",
+  "success_create_password": "Gestor de contraseñas conectado.",
+  "select_password": "Seleccionar gestor de contraseñas",
+  "no_passwords_available": "Aún no hay gestores de contraseñas conectados. ",
+  "err_fetch_passwords": "No se pudieron obtener los gestores de contraseñas. Inténtalo más tarde.",
+  "err_connect_passwords_failed": "No se pudieron conectar los gestores. Revisa la contraseña maestra y la clave API e inténtalo de nuevo.",
+  "success_reload_passwords": "Gestores de contraseñas actualizados.",
+  "error_code_reload_duplicate_password_provider": "Cada agente solo puede usar un gestor de cada tipo."
 }

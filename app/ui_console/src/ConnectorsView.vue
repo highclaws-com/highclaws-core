@@ -4,7 +4,7 @@
     <Toolbar class="connectors-toolbar" :key="`toolbar-${currentLanguage}`">
       <template #start>
         <div class="flex items-center gap-4">
-          <i :class="activeTabKey === 'Models' ? 'pi pi-microchip-ai' : 'pi pi-comment'" class="toolbar-icon"></i>
+          <i :class="toolbarIcon" class="toolbar-icon"></i>
           <SelectButton v-model="activeTabKey" :options="tabOptions" optionLabel="label" optionValue="value" :allowEmpty="false" @change="onTabChange" />
         </div>
       </template>
@@ -135,7 +135,7 @@
       </div>
 
       <!-- Connectors Table -->
-      <DataTable v-else-if="paginatedConnectors.length > 0" :key="`connectors-${currentLanguage}`" :value="paginatedConnectors" class="w-full" stripedRows>
+      <DataTable v-else-if="paginatedConnectors.length > 0" :key="`${activeTabKey}-${currentLanguage}`" :value="paginatedConnectors" class="w-full" stripedRows>
         <Column field="name" style="min-width: 180px">
           <template #header>
             <div class="cursor-pointer flex items-center gap-2" @click="toggleSort('name')" style="font-weight: 700;">
@@ -180,7 +180,7 @@
                <img :src="connectorProviderIcon(slotProps.data.provider)" :alt="slotProps.data.provider" class="row-leading-icon-img" />
             </template>
             <i v-else :class="connectorProviderIcon(slotProps.data.provider)" class="row-leading-icon"></i>
-            <span>{{ slotProps.data.provider }}</span>
+            <span>{{ providerLabel(slotProps.data.provider) }}</span>
           </template>
         </Column>
 
@@ -250,6 +250,11 @@
         </Column>
       </DataTable>
 
+      <div v-else-if="activeTabKey === 'Passwords' && !isInitialDebouncing" class="placeholder-container">
+        <img :src="passwordsPlaceholder" :alt="tr('password_managers')" class="placeholder-image" />
+        <Button :label="$t('create_first_password')" severity="primary" @click="onCreateClick" />
+      </div>
+
       <div v-else-if="!isInitialDebouncing" class="placeholder-container">
         <img :src="connectorsPlaceholder" :alt="tr('im_connectors')" class="placeholder-image" />
         <Button :label="$t('create_first_connector')" severity="primary" @click="onCreateClick" />
@@ -315,6 +320,7 @@
                   :id="`model_${keyName}`"
                   v-model="createForm.keyValues[keyName]"
                   autocomplete="off"
+                  :placeholder="keyDef.placeholder"
                   :invalid="createForm.errorField === keyName"
                   :autofocus="index === 0"
                   @keydown.enter.prevent.stop="onDialogConfirmClick(createForm)"
@@ -326,14 +332,14 @@
           <template v-else>
             <div class="flex flex-col gap-1">
               <label for="connector_provider">{{ tr('provider') }}</label>
-              <Select id="connector_provider" v-model="createForm.provider" :options="connectorProviderOptions" optionLabel="label" optionValue="value" @change="onProviderChange">
+              <Select id="connector_provider" v-model="createForm.provider" :options="activeProviderOptions" optionLabel="label" optionValue="value" @change="onProviderChange">
               <template #value="slotProps">
                 <div v-if="slotProps.value" class="flex items-center gap-2">
                   <template v-if="!connectorProviderIcon(slotProps.value).startsWith('pi ')">
                     <img :src="connectorProviderIcon(slotProps.value)" class="dropdown-icon" />
                   </template>
                   <i v-else :class="connectorProviderIcon(slotProps.value)" class="dropdown-icon-i"></i>
-                  <span>{{ connectorProviderOptions.find(o => o.value === slotProps.value)?.label }}</span>
+                  <span>{{ activeProviderOptions.find(o => o.value === slotProps.value)?.label }}</span>
                 </div>
               </template>
               <template #option="slotProps">
@@ -393,11 +399,23 @@
                     optionValue="value"
                     :allowEmpty="false"
                   />
+                  <Password
+                    v-else-if="keyDef.secret"
+                    :inputId="`connector_${keyName}`"
+                    v-model="createForm.keyValues[keyName]"
+                    :feedback="false"
+                    toggleMask
+                    fluid
+                    :inputProps="{ autocomplete: 'new-password' }"
+                    :invalid="createForm.errorField === keyName"
+                    @keydown.enter.prevent.stop="onDialogConfirmClick(createForm)"
+                  />
                   <InputText
                     v-else
                     :id="`connector_${keyName}`"
                     v-model="createForm.keyValues[keyName]"
                     autocomplete="off"
+                    :placeholder="keyDef.placeholder"
                     :disabled="isKeyDisabled(keyName, keyDef)"
                     :invalid="createForm.errorField === keyName"
                     :autofocus="index === 0"
@@ -470,6 +488,7 @@ import Checkbox from 'primevue/checkbox'
 import Tooltip from 'primevue/tooltip'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
+import Password from 'primevue/password'
 import Dialog from 'primevue/dialog'
 import Message from 'primevue/message'
 import Toast from 'primevue/toast'
@@ -488,8 +507,11 @@ import lineIcon from './assets/line.png'
 import buzzIcon from './assets/buzz.svg'
 import mimoIcon from './assets/mimo.svg'
 import highclawsIcon from './assets/highclaws.svg'
+import bitwardenIcon from './assets/bitwarden.svg'
+import onepasswordIcon from './assets/onepassword.svg'
 import modelsPlaceholder from './assets/models-placeholder.png'
 import connectorsPlaceholder from './assets/connectors-placeholder.png'
+import passwordsPlaceholder from './assets/passwords-placeholder.png'
 import ActionMenu from './components/ActionMenu.vue'
 
 const { t, i18next } = useTranslation()
@@ -509,18 +531,26 @@ const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 const apiPrefix = import.meta.env.VITE_CONNECTORS_API_PREFIX
 
 // --- Tab Switching ---
-const activeTabKeyFromRouteQuery = () => route.query.tab === 'models' ? 'Models' : 'Connectors'
-const activeTabKey = ref(activeTabKeyFromRouteQuery())
 const tabOptions = computed(() => [
   { label: tr('im_connectors'), value: 'Connectors' },
-  { label: tr('models'), value: 'Models' }
+  { label: tr('models'), value: 'Models' },
+  { label: tr('password_managers'), value: 'Passwords' }
 ])
+const activeTabKey = ref('Connectors')
+if (tabOptions.value.some(option => option.value === route.query.tab)) {
+  activeTabKey.value = route.query.tab
+}
+const toolbarIcon = computed(() => ({
+  Models: 'pi pi-microchip-ai',
+  Connectors: 'pi pi-comment',
+  Passwords: 'pi pi-key',
+}[activeTabKey.value]))
 
 const onTabChange = () => {
   router.replace({
     query: {
       ...route.query,
-      tab: activeTabKey.value === 'Connectors' ? 'connectors' : 'models',
+      tab: activeTabKey.value,
     },
   })
   currentPage.value = 0
@@ -576,9 +606,34 @@ const connectorProviderIcon = (provider) => {
     Line: lineIcon,
     Photon: 'pi pi-apple',
     Buzz: buzzIcon,
+    Bitwarden: bitwardenIcon,
+    OnePassword: onepasswordIcon,
   }
   return icons[provider] || 'pi pi-link'
 }
+// Only password providers need a display label: OnePassword -> 1Password.
+const providerLabel = (provider) => (
+  getProviderOption(passwordProviderOptions, provider)?.label || provider
+)
+
+const mockPasswords = [
+  {
+    id: 'p1',
+    name: 'Bitwarden',
+    provider: 'Bitwarden',
+    redacted_token: 'user.1...9a7c2e',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(),
+    used_by: [{ user_uid: 'u1', name: 'Sandbox A' }]
+  },
+  {
+    id: 'p2',
+    name: 'OnePassword',
+    provider: 'OnePassword',
+    redacted_token: 'ops_ey...Q0fX2k',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 5).toISOString(),
+    used_by: []
+  }
+]
 
 const mockModels = [
   {
@@ -688,6 +743,7 @@ const mockConnectors = [
 ]
 
 const allModels = ref([])
+// Holds the active tab's list: IM connectors or password managers.
 const allConnectors = ref([])
 
 // --- Sorting ---
@@ -716,7 +772,13 @@ const debugSorted = (source) => {
 }
 
 const sortedModels = computed(() => isLayoutDebug ? debugSorted(allModels.value) : allModels.value)
-const sortedConnectors = computed(() => isLayoutDebug ? debugSorted(allConnectors.value) : allConnectors.value)
+const sortedConnectors = computed(() => {
+  if (isLayoutDebug) {
+    return debugSorted(allConnectors.value)
+  } else {
+    return allConnectors.value
+  }
+})
 const totalModels = ref(0)
 const totalConnectors = ref(0)
 
@@ -742,11 +804,17 @@ const sortIcon = (field) => {
 const itemsPerPage = ref(isLayoutDebug ? 3 : 10)
 const currentPage = ref(0)
 
-const activeTotalRecords = computed(() =>
-  activeTabKey.value === 'Models'
-    ? (isLayoutDebug ? sortedModels.value.length : totalModels.value)
-    : (isLayoutDebug ? sortedConnectors.value.length : totalConnectors.value)
-)
+const activeTotalRecords = computed(() => {
+  if (activeTabKey.value === 'Models' && isLayoutDebug) {
+    return sortedModels.value.length
+  } else if (activeTabKey.value === 'Models') {
+    return totalModels.value
+  } else if (isLayoutDebug) {
+    return sortedConnectors.value.length
+  } else {
+    return totalConnectors.value
+  }
+})
 
 const paginatedModels = computed(() => {
   if (!isLayoutDebug) return sortedModels.value
@@ -971,12 +1039,47 @@ const connectorProviderOptions = [
   },
 ]
 
+const passwordProviderOptions = [
+  {
+    label: 'Bitwarden',
+    value: 'Bitwarden',
+    keysSchema: {
+      client_id: { required: true, validator: '^user\\.[0-9a-fA-F-]+$' },
+      client_secret: { required: true, validator: '^\\S+$', secret: true },
+      master_password: { required: true, validator: '^[\\s\\S]+$', secret: true },
+      server_url: {
+        required: false,
+        validator: '^https://[^\\s/]+(?:/[^\\s]*)?$',
+        placeholder: 'https://vault.bitwarden.eu'
+      }
+    }
+  },
+  {
+    label: '1Password',
+    value: 'OnePassword',
+    keysSchema: {
+      service_account_token: { required: true, validator: '^ops_\\S+$', secret: true }
+    }
+  }
+]
+
+const activeProviderOptions = computed(() => {
+  if (activeTabKey.value === 'Passwords') {
+    return passwordProviderOptions
+  } else {
+    return connectorProviderOptions
+  }
+})
+
 const getProviderOption = (options, value) => options.find(option => option.value === value)
 
 const onProviderChange = () => {
   createForm.error = null
   createForm.errorField = ''
-  const options = activeTabKey.value === 'Models' ? modelProviderOptions : connectorProviderOptions
+  let options = activeProviderOptions.value
+  if (activeTabKey.value === 'Models') {
+    options = modelProviderOptions
+  }
   const cloneKeysSchema = { ...(getProviderOption(options, createForm.provider)?.keysSchema || {}) }
   createForm.keysSchema = cloneKeysSchema
   createForm.keyValues = {}
@@ -984,7 +1087,15 @@ const onProviderChange = () => {
     createForm.keyValues[keyName] = keyDef.default ?? ''
   }
 
-  if (activeTabKey.value === 'Connectors') {
+  if (activeTabKey.value === 'Passwords') {
+    if (createForm.provider === 'Bitwarden') {
+      createForm.helpKey = 'create_bitwarden_password_help'
+    } else if (createForm.provider === 'OnePassword') {
+      createForm.helpKey = 'create_onepassword_password_help'
+    } else {
+      createForm.helpKey = 'create_password_help'
+    }
+  } else if (activeTabKey.value === 'Connectors') {
     if (createForm.provider === 'Weixin') {
       createForm.helpKey = 'weixin_qr_help'
     } else if (createForm.provider === 'Slack') {
@@ -1012,15 +1123,37 @@ const isKeyDisabled = (keyName, keyDef) => {
   return true
 }
 
+const tabMessageKeys = {
+  Models: {
+    header: 'create_model', help: 'create_model_help',
+    createError: 'err_create_model_failed', createSuccess: 'success_create_model',
+    deleteHeader: 'delete_model', deletePrompt: 'confirm_delete_model_prompt',
+    deleteError: 'err_delete_model_failed', deleteSuccess: 'success_delete_model',
+  },
+  Connectors: {
+    header: 'create_connector', help: 'create_connector_help',
+    createError: 'err_create_connector_failed', createSuccess: 'success_create_connector',
+    deleteHeader: 'delete_connector', deletePrompt: 'confirm_delete_connector_prompt',
+    deleteError: 'err_delete_connector_failed', deleteSuccess: 'success_delete_connector',
+  },
+  Passwords: {
+    header: 'create_password', help: 'create_password_help',
+    createError: 'err_create_password_failed', createSuccess: 'success_create_password',
+    deleteHeader: 'delete_connector', deletePrompt: 'confirm_delete_connector_prompt',
+    deleteError: 'err_delete_connector_failed', deleteSuccess: 'success_delete_connector',
+  },
+}
+const tabKeys = () => tabMessageKeys[activeTabKey.value]
+
 const onCreateClick = () => {
-  createForm.headerKey = activeTabKey.value === 'Models' ? 'create_model' : 'create_connector'
-  createForm.helpKey = activeTabKey.value === 'Models' ? 'create_model_help' : 'create_connector_help'
+  createForm.headerKey = tabKeys().header
+  createForm.helpKey = tabKeys().help
   createForm.provider = null
   onProviderChange()
   createForm.error = null
   createForm.errorField = ''
-  createForm.errorKey = activeTabKey.value === 'Models' ? 'err_create_model_failed' : 'err_create_connector_failed'
-  createForm.successKey = activeTabKey.value === 'Models' ? 'success_create_model' : 'success_create_connector'
+  createForm.errorKey = tabKeys().createError
+  createForm.successKey = tabKeys().createSuccess
   createForm.loading = false
   createForm.apiParams = () => {
     if (activeTabKey.value === 'Models') {
@@ -1051,7 +1184,7 @@ const onCreateClick = () => {
           key
         }
       }
-    } else if (activeTabKey.value === 'Connectors') {
+    } else if (activeTabKey.value === 'Connectors' || activeTabKey.value === 'Passwords') {
       const channel_key = {}
       for (const [name, def] of Object.entries(createForm.keysSchema)) {
         const value = createForm.keyValues[name]
@@ -1060,7 +1193,7 @@ const onCreateClick = () => {
 
       return {
         method: 'post',
-        url: `${apiPrefix}connectors`,
+        url: `${apiPrefix}${activeTabKey.value.toLowerCase()}`,
         data: {
           name: createForm.provider,
           provider: createForm.provider,
@@ -1109,7 +1242,7 @@ const dialogErrorMessage = (error, dialogState) => {
     return tr('err_oauth_json_invalid')
   }
 
-  if (dialogState === createForm && activeTabKey.value === 'Connectors') {
+  if (dialogState === createForm && activeTabKey.value !== 'Models') {
     if (error?.response?.status === 409) {
       return tr('err_create_connector_conflict')
     }
@@ -1145,8 +1278,7 @@ const stopEditing = async (item) => {
 
   try {
     item.name = newName
-    const table = activeTabKey.value === 'Models' ? 'models' : 'connectors'
-    await axios.patch(`${apiPrefix}rename/${table}/${item.id}/name`, { name: newName })
+    await axios.patch(`${apiPrefix}rename/${activeTabKey.value.toLowerCase()}/${item.id}/name`, { name: newName })
   } catch (error) {
     item.name = oldName
     console.error('Rename failed:', error)
@@ -1172,13 +1304,13 @@ const openActionMenu = async (event, item) => {
 
 const onDeleteClick = () => {
   confirmDialog.subject = selectedItem.value.name
-  confirmDialog.headerKey = activeTabKey.value === 'Models' ? 'delete_model' : 'delete_connector'
-  confirmDialog.promptKey = activeTabKey.value === 'Models' ? 'confirm_delete_model_prompt' : 'confirm_delete_connector_prompt'
-  confirmDialog.errorKey = activeTabKey.value === 'Models' ? 'err_delete_model_failed' : 'err_delete_connector_failed'
-  confirmDialog.successKey = activeTabKey.value === 'Models' ? 'success_delete_model' : 'success_delete_connector'
+  confirmDialog.headerKey = tabKeys().deleteHeader
+  confirmDialog.promptKey = tabKeys().deletePrompt
+  confirmDialog.errorKey = tabKeys().deleteError
+  confirmDialog.successKey = tabKeys().deleteSuccess
   confirmDialog.apiParams = {
     method: 'delete',
-    url: `${apiPrefix}${activeTabKey.value === 'Models' ? 'models' : 'connectors'}/${selectedItem.value.id}`
+    url: `${apiPrefix}${activeTabKey.value.toLowerCase()}/${selectedItem.value.id}`
   }
   confirmDialog.error = null
   confirmDialog.loading = false
@@ -1359,8 +1491,15 @@ const onDialogConfirmClick = async (dialogState) => {
 
 const refreshList = async () => {
   if (isLayoutDebug) {
-    if (allModels.value.length === 0) allModels.value = [...mockModels]
-    if (allConnectors.value.length === 0) allConnectors.value = [...mockConnectors]
+    // Add ?empty to the URL to preview the empty-tab placeholders.
+    if (route.query.empty === undefined) {
+      if (allModels.value.length === 0) allModels.value = [...mockModels]
+      if (activeTabKey.value === 'Passwords') {
+        allConnectors.value = [...mockPasswords]
+      } else {
+        allConnectors.value = [...mockConnectors]
+      }
+    }
     totalModels.value = allModels.value.length
     totalConnectors.value = allConnectors.value.length
     isInitialDebouncing.value = false
@@ -1368,7 +1507,7 @@ const refreshList = async () => {
   }
 
   try {
-    const table = activeTabKey.value === 'Models' ? 'models' : 'connectors'
+    const table = activeTabKey.value.toLowerCase()
     const response = await axios.get(`${apiPrefix}${table}`, {
       params: {
         limit: itemsPerPage.value,
@@ -1378,7 +1517,7 @@ const refreshList = async () => {
       }
     })
     currentUserUid.value = response.data.your_uid
-    if (activeTabKey.value === 'Models') {
+    if (table === 'models') {
       allModels.value = response.data.items || []
       totalModels.value = response.data.total_records || allModels.value.length
     } else {
@@ -1415,6 +1554,7 @@ onUnmounted(() => {
   flex-direction: column;
   gap: 1rem;
 }
+
 
 .toolbar-icon {
   font-size: 1.25rem;

@@ -465,5 +465,26 @@
     "step_ready": "一切准备就绪",
     "go_to_sandbox": "前往沙箱",
     "good_to_go": "一切准备就绪，开始与 AI 助手协作吧！"
-  }
+  },
+  "password_managers": "密码管理",
+  "connect_passwords": "密码管理",
+  "connect_passwords_description": "为 AI 助手接入第三方密码管理器。助手可以用其中的密码登录网站，但看不到密码本身。",
+  "create_password": "接入密码管理器",
+  "create_first_password": "接入你的密码管理器",
+  "create_password_help": "选择一个密码管理器。连接后，助手就能用它帮你登录网站。",
+  "create_bitwarden_password_help": "API key 在 Bitwarden 网页版：设置 → 安全 → 密钥 → 查看 API 密钥。主密码用于在你的沙箱里解锁密码库。",
+  "create_onepassword_password_help": "在 1Password.com → 开发者 → 服务账户 创建一个服务账户，只给它助手需要用到的保险库。",
+  "client_id": "Client ID",
+  "client_secret": "Client Secret",
+  "master_password": "主密码",
+  "server_url": "服务器地址",
+  "service_account_token": "服务账户令牌",
+  "err_create_password_failed": "接入密码管理器失败，请稍后再试。",
+  "success_create_password": "密码管理器已接入。",
+  "select_password": "选择密码管理器",
+  "no_passwords_available": "还没有接入密码管理器。",
+  "err_fetch_passwords": "获取密码管理器列表失败，请稍后再试。",
+  "err_connect_passwords_failed": "连接密码管理器失败。请检查主密码和 API key 后再试。",
+  "success_reload_passwords": "密码连接已更新。",
+  "error_code_reload_duplicate_password_provider": "每个助手的每种密码管理器只能选一个。"
 }

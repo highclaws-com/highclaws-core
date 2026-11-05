@@ -1,5 +1,5 @@
 <template>
-  <Dialog v-model:visible="visible" modal :header="$t('connect_im')" :style="{ width: '48rem', maxWidth: '90vw' }">
+  <Dialog v-model:visible="visible" modal :header="$t(i18nKeys.header)" :style="{ width: '48rem', maxWidth: '90vw' }">
     <div
       v-if="loading && !profiles.length"
       class="flex"
@@ -8,6 +8,9 @@
       <i class="pi pi-spin pi-spinner text-2xl"></i>
     </div>
     <div v-else class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
+      <Message v-if="i18nKeys.description" size="small" icon="pi pi-info-circle">
+        {{ $t(i18nKeys.description) }}
+      </Message>
       <Carousel
         :value="profiles"
         :orientation="isNarrowScreen ? 'vertical' : 'horizontal'"
@@ -34,7 +37,7 @@
               :optionDisabled="takenByOtherProfile(slotProps.data)"
               filter
               :selectionLimit="maxRidsPerReload"
-              :placeholder="$t('select_connector')"
+              :placeholder="$t(i18nKeys.select)"
               :emptyMessage="$t('no_available_options')"
               :emptyFilterMessage="$t('no_available_options')"
               :disabled="loading"
@@ -85,11 +88,11 @@
       <Message v-if="connectors.length === 0 || error" severity="error" size="small" variant="simple" class="w-full">
         <template v-if="error">{{ error }}</template>
         <template v-else>
-          {{ $t('no_connectors_available') }}<a
+          {{ $t(i18nKeys.none) }}<a
             href="#"
             class="text-primary-500 hover:underline"
-            @click.prevent="router.push({ path: '/connectors', query: { tab: 'connectors' } })"
-          >{{ $t('go_to_connectors') }}</a>
+            @click.prevent="router.push({ path: '/connectors', query: { tab: props.table } })"
+          >{{ $t(i18nKeys.goTo) }}</a>
         </template>
       </Message>
     </div>
@@ -119,7 +122,9 @@ const props = defineProps({
   provisionApiPrefix: String,
   connectorsApiPrefix: String,
   connectorIcon: Function,
-  mockConnectors: { type: Array, default: () => [] }
+  mockConnectors: { type: Array, default: () => [] },
+  // 'Connectors' binds messaging apps; 'Passwords' binds password managers.
+  table: { type: String, default: 'Connectors' }
 })
 const emit = defineEmits(['submitted'])
 const { t, i18next } = useTranslation()
@@ -133,13 +138,28 @@ const provisionId = ref('')
 const profiles = ref([])
 const connectors = ref([])
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
+const tableI18nKeys = {
+  Connectors: {
+    header: 'connect_im', select: 'select_connector', none: 'no_connectors_available',
+    goTo: 'go_to_connectors', fetchError: 'err_fetch_connectors',
+    saveError: 'err_connect_im_failed',
+  },
+  Passwords: {
+    header: 'connect_passwords', description: 'connect_passwords_description',
+    select: 'select_password', none: 'no_passwords_available',
+    goTo: 'go_to_connectors', fetchError: 'err_fetch_passwords',
+    saveError: 'err_connect_passwords_failed',
+  },
+}
+const i18nKeys = computed(() => tableI18nKeys[props.table])
 const maxRidsPerReload = parseInt(import.meta.env.VITE_MAX_RIDS_PER_RELOAD, 10) || 7
 const isNarrowScreen = ref(window.matchMedia('(max-width: 640px)').matches)
 window.matchMedia('(max-width: 640px)').onchange = (e) => { isNarrowScreen.value = e.matches }
 const carouselNumVisible = computed(() => (isNarrowScreen.value ? 1 : 2))
 const getConnectorById = (id) => connectors.value.find(c => c.id === id)
 // Connector 12 picked for profile-A is disabled for profile-B until deselected in profile-A.
-const takenByOtherProfile = (current) => (connector) => profiles.value.some(profile =>
+// Password managers are shareable: every agent may use the same vault.
+const takenByOtherProfile = (current) => (connector) => props.table === 'Connectors' && profiles.value.some(profile =>
   profile.id !== current.id && profile.rids.includes(connector.id)
 )
 
@@ -158,7 +178,7 @@ const errorText = (err, fallback) => {
 const fetchConnectors = async () => {
   const items = []
   while (true) {
-    const { data } = await axios.get(`${props.connectorsApiPrefix}connectors`, {
+    const { data } = await axios.get(`${props.connectorsApiPrefix}${props.table.toLowerCase()}`, {
       params: { offset: items.length, sort_field: 'used_by_total', sort_order: 1 }
     })
     items.push(...data.items)
@@ -168,7 +188,7 @@ const fetchConnectors = async () => {
 
 const fetchBoundRids = async (profileId) => (
   await axios.get(`${props.provisionApiPrefix}sandbox/reload/${provisionId.value}`, {
-    params: { table: 'Connectors', profile_id: profileId }
+    params: { table: props.table, profile_id: profileId }
   })
 ).data.rids
 
@@ -200,7 +220,7 @@ const open = async (id, agents) => {
     }
   } catch (err) {
     console.error(err)
-    error.value = errorText(err, 'err_fetch_connectors')
+    error.value = errorText(err, i18nKeys.value.fetchError)
   } finally {
     loading.value = false
   }
@@ -212,14 +232,14 @@ const save = async () => {
   error.value = ''
   try {
     const res = await axios.put(
-      `${props.provisionApiPrefix}sandbox/connectors/${provisionId.value}`,
+      `${props.provisionApiPrefix}sandbox/${props.table.toLowerCase()}/${provisionId.value}`,
       profiles.value.map(profile => ({ profile_id: profile.id, rids: profile.rids }))
     )
     visible.value = false
     emit('submitted', res)
   } catch (err) {
     console.error(err)
-    error.value = errorText(err, 'err_connect_im_failed')
+    error.value = errorText(err, i18nKeys.value.saveError)
   } finally {
     loading.value = false
   }

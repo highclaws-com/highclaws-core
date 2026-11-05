@@ -139,7 +139,7 @@
           {{ $t('no_models_available') }}<a
             href="#"
             class="text-primary-500 hover:underline"
-            @click.prevent="router.push({ path: '/connectors', query: { tab: 'models' } })"
+            @click.prevent="router.push({ path: '/connectors', query: { tab: 'Models' } })"
           >{{ $t('go_to_models') }}</a>
         </template>
       </Message>

@@ -465,5 +465,26 @@
     "step_ready": "Tudo pronto",
     "go_to_sandbox": "Ir para o sandbox",
     "good_to_go": "Tudo pronto — comece a trabalhar com seu assistente de IA!"
-  }
+  },
+  "password_managers": "Senhas",
+  "connect_passwords": "Gerenciamento de senhas",
+  "connect_passwords_description": "Configure um gerenciador de senhas de terceiros para seus agentes de IA. Eles podem usar as senhas para entrar em sites, mas não conseguem vê-las.",
+  "create_password": "Conectar gerenciador de senhas",
+  "create_first_password": "Conecte seu gerenciador de senhas",
+  "create_password_help": "Escolha um gerenciador de senhas. Os agentes conectados poderão entrar em sites por você.",
+  "create_bitwarden_password_help": "A chave de API fica no cofre web do Bitwarden: Configurações → Segurança → Chaves → Ver chave de API. A senha mestra desbloqueia o cofre dentro da sua sandbox.",
+  "create_onepassword_password_help": "Crie uma conta de serviço em 1Password.com → Desenvolvedor → Contas de serviço e dê a ela apenas os cofres que seus agentes devem usar.",
+  "client_id": "Client ID",
+  "client_secret": "Client Secret",
+  "master_password": "Senha mestra",
+  "server_url": "URL do servidor",
+  "service_account_token": "Token da conta de serviço",
+  "err_create_password_failed": "Falha ao conectar o gerenciador de senhas. Tente novamente mais tarde.",
+  "success_create_password": "Gerenciador de senhas conectado.",
+  "select_password": "Selecionar gerenciador de senhas",
+  "no_passwords_available": "Nenhum gerenciador de senhas conectado ainda. ",
+  "err_fetch_passwords": "Falha ao buscar os gerenciadores de senhas. Tente novamente mais tarde.",
+  "err_connect_passwords_failed": "Falha ao conectar os gerenciadores. Verifique a senha mestra e a chave de API e tente novamente.",
+  "success_reload_passwords": "Gerenciadores de senhas atualizados.",
+  "error_code_reload_duplicate_password_provider": "Cada agente só pode usar um gerenciador de cada tipo."
 }

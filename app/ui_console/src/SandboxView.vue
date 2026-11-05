@@ -308,6 +308,19 @@
         })($event)"
       />
 
+      <ConnectorManagerDialog
+        ref="passwordManagerDialog"
+        table="Passwords"
+        :provision-api-prefix="provisionApiPrefix"
+        :connectors-api-prefix="connectorsApiPrefix"
+        :connector-icon="connectorIcon"
+        :mock-connectors="mockPasswords"
+        @submitted="reloadJobToast({
+          successKey: 'success_reload_passwords',
+          errorKey: 'err_connect_passwords_failed'
+        })($event)"
+      />
+
       <CreateSandboxDialog
         ref="createSandboxDialog"
         :provision-api-prefix="provisionApiPrefix"
@@ -1026,6 +1039,8 @@ import naonaoIcon from './assets/naonao.png'
 import larkIcon from './assets/lark.svg'
 import lineIcon from './assets/line.png'
 import buzzIcon from './assets/buzz.svg'
+import bitwardenIcon from './assets/bitwarden.svg'
+import onepasswordIcon from './assets/onepassword.svg'
 import mimoIcon from './assets/mimo.svg'
 import highclawsIcon from './assets/highclaws.svg'
 import sandboxPlaceholder from './assets/sandbox-placeholder.png'
@@ -1174,6 +1189,11 @@ const mockConnectors = [
   { id: 'c1', name: 'Discord', provider: 'Discord' },
   { id: 'c2', name: 'Telegram', provider: 'Telegram' },
   { id: 'c4', name: 'Weixin', provider: 'Weixin' },
+]
+
+const mockPasswords = [
+  { id: 'p1', name: 'Bitwarden', provider: 'Bitwarden' },
+  { id: 'p2', name: 'OnePassword', provider: 'OnePassword' },
 ]
 
 const mockAgents = [
@@ -1714,6 +1734,8 @@ const connectorIcon = (c) => {
     line: lineIcon,
     photon: 'pi pi-apple',
     buzz: buzzIcon,
+    bitwarden: bitwardenIcon,
+    onepassword: onepasswordIcon,
   }
   return icons[c] || 'pi pi-link'
 }
@@ -1767,6 +1789,14 @@ const sandboxNeedsImConnector = (node) => (
   node.data.status === 'ready' &&
   (node.data.connectors || []).length === 0
 )
+
+const sandboxAgents = (node) => {
+  if (isLayoutDebug) {
+    return node.children.find(child => child.data.type === 'ai_model').data.agents
+  } else {
+    return provisionDetails.value[node.key].agents
+  }
+}
 
 const sandboxTodoCount = (node) => {
   if (node.data.type !== 'sandbox') return 0
@@ -1824,6 +1854,7 @@ const actionMenu = ref()
 const selectedActionNode = ref(null)
 const agentManagerDialog = ref()
 const connectorManagerDialog = ref()
+const passwordManagerDialog = ref()
 const usageRanges = computed(() => [
   { label: t('range_10m'), value: 10 },
   { label: t('range_1h'), value: 60 },
@@ -2018,12 +2049,7 @@ const activeActionItems = computed(() => {
           label: t('connect_to_im'),
           icon: 'pi pi-comments',
           todo: sandboxNeedsImConnector(node),
-          command: () => connectorManagerDialog.value.open(
-            node.key,
-            isLayoutDebug
-              ? node.children.find(child => child.data.type === 'ai_model').data.agents
-              : provisionDetails.value[node.key].agents
-          )
+          command: () => connectorManagerDialog.value.open(node.key, sandboxAgents(node))
         },
         {
           key: 'configure_agents',
@@ -2031,6 +2057,12 @@ const activeActionItems = computed(() => {
           icon: 'pi pi-users',
           todo: sandboxNeedsAiModel(node),
           command: () => agentManagerDialog.value.open(node.key)
+        },
+        {
+          key: 'connect_passwords',
+          label: t('connect_passwords'),
+          icon: 'pi pi-key',
+          command: () => passwordManagerDialog.value.open(node.key, sandboxAgents(node))
         },
         {
           key: 'scheduled_tasks',

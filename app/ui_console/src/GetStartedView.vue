@@ -235,7 +235,7 @@
                     <RouterLink
                       v-else
                       class="checklist-action-link"
-                      :to="{ name: 'Connectors', query: { tab: 'connectors' } }"
+                      :to="{ name: 'Connectors', query: { tab: 'Connectors' } }"
                       v-bind="externalLink"
                     >
                       {{ $t('create_first_connector') }}
