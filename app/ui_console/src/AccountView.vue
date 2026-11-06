@@ -114,6 +114,37 @@
             </template>
           </Dialog>
 
+          <Dialog v-model:visible="modelPackageDialog.visible" :header="$t('model_package_buy')" :modal="true" style="width: 25rem">
+            <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
+              <div class="flex flex-col gap-1">
+                <label for="model_package_amount">{{ $t('model_package_amount') }}</label>
+                <InputNumber
+                  inputId="model_package_amount"
+                  v-model="modelPackageDialog.amount"
+                  mode="currency"
+                  currency="USD"
+                  :maxFractionDigits="0"
+                  :min="1"
+                  :max="1000"
+                  autofocus
+                />
+              </div>
+              <Message severity="info" size="small" icon="pi pi-info-circle">
+                {{ $t('model_package_expire_note') }}
+              </Message>
+            </div>
+            <template #footer>
+              <div class="flex" style="justify-content: center; width: 100%;">
+                <Button
+                  :label="$t('model_package_checkout')"
+                  :disabled="!modelPackageDialog.amount"
+                  :loading="modelPackageDialog.loading"
+                  @click="buyModelPackage"
+                />
+              </div>
+            </template>
+          </Dialog>
+
           <section class="account-card-grid">
             <div class="summary-tile">
               <span class="summary-label">{{ $t('plan') }}</span>
@@ -255,6 +286,18 @@
                 </div>
               </div>
               <MeterGroup :value="modelQuotaMeters" :max="100" />
+              <div class="plan-note-row">
+                <div class="usage-caption">{{ modelQuotaUsageLabel }}</div>
+                <Button
+                  v-if="hasActiveSubscription"
+                  :label="$t('model_package_buy')"
+                  severity="secondary"
+                  text
+                  size="small"
+                  class="plan-action-button"
+                  @click="showModelPackageDialog"
+                />
+              </div>
             </div>
 
             <div
@@ -382,6 +425,7 @@ import relativeTime from 'dayjs/plugin/relativeTime'
 import localizedFormat from 'dayjs/plugin/localizedFormat'
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { useTranslation } from 'i18next-vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import Avatar from 'primevue/avatar'
 import Button from 'primevue/button'
@@ -390,6 +434,7 @@ import Checkbox from 'primevue/checkbox'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import Dialog from 'primevue/dialog'
+import InputNumber from 'primevue/inputnumber'
 import InputOtp from 'primevue/inputotp'
 import Message from 'primevue/message'
 import MeterGroup from 'primevue/metergroup'
@@ -406,6 +451,8 @@ dayjs.extend(localizedFormat)
 
 const actionMenu = ref()
 const toast = useToast()
+const route = useRoute()
+const router = useRouter()
 const { t, i18next } = useTranslation()
 const vTooltip = Tooltip
 const invoiceRows = 5
@@ -431,6 +478,8 @@ const mockAccount = {
   backupUsed: 42,
   backupTotal: 100,
   modelQuotaPercent: 39,
+  modelQuotaUsedMicrodollars: 3928000,
+  modelQuotaMicrodollars: 10000000,
   modelQuotaTokens: {
     'openrouter/gpt-4o': { input_tokens: 1240000, output_tokens: 18500, cache_read_tokens: 620000, cache_write_tokens: 31000 },
     'opencode-go/mimo-v2.5-pro': { input_tokens: 1058000, output_tokens: 14381, cache_read_tokens: 410000, cache_write_tokens: 0 },
@@ -531,6 +580,8 @@ const defaultAccount = {
   backupUsed: 0,
   backupTotal: 0,
   modelQuotaPercent: 0,
+  modelQuotaUsedMicrodollars: 0,
+  modelQuotaMicrodollars: 0,
   modelQuotaTokens: {},
   modelContexts: {},
   modelPricing: {},
@@ -560,6 +611,12 @@ const percent = (used, total) => total > 0 ? Math.min(100, Math.round((used / to
 const backupPercent = computed(() => percent(account.backupUsed, account.backupTotal))
 const trialPercent = computed(() => percent(account.trialUsedSeconds, account.trialTotalSeconds))
 const vpsPercent = computed(() => percent(account.vpsUsed, account.vpsQuota))
+// Model quota in dollars, e.g. 3928000 / 10000000 microdollars
+// -> "$3.93 of $10.00 used"
+const modelQuotaUsageLabel = computed(() => t('model_quota_used', {
+  used: formatMoney(account.modelQuotaUsedMicrodollars / 10000),
+  total: formatMoney(account.modelQuotaMicrodollars / 10000)
+}))
 const modelQuotaMeters = computed(() => {
   const colors = [
     'var(--p-blue-500)',
@@ -782,6 +839,8 @@ const loadStorageQuota = async () => {
 const loadFreeModelQuota = async () => {
   const quota = await fetchJson(`${billingApiPrefix}quota/free-model`)
   account.modelQuotaPercent = percent(quota.used_microdollars, quota.quota_microdollars)
+  account.modelQuotaUsedMicrodollars = quota.used_microdollars
+  account.modelQuotaMicrodollars = quota.quota_microdollars
   account.modelQuotaTokens = quota.used_quota__model_tokens || {}
   account.modelPricing = quota.pricing || {}
 }
@@ -989,6 +1048,56 @@ const redeemInviteCode = async () => {
   }
 }
 
+const modelPackageDialog = reactive({
+  visible: false,
+  amount: 10,
+  loading: false
+})
+
+const showModelPackageDialog = () => {
+  modelPackageDialog.loading = false
+  modelPackageDialog.visible = true
+}
+
+const buyModelPackage = async () => {
+  modelPackageDialog.loading = true
+  // Stripe returns here with ?model_package=success after payment,
+  // e.g. /account -> /account?model_package=success
+  const successUrl = new URL(window.location.href)
+  successUrl.searchParams.set('model_package', 'success')
+  try {
+    const data = await fetchJson('/billing/api/v1/model-package', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        amount_dollars: modelPackageDialog.amount,
+        success_url: successUrl.href,
+        cancel_url: window.location.href,
+        locale: i18next.resolvedLanguage
+      })
+    })
+    window.location.href = data.checkout_url
+  } catch (error) {
+    modelPackageDialog.loading = false
+    toast.add({
+      severity: 'error',
+      summary: t('error'),
+      detail: t('model_package_failed'),
+      life: 5000
+    })
+    console.error('Failed to buy model package', error)
+  }
+}
+
+const showModelPackageSuccess = () => {
+  toast.add({
+    severity: 'success',
+    summary: t('success'),
+    detail: t('model_package_success'),
+    life: 8000
+  })
+}
+
 const gotoURouteWithNext = (path) => {
   window.location.href = `/u${path}?next=${encodeURIComponent(window.location.pathname + window.location.search)}`
 }
@@ -1042,6 +1151,11 @@ const invoiceSeverity = (status) => {
 }
 
 onMounted(() => {
+  if (route.query.model_package === 'success') {
+    showModelPackageSuccess()
+    const { model_package, ...query } = route.query
+    router.replace({ query })
+  }
   refreshAccount()
 })
 </script>

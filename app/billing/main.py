@@ -1586,8 +1586,11 @@ def buy_model_package(
                     detail="active_subscription_required"
                 )
 
+    # The invoice goes to the subscription's customer, because
+    # GET /api/v1/invoices lists only that customer's invoices.
     session_kwargs = {
         "mode": "payment",
+        "customer": sub["paygate_customer_id"],
         "invoice_creation": {"enabled": True},
         "success_url": payload.success_url,
         "cancel_url": payload.cancel_url,
@@ -1606,9 +1609,6 @@ def buy_model_package(
             "usage_id": str(sub["usage_id"]),
         },
     }
-
-    if sub["paygate_customer_id"]:
-        session_kwargs["customer"] = sub["paygate_customer_id"]
 
     stripe_locale = _normalize_stripe_locale(payload.locale)
     if stripe_locale:
