@@ -56,6 +56,10 @@
     Good: `configs = read_hermes_configs()`.
   - Bad: `COPY overwrite-agent-init.sh /usr/local/bin/overwrite-agent-init`.
     Good: `COPY overwrite-agent-init.sh /usr/local/bin/overwrite-agent-init.sh`.
+- State each fact in one place only. Do not copy what the source already says
+  (versions, installed packages, file lists, what a script does) into docs,
+  comments, or other files; point to the owning file instead. Every copy is
+  one more place to find and fix on the next change.
 - Fix the direct cause in its owning layer with the smallest clean change; broaden the change only when it simplifies architecture and reduces total complexity, never to add workarounds or fallbacks.
 
 - Do not modify or remove existing comments or logging statements without a strong reason discussed with the user; silently deleting either is a violation.

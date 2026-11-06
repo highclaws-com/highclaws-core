@@ -8,7 +8,7 @@ Supported today: website sign-in. Not supported: SSH (see [SSH to a Computer](#s
 
 ## Setup Flow
 
-1. **Save the credentials.** `app/ui_console` (`ConnectorsView.vue`, **Passwords** tab) collects:
+1. **Save the credentials.** `app/ui_console` (`ConnectorsView.vue`, the `'Passwords'` tab) collects:
    - **1Password**: a service account token (`ops_...`). Grant the service account only the vaults the agent should use.
    - **Bitwarden**: API key `client_id` (`user.<uuid>`), `client_secret`, `master_password`, and an optional `server_url` (self-hosted or EU).
 2. **Store them.** `app/connectors` validates the fields (`adaptors.password_keys`) and stores them in the `Passwords` table. The UI only ever gets a truncated copy of a secret back.
