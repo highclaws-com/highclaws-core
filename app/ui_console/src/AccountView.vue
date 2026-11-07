@@ -496,6 +496,7 @@ const mockAccount = {
   trialUsedSeconds: 5.5 * 60 * 60,
   trialTotalSeconds: 24 * 60 * 60,
   trialStartedAt: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString(),
+  trialLoadedAt: Date.now(),
   showTrial: true,
   vpsUsed: 1,
   vpsQuota: 2,
@@ -585,6 +586,7 @@ const defaultAccount = {
   trialUsedSeconds: 0,
   trialTotalSeconds: 0,
   trialStartedAt: null,
+  trialLoadedAt: null,
   showTrial: false,
   vpsUsed: 0,
   vpsQuota: 0,
@@ -771,7 +773,10 @@ const planNote = computed(() => {
 const trialUsageLabel = computed(() => {
   if (!account.showTrial) return ''
   if (account.trialStartedAt) {
-    return t('trial_started_ago', { time: dayjs(account.trialStartedAt).fromNow(true), total: formatHours(account.trialTotalSeconds) })
+    return t('trial_started_ago', {
+      time: dayjs(account.trialStartedAt).from(account.trialLoadedAt, true),
+      total: formatHours(account.trialTotalSeconds)
+    })
   }
   return t('trial_not_started', { total: formatHours(account.trialTotalSeconds) })
 })
@@ -855,6 +860,7 @@ const loadTrialUsage = async () => {
   account.trialUsedSeconds = trial.trial_used_seconds || 0
   account.trialTotalSeconds = trial.monthly_trial_seconds || 0
   account.trialStartedAt = trial.month_trial_started_at || null
+  account.trialLoadedAt = Date.now()
 }
 
 const loadVpsUsage = async () => {
