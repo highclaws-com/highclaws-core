@@ -389,9 +389,11 @@ Reconciliation deletes sandboxes when:
   `preserve_bkt=True`, so their buckets become orphan backups.
 - Active VPS units exceed the user's current `total_vps_units`: excess
   sandboxes are deleted with `preserve_bkt=True`, so their buckets become
-  orphan backups. The newest are picked first until usage fits, then any
-  picked sandbox that still fits is kept, e.g. newest-first units `[1, 2, 1]`
-  with quota 2 deletes only the 2-unit sandbox.
+  orphan backups. The enforcer goes from the oldest sandbox to the newest. It
+  keeps a sandbox if it still fits in the quota, and deletes it otherwise.
+  Example: the quota is 2 and the sandboxes, from newest to oldest, use 1, 2
+  and 1 units. The two 1-unit sandboxes are kept and the 2-unit sandbox is
+  deleted.
 
 Each cycle also deletes orphan backups older than `ORPHAN_BKT_RETENTION_DAYS`
 (default `30`) of users who have lost entitlement: `total_vps_units` is `0` (no
