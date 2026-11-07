@@ -1125,10 +1125,13 @@ def _guard_capacity(uid, requested_vps_units, existing_vps_units=0):
             )
         except urllib.error.URLError as e:
             raise HTTPException(status_code=502, detail=str(e))
-        # The biggest single sandbox must also fit on one host.
-        if added_vps_units > availability.get("general_avail", 0) or min(
+        fleet_full = added_vps_units > availability["general_avail"]
+        # A sandbox cannot span hosts, so the biggest one must fit on one host.
+        biggest_sandbox = min(
             requested_vps_units, availability["max_public_vps_unit"]
-        ) > availability["max_host_free_units"]:
+        )
+        host_full = biggest_sandbox > availability["max_host_free_units"]
+        if fleet_full or host_full:
             raise HTTPException(
                 status_code=409,
                 detail="admission_capacity_unavailable"
