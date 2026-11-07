@@ -231,19 +231,17 @@ def _reconcile_user_vps(uid, sandboxes):
             f"quota_units={quota_units}",
             flush=True,
         )
-        # Delete the newest sandboxes first until usage fits the quota, e.g.
-        # newest-first units [2, 1, 1] with quota 2 -> delete only the first.
-        for sandbox in sandboxes:
-            if running_units <= quota_units:
-                break
-            to_delete.append(sandbox)
-            running_units -= sandbox["vps_unit"]
-            reason = "vps_units_exceeded"
-
-        for sandbox in reversed(list(to_delete)):
-            if running_units + sandbox["vps_unit"] <= quota_units:
-                to_delete.remove(sandbox)
-                running_units += sandbox["vps_unit"]
+        # Go from the oldest sandbox to the newest. Keep a sandbox if it still
+        # fits in the quota, otherwise delete it. Example: the quota is 2 and
+        # the sandboxes, from newest to oldest, use 1, 2 and 1 units. The two
+        # 1-unit sandboxes are kept and the 2-unit sandbox is deleted.
+        kept_units = 0
+        for sandbox in reversed(sandboxes):
+            if kept_units + sandbox["vps_unit"] <= quota_units:
+                kept_units += sandbox["vps_unit"]
+            else:
+                to_delete.append(sandbox)
+                reason = "vps_units_exceeded"
 
     for sandbox in to_delete:
         print(
