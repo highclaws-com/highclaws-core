@@ -432,7 +432,7 @@
   "auto_cancel_update_success": "自动退订设置已更新。",
   "auto_cancel_update_failed": "更新自动退订设置失败。",
   "redeem_more": "使用邀请码",
-  "redeem_trial_reset_warning": "兑换将重置免费试用时长，赠送的模型额度于 {{end}} 失效。",
+  "redeem_trial_reset_warning": "兑换将重置免费试用时长，赠送的模型额度于 {{end}} 同试用套餐一起失效。",
   "redeem": "兑换",
   "redeem_success": "邀请码兑换成功。",
   "redeem_failed": "邀请码兑换失败，请之后重试。",

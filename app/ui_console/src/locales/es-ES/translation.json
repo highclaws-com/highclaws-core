@@ -432,7 +432,7 @@
   "auto_cancel_update_success": "La preferencia de cancelación automática se ha actualizado.",
   "auto_cancel_update_failed": "No se pudo actualizar la preferencia de cancelación automática.",
   "redeem_more": "Usar código de invitación",
-  "redeem_trial_reset_warning": "Canjear restablece tus horas de prueba. Sus créditos de modelos caducan el {{end}}.",
+  "redeem_trial_reset_warning": "Canjear restablece tus horas de prueba. Sus créditos de modelos caducan el {{end}} junto con el plan de prueba.",
   "redeem": "Canjear",
   "redeem_success": "El código de invitación se ha canjeado correctamente.",
   "redeem_failed": "No se pudo canjear el código de invitación. Inténtalo de nuevo más tarde.",

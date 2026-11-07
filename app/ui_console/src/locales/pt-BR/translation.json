@@ -432,7 +432,7 @@
   "auto_cancel_update_success": "Preferência de cancelamento automático atualizada.",
   "auto_cancel_update_failed": "Não foi possível atualizar a preferência de cancelamento automático.",
   "redeem_more": "Usar código de convite",
-  "redeem_trial_reset_warning": "Resgatar redefine suas horas de teste. Os créditos de modelos expiram em {{end}}.",
+  "redeem_trial_reset_warning": "Resgatar redefine suas horas de teste. Os créditos de modelos expiram em {{end}} junto com o plano de teste.",
   "redeem": "Resgatar",
   "redeem_success": "Código de convite resgatado com sucesso.",
   "redeem_failed": "Não foi possível resgatar o código de convite. Tente novamente mais tarde.",
