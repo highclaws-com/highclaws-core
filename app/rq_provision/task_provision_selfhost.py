@@ -281,7 +281,9 @@ def task_provision_selfhost_node(tier, init_agents, node_id, **_vars):
                 prox.nodes(node).qemu(vmid).config.post(
                     # Start the sandbox again when the Proxmox host reboots.
                     onboot=1,
-                    cores=CORES,
+                    # CPU is oversubscribed on purpose: host admission only
+                    # checks memory and disk, never cores.
+                    cores=CORES * int(spec_configs["vps_unit"]),
                     cpu=CPU,
                     memory=required_memory * 1024,
                     ipconfig0=f"ip={assign_ip}/24,gw={GUEST_GW_IP}",

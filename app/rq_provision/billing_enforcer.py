@@ -240,6 +240,11 @@ def _reconcile_user_vps(uid, sandboxes):
             running_units -= sandbox["vps_unit"]
             reason = "vps_units_exceeded"
 
+        for sandbox in reversed(list(to_delete)):
+            if running_units + sandbox["vps_unit"] <= quota_units:
+                to_delete.remove(sandbox)
+                running_units += sandbox["vps_unit"]
+
     for sandbox in to_delete:
         print(
             f"forcing sandbox deletion: uid={uid}, "

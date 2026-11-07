@@ -152,6 +152,8 @@ def sandbox_provision_start(
         vps_unit = int(tier_config.get("vps_unit", 1))
     except Exception:
         raise HTTPException(status_code=400, detail=f"Unsupported VPS tier: {tier}")
+    if uid != 0 and tier_config.get("public") != "true":
+        raise HTTPException(status_code=400, detail=f"Unsupported VPS tier: {tier}")
 
     quota = None
     if uid != 0:

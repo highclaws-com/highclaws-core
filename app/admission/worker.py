@@ -114,6 +114,7 @@ def refresh_usage(state):
     state["usage"] = {}
     total_units = 0
     total_free_units = 0
+    max_host_free_units = 0
 
     for host_ip, entry in state["capacity"].items():
         if state["status"].get(host_ip) != "online":
@@ -138,13 +139,16 @@ def refresh_usage(state):
             int(cap.get("ram", 0) / state["vps_unit_memory_gib"]),
             int(cap.get("disk", 0) / state["vps_unit_disk_gib"]),
         )
-        total_free_units += max(0, min(
+        host_free_units = max(0, min(
             int((cap.get("ram", 0) - use.get("ram", 0)) / state["vps_unit_memory_gib"]),
             int((cap.get("disk", 0) - use.get("disk", 0)) / state["vps_unit_disk_gib"]),
         ))
+        total_free_units += host_free_units
+        max_host_free_units = max(max_host_free_units, host_free_units)
 
     state["total_units"] = total_units
     state["total_free_units"] = total_free_units
+    state["max_host_free_units"] = max_host_free_units
 
 
 def sync_usage(state):
@@ -153,6 +157,7 @@ def sync_usage(state):
         "usage": state["usage"],
         "total_free_units": state["total_free_units"],
         "total_units": state["total_units"],
+        "max_host_free_units": state["max_host_free_units"],
     }
 
     req = urllib.request.Request(

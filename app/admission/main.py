@@ -32,16 +32,18 @@ CLOUD_INIT_SPEC_PROVIDER_VPS = os.environ["CLOUD_INIT_SPEC_PROVIDER_VPS"]
 _hosts = {
     "total_free_units": 0,
     "total_units": 0,
+    "max_host_free_units": 0,
     "capacity": {},
     "status": {},
     "usage": {}
 }
 VPS_UNIT_MEMORY_GIB = 0
 VPS_UNIT_DISK_GIB = 0
+MAX_PUBLIC_VPS_UNIT = 0
 
 
 def _parse_vps_specs_unit():
-    global VPS_UNIT_MEMORY_GIB, VPS_UNIT_DISK_GIB
+    global VPS_UNIT_MEMORY_GIB, VPS_UNIT_DISK_GIB, MAX_PUBLIC_VPS_UNIT
     config = configparser.ConfigParser()
     config.read(SPECS_INI_PATH)
 
@@ -54,6 +56,8 @@ def _parse_vps_specs_unit():
             req_disk = float(config.get(section, "required_disk_size"))
             max_ram = max(max_ram, req_mem / vps_unit)
             max_disk = max(max_disk, req_disk / vps_unit)
+            if config[section].get("public") == "true":
+                MAX_PUBLIC_VPS_UNIT = max(MAX_PUBLIC_VPS_UNIT, int(vps_unit))
 
     if max_ram <= 0 or max_disk <= 0:
         raise ValueError("VPS spec max_ram and max_disk must be > 0")
@@ -350,6 +354,8 @@ def get_general_availability(
 
     return {
         "general_avail": general_avail,
+        "max_host_free_units": _hosts["max_host_free_units"],
+        "max_public_vps_unit": MAX_PUBLIC_VPS_UNIT,
         "on_waitlist": on_waitlist,
         "details": {
             "available_units": available_units,

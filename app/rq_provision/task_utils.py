@@ -251,17 +251,26 @@ def db_create_provision_tables(
     print(f"Tables ensured: {', '.join(tables)}")
 
 
-def db_add_provision_record(table, user_uid, provision_id, in_transaction=None):
+def db_add_provision_record(
+    table, user_uid, provision_id, fields, in_transaction=None
+):
     init_timestamp = datetime.now(timezone.utc)
+    columns = [
+        "user_uid", "provision_id", "init_timestamp", "last_timestamp", "status",
+        *fields,
+    ]
     with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         if in_transaction:
             in_transaction(cur)
         cur.execute(
             f"""INSERT INTO "{table}"
-                (user_uid, provision_id, init_timestamp, last_timestamp, status)
-                VALUES (%s, %s, %s, %s, %s)
+                ({", ".join(columns)})
+                VALUES ({", ".join(["%s"] * len(columns))})
                 RETURNING id""",
-            (user_uid, provision_id, init_timestamp, None, "started")
+            (
+                user_uid, provision_id, init_timestamp, None, "started",
+                *fields.values(),
+            )
         )
         row = cur.fetchone()
         rid = row[0] if row else None # Record ID
@@ -313,17 +322,12 @@ def task_with_db_sync(prov_func_or_fields, artificial_fail):
 
     if artificial_fail: raise RuntimeError("Artificial Failure")
 
-    if isinstance(prov_func_or_fields, dict):
-        rowcount = db_update_field(table, rid, prov_func_or_fields)
-        if rowcount == 0:
-            raise RuntimeError(f"Failed to update {table}:{rid}")
-
-    elif callable(prov_func_or_fields):
+    if callable(prov_func_or_fields):
         result = prov_func_or_fields(meta=job.meta, dep_result=job_vars)
         db_update_field(table, rid, dict(result=json.dumps(result)))
         return result
 
-    else:
+    elif not isinstance(prov_func_or_fields, dict):
         raise NotImplementedError
 
 
@@ -378,7 +382,9 @@ def run_provision(
         dep_jobs = []
 
     rid = db_add_provision_record(
-        table, user_uid, provision_id, in_transaction=in_transaction
+        table, user_uid, provision_id,
+        prov_func_or_fields if isinstance(prov_func_or_fields, dict) else {},
+        in_transaction=in_transaction,
     )
 
     job_meta = dict(

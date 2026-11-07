@@ -36,7 +36,6 @@ ADMISSION_URL = os.environ.get("ADMISSION_URL", "http://admission:8000")
 # capacity check at checkout, so billing runs without admission.
 BILLING_TEST = os.environ.get("BILLING_TEST") == "1"
 ENTITLED_STATUSES = ("active", "trialing")
-CHECKOUT_CAPACITY_LOCK_ID = 42001
 
 stripe.api_key = os.environ["STRIPE_SECRET_KEY"]
 STRIPE_WEBHOOK_SECRET = os.environ["STRIPE_WEBHOOK_SECRET"]
@@ -1110,6 +1109,31 @@ def get_storage_quota(uid: int = Header(alias="X-User-Uid")):
     return row
 
 
+def _guard_capacity(uid, requested_vps_units):
+    # Best-effort and unlocked: capacity is only taken at provision time, where
+    # hosts make the final call, so concurrent buyers may both pass here.
+    if requested_vps_units > 0 and not BILLING_TEST:
+        try:
+            availability = _admission_request(
+                "GET",
+                "/api/v1/general_availability",
+                uid,
+                query={
+                    "quick_check": "false",
+                },
+            )
+        except urllib.error.URLError as e:
+            raise HTTPException(status_code=502, detail=str(e))
+        # The biggest single sandbox must also fit on one host.
+        if requested_vps_units > availability.get("general_avail", 0) or min(
+            requested_vps_units, availability["max_public_vps_unit"]
+        ) > availability["max_host_free_units"]:
+            raise HTTPException(
+                status_code=409,
+                detail="admission_capacity_unavailable"
+            )
+
+
 def _checkout_plan(
     plan_id: int,
     uid: int,
@@ -1200,24 +1224,8 @@ def _checkout_plan(
             # Invite-code checkout is gated by code validity; this capacity gate
             # only blocks organic checkout when general availability is gone.
             requested_vps_units = (plan["active_usage_bar__vps_unit"] or 0) * quantity
-            if requested_vps_units > 0 and not invite_code and not BILLING_TEST:
-                cur.execute('SELECT pg_advisory_xact_lock(%s)', (CHECKOUT_CAPACITY_LOCK_ID,))
-                try:
-                    availability = _admission_request(
-                        "GET",
-                        "/api/v1/general_availability",
-                        uid,
-                        query={
-                            "quick_check": "false",
-                        },
-                    )
-                except urllib.error.URLError as e:
-                    raise HTTPException(status_code=502, detail=str(e))
-                if requested_vps_units > availability.get("general_avail", 0):
-                    raise HTTPException(
-                        status_code=409,
-                        detail="admission_capacity_unavailable"
-                    )
+            if not invite_code:
+                _guard_capacity(uid, requested_vps_units)
 
             if existing_sub and existing_sub["paygate_customer_id"]:
                 session_kwargs["customer"] = existing_sub["paygate_customer_id"]
@@ -1465,6 +1473,8 @@ def switch_plan(
                     sub.paygate_status,
                     sub.intended_plan_id,
                     sub.quantity,
+                    COALESCE(plan.active_usage_bar__vps_unit, 0) * sub.quantity
+                        AS vps_units,
                     plan.recurring AS plan_recurring,
                     plan.price_cents AS plan_price_cents,
                     intended.recurring AS intended_recurring
@@ -1519,6 +1529,12 @@ def switch_plan(
                 status_code=400,
                 detail="unable_to_switch_unless_cancel"
             )
+
+        _guard_capacity(
+            uid,
+            (target_plan["active_usage_bar__vps_unit"] or 0) * payload.quantity
+            - existing_sub["vps_units"],
+        )
 
         return _modify_plan(
             target_plan,
