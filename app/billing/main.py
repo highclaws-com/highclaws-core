@@ -1227,7 +1227,7 @@ def _checkout_plan(
 
             # Invite-code checkout is gated by code validity; this capacity gate
             # only blocks organic checkout when general availability is gone.
-            requested_vps_units = (plan["active_usage_bar__vps_unit"] or 0) * quantity
+            requested_vps_units = plan["active_usage_bar__vps_unit"] * quantity
             if not invite_code:
                 _guard_capacity(uid, requested_vps_units)
 
@@ -1477,8 +1477,7 @@ def switch_plan(
                     sub.paygate_status,
                     sub.intended_plan_id,
                     sub.quantity,
-                    COALESCE(plan.active_usage_bar__vps_unit, 0) * sub.quantity
-                        AS vps_units,
+                    plan.active_usage_bar__vps_unit * sub.quantity AS vps_units,
                     plan.recurring AS plan_recurring,
                     plan.price_cents AS plan_price_cents,
                     intended.recurring AS intended_recurring
@@ -1536,7 +1535,7 @@ def switch_plan(
 
         _guard_capacity(
             uid,
-            (target_plan["active_usage_bar__vps_unit"] or 0) * payload.quantity,
+            target_plan["active_usage_bar__vps_unit"] * payload.quantity,
             existing_sub["vps_units"],
         )
 
