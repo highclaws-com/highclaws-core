@@ -359,7 +359,9 @@ Before creating a sandbox, provisioning:
 
 `guard_units()` takes a Postgres advisory transaction lock, sums active sandbox
 `vps_unit` values for the user, and rejects the request if the new sandbox
-would exceed `total_vps_units`. Failed and deleting sandboxes do not count,
+would exceed `total_vps_units`. The `Sandbox` row, including its `vps_unit`, is
+inserted in the same transaction, so a concurrent request sees the real size
+of a just-created sandbox rather than the column default of 1. Failed and deleting sandboxes do not count,
 e.g. a user can create a new sandbox right after deleting one.
 It also counts orphan buckets: running units plus orphan buckets may not
 exceed `total_vps_units`, e.g. with 1 unit and 1 orphan bucket, a new sandbox
@@ -387,7 +389,9 @@ Reconciliation deletes sandboxes when:
   `preserve_bkt=True`, so their buckets become orphan backups.
 - Active VPS units exceed the user's current `total_vps_units`: excess
   sandboxes are deleted with `preserve_bkt=True`, so their buckets become
-  orphan backups.
+  orphan backups. The newest are picked first until usage fits, then any
+  picked sandbox that still fits is kept, e.g. newest-first units `[1, 2, 1]`
+  with quota 2 deletes only the 2-unit sandbox.
 
 Each cycle also deletes orphan backups older than `ORPHAN_BKT_RETENTION_DAYS`
 (default `30`) of users who have lost entitlement: `total_vps_units` is `0` (no

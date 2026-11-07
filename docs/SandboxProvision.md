@@ -21,6 +21,10 @@ bucket or an existing orphan backup selected for recovery.
 The VPS provider is selected by `CLOUD_INIT_SPEC_PROVIDER_VPS`; supported
 values are `gce`, `selfhost`, and `localhost`.
 
+Users other than UID `0` may only use tiers marked `public = true` in
+`specs.ini`; other tiers return `Unsupported VPS tier`. Only self-hosted tiers
+(and `localhost` for local tests) are public; GCE tiers are not.
+
 ## Cloud-Init Injection
 
 The GCE provision task is `app/rq_provision/task_provision_gce.py`.

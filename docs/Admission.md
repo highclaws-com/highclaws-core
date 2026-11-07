@@ -17,6 +17,10 @@ compares requested units with approximate availability. This reduces ordinary
 overselling but does not reserve capacity until the Stripe webhook updates
 `BillingSubs`.
 
+Billing counts units; hosts count GiB. The two are not kept in sync on purpose:
+Billing only needs to be right most of the time, and wrongly refusing a buyer
+is acceptable. If Billing says yes and a host says no, the host wins.
+
 We intentionally avoid Checkout holds because they require a TTL. Unpaid or
 abandoned sessions could occupy scarce capacity that should remain available to
 paying customers, while a short TTL could expire during a legitimate payment.
@@ -127,6 +131,9 @@ Stores admin-created marketing codes and system-generated waitlist access codes.
 Returns:
 
 - `general_avail = max(0, available_units - inviting)`
+- `max_host_free_units`: most free units on any single online host
+- `max_public_vps_unit`: largest `vps_unit` of a `public = true` tier in
+  `specs.ini` for the current VPS provider
 - `on_waitlist`
 - `details.available_units`: capacity used before subtracting inviting users
 - `details.capacity_units`: total worker-synced host capacity units
@@ -280,7 +287,7 @@ The worker calls the Admission API through `ADMISSION_URL`, which is set to
 1. Fetch host state from Admission.
 2. Poll each online provider host: Proxmox for `selfhost`, fixed values from
    env vars for `localhost`.
-3. Compute `total_units` and `total_free_units`.
+3. Compute `total_units`, `total_free_units` and `max_host_free_units`.
 4. Sync runtime capacity to `POST /internal/sync-usage`.
 5. Release a new waitlist batch only after the previous active invite batch is
    fully redeemed or expired, and only for capacity still available after
@@ -316,6 +323,9 @@ parallel provisioning begins; the transaction lock is not held during VM
 creation.
 If projected capacity is insufficient, only the new provisioning request is
 rejected.
+
+CPU is oversubscribed on purpose: only memory and disk are checked. A VM gets
+`PVE_VM_CORES × vps_unit` cores regardless of the host's free cores.
 
 Batch release:
 
@@ -415,27 +425,27 @@ is protected against double-spend by Admission's locked redemption transaction.
 
 ### Organic Checkout Capacity Gate
 
-For checkout without an invite code, Billing serializes checkout capacity checks
-with a Postgres advisory transaction lock:
-
-```sql
-SELECT pg_advisory_xact_lock(42001)
-```
-
-While holding the lock, Billing calls:
+Billing checks capacity for checkout without an invite code, and for paid plan
+switches that add units (only the added units are checked, e.g. 1 -> 3 units
+checks 2; downgrades are not checked). It calls:
 
 ```http
 GET /admission/api/v1/general_availability?quick_check=false
 ```
 
-If requested VPS units exceed `general_avail`, Billing rejects checkout with:
+Billing rejects with `admission_capacity_unavailable` if either:
 
-```text
-admission_capacity_unavailable
-```
+- requested units exceed `general_avail`, or
+- `min(requested units, max_public_vps_unit)` exceeds `max_host_free_units`.
 
-The lock covers the capacity decision and Stripe Checkout session creation. It
-does not reserve capacity after the user leaves for Stripe Checkout.
+The second check exists because a sandbox cannot span hosts: 3 hosts with
+1 free unit each sum to 3, but cannot fit one 2-unit sandbox. It is capped
+at the largest public tier, so a 3-unit buyer of 1-unit tiers is still
+allowed there.
+
+The check takes no lock. Capacity is not reserved until the Stripe webhook,
+so a lock could not stop two buyers from both passing; it would only queue
+every checkout. Hosts make the final call at provision time.
 
 ## Remaining Work
 
