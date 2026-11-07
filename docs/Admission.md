@@ -426,8 +426,8 @@ is protected against double-spend by Admission's locked redemption transaction.
 ### Organic Checkout Capacity Gate
 
 Billing checks capacity for checkout without an invite code, and for paid plan
-switches that add units (only the added units are checked, e.g. 1 -> 3 units
-checks 2; downgrades are not checked). It calls:
+switches that add units; downgrades and unchanged unit counts are not checked.
+It calls:
 
 ```http
 GET /admission/api/v1/general_availability?quick_check=false
@@ -435,8 +435,13 @@ GET /admission/api/v1/general_availability?quick_check=false
 
 Billing rejects with `admission_capacity_unavailable` if either:
 
-- requested units exceed `general_avail`, or
-- `min(requested units, max_public_vps_unit)` exceeds `max_host_free_units`.
+- added units exceed `general_avail`, or
+- `min(target subscription units, max_public_vps_unit)` exceeds
+  `max_host_free_units`.
+
+For a 1 -> 2 unit upgrade, total availability must cover the 1 added unit,
+but a public 2-unit sandbox must fit on one host. Checkout checks the full
+purchase as added units.
 
 The second check exists because a sandbox cannot span hosts: 3 hosts with
 1 free unit each sum to 3, but cannot fit one 2-unit sandbox. It is capped
