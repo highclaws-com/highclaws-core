@@ -1127,10 +1127,10 @@ def _guard_capacity(uid, requested_vps_units, existing_vps_units=0):
             raise HTTPException(status_code=502, detail=str(e))
         fleet_full = added_vps_units > availability["general_avail"]
         # A sandbox cannot span hosts, so the biggest one must fit on one host.
-        biggest_sandbox = min(
+        user_biggest_sandbox_units = min(
             requested_vps_units, availability["max_public_vps_unit"]
         )
-        host_full = biggest_sandbox > availability["max_host_free_units"]
+        host_full = user_biggest_sandbox_units > availability["max_host_free_units"]
         if fleet_full or host_full:
             raise HTTPException(
                 status_code=409,
