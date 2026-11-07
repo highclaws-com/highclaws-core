@@ -98,20 +98,18 @@
               >
                 {{ $t(redeemDialog.errorKey) }}
               </Message>
-              <Message severity="warn" size="small" icon="pi pi-exclamation-triangle">
-                {{ $t('redeem_trial_reset_warning') }}
+              <Message severity="warn" size="small" icon="pi pi-exclamation-triangle" style="contain: inline-size;">
+                {{ $t('redeem_trial_reset_warning', { end: formatJoinedAt(account.usageMonthEnd) }) }}
               </Message>
             </div>
-            <template #footer>
-              <div class="flex" style="justify-content: center; width: 100%;">
-                <Button
-                  :label="$t('redeem')"
-                  :disabled="!redeemDialog.valid || redeemDialog.loading"
-                  :loading="redeemDialog.loading"
-                  @click="redeemInviteCode"
-                />
-              </div>
-            </template>
+            <div class="flex" style="justify-content: center;">
+              <Button
+                :label="$t('redeem')"
+                :disabled="!redeemDialog.valid || redeemDialog.loading"
+                :loading="redeemDialog.loading"
+                @click="redeemInviteCode"
+              />
+            </div>
           </Dialog>
 
           <Dialog v-model:visible="modelPackageDialog.visible" :header="$t('model_package_buy')" :modal="true" style="width: 25rem">
@@ -133,16 +131,14 @@
                 {{ $t('model_package_expire_note') }}
               </Message>
             </div>
-            <template #footer>
-              <div class="flex" style="justify-content: center; width: 100%;">
-                <Button
-                  :label="$t('model_package_checkout')"
-                  :disabled="!modelPackageDialog.amount"
-                  :loading="modelPackageDialog.loading"
-                  @click="buyModelPackage"
-                />
-              </div>
-            </template>
+            <div class="flex" style="justify-content: center;">
+              <Button
+                :label="$t('model_package_checkout')"
+                :disabled="!modelPackageDialog.amount"
+                :loading="modelPackageDialog.loading"
+                @click="buyModelPackage"
+              />
+            </div>
           </Dialog>
 
           <section class="account-card-grid">

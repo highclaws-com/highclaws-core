@@ -456,5 +456,6 @@ Dashboard instead (see next section).
    The webhook then instantly syncs the quantity to `BillingSubs.quantity`.
 4. Redeem a code with a huge `trial_hours_addition` (under ~596000; larger
    overflows an integer), and again whenever model usage gets low: each
-   redeem resets model usage and the trial. If the quota already ran out,
-   model access comes back within 30 seconds, at the next model key sync.
+   redeem adds the code's model quota and resets the trial. If the quota
+   already ran out, model access comes back within 30 seconds, at the next
+   model key sync.

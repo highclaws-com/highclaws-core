@@ -280,7 +280,9 @@ def _init_db_schema():
                         -- When the billing worker last added model tokens
                         -- to this row.
                         last_token_activity_at TIMESTAMP WITH TIME ZONE,
-                        model_usage_reset_at TIMESTAMP WITH TIME ZONE,
+                        -- When the user last redeemed an invite code
+                        -- in this period.
+                        last_code_redeemed_at TIMESTAMP WITH TIME ZONE,
                         -- Not on BillingSubs: the bonus would be added again
                         -- every month after renewal.
                         model_quota_dollars_addition INTEGER NOT NULL DEFAULT 0,

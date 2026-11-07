@@ -152,7 +152,8 @@ re-subscription, and billing-period changes.
 `provider/model_id`.
 - `last_token_activity_at`: when the billing worker last added model tokens
 to this period.
-- `model_usage_reset_at`: time of the last invite-code model-usage reset.
+- `last_code_redeemed_at`: when the user last redeemed an invite code in this
+period.
 - `model_quota_dollars_addition`: extra model quota dollars for this period,
 from invite codes and purchased model packages.
 
@@ -260,12 +261,9 @@ quota_per_plan_quantity[plan.name] × subscription quantity
 
 `model_quota_dollars_addition` defaults to zero and is measured in dollars. It
 is stored on the open `BillingUsage` row, so it applies to the billing period it
-was granted in and does not repeat after renewal. Two things change it:
-
-- **Invite code:** resets model usage to zero and replaces the addition with the
-  code's value, e.g. a code worth 5 turns an addition of 10 into 5.
-- **Model package purchase:** adds the paid dollars and keeps usage, e.g. buying
-  7 turns an addition of 10 into 17.
+was granted in and does not repeat after renewal. An invite code and a model
+package purchase both add their dollars and keep usage, e.g. a code worth 5
+turns an addition of 10 into 15, and buying 7 then turns it into 22.
 
 Billing enforces this quota in the model pool: the key sync leaves out keys of
 users whose usage has reached it, so the pool rejects their requests, and adds

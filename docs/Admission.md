@@ -246,9 +246,8 @@ Redemption is for users with an active-like Billing subscription. Admission:
 1. Validates and locks the `AdmissionCode` row with `SELECT ... FOR UPDATE`.
 2. Sets `BillingSubs.trial_hours_addition` to the code's
    `trial_hours_addition`, and resets trial clocks.
-3. Writes the code's `model_quota_dollars_addition` to the open
-   `BillingUsage` row and resets model usage. This replaces any purchased model
-   package dollars for that period.
+3. Adds the code's `model_quota_dollars_addition` to the open
+   `BillingUsage` row and keeps model usage, like a model package purchase.
 4. Increments `AdmissionCode.used_count`.
 5. Deletes the user from `AdmissionQueue`.
 

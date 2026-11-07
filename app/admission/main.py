@@ -295,9 +295,9 @@ def redeem_admission_code(
             cur.execute(
                 '''
                 UPDATE "BillingUsage"
-                SET used_quota__model_tokens = '{}'::jsonb,
-                    model_usage_reset_at = now(),
-                    model_quota_dollars_addition = %s
+                SET model_quota_dollars_addition =
+                    model_quota_dollars_addition + %s,
+                    last_code_redeemed_at = now()
                 WHERE uid = %s
                   AND period_closed_at IS NULL
                 ''',
