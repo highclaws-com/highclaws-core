@@ -255,22 +255,22 @@ def db_add_provision_record(
     table, user_uid, provision_id, fields, in_transaction=None
 ):
     init_timestamp = datetime.now(timezone.utc)
-    columns = [
+    columns = ", ".join([
         "user_uid", "provision_id", "init_timestamp", "last_timestamp", "status",
-        *fields,
+        *fields.keys(),
+    ])
+    values = [
+        user_uid, provision_id, init_timestamp, None, "started",
+        *fields.values(),
     ]
+    placeholders = ", ".join(["%s"] * len(values))
     with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
         if in_transaction:
             in_transaction(cur)
         cur.execute(
-            f"""INSERT INTO "{table}"
-                ({", ".join(columns)})
-                VALUES ({", ".join(["%s"] * len(columns))})
+            f"""INSERT INTO "{table}" ({columns}) VALUES ({placeholders})
                 RETURNING id""",
-            (
-                user_uid, provision_id, init_timestamp, None, "started",
-                *fields.values(),
-            )
+            values
         )
         row = cur.fetchone()
         rid = row[0] if row else None # Record ID
@@ -308,7 +308,7 @@ def db_update_field(table, record_id, set_dict, allows_user=None):
         return 0
 
 
-def task_with_db_sync(prov_func_or_fields, artificial_fail):
+def task_with_db_sync(prov_func, artificial_fail):
     job = get_current_job()
     table, rid = job.meta.get('table'), job.meta.get('rid')
     db_update_field(table, rid, dict(job_id=job.id))
@@ -322,13 +322,10 @@ def task_with_db_sync(prov_func_or_fields, artificial_fail):
 
     if artificial_fail: raise RuntimeError("Artificial Failure")
 
-    if callable(prov_func_or_fields):
-        result = prov_func_or_fields(meta=job.meta, dep_result=job_vars)
+    if prov_func is not None:
+        result = prov_func(meta=job.meta, dep_result=job_vars)
         db_update_field(table, rid, dict(result=json.dumps(result)))
         return result
-
-    elif not isinstance(prov_func_or_fields, dict):
-        raise NotImplementedError
 
 
 def task_with_db_mark_success(job, connection, result, *args, **kwargs):
@@ -372,6 +369,9 @@ def run_provision(
     table,
     user_uid,
     provision_id,
+    # A dict is written to the row right away by db_add_provision_record.
+    # A function is run later by the job in task_with_db_sync, which writes
+    # its result to the row.
     prov_func_or_fields,
     dep_jobs=None,
     artificial_fail=False,
@@ -412,7 +412,11 @@ def run_provision(
         )
 
     return redis_queue.enqueue(
-        partial(task_with_db_sync, prov_func_or_fields, artificial_fail),
+        partial(
+            task_with_db_sync,
+            None if isinstance(prov_func_or_fields, dict) else prov_func_or_fields,
+            artificial_fail,
+        ),
         **enqueue_kwargs
     )
 
