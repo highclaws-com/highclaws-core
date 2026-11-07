@@ -1109,10 +1109,11 @@ def get_storage_quota(uid: int = Header(alias="X-User-Uid")):
     return row
 
 
-def _guard_capacity(uid, requested_vps_units):
+def _guard_capacity(uid, requested_vps_units, existing_vps_units=0):
     # Best-effort and unlocked: capacity is only taken at provision time, where
     # hosts make the final call, so concurrent buyers may both pass here.
-    if requested_vps_units > 0 and not BILLING_TEST:
+    added_vps_units = requested_vps_units - existing_vps_units
+    if added_vps_units > 0 and not BILLING_TEST:
         try:
             availability = _admission_request(
                 "GET",
@@ -1125,7 +1126,7 @@ def _guard_capacity(uid, requested_vps_units):
         except urllib.error.URLError as e:
             raise HTTPException(status_code=502, detail=str(e))
         # The biggest single sandbox must also fit on one host.
-        if requested_vps_units > availability.get("general_avail", 0) or min(
+        if added_vps_units > availability.get("general_avail", 0) or min(
             requested_vps_units, availability["max_public_vps_unit"]
         ) > availability["max_host_free_units"]:
             raise HTTPException(
@@ -1532,8 +1533,8 @@ def switch_plan(
 
         _guard_capacity(
             uid,
-            (target_plan["active_usage_bar__vps_unit"] or 0) * payload.quantity
-            - existing_sub["vps_units"],
+            (target_plan["active_usage_bar__vps_unit"] or 0) * payload.quantity,
+            existing_sub["vps_units"],
         )
 
         return _modify_plan(
