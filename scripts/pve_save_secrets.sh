@@ -21,5 +21,6 @@ set -e
 mkdir -p secrets/provision/pve
 scp $SSH_OPTS $SSH_ADDR:/etc/pve/pve-root-ca.pem      ./secrets/provision/pve/${PVE_IP}.pem
 scp $SSH_OPTS $SSH_ADDR:/etc/pve/sandboxer_token.json ./secrets/provision/pve/${PVE_IP}.token
+scp $SSH_OPTS "$SSH_ADDR:/etc/sing-box/singbox-client.json" "./secrets/provision/pve/${PVE_IP}.singbox"
 
 echo "✅ PVE secrets saved"

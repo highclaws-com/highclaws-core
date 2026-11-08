@@ -46,6 +46,10 @@ echo "✅ storage setup"
 ssh -T $SSH_OPTS $SSH_ADDR < ./scripts/pve_sandboxer.sh
 echo "✅ sandboxer setup"
 
+scp $SSH_OPTS ./scripts/pve_netw_mapping.py "$SSH_ADDR:/tmp/pve_netw_mapping.py"
+ssh -T $SSH_OPTS "$SSH_ADDR" bash -s -- "$PVE_IP" < ./scripts/pve_singbox.sh
+echo "✅ sing-box setup"
+
 ./scripts/pve_save_secrets.sh root "$PVE_IP"
 ./scripts/pve_firewall.sh root "$PVE_IP"
 

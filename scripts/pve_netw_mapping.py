@@ -1,4 +1,10 @@
 import argparse
+import base64
+import json
+import os
+import secrets
+import subprocess
+import uuid
 from pathlib import Path
 
 
@@ -49,7 +55,6 @@ SANDBOX_PORTS = {
     8090: 3,
     443:  4,
     80:   5,
-    2022: 6,
 }
 SANDBOX_DEV_PORTS = range(8000, 8081)
 for port in SANDBOX_DEV_PORTS:
@@ -104,12 +109,93 @@ def wg_dnat_rules():
     )
 
 
+def configure_singbox(server, directory):
+    os.umask(0o077)
+    directory.mkdir(parents=True, exist_ok=True)
+    config_path = directory / "singbox-server.json"
+    if config_path.exists():
+        return
+
+    keys = dict(
+        line.split(": ", 1)
+        for line in subprocess.check_output(
+            ["sing-box", "generate", "reality-keypair"], text=True,
+        ).strip().splitlines()
+    )
+    sni = os.environ.get("REALITY_SERVER_NAME", "www.cloudflare.com")
+    sid = secrets.token_hex(8)
+    users, rules, tunnels = [], [], {}
+
+    for slot in SANDBOX_SLOTS:
+        ip = f"10.20.0.{slot}"
+        user = {
+            "name": f"slot-{slot}",
+            "uuid": str(uuid.uuid4()),
+            "flow": "xtls-rprx-vision",
+        }
+        users.append(user)
+        rules.append({
+            "auth_user": user["name"],
+            "network": "tcp",
+            "ip_cidr": f"{ip}/32",
+            "port": 2022,
+            "action": "route",
+            "outbound": "direct",
+        })
+        tunnel = dict(
+            server=server,
+            destination=f"{ip}:2022",
+            uuid=user["uuid"],
+            pbk=keys["PublicKey"],
+            sid=sid,
+            sni=sni,
+        )
+        tunnels[ip] = base64.urlsafe_b64encode(
+            json.dumps(tunnel, separators=(",", ":")).encode(),
+        ).decode().rstrip("=")
+
+    config = {
+        "dns": {"servers": [{"type": "local", "tag": "local"}]},
+        "inbounds": [{
+            "type": "vless",
+            "listen": "0.0.0.0",
+            "listen_port": 443,
+            "users": users,
+            "tls": {
+                "enabled": True,
+                "server_name": sni,
+                "reality": {
+                    "enabled": True,
+                    "private_key": keys["PrivateKey"],
+                    "short_id": [sid],
+                    "handshake": {"server": sni, "server_port": 443},
+                },
+            },
+        }],
+        "outbounds": [{"type": "direct", "tag": "direct"}],
+        "route": {
+            "default_domain_resolver": "local",
+            "rules": rules + [{"action": "reject"}],
+        },
+    }
+
+    (directory / "singbox-client.json").write_text(json.dumps(tunnels))
+    config_path.write_text(json.dumps(config, indent=2) + "\n")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--physical-nic", default="eth0")
     parser.add_argument("--public-ip")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--singbox-output", type=Path)
     args = parser.parse_args()
+
+    if args.singbox_output:
+        if not args.public_ip:
+            parser.error("--singbox-output requires --public-ip")
+        configure_singbox(args.public_ip, args.singbox_output)
+        parser.exit()
 
     text = NFT_TEMPLATE
     text = text.replace("{{PORT_TO_IP_ELEMENTS}}", port_to_ip_elements())

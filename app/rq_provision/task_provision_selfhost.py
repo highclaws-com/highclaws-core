@@ -47,7 +47,6 @@ SANDBOX_PORTS = {
     8090: 3,
     443: 4,
     80: 5,
-    2022: 6,
 }
 SANDBOX_DEV_PORTS = range(8000, 8081)
 for port in SANDBOX_DEV_PORTS:
@@ -241,6 +240,7 @@ def task_provision_selfhost_node(tier, init_agents, node_id, **_vars):
 
     def allocate_fn(pve_ip):
         update_job_meta("progress", "1/5")
+        tunnels = json.loads((PVE_TOKEN_DIR / f"{pve_ip}.singbox").read_text())
         prox = connect_pve(pve_ip)
         node = prox.nodes.get()[0]["node"]
 
@@ -317,7 +317,7 @@ def task_provision_selfhost_node(tier, init_agents, node_id, **_vars):
                 ssh_port=public_port(slot, 22),
                 webdav_port=public_port(slot, 8090),
                 rsync_port=public_port(slot, 873),
-                reverse_ssh_port=public_port(slot, 2022),
+                reverse_ssh_port=tunnels[assign_ip],
                 **exchange_kwargs,
             )
         except Exception:
