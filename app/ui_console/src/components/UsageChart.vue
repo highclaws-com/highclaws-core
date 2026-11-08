@@ -1,7 +1,7 @@
 <template>
   <div class="chart-scroll">
     <section class="chart">
-      <div v-if="!timestamps.length" class="empty">No data</div>
+      <div v-if="!timestamps.length" class="empty">{{ $t('no_data') }}</div>
       <div v-else ref="plotElement" class="plot"></div>
     </section>
   </div>
@@ -15,7 +15,9 @@ import 'uplot/dist/uPlot.min.css'
 const props = defineProps({
   cpuPoints: { type: Array, default: () => [] },
   memoryPoints: { type: Array, default: () => [] },
-  memoryBytesPoints: { type: Array, default: () => [] }
+  memoryBytesPoints: { type: Array, default: () => [] },
+  cpuCores: { type: Number, default: null },
+  memoryTotalBytes: { type: Number, default: null }
 })
 
 const PLOT_HEIGHT = 300
@@ -109,7 +111,17 @@ const plotOptions = (width, memoryBytes) => {
         stroke: colors.cpu,
         width: 2,
         points: { show: false },
-        value: (_u, value) => percentLabel(value)
+        // uPlot passes index null when no point is hovered; then show the
+        // capacity, e.g. "2 vCPU".
+        value: (_u, value, _seriesIndex, index) => {
+          if (index != null) {
+            return percentLabel(value)
+          } else if (props.cpuCores != null) {
+            return `${props.cpuCores} vCPU`
+          } else {
+            return '-'
+          }
+        }
       },
       {
         label: 'RAM',
@@ -117,7 +129,13 @@ const plotOptions = (width, memoryBytes) => {
         width: 2,
         points: { show: false },
         value: (_u, value, _seriesIndex, index) => {
-          return memoryLabel(value, memoryBytes[index])
+          if (index != null) {
+            return memoryLabel(value, memoryBytes[index])
+          } else if (props.memoryTotalBytes != null) {
+            return `${(props.memoryTotalBytes / GIB).toFixed(2)} GiB`
+          } else {
+            return '-'
+          }
         }
       }
     ]

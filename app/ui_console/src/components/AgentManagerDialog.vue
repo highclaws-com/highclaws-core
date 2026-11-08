@@ -184,7 +184,7 @@ const props = defineProps({
   mockModels: { type: Array, default: () => [] }
 })
 const emit = defineEmits(['submitted'])
-const { t } = useTranslation()
+const { t, i18next } = useTranslation()
 const router = useRouter()
 const visible = ref(false)
 const loading = ref(false)
@@ -235,8 +235,11 @@ const toDraft = (agent) => ({
 })
 
 const errorText = (err, fallback) => {
-  const detail = err.response?.data?.detail
-  return typeof detail === 'string' ? detail : detail?.message || err.message || t(fallback)
+  const code = err.response?.data?.detail?.code
+  if (code && i18next.exists(`error_code_${code}`)) {
+    return t(`error_code_${code}`)
+  }
+  return t(fallback)
 }
 
 const fetchAgents = async () => (

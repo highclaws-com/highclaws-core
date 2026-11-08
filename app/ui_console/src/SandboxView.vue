@@ -379,6 +379,8 @@
           :cpu-points="usageDialog.cpu"
           :memory-points="usageDialog.memory"
           :memory-bytes-points="usageDialog.memoryBytes"
+          :cpu-cores="usageDialog.cpuCores"
+          :memory-total-bytes="usageDialog.memoryTotalBytes"
         />
       </Dialog>
 
@@ -1871,7 +1873,9 @@ const usageDialog = reactive({
   nodeId: '',
   cpu: [],
   memory: [],
-  memoryBytes: []
+  memoryBytes: [],
+  cpuCores: null,
+  memoryTotalBytes: null
 })
 
 const usageMockPoints = (base, amplitude) => {
@@ -1897,6 +1901,8 @@ const loadSandboxUsage = async () => {
       timestamp: point.timestamp,
       value: point.value / 100 * 9 * 1024 ** 3
     }))
+    usageDialog.cpuCores = 2
+    usageDialog.memoryTotalBytes = 9 * 1024 ** 3
     usageDialog.loading = false
     return
   }
@@ -1908,6 +1914,8 @@ const loadSandboxUsage = async () => {
     usageDialog.cpu = response.data.cpu_percent
     usageDialog.memory = response.data.memory_percent
     usageDialog.memoryBytes = response.data.memory_used_bytes
+    usageDialog.cpuCores = response.data.cpu_cores
+    usageDialog.memoryTotalBytes = response.data.memory_total_bytes
   } catch (e) {
     console.error(e)
     usageDialog.error = t('err_load_usage_failed')

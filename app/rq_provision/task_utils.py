@@ -1071,8 +1071,16 @@ def query_sandbox_usage(node_id, minutes, samples):
         node_memory_MemTotal_bytes{{sandbox={node_id_json}}}
       - node_memory_MemAvailable_bytes{{sandbox={node_id_json}}}
     '''
+    cpu_cores_query = f'''
+        count(node_cpu_seconds_total{{sandbox={node_id_json},mode="idle"}})
+    '''
+    memory_total_query = f'''
+        node_memory_MemTotal_bytes{{sandbox={node_id_json}}}
+    '''
 
     end = int(time.time())
+    cpu_cores = query_prometheus_range(cpu_cores_query, minutes, samples, end)
+    memory_total = query_prometheus_range(memory_total_query, minutes, samples, end)
     return {
         "cpu_percent": query_prometheus_range(
             cpu_query,
@@ -1092,6 +1100,8 @@ def query_sandbox_usage(node_id, minutes, samples):
             samples,
             end,
         ),
+        "cpu_cores": cpu_cores[-1]["value"] if cpu_cores else None,
+        "memory_total_bytes": memory_total[-1]["value"] if memory_total else None,
     }
 
 

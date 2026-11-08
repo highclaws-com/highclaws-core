@@ -33,13 +33,10 @@
         <Select
           id="create_sandbox_tier"
           v-model="form.tier"
-          :options="Object.keys(sandboxTierUnits)"
-          :optionLabel="tier => $t(tier)"
+          :options="Object.keys(sandboxTiers)"
+          :optionLabel="tier => $t('sandbox_tier_option', sandboxTiers[tier])"
           class="w-full"
         />
-        <Message size="small" icon="pi pi-info-circle">
-          {{ $t('sandbox_tier_units_note', { units: sandboxTierUnits[form.tier] }) }}
-        </Message>
       </div>
 
       <div class="flex flex-col gap-1">
@@ -241,11 +238,11 @@ const nameSchema = z.string()
 
 const sandboxNameDictionary = countries.filter(name => nameSchema.safeParse(name).success)
 
-// Must match the public tiers and their vps_unit in specs.ini.
-const sandboxTierUnits = {
-  sandbox_low_tier1: 1,
-  sandbox_medium_tier: 2,
-  sandbox_high_tier: 3
+// Must match the public tiers in specs.ini.
+const sandboxTiers = {
+  sandbox_low_tier1: { units: 1, vcpus: 2, memory: 4 },
+  sandbox_medium_tier: { units: 2, vcpus: 4, memory: 8 },
+  sandbox_high_tier: { units: 3, vcpus: 6, memory: 12 }
 }
 
 const form = reactive({
