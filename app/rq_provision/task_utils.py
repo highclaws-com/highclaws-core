@@ -308,10 +308,24 @@ def db_update_field(table, record_id, set_dict, allows_user=None):
         return 0
 
 
+def db_get_provision_status(provision_id):
+    # Pairs with db_lock_provision_for_deletion: FOR UPDATE waits while a
+    # deletion holds this row, so we then see its "deleting" status.
+    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
+        cur.execute(
+            '''SELECT status FROM "Sandbox"
+                WHERE provision_id = %s FOR UPDATE''',
+            (provision_id,)
+        )
+        return cur.fetchone()[0]
+
+
 def task_with_db_sync(prov_func, artificial_fail):
     job = get_current_job()
     table, rid = job.meta.get('table'), job.meta.get('rid')
-    db_update_field(table, rid, dict(job_id=job.id))
+    # Deletion must see this job ID before provisioning starts.
+    if db_update_field(table, rid, dict(job_id=job.id)) == 0:
+        raise RuntimeError(f"Failed to record job ID for {table}:{rid}")
 
     job_vars = dict()
     if dep_job_ids := job.meta.get('dep_job_ids'):
@@ -323,6 +337,9 @@ def task_with_db_sync(prov_func, artificial_fail):
     if artificial_fail: raise RuntimeError("Artificial Failure")
 
     if prov_func is not None:
+        status = db_get_provision_status(job.meta['provision_id'])
+        if status in ('deleting', 'cleanup', 'deleted'):
+            raise RuntimeError("Sandbox is being deleted")
         result = prov_func(meta=job.meta, dep_result=job_vars)
         db_update_field(table, rid, dict(result=json.dumps(result)))
         return result
@@ -572,6 +589,33 @@ def provision_summary(user_uid, def_table, tables,
         rows = cur.fetchall()
 
     return rows
+
+
+def db_lock_provision_for_deletion(cur, uid, provision_id, redis_conn):
+    # Pairs with db_get_provision_status: this row lock makes a starting
+    # job wait until we mark the sandbox deleting, so it stops before
+    # creating anything. Refuse if a job is already creating resources.
+    cur.execute(
+        '''SELECT 1 FROM "Sandbox"
+            WHERE provision_id = %s AND user_uid = %s FOR UPDATE''',
+        (provision_id, uid)
+    )
+    res = provision_summary(
+        uid, "Sandbox", provision_tables,
+        result_src=provision_tables,
+        provision_id=provision_id
+    )
+    if not res:
+        raise HTTPException(status_code=500, detail=f"No such provision for user {uid}.")
+    provision = res[0]
+    job_ids = [
+        provision[f'{tab}_job_id'] for tab in provision_tables
+        if provision[f'{tab}_job_id']
+    ]
+    jobs = Job.fetch_many(job_ids, connection=redis_conn)
+    if any(job and job.get_status() == 'started' for job in jobs):
+        raise HTTPException(status_code=409, detail="Creation is still running; retry shortly.")
+    return provision
 
 
 def db_get_progress_addr(user_uid, provision_id):

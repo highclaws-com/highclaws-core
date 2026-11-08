@@ -31,6 +31,7 @@ from task_utils import (
     provision_summary,
     soft_delete_provision_records,
     hard_delete_provision_records,
+    db_lock_provision_for_deletion,
     lock_connector_updates,
     db_get_sandbox_reload_ref_rids,
     db_get_any_live_sandbox_binding,
@@ -328,16 +329,11 @@ def sandbox_provision_delete(
     redis_queue = get_redis_queue("default")
     check_and_guard_workload(redis_queue)
 
-    res = provision_summary(uid, "Sandbox", provision_tables,
-                            result_src=provision_tables,
-                            provision_id=provision_id)
-    if res is None or len(res) == 0:
-        raise HTTPException(status_code=500, detail=f"No such provision for user {uid}.")
-
-    provision = res[0]
-
     with psycopg.connect(os.environ["DB_URL"]) as conn, conn.cursor() as cur:
         lock_connector_updates(cur, uid)
+        provision = db_lock_provision_for_deletion(
+            cur, uid, provision_id, redis_queue.connection
+        )
         cur.execute(
             '''UPDATE "Sandbox" SET status='deleting', last_timestamp=CURRENT_TIMESTAMP
                 WHERE id=%s AND user_uid=%s AND status != 'deleted' ''',
