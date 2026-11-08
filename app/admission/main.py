@@ -42,6 +42,14 @@ VPS_UNIT_DISK_GIB = 0
 MAX_PUBLIC_VPS_UNIT = 0
 
 
+def _read_spec_section(config, section):
+    # Same "extends" rule as rq_provision's read_spec_section().
+    fields = dict(config[section])
+    if parent := fields.pop("extends", None):
+        fields = {**_read_spec_section(config, parent), **fields}
+    return fields
+
+
 def _parse_vps_specs_unit():
     global VPS_UNIT_MEMORY_GIB, VPS_UNIT_DISK_GIB, MAX_PUBLIC_VPS_UNIT
     config = configparser.ConfigParser()
@@ -51,12 +59,13 @@ def _parse_vps_specs_unit():
     max_disk = 0.0
     for section in config.sections():
         if section.startswith(f"{CLOUD_INIT_SPEC_PROVIDER_VPS}."):
-            vps_unit = float(config.get(section, "vps_unit"))
-            req_mem = float(config.get(section, "required_memory"))
-            req_disk = float(config.get(section, "required_disk_size"))
+            spec = _read_spec_section(config, section)
+            vps_unit = float(spec["vps_unit"])
+            req_mem = float(spec["required_memory"])
+            req_disk = float(spec["required_disk_size"])
             max_ram = max(max_ram, req_mem / vps_unit)
             max_disk = max(max_disk, req_disk / vps_unit)
-            if config[section].get("public") == "true":
+            if spec.get("public") == "true":
                 MAX_PUBLIC_VPS_UNIT = max(MAX_PUBLIC_VPS_UNIT, int(vps_unit))
 
     if max_ram <= 0 or max_disk <= 0:

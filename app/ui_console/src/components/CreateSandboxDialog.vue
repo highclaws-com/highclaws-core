@@ -29,6 +29,20 @@
       </div>
 
       <div class="flex flex-col gap-1">
+        <label for="create_sandbox_tier">{{ $t('sandbox_size') }}</label>
+        <Select
+          id="create_sandbox_tier"
+          v-model="form.tier"
+          :options="Object.keys(sandboxTierUnits)"
+          :optionLabel="tier => $t(tier)"
+          class="w-full"
+        />
+        <Message size="small" icon="pi pi-info-circle">
+          {{ $t('sandbox_tier_units_note', { units: sandboxTierUnits[form.tier] }) }}
+        </Message>
+      </div>
+
+      <div class="flex flex-col gap-1">
         <label for="create_sandbox_model">{{ $t('select_initial_model') }}</label>
         <Select
           id="create_sandbox_model"
@@ -227,9 +241,17 @@ const nameSchema = z.string()
 
 const sandboxNameDictionary = countries.filter(name => nameSchema.safeParse(name).success)
 
+// Must match the public tiers and their vps_unit in specs.ini.
+const sandboxTierUnits = {
+  sandbox_low_tier1: 1,
+  sandbox_medium_tier: 2,
+  sandbox_high_tier: 3
+}
+
 const form = reactive({
   visible: false,
   name: '',
+  tier: 'sandbox_low_tier1',
   timezone: null,
   orphanBktProvisionId: null,
   orphanBkts: [],
@@ -320,6 +342,7 @@ const open = async () => {
   if (form.initializing || form.loading) return
   Object.assign(form, {
     name: uniqueNamesGenerator({ dictionaries: [sandboxNameDictionary] }),
+    tier: 'sandbox_low_tier1',
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || null,
     orphanBktProvisionId: null,
     orphanBkts: [],
@@ -398,7 +421,7 @@ const submit = async () => {
 
   try {
     const response = await axios.post(
-      `${props.provisionApiPrefix}job/sandbox_low_tier1/${form.name}${query}`,
+      `${props.provisionApiPrefix}job/${form.tier}/${form.name}${query}`,
       {
         restore_agents: Boolean(selectedOrphan.value && form.restoreAgents),
         restore_browser: Boolean(selectedOrphan.value && form.restoreBrowser),

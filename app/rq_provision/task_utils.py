@@ -50,11 +50,21 @@ def get_job_meta(job, key):
     return job.meta.get(key, None) if job else None
 
 
+def read_spec_section(config, section):
+    # "extends = other.section" copies other.section's fields, then this
+    # section's own fields override them, e.g. a medium tier only states
+    # vps_unit and required_memory on top of the low tier.
+    fields = dict(config[section])
+    if parent := fields.pop("extends", None):
+        fields = {**read_spec_section(config, parent), **fields}
+    return fields
+
+
 def parse_spec_configs(path, tier):
     assert os.path.exists(path)
     config = configparser.ConfigParser()
     config.read(path)
-    return dict(config[tier])
+    return read_spec_section(config, tier)
 
 
 def get_all_s3_tiers(path, provider):
