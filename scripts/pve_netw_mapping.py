@@ -11,7 +11,7 @@ from pathlib import Path
 NFT_TEMPLATE = """#!/usr/sbin/nft -f
 
 table ip sandbox_nat
-flush table ip sandbox_nat # for idempotency
+delete table ip sandbox_nat # for idempotency
 
 table ip sandbox_nat {
     map port_to_service {
