@@ -25,6 +25,39 @@ Users other than UID `0` may only use tiers marked `public = true` in
 `specs.ini`; other tiers return `Unsupported VPS tier`. Only self-hosted tiers
 (and `localhost` for local tests) are public; GCE tiers are not.
 
+## Deleting During Creation
+
+`DELETE /api/v1/provision/{provision_id}` must not leave a VM that nothing
+deletes. For example, if the user deletes while the VPS job is still creating
+the VM, the deletion has no VM ID yet, frees the user's quota, and the VM
+keeps running.
+
+Each creation job and the deletion lock the same `Sandbox` row briefly:
+
+- **Creation job** (`task_with_db_sync`): saves its `job_id`, then reads the
+  sandbox status with `db_get_provision_status`. If the sandbox is
+  `deleting`, `cleanup` or `deleted`, the job fails without creating
+  anything. Jobs that depend on it, e.g. `ProvisionProxy`, then never run.
+- **Deletion** (`db_lock_provision_for_deletion`): reads the provision and its
+  job IDs under the lock. If any creation job is `started`, it returns `409`
+  and the user retries shortly. Otherwise it marks the sandbox `deleting`.
+
+So:
+
+| Creation job | Deletion |
+|---|---|
+| queued | proceeds; the job later sees `deleting` and fails |
+| running | refused with `409` |
+| finished or failed | proceeds, using the job's saved result |
+
+The lock is held only for these quick reads, never while a VM is created, so
+it holds no database connection during provisioning. If a worker crashes
+mid-job, RQ keeps the job `started` until its timeout (`MAX_PROVISION_TIMEOUT`,
+10 minutes), and deletion returns `409` until then.
+
+Deletion stays best effort, like `free()` in C: a teardown that fails, e.g.
+because a host is unreachable, is not retried.
+
 ## Cloud-Init Injection
 
 The GCE provision task is `app/rq_provision/task_provision_gce.py`.

@@ -164,7 +164,9 @@ Marking a sandbox `deleting` and removing its `SandboxExclusiveKey` locks and
 Deletion waits for running connector tasks, then marks the sandbox `deleting`
 before freeing its locks. Waiting connector tasks stop if the sandbox is being
 deleted or already deleted. Older provisioning tasks cannot change its status
-back to `success` or `failure`.
+back to `success` or `failure`. Deletion is refused with `409` while a
+provisioning task is creating the sandbox; see
+[Deleting During Creation](SandboxProvision.md#deleting-during-creation).
 
 ## Presets Are Not Live Sandbox Configuration
 

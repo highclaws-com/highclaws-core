@@ -403,6 +403,8 @@ still has entitlement keeps their orphan backups.
 Background enforcement only inspects sandboxes whose `Sandbox` and
 `ProvisionVPS` rows are both live (not `deleted`, `deleting` or `failure`),
 and leaves failed or deleting sandboxes for the user to delete or retry.
+Deleting a sandbox whose creation is still running returns `409`; the
+enforcer logs it and retries on its next cycle.
 
 Storage-slot enforcement is intentionally loose: it is strict only when
 creating a sandbox. For example, a user who downgrades from 3 units to 1 can
