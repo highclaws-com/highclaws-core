@@ -1866,7 +1866,7 @@ const usageDialog = reactive({
   visible: false,
   loading: false,
   error: '',
-  minutes: 1440,
+  minutes: 10,
   provisionId: '',
   nodeId: '',
   cpu: [],
@@ -2028,7 +2028,7 @@ const activeActionItems = computed(() => {
           command: () => {
             usageDialog.provisionId = node.key
             usageDialog.nodeId = node.data.node_id
-            usageDialog.minutes = 1440
+            usageDialog.minutes = 10
             usageDialog.visible = true
             loadSandboxUsage()
           }
@@ -2213,7 +2213,7 @@ const activeActionItems = computed(() => {
           command: () => {
             usageDialog.provisionId = node.key
             usageDialog.nodeId = node.data.node_id
-            usageDialog.minutes = 1440
+            usageDialog.minutes = 10
             usageDialog.visible = true
             loadSandboxUsage()
           }
