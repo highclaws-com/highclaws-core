@@ -20,9 +20,9 @@
     "tag": "最流行",
     "highlight": true,
     "name": "标准版",
-    "period": " / 月 / 沙箱",
+    "period": " / 月 / 计算单元",
     "features": [
-      "25G 存储 + 至少 4 GiB 可用内存，沙箱随时在线",
+      "至少 25 GiB 存储 + 4 GiB 可用内存，沙箱随时在线",
       "每月包含价值 20 美元的模型 Token",
       "接入你的模型提供商: 支持 Codex, OpenRouter, Zen, Hermes, Mimo 等等",
       "有头的指纹浏览器，支持实时共享和标签隔离",
@@ -39,7 +39,7 @@
     "tag": "",
     "highlight": false,
     "name": "单月试用",
-    "period": " / 月 / 沙箱",
+    "period": " / 月 / 计算单元",
     "features": [
       "包含所有标准版功能",
       "单月完整体验",
@@ -57,7 +57,7 @@
     "tag": "最省钱",
     "highlight": false,
     "name": "按年订阅",
-    "period": " / 年 / 沙箱",
+    "period": " / 年 / 计算单元",
     "features": [
       "包含所有标准版功能",
       "极高性价比"

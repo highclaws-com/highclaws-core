@@ -20,9 +20,9 @@
     "tag": "POPULAIRE",
     "highlight": true,
     "name": "Classique",
-    "period": " / mois / bac à sable",
+    "period": " / mois / unité de calcul",
     "features": [
-      "Bac à sable toujours en ligne avec 25 Go de stockage + au moins 4 GiB de mémoire utilisable",
+      "Bac à sable toujours en ligne avec au moins 25 GiB de stockage + 4 GiB de mémoire utilisable",
       "Inclut 20 USD de jetons de modèles chaque mois",
       "Connectez votre fournisseur de modèles : Codex, OpenRouter, Zen, Hermes, Mimo, etc.",
       "Navigateur furtif avec interface graphique, partage en temps réel et isolation des onglets",
@@ -39,7 +39,7 @@
     "tag": "",
     "highlight": false,
     "name": "Essai d'un mois",
-    "period": " / mois / bac à sable",
+    "period": " / mois / unité de calcul",
     "features": [
       "Toutes les fonctionnalités Classique incluses",
       "Expérience complète pendant un mois",
@@ -57,7 +57,7 @@
     "tag": "LE PLUS ÉCONOMIQUE",
     "highlight": false,
     "name": "Annuel",
-    "period": " / année / bac à sable",
+    "period": " / année / unité de calcul",
     "features": [
       "Toutes les fonctionnalités Classique incluses",
       "Excellent rapport qualité-prix"

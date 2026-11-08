@@ -20,9 +20,9 @@
     "tag": "POPULAR",
     "highlight": true,
     "name": "Estándar",
-    "period": " / mes / entorno",
+    "period": " / mes / unidad de cómputo",
     "features": [
-      "25 GB de almacenamiento + al menos 4 GiB de memoria disponible en un entorno siempre en línea",
+      "Al menos 25 GiB de almacenamiento + 4 GiB de memoria disponible en un entorno siempre en línea",
       "Incluye 20 USD en tokens de modelos cada mes",
       "Usa tus propios proveedores: Codex, OpenRouter, Zen, Hermes, Mimo y más",
       "Navegador sigiloso con interfaz gráfica, uso compartido en tiempo real y aislamiento de pestañas",
@@ -39,7 +39,7 @@
     "tag": "",
     "highlight": false,
     "name": "Prueba de un mes",
-    "period": " / mes / entorno",
+    "period": " / mes / unidad de cómputo",
     "features": [
       "Incluye todas las funciones del plan Estándar",
       "Experiencia completa durante un mes",
@@ -57,7 +57,7 @@
     "tag": "MEJOR VALOR",
     "highlight": false,
     "name": "Anual",
-    "period": " / año / entorno",
+    "period": " / año / unidad de cómputo",
     "features": [
       "Incluye todas las funciones del plan Estándar",
       "La mejor relación calidad-precio"

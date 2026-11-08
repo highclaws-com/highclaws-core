@@ -20,9 +20,9 @@
     "tag": "BELIEBT",
     "highlight": true,
     "name": "Standardpaket",
-    "period": " / Monat / Arbeitsbereich",
+    "period": " / Monat / Recheneinheit",
     "features": [
-      "25 GB Speicher + mindestens 4 GiB nutzbarer Arbeitsspeicher in einem dauerhaft online verfügbaren Arbeitsbereich",
+      "Mindestens 25 GiB Speicher + 4 GiB nutzbarer Arbeitsspeicher in einem dauerhaft online verfügbaren Arbeitsbereich",
       "Enthält monatlich Modell-Tokens im Wert von 20 US-Dollar",
       "Eigene Modellanbieter: Codex, OpenRouter, Zen, Hermes, Mimo und weitere",
       "Stealth-Browser mit grafischer Oberfläche, Echtzeitfreigabe und Tab-Isolierung",
@@ -39,7 +39,7 @@
     "tag": "",
     "highlight": false,
     "name": "Einmonatige Testversion",
-    "period": " / Monat / Arbeitsbereich",
+    "period": " / Monat / Recheneinheit",
     "features": [
       "Enthält alle Funktionen des Standardpakets",
       "Volles Erlebnis für einen Monat",
@@ -57,7 +57,7 @@
     "tag": "BESTER WERT",
     "highlight": false,
     "name": "Jahresplan",
-    "period": " / Jahr / Arbeitsbereich",
+    "period": " / Jahr / Recheneinheit",
     "features": [
       "Enthält alle Funktionen des Standardpakets",
       "Bestes Preis-Leistungs-Verhältnis"

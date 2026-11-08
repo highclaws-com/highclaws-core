@@ -20,9 +20,9 @@
     "tag": "POPULAR",
     "highlight": true,
     "name": "Padrão",
-    "period": " / mês / ambiente",
+    "period": " / mês / unidade de computação",
     "features": [
-      "25 GB de armazenamento + pelo menos 4 GiB de memória utilizável em um ambiente sempre disponível",
+      "Pelo menos 25 GiB de armazenamento + 4 GiB de memória utilizável em um ambiente sempre disponível",
       "Inclui US$ 20 em tokens de modelos por mês",
       "Use seus provedores: Codex, OpenRouter, Zen, Hermes, Mimo e mais",
       "Navegador furtivo com interface gráfica, compartilhamento em tempo real e isolamento de abas",
@@ -39,7 +39,7 @@
     "tag": "",
     "highlight": false,
     "name": "Teste de um mês",
-    "period": " / mês / ambiente",
+    "period": " / mês / unidade de computação",
     "features": [
       "Inclui todos os recursos do plano Padrão",
       "Experiência completa por um mês",
@@ -57,7 +57,7 @@
     "tag": "MELHOR VALOR",
     "highlight": false,
     "name": "Anual",
-    "period": " / ano / ambiente",
+    "period": " / ano / unidade de computação",
     "features": [
       "Inclui todos os recursos do plano Padrão",
       "Melhor custo-benefício"

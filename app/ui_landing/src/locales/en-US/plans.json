@@ -20,9 +20,9 @@
     "tag": "POPULAR",
     "highlight": true,
     "name": "Standard",
-    "period": " / month / sandbox",
+    "period": " / month / compute unit",
     "features": [
-      "25GB Storage + at least 4 GiB usable memory in an always-online sandbox",
+      "At least 25 GiB storage + 4 GiB usable memory in an always-online sandbox",
       "Includes $20 worth of model tokens each month",
       "Bring your own model provider: Codex, OpenRouter, Zen, Hermes, Mimo, and more",
       "Headed stealth browser with real-time sharing and tab isolation",
@@ -39,7 +39,7 @@
     "tag": "",
     "highlight": false,
     "name": "One-Month Trial",
-    "period": " / month / sandbox",
+    "period": " / month / compute unit",
     "features": [
       "Includes all Standard features",
       "Full experience for one month",
@@ -57,7 +57,7 @@
     "tag": "BEST VALUE",
     "highlight": false,
     "name": "Yearly",
-    "period": " / year / sandbox",
+    "period": " / year / compute unit",
     "features": [
       "Includes all Standard features",
       "Highest cost performance"
