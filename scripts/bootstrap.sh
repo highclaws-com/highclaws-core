@@ -70,6 +70,15 @@ wait_for_container() {
     return 1
 }
 
+# `docker service logs SERVICE` also prints the logs of shut-down tasks, e.g.
+# workers that crashed when rq_redis restarted. Only show running tasks.
+running_service_logs() {
+    local task
+    for task in $(docker service ps -q -f desired-state=running "$1"); do
+        docker service logs --tail 20 "$task"
+    done
+}
+
 abort_sandbox_fuse_mounts() {
     local mountpoint
     local connection
@@ -379,7 +388,7 @@ provision_swarm_node() {
         if [ "$ready" = finished ]; then
             break
         fi
-        docker service logs --tail 20 swarm-1_rq_worker
+        running_service_logs swarm-1_rq_worker
         sleep 5
     done
     if [ "$ready" != finished ]; then
@@ -440,7 +449,7 @@ provision_local_sandbox() {
         if [ "$ready" = ready ]; then
             break
         fi
-        docker service logs --tail 20 swarm-1_rq_worker
+        running_service_logs swarm-1_rq_worker
         sleep 5
     done
     if [ "$ready" != ready ]; then
