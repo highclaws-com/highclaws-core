@@ -399,7 +399,7 @@
   "plan_status_inactive": "Inactivo",
   "no_active_plan": "No hay ningún plan activo",
   "plan_note_trial": "Incluye {{hours}} horas de prueba gratuita al mes",
-  "plan_note_quantity": "Cantidad: {{quantity}}",
+  "plan_note_quantity": "Unidades de cómputo: {{quantity}}",
   "backup_usage_label": "Las copias de seguridad se detienen cuando se agota la cuota mensual",
   "trial_started_ago": "Comenzó hace {{time}}, total: {{total}} horas",
   "trial_not_started": "No ha comenzado, total: {{total}} horas",

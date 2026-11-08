@@ -399,7 +399,7 @@
   "plan_status_inactive": "無効",
   "no_active_plan": "有効なプランなし",
   "plan_note_trial": "毎月 {{hours}} 時間の無料トライアルを含む",
-  "plan_note_quantity": "数量: {{quantity}}",
+  "plan_note_quantity": "コンピュートユニット: {{quantity}}",
   "backup_usage_label": "月間クォータを使い切るとバックアップが停止します",
   "trial_started_ago": "{{time}}前に開始、合計 {{total}} 時間",
   "trial_not_started": "未開始、合計 {{total}} 時間",

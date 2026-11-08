@@ -399,7 +399,7 @@
   "plan_status_inactive": "未啟用",
   "no_active_plan": "沒有有效方案",
   "plan_note_trial": "每月包含 {{hours}} 小時免費試用",
-  "plan_note_quantity": "數量：{{quantity}}",
+  "plan_note_quantity": "運算單元：{{quantity}}",
   "backup_usage_label": "每月配額用盡後將停止備份",
   "trial_started_ago": "於 {{time}} 前開始，共 {{total}} 小時",
   "trial_not_started": "尚未開始，共 {{total}} 小時",

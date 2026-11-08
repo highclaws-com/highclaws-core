@@ -399,7 +399,7 @@
   "plan_status_inactive": "Inativo",
   "no_active_plan": "Nenhum plano ativo",
   "plan_note_trial": "Inclui {{hours}} horas de teste gratuito por mês",
-  "plan_note_quantity": "Quantidade: {{quantity}}",
+  "plan_note_quantity": "Unidades de computação: {{quantity}}",
   "backup_usage_label": "Os backups param quando a cota mensal é usada",
   "trial_started_ago": "Iniciado há {{time}}, total de {{total}} horas",
   "trial_not_started": "Não iniciado, total de {{total}} horas",

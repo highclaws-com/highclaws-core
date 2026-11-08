@@ -399,7 +399,7 @@
   "plan_status_inactive": "Inaktiv",
   "no_active_plan": "Kein aktiver Plan",
   "plan_note_trial": "Enthält monatlich {{hours}} kostenlose Teststunden",
-  "plan_note_quantity": "Menge: {{quantity}}",
+  "plan_note_quantity": "Recheneinheiten: {{quantity}}",
   "backup_usage_label": "Sicherungen werden nach Verbrauch des monatlichen Kontingents angehalten",
   "trial_started_ago": "Begann vor {{time}}, insgesamt {{total}} Stunden",
   "trial_not_started": "Nicht begonnen, insgesamt {{total}} Stunden",
