@@ -107,7 +107,7 @@
   "cancel_plan_note": "Nach der Kündigung bleiben alle Funktionen bis zum Ablauf deines Zugangs verfügbar.",
   "cancel_plan_confirm": "Kündigen",
   "cancel_plan_success": "Das Abonnement oder der gekaufte Tarif wurde erfolgreich gekündigt.",
-  "quantity_input_title": "Bitte wähle die maximale Anzahl an Sandboxes, die du gleichzeitig ausführen möchtest (sie bestimmt die zu kaufende Menge).",
+  "quantity_input_title": "Bitte wähle, wie viele Recheneinheiten du kaufen möchtest. Mit mehr Recheneinheiten kannst du mehr Sandboxes erstellen oder eine einzelne, leistungsstärkere Sandbox.",
   "continue": "Weiter",
   "reconsider": "Noch einmal überlegen",
   "error": "Fehler",

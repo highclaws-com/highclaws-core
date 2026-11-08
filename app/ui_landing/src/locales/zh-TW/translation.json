@@ -107,7 +107,7 @@
   "cancel_plan_note": "取消後，所有功能仍可使用到存取權到期為止。",
   "cancel_plan_confirm": "取消",
   "cancel_plan_success": "訂閱或已購買的方案已成功取消。",
-  "quantity_input_title": "請選擇要同時執行的沙箱上限（這會決定購買數量）。",
+  "quantity_input_title": "請選擇購買的運算單元數量。運算單元越多，可以建立更多沙箱，或者建立一台更強大的沙箱。",
   "continue": "繼續",
   "reconsider": "再想想",
   "error": "錯誤",

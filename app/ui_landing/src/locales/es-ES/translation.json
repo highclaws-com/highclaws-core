@@ -107,7 +107,7 @@
   "cancel_plan_note": "Tras cancelar, todas las funciones estarán disponibles hasta que caduque tu acceso.",
   "cancel_plan_confirm": "Cancelar",
   "cancel_plan_success": "La suscripción o el plan adquirido se ha cancelado correctamente.",
-  "quantity_input_title": "Selecciona el número máximo de sandboxes que quieres ejecutar a la vez (determina la cantidad que se compra).",
+  "quantity_input_title": "Selecciona cuántas unidades de cómputo quieres comprar. Con más unidades de cómputo puedes crear más sandboxes, o un solo sandbox más potente.",
   "continue": "Continuar",
   "reconsider": "Pensarlo mejor",
   "error": "Error",

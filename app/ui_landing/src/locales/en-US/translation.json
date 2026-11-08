@@ -107,7 +107,7 @@
   "cancel_plan_note": "After cancellation, all features remain available until your access expires.",
   "cancel_plan_confirm": "Cancel",
   "cancel_plan_success": "The subscription or purchased plan has been successfully canceled.",
-  "quantity_input_title": "Please select the maximum number of sandboxes you want to run concurrently (this determines the quantity to purchase).",
+  "quantity_input_title": "Please select how many compute units to buy. More compute units let you create more sandboxes, or a single more powerful sandbox.",
   "continue": "Continue",
   "reconsider": "Go Back",
   "error": "Error",

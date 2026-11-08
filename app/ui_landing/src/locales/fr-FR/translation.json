@@ -107,7 +107,7 @@
   "cancel_plan_note": "Après résiliation, toutes les fonctionnalités restent disponibles jusqu'à la fin de votre accès.",
   "cancel_plan_confirm": "Confirmer la résiliation",
   "cancel_plan_success": "L'abonnement ou le forfait acheté a été résilié.",
-  "quantity_input_title": "Veuillez sélectionner le nombre maximum de sandboxes que vous souhaitez exécuter simultanément (cela correspond à la quantité à acheter).",
+  "quantity_input_title": "Veuillez sélectionner le nombre d'unités de calcul à acheter. Plus d'unités de calcul vous permettent de créer plus de sandboxes, ou une seule sandbox plus puissante.",
   "continue": "Continuer",
   "reconsider": "Retour",
   "error": "Erreur",
