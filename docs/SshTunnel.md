@@ -123,8 +123,8 @@ ssh -N \
 
 The endpoint is the single base64url JSON value carrying the tunnel info
 (server host, UUID, REALITY public key, short ID, borrowed server name) plus
-the SSH `key` and `host_key`. The command takes it as a required argument; no
-separate key argument or saved state is needed.
+the SSH `key` and `host_key`. It is saved after a successful connection, so
+later runs need no argument; `--reset` clears it.
 
 ## Provisioning
 
