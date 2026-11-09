@@ -38,7 +38,7 @@ PORT_BLOCK_BASE = 10000
 PORT_BLOCK_SIZE = 256
 WEBRTC_PORT_OFFSET_START = 128
 WEBRTC_PORT_COUNT = PORT_BLOCK_SIZE - WEBRTC_PORT_OFFSET_START
-# WireGuard uses UDP, while SANDBOX_PORTS generates TCP-only mappings.
+# WireGuard has a separate UDP mapping outside the system and user port offsets.
 WG_PORT_OFFSET = WEBRTC_PORT_OFFSET_START - 1
 SANDBOX_PORTS = {
     22: 0,
@@ -48,9 +48,9 @@ SANDBOX_PORTS = {
     443: 4,
     80: 5,
 }
-SANDBOX_DEV_PORTS = range(8000, 8081)
-for port in SANDBOX_DEV_PORTS:
-    SANDBOX_PORTS[port] = 10 + port - SANDBOX_DEV_PORTS.start
+SANDBOX_USR_PORTS = range(8000, 8081)
+for port in SANDBOX_USR_PORTS:
+    SANDBOX_PORTS[port] = 10 + port - SANDBOX_USR_PORTS.start
 
 PVE_SSH_PUBKEY_PATH = Path(os.getenv("PVE_SSH_PUBKEY_PATH", "/secrets/id_ed25519.pub"))
 PVE_TOKEN_DIR = Path(os.getenv("PVE_TOKEN_DIR", "/secrets/pve"))

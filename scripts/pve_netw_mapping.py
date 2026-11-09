@@ -13,10 +13,17 @@ table ip sandbox_nat
 delete table ip sandbox_nat # for idempotency
 
 table ip sandbox_nat {
-    map port_to_service {
+    map tcp_port_to_sys_service {
         typeof tcp dport : ip daddr . tcp dport
         elements = {
-{{PORT_TO_IP_ELEMENTS}}
+{{TCP_PORT_TO_SYS_SERVICE_ELEMENTS}}
+        }
+    }
+
+    map udp_port_to_usr_service {
+        typeof udp dport : ip daddr . udp dport
+        elements = {
+{{UDP_PORT_TO_USR_SERVICE_ELEMENTS}}
         }
     }
 
@@ -28,7 +35,8 @@ table ip sandbox_nat {
 
     chain prerouting {
         type nat hook prerouting priority -100; policy accept;
-        iifname "{{PHYSICAL_NIC}}" meta l4proto tcp dnat ip to tcp dport map @port_to_service
+        iifname "{{PHYSICAL_NIC}}" meta l4proto tcp dnat ip to tcp dport map @tcp_port_to_sys_service
+        iifname "{{PHYSICAL_NIC}}" meta l4proto udp dnat ip to udp dport map @udp_port_to_usr_service
 {{HAIRPIN_DNAT_RULE}}
 {{WG_DNAT_RULES}}
 {{WEBRTC_DNAT_RULES}}
@@ -44,7 +52,7 @@ PORT_BLOCK_BASE = 10000
 PORT_BLOCK_SIZE = 256
 WEBRTC_PORT_OFFSET_START = 128
 WEBRTC_PORT_COUNT = PORT_BLOCK_SIZE - WEBRTC_PORT_OFFSET_START
-# WireGuard uses UDP, while SANDBOX_PORTS generates TCP-only mappings.
+# WireGuard has a separate UDP mapping outside the system and user port offsets.
 WG_PORT_OFFSET = WEBRTC_PORT_OFFSET_START - 1
 WG_GUEST_PORT = 51820
 SANDBOX_PORTS = {
@@ -55,9 +63,9 @@ SANDBOX_PORTS = {
     443:  4,
     80:   5,
 }
-SANDBOX_DEV_PORTS = range(8000, 8081)
-for port in SANDBOX_DEV_PORTS:
-    SANDBOX_PORTS[port] = 10 + port - SANDBOX_DEV_PORTS.start
+SANDBOX_USR_PORTS = range(8000, 8081)
+for port in SANDBOX_USR_PORTS:
+    SANDBOX_PORTS[port] = 10 + port - SANDBOX_USR_PORTS.start
 
 
 def public_port(slot, guest_port):
@@ -76,11 +84,11 @@ def public_wg_port(slot):
     return PORT_BLOCK_BASE + (sandbox_id * PORT_BLOCK_SIZE) + WG_PORT_OFFSET
 
 
-def port_to_ip_elements():
+def port_to_ip_elements(ports):
     elements = []
 
     for slot in SANDBOX_SLOTS:
-        for guest_port in SANDBOX_PORTS.keys():
+        for guest_port in ports:
             elements.append(
                 f"{INDENT}{public_port(slot, guest_port)} : 10.20.0.{slot} . {guest_port},"
             )
@@ -137,7 +145,7 @@ def configure_singbox(server, directory):
             "auth_user": user["name"],
             "network": "tcp",
             "ip_cidr": f"{ip}/32",
-            "port": 2022,
+            "port": [2022, 2023],
             "action": "route",
             "outbound": "direct",
         })
@@ -194,12 +202,28 @@ if __name__ == "__main__":
         parser.exit()
 
     text = NFT_TEMPLATE
-    text = text.replace("{{PORT_TO_IP_ELEMENTS}}", port_to_ip_elements())
+    text = text.replace(
+        "{{TCP_PORT_TO_SYS_SERVICE_ELEMENTS}}",
+        port_to_ip_elements([
+            port for port in SANDBOX_PORTS if port not in SANDBOX_USR_PORTS
+        ]),
+    )
+    text = text.replace(
+        "{{UDP_PORT_TO_USR_SERVICE_ELEMENTS}}",
+        port_to_ip_elements(SANDBOX_USR_PORTS),
+    )
     text = text.replace("{{WG_DNAT_RULES}}", wg_dnat_rules())
     text = text.replace("{{WEBRTC_DNAT_RULES}}", webrtc_dnat_rules())
     text = text.replace("{{PHYSICAL_NIC}}", args.physical_nic)
     text = text.replace("{{HAIRPIN_DNAT_RULE}}", (
-        f"{INDENT}ip saddr 10.20.0.0/24 ip daddr {args.public_ip} meta l4proto tcp dnat ip to tcp dport map @port_to_service"
+        "\n".join(
+            f"{INDENT}ip saddr 10.20.0.0/24 ip daddr {args.public_ip} "
+            f"meta l4proto {protocol} dnat ip to {protocol} dport map @{mapping}"
+            for protocol, mapping in (
+                ("tcp", "tcp_port_to_sys_service"),
+                ("udp", "udp_port_to_usr_service"),
+            )
+        )
     ) if args.public_ip else "")
     text = text.replace("{{HAIRPIN_SNAT_RULE}}", (
         f"{INDENT}ip saddr 10.20.0.0/24 ip daddr 10.20.0.0/24 ct status dnat masquerade"
