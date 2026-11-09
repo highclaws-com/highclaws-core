@@ -1,5 +1,4 @@
 import argparse
-import base64
 import json
 import os
 import secrets
@@ -142,7 +141,7 @@ def configure_singbox(server, directory):
             "action": "route",
             "outbound": "direct",
         })
-        tunnel = dict(
+        tunnels[ip] = dict(
             server=server,
             destination=f"{ip}:2022",
             uuid=user["uuid"],
@@ -150,9 +149,6 @@ def configure_singbox(server, directory):
             sid=sid,
             sni=sni,
         )
-        tunnels[ip] = base64.urlsafe_b64encode(
-            json.dumps(tunnel, separators=(",", ":")).encode(),
-        ).decode().rstrip("=")
 
     config = {
         "dns": {"servers": [{"type": "local", "tag": "local"}]},

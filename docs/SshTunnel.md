@@ -9,7 +9,7 @@ The plain reverse SSH port is not exposed publicly on self-hosted nodes.
 
 ```text
 user computer
-  hc reverse-ssh
+  hc safe-expose <endpoint>
     └─ ssh -o ProxyCommand="hc-proxy ssh-tunnel <info>" tunnel@<host>
           └─ hc-proxy  (sing-box client: VLESS + Vision + REALITY)
                 │  TLS over TCP, to <host>:443
@@ -57,7 +57,7 @@ Changed:
 - The public reverse SSH port mapping is removed on self-hosted nodes. sing-box
   on the host reaches `sandbox_env:2022` over the internal `10.20.0.0/24`
   network; nothing dials `2022` from outside the host.
-- `hc reverse-ssh` always connects through the tunnel via an `ssh`
+- `hc safe-expose` always connects through the tunnel via an `ssh`
   `ProxyCommand`.
 
 ## Server: sing-box on the PVE Host
@@ -98,7 +98,7 @@ Pin one sing-box version for both the host service and the `hc-proxy` client;
 the config format can change between releases. The client transport must be
 built with uTLS support (`-tags with_utls`), or REALITY fails at connect time.
 
-## Client: hc-proxy and hc reverse-ssh
+## Client: hc-proxy and hc safe-expose
 
 The existing `cli/proxy-helper` Go binary (`hc-proxy`) gains an `ssh-tunnel`
 subcommand. `ssh` starts it as a `ProxyCommand`, so there is no local listening
@@ -106,7 +106,7 @@ port to manage: the helper opens one VLESS/REALITY connection to the host's
 `10.20.0.N:2022` and copies bytes between that connection and its own
 stdin/stdout. When `ssh` exits, the helper exits with it.
 
-`hc reverse-ssh` builds the `ssh` invocation with:
+`hc safe-expose` builds the `ssh` invocation with:
 
 ```sh
 ssh -N \
@@ -121,9 +121,10 @@ ssh -N \
   tunnel@<host>
 ```
 
-The tunnel info (server host, UUID, REALITY public key, short ID, borrowed
-server name) and the SSH key are saved to the user config, as the endpoint and
-key already are, so later runs need no arguments. `--reset` clears them.
+The endpoint is the single base64url JSON value carrying the tunnel info
+(server host, UUID, REALITY public key, short ID, borrowed server name) plus
+the SSH `key` and `host_key`. The command takes it as a required argument; no
+separate key argument or saved state is needed.
 
 ## Provisioning
 
@@ -164,11 +165,11 @@ Estimated total: about 120 changed lines. None of this is implemented yet.
 | 5 | `app/rq_provision/main.py` | Drop `reverse_ssh` from `mapped_ports` (keep it for localhost), and add `tunnel` from the provision result to each sandbox list row. | ~4 |
 | 6 | `cli/proxy-helper/main.go` | Add `ssh-tunnel <tunnel-info>`: build a sing-box VLESS/REALITY outbound, dial `10.20.0.N:2022`, then copy bytes between stdin/stdout and the connection. | ~40 |
 | 7 | `cli/proxy-helper/go.mod` + release build | Add the pinned sing-box module and build with `-tags with_utls`. | 1–2 |
-| 8 | `cli/src/commands/reverse-ssh.ts` | Replace the `endpoint` prompt and option with `tunnel`. Always add `-o ProxyCommand=<hc-proxy> ssh-tunnel <info>` and connect to `tunnel@<host>`. Save `tunnel` alongside `key`. | ~10 |
-| 9 | `cli/src/config.ts` | Change `ReverseSshConfig` from `endpoint` to `tunnel`. | ~2 |
+| 8 | `cli/src/commands/safe-expose.ts` | Take the endpoint as a required positional argument; decode the SSH `key` and `host_key` from it and use both in the `ssh` invocation with `-o ProxyCommand=<hc-proxy> ssh-tunnel <endpoint>` connecting to `tunnel@sandbox`. | ~10 |
+| 9 | `cli/src/config.ts` | Remove the saved reverse SSH config. | ~2 |
 | 10 | `app/ui_console/src/SandboxView.vue` (~`:2182`, `:3335`) | Show the tunnel info in the reverse SSH dialog in place of `upstream_ip:mapped_ports.reverse_ssh`. | ~5–10 |
 | 11 | `app/ui_console/src/locales/*/translation.json` | Rename the `reverse_ssh_endpoint` label if the dialog's wording changes. | small |
-| 12 | `cli/README.md`, `cli/AGENTS.md` | Replace the `upstream_ip` / `mapped_ports.reverse_ssh` instructions with passing the `tunnel` field from `hc sandbox ls`. | small |
+| 12 | `cli/README.md` | Replace the old endpoint/key instructions with the single endpoint argument. | small |
 
 Unchanged: `sshd_config`, `sandbox_server.yml` (`2022` stays mapped inside the
 VM for the host to reach), and the `sandbox_mgr` key endpoints.
@@ -177,7 +178,7 @@ VM for the host to reach), and the `sandbox_mgr` key endpoints.
 
 1. On one PVE host, confirm `ss -tlnp` shows sing-box on `443` and that
    connections to the old public reverse SSH port are refused.
-2. Run `hc reverse-ssh` against a sandbox on that host. Then confirm
+2. Run `hc safe-expose` against a sandbox on that host. Then confirm
    `GET /api/v1/ssh/status` reports `connected: true`, and that
    `ssh -p 2222 <user>@localhost` works from inside the sandbox.
 3. Using a valid UUID for slot N, try to reach `10.20.0.M:2022` (M ≠ N) and
