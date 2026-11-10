@@ -55,6 +55,9 @@ WEBRTC_PORT_COUNT = PORT_BLOCK_SIZE - WEBRTC_PORT_OFFSET_START
 # WireGuard has a separate UDP mapping outside the system and user port offsets.
 WG_PORT_OFFSET = WEBRTC_PORT_OFFSET_START - 1
 WG_GUEST_PORT = 51820
+# Sandbox TCP ports reachable only through the authenticated host transport.
+REVERSE_SSH_PORT = 2022
+FORWARD_TCP_PORT = 2023
 SANDBOX_PORTS = {
     22:   0,
     8912: 1,
@@ -145,13 +148,13 @@ def configure_singbox(server, directory):
             "auth_user": user["name"],
             "network": "tcp",
             "ip_cidr": f"{ip}/32",
-            "port": [2022, 2023],
+            "port": [REVERSE_SSH_PORT, FORWARD_TCP_PORT],
             "action": "route",
             "outbound": "direct",
         })
         tunnels[ip] = dict(
             server=server,
-            destination=f"{ip}:2022",
+            destination=ip,
             uuid=user["uuid"],
             pbk=keys["PublicKey"],
             sid=sid,

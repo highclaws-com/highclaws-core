@@ -29,9 +29,9 @@ host's NAT and shared public IP unless configured otherwise.
 
 `cli/src/commands/safe-expose.ts` starts SSH with
 `hc-proxy ssh-tunnel` as its ProxyCommand. The helper in
-`cli/proxy-helper/ssh_tunnel.go` opens a stream to the endpoint's `destination`
-and relays stdin/stdout. The SSH client requests the remote forward from
-sandbox loopback to the user's local SSH server.
+`cli/proxy-helper/ssh_tunnel.go` opens a stream to port `2022` of the
+endpoint's `destination` and relays stdin/stdout. The SSH client requests the
+remote forward from sandbox loopback to the user's local SSH server.
 
 The SSH server policy is owned by
 `app/sandbox_env_default/supervisor/reverse_ssh/sshd_config`.
@@ -43,20 +43,23 @@ The CLI usage and saved endpoint behavior are documented in `cli/README.md`.
 The Forward TCP Tunnel carries whatever TCP application protocol the user
 and agent choose. The user initiates the connection to the sandbox; once
 connected, both sides can send data. The tunnel does not itself let the
-sandbox initiate new connections to the user's computer. No service,
-application protocol, or client command is provided for it out of the box.
+sandbox initiate new connections to the user's computer. No service or
+application protocol is provided for it out of the box.
+
+`cli/src/commands/safe-forward.ts` starts `hc-proxy forward`, which listens on
+a local port and relays each connection to port `2023` of the endpoint's
+`destination`.
 
 The agent installs a service as needed, binds it to all container interfaces,
 and configures its authentication and User Supervisor definition. The user
-configures a compatible client separately. A TCP stream can carry DNS queries
+points a compatible client at the local port. A TCP stream can carry DNS queries
 using an appropriate application protocol; this does not provide native UDP.
 
-The existing endpoint is base64url JSON. It contains `server`, `destination`,
-`uuid`, `pbk`, `sid`, and `sni`, plus the SSH `key` and `host_key` supplied by
-the console. A separately configured client reuses the transport fields and
-changes only the destination port to the Forward TCP Tunnel. The SSH
-key fields are not transport credentials and are unnecessary for this service.
-Keep the original endpoint for `hc safe-expose`.
+The endpoint is base64url JSON. It contains `server`, `destination`, `uuid`,
+`pbk`, `sid`, and `sni`, plus the SSH `key` and `host_key` supplied by the
+console. `destination` is the sandbox IP without a port, e.g. `10.20.0.5`;
+each CLI command adds its own port. The SSH key fields are not transport
+credentials and are unnecessary for the Forward TCP Tunnel.
 
 The endpoint is secret. Do not publish it with a website or embed it in a
 public URL. Transport authentication uses slot credentials, not a platform
