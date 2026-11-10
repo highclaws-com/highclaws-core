@@ -33,8 +33,9 @@
         <Select
           id="create_sandbox_tier"
           v-model="form.tier"
-          :options="Object.keys(sandboxTiers)"
-          :optionLabel="tier => $t('sandbox_tier_option', sandboxTiers[tier])"
+          :options="form.tiers"
+          optionValue="tier"
+          :optionLabel="tier => $t('sandbox_tier_option', tier)"
           class="w-full"
         />
       </div>
@@ -238,17 +239,13 @@ const nameSchema = z.string()
 
 const sandboxNameDictionary = countries.filter(name => nameSchema.safeParse(name).success)
 
-// Must match the public tiers in specs.ini.
-const sandboxTiers = {
-  sandbox_low_tier1: { units: 1, vcpus: 2, memory: 4 },
-  sandbox_medium_tier: { units: 2, vcpus: 4, memory: 8 },
-  sandbox_high_tier: { units: 3, vcpus: 6, memory: 12 }
-}
-
 const form = reactive({
   visible: false,
   name: '',
-  tier: 'sandbox_low_tier1',
+  // Sizes a sandbox can be created with, smallest first, from
+  // /provision/public/tiers, e.g. { tier, units, vcpus, memory }.
+  tiers: [],
+  tier: null,
   timezone: null,
   orphanBktProvisionId: null,
   orphanBkts: [],
@@ -339,7 +336,8 @@ const open = async () => {
   if (form.initializing || form.loading) return
   Object.assign(form, {
     name: uniqueNamesGenerator({ dictionaries: [sandboxNameDictionary] }),
-    tier: 'sandbox_low_tier1',
+    tiers: [],
+    tier: null,
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || null,
     orphanBktProvisionId: null,
     orphanBkts: [],
@@ -353,6 +351,12 @@ const open = async () => {
   })
 
   if (props.layoutDebug) {
+    form.tiers = [
+      { tier: 'sandbox_low_tier1', units: 1, vcpus: 2, memory: 4 },
+      { tier: 'sandbox_medium_tier', units: 2, vcpus: 4, memory: 8 },
+      { tier: 'sandbox_high_tier', units: 3, vcpus: 6, memory: 12 }
+    ]
+    form.tier = form.tiers[0].tier
     form.initialAvailableModels = [...props.mockModels]
     form.orphanBkts = [
       {
@@ -377,6 +381,15 @@ const open = async () => {
       }
     ]
   } else {
+    try {
+      form.tiers = (await axios.get('/provision/public/tiers')).data
+      form.tier = form.tiers[0].tier
+    } catch (error) {
+      // Without sizes nothing can be created; let the dialog be opened again.
+      form.initializing = false
+      form.visible = false
+      throw error
+    }
     const [backups, models] = await Promise.allSettled([
       axios.get(`${props.provisionApiPrefix}orphan-bkt`, {
         params: { include_claimed: false, limit: 100 }

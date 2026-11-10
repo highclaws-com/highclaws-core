@@ -20,6 +20,7 @@ from task_utils import (
     db_update_field,
     certs_cli_bootstrap,
     parse_spec_configs,
+    get_public_vps_tiers,
     new_uuid,
     generate_jwt,
     certs_cli_gen_token,
@@ -251,6 +252,15 @@ def sandbox_provision_start(
         "recover_storage": recover_storage,
         "message": "Provisioning enqueued"
     }
+
+
+@app.get("/public/tiers")
+def list_public_tiers(response: Response):
+    # The tiers only change with a deployment, so let clients keep them.
+    response.headers["Cache-Control"] = "public, max-age=3600"
+    return get_public_vps_tiers(
+        SPEC_CFG_PATH, os.environ["CLOUD_INIT_SPEC_PROVIDER_VPS"]
+    )
 
 
 @app.get("/api/v1/job/{job_id}")

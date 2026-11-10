@@ -64,10 +64,11 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 
 Defined in: [main.py](../app/rq_provision/main.py)
 
-Exposed on the central server. The gateway enforces JWT validation on all paths under `/provision/*`.
+Exposed on the central server. The gateway enforces JWT validation on all paths under `/provision/api/*`.
 
 | Method | Path | External Auth | Description |
 | :--- | :--- | :--- | :--- |
+| **GET** | `/provision/public/tiers` | None (Public) | Lists the tiers a sandbox can be created with: units, vCPUs, and memory of each. |
 | **POST** | `/provision/api/v1/job/{tier}/{name}` | **JWT** | Enqueues a sandbox provisioning job. |
 | **GET** | `/provision/api/v1/job/{job_id}` | **JWT** | Checks the status and progress of a background provisioning task. |
 | **GET** | `/provision/api/v1/provisions` | **JWT** | Lists all sandboxes owned by the user. |

@@ -7,6 +7,7 @@ import base64
 import secrets
 import subprocess
 import configparser
+import functools
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -79,6 +80,35 @@ def get_all_s3_tiers(path, provider):
     if not tiers:
         raise RuntimeError(f"No tier configured for S3 provider {provider}")
     return tiers
+
+
+# What a user gets per vps_unit of a tier.
+VCPUS_PER_VPS_UNIT = 2
+FREE_MEMORY_GIB_PER_VPS_UNIT = 4
+
+
+# Cached: the spec file does not change while the service runs.
+@functools.cache
+def get_public_vps_tiers(path, provider):
+    # The tiers users may create, smallest first, e.g.
+    # [{"tier": "sandbox_low_tier1", "units": 1, "vcpus": 2, "memory": 4}, ...]
+    config = configparser.ConfigParser()
+    config.read(path)
+    prefix = provider + "."
+    tiers = []
+    for section in config.sections():
+        if not section.startswith(prefix):
+            continue
+        fields = read_spec_section(config, section)
+        if fields.get("public") == "true":
+            units = int(fields["vps_unit"])
+            tiers.append({
+                "tier": section.removeprefix(prefix),
+                "units": units,
+                "vcpus": VCPUS_PER_VPS_UNIT * units,
+                "memory": FREE_MEMORY_GIB_PER_VPS_UNIT * units,
+            })
+    return sorted(tiers, key=lambda tier: tier["units"])
 
 
 def new_uuid(prefix_nbytes):
