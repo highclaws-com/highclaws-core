@@ -350,7 +350,7 @@ const pricingSectionLayoutClass = computed(() => {
   if (props.standalone) {
     return "min-h-[calc(100svh-5rem)] flex flex-col justify-center py-8";
   } else {
-    return "pt-4 pb-24";
+    return "py-12 md:py-20";
   }
 });
 
