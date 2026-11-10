@@ -611,7 +611,7 @@ const connectorProviderIcon = (provider) => {
 }
 // Only password providers need a display label: OnePassword -> 1Password.
 const providerLabel = (provider) => (
-  getProviderOption(passwordProviderOptions, provider)?.label || provider
+  getProviderOption(passwordProviderOptions.value, provider)?.label || provider
 )
 
 const mockPasswords = [
@@ -851,230 +851,66 @@ const showDetailedCreatedAt = ref(false)
 const editingId = ref(null)
 const editingName = ref('')
 
-const modelProviderOptions = [
-  {
-    label: 'OpenRouter',
-    value: 'openrouter',
-    authMethod: 'token',
-    keysSchema: {
-      api_token: { required: true, validator: '^.+$' },
-      model_id: { required: true, validator: '^.+/.+$' }
-    }
-  },
-  {
-    label: 'OpenCode Go',
-    value: 'opencode-go',
-    authMethod: 'token',
-    keysSchema: {
-      api_token: { required: true, validator: '^.+$' },
-      model_id: { required: true, validator: '^.+$' }
-    }
-  },
-  {
-    label: 'Command Code',
-    value: 'commandcode',
-    authMethod: 'token',
-    keysSchema: {
-      api_token: { required: true, validator: '^.+$' },
-      model_id: { required: true, validator: '^.+$' }
-    }
-  },
-  {
-    label: 'Nous Research',
-    value: 'nous',
-    authMethod: 'token',
-    keysSchema: {
-      api_token: { required: true, validator: '^.+$' },
-      model_id: { required: true, validator: '^.+/.+$' }
-    }
-  },
-  {
-    label: 'OpenCode Zen',
-    value: 'opencode-zen',
-    authMethod: 'token',
-    keysSchema: {
-      api_token: { required: true, validator: '^.+$' },
-      model_id: { required: true, validator: '^.+$' }
-    }
-  },
-  {
-    label: 'OpenAI Codex (OAuth)',
-    value: 'openai-codex',
-    authMethod: 'oauth_codex',
-    keysSchema: {
-      oauth_token: { required: true, validator: '^[\\s\\S]+$', multiline: true },
-      model_id: { required: true, validator: '^.+/.+$' }
-    }
-  },
-  {
-    label: 'OpenAI-compatible',
-    value: 'custom',
-    authMethod: 'token',
-    keysSchema: {
-      base_url: { required: true, validator: '^[\\s\\S]*$' },
-      api_token: { required: true, validator: '^.+$' },
-      model_id: { required: true, validator: '^.+$' }
-    }
-  },
-  {
-    label: 'HighClaws',
-    value: 'highclaws',
-    authMethod: 'token',
-    keysSchema: {
-      api_token: { required: true, validator: '^.+$' },
-      model_id: { required: true, validator: '^.+$' }
-    }
-  },
-  {
-    label: 'Mimo (Token Plan)',
-    value: 'mimo-tokenplan',
-    authMethod: 'token',
-    keysSchema: {
-      api_token: { required: true, validator: '^.+$' },
-      model_id: { required: true, validator: '^.+$' }
-    }
+// Providers and their create fields per tab, as accepted by the connectors
+// service. Empty until fetchProviderSchemas resolves.
+const providerSchemas = ref({ Models: [], Connectors: [], Passwords: [] })
+const fetchProviderSchemas = async () => {
+  const [models, connectors, passwords] = await Promise.all(
+    ['models', 'connectors', 'passwords'].map(
+      (kind) => axios.get(`/connectors/public/schema/${kind}`)
+    )
+  )
+  providerSchemas.value = {
+    Models: models.data,
+    Connectors: connectors.data,
+    Passwords: passwords.data
   }
-]
+}
 
-const connectorProviderOptions = [
-  {
-    label: 'Discord',
-    value: 'Discord',
-    recommended: true,
-    keysSchema: {
-      bot_token: { required: true, validator: '^.+$' },
-      allow_all_users: { type: 'checkbox', default: true, validator: '^(true|false)$' },
-      allowed_users: { required: false, validator: '^\\d+(,\\d+)*$', disabled: (v) => v.allow_all_users },
-      allowed_roles: { required: false, validator: '^\\d+(,\\d+)*$', disabled: (v) => v.allow_all_users },
-      allowed_channels: { required: false, validator: '^\\d+(,\\d+)*$' },
-      home_channel: { required: false, validator: '^\\d*$' },
-      home_channel_name: { required: false, validator: '^.*$' }
-    }
-  },
-  {
-    label: 'Buzz',
-    value: 'Buzz',
-    recommended: true,
-    keysSchema: {
-      relay_url: {
-        required: true,
-        validator: '^https://[^\\s/]+(?:/[^\\s]*)?$'
-      },
-      private_key: { required: true, validator: '^nsec1\\S+$' },
-      watched_channels: { required: false },
-      home_channel: { required: false },
-      allow_all_users: { type: 'checkbox', default: true, validator: '^(true|false)$' },
-      allowed_users: { required: false, disabled: (v) => v.allow_all_users }
-    }
-  },
-  {
-    label: 'Telegram',
-    value: 'Telegram',
-    keysSchema: {
-      bot_token: { required: true, validator: '^\\d+:[A-Za-z0-9_-]+$' },
-      allow_all_users: { type: 'checkbox', default: true, validator: '^(true|false)$' },
-      allowed_users: { required: false, validator: '^\\d+(,\\d+)*$', disabled: (v) => v.allow_all_users },
-      home_channel: { required: false, validator: '^\\d*$' },
-      home_channel_name: { required: false, validator: '^.*$' }
-    }
-  },
-  {
-    label: 'Slack',
-    value: 'Slack',
-    keysSchema: {
-      bot_token: { required: true, validator: '^xoxb-.+$' },
-      app_token: { required: true, validator: '^xapp-.+$' },
-      allow_all_users: { type: 'checkbox', default: true, validator: '^(true|false)$' },
-      allowed_users: { required: false, validator: '^[UW][A-Z0-9]+(,[UW][A-Z0-9]+)*$', disabled: (v) => v.allow_all_users },
-      home_channel: { required: false, validator: '^[CGD][A-Z0-9]*$' },
-      home_channel_name: { required: false, validator: '^.*$' }
-    }
-  },
-  {
-    label: '飞书/Lark',
-    value: 'Feishu',
-    keysSchema: {
-      domain: {
-        type: 'select',
-        required: true,
-        validator: '^(feishu|lark)$',
-        options: [{ label: '飞书', value: 'feishu' }, { label: 'Lark', value: 'lark' }]
-      },
-      app_id: { required: true, validator: '^cli_[A-Za-z0-9]+$' },
-      app_secret: { required: true, validator: '^.+$' },
-      allow_all_users: { type: 'checkbox', default: true, validator: '^(true|false)$' },
-      allowed_users: { required: false, validator: '^ou_[A-Za-z0-9]+(,ou_[A-Za-z0-9]+)*$', disabled: (v) => v.allow_all_users },
-      home_channel: { required: false, validator: '^oc_[A-Za-z0-9]+$' }
-    }
-  },
-  { label: 'Weixin (微信)', value: 'Weixin', keysSchema: {} },
-  {
-    label: 'LINE',
-    value: 'Line',
-    keysSchema: {
-      channel_access_token: { required: true, validator: '^.+$' },
-      channel_secret: { required: true, validator: '^.+$' },
-      allow_all_users: { type: 'checkbox', default: true, validator: '^(true|false)$' },
-      allowed_users: { required: false, validator: '^U[A-Za-z0-9]+(,U[A-Za-z0-9]+)*$', disabled: (v) => v.allow_all_users },
-      home_channel: { required: false, validator: '^U[A-Za-z0-9]*$' }
-    }
-  },
-  {
-    label: 'Photon (iMessage)',
-    value: 'Photon',
-    keysSchema: {
-      project_id: { required: true, validator: '^.+$' },
-      project_secret: { required: true, validator: '^.+$' },
-      allow_all_users: { type: 'checkbox', default: true, validator: '^(true|false)$' },
-      allowed_users: { required: false, validator: '^\\+[1-9]\\d{6,14}(,\\+[1-9]\\d{6,14})*$', disabled: (v) => v.allow_all_users },
-      home_channel: { required: false, validator: '^.*$' },
-      home_channel_name: { required: false, validator: '^.*$' }
-    }
-  },
-  {
-    label: 'NaoNao (闹闹)',
-    value: 'NaoNao',
-    keysSchema: {
-      bot_token: { required: true, validator: '^nn_bot_[A-Za-z0-9_-]+$' },
-      allow_all_users: { type: 'checkbox', default: true, validator: '^(true|false)$' },
-      allowed_users: {
-        required: false,
-        validator: '^[^,\\s]+(,[^,\\s]+)*$',
-        disabled: (v) => v.allow_all_users
-      }
-    }
-  },
-]
+// { disabled_when: 'allow_all_users' } -> { disabled: (v) => v.allow_all_users }
+const formFields = (fields) => Object.fromEntries(
+  Object.entries(fields).map(([name, { disabled_when, ...def }]) => [
+    name,
+    disabled_when ? { ...def, disabled: (v) => v[disabled_when] } : def
+  ])
+)
 
-const passwordProviderOptions = [
-  {
-    label: 'Bitwarden',
-    value: 'Bitwarden',
-    keysSchema: {
-      client_id: { required: true, validator: '^user\\.[0-9a-fA-F-]+$' },
-      client_secret: { required: true, validator: '^\\S+$', secret: true },
-      master_password: { required: true, validator: '^[\\s\\S]+$', secret: true },
-      server_url: {
-        required: false,
-        validator: '^https://[^\\s/]+(?:/[^\\s]*)?$',
-        default: 'https://vault.bitwarden.com'
-      }
-    }
-  },
-  {
-    label: '1Password',
-    value: 'OnePassword',
-    keysSchema: {
-      service_account_token: { required: true, validator: '^ops_\\S+$', secret: true }
-    }
+// A model's form fields differ from its request fields: base_url is sent as
+// upstream_overwrite, api_token as key.key, and oauth_token as the whole key.
+const modelProviderOptions = computed(() => providerSchemas.value.Models.map((entry) => ({
+  label: entry.label,
+  value: entry.provider,
+  authMethod: entry.auth_method,
+  keysSchema: {
+    ...(entry.fields.upstream_overwrite
+      ? { base_url: { required: entry.fields.upstream_overwrite.required } }
+      : {}),
+    ...(entry.auth_method === 'oauth_codex'
+      ? { oauth_token: { required: true, multiline: true } }
+      : { api_token: entry.key.key }),
+    model_id: entry.fields.model_id
   }
-]
+})))
+
+// A QR login provider has no fields to type in.
+const keyProviderOptions = (entries) => entries.map((entry) => ({
+  label: entry.label,
+  value: entry.provider,
+  recommended: entry.recommended,
+  keysSchema: entry.qr_login ? {} : formFields(entry.key)
+}))
+const connectorProviderOptions = computed(
+  () => keyProviderOptions(providerSchemas.value.Connectors)
+)
+const passwordProviderOptions = computed(
+  () => keyProviderOptions(providerSchemas.value.Passwords)
+)
 
 // Each tab only offers its own providers: a messaging tab must not list Bitwarden.
 const activeProviderOptions = computed(() => ({
-  Models: modelProviderOptions,
-  Connectors: connectorProviderOptions,
-  Passwords: passwordProviderOptions,
+  Models: modelProviderOptions.value,
+  Connectors: connectorProviderOptions.value,
+  Passwords: passwordProviderOptions.value,
 }[activeTabKey.value]))
 
 const getProviderOption = (options, value) => options.find(option => option.value === value)
@@ -1099,9 +935,6 @@ const onProviderChange = () => {
     } else if (createForm.provider === 'Slack') {
       fetchSlackManifest()
       createForm.helpKey = 'create_slack_connector_help'
-    } else if (createForm.provider === 'Feishu') {
-      createForm.keyValues.domain = 'feishu'
-      createForm.helpKey = 'create_connector_help'
     } else if (createForm.provider === 'Buzz') {
       createForm.helpKey = 'create_buzz_connector_help'
     } else {
@@ -1155,7 +988,7 @@ const onCreateClick = () => {
   createForm.loading = false
   createForm.apiParams = () => {
     if (activeTabKey.value === 'Models') {
-      const providerOption = getProviderOption(modelProviderOptions, createForm.provider)
+      const providerOption = getProviderOption(modelProviderOptions.value, createForm.provider)
       const authMethod = providerOption.authMethod
       const modelId = createForm.keyValues.model_id.trim()
       const baseUrl = String(createForm.keyValues.base_url || '').trim()
@@ -1537,6 +1370,7 @@ const refreshList = async () => {
 
 onMounted(() => {
   i18next.on('languageChanged', onLanguageChanged)
+  fetchProviderSchemas()
   refreshList()
 })
 onUnmounted(() => {

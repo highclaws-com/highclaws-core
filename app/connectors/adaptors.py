@@ -1,12 +1,7 @@
 import hashlib
 from typing import Any
 
-
-def _required(key: dict[str, Any], field: str) -> str:
-    value = key.get(field)
-    if not value:
-        raise ValueError(f"Missing {field}")
-    return str(value)
+import schema
 
 
 def _fingerprint(value: str) -> str:
@@ -25,6 +20,15 @@ def model_keys(
     key: dict[str, Any],
     upstream_overwrite: str | None = None,
 ) -> tuple[str, str]:
+    entry = schema.provider_entry("models", provider)
+    if auth_method != entry["auth_method"]:
+        raise ValueError("Invalid auth_method")
+    schema.validate_fields(
+        entry["fields"],
+        {"model_id": model_id, "upstream_overwrite": upstream_overwrite},
+    )
+    schema.validate_fields(entry["key"], key)
+
     model_key = None
     if auth_method == "token":
         model_key = key.get("key")
@@ -44,69 +48,12 @@ def model_keys(
     return exclusive_key, redacted_token
 
 
-def connector_keys(provider: str, auth_method: str, key: dict[str, Any]) -> tuple[str, str]:
-    if provider in {"Discord", "NaoNao"}:
-        raw_token = _required(key, "bot_token")
-        return _fingerprint(f"{provider}:{raw_token}"), _redact_token(raw_token)
-
-    if provider == "Telegram":
-        raw_token = _required(key, "bot_token")
-        return _fingerprint(f"{provider}:{raw_token}"), _redact_token(raw_token)
-
-    if provider == "Slack":
-        raw_token = _required(key, "bot_token")
-        _required(key, "app_token")
-        return _fingerprint(f"{provider}:{raw_token}"), _redact_token(raw_token)
-
-    if provider == "Feishu":
-        app_id = _required(key, "app_id")
-        _required(key, "app_secret")
-        domain = _required(key, "domain")
-        if domain not in {"feishu", "lark"}:
-            raise ValueError("Invalid domain")
-        return _fingerprint(f"{provider}:{app_id}"), _redact_token(app_id)
-
-    if provider == "Line":
-        raw_token = _required(key, "channel_access_token")
-        _required(key, "channel_secret")
-        return _fingerprint(f"{provider}:{raw_token}"), _redact_token(raw_token)
-
-    if provider == "Weixin":
-        raw_token = _required(key, "home_channel")
-        redacted = _required(key, "token")
-        return _fingerprint(f"{provider}:{raw_token}"), _redact_token(redacted)
-
-    if provider == "Photon":
-        project_id = _required(key, "project_id")
-        _required(key, "project_secret")
-        return _fingerprint(f"{provider}:{project_id}"), _redact_token(project_id)
-
-    if provider == "Buzz":
-        relay_url = _required(key, "relay_url")
-        private_key = _required(key, "private_key")
-        # Reserve the supplied private key per provider and relay.
-        return (
-            _fingerprint(f"{provider}:{relay_url}:{private_key}"),
-            _redact_token(private_key),
-        )
-
-    raise NotImplementedError(f"Provider {provider} not implemented")
-
-
-def password_keys(provider: str, auth_method: str, key: dict[str, Any]) -> tuple[str, str]:
-    if provider == "Bitwarden":
-        client_id = _required(key, "client_id")
-        _required(key, "client_secret")
-        _required(key, "master_password")
-        server_url = str(key.get("server_url") or "").strip()
-        if server_url and not server_url.startswith("https://"):
-            raise ValueError("Invalid server_url")
-        return _fingerprint(f"{provider}:{server_url}:{client_id}"), _redact_token(client_id)
-
-    if provider == "OnePassword":
-        raw_token = _required(key, "service_account_token")
-        if not raw_token.startswith("ops_"):
-            raise ValueError("Invalid service_account_token")
-        return _fingerprint(f"{provider}:{raw_token}"), _redact_token(raw_token)
-
-    raise NotImplementedError(f"Provider {provider} not implemented")
+def connector_keys(kind: str, provider: str, key: dict[str, Any]) -> tuple[str, str]:
+    # kind: "connectors" or "passwords"
+    entry = schema.provider_entry(kind, provider)
+    schema.validate_fields(entry["key"], key)
+    # e.g. Buzz -> "Buzz:<relay_url>:<private_key>"
+    identity = ":".join(
+        [provider, *(str(key.get(field) or "").strip() for field in entry["identity"])]
+    )
+    return _fingerprint(identity), _redact_token(key[entry["redacted"]])

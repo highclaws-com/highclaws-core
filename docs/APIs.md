@@ -96,7 +96,7 @@ credentials whenever they configure a sandbox. Creating, editing, or deleting
 a preset must never update a sandbox. Only explicitly applying a configuration
 from SandboxView updates that sandbox.
 
-Defined in: [main.py](../app/connectors/main.py) & [weixin_plugin.py](../app/connectors/weixin_plugin.py)
+Defined in: [main.py](../app/connectors/main.py), [schema.py](../app/connectors/schema.py), & [weixin_plugin.py](../app/connectors/weixin_plugin.py)
 
 Exposed on the central server. The gateway enforces JWT validation on all paths under `/connectors/*`.
 
@@ -120,6 +120,7 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **GET** | `/connectors/api/v1/connectors/weixin/qr/{session_id}/status`| **JWT** | Polls scan status (wait, scanned_but_redirect, confirmed). |
 | **GET** | `/connectors/api/v1/connectors/weixin/qr/{session_id}/key`| **JWT** | Retrieves OAuth credentials after confirmation. |
 | **GET** | `/connectors/public/model-context` | None (Public) | Returns public model-context metadata used by clients. |
+| **GET** | `/connectors/public/schema/{kind}` | None (Public) | Lists the providers accepted for `kind` (`models`, `connectors`, or `passwords`) and the fields of a create request for each. Create requests are validated against it. |
 
 ### Persona History: Convenience, Not Exact Ranking
 

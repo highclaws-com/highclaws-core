@@ -12,6 +12,7 @@ import psycopg
 from psycopg.rows import dict_row
 
 import adaptors
+import schema
 from weixin_plugin import router as weixin_router
 
 DB_URL = os.environ.get("DB_URL")
@@ -279,6 +280,8 @@ def add_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
             payload.key,
             payload.upstream_overwrite,
         )
+    except NotImplementedError as e:
+        raise HTTPException(status_code=501, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -399,8 +402,8 @@ def add_connector(payload: ConnectorPayload, uid: int = Header(alias="X-User-Uid
 
     try:
         exclusive_key, redacted_token = adaptors.connector_keys(
+            "connectors",
             payload.provider,
-            payload.auth_method,
             payload.key,
         )
     except NotImplementedError as e:
@@ -489,9 +492,9 @@ def add_password(payload: ConnectorPayload, uid: int = Header(alias="X-User-Uid"
     validate_name(payload.name)
 
     try:
-        exclusive_key, redacted_token = adaptors.password_keys(
+        exclusive_key, redacted_token = adaptors.connector_keys(
+            "passwords",
             payload.provider,
-            payload.auth_method,
             payload.key,
         )
     except NotImplementedError as e:
@@ -579,6 +582,13 @@ def delete_password(row_id: int, uid: int = Header(alias="X-User-Uid")):
 def get_model_context():
     with open(MODELS_CONTEXT_FILE) as f:
         return json.load(f)
+
+
+@app.get("/public/schema/{kind}")
+def get_schema(kind: str):
+    if kind not in schema.SCHEMA:
+        raise HTTPException(status_code=404, detail="Unsupported kind")
+    return schema.SCHEMA[kind]
 
 
 if __name__ == "__main__":
