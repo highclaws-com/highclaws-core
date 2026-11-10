@@ -74,13 +74,13 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **DELETE**| `/provision/api/v1/provision/{provision_id}` | **JWT** | Enqueues a teardown task to destroy a sandbox instance. Returns `409` while one of its creation jobs is running. |
 | **GET** | `/provision/api/v1/progress/{provision_id}` | **JWT** | Proxies provisioning details from the nodes. |
 | **GET** | `/provision/api/v1/sandbox/usage/{provision_id}` | **JWT** | Returns recent CPU and memory utilization samples from Prometheus for an owned sandbox. |
-| **GET** | `/provision/api/v1/sandbox/reload/{provision_id}`| **JWT** | Returns currently configured/active connector or model IDs. |
-| **PUT** | `/provision/api/v1/sandbox/connectors/{provision_id}`| **JWT** | Updates connector bindings. |
+| **GET** | `/provision/api/v1/sandbox/reload/{provision_id}`| **JWT** | Returns the row IDs of the `Models`, `Connectors`, or `Passwords` presets (query `table`) bound to an agent profile (query `profile_id`). |
+| **PUT** | `/provision/api/v1/sandbox/{table}/{provision_id}`| **JWT** | Replaces the connector (`table=connectors`) or password manager (`table=passwords`) bindings of the given agent profiles. |
 | **GET** | `/provision/api/v1/sandbox/agents/{provision_id}` | **JWT** | Lists agent profiles. |
 | **PUT** | `/provision/api/v1/sandbox/agents/{provision_id}` | **JWT** | Reconciles all agent profiles and model assignments. |
 | **PUT** | `/provision/api/v1/sandbox/persona/{provision_id}`| **JWT** | Updates the AI agent persona. |
 | **POST** | `/provision/api/v1/sandbox/timezone/{provision_id}`| **JWT** | Updates the sandbox timezone. |
-| **GET** | `/provision/api/v1/sandbox/binding/{table}` | **JWT** | Returns the newest live sandbox with `Models` or `Connectors` bindings, its host, and the bound names. |
+| **GET** | `/provision/api/v1/sandbox/binding/{table}` | **JWT** | Returns the newest live sandbox with `Models`, `Connectors`, or `Passwords` bindings, its host, and the bound names. |
 | **GET** | `/provision/api/v1/orphan-bkt` | **JWT** | Lists orphaned S3/JFS buckets (paginated) and whether storage slots are full (running sandbox units + orphan backups >= `total_vps_units`). |
 | **DELETE**| `/provision/api/v1/orphan-bkt/{provision_id}` | **JWT** | Deletes an orphaned bucket. |
 | **POST** | `/provision/api/v1/sandbox/rename/{provision_id}/{new_name}` | **JWT** | Renames a sandbox. |
@@ -109,9 +109,12 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **POST** | `/connectors/api/v1/connectors` | **JWT** | Registers a messaging connector configuration (WeChat, Feishu). |
 | **GET** | `/connectors/api/v1/connectors` | **JWT** | Lists all connector configurations registered by the user. |
 | **DELETE**| `/connectors/api/v1/connectors/{row_id}` | **JWT** | Deletes a connector preset; sandboxes are not updated. |
+| **POST** | `/connectors/api/v1/passwords` | **JWT** | Registers a password manager configuration (1Password, Bitwarden). |
+| **GET** | `/connectors/api/v1/passwords` | **JWT** | Lists all password manager configurations registered by the user. |
+| **DELETE**| `/connectors/api/v1/passwords/{row_id}` | **JWT** | Deletes a password manager preset; sandboxes are not updated. |
 | **POST** | `/connectors/api/v1/prompts/persona` | **JWT** | Stores a recent system prompt configuration. |
 | **GET** | `/connectors/api/v1/prompts/persona` | **JWT** | Returns recent persona prompts. |
-| **PATCH** | `/connectors/api/v1/rename/{table}/{row_id}/name`| **JWT** | Renames a model or connector entry. |
+| **PATCH** | `/connectors/api/v1/rename/{table}/{row_id}/name`| **JWT** | Renames a model, connector, or password manager entry (`table` is `models`, `connectors`, or `passwords`). |
 | **POST** | `/connectors/api/v1/connectors/weixin/qr/start` | **JWT** | Generates WeChat QR code login session. |
 | **GET** | `/connectors/api/v1/connectors/weixin/qr/{session_id}.svg`| **JWT** | Renders WeChat login QR code as SVG. |
 | **GET** | `/connectors/api/v1/connectors/weixin/qr/{session_id}/status`| **JWT** | Polls scan status (wait, scanned_but_redirect, confirmed). |
@@ -163,7 +166,8 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | Method | Path | External Auth | Description |
 | :--- | :--- | :--- | :--- |
 | **GET** | `/mgr/api/v1/ready` | **JWT (Owner)** | Readiness probe for JFS mount and server. |
-| **GET** | `/mgr/api/v1/overview` | **JWT (Owner)** | Aggregates worktrees, browser tabs, databases, configured models/connectors, model usage, and scheduled-task unread count. |
+| **POST** | `/mgr/api/v1/restart` | **JWT (Owner)** | Restarts the agent container. Returns `409` while provisioning is still in progress. |
+| **GET** | `/mgr/api/v1/overview` | **JWT (Owner)** | Aggregates the agent image, home page, worktrees, browser tabs, desktop, reverse SSH tunnel, databases, agents, initialization, search, connectors, model usage, and scheduled-task unread count. |
 | **GET** | `/mgr/api/v1/disks` | **JWT (Owner)** | Lists JuiceFS worktree folders. |
 | **POST** | `/mgr/api/v1/disk/{name}` | **JWT (Owner)** | Creates a new worktree directory. |
 | **POST** | `/mgr/api/v1/clone/{old}/{new}` | **JWT (Owner)** | Clones a worktree folder. |
@@ -171,6 +175,9 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | **DELETE**| `/mgr/api/v1/disk/{name}` | **JWT (Owner)** | Removes a worktree folder. |
 | **GET** | `/mgr/api/v1/rsync/token` | **JWT (Owner)** | Retrieves the active rsync token. |
 | **POST** | `/mgr/api/v1/rsync/token` | **JWT (Owner)** | Rotates the rsync token and restarts the file-access services that consume it. |
+| **GET** | `/mgr/api/v1/ssh/key` | **JWT (Owner)** | Returns the reverse SSH tunnel client private key and the tunnel server public host key. |
+| **POST** | `/mgr/api/v1/ssh/key` | **JWT (Owner)** | Rotates the reverse SSH tunnel client key, drops active tunnel sessions, and returns the new keys. |
+| **GET** | `/mgr/api/v1/ssh/status` | **JWT (Owner)** | Returns whether a reverse SSH tunnel is connected. |
 | **GET** | `/mgr/api/v1/browser/tabs` | **JWT (Owner)** | Lists CDP browser tabs. |
 | **DELETE**| `/mgr/api/v1/browser/tabs` | **JWT (Owner)** | Closes all current page tabs and opens one blank tab. |
 | **PUT** | `/mgr/api/v1/browser` | **JWT (Owner)** | Starts or restarts the browser and CDP proxy services. |
@@ -191,14 +198,18 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | **GET** | `/mgr/api/v1/agents` | **JWT (Owner)** | Lists agent profiles. |
 | **PUT** | `/mgr/api/v1/reload/agents` | **JWT (Owner)** | Reconciles all agent profiles and model assignments. |
 | **PUT** | `/mgr/api/v1/agents/backup` | **JWT (Owner)** | Backs up all agent profiles to `agents-profile.bkup.<YYYYMMDD-HHMMSS>.zip` in the worktrees root, and keeps only the newest 3 backups. Returns `202` if the backup is still running after 10s (it continues), `409` if a previous one is still running. |
+| **GET** | `/mgr/api/v1/agents/auto-backup` | **JWT (Owner)** | Returns whether the periodic agent profile backup is enabled. |
+| **PUT** | `/mgr/api/v1/agents/auto-backup` | **JWT (Owner)** | Turns the periodic agent profile backup on or off (`enabled`). |
 | **PUT** | `/mgr/api/v1/agents/restore` | **JWT (Owner)** | Restores all agent profiles from the backup zip `name` in the worktrees root, and removes every agent's model and messaging apps. The agents are stopped while the restore runs. |
 | **GET** | `/mgr/api/v1/modelproxy/history` | **JWT (Owner)** | Returns the sandbox model-proxy token counters. |
-| **GET** | `/mgr/api/v1/connectors` | **JWT (Owner)** | Lists loaded connector configs. |
-| **PUT** | `/mgr/api/v1/reload/connectors` | **JWT (Owner)** | Overwrites sandbox connector configs. |
+| **GET** | `/mgr/api/v1/connectors` | **JWT (Owner)** | Lists an agent profile's connector configs. |
+| **PUT** | `/mgr/api/v1/reload/connectors` | **JWT (Owner)** | Replaces the connector configs of the given agent profiles. |
+| **GET** | `/mgr/api/v1/passwords` | **JWT (Owner)** | Lists an agent profile's password manager configs. |
+| **PUT** | `/mgr/api/v1/reload/passwords` | **JWT (Owner)** | Replaces the password manager configs of the given agent profiles. |
 | **GET** | `/mgr/api/v1/timezone` | **JWT (Owner)** | Gets active timezone. |
 | **POST** | `/mgr/api/v1/reload/timezone` | **JWT (Owner)** | Applies new timezone. |
-| **GET** | `/mgr/api/v1/prompt/persona` | **JWT (Owner)** | Gets current system prompt. |
-| **PUT** | `/mgr/api/v1/prompt/persona` | **JWT (Owner)** | Sets new system prompt. |
+| **GET** | `/mgr/api/v1/prompt/persona` | **JWT (Owner)** | Gets an agent profile's system prompt. |
+| **PUT** | `/mgr/api/v1/prompt/persona` | **JWT (Owner)** | Sets the system prompts of the given agent profiles. |
 
 ---
 
@@ -297,11 +308,11 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 
 ## 11. Hermes Agent API (`/openai-endpoint`)
 
-Defined in: [api_server.py](../app/sandbox_env_default/hermes/fork/gateway/platforms/api_server.py)
+Defined in: [api_server.py](../app/sandbox_env_default/hermes/fork/gateway/platforms/api_server.py), [api_server_runs.py](../app/sandbox_env_default/hermes/fork/gateway/platforms/api_server_runs.py), & [api_server_room_grants.py](../app/sandbox_env_default/hermes/fork/gateway/platforms/api_server_room_grants.py)
 
 Runs inside the sandbox instance. Routed externally via the sandbox gateway under `https://<node_id>.highclaws.com/openai-endpoint/*`.
 - **Gateway authentication**: **JWT (Sandbox Owner only)** on every route.
-- **Upstream authentication**: every route except `/health`, `/health/detailed`, and `/v1/health` additionally requires `Authorization: Bearer <API_SERVER_KEY>`. Hermes refuses to start this API server without that key.
+- **Upstream authentication**: every route except `/health`, `/health/detailed`, and `/v1/health` additionally requires `Authorization: Bearer <API_SERVER_KEY>`, unless its row names another credential. Hermes refuses to start this API server without that key.
 
 | Method | Path | Gateway Auth | Description |
 | :--- | :--- | :--- | :--- |
@@ -311,10 +322,6 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | **GET** | `/openai-endpoint/v1/models` | **JWT (Owner)** | Advertises the Hermes agent as an OpenAI-compatible model. Requires the upstream bearer key. |
 | **GET** | `/openai-endpoint/api/model/options` | **JWT (Owner)** | Returns model and provider options available to the API server. |
 | **GET** | `/openai-endpoint/v1/capabilities` | **JWT (Owner)** | Describes the stable API surface and enabled features. Requires the upstream bearer key. |
-| **POST** | `/openai-endpoint/v1/browser-control/register` | **JWT (Owner)** | Registers a short-lived browser-extension control session when that feature is enabled. |
-| **GET** | `/openai-endpoint/v1/browser-control/ws` | **JWT (Owner)** | Opens the browser-control WebSocket using the issued ticket. |
-| **POST** | `/openai-endpoint/v1/artifacts/upload` | **JWT (Owner)** | Uploads a bounded, scope-bound browser-control artifact. |
-| **GET** | `/openai-endpoint/v1/artifacts/download/{artifact_id}` | **JWT (Owner)** | Downloads a scope-bound browser-control artifact. |
 | **GET** | `/openai-endpoint/v1/skills` | **JWT (Owner)** | Lists active agent skills. |
 | **GET** | `/openai-endpoint/v1/toolsets` | **JWT (Owner)** | Lists available toolsets. |
 | **GET** | `/openai-endpoint/api/sessions` | **JWT (Owner)** | Lists active chat sessions. |
@@ -332,11 +339,17 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | **GET** | `/openai-endpoint/v1/runs/{run_id}` | **JWT (Owner)** | Polls workflow run status. |
 | **GET** | `/openai-endpoint/v1/runs/{run_id}/events`| **JWT (Owner)**| Streams workflow execution trace events. |
 | **POST** | `/openai-endpoint/v1/runs/{run_id}/approval`| **JWT (Owner)**| Submits approval/rejection for agent actions. |
+| **POST** | `/openai-endpoint/v1/runs/{run_id}/clarify`| **JWT (Owner)**| Submits the answer to a clarifying question asked by a run. |
 | **POST** | `/openai-endpoint/v1/runs/{run_id}/steer`| **JWT (Owner)**| Adds steering input to an active run. |
+| **POST** | `/openai-endpoint/v1/runs/{run_id}/resolve-unknown`| **JWT (Owner)**| Acknowledges a run whose outcome was lost with its owner process. |
 | **POST** | `/openai-endpoint/v1/runs/{run_id}/stop` | **JWT (Owner)** | Halts the execution run. |
 | **POST** | `/openai-endpoint/v1/responses` | **JWT (Owner)** | Runs a Responses API turn, optionally streaming it and storing the response for continuation. |
 | **GET** | `/openai-endpoint/v1/responses/{response_id}`| **JWT (Owner)**| Retrieves a response held in the API server's response store. |
 | **DELETE**| `/openai-endpoint/v1/responses/{response_id}`| **JWT (Owner)**| Deletes a response from the response store. |
+| **POST** | `/openai-endpoint/v1/room-members/invitations` | **JWT (Owner)** | Mints a short-lived room/profile grant for a trusted home gateway. |
+| **GET** | `/openai-endpoint/v1/room-members/capabilities` | **JWT (Owner)** | Returns this agent's room catalog. Authenticated upstream by the scoped grant instead of `API_SERVER_KEY`. |
+| **POST** | `/openai-endpoint/v1/room-members/grants/refresh` | **JWT (Owner)** | Refreshes a scoped grant. Authenticated upstream by that grant instead of `API_SERVER_KEY`. |
+| **POST** | `/openai-endpoint/v1/room-members/grants/revoke` | **JWT (Owner)** | Revokes the scoped grant that authenticates the request, used instead of `API_SERVER_KEY`. |
 | **POST** | `/openai-endpoint/api/platforms/{platform}/events` | Provider verifier | Receives adapter-specific platform events; authenticated by the target platform adapter rather than `API_SERVER_KEY`. |
 | **GET** | `/openai-endpoint/api/jobs` | **JWT (Owner)** | Lists all background/cron schedules. |
 | **POST** | `/openai-endpoint/api/jobs` | **JWT (Owner)** | Sets up a cron job. |
@@ -349,7 +362,9 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | **POST** | `/openai-endpoint/api/cron/fire` | NAS JWT | Receives a Chronos fire callback when cron support is available. |
 
 Every native route also has a `/openai-endpoint/p/{profile}/...` mirror for
-multiplexed Hermes profiles.
+multiplexed Hermes profiles. Any other path under
+`/openai-endpoint/p/{profile}/` is passed to that profile's messaging
+listener.
 
 ---
 
@@ -369,10 +384,11 @@ These listeners are created only when their platform integration is enabled. The
 | **POST** | `{configured BlueBubbles path}` | BlueBubbles password token | Handles incoming iMessage events. |
 | **POST** | `{configured Telegram path}` | Telegram secret token | Handles Telegram webhook updates when webhook mode is enabled. |
 | **POST** | `/api/messages` | Microsoft Bot Framework credentials | Handles incoming Microsoft Teams activities when the Teams plugin is enabled. |
+| **GET / POST** | `{configured WhatsApp Cloud path}` | Verify token / `X-Hub-Signature-256` | Verifies the callback URL and handles WhatsApp Cloud API events. |
 | **POST** | `/line/webhook` | LINE signature | Handles LINE events and validates `X-Line-Signature`. |
 | **GET** | `/line/webhook/health` | None | Health probe for an explicitly exposed LINE listener. |
 | **GET** | `/line/media/{token}/{filename}` | Opaque media token | Serves short-lived media generated for LINE delivery. |
-| **GET** | `/health` or `{configured health path}` | None | Health probe exposed by the generic webhook, Twilio, WeCom, MS Graph, BlueBubbles, and Teams listeners. |
+| **GET** | `/health` or `{configured health path}` | None | Health probe exposed by the generic webhook, Twilio, WeCom, MS Graph, BlueBubbles, WhatsApp Cloud, and Teams listeners. |
 
 ---
 
@@ -391,6 +407,7 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | **POST** | `/event/api/v1/crons/{cronjob_id}/pause`| **JWT (Owner)**| Relays pause command to Hermes agent. |
 | **POST** | `/event/api/v1/crons/{cronjob_id}/resume`| **JWT (Owner)**| Relays resume command to Hermes agent. |
 | **DELETE**| `/event/api/v1/crons/{cronjob_id}`| **JWT (Owner)**| Relays delete command to Hermes and purges DB logs. |
+| **DELETE**| `/event/api/v1/profiles`| **JWT (Owner)**| Purges the logs of every agent profile not in the given list (called by the sandbox manager). |
 | **GET** | `/event/api/v1/crons/{cronjob_id}/msgs`| **JWT (Owner)**| Lists recent messages/thinkings logs. |
 | **POST** | `/event/api/v1/crons/{cronjob_id}/read`| **JWT (Owner)**| Toggles read/unread state of a cron. |
 | **POST** | `/event/api/v1/crons/read-all`| **JWT (Owner)** | Marks all crons as read. |
