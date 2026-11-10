@@ -94,14 +94,14 @@
           <div class="hero-sky" :style="{ '--hero-scroll': heroScroll }">
             <div ref="heroCloud" class="hero-cloud" aria-hidden="true"></div>
             <svg
-              v-for="puff in puffs"
+              v-for="(puff, index) in puffs"
               :key="puff.left"
               class="hero-puff"
               :style="{
                 left: puff.left,
                 top: puff.top,
-                width: puff.width,
-                '--drift': puff.drift,
+                '--size': puff.size,
+                animationDelay: `${index * -7}s`,
               }"
               viewBox="0 0 64 36"
               aria-hidden="true"
@@ -245,7 +245,7 @@
                   <div class="flex justify-center">
                     <img
                       :src="freeModelsImg"
-                      class="w-auto h-auto max-w-full rounded-xl"
+                      class="w-full max-w-lg h-auto rounded-xl"
                       alt="Free Models"
                       loading="lazy"
                     />
@@ -864,14 +864,18 @@ const langItems = [
 const isScrolled = ref(false);
 // How far the hero has scrolled away: 0 at the page top, 1 after one full screen
 const heroScroll = ref(0);
-// Small sky clouds: place and width in the pinned sky,
-// and how far each drifts sideways over one full screen of scrolling
+// Small sky clouds: randomized positions and sizes within five areas of the pinned sky.
 const puffs = [
-  { left: "14%", top: "22%", width: "4rem", drift: "-6rem" },
-  { left: "82%", top: "20%", width: "4rem", drift: "8rem" },
-  { left: "8%", top: "74%", width: "3rem", drift: "-3rem" },
-  { left: "88%", top: "70%", width: "2.5rem", drift: "4rem" },
-];
+  { left: 7, top: 24 },
+  { left: 32, top: 13 },
+  { left: 78, top: 31 },
+  { left: 13, top: 67 },
+  { left: 84, top: 76 },
+].map((puff) => ({
+  left: `${puff.left + Math.random() * 8}%`,
+  top: `${puff.top + Math.random() * 8}%`,
+  size: `${2 + Math.random() * 2}rem`,
+}));
 const isDark = ref(true);
 const langMenu = ref();
 const pricingSection = ref(null);
@@ -1162,11 +1166,19 @@ onUnmounted(() => {
     scale(calc(1 - var(--hero-scroll) * 0.15));
 }
 
-/* Small sky clouds drift sideways as the page scrolls */
+/* Small sky clouds drift slowly sideways; scrolling down moves them up at different depths. */
 .hero-puff {
   position: absolute;
+  width: var(--size);
   fill: var(--p-surface-0);
-  transform: translateX(calc(var(--hero-scroll) * var(--drift)));
+  transform: translateY(calc(var(--hero-scroll) * var(--size) * -3));
+  animation: puff-drift 30s ease-in-out infinite alternate;
+}
+
+@keyframes puff-drift {
+  to {
+    translate: 1.5rem 0;
+  }
 }
 
 .p-dark .hero-puff {
@@ -1196,16 +1208,6 @@ onUnmounted(() => {
     radial-gradient(
       ellipse 22% 26% at 72% 64%,
       var(--p-surface-0) 85%,
-      transparent
-    ),
-    radial-gradient(
-      ellipse 20% 26% at 34% 40%,
-      var(--p-orange-200) 85%,
-      transparent
-    ),
-    radial-gradient(
-      ellipse 20% 26% at 62% 36%,
-      var(--p-pink-200) 85%,
       transparent
     );
   animation: hero-cloud-rise 3s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
@@ -1279,10 +1281,10 @@ onUnmounted(() => {
 }
 
 /* Lobsters standing on the top of the big bump of the center tile;
-   their feet (56px down the 72px image) sit 4px below the bump top */
+   their feet (56px down the 72px image) sit 16px below the bump top */
 .cloud-lobster {
   position: absolute;
-  top: -52px;
+  top: -40px;
   left: calc(50% - var(--cloud-unit) * 3.75);
   height: 72px;
   width: auto;
@@ -1327,6 +1329,11 @@ onUnmounted(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hero-puff {
+    animation: none;
+    transform: none;
+  }
+
   .pop {
     opacity: 1;
     transform: none;
