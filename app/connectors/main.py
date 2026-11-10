@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from typing import Dict, Any
 
 import uvicorn
-from fastapi import FastAPI, HTTPException, Header, Query
+from fastapi import FastAPI, HTTPException, Header, Query, Response
 from pydantic import BaseModel, Field
 
 import psycopg
@@ -585,9 +585,11 @@ def get_model_context():
 
 
 @app.get("/public/schema/{kind}")
-def get_schema(kind: str):
+def get_schema(kind: str, response: Response):
     if kind not in schema.SCHEMA:
         raise HTTPException(status_code=404, detail="Unsupported kind")
+    # The schema only changes with a deployment, so let clients keep it.
+    response.headers["Cache-Control"] = "public, max-age=3600"
     return schema.SCHEMA[kind]
 
 
