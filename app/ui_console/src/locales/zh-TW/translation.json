@@ -241,7 +241,7 @@
   "connect_computer": "安全連線",
   "reverse_ssh_notice": "「$t(connect_computer)」讓此沙箱中的 AI 助手能夠存取和操作你的電腦。存取權限僅限於此沙箱。",
   "reverse_ssh_description": "請在目標電腦（支援 MacOS, Windows, Linux）上下載並使用 CLI 指令進行連線，你需要用到以下資訊：",
-  "reverse_ssh_endpoint": "沙箱位址",
+  "reverse_ssh_endpoint": "沙箱接入碼",
   "rotate_key": "輪換金鑰",
   "key_copied_successfully": "已成功將金鑰複製到剪貼簿。",
   "err_fetch_reverse_ssh_key": "無法取得金鑰，請稍後再試。",

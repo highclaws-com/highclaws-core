@@ -241,7 +241,7 @@
   "connect_computer": "Conexión segura",
   "reverse_ssh_notice": "«$t(connect_computer)» permite que el asistente de IA de este sandbox acceda a tu ordenador y lo controle. El acceso está limitado a este sandbox.",
   "reverse_ssh_description": "Descarga y usa la CLI en el ordenador de destino (MacOS, Windows, Linux) para conectarte. Necesitarás la siguiente información:",
-  "reverse_ssh_endpoint": "Punto de conexión del sandbox",
+  "reverse_ssh_endpoint": "Código de acceso del sandbox",
   "rotate_key": "Rotar clave",
   "key_copied_successfully": "La clave se ha copiado correctamente en el portapapeles.",
   "err_fetch_reverse_ssh_key": "No se pudo obtener la clave. Inténtalo de nuevo más tarde.",

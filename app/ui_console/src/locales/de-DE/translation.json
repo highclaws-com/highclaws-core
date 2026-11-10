@@ -241,7 +241,7 @@
   "connect_computer": "Sicher verbinden",
   "reverse_ssh_notice": "„$t(connect_computer)“ ermöglicht dem KI-Assistenten in dieser Sandbox, auf Ihren Computer zuzugreifen und ihn zu bedienen. Der Zugriff ist auf diese Sandbox beschränkt.",
   "reverse_ssh_description": "Laden Sie auf dem Zielcomputer (MacOS, Windows, Linux) die CLI herunter und verbinden Sie sich damit. Sie benötigen folgende Informationen:",
-  "reverse_ssh_endpoint": "Sandbox-Endpunkt",
+  "reverse_ssh_endpoint": "Sandbox-Zugangscode",
   "rotate_key": "Schlüssel erneuern",
   "key_copied_successfully": "Schlüssel wurde erfolgreich in die Zwischenablage kopiert.",
   "err_fetch_reverse_ssh_key": "Schlüssel konnte nicht abgerufen werden. Bitte versuchen Sie es später erneut.",

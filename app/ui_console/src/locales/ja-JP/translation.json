@@ -241,7 +241,7 @@
   "connect_computer": "安全に接続",
   "reverse_ssh_notice": "「$t(connect_computer)」を使うと、このサンドボックス内の AI アシスタントがあなたのコンピューターにアクセスして操作できるようになります。アクセスはこのサンドボックスに限定されます。",
   "reverse_ssh_description": "接続先のコンピューター（MacOS, Windows, Linux に対応）で CLI をダウンロードし、コマンドで接続してください。以下の情報が必要です：",
-  "reverse_ssh_endpoint": "サンドボックスのエンドポイント",
+  "reverse_ssh_endpoint": "サンドボックスのアクセスコード",
   "rotate_key": "キーを再発行",
   "key_copied_successfully": "キーをクリップボードに正常にコピーしました。",
   "err_fetch_reverse_ssh_key": "キーを取得できませんでした。しばらくしてからもう一度お試しください。",
