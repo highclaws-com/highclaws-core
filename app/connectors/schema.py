@@ -215,21 +215,21 @@ SCHEMA: dict[str, list[dict[str, Any]]] = {
                 "home_channel_name": {"required": False, "validator": r"^.*$"},
             },
         },
-        {
-            "provider": "NaoNao",
-            "label": "NaoNao (闹闹)",
-            "identity": ["bot_token"],
-            "redacted": "bot_token",
-            "key": {
-                "bot_token": {"required": True, "validator": r"^nn_bot_[A-Za-z0-9_-]+$"},
-                "allow_all_users": ALLOW_ALL_USERS,
-                "allowed_users": {
-                    "required": False,
-                    "validator": r"^[^,\s]+(,[^,\s]+)*$",
-                    "disabled_when": "allow_all_users",
-                },
-            },
-        },
+        # {
+        #     "provider": "NaoNao",
+        #     "label": "NaoNao (闹闹)",
+        #     "identity": ["bot_token"],
+        #     "redacted": "bot_token",
+        #     "key": {
+        #         "bot_token": {"required": True, "validator": r"^nn_bot_[A-Za-z0-9_-]+$"},
+        #         "allow_all_users": ALLOW_ALL_USERS,
+        #         "allowed_users": {
+        #             "required": False,
+        #             "validator": r"^[^,\s]+(,[^,\s]+)*$",
+        #             "disabled_when": "allow_all_users",
+        #         },
+        #     },
+        # },
     ],
     "passwords": [
         {
