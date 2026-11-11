@@ -339,7 +339,7 @@ services:
           - node.labels.control == true
 
   model_pool:
-    image: eceasy/cli-proxy-api:v8.0.41
+    image: eceasy/cli-proxy-api:v8.0.67
     environment:
       - PGSTORE_DSN=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
       - PGSTORE_SCHEMA=model_pool
@@ -372,7 +372,7 @@ services:
   # Holds only OAuth logins; model_pool should send their requests here.
   # Add model_oauth_2, model_oauth_3, ... to scale to more nodes.
   model_oauth_1:
-    image: eceasy/cli-proxy-api:v8.0.41
+    image: eceasy/cli-proxy-api:v8.0.67
     environment:
       - PGSTORE_DSN=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
       - PGSTORE_SCHEMA=model_oauth_1
