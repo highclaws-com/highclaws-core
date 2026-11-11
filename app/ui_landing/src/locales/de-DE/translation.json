@@ -13,10 +13,13 @@
   "nav_qa": "FAQ",
   "back_to_console": "Zur Konsole",
   "login_register": "Registrieren / Anmelden",
-  "hero_title_prefix": "Dein täglicher ",
-  "hero_title_highlight": "KI-Assistent",
-  "hero_title_suffix": "",
-  "hero_desc": "Preiswert, rund um die Uhr online. Einfache Einrichtung und Sicherung. Eine ablenkungsfreie Oberfläche, verbunden mit deinem vertrauten Messenger.",
+  "hero_title_prefix": "",
+  "hero_title_highlight": "Deine eigene",
+  "hero_title_suffix": " Cloud-KI",
+  "hero_desc": [
+    "Open-Source-Cloud-Sandboxes für die Modelle deiner Wahl, rund um die Uhr online.",
+    "Verbinde dich über die Messenger, die du schon nutzt, und optional per privatem Tunnel mit deinen Computern."
+  ],
   "start_free": "Kostenlos testen",
   "value_title": "Bestes Preis-Leistungs-Verhältnis",
   "value_desc": [
@@ -131,7 +134,7 @@
   "waitlist_email_label": "Wähle eine E-Mail-Adresse für Verfügbarkeitsbenachrichtigungen. Wir informieren dich, wenn ein Platz frei wird.",
   "has_invite_code": "Ich habe einen Einladungscode",
   "use_invite_code": "Nutze einen Einladungscode",
-  "invite_trial_intro": "Du möchtest mehr ausprobieren? ",
+  "invite_trial_intro": "Noch mehr kostenlos testen? ",
   "invite_trial_more": " oder tritt unserer ",
   "discord_trial": "Discord-Community bei",
   "free_trial_checkout_note": "Du wirst zu einem sicheren Zahlungsanbieter eines Drittanbieters weitergeleitet. Hinweis: Der Testplan ist vollständig kostenlos; dieser Vorgang bestätigt nur seine Aktivierung.",

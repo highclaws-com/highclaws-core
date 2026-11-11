@@ -13,10 +13,13 @@
   "nav_qa": "Preguntas frecuentes",
   "back_to_console": "Volver a la consola",
   "login_register": "Registrarse / Iniciar sesión",
-  "hero_title_prefix": "Tu asistente de IA ",
-  "hero_title_highlight": "diario",
-  "hero_title_suffix": "",
-  "hero_desc": "Económico y en línea las 24 horas. Configuración y copias de seguridad sencillas. Una interfaz sin distracciones conectada a tu mensajería habitual.",
+  "hero_title_prefix": "",
+  "hero_title_highlight": "Tu propia",
+  "hero_title_suffix": " IA en la nube",
+  "hero_desc": [
+    "Sandboxes en la nube de código abierto para los modelos que elijas, en línea las 24 horas.",
+    "Conéctate desde las apps de mensajería que ya usas y, si quieres, con un túnel privado a tus ordenadores."
+  ],
   "start_free": "Prueba gratuita",
   "value_title": "La mejor relación calidad-precio",
   "value_desc": [
@@ -131,7 +134,7 @@
   "waitlist_email_label": "Elige un correo para los avisos de disponibilidad. Te avisaremos cuando haya una plaza.",
   "has_invite_code": "Tengo un código de invitación",
   "use_invite_code": "Usa un código de invitación",
-  "invite_trial_intro": "¿Quieres probar más? ",
+  "invite_trial_intro": "¿Quieres más pruebas gratuitas? ",
   "invite_trial_more": " o únete a nuestra ",
   "discord_trial": "comunidad de Discord",
   "free_trial_checkout_note": "Serás redirigido a una pasarela de pago segura de terceros. El plan de prueba es completamente gratuito; este proceso solo confirma su activación.",

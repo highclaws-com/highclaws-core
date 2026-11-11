@@ -13,10 +13,13 @@
   "nav_qa": "FAQ",
   "back_to_console": "Back to Console",
   "login_register": "Register / Log In",
-  "hero_title_prefix": "Your Daily ",
-  "hero_title_highlight": "AI Assistant",
-  "hero_title_suffix": "",
-  "hero_desc": "Budget-friendly, 24/7 online. Easy setup and backup. A distraction-free UI, connected to your familiar IM.",
+  "hero_title_prefix": "",
+  "hero_title_highlight": "Your own",
+  "hero_title_suffix": " cloud AI",
+  "hero_desc": [
+    "Open-source cloud sandboxes for the models you choose, online 24/7.",
+    "Connect via the messaging apps you already use, and optionally private tunnel to your local computers."
+  ],
   "start_free": "Free Trial",
   "value_title": "Ultimate Cost-Effectiveness",
   "value_desc": [
@@ -131,7 +134,7 @@
   "waitlist_email_label": "Choose an email for availability notifications. We’ll notify you when a spot opens.",
   "has_invite_code": "I have an invite code",
   "use_invite_code": "Use an invite code",
-  "invite_trial_intro": "Want more ways to try it out? ",
+  "invite_trial_intro": "Want more free trials? ",
   "invite_trial_more": " or join our ",
   "discord_trial": "Discord community",
   "free_trial_checkout_note": "You will be redirected to a secure third-party payment gateway. Note: The trial plan is completely free, and this process is only used to confirm the activation of the trial plan.",

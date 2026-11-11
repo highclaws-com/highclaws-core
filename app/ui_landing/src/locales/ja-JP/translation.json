@@ -13,10 +13,13 @@
   "nav_qa": "よくある質問",
   "back_to_console": "コンソールに戻る",
   "login_register": "登録 / ログイン",
-  "hero_title_prefix": "あなたの日常的な ",
-  "hero_title_highlight": "AI アシスタント",
-  "hero_title_suffix": "",
-  "hero_desc": "低コストで24時間オンライン。簡単なセットアップとバックアップ。邪魔のないUIで、使い慣れたチャットアプリと連携。",
+  "hero_title_prefix": "",
+  "hero_title_highlight": "あなただけの",
+  "hero_title_suffix": "クラウド AI",
+  "hero_desc": [
+    "お好きなモデルで使える、オープンソースのクラウドサンドボックス。24時間オンライン。",
+    "普段使っているチャットアプリから接続でき、必要に応じてプライベートトンネルでローカル PC にもつながります。"
+  ],
   "start_free": "無料トライアル",
   "value_title": "究極のコストパフォーマンス",
   "value_desc": [
@@ -131,7 +134,7 @@
   "waitlist_email_label": "通知を受け取るメールアドレスを選択してください。サーバーに空きができ次第、お知らせします。",
   "has_invite_code": "招待コードを持っています",
   "use_invite_code": "招待コードをご利用いただく",
-  "invite_trial_intro": "もっと試してみたい方は、",
+  "invite_trial_intro": "無料トライアルをもっと利用したい方は、",
   "invite_trial_more": "か、",
   "discord_trial": "Discordコミュニティにご参加ください",
   "free_trial_checkout_note": "安全なサードパーティ決済ページに遷移します。注意：お試しプランは完全に無料であり、このプロセスはお試しプランの有効化を確認するためだけに使用されます。",

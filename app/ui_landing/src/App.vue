@@ -119,7 +119,11 @@
                 >{{ t("hero_title_suffix") }}
               </h1>
               <p class="hero-description">
-                {{ t("hero_desc") }}
+                <span
+                  v-for="(line, index) in t('hero_desc', { returnObjects: true })"
+                  :key="index"
+                  class="block"
+                >{{ line }}</span>
               </p>
               <div class="flex flex-col items-center gap-4">
                 <div class="flex items-center justify-center gap-4">
@@ -1190,7 +1194,7 @@ onUnmounted(() => {
 .hero-cloud {
   position: absolute;
   inset-inline: max(8%, calc(50% - 26rem));
-  top: 40%;
+  top: 10%;
   height: 42%;
   pointer-events: none;
   filter: blur(1rem);
@@ -1459,13 +1463,10 @@ onUnmounted(() => {
 }
 
 .hero-description {
-  width: 100%;
-  max-width: 38rem;
   margin: 0;
   color: var(--p-text-muted-color);
   font-size: clamp(1.0625rem, 2vw, 1.25rem);
   line-height: 1.85;
-  text-wrap: balance;
 }
 
 .fixed-toolbar {

@@ -13,10 +13,13 @@
   "nav_qa": "常見問題",
   "back_to_console": "返回控制台",
   "login_register": "註冊 / 登入",
-  "hero_title_prefix": "你的日常 ",
-  "hero_title_highlight": "AI 助手",
-  "hero_title_suffix": "",
-  "hero_desc": "價格親民，全天候在線。設定與備份都很簡單。簡潔無干擾的介面，連結你熟悉的通訊軟體。",
+  "hero_title_prefix": "",
+  "hero_title_highlight": "屬於你",
+  "hero_title_suffix": "的雲端 AI",
+  "hero_desc": [
+    "為你選擇的模型提供開源雲端沙箱，全天候在線",
+    "透過你熟悉的通訊軟體連接，還可選用私密通道連接本機電腦"
+  ],
   "start_free": "免費試用",
   "value_title": "極致性價比",
   "value_desc": [

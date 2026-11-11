@@ -13,10 +13,13 @@
   "nav_qa": "FAQ",
   "back_to_console": "Retour à la console",
   "login_register": "S'inscrire / Se connecter",
-  "hero_title_prefix": "Votre ",
-  "hero_title_highlight": "Assistant IA",
-  "hero_title_suffix": " Quotidien",
-  "hero_desc": "À bas prix, en ligne 24/7. Configuration et sauvegarde faciles. Une interface sans distraction, connectée à votre messagerie habituelle.",
+  "hero_title_prefix": "",
+  "hero_title_highlight": "Votre propre",
+  "hero_title_suffix": " IA cloud",
+  "hero_desc": [
+    "Des bacs à sable cloud open source pour les modèles de votre choix, en ligne 24 h/24.",
+    "Connectez-vous via les messageries que vous utilisez déjà et, en option, à vos ordinateurs par un tunnel privé."
+  ],
   "start_free": "Essai gratuit",
   "value_title": "Un rapport qualité-prix inégalé",
   "value_desc": [
@@ -131,7 +134,7 @@
   "waitlist_email_label": "Choisissez l’adresse e-mail à laquelle vous souhaitez recevoir la notification. Nous vous avertirons dès qu’une place se libérera.",
   "has_invite_code": "J’ai un code d’invitation",
   "use_invite_code": "Utilisez un code d’invitation",
-  "invite_trial_intro": "Envie d’en essayer davantage ? ",
+  "invite_trial_intro": "Envie d’autres essais gratuits ? ",
   "invite_trial_more": " ou rejoignez notre ",
   "discord_trial": "communauté Discord",
   "free_trial_checkout_note": "Vous allez être redirigé vers une plateforme de paiement tierce sécurisée. Remarque : Le forfait d'essai est entièrement gratuit et ce processus sert uniquement à confirmer l'activation du forfait d'essai.",

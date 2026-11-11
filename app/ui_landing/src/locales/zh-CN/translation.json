@@ -13,10 +13,13 @@
   "nav_qa": "常见问题",
   "back_to_console": "返回控制台",
   "login_register": "注册 / 登录",
-  "hero_title_prefix": "你的日常 ",
-  "hero_title_highlight": "AI 助手",
-  "hero_title_suffix": "",
-  "hero_desc": "价格亲民，全天候在线。轻松设置与备份。无干扰的极简界面，连接你熟悉的即时通讯软件。",
+  "hero_title_prefix": "",
+  "hero_title_highlight": "属于你",
+  "hero_title_suffix": "的云端 AI",
+  "hero_desc": [
+    "为你选择的模型提供开源云端沙箱，全天候在线",
+    "通过你熟悉的通讯软件连接，还可选用私密通道连接本地电脑"
+  ],
   "start_free": "免费试用",
   "value_title": "极致性价比",
   "value_desc": [
