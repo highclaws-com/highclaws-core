@@ -1000,6 +1000,10 @@ const onCreateClick = () => {
         } catch {
           throw new Error('err_oauth_json_invalid')
         }
+        // Accept the whole ~/.codex/auth.json as well as its inner "tokens" object.
+        if (key?.tokens && typeof key.tokens === 'object') {
+          key = key.tokens
+        }
       } else {
         key = { key: authValue }
       }
