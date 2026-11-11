@@ -121,6 +121,7 @@
                   v-model="modelPackageDialog.amount"
                   mode="currency"
                   currency="USD"
+                  currencyDisplay="narrowSymbol"
                   :maxFractionDigits="0"
                   :min="1"
                   :max="1000"
@@ -718,9 +719,11 @@ const fetchJson = async (url, options = {}) => {
   return response.json()
 }
 
+// Everything is billed in USD, so show the plain "$" rather than the locale's "US$" or "$US"
 const formatMoney = (cents, currency = 'USD') => new Intl.NumberFormat(undefined, {
   style: 'currency',
-  currency
+  currency,
+  currencyDisplay: 'narrowSymbol'
 }).format(cents / 100)
 
 const formatJoinedAt = (value) => dayjs(value).format('LL')
