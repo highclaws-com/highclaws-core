@@ -289,12 +289,13 @@ hc admin swarm label-node <node-id-or-hostname> model_oauth=1
 ```
 
 At `https://model-oauth-1.example.com/management.html`, replace the `unset`
-API key with a random key, set `disable-cooling` to `false`, then log in to
-each OAuth account.
+API key with a random key, then log in to each OAuth account.
 
 At `https://model-pool.example.com/management.html`, add your provider API
 keys. To serve the OAuth models, also add a provider with the base URL
 `http://model_oauth_1:8317` and the key you just set.
+Apply the [suggested cooling setup](ModelPool.md#suggested-cooling-setup)
+in both management pages.
 
 `model-pool` runs one copy per node, and the gateway uses consistent hashing
 on the `Authorization` header to send each key's requests to a fixed copy.

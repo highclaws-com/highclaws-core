@@ -152,43 +152,60 @@ public, so replace the `unset` API key right after the first deploy.
 One-time setup, in the management pages:
 
 1. In `https://model-oauth-1.<domain>/management.html`: replace the `unset`
-   API key with a random key, set `disable-cooling` to `false` (see below),
-   then log in to each OAuth account.
+   API key with a random key, then log in to each OAuth account.
 2. In `https://model-pool.<domain>/management.html`: delete the OAuth logins.
    Add a provider pointing to `http://model_oauth_1:8317` with that key, using
-   the key group that matches each login's API format. Then restart
-   `model_pool` (see above).
+   the key group that matches each login's API format. Apply the suggested
+   cooling setup below, then restart `model_pool` (see above).
 
 A login changed in `model_oauth_1` needs no restart: it has only one replica.
 
-## Cooling: on in `model_oauth_1`, off in `model_pool`
+## Suggested cooling setup
 
 Cooling rests an upstream credential after it fails (e.g. a 429), so new
 requests try other credentials first. It applies only to upstream credentials
 (OAuth logins and provider keys), never to the user keys billing syncs from
 `ModelKeys`.
 
-`model_oauth_1` has cooling on (`disable-cooling: false`). It holds several
-logins per model and picks among them. Example with two Claude logins:
+Enable cooling where CPA selects actual upstream credentials; disable it on
+the provider entries that forward to the OAuth service:
+
+| Location | Suggested setting |
+| --- | --- |
+| `model_pool` global config | Enable cooling (`disable-cooling: false`) |
+| Direct API providers in `model_pool` | Advanced runtime policy → Cooling → Inherit |
+| Every provider entry pointing to `model_oauth_1` | Advanced runtime policy → Cooling → Disable cooling (`disable-cooling: true`) |
+| `model_oauth_1` global config | Enable cooling (`disable-cooling: false`) |
+| Individual OAuth logins | Inherit |
+
+Apply the bridge exception to every matching provider group, including
+OpenAI-compatible groups and endpoints with a `/v1` suffix. A provider's
+explicit cooling policy overrides the global setting; Inherit follows its
+parent group, then the global setting.
+
+Inside `model_oauth_1`, cooling rests an exhausted login while other logins
+remain eligible. Example with two Claude logins:
 
 ```
 claude-0d9cce7a-....json returns 429 -> it rests until its quota resets
                                      -> the request retries on claude-1675c5ec-....json -> 200
 ```
 
-`model_pool` has cooling off (`disable-cooling: true`, the
-`app/model_pool/config.yaml` seed). Each OAuth model has a single upstream
-key there, the one pointing to `http://model_oauth_1:8317`, and
-`model_oauth_1` returns an error only after all its logins for that model
-failed. Cooling that key would block the model for every user on that
-replica, even after `model_oauth_1` recovers, with no other key to fall
-back to.
+In `model_pool`, cooling a bridge key would exclude the OAuth service for
+the affected model on that replica, potentially even after the service
+recovers. The singleton already manages individual account cooldowns.
+Direct API providers inherit enabled cooling so failed keys rest between
+requests.
 
-Both services start from the same seed, so `model_oauth_1` needs
-`disable-cooling` set to `false` in its management page (stored in
-`model_oauth_1.config_store`). `hc admin models monitor-pool-replicas` prints
-the setting per replica of each service listed in `model_pools` in
-`secrets/cli.json`, e.g. `["model_pool", "model_oauth_1"]`.
+Both services use the seed in `app/model_pool/config.yaml`; apply the
+suggested settings in their management pages, stored in each service's
+`config_store`. `hc admin models monitor-pool-replicas` prints effective
+cooling (`*` enabled, blank disabled) beside each entry's priority and call counts,
+using provider overrides. Every pool shows a `global_cooling` row;
+OAuth accounts use that global setting.
+It queries each replica
+directly and reports config consistency for each service listed in
+`model_pools` in `secrets/cli.json`, e.g. `["model_pool", "model_oauth_1"]`.
 
 ## End-to-end testing workflow
 
