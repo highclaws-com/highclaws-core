@@ -163,7 +163,7 @@
           </div>
         </section>
 
-        <!-- Cloud band: features and pricing -->
+        <!-- Cloud band: features, local connection and pricing -->
         <div class="cloud-band">
         <div class="cloud-edge">
           <img
@@ -475,59 +475,75 @@
           </div>
         </section>
 
-        <!-- Pricing Section -->
-        <PricingSection ref="pricingSection" :is-dark="isDark" />
-
-        </div>
-
-        <!-- Main background: local connection -->
-        <div class="cloud-band">
-        <!-- Local Connection Section -->
+        <!-- Local Connection Section: a local monitor joined to a cloud by a private tunnel -->
         <section
           id="local-connection"
-          class="w-full max-w-3xl mx-auto px-4 py-12 md:py-20"
+          class="w-full max-w-6xl mx-auto px-4 py-12 md:py-20"
         >
-          <h2
-            class="text-3xl md:text-4xl font-black text-center tracking-tight text-surface-900 dark:text-surface-0 mb-6"
-          >
+          <h2 class="section-title !mb-16">
             {{ t("local_connection_title") }}
           </h2>
-          <div class="overflow-hidden rounded-xl">
+          <!-- Scene: cloud and monitor. Mobile stacks them top-down;
+               desktop lays them out reversed: monitor low on the left, cloud high on the right -->
+          <div ref="localScene" class="local-scene">
+          <!-- Tunnel: a dashed line from the screen's center to the moving cloud's center, redrawn every frame
+               by swayCloud. It comes first, so the cloud and the monitor draw over its ends. -->
+          <svg class="local-tunnel-line" aria-hidden="true">
+            <line ref="tunnelLine" />
+          </svg>
+          <!-- The hero puff, outlined: stroked circles underneath, plain fills on top hide the inner overlaps -->
+          <svg ref="localCloud" class="local-cloud" viewBox="-2 -2 68 40" aria-hidden="true">
+            <g class="local-cloud-outline">
+              <circle cx="14" cy="22" r="12" />
+              <circle cx="32" cy="16" r="16" />
+              <circle cx="50" cy="22" r="12" />
+            </g>
+            <circle cx="14" cy="22" r="12" />
+            <circle cx="32" cy="16" r="16" />
+            <circle cx="50" cy="22" r="12" />
+          </svg>
+          <div class="local-monitor">
+          <div ref="localScreen" class="local-monitor-screen">
             <!-- Terminal Content -->
-            <div class="bg-[var(--p-zinc-900)] p-4 md:p-6 font-mono text-sm md:text-base">
-              <p class="m-0 mb-3 text-slate-300">
+            <div class="h-full flex flex-col justify-center gap-4 bg-[var(--p-zinc-900)] p-4 md:p-5 font-mono text-sm">
+              <p class="m-0 text-slate-300">
                 {{ t("agent_prompt_instruction") }}
               </p>
-              <div
-                class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4"
-              >
-                <code
-                  class="flex-1 flex items-center gap-2 text-green-400 break-all"
+              <code class="flex gap-2 text-green-400 break-all">
+                <span class="text-slate-500 select-none">&gt;</span>
+                <a
+                  :href="CLI_REPO_URL"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="hover:underline"
+                  >{{ CLI_REPO_URL }}</a
                 >
-                  <span class="text-slate-500 select-none">&gt;</span>
-                  <a
-                    :href="CLI_REPO_URL"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="hover:underline"
-                    >{{ CLI_REPO_URL }}</a
-                  >
-                </code>
-                <Button
-                  :label="
-                    isAgentPromptCopied
-                      ? t('agent_prompt_copied')
-                      : t('agent_prompt_copy')
-                  "
-                  :icon="isAgentPromptCopied ? 'pi pi-check' : 'pi pi-copy'"
-                  size="small"
-                  class="shrink-0"
-                  @click="copyAgentPrompt"
-                />
-              </div>
+              </code>
+              <Button
+                :label="
+                  isAgentPromptCopied
+                    ? t('agent_prompt_copied')
+                    : t('agent_prompt_copy')
+                "
+                :icon="isAgentPromptCopied ? 'pi pi-check' : 'pi pi-copy'"
+                size="small"
+                class="self-start"
+                @click="copyAgentPrompt"
+              />
             </div>
           </div>
+            <div class="local-monitor-neck"></div>
+            <div class="local-monitor-base"></div>
+          </div>
+          <!-- Lock and closed eye, kept at the tunnel's midpoint by swayCloud -->
+          <span ref="tunnelBadge" class="local-tunnel-badge" aria-hidden="true">
+            <i class="pi pi-lock" /><i class="pi pi-eye-slash" />
+          </span>
+          </div>
         </section>
+
+        <!-- Pricing Section -->
+        <PricingSection ref="pricingSection" :is-dark="isDark" />
 
         </div>
 
@@ -966,8 +982,33 @@ const navLinkClass = computed(() => [
 ])
 
 // Hero cloud motion: an idle sway, plus an offset that eases toward the mouse.
+// The local connection cloud copies the same motion at a quarter of the distance, so it stays near the tunnel end.
 // mouse: where the mouse is on the screen, from -0.5 (left or top edge) to 0.5 (right or bottom edge)
 const heroCloud = ref(null);
+const localCloud = ref(null);
+const localScene = ref(null);
+const localScreen = ref(null);
+const tunnelLine = ref(null);
+const tunnelBadge = ref(null);
+
+// Tunnel: join the screen's center to the moving cloud's center, in scene coordinates,
+// and keep the badge at the line's midpoint
+const drawTunnel = () => {
+  const scene = localScene.value.getBoundingClientRect();
+  const screen = localScreen.value.getBoundingClientRect();
+  const cloud = localCloud.value.getBoundingClientRect();
+  const x1 = screen.left + screen.width / 2 - scene.left;
+  const y1 = screen.top + screen.height / 2 - scene.top;
+  const x2 = cloud.left + cloud.width / 2 - scene.left;
+  const y2 = cloud.top + cloud.height / 2 - scene.top;
+  const line = tunnelLine.value;
+  line.setAttribute("x1", x1);
+  line.setAttribute("y1", y1);
+  line.setAttribute("x2", x2);
+  line.setAttribute("y2", y2);
+  tunnelBadge.value.style.left = `${(x1 + x2) / 2}px`;
+  tunnelBadge.value.style.top = `${(y1 + y2) / 2}px`;
+};
 const mouse = { x: 0, y: 0 };
 const cloudOffset = { x: 0, y: 0 };
 let swayTime = 0;
@@ -989,6 +1030,11 @@ const swayCloud = () => {
   const scale = 1 + Math.sin(swayTime * 0.5) * 0.03 + heroScroll.value * 0.4;
   heroCloud.value.style.transform =
     `translate(${x}px, ${y}px) rotate(${rotate}deg) scale(${scale})`;
+  const localX = Math.sin(swayTime * 1.3) * 45 + cloudOffset.x;
+  const localY = Math.cos(swayTime * 0.9) * 27 + cloudOffset.y;
+  localCloud.value.style.transform =
+    `translate(${localX / 4}px, ${localY / 4}px) rotate(${rotate}deg)`;
+  drawTunnel();
   swayFrame = requestAnimationFrame(swayCloud);
 };
 
@@ -1295,16 +1341,6 @@ onUnmounted(() => {
   transform: translateX(-50%);
 }
 
-.section-title {
-  margin: 0;
-  text-align: center;
-  font-size: clamp(2.5rem, 7vw, 5rem);
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  text-transform: uppercase;
-}
-
 /* Pop-in: waits tilted and small below its place, then springs past it
    and settles at its resting tilt once the page adds .pop-in */
 .pop {
@@ -1460,6 +1496,119 @@ onUnmounted(() => {
 
 .media-card:nth-child(4) {
   top: 9.5rem;
+}
+
+/* Local connection scene, in source order: tunnel line, cloud, monitor, badge.
+   Later elements draw on top, so the cloud and monitor cover the line's ends.
+   --ink: every outline; --bezel: the monitor body. Mobile stacks the cloud above the monitor. */
+.local-scene {
+  --ink: var(--p-surface-950);
+  --bezel: var(--p-surface-200);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7rem;
+}
+
+.p-dark .local-scene {
+  --ink: var(--p-sky-400);
+  --bezel: var(--p-surface-700);
+}
+
+.local-monitor {
+  position: relative;
+  width: 100%;
+  max-width: 30rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Bezel padding 0.75rem plus 3px border; the terminal inside keeps a 16:10 screen */
+.local-monitor-screen {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  padding: 0.75rem;
+  border: 3px solid var(--ink);
+  border-radius: 1.5rem;
+  background: var(--bezel);
+}
+
+.local-monitor-screen > div {
+  overflow: auto;
+  border-radius: 0.9rem;
+}
+
+.local-monitor-neck {
+  width: 3.5rem;
+  height: 1.5rem;
+  border-inline: 3px solid var(--ink);
+  background: var(--bezel);
+}
+
+.local-monitor-base {
+  width: 9rem;
+  height: 0.9rem;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: var(--bezel);
+}
+
+/* Tunnel: covers the whole scene; its line endpoints are set in scene pixels by drawTunnel */
+.local-tunnel-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: var(--ink);
+  stroke-width: 3px;
+  stroke-dasharray: 10 8;
+}
+
+/* Centered on the point drawTunnel gives in left and top */
+.local-tunnel-badge {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.4rem 0.7rem;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: var(--p-yellow-300);
+  color: var(--p-surface-950);
+  white-space: nowrap;
+}
+
+/* Floating cloud: sways like the hero mist (transform set by swayCloud) */
+.local-cloud {
+  position: relative;
+  flex: none;
+  width: 12rem;
+  fill: var(--p-surface-0);
+}
+
+.local-cloud-outline {
+  stroke: var(--ink);
+  stroke-width: 3px;
+}
+
+/* Desktop: the row is reversed, so the cloud sits high on the right
+   and the monitor, pushed down 8rem, low on the left, with the space between them stretched wide */
+@media (min-width: 768px) {
+  .local-scene {
+    flex-direction: row-reverse;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .local-monitor {
+    margin-top: 8rem;
+  }
+
+  .local-cloud {
+    width: 16rem;
+  }
 }
 
 .hero-description {
