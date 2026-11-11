@@ -294,8 +294,7 @@ API key with a random key, then log in to each OAuth account.
 At `https://model-pool.example.com/management.html`, add your provider API
 keys. To serve the OAuth models, also add a provider with the base URL
 `http://model_oauth_1:8317` and the key you just set.
-Apply the [suggested cooling setup](ModelPool.md#suggested-cooling-setup)
-in both management pages.
+Apply the [routing and cooling setup](ModelPool.md) in both management pages.
 
 `model-pool` runs one copy per node, and the gateway uses consistent hashing
 on the `Authorization` header to send each key's requests to a fixed copy.
