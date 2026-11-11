@@ -62,7 +62,19 @@ Request error rules:
 - a plain HTTP `400` is a client fault; CPA will not cool or fail over;
 - if an upstream reports a credential problem as `400`, add a rule on that
   provider: status `400`, match type "Contains text", condition is a
-  distinctive part of the upstream message, action "Continue and cool down".
+  distinctive part of the upstream message, action "Continue and cool down";
+- a plain HTTP `429` quota error is not covered by
+  `transient-error-cooldown-seconds` (that setting only covers 408 and
+  5xx/timeouts); CPA cools the key by its own quota backoff, which starts
+  around 1 s and doubles per repeated failure up to a 30 min cap, so the key
+  re-fails long before a multi-day quota window resets;
+- an upstream that is itself a pool (e.g. an OAuth bridge) answers an
+  exhausted quota with `429` `model_cooldown` and a `Retry-After` header of
+  the real reset time (can be days), but the Gemini path drops that hint, so
+  add a rule on the bridge key: status `429`, match type "Contains text",
+  condition a distinctive part of the message (e.g. "quota reached"), action
+  "Continue and cool down". The key is then force-cooled by CPA's own backoff
+  and the request fails over instead of dying immediately.
 
 After any config or credential change, restart every pool replica:
 
@@ -98,7 +110,7 @@ hc admin models monitor-pool-replicas
 ```
 
 - `*` cooling enabled
-- `#` currently cooling (OpenAI-compatible provider keys)
+- `#` currently cooling (provider keys, OpenAI-compatible keys, and OAuth files)
 - `ok/total +retry` calls and effective retry
 - `global_cooling`, `global_retry`, `global_cooldown_seconds` global values
 - `config diverged` means replicas disagree; restart all pool replicas
