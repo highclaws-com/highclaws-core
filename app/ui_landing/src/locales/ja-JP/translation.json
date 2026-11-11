@@ -7,7 +7,7 @@
   "agent_prompt_instruction": "以下をローカル AI アシスタントに送ると、ローカルで CLI を実行してくれます。すると、待機中のクラウド AI アシスタントがあなたのコンピュータに接続できるようになり、ブラウザプロキシやファイル同期、リモートデスクトップなどが使えます。",
   "agent_prompt_copy": "ローカル AI アシスタントにコピー",
   "agent_prompt_copied": "コピーしました",
-  "local_connection_title": "ローカル接続",
+  "local_connection_title": "ローカルに接続",
   "nav_features": "機能",
   "nav_pricing": "料金プラン",
   "nav_qa": "よくある質問",

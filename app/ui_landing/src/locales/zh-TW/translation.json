@@ -7,7 +7,7 @@
   "agent_prompt_instruction": "把以下內容傳送給你的本機 AI 助手，讓它在本機執行 CLI；隨時待命的雲端 AI 助手就能連上你的電腦，比如瀏覽器代理、檔案同步、遠端桌面等等。",
   "agent_prompt_copy": "複製給本機 AI 助手",
   "agent_prompt_copied": "已複製",
-  "local_connection_title": "本機連線",
+  "local_connection_title": "連接本機",
   "nav_features": "功能",
   "nav_pricing": "價格",
   "nav_qa": "常見問題",

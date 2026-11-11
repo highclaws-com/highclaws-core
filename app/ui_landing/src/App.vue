@@ -1341,6 +1341,17 @@ onUnmounted(() => {
   transform: translateX(-50%);
 }
 
+/* Big heading for the showcase sections: features and local connection */
+.section-title {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(2.5rem, 7vw, 5rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+}
+
 /* Pop-in: waits tilted and small below its place, then springs past it
    and settles at its resting tilt once the page adds .pop-in */
 .pop {

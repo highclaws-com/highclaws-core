@@ -7,7 +7,7 @@
   "agent_prompt_instruction": "Sende Folgendes an deinen lokalen KI-Assistenten, der die CLI lokal ausführt; so kann sich dein Cloud-KI-Assistent, stets bereit, mit deinem Computer verbinden – etwa für Browser-Proxy, Dateisynchronisierung, Remotedesktop und mehr.",
   "agent_prompt_copy": "Für lokalen KI-Assistenten kopieren",
   "agent_prompt_copied": "Kopiert",
-  "local_connection_title": "Lokale Verbindung",
+  "local_connection_title": "Verbinde deinen Computer",
   "nav_features": "Funktionen",
   "nav_pricing": "Preise",
   "nav_qa": "FAQ",

@@ -7,7 +7,7 @@
   "agent_prompt_instruction": "把以下内容发送给你的本地 AI 助手，让它在本地运行 CLI；随时待命的云端 AI 助手就能连上你的电脑，比如浏览器代理、文件同步、远程桌面等等。",
   "agent_prompt_copy": "复制给本地 AI 助手",
   "agent_prompt_copied": "已复制",
-  "local_connection_title": "本地连接",
+  "local_connection_title": "连接本地",
   "nav_features": "功能特性",
   "nav_pricing": "产品定价",
   "nav_qa": "常见问题",

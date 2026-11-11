@@ -7,7 +7,7 @@
   "agent_prompt_instruction": "Envía lo siguiente a tu asistente de IA local, que ejecutará el CLI en local; así, tu asistente de IA en la nube, siempre en espera, podrá conectarse a tu ordenador para cosas como el proxy del navegador, la sincronización de archivos, el escritorio remoto y mucho más.",
   "agent_prompt_copy": "Copiar al asistente de IA local",
   "agent_prompt_copied": "Copiado",
-  "local_connection_title": "Conexión local",
+  "local_connection_title": "Conecta tu ordenador",
   "nav_features": "Funciones",
   "nav_pricing": "Precios",
   "nav_qa": "Preguntas frecuentes",
