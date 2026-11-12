@@ -7,6 +7,7 @@ matched by the base URL of its upstream entry. MODEL_REMAPPINGS adds
 custom model aliases; only its HighClaws entries are written to billing prices.
 """
 import json
+import os
 import tomllib
 import urllib.request
 from pathlib import Path
@@ -16,6 +17,8 @@ CLAWSHELL = ROOT / "app/sandbox_model_proxy/clawshell.toml"
 CONTEXT_OUTPUT = ROOT / "app/connectors/models_context.json"
 PRICING_OUTPUT = ROOT / "app/billing/model_pricing.json"
 MODELS_DEV_URL = "https://models.dev/api.json"
+# Monthly model quota per plan quantity, also advertised on the landing page.
+MODEL_TOKENS_MONTHLY_USD = float(os.environ["MODEL_TOKENS_MONTHLY_USD"])
 
 # Models exposed by an upstream pool may use IDs that do not exist in
 # models.dev. Keep those IDs exact and explicitly point each one at the
@@ -171,8 +174,9 @@ def update_model_contexts(models: dict, registry: dict) -> None:
 
 def update_model_pricing(registry: dict) -> None:
     current = json.loads(PRICING_OUTPUT.read_text())
+    monthly = round(MODEL_TOKENS_MONTHLY_USD * 1_000_000)
     pricing = {
-        "quota_per_plan_quantity": current["quota_per_plan_quantity"],
+        "quota_per_plan_quantity": {"_": monthly, "free_trial": monthly // 20},
         "_": current["_"],
     }
     for model_id, source in MODEL_REMAPPINGS["highclaws"].items():

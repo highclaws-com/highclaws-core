@@ -1,7 +1,7 @@
 {
   "quota_per_plan_quantity": {
-    "_": 20000000,
-    "free_trial": 10000000
+    "_": 50000000,
+    "free_trial": 2500000
   },
   "_": {
     "input_price": 0.14,
