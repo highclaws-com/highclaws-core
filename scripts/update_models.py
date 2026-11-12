@@ -23,11 +23,11 @@ MODELS_DEV_URL = "https://models.dev/api.json"
 MODEL_REMAPPINGS = {
     "highclaws": {
         "gemini-3.8-flash-high": "google/gemini-3.8-flash",
-        "hcopus-5-5": "anthropic/claude-opus-5-5",
-        "hcfable-5-2": "anthropic/claude-fable-5-2",
+        "fzwz-opus-5-5": "anthropic/claude-opus-5-5",
+        "fzwz-fable-5-2": "anthropic/claude-fable-5-2",
+        "fzwz-gpt-6-astra": "openai/gpt-6-astra",
         "gpt-6.1-sol": "openai/gpt-6.1-sol",
         "gpt-6.1-terra": "openai/gpt-6.1-terra",
-        "gpt-6-astra": "openai/gpt-6-astra",
         "deepseek-flash": "deepseek/deepseek-flash",
         "glm-5.3-flash": "zai/glm-5.3-flash",
         "mimo-v2.6-flash": "xiaomi/mimo-v2.6-flash",
