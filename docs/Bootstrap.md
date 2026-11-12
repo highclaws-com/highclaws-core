@@ -347,7 +347,7 @@ It writes the models to `secrets/models/<MODEL_POOL_PROVIDER>.json` and runs
 and `secrets/models/context.json`. Then upload them to the swarm
 nodes and restart the services that read them:
 ```sh
-hc admin deploy --models
+hc admin deploy --model-listing
 ```
 Run both again whenever you add or change an in-plan model. These files are
 not in git, so no image is rebuilt.

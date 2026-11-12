@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CLAWSHELL = ROOT / "app/sandbox_model_proxy/clawshell.toml"
-# Not in git; `hc admin deploy --models` uploads them to the services.
+# Not in git; `hc admin deploy --model-listing` uploads them to the services.
 CONTEXT_OUTPUT = ROOT / "secrets/models/context.json"
 PRICING_OUTPUT = ROOT / "secrets/models/pricing.json"
 MODELS_DEV_URL = "https://models.dev/api.json"

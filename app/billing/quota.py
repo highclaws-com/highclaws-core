@@ -188,7 +188,7 @@ def mock_s3_usage(uid, used_s3_cents):
 
 @functools.cache
 def _load_model_pricing():
-    # Read once; `hc admin deploy --models` restarts billing after an update.
+    # Read once; `hc admin deploy --model-listing` restarts billing after an update.
     with open(
         os.environ.get("MODEL_PRICING_PATH", "/models/pricing.json"),
         encoding="utf-8",

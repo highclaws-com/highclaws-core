@@ -81,7 +81,7 @@ and credential. Do not commit a populated `real_key`.
    `vk-profile-{profile}` mapping with that agent's credential.
 4. Refresh `secrets/models/context.json` using
    `hc admin models fetch-shared-models`, which runs
-   `scripts/update_models.py`, then apply it with `hc admin deploy --models`.
+   `scripts/update_models.py`, then apply it with `hc admin deploy --model-listing`.
    Providers listed in models.dev are matched by upstream URL.
 
 ### CPA request header passthrough memo
