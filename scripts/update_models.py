@@ -3,9 +3,12 @@
 
 Provider names come from the [[keys]] virtual keys in clawshell.toml (that's
 what sandbox_mgr sends as `provider`); the models.dev block for each key is
-matched by the base URL of its upstream entry. MODEL_REMAPPINGS adds
-custom model aliases; only its HighClaws entries are written to billing prices.
+matched by the base URL of its upstream entry. --selfhost-model-alias adds
+custom model aliases of the self-hosted provider named by the file's base
+name (e.g. secrets/highclaws.json -> "highclaws"); only those are written to
+billing prices.
 """
+import argparse
 import json
 import os
 import tomllib
@@ -20,26 +23,6 @@ MODELS_DEV_URL = "https://models.dev/api.json"
 # Monthly model quota per plan quantity, also advertised on the landing page.
 MODEL_TOKENS_MONTHLY_USD = float(os.environ["MODEL_TOKENS_MONTHLY_USD"])
 
-# Models exposed by an upstream pool may use IDs that do not exist in
-# models.dev. Keep those IDs exact and explicitly point each one at the
-# authoritative models.dev provider/model whose metadata it inherits.
-MODEL_REMAPPINGS = {
-    "highclaws": {
-        "gemini-3.8-flash-high": "google/gemini-3.8-flash",
-        "fzwz-opus-5-5": "anthropic/claude-opus-5-5",
-        "fzwz-fable-5-2": "anthropic/claude-fable-5-2",
-        "fzwz-gpt-6-astra": "openai/gpt-6-astra",
-        "gpt-6.1-sol": "openai/gpt-6.1-sol",
-        "gpt-6.1-terra": "openai/gpt-6.1-terra",
-        "deepseek-flash": "deepseek/deepseek-flash",
-        "glm-5.3-flash": "zai/glm-5.3-flash",
-        "mimo-v2.6-flash": "xiaomi/mimo-v2.6-flash",
-        "minimax-m3.1-flash": "minimax/MiniMax-M3.1-Flash",
-        "highclaws-flash": "deepseek/deepseek-flash",
-        "highclaws-pro": "openai/gpt-6.1-sol",
-    },
-}
-
 
 def norm_model_id(model_id: str) -> str:
     # "minimax/minimax-m2.5:free" -> "minimax-m2.5"
@@ -50,7 +33,7 @@ def norm_url(url: str) -> str:
     return url.lower().rstrip("/").removesuffix("/v1").rstrip("/")
 
 
-def configured_models(config: dict, registry: dict) -> dict:
+def configured_models(config: dict, registry: dict, remappings: dict) -> dict:
     """Build project provider/model names mapped to models.dev source names.
 
     Example input, abbreviated::
@@ -146,8 +129,8 @@ def configured_models(config: dict, registry: dict) -> dict:
     # ClawShell upstream. For example, the public HighClaws alias
     # "gpt-5.6-sol" explicitly inherits metadata from "openai/gpt-5.6-sol".
     # These mappings are also the sole ground truth for CPA-supported models.
-    for target_provider, remappings in MODEL_REMAPPINGS.items():
-        models.setdefault(target_provider, {}).update(remappings)
+    for target_provider, aliases in remappings.items():
+        models.setdefault(target_provider, {}).update(aliases)
 
     return models
 
@@ -172,14 +155,14 @@ def update_model_contexts(models: dict, registry: dict) -> None:
     print(f"wrote {CONTEXT_OUTPUT}")
 
 
-def update_model_pricing(registry: dict) -> None:
+def update_model_pricing(registry: dict, provider: str, aliases: dict) -> None:
     current = json.loads(PRICING_OUTPUT.read_text())
     monthly = round(MODEL_TOKENS_MONTHLY_USD * 1_000_000)
     pricing = {
         "quota_per_plan_quantity": {"_": monthly, "free_trial": monthly // 20},
         "_": current["_"],
     }
-    for model_id, source in MODEL_REMAPPINGS["highclaws"].items():
+    for model_id, source in aliases.items():
         cost = source_model(registry, source).get("cost") or {}
         if "input" not in cost or "output" not in cost:
             continue
@@ -193,21 +176,33 @@ def update_model_pricing(registry: dict) -> None:
         ):
             if source_key in cost:
                 model_pricing[target_key] = cost[source_key]
-        pricing[f"highclaws/{model_id}"] = model_pricing
+        pricing[f"{provider}/{model_id}"] = model_pricing
 
     PRICING_OUTPUT.write_text(json.dumps(pricing, indent=2) + "\n")
     print(f"wrote {PRICING_OUTPUT}")
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--selfhost-model-alias",
+        type=Path,
+        default=ROOT / "secrets/highclaws.json",
+        help='JSON of {"alias": "models.dev provider/model"}; '
+        "its file base name is the provider (default: %(default)s)",
+    )
+    args = parser.parse_args()
+    provider = args.selfhost_model_alias.stem
+    aliases = json.loads(args.selfhost_model_alias.read_text())
+
     config = tomllib.loads(CLAWSHELL.read_text())
     req = urllib.request.Request(MODELS_DEV_URL, headers={"User-Agent": "curl/8.5.0"})
     with urllib.request.urlopen(req, timeout=30) as resp:
         registry = json.loads(resp.read().decode("utf-8"))
 
-    models = configured_models(config, registry)
+    models = configured_models(config, registry, {provider: aliases})
     update_model_contexts(models, registry)
-    update_model_pricing(registry)
+    update_model_pricing(registry, provider, aliases)
 
 
 if __name__ == "__main__":
