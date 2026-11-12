@@ -2,6 +2,18 @@
   <div class="app-container">
     <!-- Navbar -->
     <Toolbar class="header-glass">
+      <template #start>
+        <Button
+          as="a"
+          href="/"
+          text
+          rounded
+          :aria-label="t('homepage')"
+          v-tooltip.bottom="t('homepage')"
+        >
+          <img :src="siteLogo" class="site-logo" alt="" />
+        </Button>
+      </template>
       <template #end>
         <div class="actions-group">
           <Button
@@ -60,13 +72,18 @@ import Toolbar from 'primevue/toolbar'
 import Button from 'primevue/button'
 import Menu from 'primevue/menu'
 import Card from 'primevue/card'
+import Tooltip from 'primevue/tooltip'
 import { useRoute } from 'vue-router'
+
+const vTooltip = Tooltip
 
 const { i18next, t } = useTranslation()
 const route = useRoute()
 const primevue = usePrimeVue()
 
 // Assets
+// Same logo as the ui_landing toolbar, for visual consistency
+import siteLogo from '@/assets/highclaws-icon.png'
 import clawNormalImage from '@/assets/cute-claw-normal.png'
 import clawUsernameImage from '@/assets/cute-claw-username.png'
 import clawPasswordImage from '@/assets/cute-claw-password.png'
@@ -201,6 +218,12 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 1.5rem;
+}
+
+/* Same size as the ui_landing toolbar logo (w-6 h-6) */
+.site-logo {
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 /* Main Layout */
