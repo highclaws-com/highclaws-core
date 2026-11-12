@@ -40,6 +40,7 @@ if (import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true') {
     if (scenario === 'trial') {
       plan.value = { monthly_quota__trial_hours: 1 }
       trial.value = {
+        month_trial_started_at: new Date().toISOString(),
         monthly_trial_seconds: 3600,
         trial_used_seconds: 0,
         trial_exhausted: false
@@ -69,6 +70,9 @@ const notice = computed(() => {
   if (!['active', 'trialing'].includes(subscription.value.paygate_status)) return null
 
   if (trial.value?.monthly_trial_seconds != null) {
+    // The trial clock starts once the user or an associated account has a
+    // live sandbox (billing enforcer's trial heartbeat); null until then.
+    if (trial.value.month_trial_started_at == null) return null
     const left = trial.value.monthly_trial_seconds - trial.value.trial_used_seconds
     return {
       key: 'trial_ends_notice',
@@ -108,7 +112,14 @@ async function refresh() {
   trial.value = usage.data
 
   let delay = HOUR
-  if (notice.value?.key === 'trial_ends_notice') {
+  if (
+    trial.value?.monthly_trial_seconds != null
+    && trial.value.month_trial_started_at == null
+  ) {
+    // Trial not started yet: check often so the notice appears soon after
+    // the first sandbox starts the trial clock.
+    delay = MINUTE
+  } else if (notice.value?.key === 'trial_ends_notice') {
     const remaining = dayjs.duration(
       trial.value.monthly_trial_seconds - trial.value.trial_used_seconds,
       'seconds'
