@@ -321,6 +321,17 @@ To open the console as the admin:
 hc admin jwt --uid 1
 ```
 Then, on the AI Models page, add each in-plan model you offer, with the
-platform's own pool as the provider.
+platform's own pool (`MODEL_POOL_PROVIDER`) as the provider. Users never see
+the Token field of these models, so put the [models.dev](https://models.dev)
+model it is priced as there instead, e.g. `openai/gpt-4o`.
+
+Then pull the prices of those models:
+```sh
+hc admin models fetch-shared-models
+```
+It writes the models to `secrets/<MODEL_POOL_PROVIDER>.json` and runs
+`scripts/update_models.py`, which updates `app/billing/model_pricing.json`
+and `app/connectors/models_context.json`. Deploy again to apply them. Run it
+again whenever you add or change an in-plan model.
 
 See [ModelPool.md](ModelPool.md) for details.
