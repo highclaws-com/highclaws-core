@@ -23,7 +23,7 @@
     "period": " / month / compute unit",
     "features": [
       "At least 25 GiB storage + 4 GiB usable memory in an always-online sandbox",
-      "Includes $20 worth of model tokens each month",
+      "Includes ${{modelTokensMonthlyUsd}} worth of model tokens each month",
       "Bring your own model provider: Codex, OpenRouter, Zen, Hermes, Mimo, and more",
       "Headed stealth browser with real-time sharing and tab isolation",
       "Cloud file browser with Rsync and WebDAV sync protocol support",

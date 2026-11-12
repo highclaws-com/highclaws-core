@@ -25,7 +25,7 @@
   "value_desc": [
     "Eine dedizierte Cloud-Sandbox mit mindestens 4 GiB nutzbarem Arbeitsspeicher, die mit lokalen Setups mithalten kann und KI komplexe Aufgaben rund um die Uhr erledigen lässt",
     "Mindestens 25 GiB lokale CoW-Worktrees, damit dein KI-Assistent nicht durch Dateioperationen ausgebremst wird",
-    "Enthält jeden Monat sofort nutzbare Modell-Tokens im Wert von 20 US-Dollar. Eigene Modelle und Schlüssel werden ebenfalls unterstützt; die Container-Isolation schützt deine Schlüssel",
+    "Enthält jeden Monat sofort nutzbare Modell-Tokens im Wert von {{modelTokensMonthlyUsd}} US-Dollar. Eigene Modelle und Schlüssel werden ebenfalls unterstützt; die Container-Isolation schützt deine Schlüssel",
     "Und das zu Preisen weit unter dem Marktdurchschnitt, damit ein KI-Assistent wirklich zugänglich wird"
   ],
   "cost_comparison_title": "Monatlich günstig, viel Leistung",
@@ -55,7 +55,7 @@
     },
     {
       "q": "Warum HighClaws statt eines KI-Produkts zum Programmieren wählen?",
-      "a": "Coding-Agent-Produkte wie Claude Code, Codex oder Google Antigravity verwenden sehr leistungsfähige Modelle und eignen sich für anspruchsvolle technische Aufgaben. Für alltägliche Aufgaben sowie einfache Software- oder Webprojekte erfüllen jedoch viele kosteneffiziente Modelle bereits die meisten Anforderungen.\n\nHighClaws wählt Modellanbieter mit besonders gutem Preis-Leistungs-Verhältnis aus und enthält monatlich Modell-Tokens im Wert von 20 US-Dollar. Für 11,99 US-Dollar pro Monat erhältst du außerdem mindestens 25 GiB Cloud-Speicher, jederzeitigen Zugriff von mehreren Geräten und einen rund um die Uhr verfügbaren Cloud-KI-Assistenten.\n\nViele Coding-Produkte setzen technische Erfahrung, komplexe Konfigurationen und Kommandozeilenarbeit voraus. HighClaws richtet sich an Menschen ohne technischen Hintergrund und bietet eine aufgeräumte Oberfläche mit allen wichtigen Funktionen eines KI-Assistenten. Bei höheren Modellanforderungen werden auch Codex-Tokens unterstützt."
+      "a": "Coding-Agent-Produkte wie Claude Code, Codex oder Google Antigravity verwenden sehr leistungsfähige Modelle und eignen sich für anspruchsvolle technische Aufgaben. Für alltägliche Aufgaben sowie einfache Software- oder Webprojekte erfüllen jedoch viele kosteneffiziente Modelle bereits die meisten Anforderungen.\n\nHighClaws wählt Modellanbieter mit besonders gutem Preis-Leistungs-Verhältnis aus und enthält monatlich Modell-Tokens im Wert von {{modelTokensMonthlyUsd}} US-Dollar. Für 11,99 US-Dollar pro Monat erhältst du außerdem mindestens 25 GiB Cloud-Speicher, jederzeitigen Zugriff von mehreren Geräten und einen rund um die Uhr verfügbaren Cloud-KI-Assistenten.\n\nViele Coding-Produkte setzen technische Erfahrung, komplexe Konfigurationen und Kommandozeilenarbeit voraus. HighClaws richtet sich an Menschen ohne technischen Hintergrund und bietet eine aufgeräumte Oberfläche mit allen wichtigen Funktionen eines KI-Assistenten. Bei höheren Modellanforderungen werden auch Codex-Tokens unterstützt."
     },
     {
       "q": "Auf welchem Agenten- oder Harness-Framework basiert HighClaws? Warum nicht OpenClaw?",
@@ -67,7 +67,7 @@
     },
     {
       "q": "Wie hält HighClaws trotz des niedrigen Preises die Qualität hoch?",
-      "a": "HighClaws wählt Modellanbieter mit besonders gutem Preis-Leistungs-Verhältnis aus und enthält monatlich Modell-Tokens im Wert von 20 US-Dollar. Der vollständige Tarif für 11,99 US-Dollar pro Monat umfasst außerdem mindestens 25 GiB Cloud-Speicher, jederzeitigen Zugriff von mehreren Geräten und einen rund um die Uhr verfügbaren Cloud-KI-Assistenten.\n\nWir investieren in Architektur, Online-Sicherheit und Nutzererlebnis. Für die Isolation der Sandboxes verwenden wir bewährte KVM-virtuelle Maschinen. Im Vergleich zu einigen Micro-VM-Ansätzen kann der Start einige Minuten dauern, dafür erhalten wir eine kleinere Angriffsfläche, starke Trennung zwischen Nutzern und niedrigere Entwicklungskosten.\n\nEine bewusst einfache Oberfläche sowie sorgfältig ausgewählte, ausgereifte Abhängigkeiten und Dienste halten die Cloud-Mehrwertkosten niedrig, ohne das Kernerlebnis oder die Sicherheit zu beeinträchtigen."
+      "a": "HighClaws wählt Modellanbieter mit besonders gutem Preis-Leistungs-Verhältnis aus und enthält monatlich Modell-Tokens im Wert von {{modelTokensMonthlyUsd}} US-Dollar. Der vollständige Tarif für 11,99 US-Dollar pro Monat umfasst außerdem mindestens 25 GiB Cloud-Speicher, jederzeitigen Zugriff von mehreren Geräten und einen rund um die Uhr verfügbaren Cloud-KI-Assistenten.\n\nWir investieren in Architektur, Online-Sicherheit und Nutzererlebnis. Für die Isolation der Sandboxes verwenden wir bewährte KVM-virtuelle Maschinen. Im Vergleich zu einigen Micro-VM-Ansätzen kann der Start einige Minuten dauern, dafür erhalten wir eine kleinere Angriffsfläche, starke Trennung zwischen Nutzern und niedrigere Entwicklungskosten.\n\nEine bewusst einfache Oberfläche sowie sorgfältig ausgewählte, ausgereifte Abhängigkeiten und Dienste halten die Cloud-Mehrwertkosten niedrig, ohne das Kernerlebnis oder die Sicherheit zu beeinträchtigen."
     },
     {
       "q": "Ich chatte nur gelegentlich mit KI. Warum brauche ich einen KI-Assistenten, der rund um die Uhr bereitsteht?",

@@ -23,7 +23,7 @@
     "period": " / 월 / 컴퓨팅 유닛",
     "features": [
       "최소 25 GiB 저장소 + 4 GiB의 사용 가능한 메모리를 갖춘 상시 온라인 샌드박스",
-      "매월 20달러 상당의 모델 토큰 포함",
+      "매월 {{modelTokensMonthlyUsd}}달러 상당의 모델 토큰 포함",
       "Codex, OpenRouter, Zen, Hermes, Mimo 등 자체 모델 제공자 사용",
       "그래픽 인터페이스를 갖춘 스텔스 브라우저로 실시간 공유 및 탭 격리 지원",
       "Rsync와 WebDAV를 지원하는 클라우드 파일 브라우저",

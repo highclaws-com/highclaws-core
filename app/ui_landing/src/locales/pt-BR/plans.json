@@ -23,7 +23,7 @@
     "period": " / mês / unidade de computação",
     "features": [
       "Pelo menos 25 GiB de armazenamento + 4 GiB de memória utilizável em um ambiente sempre disponível",
-      "Inclui US$ 20 em tokens de modelos por mês",
+      "Inclui US$ {{modelTokensMonthlyUsd}} em tokens de modelos por mês",
       "Use seus provedores: Codex, OpenRouter, Zen, Hermes, Mimo e mais",
       "Navegador furtivo com interface gráfica, compartilhamento em tempo real e isolamento de abas",
       "Navegador de arquivos na nuvem com Rsync e WebDAV",

@@ -31,6 +31,7 @@ import esPlans from './locales/es-ES/plans.json'
 import ptPlans from './locales/pt-BR/plans.json'
 
 const supportEmail = String(import.meta.env.VITE_SUPPORT_EMAIL || '').trim()
+const modelTokensMonthlyUsd = String(import.meta.env.VITE_MODEL_TOKENS_MONTHLY_USD || '').trim()
 
 i18next
   .use(LanguageDetector)
@@ -55,7 +56,7 @@ i18next
         caches: ['localStorage', 'cookie'],
       },
       interpolation: {
-        defaultVariables: { supportEmail },
+        defaultVariables: { supportEmail, modelTokensMonthlyUsd },
       },
   })
   .then(() => initCookieConsent(i18next))
