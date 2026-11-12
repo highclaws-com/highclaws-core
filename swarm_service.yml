@@ -369,6 +369,32 @@ services:
       # resolves directly to task overlay IPs for gateway consistent hashing.
       endpoint_mode: dnsrr
 
+  # GET /v1/models, /v1/models/<id>, /v1beta/models, /v1beta/models/<id>
+  model_list:
+    image: python:3.14.9-slim-trixie
+    working_dir: /app
+    volumes:
+      - ./app/model_pool/list_models.py:/app/list_models.py:ro
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
+    entrypoint:
+      - "bash"
+      - "-c"
+      - |
+        pip install --no-cache-dir psycopg[binary]==3.3.6
+        python list_models.py
+    networks:
+      - gateway_net
+      - proxy_net
+    deploy:
+      labels:
+        gateway.route: v1/models, v1beta/models
+        gateway.host: model-pool.${GATEWAY_DOMAIN}
+        gateway.methods: '["GET"]'
+        gateway.preserve_uri: 'true'
+        gateway.port: 8000
+
   # Holds only OAuth logins; model_pool should send their requests here.
   # Add model_oauth_2, model_oauth_3, ... to scale to more nodes.
   model_oauth_1:
