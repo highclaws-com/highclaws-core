@@ -1011,7 +1011,8 @@ const onCreateClick = () => {
         method: 'post',
         url: `${apiPrefix}models`,
         data: {
-          name: modelId.split('/').pop(),
+          // The admin's (uid 1) models are shared; "_" hides a new one from users until renamed.
+          name: (currentUserUid.value === 1 ? '_' : '') + modelId.split('/').pop(),
           provider: providerOption.value,
           model_id: modelId,
           upstream_overwrite: baseUrl ? `openai:${baseUrl}` : null,
