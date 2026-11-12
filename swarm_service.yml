@@ -690,6 +690,8 @@ services:
     build:
       context: ./app/connectors
       dockerfile: Dockerfile
+    volumes:
+      - ./secrets/models:/models:ro
     environment:
       - PYTHONUNBUFFERED=1
       - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
@@ -769,6 +771,8 @@ services:
     build:
       context: ./app/billing
       dockerfile: Dockerfile
+    volumes:
+      - ./secrets/models:/models:ro
     environment:
       - PYTHONUNBUFFERED=1
       - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
@@ -804,6 +808,8 @@ services:
       context: ./app/billing
       dockerfile: Dockerfile
     command: ["python", "worker.py"]
+    volumes:
+      - ./secrets/models:/models:ro
     environment:
       - PYTHONUNBUFFERED=1
       - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db

@@ -11,7 +11,7 @@ from s3 import mock_s3_usage as mock_s3_usage_file
 
 DB_URL = os.environ["DB_URL"]
 LIKELY_ACTIVE_STATUSES = ("active", "trialing", "past_due")
-# Provider prefix of model_pricing.json keys: alias "pool-flash" is
+# Provider prefix of pricing.json keys: alias "pool-flash" is
 # billed as "{MODEL_POOL_PROVIDER}/pool-flash".
 MODEL_POOL_PROVIDER = os.environ.get("MODEL_POOL_PROVIDER")
 
@@ -188,9 +188,9 @@ def mock_s3_usage(uid, used_s3_cents):
 
 @functools.cache
 def _load_model_pricing():
-    # The file is baked into the image, so it cannot change while running.
+    # Read once; `hc admin deploy --models` restarts billing after an update.
     with open(
-        os.environ.get("MODEL_PRICING_PATH", "/app/model_pricing.json"),
+        os.environ.get("MODEL_PRICING_PATH", "/models/pricing.json"),
         encoding="utf-8",
     ) as f:
         return json.load(f)

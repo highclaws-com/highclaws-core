@@ -5,7 +5,7 @@ Provider names come from the [[keys]] virtual keys in clawshell.toml (that's
 what sandbox_mgr sends as `provider`); the models.dev block for each key is
 matched by the base URL of its upstream entry. --selfhost-model-alias adds
 custom model aliases of the self-hosted provider named by the file's base
-name (e.g. secrets/highclaws.json -> "highclaws"); only those are written to
+name (e.g. secrets/models/highclaws.json -> "highclaws"); only those are written to
 billing prices.
 """
 import argparse
@@ -17,8 +17,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CLAWSHELL = ROOT / "app/sandbox_model_proxy/clawshell.toml"
-CONTEXT_OUTPUT = ROOT / "app/connectors/models_context.json"
-PRICING_OUTPUT = ROOT / "app/billing/model_pricing.json"
+# Not in git; `hc admin deploy --models` uploads them to the services.
+CONTEXT_OUTPUT = ROOT / "secrets/models/context.json"
+PRICING_OUTPUT = ROOT / "secrets/models/pricing.json"
 MODELS_DEV_URL = "https://models.dev/api.json"
 # Monthly model quota per plan quantity, also advertised on the landing page.
 MODEL_TOKENS_MONTHLY_USD = float(os.environ["MODEL_TOKENS_MONTHLY_USD"])
@@ -187,7 +188,7 @@ def main() -> None:
     parser.add_argument(
         "--selfhost-model-alias",
         type=Path,
-        default=ROOT / "secrets/highclaws.json",
+        default=ROOT / "secrets/models/highclaws.json",
         help='JSON of {"alias": "models.dev provider/model"}; '
         "its file base name is the provider (default: %(default)s)",
     )

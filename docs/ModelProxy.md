@@ -79,10 +79,10 @@ and credential. Do not commit a populated `real_key`.
    `/v1/chat/completions` becomes `/provider/v1/chat/completions` upstream.
    `app/sandbox_mgr/file_config.py` reads this template to create each agent's
    `vk-profile-{profile}` mapping with that agent's credential.
-4. Refresh `app/connectors/models_context.json` using
+4. Refresh `secrets/models/context.json` using
    `hc admin models fetch-shared-models`, which runs
-   `scripts/update_models.py`. Providers listed in models.dev are matched by
-   upstream URL.
+   `scripts/update_models.py`, then apply it with `hc admin deploy --models`.
+   Providers listed in models.dev are matched by upstream URL.
 
 ### CPA request header passthrough memo
 

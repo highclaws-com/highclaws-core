@@ -247,7 +247,8 @@ the user's open `BillingUsage.used_quota__model_tokens`:
 The model name is the alias the client requested, e.g. `highclaws/pool-flash`.
 Deleting a sandbox keeps its usage, because the counters live in the database.
 
-`app/billing/model_pricing.json` defines dollar-per-million-token prices; its
+`secrets/models/pricing.json`, mounted at `/models` and applied with
+`hc admin deploy --models`, defines dollar-per-million-token prices; its
 `_` entry is the fallback for models without an explicit entry. Cache read and
 write tokens fall back to the input price when a model has no cache price.
 `GET /api/v1/quota/free-model` returns the used amount and the quota; the

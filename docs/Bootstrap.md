@@ -234,6 +234,19 @@ hc admin swarm post-updates
 
 ## Deploy the Stack
 
+`billing` and `connectors` read `secrets/models/`, which is not in git.
+Create it before the first deploy, from the models.dev data alone:
+```sh
+mkdir -p secrets/models
+echo '{}' > secrets/models/<MODEL_POOL_PROVIDER>.json
+echo '{"_": {"input_price": 0.14, "output_price": 0.28}}' > secrets/models/pricing.json
+MODEL_TOKENS_MONTHLY_USD=20 python3 scripts/update_models.py \
+    --selfhost-model-alias secrets/models/<MODEL_POOL_PROVIDER>.json
+hc admin deploy --secrets
+```
+In-plan models fill these in later; see [Offer In-Plan
+Models](#offer-in-plan-models-optional).
+
 > [!WARNING]
 > If sandboxes from an old cluster still exist, restore its Step CA before the
 > first stack deploy. Otherwise the first deploy creates a new CA, and those
@@ -329,9 +342,14 @@ Then pull the prices of those models:
 ```sh
 hc admin models fetch-shared-models
 ```
-It writes the models to `secrets/<MODEL_POOL_PROVIDER>.json` and runs
-`scripts/update_models.py`, which updates `app/billing/model_pricing.json`
-and `app/connectors/models_context.json`. Deploy again to apply them. Run it
-again whenever you add or change an in-plan model.
+It writes the models to `secrets/models/<MODEL_POOL_PROVIDER>.json` and runs
+`scripts/update_models.py`, which updates `secrets/models/pricing.json`
+and `secrets/models/context.json`. Then upload them to the swarm
+nodes and restart the services that read them:
+```sh
+hc admin deploy --models
+```
+Run both again whenever you add or change an in-plan model. These files are
+not in git, so no image is rebuilt.
 
 See [ModelPool.md](ModelPool.md) for details.
