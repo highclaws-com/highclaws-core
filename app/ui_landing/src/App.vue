@@ -1278,11 +1278,17 @@ onUnmounted(() => {
   --band-fill: var(--sky-fill);
   position: relative;
   z-index: 1;
-  background: var(--band-fill);
+  /* Pixel dots: a 3px checker over the sky */
+  --dots: repeating-conic-gradient(
+      color-mix(in srgb, var(--cloud-fill) 25%, transparent) 0 25%,
+      transparent 0 50%
+    )
+    0 0 / 6px 6px;
+  background: var(--dots), var(--band-fill);
 }
 
 #hero + .cloud-band {
-  background: linear-gradient(
+  background: var(--dots), linear-gradient(
     to bottom,
     var(--cloud-fill),
     var(--sky-fill) 5rem
