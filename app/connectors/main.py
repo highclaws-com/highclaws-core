@@ -271,6 +271,7 @@ def rename_table_record(
 @app.post("/api/v1/models")
 def add_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
     validate_name(payload.name)
+    payload.key = adaptors.normalize_model_key(payload.auth_method, payload.key)
 
     try:
         exclusive_key, redacted_token = adaptors.model_keys(

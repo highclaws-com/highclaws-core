@@ -13,6 +13,27 @@ def _redact_token(token: str) -> str:
     return f"{token[:6]}...{token[-6:]}"
 
 
+def normalize_model_key(auth_method: str, key: dict[str, Any]) -> dict[str, Any]:
+    """Accept a Grok CLI ~/.grok/auth.json as an xAI OAuth key.
+
+    That file holds one entry per login, e.g.
+    {"https://auth.x.ai::<client_id>": {"key": <access token>,
+    "refresh_token": ..., "expires_at": ..., "email": ..., ...}};
+    keep only the tokens, in the shape ClawShell's xai.json expects.
+    """
+    if auth_method != "oauth_xai" or "refresh_token" in key:
+        return key
+    entries = [v for k, v in key.items() if k.startswith("https://auth.x.ai::")]
+    entry = entries[0] if entries else key
+    if not isinstance(entry, dict) or "key" not in entry:
+        return key
+    tokens = {"access_token": entry["key"], "refresh_token": entry.get("refresh_token")}
+    if entry.get("expires_at"):
+        # Lets ClawShell refresh an expired access token before using it.
+        tokens["expires_at"] = entry["expires_at"]
+    return tokens
+
+
 def model_keys(
     provider: str,
     model_id: str,
