@@ -213,6 +213,7 @@ import { useToast } from 'primevue/usetoast'
 
 import highclawsIcon from '../assets/highclaws.svg'
 import mimoIcon from '../assets/mimo.svg'
+import xaiIcon from '../assets/xai.svg'
 import nousIcon from '../assets/nous.svg'
 import openaiIcon from '../assets/openai.svg'
 import opencodeZenIcon from '../assets/opencode.ico'
@@ -281,6 +282,7 @@ const modelProviderIcon = (provider) => {
     'opencode-go': opencodeZenIcon,
     commandcode: commandcodeIcon,
     'openai-codex': openaiIcon,
+    'xai-oauth': xaiIcon,
     highclaws: highclawsIcon,
     'mimo-tokenplan': mimoIcon
   }

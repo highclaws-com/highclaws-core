@@ -55,7 +55,7 @@
     },
     {
       "q": "相比较帮助写代码的 AI 产品，为什么选择 HighClaws？",
-      "a": "当今的 AI 已经足够通用。市面上的代码类 AI 产品（Coding Agent），比如 Claude Code、Codex、Google Antigravity 等，基于极为强大的模型，拥有很强的推理能力。对于日常任务和不复杂的软件或网页开发，我们认为市面上许多高性价比模型已经能够满足大多数使用需求。\n\nHighClaws 精选市面上高性价比的模型提供商，每月包含价值 {{modelTokensMonthlyUsd}} 美元的模型 Token。每月只需 11.99 美元，还能获得至少 25 GiB 云盘、多设备随时访问，以及 24 小时在线的云端 AI 助手。\n\n代码类 AI 产品通常要求用户具备一定的技术能力，涉及复杂配置和命令行操作。HighClaws 面向非技术用户，用简洁界面提供 AI 助手的所有重要功能；对于模型能力有更高要求的用户，我们也支持接入 Codex 令牌。"
+      "a": "当今的 AI 已经足够通用。市面上的代码类 AI 产品（Coding Agent），比如 Claude Code、Codex、Google Antigravity 等，基于极为强大的模型，拥有很强的推理能力。对于日常任务和不复杂的软件或网页开发，我们认为市面上许多高性价比模型已经能够满足大多数使用需求。\n\nHighClaws 精选市面上高性价比的模型提供商，每月包含价值 {{modelTokensMonthlyUsd}} 美元的模型 Token。每月只需 11.99 美元，还能获得至少 25 GiB 云盘、多设备随时访问，以及 24 小时在线的云端 AI 助手。\n\n代码类 AI 产品通常要求用户具备一定的技术能力，涉及复杂配置和命令行操作。HighClaws 面向非技术用户，用简洁界面提供 AI 助手的所有重要功能；对于模型能力有更高要求的用户，我们也支持接入 Codex 和 Grok 令牌。"
     },
     {
       "q": "HighClaws 是基于什么代理或者 Harness 框架？为何不用 OpenClaw？",

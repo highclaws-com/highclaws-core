@@ -504,6 +504,7 @@ import larkIcon from './assets/lark.svg'
 import lineIcon from './assets/line.png'
 import buzzIcon from './assets/buzz.svg'
 import mimoIcon from './assets/mimo.svg'
+import xaiIcon from './assets/xai.svg'
 import highclawsIcon from './assets/highclaws.svg'
 import bitwardenIcon from './assets/bitwarden.svg'
 import onepasswordIcon from './assets/onepassword.svg'
@@ -587,6 +588,7 @@ const modelProviderIcon = (provider) => {
     'opencode-go': opencodeZenIcon,
     commandcode: commandcodeIcon,
     'openai-codex': openaiIcon,
+    'xai-oauth': xaiIcon,
     highclaws: highclawsIcon,
     'mimo-tokenplan': mimoIcon,
   }
@@ -885,7 +887,7 @@ const modelProviderOptions = computed(() => providerSchemas.value.Models.map((en
     ...(entry.fields.upstream_overwrite
       ? { base_url: { required: entry.fields.upstream_overwrite.required } }
       : {}),
-    ...(entry.auth_method === 'oauth_codex'
+    ...(entry.auth_method.startsWith('oauth_')
       ? { oauth_token: { required: true, multiline: true } }
       : { api_token: entry.key.key }),
     model_id: entry.fields.model_id
@@ -994,11 +996,14 @@ const onCreateClick = () => {
       const baseUrl = String(createForm.keyValues.base_url || '').trim()
       const authValue = String(createForm.keyValues.oauth_token || createForm.keyValues.api_token || '').trim()
       let key
-      if (authMethod === 'oauth_codex') {
+      if (authMethod.startsWith('oauth_')) {
         try {
           key = JSON.parse(authValue)
         } catch {
           throw new Error('err_oauth_json_invalid')
+        }
+        if (authMethod === 'oauth_xai') {
+          key = key?.providers?.['xai-oauth'] ?? key
         }
         // Accept the whole ~/.codex/auth.json as well as its inner "tokens" object.
         if (key?.tokens && typeof key.tokens === 'object') {

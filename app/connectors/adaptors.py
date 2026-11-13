@@ -32,7 +32,7 @@ def model_keys(
     model_key = None
     if auth_method == "token":
         model_key = key.get("key")
-    elif auth_method == "oauth_codex":
+    elif auth_method in ("oauth_codex", "oauth_xai"):
         for key_field in ("refresh_token", "id_token", "access_token"):
             model_key = key.get(key_field)
             if model_key:

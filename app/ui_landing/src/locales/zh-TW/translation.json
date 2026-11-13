@@ -55,7 +55,7 @@
     },
     {
       "q": "為什麼要選擇 HighClaws，而不是專門寫程式的 AI 產品？",
-      "a": "Claude Code、Codex 與 Google Antigravity 等程式代理產品使用非常強大的模型，適合高難度技術工作。對日常任務與不複雜的軟體或網站開發而言，許多高性價比模型已足以滿足大多數需求。\n\nHighClaws 精選市面上高性價比的模型供應商，每月包含價值 {{modelTokensMonthlyUsd}} 美元的模型 Token。每月只需 11.99 美元，還能獲得至少 25 GiB 雲端儲存空間、隨時從多部裝置存取，以及全天候在線的雲端 AI 助手。\n\n許多程式產品需要技術背景、複雜設定與命令列操作。HighClaws 面向非技術使用者，以簡潔介面提供 AI 助手所需的核心功能；如需更強的模型能力，也支援整合 Codex tokens。"
+      "a": "Claude Code、Codex 與 Google Antigravity 等程式代理產品使用非常強大的模型，適合高難度技術工作。對日常任務與不複雜的軟體或網站開發而言，許多高性價比模型已足以滿足大多數需求。\n\nHighClaws 精選市面上高性價比的模型供應商，每月包含價值 {{modelTokensMonthlyUsd}} 美元的模型 Token。每月只需 11.99 美元，還能獲得至少 25 GiB 雲端儲存空間、隨時從多部裝置存取，以及全天候在線的雲端 AI 助手。\n\n許多程式產品需要技術背景、複雜設定與命令列操作。HighClaws 面向非技術使用者，以簡潔介面提供 AI 助手所需的核心功能；如需更強的模型能力，也支援整合 Codex 和 Grok tokens。"
     },
     {
       "q": "HighClaws 使用什麼 Agent 或 Harness 框架？為什麼不用 OpenClaw？",

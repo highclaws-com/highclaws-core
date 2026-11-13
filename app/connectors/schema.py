@@ -52,6 +52,16 @@ SCHEMA: dict[str, list[dict[str, Any]]] = {
             },
         },
         {
+            "provider": "xai-oauth",
+            "label": "xAI Grok (OAuth)",
+            "auth_method": "oauth_xai",
+            "fields": {"model_id": {"required": True, "validator": r"^grok-\S+$"}},
+            "key": {
+                "refresh_token": {"required": True},
+                "access_token": {"required": True},
+            },
+        },
+        {
             **_token_model("custom", "OpenAI-compatible", r"^.+$"),
             "fields": {
                 # "openai:" followed by the base URL.

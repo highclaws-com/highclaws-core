@@ -907,12 +907,14 @@ services:
       sh -c '
         set -e
         mkdir -p /var/log/clawshell
-        if [ ! -f /etc/clawshell/oauth/codex.json ]; then
-          echo "{}" > /etc/clawshell/oauth/codex.json
-        fi
+        for f in codex xai; do
+          if [ ! -f /etc/clawshell/oauth/$$f.json ]; then
+            echo "{}" > /etc/clawshell/oauth/$$f.json
+          fi
+        done
         chown -R clawshell:clawshell /var/log/clawshell /etc/clawshell/oauth
         chmod 700 /var/log/clawshell /etc/clawshell/oauth
-        chmod 600 /etc/clawshell/oauth/codex.json
+        chmod 600 /etc/clawshell/oauth/*.json
         exec clawshell start --foreground -c /etc/clawshell/clawshell.toml
       '
     healthcheck:

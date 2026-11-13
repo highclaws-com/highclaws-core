@@ -1034,6 +1034,7 @@ import buzzIcon from './assets/buzz.svg'
 import bitwardenIcon from './assets/bitwarden.svg'
 import onepasswordIcon from './assets/onepassword.svg'
 import mimoIcon from './assets/mimo.svg'
+import xaiIcon from './assets/xai.svg'
 import highclawsIcon from './assets/highclaws.svg'
 import sandboxPlaceholder from './assets/sandbox-placeholder.png'
 
@@ -1758,6 +1759,7 @@ const modelProviderIcon = (provider) => {
     'opencode-go': opencodeZenIcon,
     commandcode: commandcodeIcon,
     'openai-codex': openaiIcon,
+    'xai-oauth': xaiIcon,
     highclaws: highclawsIcon,
     'mimo-tokenplan': mimoIcon,
   }

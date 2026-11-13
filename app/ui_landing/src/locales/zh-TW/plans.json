@@ -24,7 +24,7 @@
     "features": [
       "至少 25 GiB 儲存空間 + 4 GiB 可用記憶體的全天候在線沙箱",
       "每月包含價值 {{modelTokensMonthlyUsd}} 美元的模型 Token",
-      "支援自備模型供應商：Codex、OpenRouter、Zen、Hermes、Mimo 等",
+      "支援自備模型供應商：Codex、Grok、OpenRouter、Zen、Hermes、Mimo 等",
       "具備圖形介面的指紋瀏覽器，支援即時分享與分頁隔離",
       "雲端檔案瀏覽器，支援 Rsync 與 WebDAV 同步協定",
       "排程工作與含執行日誌的視覺化清單",

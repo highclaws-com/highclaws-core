@@ -59,7 +59,11 @@ incoming path, such as `/v1/chat/completions`, to that base URL.
 OAuth mappings use `auth = "oauth"` and an `oauth_provider` instead of a
 `real_key`. Provider adapters may rewrite paths or translate request and
 response formats. For example, the Codex adapter presents Chat Completions to
-Hermes while using the upstream Responses API.
+Hermes while using the upstream Responses API. The xAI adapter (`vk-xai-oauth`)
+passes Chat Completions through to `api.x.ai` unchanged.
+
+As in Hermes, each OAuth provider has one login per sandbox
+(`secrets/models/codex.json`, `secrets/models/xai.json`).
 
 The management console and `sandbox_mgr` normally configure the selected model
 and credential. Do not commit a populated `real_key`.

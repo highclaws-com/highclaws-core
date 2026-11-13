@@ -24,7 +24,7 @@
     "features": [
       "少なくとも25 GiBのストレージ + 4 GiBの利用可能メモリを備えた常時オンラインサンドボックス",
       "毎月{{modelTokensMonthlyUsd}}米ドル相当のモデルトークンを含む",
-      "お好みのモデルプロバイダを接続可能：Codex、OpenRouter、Zen、Hermes、Mimo など",
+      "お好みのモデルプロバイダを接続可能：Codex、Grok、OpenRouter、Zen、Hermes、Mimo など",
       "画面表示付きステルスブラウザで、リアルタイム共有とタブ分離に対応",
       "RsyncとWebDAV同期プロトコルをサポートするクラウドファイルブラウザ",
       "スケジュールタスクと実行ログを確認できる視覚的リスト",

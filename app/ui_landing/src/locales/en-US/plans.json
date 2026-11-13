@@ -24,7 +24,7 @@
     "features": [
       "At least 25 GiB storage + 4 GiB usable memory in an always-online sandbox",
       "Includes ${{modelTokensMonthlyUsd}} worth of model tokens each month",
-      "Bring your own model provider: Codex, OpenRouter, Zen, Hermes, Mimo, and more",
+      "Bring your own model provider: Codex, Grok, OpenRouter, Zen, Hermes, Mimo, and more",
       "Headed stealth browser with real-time sharing and tab isolation",
       "Cloud file browser with Rsync and WebDAV sync protocol support",
       "Scheduled tasks and visual list with execution logs",
