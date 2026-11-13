@@ -690,7 +690,32 @@ const mockModels = [
     redacted_token: 'sk-mim...123456',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 1).toISOString(),
     used_by: [{ user_uid: 'u1', name: 'Sandbox F' }]
+  },
+  {
+    id: 'm7',
+    name: 'grok-oauth',
+    provider: 'xai-oauth',
+    model_id: 'grok-4.3',
+    redacted_token: 'xai-rt...a1b2c3',
+    created_at: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
+    used_by: [{ user_uid: 'u1', name: 'Sandbox A' }]
   }
+]
+
+// A subset of GET /public/schema/models for the create dialog.
+const mockModelSchemas = [
+  {
+    provider: 'openrouter', label: 'OpenRouter', auth_method: 'token',
+    fields: { model_id: { required: true } }, key: { key: { required: true } },
+  },
+  {
+    provider: 'openai-codex', label: 'OpenAI Codex (OAuth)', auth_method: 'oauth_codex',
+    fields: { model_id: { required: true } }, key: {},
+  },
+  {
+    provider: 'xai-oauth', label: 'xAI Grok (OAuth)', auth_method: 'oauth_xai',
+    fields: { model_id: { required: true, validator: '^grok-\\S+$' } }, key: {},
+  },
 ]
 
 const mockConnectors = [
@@ -857,6 +882,10 @@ const editingName = ref('')
 // service. Empty until fetchProviderSchemas resolves.
 const providerSchemas = ref({ Models: [], Connectors: [], Passwords: [] })
 const fetchProviderSchemas = async () => {
+  if (isLayoutDebug) {
+    providerSchemas.value = { Models: mockModelSchemas, Connectors: [], Passwords: [] }
+    return
+  }
   const [models, connectors, passwords] = await Promise.all(
     ['models', 'connectors', 'passwords'].map(
       (kind) => axios.get(`/connectors/public/schema/${kind}`)
