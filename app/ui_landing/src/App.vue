@@ -213,7 +213,7 @@
               <div class="media-card pop w-full mt-6">
                 <div>
                   <div
-                    class="w-full aspect-[8/5] pt-8 pb-4 px-4 bg-surface-0 dark:bg-surface-800 border border-surface-200 dark:border-surface-700 rounded-xl"
+                    class="media-chart w-full aspect-[8/5] p-4 pt-8 bg-surface-0 dark:bg-surface-800 border border-surface-200 dark:border-surface-700 rounded-xl"
                   >
                     <Chart
                       type="bar"
@@ -1487,6 +1487,12 @@ onUnmounted(() => {
   min-width: 0;
   position: sticky;
   top: 6.5rem;
+}
+
+/* Fit each stuck card, title included, in the viewport */
+.media-card :is(img, .media-chart) {
+  max-height: max(12rem, 100svh - 20rem);
+  object-fit: contain;
 }
 
 .media-card.pop-in:hover {
