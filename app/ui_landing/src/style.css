@@ -1,19 +1,35 @@
 @import "tailwindcss";
 
+/* Landing sky and cloud colors, shared by every page: the body is the base sky,
+   and the landing page's cloud bands and footer hills paint over it with the same colors */
+:root {
+  --landing-sky-fill: var(--p-sky-300);
+  --landing-sky-low: var(--p-sky-200);
+  --landing-cloud-fill: var(--p-surface-0);
+  --landing-cloud-stroke: var(--p-surface-950);
+}
+
+.p-dark {
+  --landing-sky-fill: var(--p-blue-950);
+  --landing-sky-low: color-mix(in srgb, var(--p-blue-950), var(--p-sky-800) 30%);
+  --landing-cloud-fill: var(--p-surface-900);
+  --landing-cloud-stroke: var(--p-sky-400);
+}
+
 body {
   margin: 0;
   font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
-  background-color: var(--p-sky-50);
+  background-color: var(--landing-sky-fill);
   color: var(--p-surface-900);
 }
 
+/* At night the sky also has stars */
 .p-dark body {
   background-image: url("./assets/stars.png");
   background-size: cover;
   background-repeat: no-repeat;
   background-position: center;
   background-attachment: fixed;
-  background-color: var(--p-blue-950);
   color: var(--p-surface-0);
 }
 

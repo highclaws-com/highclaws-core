@@ -84,7 +84,7 @@
     </Toolbar>
 
     <main
-      :class="['main-content w-full', { 'pricing-page pt-20': isPricingRoute }]"
+      :class="['main-content w-full', { 'pt-20': isPricingRoute }]"
     >
       <PricingSection v-if="isPricingRoute" :is-dark="isDark" standalone />
       <template v-else>
@@ -1190,16 +1190,13 @@ onUnmounted(() => {
   -webkit-box-decoration-break: clone;
 }
 
-/* Cloud band sizes and colors: every scallop measure is a multiple of --cloud-unit */
+/* Cloud band sizes: every scallop measure is a multiple of --cloud-unit.
+   The sky and cloud colors (--landing-*) are global, in style.css */
 .main-content {
   /* Swaying decorations (the local cloud follows the mouse) must not widen the page.
      clip, unlike hidden, makes no scroll container, so the fixed sky is unaffected */
   overflow-x: clip;
   --cloud-unit: 0.6rem;
-  --cloud-stroke: var(--p-surface-950);
-  --cloud-fill: var(--p-surface-0);
-  --sky-fill: var(--p-sky-300);
-  --sky-low: var(--p-sky-200);
   /* Dots of the sky decorations: white by day, paler at night like the hero puffs */
   --decor-dot: color-mix(in srgb, var(--p-surface-0) 60%, transparent);
 }
@@ -1211,22 +1208,7 @@ onUnmounted(() => {
 }
 
 .p-dark .main-content {
-  --cloud-stroke: var(--p-sky-400);
-  --cloud-fill: var(--p-surface-900);
-  --sky-fill: var(--p-blue-950);
-  --sky-low: color-mix(in srgb, var(--p-blue-950), var(--p-sky-800) 30%);
   --decor-dot: color-mix(in srgb, var(--p-surface-0) 22%, transparent);
-}
-
-/* Standalone /pricing page: the landing page's plain sky color, filling the screen.
-   At night the body's starry sky already matches the landing page, so it stays */
-.pricing-page {
-  flex: 1;
-  background: var(--sky-fill);
-}
-
-.p-dark .pricing-page {
-  background: none;
 }
 
 /* Pinned sky: stays behind the page while the cloud bands scroll up over it */
@@ -1327,19 +1309,19 @@ onUnmounted(() => {
 /* Cloud band: an opaque page section whose scalloped top edge covers whatever is above it.
    Its top is cloud colored and fades into the sky; --sky-end is the sky color at its bottom */
 .cloud-band {
-  --sky-end: var(--sky-fill);
+  --sky-end: var(--landing-sky-fill);
   position: relative;
   z-index: 1;
   /* Pixel dots: a 3px checker over the sky */
   --dots: repeating-conic-gradient(
-      color-mix(in srgb, var(--cloud-fill) 25%, transparent) 0 25%,
+      color-mix(in srgb, var(--landing-cloud-fill) 25%, transparent) 0 25%,
       transparent 0 50%
     )
     0 0 / 6px 6px;
   background: var(--dots), linear-gradient(
     to bottom,
-    var(--cloud-fill),
-    var(--sky-fill) 5rem,
+    var(--landing-cloud-fill),
+    var(--landing-sky-fill) 5rem,
     var(--sky-end)
   );
 }
@@ -1351,15 +1333,15 @@ onUnmounted(() => {
 
 /* The last band's sky pales toward the beach */
 .cloud-band + .cloud-band {
-  --sky-end: var(--sky-low);
+  --sky-end: var(--landing-sky-low);
 }
 
 /* The last band, from the FAQ down, is plain sky: no dots */
 .cloud-band + .cloud-band {
   background: linear-gradient(
     to bottom,
-    var(--cloud-fill),
-    var(--sky-fill) 5rem,
+    var(--landing-cloud-fill),
+    var(--landing-sky-fill) 5rem,
     var(--sky-end)
   );
 }
@@ -1403,15 +1385,15 @@ onUnmounted(() => {
 /* Fallback without WebGL: green ground with two pixel hills rising above it,
    soft greens mixed into the sky */
 .site-footer-hills {
-  --hill-back: color-mix(in srgb, var(--p-green-400) 45%, var(--sky-fill));
-  --hill-front: color-mix(in srgb, var(--p-green-300) 60%, var(--sky-fill));
+  --hill-back: color-mix(in srgb, var(--p-green-400) 45%, var(--landing-sky-fill));
+  --hill-front: color-mix(in srgb, var(--p-green-300) 60%, var(--landing-sky-fill));
   padding-top: 0;
   background: var(--hill-front);
 }
 
 .p-dark .site-footer-hills {
-  --hill-back: color-mix(in srgb, var(--p-green-800) 45%, var(--sky-fill));
-  --hill-front: color-mix(in srgb, var(--p-green-900) 60%, var(--sky-fill));
+  --hill-back: color-mix(in srgb, var(--p-green-800) 45%, var(--landing-sky-fill));
+  --hill-front: color-mix(in srgb, var(--p-green-900) 60%, var(--landing-sky-fill));
 }
 
 /* Each hill is a 90×6 pixel grid scaled 8×, repeating sideways */
@@ -1459,18 +1441,18 @@ onUnmounted(() => {
   background:
     radial-gradient(
       var(--big),
-      var(--cloud-fill) calc(100% - 3.5px),
+      var(--landing-cloud-fill) calc(100% - 3.5px),
       transparent calc(100% - 3px)
     ),
     radial-gradient(
       var(--small),
-      var(--cloud-fill) calc(100% - 3.5px),
+      var(--landing-cloud-fill) calc(100% - 3.5px),
       transparent calc(100% - 3px)
     ),
-    radial-gradient(var(--big), var(--cloud-stroke) calc(100% - 1px), transparent),
+    radial-gradient(var(--big), var(--landing-cloud-stroke) calc(100% - 1px), transparent),
     radial-gradient(
       var(--small),
-      var(--cloud-stroke) calc(100% - 1px),
+      var(--landing-cloud-stroke) calc(100% - 1px),
       transparent
     );
   background-size: calc(var(--cloud-unit) * 18.5) 100%;
