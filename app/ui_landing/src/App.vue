@@ -83,10 +83,10 @@
       </template>
     </Toolbar>
 
-    <main
-      :class="['main-content w-full', { 'pt-20': isPricingRoute }]"
-    >
-      <PricingSection v-if="isPricingRoute" :is-dark="isDark" standalone />
+    <main class="main-content w-full">
+      <div v-if="isPricingRoute" class="cloud-band pricing-band pt-20">
+        <PricingSection :is-dark="isDark" standalone />
+      </div>
       <template v-else>
         <!-- Hero Section -->
         <!-- height: one full screen that scrolls away, while the sky inside stays pinned -->
@@ -1324,6 +1324,11 @@ onUnmounted(() => {
     var(--landing-sky-fill) 5rem,
     var(--sky-end)
   );
+}
+
+/* /pricing has no cloud edge: dots only, over the body's sky */
+.pricing-band {
+  background: var(--dots);
 }
 
 /* The first band leaves room for the next band's cloud edge, which rises over its bottom */
