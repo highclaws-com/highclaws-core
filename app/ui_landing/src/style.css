@@ -21,6 +21,18 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Big heading of every landing section. Global, because the pricing section is its own component */
+.section-title {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(2.5rem, 7vw, 5rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
 .site-footer {
   border-color: var(--p-surface-300);
 }

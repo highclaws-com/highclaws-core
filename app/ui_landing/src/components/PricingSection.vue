@@ -6,9 +6,7 @@
       pricingSectionLayoutClass,
     ]"
   >
-    <h2
-      class="text-3xl md:text-4xl font-black tracking-tight text-surface-900 dark:text-surface-0 mb-4"
-    >
+    <h2 class="section-title !mb-6">
       {{ t("pricing_title") }}
     </h2>
     <p class="text-surface-400 mb-2 text-lg" v-html="t('pricing_desc')"></p>

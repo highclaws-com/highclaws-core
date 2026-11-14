@@ -179,6 +179,8 @@
             class="cloud-lobster"
           />
         </div>
+        <!-- Sky decorations: pixel clouds and claws down the band's two sides, see skyDecor -->
+        <span v-for="(decor, index) in skyDecor" :key="index" v-bind="decor" aria-hidden="true"></span>
         <!-- Interleaving Scroll Sections -->
         <section
           id="features"
@@ -549,14 +551,10 @@
 
         <!-- Cloud band: Q&A and footer -->
         <div class="cloud-band">
+        <div class="cloud-edge"></div>
         <!-- Q&A Section -->
         <section id="qa" class="py-12 md:py-20 max-w-5xl mx-auto px-4">
-          <h2
-          :class="[
-            'text-3xl md:text-4xl font-black text-center tracking-tight',
-            'text-surface-900 dark:text-surface-0 mb-12',
-          ]"
-          >
+          <h2 class="section-title !mb-12">
             {{ t("qa_title") }}
           </h2>
           <div class="card">
@@ -916,6 +914,18 @@ const puffs = [
   top: `${puff.top + Math.random() * 8}%`,
   size: `${2 + Math.random() * 2}rem`,
 }));
+// Sky decorations: eight clouds and eight claws down the first cloud band, near its left and right
+// edge by turns, two clouds then two claws, each at a random height within its own sixteenth.
+// --size is a cloud's width, a claw being 0.6 times as wide; --tilt only turns claws.
+const skyDecor = Array.from({ length: 16 }, (_, index) => ({
+  class: index % 4 < 2 ? "sky-cloud" : "sky-claw",
+  style: {
+    left: index % 2 ? "96%" : "4%",
+    top: `${2 + (index + Math.random()) * 6}%`,
+    "--size": `${4 + Math.random() * 2}rem`,
+    "--tilt": `${Math.random() * 36 - 18}deg`,
+  },
+}));
 const isDark = ref(true);
 // Footer shows the three.js beach; falls back to the CSS hills without WebGL
 const use3DFooter = ref(true);
@@ -1189,6 +1199,9 @@ onUnmounted(() => {
   --cloud-stroke: var(--p-surface-950);
   --cloud-fill: var(--p-surface-0);
   --sky-fill: var(--p-sky-300);
+  --sky-low: var(--p-sky-200);
+  /* Dots of the sky decorations: white by day, paler at night like the hero puffs */
+  --decor-dot: color-mix(in srgb, var(--p-surface-0) 60%, transparent);
 }
 
 @media (min-width: 768px) {
@@ -1201,6 +1214,8 @@ onUnmounted(() => {
   --cloud-stroke: var(--p-sky-400);
   --cloud-fill: var(--p-surface-900);
   --sky-fill: var(--p-blue-950);
+  --sky-low: color-mix(in srgb, var(--p-blue-950), var(--p-sky-800) 30%);
+  --decor-dot: color-mix(in srgb, var(--p-surface-0) 22%, transparent);
 }
 
 /* Pinned sky: stays behind the page while the cloud bands scroll up over it */
@@ -1298,9 +1313,10 @@ onUnmounted(() => {
   opacity: 0.45;
 }
 
-/* Cloud band: an opaque page section whose scalloped top edge covers whatever is above it */
+/* Cloud band: an opaque page section whose scalloped top edge covers whatever is above it.
+   Its top is cloud colored and fades into the sky; --sky-end is the sky color at its bottom */
 .cloud-band {
-  --band-fill: var(--sky-fill);
+  --sky-end: var(--sky-fill);
   position: relative;
   z-index: 1;
   /* Pixel dots: a 3px checker over the sky */
@@ -1309,7 +1325,61 @@ onUnmounted(() => {
       transparent 0 50%
     )
     0 0 / 6px 6px;
-  background: var(--dots), var(--band-fill);
+  background: var(--dots), linear-gradient(
+    to bottom,
+    var(--cloud-fill),
+    var(--sky-fill) 5rem,
+    var(--sky-end)
+  );
+}
+
+/* The first band leaves room for the next band's cloud edge, which rises over its bottom */
+#hero + .cloud-band {
+  padding-bottom: calc(var(--cloud-unit) * 5);
+}
+
+/* The last band's sky pales toward the beach */
+.cloud-band + .cloud-band {
+  --sky-end: var(--sky-low);
+}
+
+/* The last band, from the FAQ down, is plain sky: no dots */
+.cloud-band + .cloud-band {
+  background: linear-gradient(
+    to bottom,
+    var(--cloud-fill),
+    var(--sky-fill) 5rem,
+    var(--sky-end)
+  );
+}
+
+/* Sky decorations: small clouds and claws down the two sides of the first band (skyDecor).
+   Each is centered on its left and top, behind the content, which covers it where the screen has no side room.
+   Both are drawn by the sky's own pixel dots, brighter inside the shape, so they read as one motif */
+.sky-cloud,
+.sky-claw {
+  position: absolute;
+  z-index: -1;
+  translate: -50% -50%;
+  background: repeating-conic-gradient(var(--decor-dot) 0 25%, transparent 0 50%) 0 0 / 6px 6px;
+}
+
+/* Cloud: the hero's small cloud; --size is its width */
+.sky-cloud {
+  width: var(--size);
+  aspect-ratio: 64 / 36;
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 36'><circle cx='14' cy='22' r='12'/><circle cx='32' cy='16' r='16'/><circle cx='50' cy='22' r='12'/></svg>")
+    center / contain no-repeat;
+}
+
+/* Claw: the logo claw (highclaws.svg) on its 19×24 grid, 0.6 times as wide as a cloud of the same --size,
+   tilted by --tilt */
+.sky-claw {
+  width: calc(var(--size) * 0.6);
+  aspect-ratio: 19 / 24;
+  rotate: var(--tilt);
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 19 24' shape-rendering='crispEdges'><path d='M10 0h2v1H10zM4 1h1v1H4zM10 1h4v1H10zM3 2h2v1H3zM11 2h4v1H11zM2 3h3v1H2zM11 3h5v1H11zM1 4h4v1H1zM12 4h4v1H12zM1 5h5v1H1zM11 5h6v1H11zM1 6h5v1H1zM12 6h6v1H12zM0 7h7v1H0zM12 7h6v1H12zM0 8h7v1H0zM12 8h6v1H12zM0 9h7v1H0zM12 9h6v1H12zM0 10h8v1H0zM12 10h7v1H12zM0 11h8v1H0zM12 11h7v1H12zM0 12h9v1H0zM12 12h6v1H12zM0 13h10v1H0zM12 13h6v1H12zM0 14h12v1H0zM15 14h3v1H15zM0 15h14v1H0zM0 16h19v1H0zM1 17h18v1H1zM1 18h18v1H1zM1 19h18v1H1zM2 20h17v1H2zM2 21h17v1H2zM3 22h16v1H3zM6 23h10v1H6z'/></svg>")
+    center / contain no-repeat;
 }
 
 /* Footer beach: a three.js scene (BeachScene.vue) fills the footer and rises above it */
@@ -1360,18 +1430,6 @@ onUnmounted(() => {
   top: 0;
 }
 
-#hero + .cloud-band {
-  background: var(--dots), linear-gradient(
-    to bottom,
-    var(--cloud-fill),
-    var(--sky-fill) 5rem
-  );
-}
-
-#hero + .cloud-band > .cloud-edge {
-  --band-fill: var(--cloud-fill);
-}
-
 /* Scalloped top edge: a big and a small outlined cloud bump per 18.5-unit tile.
    Fill layers sit above stroke layers, so a bump hides the outline of the bump behind it.
    The big bump is cut by the tile's left side at the height where the small bump
@@ -1390,12 +1448,12 @@ onUnmounted(() => {
   background:
     radial-gradient(
       var(--big),
-      var(--band-fill) calc(100% - 3.5px),
+      var(--cloud-fill) calc(100% - 3.5px),
       transparent calc(100% - 3px)
     ),
     radial-gradient(
       var(--small),
-      var(--band-fill) calc(100% - 3.5px),
+      var(--cloud-fill) calc(100% - 3.5px),
       transparent calc(100% - 3px)
     ),
     radial-gradient(var(--big), var(--cloud-stroke) calc(100% - 1px), transparent),
@@ -1418,17 +1476,6 @@ onUnmounted(() => {
   height: 72px;
   width: auto;
   transform: translateX(-50%);
-}
-
-/* Big heading for the showcase sections: features and local connection */
-.section-title {
-  margin: 0;
-  text-align: center;
-  font-size: clamp(2.5rem, 7vw, 5rem);
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  text-transform: uppercase;
 }
 
 /* Pop-in: waits tilted and small below its place, then springs past it
