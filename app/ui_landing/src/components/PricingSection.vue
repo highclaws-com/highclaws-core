@@ -191,11 +191,21 @@
           pricingCardFor(confirmDialog.cardId)?.requiresQuantity
         "
       >
-        <Select
-          v-model="confirmDialog.quantity"
-          :options="quantityOptions"
-          class="w-24"
-        />
+        <div class="flex flex-col gap-2">
+          <label for="quantity">{{ t("quantity_label") }}</label>
+          <div class="flex items-center justify-center gap-6">
+            <Select
+              id="quantity"
+              v-model="confirmDialog.quantity"
+              :options="quantityOptions"
+              class="w-24"
+            />
+            <span v-if="quantitySpecs" class="text-surface-500">{{ quantitySpecs }}</span>
+          </div>
+        </div>
+        <Message size="small" icon="pi pi-info-circle">
+          {{ t("quantity_input_title") }}
+        </Message>
       </template>
 
       <template v-if="confirmDialog.intent === 'waitlist_join'">
@@ -514,9 +524,34 @@ const syncAfterStripeReturn = async () => {
   }
 };
 
+// Sandbox sizes, as in ui_console's CreateSandboxDialog, e.g. { tier, units, vcpus, memory }
+const tiers = ref([]);
+
+const fetchTiers = async () => {
+  if (isLayoutDebug) {
+    tiers.value = [{ units: 1, vcpus: 2, memory: 4 }];
+    return;
+  }
+  try {
+    const response = await fetch("/provision/public/tiers");
+    if (response.ok) tiers.value = await response.json();
+  } catch (e) {
+    console.error(e);
+  }
+};
+
+// Specs of the chosen quantity, scaled from the one-unit tier
+const quantitySpecs = computed(() => {
+  const unit = tiers.value.find((tier) => tier.units === 1);
+  if (!unit) return null;
+  const quantity = confirmDialog.value.quantity;
+  return t("quantity_specs", { vcpus: unit.vcpus * quantity, memory: unit.memory * quantity });
+});
+
 onMounted(() => {
   fetchBillingPlans();
   fetchAdmissionState();
+  fetchTiers();
 
   const urlParams = new URLSearchParams(window.location.search);
   if (urlParams.has("from_stripe")) {
@@ -1051,9 +1086,6 @@ const confirmDialogTitle = computed(() => {
 
 const confirmDialogPrompt = computed(() => {
   if (confirmDialog.value.intent === "cancel") return t("cancel_plan_prompt");
-  if (pricingCardFor(confirmDialog.value.cardId)?.requiresQuantity) {
-    return t("quantity_input_title");
-  }
   return null;
 });
 
