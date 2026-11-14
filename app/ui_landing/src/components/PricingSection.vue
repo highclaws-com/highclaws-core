@@ -9,10 +9,7 @@
     <h2 class="section-title !mb-6">
       {{ t("pricing_title") }}
     </h2>
-    <p class="text-surface-400 mb-2 text-lg" v-html="t('pricing_desc')"></p>
-    <p class="text-surface-500 mb-16 text-sm">
-      * {{ t("pricing_desc_footnote") }}
-    </p>
+    <p class="text-surface-400 mb-16 text-lg" v-html="t('pricing_desc')"></p>
 
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 text-left">
       <Card
@@ -63,12 +60,21 @@
             <span
               v-if="card.period"
               :class="[
-                'text-lg font-medium ml-1',
+                'text-lg font-medium ml-1 whitespace-nowrap',
                 isDark ? 'text-surface-500' : 'text-surface-400',
               ]"
             >
               {{ card.period }}
             </span>
+          </div>
+          <!-- min-h: the Free card has no unit, but its features still line up -->
+          <div
+            :class="[
+              'text-sm font-medium mt-1 min-h-[1.25rem]',
+              isDark ? 'text-surface-500' : 'text-surface-400',
+            ]"
+          >
+            {{ card.unit }}<sup v-if="card.unit" class="note-mark">**</sup>
           </div>
         </template>
         <template #content>
@@ -110,6 +116,11 @@
           </span>
         </template>
       </Card>
+    </div>
+
+    <div class="mt-8 text-xs text-surface-500">
+      <p><sup class="note-mark">*</sup> {{ t("pricing_desc_footnote") }}</p>
+      <p><sup class="note-mark">**</sup> {{ t("compute_unit_note") }}</p>
     </div>
 
     <div

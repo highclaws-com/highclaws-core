@@ -20,7 +20,8 @@
     "tag": "POPULAR",
     "highlight": true,
     "name": "Estándar",
-    "period": " / mes / unidad de cómputo",
+    "period": " / mes",
+    "unit": "por unidad de cómputo",
     "features": [
       "Al menos 25 GiB de almacenamiento + 4 GiB de memoria disponible en un entorno siempre en línea",
       "Incluye {{modelTokensMonthlyUsd}} USD en tokens de modelos cada mes",
@@ -39,7 +40,8 @@
     "tag": "",
     "highlight": false,
     "name": "Prueba de un mes",
-    "period": " / mes / unidad de cómputo",
+    "period": " / mes",
+    "unit": "por unidad de cómputo",
     "features": [
       "Incluye todas las funciones del plan Estándar",
       "Experiencia completa durante un mes",
@@ -56,7 +58,8 @@
     "tag": "MEJOR VALOR",
     "highlight": false,
     "name": "Anual",
-    "period": " / año / unidad de cómputo",
+    "period": " / año",
+    "unit": "por unidad de cómputo",
     "features": [
       "Incluye todas las funciones del plan Estándar",
       "La mejor relación calidad-precio"

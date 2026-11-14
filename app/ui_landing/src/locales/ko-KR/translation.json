@@ -98,7 +98,7 @@
     "선호하는 메신저로 AI와 소통해 협업 학습 부담을 제거"
   ],
   "pricing_title": "요금",
-  "pricing_desc": "무료로 시작하고 일회성 결제로 한 달간 체험한 뒤 언제든 구독하고 취소하세요. <strong>부담 없습니다.</strong>*",
+  "pricing_desc": "무료로 시작하고 일회성 결제로 한 달간 체험한 뒤 언제든 구독하고 취소하세요. <strong>부담 없습니다.</strong><sup class=\"note-mark\">*</sup>",
   "pricing_desc_footnote": "한 달 내내 비활성 상태인가요? 다음 달 말에 플랜을 자동으로 취소합니다.",
   "success": "성공",
   "cancel_plan_button": "취소",
@@ -110,7 +110,8 @@
   "cancel_plan_note": "취소 후에도 접근 권한이 만료될 때까지 모든 기능을 사용할 수 있습니다.",
   "cancel_plan_confirm": "취소",
   "cancel_plan_success": "구독 또는 구매한 요금제가 성공적으로 취소되었습니다.",
-  "quantity_input_title": "구매할 컴퓨팅 유닛 수를 선택하세요. 컴퓨팅 유닛이 많을수록 더 많은 샌드박스를 만들거나, 더 강력한 샌드박스를 만들 수 있습니다.",
+  "quantity_input_title": "구매할 컴퓨팅 유닛 수를 선택하세요. $t(compute_unit_note)",
+  "compute_unit_note": "컴퓨팅 유닛이 많을수록 더 많은 샌드박스를 만들거나, 더 강력한 샌드박스를 만들 수 있습니다.",
   "continue": "계속",
   "reconsider": "다시 생각하기",
   "error": "오류",

@@ -20,7 +20,8 @@
     "tag": "POPULAIRE",
     "highlight": true,
     "name": "Classique",
-    "period": " / mois / unité de calcul",
+    "period": " / mois",
+    "unit": "par unité de calcul",
     "features": [
       "Bac à sable toujours en ligne avec au moins 25 GiB de stockage + 4 GiB de mémoire utilisable",
       "Inclut {{modelTokensMonthlyUsd}} USD de jetons de modèles chaque mois",
@@ -39,7 +40,8 @@
     "tag": "",
     "highlight": false,
     "name": "Essai d'un mois",
-    "period": " / mois / unité de calcul",
+    "period": " / mois",
+    "unit": "par unité de calcul",
     "features": [
       "Toutes les fonctionnalités Classique incluses",
       "Expérience complète pendant un mois",
@@ -56,7 +58,8 @@
     "tag": "LE PLUS ÉCONOMIQUE",
     "highlight": false,
     "name": "Annuel",
-    "period": " / année / unité de calcul",
+    "period": " / année",
+    "unit": "par unité de calcul",
     "features": [
       "Toutes les fonctionnalités Classique incluses",
       "Excellent rapport qualité-prix"

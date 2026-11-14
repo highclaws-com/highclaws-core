@@ -41,12 +41,23 @@ html {
 .section-title {
   margin: 0;
   text-align: center;
-  font-size: clamp(2.5rem, 7vw, 5rem);
+  font-size: clamp(2.5rem, 7vw, 4rem);
   font-weight: 900;
   line-height: 1;
   letter-spacing: -0.04em;
   text-transform: uppercase;
   text-wrap: balance;
+}
+
+/* Footnote marks (*, **); global because some come from locale strings */
+.note-mark {
+  font-weight: 700;
+  color: var(--p-primary-color);
+}
+
+/* Closes the gap after full-width punctuation (。) */
+.note-mark-cjk {
+  margin-left: -0.45em;
 }
 
 .site-footer {

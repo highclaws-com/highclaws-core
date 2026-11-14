@@ -20,7 +20,8 @@
     "tag": "BELIEBT",
     "highlight": true,
     "name": "Standardpaket",
-    "period": " / Monat / Recheneinheit",
+    "period": " / Monat",
+    "unit": "pro Recheneinheit",
     "features": [
       "Mindestens 25 GiB Speicher + 4 GiB nutzbarer Arbeitsspeicher in einem dauerhaft online verfügbaren Arbeitsbereich",
       "Enthält monatlich Modell-Tokens im Wert von {{modelTokensMonthlyUsd}} US-Dollar",
@@ -39,7 +40,8 @@
     "tag": "",
     "highlight": false,
     "name": "Einmonatige Testversion",
-    "period": " / Monat / Recheneinheit",
+    "period": " / Monat",
+    "unit": "pro Recheneinheit",
     "features": [
       "Enthält alle Funktionen des Standardpakets",
       "Volles Erlebnis für einen Monat",
@@ -56,7 +58,8 @@
     "tag": "BESTER WERT",
     "highlight": false,
     "name": "Jahresplan",
-    "period": " / Jahr / Recheneinheit",
+    "period": " / Jahr",
+    "unit": "pro Recheneinheit",
     "features": [
       "Enthält alle Funktionen des Standardpakets",
       "Bestes Preis-Leistungs-Verhältnis"

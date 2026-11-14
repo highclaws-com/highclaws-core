@@ -20,7 +20,8 @@
     "tag": "POPULAR",
     "highlight": true,
     "name": "Padrão",
-    "period": " / mês / unidade de computação",
+    "period": " / mês",
+    "unit": "por unidade de computação",
     "features": [
       "Pelo menos 25 GiB de armazenamento + 4 GiB de memória utilizável em um ambiente sempre disponível",
       "Inclui US$ {{modelTokensMonthlyUsd}} em tokens de modelos por mês",
@@ -39,7 +40,8 @@
     "tag": "",
     "highlight": false,
     "name": "Teste de um mês",
-    "period": " / mês / unidade de computação",
+    "period": " / mês",
+    "unit": "por unidade de computação",
     "features": [
       "Inclui todos os recursos do plano Padrão",
       "Experiência completa por um mês",
@@ -56,7 +58,8 @@
     "tag": "MELHOR VALOR",
     "highlight": false,
     "name": "Anual",
-    "period": " / ano / unidade de computação",
+    "period": " / ano",
+    "unit": "por unidade de computação",
     "features": [
       "Inclui todos os recursos do plano Padrão",
       "Melhor custo-benefício"

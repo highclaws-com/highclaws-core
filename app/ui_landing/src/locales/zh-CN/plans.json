@@ -20,7 +20,8 @@
     "tag": "最流行",
     "highlight": true,
     "name": "标准版",
-    "period": " / 月 / 计算单元",
+    "period": " / 月",
+    "unit": "每个计算单元",
     "features": [
       "至少 25 GiB 存储 + 4 GiB 可用内存，沙箱随时在线",
       "每月包含价值 {{modelTokensMonthlyUsd}} 美元的模型 Token",
@@ -39,7 +40,8 @@
     "tag": "",
     "highlight": false,
     "name": "单月试用",
-    "period": " / 月 / 计算单元",
+    "period": " / 月",
+    "unit": "每个计算单元",
     "features": [
       "包含所有标准版功能",
       "单月完整体验",
@@ -56,7 +58,8 @@
     "tag": "最省钱",
     "highlight": false,
     "name": "按年订阅",
-    "period": " / 年 / 计算单元",
+    "period": " / 年",
+    "unit": "每个计算单元",
     "features": [
       "包含所有标准版功能",
       "极高性价比"

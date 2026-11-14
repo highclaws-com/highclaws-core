@@ -20,7 +20,8 @@
     "tag": "POPULAR",
     "highlight": true,
     "name": "Standard",
-    "period": " / month / compute unit",
+    "period": " / month",
+    "unit": "per compute unit",
     "features": [
       "At least 25 GiB storage + 4 GiB usable memory in an always-online sandbox",
       "Includes ${{modelTokensMonthlyUsd}} worth of model tokens each month",
@@ -39,7 +40,8 @@
     "tag": "",
     "highlight": false,
     "name": "One-Month Trial",
-    "period": " / month / compute unit",
+    "period": " / month",
+    "unit": "per compute unit",
     "features": [
       "Includes all Standard features",
       "Full experience for one month",
@@ -56,7 +58,8 @@
     "tag": "BEST VALUE",
     "highlight": false,
     "name": "Yearly",
-    "period": " / year / compute unit",
+    "period": " / year",
+    "unit": "per compute unit",
     "features": [
       "Includes all Standard features",
       "Highest cost performance"

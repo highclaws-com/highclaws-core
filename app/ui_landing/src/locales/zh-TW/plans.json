@@ -20,7 +20,8 @@
     "tag": "熱門",
     "highlight": true,
     "name": "標準方案",
-    "period": " / 月 / 運算單元",
+    "period": " / 月",
+    "unit": "每個運算單元",
     "features": [
       "至少 25 GiB 儲存空間 + 4 GiB 可用記憶體的全天候在線沙箱",
       "每月包含價值 {{modelTokensMonthlyUsd}} 美元的模型 Token",
@@ -39,7 +40,8 @@
     "tag": "",
     "highlight": false,
     "name": "單月試用",
-    "period": " / 月 / 運算單元",
+    "period": " / 月",
+    "unit": "每個運算單元",
     "features": [
       "包含所有標準方案功能",
       "完整體驗一個月",
@@ -56,7 +58,8 @@
     "tag": "最超值",
     "highlight": false,
     "name": "年度方案",
-    "period": " / 年 / 運算單元",
+    "period": " / 年",
+    "unit": "每個運算單元",
     "features": [
       "包含所有標準方案功能",
       "最高性價比"
