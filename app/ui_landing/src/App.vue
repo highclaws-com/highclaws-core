@@ -84,7 +84,7 @@
     </Toolbar>
 
     <main
-      :class="['main-content w-full', { 'pt-20': isPricingRoute }]"
+      :class="['main-content w-full', { 'pricing-page pt-20': isPricingRoute }]"
     >
       <PricingSection v-if="isPricingRoute" :is-dark="isDark" standalone />
       <template v-else>
@@ -1216,6 +1216,17 @@ onUnmounted(() => {
   --sky-fill: var(--p-blue-950);
   --sky-low: color-mix(in srgb, var(--p-blue-950), var(--p-sky-800) 30%);
   --decor-dot: color-mix(in srgb, var(--p-surface-0) 22%, transparent);
+}
+
+/* Standalone /pricing page: the landing page's plain sky color, filling the screen.
+   At night the body's starry sky already matches the landing page, so it stays */
+.pricing-page {
+  flex: 1;
+  background: var(--sky-fill);
+}
+
+.p-dark .pricing-page {
+  background: none;
 }
 
 /* Pinned sky: stays behind the page while the cloud bands scroll up over it */
