@@ -406,7 +406,7 @@
   "invoice_status_paid": "결제 완료",
   "invoice_status_open": "미결제",
   "invoice_status_void": "무효",
-  "plan_name_free_trial": "체험",
+  "plan_name_free_trial": "무료 체험",
   "plan_name_standard": "스탠더드",
   "plan_name_one_month_trial": "1개월 체험",
   "plan_name_yearly": "연간",

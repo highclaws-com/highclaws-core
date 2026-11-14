@@ -406,7 +406,7 @@
   "invoice_status_paid": "決済済み",
   "invoice_status_open": "未払い",
   "invoice_status_void": "無効",
-  "plan_name_free_trial": "お試し",
+  "plan_name_free_trial": "無料トライアル",
   "plan_name_standard": "スタンダード",
   "plan_name_one_month_trial": "1ヶ月トライアル",
   "plan_name_yearly": "年間プラン",

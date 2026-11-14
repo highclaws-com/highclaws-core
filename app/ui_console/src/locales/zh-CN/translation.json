@@ -406,7 +406,7 @@
   "invoice_status_paid": "已结算",
   "invoice_status_open": "未支付",
   "invoice_status_void": "已作废",
-  "plan_name_free_trial": "试用",
+  "plan_name_free_trial": "免费试用",
   "plan_name_standard": "标准版",
   "plan_name_one_month_trial": "单月试用",
   "plan_name_yearly": "按年订阅",
