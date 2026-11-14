@@ -611,8 +611,16 @@
         <!-- Footer -->
         <footer
           id="site-footer"
-          class="site-footer mt-20 w-full"
+          :class="['site-footer mt-20 w-full', { 'site-footer-hills': !use3DFooter }]"
         >
+          <BeachScene v-if="use3DFooter" :is-dark="isDark" @fail="use3DFooter = false" />
+          <img
+            v-if="use3DFooter && !isDark"
+            :src="clawImg"
+            alt=""
+            class="beach-claw"
+            aria-hidden="true"
+          />
           <div
             class="relative mx-auto flex max-w-6xl flex-col gap-3 px-6 py-3 sm:px-8 md:flex-row md:items-center md:justify-between"
           >
@@ -681,7 +689,14 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import {
+  computed,
+  defineAsyncComponent,
+  onMounted,
+  onUnmounted,
+  ref,
+  watch,
+} from "vue";
 import { useTranslation } from "i18next-vue";
 import i18next from "i18next";
 import Toolbar from "primevue/toolbar";
@@ -695,6 +710,10 @@ import AccordionHeader from "primevue/accordionheader";
 import AccordionContent from "primevue/accordioncontent";
 import { usePrimeVue } from "primevue/config";
 import PricingSection from "./components/PricingSection.vue";
+// Its own chunk, and three.js inside loads only once the footer is near the viewport
+const BeachScene = defineAsyncComponent(
+  () => import("./components/BeachScene.vue"),
+);
 
 import projectLogo from "@/assets/highclaws-icon.png";
 import landingImg1 from "@/assets/landing-1-resized.png";
@@ -712,6 +731,7 @@ import homepageAgentsImg from "@/assets/screenshot-homepage3.png";
 import homepageAgentConfigImg from "@/assets/screenshot-homepage4.png";
 import scheduledBackupImg from "@/assets/picture-scheduled-backup.jpg";
 import supportingImImg from "@/assets/picture-supporting-many-im.jpg";
+import clawImg from "@/assets/claw-in-sandbox-tiny.png";
 
 const { t } = useTranslation();
 const primevue = usePrimeVue();
@@ -897,6 +917,8 @@ const puffs = [
   size: `${2 + Math.random() * 2}rem`,
 }));
 const isDark = ref(true);
+// Footer shows the three.js beach; falls back to the CSS hills without WebGL
+const use3DFooter = ref(true);
 const langMenu = ref();
 const pricingSection = ref(null);
 const currentSectionKey = ref("hero_title");
@@ -1160,6 +1182,9 @@ onUnmounted(() => {
 
 /* Cloud band sizes and colors: every scallop measure is a multiple of --cloud-unit */
 .main-content {
+  /* Swaying decorations (the local cloud follows the mouse) must not widen the page.
+     clip, unlike hidden, makes no scroll container, so the fixed sky is unaffected */
+  overflow-x: clip;
   --cloud-unit: 0.6rem;
   --cloud-stroke: var(--p-surface-950);
   --cloud-fill: var(--p-surface-0);
@@ -1287,22 +1312,30 @@ onUnmounted(() => {
   background: var(--dots), var(--band-fill);
 }
 
-/* Footer: green ground with two pixel hills rising above it, soft greens mixed into the sky */
+/* Footer beach: a three.js scene (BeachScene.vue) fills the footer and rises above it */
 .site-footer {
+  position: relative;
+  /* Room for the 88px lobster above the footer content */
+  padding-top: 6rem;
+}
+
+/* Fallback without WebGL: green ground with two pixel hills rising above it,
+   soft greens mixed into the sky */
+.site-footer-hills {
   --hill-back: color-mix(in srgb, var(--p-green-400) 45%, var(--sky-fill));
   --hill-front: color-mix(in srgb, var(--p-green-300) 60%, var(--sky-fill));
-  position: relative;
+  padding-top: 0;
   background: var(--hill-front);
 }
 
-.p-dark .site-footer {
+.p-dark .site-footer-hills {
   --hill-back: color-mix(in srgb, var(--p-green-800) 45%, var(--sky-fill));
   --hill-front: color-mix(in srgb, var(--p-green-900) 60%, var(--sky-fill));
 }
 
 /* Each hill is a 90×6 pixel grid scaled 8×, repeating sideways */
-.site-footer::before,
-.site-footer::after {
+.site-footer-hills::before,
+.site-footer-hills::after {
   content: "";
   position: absolute;
   inset-inline: 0;
@@ -1314,9 +1347,17 @@ onUnmounted(() => {
     0 0 / 720px 48px repeat-x;
 }
 
-.site-footer::after {
+.site-footer-hills::after {
   background: var(--hill-front);
   mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 6'><path d='M0 6H48V5H51V4H55V3H61V2H75V3H81V4H85V5H88V6Z'/></svg>");
+}
+
+
+/* The lobster's sandbox sits up on the sand */
+.beach-claw {
+  position: absolute;
+  right: 10%;
+  top: 0;
 }
 
 #hero + .cloud-band {
