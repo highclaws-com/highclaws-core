@@ -11,7 +11,7 @@
       "Die Testdauer kann mit einem Einladungscode verlängert werden"
     ],
     "warnings": [
-      "Der Arbeitsbereich wird am Ende der Testversion nicht automatisch gesichert"
+      "Vor Ende der Testversion bitte manuell sichern"
     ],
     "buttonLabel": "Kostenlos testen"
   },
@@ -44,7 +44,7 @@
       "Enthält alle Funktionen des Standardpakets",
       "Volles Erlebnis für einen Monat",
       "Nach Verbrauch zahlen, keine automatische Abrechnung",
-      "Automatische Sicherung nach Ende der Testversion"
+      "Automatische Sicherungen bleiben nach Ende der Testversion erhalten"
     ],
     "warnings": [
       "Kontoguthaben kann nicht für Einmalpläne verwendet werden"

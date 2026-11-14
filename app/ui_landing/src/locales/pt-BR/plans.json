@@ -11,7 +11,7 @@
       "O teste pode ser estendido com código de convite"
     ],
     "warnings": [
-      "O ambiente não será salvo automaticamente quando o teste terminar"
+      "Faça um backup manual antes de o teste terminar"
     ],
     "buttonLabel": "Teste grátis"
   },
@@ -44,7 +44,7 @@
       "Inclui todos os recursos do plano Padrão",
       "Experiência completa por um mês",
       "Pague conforme usar, sem cobrança automática",
-      "Cópia de segurança automática ao fim do teste"
+      "Os backups automáticos são mantidos ao fim do teste"
     ],
     "warnings": [
       "O saldo da conta não pode ser usado em planos de pagamento único"

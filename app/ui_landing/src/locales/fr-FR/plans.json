@@ -11,7 +11,7 @@
       "La durée de l'essai peut être prolongée via un code d'invitation"
     ],
     "warnings": [
-      "Le bac à sable ne sera pas sauvegardé automatiquement à la fin de l'essai"
+      "Sauvegarde manuellement avant la fin de l'essai"
     ],
     "buttonLabel": "Essai gratuit"
   },
@@ -44,7 +44,7 @@
       "Toutes les fonctionnalités Classique incluses",
       "Expérience complète pendant un mois",
       "Paiement à l'usage, pas de facturation automatique",
-      "Sauvegarde automatique à la fin de l'essai"
+      "Les sauvegardes automatiques sont conservées à la fin de l'essai"
     ],
     "warnings": [
       "Le solde du compte ne peut pas être appliqué aux forfaits à paiement unique"

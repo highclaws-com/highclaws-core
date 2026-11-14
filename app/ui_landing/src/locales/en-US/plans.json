@@ -11,7 +11,7 @@
       "Trial duration can be extended via invite code"
     ],
     "warnings": [
-      "The sandbox will not be backed up automatically when the trial ends"
+      "Back up manually before the trial ends"
     ],
     "buttonLabel": "Free Trial"
   },
@@ -44,7 +44,7 @@
       "Includes all Standard features",
       "Full experience for one month",
       "Pay as you go, no automatic billing",
-      "Automatic backup when trial ends"
+      "Automatic backups are kept after the trial ends"
     ],
     "warnings": [
       "Account balance cannot be applied to one-time plans"

@@ -11,7 +11,7 @@
       "La prueba se puede ampliar con un código de invitación"
     ],
     "warnings": [
-      "El entorno no se respaldará automáticamente cuando termine la prueba"
+      "Haz una copia de seguridad manual antes de que termine la prueba"
     ],
     "buttonLabel": "Prueba gratuita"
   },
@@ -44,7 +44,7 @@
       "Incluye todas las funciones del plan Estándar",
       "Experiencia completa durante un mes",
       "Pago por uso, sin facturación automática",
-      "Copia automática al terminar la prueba"
+      "Las copias automáticas se conservan al terminar la prueba"
     ],
     "warnings": [
       "El saldo de la cuenta no puede usarse en planes de pago único"
