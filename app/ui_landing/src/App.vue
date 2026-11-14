@@ -611,7 +611,7 @@
         <!-- Footer -->
         <footer
           id="site-footer"
-          class="site-footer mt-20 w-full border-t"
+          class="site-footer mt-20 w-full"
         >
           <div
             class="relative mx-auto flex max-w-6xl flex-col gap-3 px-6 py-3 sm:px-8 md:flex-row md:items-center md:justify-between"
@@ -1285,6 +1285,38 @@ onUnmounted(() => {
     )
     0 0 / 6px 6px;
   background: var(--dots), var(--band-fill);
+}
+
+/* Footer: green ground with two pixel hills rising above it, soft greens mixed into the sky */
+.site-footer {
+  --hill-back: color-mix(in srgb, var(--p-green-400) 45%, var(--sky-fill));
+  --hill-front: color-mix(in srgb, var(--p-green-300) 60%, var(--sky-fill));
+  position: relative;
+  background: var(--hill-front);
+}
+
+.p-dark .site-footer {
+  --hill-back: color-mix(in srgb, var(--p-green-800) 45%, var(--sky-fill));
+  --hill-front: color-mix(in srgb, var(--p-green-900) 60%, var(--sky-fill));
+}
+
+/* Each hill is a 90×6 pixel grid scaled 8×, repeating sideways */
+.site-footer::before,
+.site-footer::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  height: 48px;
+  pointer-events: none;
+  background: var(--hill-back);
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 6'><path d='M0 6V5H3V4H6V3H9V2H13V1H18V0H32V1H37V2H41V3H44V4H47V5H50V6H90Z'/></svg>")
+    0 0 / 720px 48px repeat-x;
+}
+
+.site-footer::after {
+  background: var(--hill-front);
+  mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 6'><path d='M0 6H48V5H51V4H55V3H61V2H75V3H81V4H85V5H88V6Z'/></svg>");
 }
 
 #hero + .cloud-band {
