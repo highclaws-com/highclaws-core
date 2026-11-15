@@ -24,7 +24,7 @@
     "unit": "por unidad de cómputo",
     "features": [
       "Al menos 25 GiB de almacenamiento + 4 GiB de memoria disponible en un entorno siempre en línea",
-      "Incluye {{modelTokensMonthlyUsd}} USD en tokens de modelos cada mes",
+      "Incluye {{modelTokensMonthlyUsd}} USD en tokens de modelos cada mes, cómputo ilimitado",
       "Usa tus propios proveedores: Codex, Grok, OpenRouter, Zen, Hermes, Mimo y más",
       "Navegador sigiloso con interfaz gráfica, uso compartido en tiempo real y aislamiento de pestañas",
       "Explorador de archivos en la nube con Rsync y WebDAV",

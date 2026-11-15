@@ -24,7 +24,7 @@
     "unit": "pro Recheneinheit",
     "features": [
       "Mindestens 25 GiB Speicher + 4 GiB nutzbarer Arbeitsspeicher in einem dauerhaft online verfügbaren Arbeitsbereich",
-      "Enthält monatlich Modell-Tokens im Wert von {{modelTokensMonthlyUsd}} US-Dollar",
+      "Enthält monatlich Modell-Tokens im Wert von {{modelTokensMonthlyUsd}} US-Dollar, unbegrenzte Rechenzeit",
       "Eigene Modellanbieter: Codex, Grok, OpenRouter, Zen, Hermes, Mimo und weitere",
       "Stealth-Browser mit grafischer Oberfläche, Echtzeitfreigabe und Tab-Isolierung",
       "Cloud-Dateibrowser mit Unterstützung für Rsync- und WebDAV-Synchronisierung",

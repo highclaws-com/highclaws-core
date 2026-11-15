@@ -24,7 +24,7 @@
     "unit": "par unité de calcul",
     "features": [
       "Bac à sable toujours en ligne avec au moins 25 GiB de stockage + 4 GiB de mémoire utilisable",
-      "Inclut {{modelTokensMonthlyUsd}} USD de jetons de modèles chaque mois",
+      "Inclut {{modelTokensMonthlyUsd}} USD de jetons de modèles chaque mois, calcul illimité",
       "Connectez votre fournisseur de modèles : Codex, Grok, OpenRouter, Zen, Hermes, Mimo, etc.",
       "Navigateur furtif avec interface graphique, partage en temps réel et isolation des onglets",
       "Explorateur de fichiers cloud avec support de synchronisation Rsync et WebDAV",
