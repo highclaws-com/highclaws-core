@@ -21,8 +21,13 @@ CLAWSHELL = ROOT / "app/sandbox_model_proxy/clawshell.toml"
 CONTEXT_OUTPUT = ROOT / "secrets/models/context.json"
 PRICING_OUTPUT = ROOT / "secrets/models/pricing.json"
 MODELS_DEV_URL = "https://models.dev/api.json"
+HINT = "you may want to run `hc admin models fetch-shared-models`"
 # Monthly model quota per plan quantity, also advertised on the landing page.
-MODEL_TOKENS_MONTHLY_USD = float(os.environ["MODEL_TOKENS_MONTHLY_USD"])
+try:
+    MODEL_TOKENS_MONTHLY_USD = float(os.environ["MODEL_TOKENS_MONTHLY_USD"])
+except KeyError:
+    # The CLI passes it from config.env.
+    raise SystemExit(f"MODEL_TOKENS_MONTHLY_USD is not set; {HINT}") from None
 
 
 def norm_model_id(model_id: str) -> str:
@@ -194,6 +199,9 @@ def main() -> None:
     )
     args = parser.parse_args()
     provider = args.selfhost_model_alias.stem
+    if not args.selfhost_model_alias.exists():
+        # The CLI writes it from the admin (uid=1) models.
+        raise SystemExit(f"{args.selfhost_model_alias} not found; {HINT}")
     aliases = json.loads(args.selfhost_model_alias.read_text())
 
     config = tomllib.loads(CLAWSHELL.read_text())
