@@ -2,7 +2,8 @@
 # Create the GCE VPC ingress rules that swarm nodes need, e.g.
 # ./scripts/gce_firewall_apply_allow_rules.sh
 # -> allow-wireguard (udp:51820), default-allow-http (tcp:80),
-#    default-allow-https (tcp:443) in the service account's project.
+#    default-allow-https (tcp:443), allow-softether-ipsec (udp:500,4500
+#    for L2TP/IPsec, tag vpn-server) in the service account's project.
 set -e
 
 if [ "$1" = -h ] || [ "$1" = --help ]; then
@@ -33,6 +34,7 @@ rules=(
     "allow-wireguard udp:51820 "
     "default-allow-http tcp:80 http-server"
     "default-allow-https tcp:443 https-server"
+    "allow-softether-ipsec udp:500,udp:4500 vpn-server"
 )
 
 for rule in "${rules[@]}"; do
