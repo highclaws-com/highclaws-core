@@ -396,20 +396,19 @@ services:
         gateway.port: 8000
 
   # Holds only OAuth logins; model_pool should send their requests here.
-  # Add model_oauth_2, model_oauth_3, ... to scale to more nodes.
-  model_oauth_1:
+  model_oauth_1: &model_oauth
     image: eceasy/cli-proxy-api:v8.0.67
-    environment:
-      - PGSTORE_DSN=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
-      - PGSTORE_SCHEMA=model_oauth_1
-      - PGSTORE_LOCAL_PATH=/tmp/cli-proxy-api
-      - MANAGEMENT_PASSWORD=${MODEL_POOL_MANAGEMENT_PASSWORD}
+    environment: &model_oauth_env
+      PGSTORE_DSN: postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
+      PGSTORE_SCHEMA: model_oauth_1
+      PGSTORE_LOCAL_PATH: /tmp/cli-proxy-api
+      MANAGEMENT_PASSWORD: ${MODEL_POOL_MANAGEMENT_PASSWORD}
     volumes:
       - ./app/model_pool/config.yaml:/CLIProxyAPI/config.example.yaml:ro
     networks:
       - gateway_net
       - proxy_net
-    deploy:
+    deploy: &model_oauth_deploy
       # One replica only. Many replicas refresh the same login separately,
       # so their tokens differ. That is risky.
       replicas: 1
@@ -419,13 +418,27 @@ services:
         constraints:
           # One node, one label value: model_oauth_2 (`== 2`) gets another node and IP.
           - node.labels.model_oauth == 1
-      labels:
+      labels: &model_oauth_labels
         # Only the admin uses this host, for the management page. Model calls
         # come from model_pool inside the cluster, not through the gateway.
         # So the default gateway limits are enough.
         gateway.route: _root_
         gateway.host: model-oauth-1.${GATEWAY_DOMAIN}
         gateway.port: 8317
+
+  model_oauth_2:
+    <<: *model_oauth
+    environment:
+      <<: *model_oauth_env
+      PGSTORE_SCHEMA: model_oauth_2
+    deploy:
+      <<: *model_oauth_deploy
+      placement:
+        constraints:
+          - node.labels.model_oauth == 2
+      labels:
+        <<: *model_oauth_labels
+        gateway.host: model-oauth-2.${GATEWAY_DOMAIN}
 
   collabora_wopi:
     image: collabora/code:26.04.5.2.1
