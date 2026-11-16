@@ -570,6 +570,7 @@ provision_tables = ['ProvisionVPS', 'ProvisionBkt', 'ProvisionProxy']
 def provision_summary(user_uid, def_table, tables,
     result_src=None,
     provision_id=None,
+    name=None,
     limit=1, page=0,
     show_deleted="false",
     sort_field='created_at', sort_order=-1):
@@ -590,12 +591,15 @@ def provision_summary(user_uid, def_table, tables,
         for tab in tables
     ])
 
+    provision_id_filter = ""
+    params = [user_uid]
     if provision_id:
-        provision_id_filter = 'AND def.provision_id = %s'
-        params = [user_uid, provision_id, limit, page * limit]
-    else:
-        provision_id_filter = ""
-        params = [user_uid, limit, page * limit]
+        provision_id_filter += ' AND def.provision_id = %s'
+        params.append(provision_id)
+    if name:
+        provision_id_filter += ' AND def.name = %s'
+        params.append(name)
+    params += [limit, page * limit]
 
     if show_deleted == 'with_orphan' and "ProvisionBkt" in tables:
         deleted_filter = "AND (def.status != 'deleted' OR \"ProvisionBkt\".status != 'deleted')"

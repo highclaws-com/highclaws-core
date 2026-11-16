@@ -72,6 +72,8 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **POST** | `/provision/api/v1/job/{tier}/{name}` | **JWT** | Enqueues a sandbox provisioning job. |
 | **GET** | `/provision/api/v1/job/{job_id}` | **JWT** | Checks the status and progress of a background provisioning task. |
 | **GET** | `/provision/api/v1/provisions` | **JWT** | Lists all sandboxes owned by the user. |
+| **GET** | `/provision/api/v1/provision/{provision_id}` | **JWT** | Returns one sandbox, as an item of `/provisions`; `404` if none. |
+| **GET** | `/provision/api/v1/provision-by-name/{name}` | **JWT** | Returns the newest sandbox with this name, as an item of `/provisions`; `404` if none. |
 | **DELETE**| `/provision/api/v1/provision/{provision_id}` | **JWT** | Enqueues a teardown task to destroy a sandbox instance. Returns `409` while one of its creation jobs is running. |
 | **GET** | `/provision/api/v1/progress/{provision_id}` | **JWT** | Proxies provisioning details from the nodes. |
 | **GET** | `/provision/api/v1/sandbox/usage/{provision_id}` | **JWT** | Returns recent CPU and memory utilization samples from Prometheus for an owned sandbox. |

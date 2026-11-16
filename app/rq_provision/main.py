@@ -284,6 +284,25 @@ def sandbox_provision_check(job_id: str):
     return response
 
 
+def provision_rows(uid, **filters):
+    rows = provision_summary(uid, "Sandbox", provision_tables,
+        result_src=["ProvisionVPS", "ProvisionProxy"], **filters)
+    for row in rows:
+        # Hide internal credentials and provider details from the UI.
+        result = row.pop("ProvisionVPS_result", None)
+        if not result:
+            continue
+        vps = json.loads(result) if isinstance(result, str) else result
+        row["mapped_ports"] = {
+            "progress": vps.get("progress_port", 8912),
+            "webdav": vps.get("webdav_port", 8090),
+            "rsync": vps.get("rsync_port", 873),
+            "wireguard": vps.get("sandbox_public_wg_port", 51820),
+            "reverse_ssh": vps.get("reverse_ssh_port"),
+        }
+    return rows
+
+
 @app.get("/api/v1/provisions")
 def list_provisions(uid: int = Header(alias="X-User-Uid"),
                     page: int = Query(0, ge=0),
@@ -292,29 +311,33 @@ def list_provisions(uid: int = Header(alias="X-User-Uid"),
                     sort_order: int = Query(-1, ge=-1, le=1),
                     show_deleted: str = Query("false")):
     try:
-        rows = provision_summary(uid, "Sandbox", provision_tables,
-            result_src=["ProvisionVPS", "ProvisionProxy"],
+        rows = provision_rows(uid,
             page=page, limit=limit,
             show_deleted=show_deleted,
             sort_field=sort_field, sort_order=sort_order
         )
-        for row in rows:
-            # Hide internal credentials and provider details from the UI.
-            result = row.pop("ProvisionVPS_result", None)
-            if not result:
-                continue
-            vps = json.loads(result) if isinstance(result, str) else result
-            row["mapped_ports"] = {
-                "progress": vps.get("progress_port", 8912),
-                "webdav": vps.get("webdav_port", 8090),
-                "rsync": vps.get("rsync_port", 873),
-                "wireguard": vps.get("sandbox_public_wg_port", 51820),
-                "reverse_ssh": vps.get("reverse_ssh_port"),
-            }
         total_records = rows[0]['total_count'] if rows else 0
         return {"items": rows, "total_records": total_records}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+# One sandbox, as an item of /api/v1/provisions.
+@app.get("/api/v1/provision/{provision_id}")
+def get_provision(provision_id: str, uid: int = Header(alias="X-User-Uid")):
+    rows = provision_rows(uid, provision_id=provision_id)
+    if not rows:
+        raise HTTPException(status_code=404, detail="No such sandbox.")
+    return rows[0]
+
+
+# The newest sandbox with this name, as an item of /api/v1/provisions.
+@app.get("/api/v1/provision-by-name/{name}")
+def get_provision_by_name(name: str, uid: int = Header(alias="X-User-Uid")):
+    rows = provision_rows(uid, name=name)
+    if not rows:
+        raise HTTPException(status_code=404, detail="No such sandbox.")
+    return rows[0]
 
 
 def should_keep_bkup_bkt_on_failed_recovery(provision, table):
