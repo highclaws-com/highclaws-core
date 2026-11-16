@@ -204,6 +204,8 @@
   "password_copied_successfully": "La contraseña se ha copiado correctamente en el portapapeles.",
   "file_access_secret_rotated_successfully": "Las credenciales de acceso se han rotado correctamente.",
   "address_copied_successfully": "La dirección se ha copiado correctamente en el portapapeles.",
+  "endpoint_copied_successfully": "El extremo se ha copiado correctamente en el portapapeles.",
+  "copy_endpoint_tooltip": "Copiar el extremo al portapapeles",
   "sandbox_id_copied_successfully": "El ID del sandbox se ha copiado correctamente en el portapapeles.",
   "wireguard_public_key_copied_successfully": "La clave pública de WireGuard se ha copiado correctamente en el portapapeles.",
   "manifest_copied_successfully": "El manifiesto se ha copiado correctamente en el portapapeles.",

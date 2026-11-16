@@ -204,6 +204,8 @@
   "password_copied_successfully": "비밀번호가 클립보드에 복사되었습니다.",
   "file_access_secret_rotated_successfully": "액세스 자격 증명이 변경되었습니다.",
   "address_copied_successfully": "주소가 클립보드에 복사되었습니다.",
+  "endpoint_copied_successfully": "엔드포인트가 클립보드에 복사되었습니다.",
+  "copy_endpoint_tooltip": "엔드포인트를 클립보드에 복사",
   "sandbox_id_copied_successfully": "샌드박스 ID가 클립보드에 복사되었습니다.",
   "wireguard_public_key_copied_successfully": "WireGuard 공개 키가 클립보드에 복사되었습니다.",
   "manifest_copied_successfully": "매니페스트가 클립보드에 복사되었습니다.",

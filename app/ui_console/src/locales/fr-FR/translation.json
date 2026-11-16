@@ -204,6 +204,8 @@
   "password_copied_successfully": "Mot de passe copié dans le presse-papiers avec succès.",
   "file_access_secret_rotated_successfully": "Identifiant d'accès renouvelé avec succès.",
   "address_copied_successfully": "Adresse copiée dans le presse-papiers avec succès.",
+  "endpoint_copied_successfully": "Point de terminaison copié dans le presse-papiers avec succès.",
+  "copy_endpoint_tooltip": "Copier le point de terminaison dans le presse-papiers",
   "sandbox_id_copied_successfully": "ID du sandbox copié dans le presse-papiers avec succès.",
   "wireguard_public_key_copied_successfully": "Clé publique WireGuard copiée dans le presse-papiers avec succès.",
   "manifest_copied_successfully": "Manifeste copié dans le presse-papiers avec succès.",

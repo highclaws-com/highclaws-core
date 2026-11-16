@@ -32,6 +32,7 @@
         <Button
           icon="pi pi-copy"
           :label="$t('copy')"
+          v-tooltip.top="$t('copy_endpoint_tooltip')"
           @click="copy(tunnel)"
         />
       </div>
@@ -164,7 +165,7 @@ const remove = withErrorToast(async (tunnel) => {
   tunnels.value = tunnels.value.filter(x => x !== tunnel)
 })
 
-const copy = (tunnel) => props.copy(tunnel.code, 'address_copied_successfully')
+const copy = (tunnel) => props.copy(tunnel.code, 'endpoint_copied_successfully')
 
 const open = (node) => {
   hostUrl = node.data.hostUrl

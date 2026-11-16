@@ -204,6 +204,8 @@
   "password_copied_successfully": "Password copied to clipboard successfully.",
   "file_access_secret_rotated_successfully": "Access credential rotated successfully.",
   "address_copied_successfully": "Address copied to clipboard successfully.",
+  "endpoint_copied_successfully": "Endpoint copied to clipboard successfully.",
+  "copy_endpoint_tooltip": "Copy endpoint to clipboard",
   "sandbox_id_copied_successfully": "Sandbox ID copied to clipboard successfully.",
   "wireguard_public_key_copied_successfully": "WireGuard public key copied to clipboard successfully.",
   "manifest_copied_successfully": "Manifest copied to clipboard successfully.",
