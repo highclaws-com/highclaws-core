@@ -177,9 +177,10 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | **DELETE**| `/mgr/api/v1/disk/{name}` | **JWT (Owner)** | Removes a worktree folder. |
 | **GET** | `/mgr/api/v1/rsync/token` | **JWT (Owner)** | Retrieves the active rsync token. |
 | **POST** | `/mgr/api/v1/rsync/token` | **JWT (Owner)** | Rotates the rsync token and restarts the file-access services that consume it. |
-| **GET** | `/mgr/api/v1/ssh/key` | **JWT (Owner)** | Returns the reverse SSH tunnel client private key and the tunnel server public host key. |
-| **POST** | `/mgr/api/v1/ssh/key` | **JWT (Owner)** | Rotates the reverse SSH tunnel client key, drops active tunnel sessions, and returns the new keys. |
-| **GET** | `/mgr/api/v1/ssh/status` | **JWT (Owner)** | Returns whether a reverse SSH tunnel is connected. |
+| **GET** | `/mgr/api/v1/ssh/clients` | **JWT (Owner)** | Lists the reverse SSH tunnel clients with their sandbox port and whether each is connected. |
+| **POST** | `/mgr/api/v1/ssh/clients` | **JWT (Owner)** | Adds a client by `name` if new and returns its private key, the tunnel server public host key, and its port. |
+| **POST** | `/mgr/api/v1/ssh/clients/{name}/key` | **JWT (Owner)** | Rotates a client's key, drops that client's tunnel sessions, and returns the new key. |
+| **DELETE**| `/mgr/api/v1/ssh/clients/{name}` | **JWT (Owner)** | Removes a client and drops its tunnel sessions. |
 | **GET** | `/mgr/api/v1/browser/tabs` | **JWT (Owner)** | Lists CDP browser tabs. |
 | **DELETE**| `/mgr/api/v1/browser/tabs` | **JWT (Owner)** | Closes all current page tabs and opens one blank tab. |
 | **PUT** | `/mgr/api/v1/browser` | **JWT (Owner)** | Starts or restarts the browser and CDP proxy services. |

@@ -10,7 +10,7 @@ is `scripts/pve_netw_mapping.py`; `scripts/pve_singbox.sh` installs and runs it.
 user computer → PVE host TCP 443 (VLESS + REALITY)
                   │ slot credentials and destination restriction
                   ├─ own sandbox TCP 2022 → Reverse SSH Tunnel
-                  │                         └─ sandbox loopback 2222
+                  │                         └─ sandbox loopback <client port>, e.g. 2222
                   │                              → user computer TCP 22
                   └─ own sandbox TCP 2023 → Forward TCP Tunnel
 ```
@@ -35,7 +35,9 @@ remote forward from sandbox loopback to the user's local SSH server.
 
 The SSH server policy is owned by
 `app/sandbox_env_default/supervisor/reverse_ssh/sshd_config`.
-Key issuance is handled by the sandbox manager's `/api/v1/ssh/key` endpoint.
+Each client has its own key, login user, and sandbox port, issued by the
+sandbox manager's `/api/v1/ssh/clients` endpoints in
+`app/sandbox_mgr/reverse_tunnel.py`.
 The CLI usage and saved endpoint behavior are documented in `cli/README.md`.
 
 ## Forward TCP Tunnel
