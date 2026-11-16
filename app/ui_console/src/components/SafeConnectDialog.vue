@@ -15,14 +15,7 @@
       <div v-for="tunnel in tunnels" :key="tunnel.name" class="flex items-center gap-2">
         <i class="pi pi-circle-fill" :class="{ connected: tunnel.connected }"></i>
         <span class="tunnel-name" :title="tunnel.name">{{ tunnel.name }}</span>
-        <InputText
-          :value="tunnel.code"
-          readonly
-          class="tunnel-code"
-          v-tooltip.top="$t('copy')"
-          @click="copy(tunnel)"
-        />
-        <ButtonGroup>
+        <ButtonGroup class="tunnel-actions">
           <Button
             icon="pi pi-refresh"
             severity="secondary"
@@ -36,6 +29,11 @@
             @click="remove(tunnel)"
           />
         </ButtonGroup>
+        <Button
+          icon="pi pi-copy"
+          :label="$t('copy')"
+          @click="copy(tunnel)"
+        />
       </div>
 
       <div class="flex flex-col gap-2">
@@ -204,17 +202,13 @@ defineExpose({ open })
 }
 
 .tunnel-name {
-  flex: 0 0 9rem;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-:deep(.tunnel-code) {
-  flex: 1;
-  min-width: 0;
-  cursor: copy;
-  background: var(--p-form-field-disabled-background);
-  color: var(--p-form-field-disabled-color);
+.tunnel-actions {
+  margin-left: auto;
 }
 </style>
