@@ -252,9 +252,14 @@ const triggerBackup = async () => {
       statusTimer = setTimeout(loadStatus, 2000)
     } else {
       const { status } = await axios.put(
-        `${props.hostUrl}/mgr/api/v1/${props.kind}/backup`, {}, requestConfig
+        `${props.hostUrl}/mgr/api/v1/${props.kind}/backup`, {}, {
+          ...requestConfig,
+          // 202: this backup is still running. 409: a previous backup of this
+          // kind is still running.
+          validateStatus: status => (status >= 200 && status < 300) || status === 409
+        }
       )
-      if (status === 202) {
+      if (status === 202 || status === 409) {
         toast.add({
           severity: 'info', summary: t('info'), detail: t('backup_still_running'), life: 5000
         })
