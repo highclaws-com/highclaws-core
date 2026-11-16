@@ -252,7 +252,7 @@
   "remote_desktop_panel": "Systemsteuerung",
   "remote_desktop_service": "Sandbox-Proxy für Remotedesktop erlauben",
   "err_toggle_remote_desktop_failed": "Der Remotedesktop-Dienst konnte nicht aktualisiert werden. Bitte versuchen Sie es später erneut.",
-  "remote_desktop_description": "Das Aktivieren von „$t(remote_desktop_service)“ ermöglicht es der Sandbox, Ihren Remotedesktop weiterzuleiten, sodass Sie von überall aus nur mit einem Browser auf Ihren PC zugreifen und KI-Aktionen auf Ihrem Desktop anleiten können. Diese Funktion erhöht jedoch die Speicherauslastung der Sandbox.",
+  "remote_desktop_description": "Durch Aktivieren von „$t(remote_desktop_service)“ können Sie von überall per Browser auf Ihren PC zugreifen und die KI auf Ihrem Desktop anleiten. Dies erhöht die Speicherauslastung der Sandbox.",
   "remote_desktop_prompt_label": "Funktion wurde aktiviert. Bitte senden Sie die folgenden Anweisungen an Ihren Sandbox-KI-Assistenten, um eine Verbindung zum Remotedesktop herzustellen:",
   "remote_desktop_prompt": "Ich habe den Guacamole-Remotedesktop-Dienst auf dieser Sandbox aktiviert. Bitte hilf mir beim Einrichten und leite mich an, falls auf dem Zielcomputer Vorbereitungen erforderlich sind.",
   "disk_used": "Belegt",

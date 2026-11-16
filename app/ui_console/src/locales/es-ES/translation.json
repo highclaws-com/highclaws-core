@@ -252,7 +252,7 @@
   "remote_desktop_panel": "Panel de control",
   "remote_desktop_service": "Permitir que el sandbox actúe como proxy del escritorio remoto",
   "err_toggle_remote_desktop_failed": "No se pudo actualizar el servicio de escritorio remoto. Inténtalo de nuevo más tarde.",
-  "remote_desktop_description": "Activar «$t(remote_desktop_service)» permite que el sandbox actúe como proxy de tu escritorio remoto, facilitando el acceso a tu ordenador desde cualquier lugar mediante un navegador y guiar las operaciones de la IA en tu escritorio. Activar esta función aumentará la carga de memoria del sandbox.",
+  "remote_desktop_description": "Activar «$t(remote_desktop_service)» te permite acceder a tu ordenador desde cualquier lugar con un navegador y guiar a la IA en tu escritorio. Esto aumenta la carga de memoria del sandbox.",
   "remote_desktop_prompt_label": "Función habilitada. Por favor, envía las siguientes instrucciones a tu asistente de IA del sandbox para conectarte al escritorio remoto:",
   "remote_desktop_prompt": "He activado el servicio de escritorio remoto de Guacamole en este sandbox, por favor ayúdame a configurarlo y guíame si necesito preparar algo en el ordenador remoto de destino.",
   "disk_used": "Ocupado",

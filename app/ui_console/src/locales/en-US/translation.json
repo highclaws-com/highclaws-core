@@ -252,7 +252,7 @@
   "remote_desktop_panel": "Control Panel",
   "remote_desktop_service": "Allow sandbox to proxy remote desktop",
   "err_toggle_remote_desktop_failed": "Couldn't update Remote Desktop service. Please try again.",
-  "remote_desktop_description": "Enabling \"$t(remote_desktop_service)\" allows the sandbox to proxy your remote desktop, letting you access your computer from anywhere using just a browser and guide AI operations on your desktop. Enabling this feature increases sandbox memory load.",
+  "remote_desktop_description": "Enabling \"$t(remote_desktop_service)\" lets you access your computer from anywhere in a browser and guide AI on your desktop. This increases sandbox memory load.",
   "remote_desktop_prompt_label": "Feature enabled. Please send the following instructions to your sandbox AI assistant to connect to the remote desktop:",
   "remote_desktop_prompt": "I have turned on the Guacamole remote desktop service on this sandbox, please help set it up and guide me if I need to prepare anything on the targeted remote computer.",
   "disk_used": "Used",

@@ -252,7 +252,7 @@
   "remote_desktop_panel": "제어판",
   "remote_desktop_service": "샌드박스의 원격 데스크톱 프록시 허용",
   "err_toggle_remote_desktop_failed": "원격 데스크톱 서비스를 변경하지 못했습니다. 잠시 후 다시 시도해 주세요.",
-  "remote_desktop_description": "「$t(remote_desktop_service)」을(를) 활성화하면 샌드박스를 통해 원격 데스크톱에 연결하여 어디서든 브라우저만으로 PC에 접속하고 AI 작업을 직접 안내할 수 있습니다. 이 기능을 활성화하면 샌드박스의 메모리 사용량이 증가합니다.",
+  "remote_desktop_description": "「$t(remote_desktop_service)」을(를) 활성화하면 어디서든 브라우저로 PC에 접속하고 데스크톱에서 AI 작업을 안내할 수 있습니다. 샌드박스의 메모리 사용량이 증가합니다.",
   "remote_desktop_prompt_label": "기능이 활성화되었습니다. 원격 데스크톱에 연결하려면 샌드박스 AI 어시스턴트에게 다음 지시를 전송하세요:",
   "remote_desktop_prompt": "이 샌드박스에서 Guacamole 원격 데스크톱 서비스를 켰습니다. 설정을 도와주시고 대상 원격 컴퓨터에서 준비해야 할 사항이 있다면 안내해 주세요.",
   "disk_used": "사용량",
