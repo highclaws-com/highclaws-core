@@ -847,52 +847,7 @@
         </div>
       </Dialog>
 
-      <!-- Computer connection dialog with combined transport credentials and SSH keys. -->
-      <Dialog v-model:visible="reverseSshDialog.visible" modal :header="$t('connect_computer')" :style="{ width: '38rem', maxWidth: '90vw' }">
-        <div class="flex flex-col gap-4" style="margin-top: 0.5rem; margin-bottom: 1rem;">
-          <Message size="small" icon="pi pi-info-circle">
-            {{ $t('reverse_ssh_notice') }}
-          </Message>
-          <span style="word-break: break-word; line-height: 1.5;">{{ $t('reverse_ssh_description') }}</span>
-
-          <div class="flex flex-col gap-2 w-full">
-            <label for="reverse_ssh_endpoint" class="text-sm">{{ $t('reverse_ssh_endpoint') }}</label>
-            <div class="flex gap-2 w-full">
-              <InputText
-                id="reverse_ssh_endpoint"
-                :value="reverseSshEndpoint"
-                readonly
-                autocomplete="off"
-                spellcheck="false"
-                style="flex: 1; min-width: 0;"
-              />
-              <ButtonGroup>
-                <Button icon="pi pi-refresh" severity="danger" @click="rotateReverseSshKey" :loading="reverseSshDialog.loading" v-tooltip.top="$t('rotate_key')"/>
-                <Button
-                  icon="pi pi-copy"
-                  @click="
-                    copyToClipboardWithToast(
-                      reverseSshEndpoint,
-                      'address_copied_successfully'
-                    )
-                  "
-                  :disabled="!reverseSshEndpoint"
-                  v-tooltip.top="$t('copy')"
-                  autofocus
-                />
-              </ButtonGroup>
-            </div>
-          </div>
-          <div class="flex items-center gap-2">
-            <i class="pi pi-circle-fill" :style="{ color: reverseSshDialog.connected ? 'var(--p-green-500)' : 'var(--p-surface-400)' }"></i>
-            <span>{{ $t(reverseSshDialog.connected ? 'egress_status_connected' : 'egress_status_disconnected') }}</span>
-          </div>
-
-          <Message v-if="reverseSshDialog.error" size="small" severity="error" variant="simple">
-            {{ $t(reverseSshDialog.errorKey) }}
-          </Message>
-        </div>
-      </Dialog>
+      <SafeConnectDialog ref="safeConnectDialog" :copy="copyToClipboardWithToast" />
 
       <!-- DatabaseInfo Dialog -->
       <Dialog v-model:visible="dbInfoDialog.visible" modal :header="$t('database_details')" :style="{ width: '38rem', maxWidth: '90vw' }">
@@ -1019,6 +974,7 @@ import BackupBlock from './components/BackupBlock.vue'
 import AgentManagerDialog from './components/AgentManagerDialog.vue'
 import ConnectorManagerDialog from './components/ConnectorManagerDialog.vue'
 import CreateSandboxDialog from './components/CreateSandboxDialog.vue'
+import SafeConnectDialog from './components/SafeConnectDialog.vue'
 import ExpireNotice from './components/ExpireNotice.vue'
 import UsageChart from './components/UsageChart.vue'
 import openaiIcon from './assets/openai.svg'
@@ -1601,7 +1557,6 @@ onMounted(() => {
 
 onUnmounted(() => {
   if (pollTimer) clearTimeout(pollTimer)
-  clearInterval(reverseSshStatusTimer)
 })
 
 // --- Tooltip (v-tooltip and v-focus) ---
@@ -1845,6 +1800,7 @@ const progressPercentage = (s) => {
 
 // --- Action Menu ---
 const actionMenu = ref()
+const safeConnectDialog = ref()
 const selectedActionNode = ref(null)
 const agentManagerDialog = ref()
 const connectorManagerDialog = ref()
@@ -2176,17 +2132,7 @@ const activeActionItems = computed(() => {
               label: t('connect_computer'),
               icon: 'pi pi-arrow-right-arrow-left',
               command: () => {
-                Object.assign(reverseSshDialog, {
-                  visible: true,
-                  hostUrl: node.data.hostUrl,
-                  endpoint: node.data.mapped_ports.reverse_ssh,
-                  key: null,
-                  connected: false,
-                  loading: false,
-                  error: false,
-                  errorKey: ''
-                })
-                fetchReverseSshKey()
+                safeConnectDialog.value.open(node)
               }
             },
             {
@@ -3329,102 +3275,6 @@ const rotateFileAccessSecret = async () => {
     fileAccessDialog.errorKey = fileAccessDialog.rotateErrorKey
   } finally {
     fileAccessDialog.loading = false
-  }
-}
-
-/* Transport endpoint from provisioning and SSH keys from
-   GET /mgr/api/v1/ssh/key, combined into one computer connection value. */
-const reverseSshDialog = reactive({
-  visible: false,
-  hostUrl: '',
-  endpoint: null,
-  key: null,
-  connected: false,
-  loading: false,
-  error: false,
-  errorKey: ''
-})
-
-const reverseSshEndpoint = computed(() => {
-  if (reverseSshDialog.loading || reverseSshDialog.error ||
-      !reverseSshDialog.endpoint || !reverseSshDialog.key) return ''
-
-  const endpoint = {
-    ...reverseSshDialog.endpoint,
-    ...reverseSshDialog.key
-  }
-  return btoa(JSON.stringify(endpoint))
-    // Convert standard base64 to unpadded base64url for the connection value.
-    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-})
-
-/* Poll GET /mgr/api/v1/ssh/status every 5s while the dialog is open. */
-let reverseSshStatusTimer = null
-const fetchReverseSshStatus = async () => {
-  if (isLayoutDebug) {
-    reverseSshDialog.connected = !reverseSshDialog.connected
-    return
-  }
-  const res = await axios.get(`${reverseSshDialog.hostUrl}/mgr/api/v1/ssh/status`, {
-    headers: { 'Accept': 'application/json' },
-    timeout: 5000,
-    withCredentials: true
-  })
-  reverseSshDialog.connected = res.data.connected
-}
-watch(() => reverseSshDialog.visible, (visible) => {
-  clearInterval(reverseSshStatusTimer)
-  if (visible) {
-    fetchReverseSshStatus()
-    reverseSshStatusTimer = setInterval(fetchReverseSshStatus, 5000)
-  }
-})
-
-const fetchReverseSshKey = async () => {
-  reverseSshDialog.loading = true
-  reverseSshDialog.error = false
-  reverseSshDialog.key = null
-  if (isLayoutDebug) {
-    reverseSshDialog.key = { key: 'mock', host_key: 'ssh-ed25519 mock' }
-    reverseSshDialog.loading = false
-    return
-  }
-  try {
-    const res = await axios.get(`${reverseSshDialog.hostUrl}/mgr/api/v1/ssh/key`, {
-      headers: { 'Accept': 'application/json' },
-      timeout: 5000,
-      withCredentials: true
-    })
-    reverseSshDialog.key = res.data.key
-  } catch (e) {
-    reverseSshDialog.error = true
-    reverseSshDialog.errorKey = 'err_fetch_reverse_ssh_key'
-  } finally {
-    reverseSshDialog.loading = false
-  }
-}
-
-const rotateReverseSshKey = async () => {
-  reverseSshDialog.loading = true
-  reverseSshDialog.error = false
-  try {
-    const res = await axios.post(`${reverseSshDialog.hostUrl}/mgr/api/v1/ssh/key`, null, {
-      headers: { 'Accept': 'application/json' },
-      timeout: 15000,
-      withCredentials: true
-    })
-    reverseSshDialog.key = res.data.key
-    toast.add({
-      severity: 'success',
-      summary: t('success'),
-      detail: t('file_access_secret_rotated_successfully'),
-      life: 3000
-    })
-  } catch (e) {
-    reverseSshDialog.error = true
-    reverseSshDialog.errorKey = 'err_rotate_reverse_ssh_key'
-  } finally {
-    reverseSshDialog.loading = false
   }
 }
 
