@@ -173,6 +173,14 @@ const showError = (cause, key) => {
   }
 }
 
+// Every status load queues the next one; "New Backup" restarts the countdown.
+const scheduleNextPoll = () => {
+  clearTimeout(statusTimer)
+  if (!isLayoutDebug && !controller.signal.aborted) {
+    statusTimer = setTimeout(loadStatus, 5000)
+  }
+}
+
 const loadStatus = async () => {
   clearTimeout(statusTimer)
   fetching.value = true
@@ -202,9 +210,6 @@ const loadStatus = async () => {
     }
     currentTime.value = Date.now()
     error.value = ''
-    if (props.kind === 'jfs' && !isLayoutDebug && !controller.signal.aborted) {
-      statusTimer = setTimeout(loadStatus, 10000)
-    }
   } catch (cause) {
     // A failed status request must not leave stale backups on screen.
     backups.value = []
@@ -212,6 +217,7 @@ const loadStatus = async () => {
     showError(cause, 'err_fetch_backup')
   } finally {
     fetching.value = false
+    scheduleNextPoll()
   }
 }
 
@@ -248,8 +254,7 @@ const triggerBackup = async () => {
       storageStatus.value = {
         ...storageStatus.value, start_time: dayjs().toISOString(), quota_exceeded: false
       }
-      clearTimeout(statusTimer)
-      statusTimer = setTimeout(loadStatus, 2000)
+      scheduleNextPoll()
     } else {
       const { status } = await axios.put(
         `${props.hostUrl}/mgr/api/v1/${props.kind}/backup`, {}, {
@@ -263,6 +268,7 @@ const triggerBackup = async () => {
         toast.add({
           severity: 'info', summary: t('info'), detail: t('backup_still_running'), life: 5000
         })
+        scheduleNextPoll()
         return
       }
       await loadStatus()
