@@ -1025,6 +1025,7 @@ services:
       - MODEL_CONTEXT_URL=https://${SANDBOX_CA_DOMAIN}/connectors/public/model-context
       - BROWSER_HOST=web_browser
       - BROWSER_PORT=9223
+      - BROWSER_UI_API_BASE_URL=http://web_browser_frontend:8080
       - BROWSER_PROFILE_DIR=/mnt/web_browser_config
       - EVENT_API_BASE_URL=http://sandbox_event:8000
       - HERMES_API_KEY=${HERMES_DUMMY_API_KEY}
