@@ -298,6 +298,7 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | **GET** | `/web-browser/api/config` | **JWT (Owner)** | Retrieves WebRTC streaming target endpoint configuration. |
 | **GET** | `/web-browser/api/stream-status` | **JWT (Owner)** | Health status of the WebRTC stream connection. |
 | **GET** | `/web-browser/api/tabs` | **JWT (Owner)** | Lists browser tabs. |
+| **GET** | `/web-browser/api/favicon?url=` | **JWT (Owner)** | Cached tab icon as an image. |
 | **POST** | `/web-browser/api/switch-tab/:id` | **JWT (Owner)** | Switches the active emulated browser tab. |
 | **POST** | `/web-browser/api/close-tab/:id` | **JWT (Owner)** | Closes the target tab. |
 | **POST** | `/web-browser/api/new-tab` | **JWT (Owner)** | Creates a new tab. |

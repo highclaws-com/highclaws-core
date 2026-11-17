@@ -80,6 +80,7 @@ SRTP, and SCTP traffic directly to that address and port.
 - `GET /web-browser/api/config`
 - `GET /web-browser/api/stream-status`
 - `GET /web-browser/api/tabs`
+- `GET /web-browser/api/favicon?url=`
 - `POST /web-browser/api/switch-tab/:id`
 - `POST /web-browser/api/close-tab/:id`
 - `POST /web-browser/api/new-tab`

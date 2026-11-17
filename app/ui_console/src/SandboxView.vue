@@ -1265,7 +1265,14 @@ const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp, mappedPort
   // Add browser item
   if (ov.data.browser?.status === 'ok') {
     const top_tabs = ov.data.browser.top_tabs || []
-    const favicons = top_tabs.map(t => t.faviconUrl)
+    const favicons = top_tabs.map(t => {
+      if (t.faviconUrl.startsWith('cache:')) {
+        const url = encodeURIComponent(t.faviconUrl.slice(6))
+        return `${hostUrl}/web-browser/api/favicon?url=${url}`
+      } else {
+        return t.faviconUrl
+      }
+    })
     const tabIds = top_tabs.map(t => t.id)
 
     children.push({
