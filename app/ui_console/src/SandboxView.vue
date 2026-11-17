@@ -1466,9 +1466,16 @@ const fetchSandboxStatus = async (provision) => {
 
   if (hostUrl) {
     try {
-      overview = await fetchRemoteOverview(
+      // A ready sandbox can be briefly slow to answer, e.g. during a browser
+      // restart. Retry so a transient failure is not reported as "Unreachable".
+      const fetchRemoteOverviewWithRetries = (retriesLeft) => fetchRemoteOverview(
         hostUrl, provision.provision_id, upstreamIp, mappedPorts
-      )
+      ).catch(async (e) => {
+        if (!retriesLeft) throw e
+        await new Promise(resolve => setTimeout(resolve, 1000))
+        return fetchRemoteOverviewWithRetries(retriesLeft - 1)
+      })
+      overview = await fetchRemoteOverviewWithRetries(provision.ever_ready ? 2 : 0)
 
       // Keep polling while the sandbox finishes its provision callback.
       if (overview.initializationStatus === 'in_progress') {
