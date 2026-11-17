@@ -65,7 +65,6 @@ qm create "$STAGING_VMID" \
 	--memory "$MEMORY" \
 	--balloon 0 \
 	--cores "$CORES" \
-	--cpulimit 2 \
 	--cpu host \
 	--net0 "virtio,bridge=vmbr1,rate=${NET_RATE:-10}" \
 	--ostype l26 \
