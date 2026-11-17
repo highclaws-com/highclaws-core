@@ -46,6 +46,7 @@ def task_provision_gce_node(tier, init_agents, node_id, **_vars):
     image_prefix = spec_configs["image_prefix"]
     node_type = spec_configs["node_type"]
     disk_size = spec_configs["disk_size"]
+    browser_mem_limit = spec_configs["browser_mem_limit"]
     zones_to_try = json.loads(spec_configs["zones_to_try"])
     inject_files = json.loads(spec_configs['cloud_init_inject_files'])
     inject_vars = json.loads(spec_configs['cloud_init_inject_vars'])
@@ -55,6 +56,7 @@ def task_provision_gce_node(tier, init_agents, node_id, **_vars):
         provision_id=provision_id,
         user_uid=user_uid,
         node_id=node_id,
+        browser_mem_limit=browser_mem_limit,
         **_vars
     )
     cloud_init = cloud_init_inject(cloud_init, inject_files, inject_vars, exchange_kwargs)

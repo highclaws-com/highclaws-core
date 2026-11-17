@@ -390,8 +390,8 @@ services:
     # Chromium can build its namespace sandbox without CAP_SYS_ADMIN.
     security_opt:
       - seccomp=./seccomp-chromium.json
-    mem_limit: 3g
-    memswap_limit: 4g
+    mem_limit: ${SANDBOX_BROWSER_MEM_LIMIT:-4g}
+    memswap_limit: ${SANDBOX_BROWSER_MEM_LIMIT:-4g}
     shm_size: "1gb"
     entrypoint: ["/bin/sh", "-c"]
     command:

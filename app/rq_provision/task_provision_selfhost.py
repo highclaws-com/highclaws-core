@@ -228,6 +228,7 @@ def task_provision_selfhost_node(tier, init_agents, node_id, **_vars):
     spec_configs = parse_spec_configs(SPEC_CFG_PATH, f"selfhost.{tier}")
     required_memory = int(spec_configs["required_memory"])
     required_disk_size = int(spec_configs["required_disk_size"])
+    browser_mem_limit = spec_configs["browser_mem_limit"]
 
     ssh_pubkey = PVE_SSH_PUBKEY_PATH.read_text().strip()
     exchange_kwargs = dict(
@@ -235,6 +236,7 @@ def task_provision_selfhost_node(tier, init_agents, node_id, **_vars):
         provision_id=provision_id,
         user_uid=user_uid,
         node_id=node_id,
+        browser_mem_limit=browser_mem_limit,
         **_vars
     )
 

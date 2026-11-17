@@ -154,11 +154,14 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
     public_ip = os.environ["LOCALHOST_PUBLIC_IP"]
     gateway_container = f"{node_id}-gateway-1"
     job = update_job_meta("progress", "Starting localhost sandbox")
+    spec = parse_spec_configs(SPEC_CFG_PATH, f"localhost.{tier}")
+    browser_mem_limit = spec["browser_mem_limit"]
     exchange = dict(
         init_agents=init_agents,
         provision_id=get_job_meta(job, "provision_id"),
         user_uid=get_job_meta(job, "user_uid"),
         node_id=node_id,
+        browser_mem_limit=browser_mem_limit,
         **_vars,
     )
     # Bind mounts are not isolated by the Compose project name. Keep every
@@ -173,9 +176,7 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
     agents_file = configs_dir / "AGENTS.md"
     configs_dir.mkdir(parents=True, exist_ok=True)
 
-    rendered_files = _render_files(
-        parse_spec_configs(SPEC_CFG_PATH, f"localhost.{tier}"), exchange,
-    )
+    rendered_files = _render_files(spec, exchange)
 
     rendered_env = rendered_files["SANDBOX_ENV_IN_BASE64"].decode()
     rendered_env = "\n".join(
