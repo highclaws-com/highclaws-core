@@ -439,7 +439,7 @@ services:
         - wget -qO- http://127.0.0.1:9223/json/version >/dev/null || exit 1
       interval: 5s
       timeout: 3s
-      retries: 1
+      retries: 3
       start_period: 20s
 
   #web_browser_test:
