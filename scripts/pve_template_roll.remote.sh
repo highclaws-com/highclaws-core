@@ -108,7 +108,10 @@ qm set "$STAGING_VMID" --cicustom "user=local:snippets/$snippet_name"
 
 echo "🐌 Booting staging VM $STAGING_VMID to pre-pull Docker images"
 qm start "$STAGING_VMID"
-qm wait "$STAGING_VMID"
+# The VM powers itself off only after a successful image pull. A good build
+# takes ~9 min, so after 900s (15 min) it fails here instead of templating
+# a VM without images, which we would deploy online unnoticed.
+qm wait "$STAGING_VMID" --timeout 900
 
 qm set "$STAGING_VMID" --delete cicustom
 qm set "$STAGING_VMID" --delete ipconfig0

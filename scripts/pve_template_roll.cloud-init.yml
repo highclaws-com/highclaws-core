@@ -34,4 +34,6 @@ runcmd:
 power_state:
   delay: now
   mode: poweroff
-  condition: /bin/true
+  # pve_template_roll.init.sh deletes /opt/sandbox at its end, so if it still
+  # exists, init.sh failed early (e.g. docker compose pull failed): stay on.
+  condition: test ! -d /opt/sandbox
