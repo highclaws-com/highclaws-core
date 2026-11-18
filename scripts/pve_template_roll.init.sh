@@ -20,7 +20,10 @@ echo "Pulling Docker images..."
 echo "$DOCKER_ACCESS_TOKEN" | docker login "$DOCKER_REGISTRY" \
        -u "$DOCKER_USER_NAME" --password-stdin
 
-docker compose -f sandbox_server.yml pull --ignore-pull-failures
+# Not `docker compose pull`: compose rejects placeholders like
+# mem_limit: __sandbox_browser_mem_limit__ and pulls nothing.
+sed -n 's/^\s*image:\s*//p' sandbox_server.yml | tr -d '"' | sort -u \
+	| xargs -P 8 -n 1 docker pull
 
 docker logout "$DOCKER_REGISTRY" || true
 rm -rf /root/.docker /tmp/get-docker.sh /var/lib/dpkg/lock*
