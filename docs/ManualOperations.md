@@ -465,6 +465,32 @@ To reduce risk, only visit `https://127.0.0.1:9443/` from forwarded HTTPS port o
 ssh -i secrets/provision/id_ed25519 -N -L 9443:127.0.0.1:9443 sandbox@$SWARM_IP
 ```
 
+### Patch and reboot nodes
+Install the fixed kernel or packages with the node's own package manager. A
+kernel fix only takes effect after a reboot. Reboot one node at a time:
+workers first, the manager last, then the DB node. The swarm has a single
+manager, so while it is down no service can be deployed or rescheduled.
+
+`hc admin swarm` prints each swarm node's ssh command, and
+`hc admin db --entrypoint` prints the DB node's.
+
+After the manager reboots, `g-wireguard-server-1` comes back with no DB peer,
+and `g-proxy-1` can stay `Exited (128)` despite `restart=always`. Reconnect
+the DB, then start the proxy:
+```sh
+hc admin wg-connect db-swarm
+sudo docker start g-proxy-1
+```
+
+Before rebooting the DB node, flush Postgres to disk so it starts quickly:
+```sh
+docker exec db_1-postgres-1 sh -c \
+    'psql -U ${POSTGRES_USER:-postgres} -d postgres -c CHECKPOINT'
+```
+The DB node's WireGuard client reconnects by itself. If `g-proxy-1` keeps
+logging `dial tcp 10.8.0.1:5432: i/o timeout`, run
+`hc admin wg-connect db-swarm` again.
+
 ### Sandbox config deploy
 Changes to these files reach newly provisioned sandboxes without rebuilding
 `service-sandbox-env-default`:
