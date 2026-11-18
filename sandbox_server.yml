@@ -901,7 +901,7 @@ services:
     user: root
     volumes:
       - ${SANDBOX_MNT_ROOT:?}/sandbox.configs/clawshell.toml:/etc/clawshell/clawshell.toml:ro
-      - ./secrets/models:/etc/clawshell/oauth
+      - ${SANDBOX_MNT_ROOT:?}/oauth:/etc/clawshell/oauth
       - ${SANDBOX_MNT_ROOT:?}/clawshell:/var/log/clawshell
     command: |
       sh -c '
@@ -992,7 +992,7 @@ services:
       - ${SANDBOX_MNT_ROOT:?}/reverse_ssh:/mnt/reverse_ssh
       - ${SANDBOX_MNT_ROOT:?}/clawshell:/mnt/clawshell
       - ${SANDBOX_MNT_ROOT:?}/browser_egress:/mnt/browser_egress
-      - ./secrets/models:/host_secrets
+      - ${SANDBOX_MNT_ROOT:?}/oauth:/host_secrets
       - ${SANDBOX_MNT_ROOT:?}/sandbox.configs:/host_config
     environment:
       - JWT_COOKIE_NAME=JWT_Token

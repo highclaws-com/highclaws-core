@@ -63,7 +63,7 @@ Hermes while using the upstream Responses API. The xAI adapter (`vk-xai-oauth`)
 passes Chat Completions through to `api.x.ai` unchanged.
 
 As in Hermes, each OAuth provider has one login per sandbox
-(`secrets/models/codex.json`, `secrets/models/xai.json`).
+(`${SANDBOX_MNT_ROOT}/oauth/codex.json`, `${SANDBOX_MNT_ROOT}/oauth/xai.json`).
 
 The management console and `sandbox_mgr` normally configure the selected model
 and credential. Do not commit a populated `real_key`.
