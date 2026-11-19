@@ -37,6 +37,8 @@ write_files:
     content: SANDBOX_CLAWSHELL_CONFIG_IN_BASE64
 
 runcmd:
+  # This image enables fstrim.timer and root discard; recheck if the image changes.
+
   # Disable swap to prevent disk thrashing and protect the host machine's IO
   - swapoff -a
   - systemctl mask swap.target
