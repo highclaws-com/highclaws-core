@@ -23,7 +23,7 @@
           @click="drawerVisible = !drawerVisible"
           class="mr-2"
         />
-        <span class="text-xl">{{ title }}</span>
+        <span class="reflected-section-title">{{ title }}</span>
       </template>
       <template #end>
         <div class="actions-group">
@@ -211,6 +211,23 @@ onMounted(() => {
 
 .mr-2 {
   margin-right: 0.5rem;
+}
+
+/* Same as ui_landing's section title (text-xl font-bold text-orange-600 + highlight) */
+.reflected-section-title {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 700;
+  color: var(--p-orange-600);
+  letter-spacing: 0.01em;
+  padding: 0 0.08em;
+  background: linear-gradient(
+    to top,
+    rgb(234 88 12 / 0.16) 0 42%,
+    transparent 42% 100%
+  );
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 /* Main Layout */
