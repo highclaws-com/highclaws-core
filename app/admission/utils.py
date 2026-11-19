@@ -55,35 +55,13 @@ def get_reserved_sandbox_units():
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor() as cur:
             cur.execute('''
-                WITH entitlements AS (
-                    SELECT
-                        plan.price_cents,
-                        plan.monthly_quota__trial_hours,
-                        sub.trial_started_at,
-                        plan.active_usage_bar__vps_unit * sub.quantity AS units,
-                        (
-                            plan.monthly_quota__trial_hours
-                            + sub.trial_hours_addition
-                        ) AS trial_hours
-                    FROM "BillingSubs" sub
-                    JOIN "BillingPlans" plan ON sub.plan_id = plan.id
-                    WHERE sub.paygate_status = ANY(%s)
-                )
                 SELECT COALESCE(SUM(
-                    CASE
-                        WHEN units <= 0 THEN 0
-                        WHEN price_cents > 0 THEN units
-                        WHEN monthly_quota__trial_hours IS NULL THEN units
-                        WHEN trial_started_at IS NULL THEN units
-                        WHEN trial_started_at < now() - GREATEST(
-                            interval '30 days', trial_hours * interval '1 hour'
-                        ) THEN units
-                        WHEN now() < trial_started_at
-                            + trial_hours * interval '1 hour' THEN units
-                        ELSE 0
-                    END
+                    plan.active_usage_bar__vps_unit * sub.quantity
                 ), 0)
-                FROM entitlements
+                FROM "BillingSubs" sub
+                JOIN "BillingPlans" plan ON sub.plan_id = plan.id
+                WHERE sub.paygate_status = ANY(%s)
+                  AND plan.price_cents > 0
             ''', (LIKELY_ACTIVE_STATUSES,))
             return cur.fetchone()[0]
 

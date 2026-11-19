@@ -153,9 +153,8 @@ min(total_free_units, total_units - reserved_sandbox_units)
 
 where `reserved_sandbox_units` comes from active-like Billing subscriptions.
 Paid subscriptions reserve their entitled VPS units. Free-trial subscriptions
-reserve entitled VPS units until their trial is exhausted; trials that have not
-started yet are treated as potentially startable and reserve capacity. Billing
-uses this strict check during organic checkout gating.
+reserve nothing, so a free-trial user cannot create a sandbox while the hosts
+are full. Billing uses this strict check during organic checkout gating.
 
 For strict availability, Admission first subtracts Billing reservations from
 total host capacity, bounds that by current runtime free capacity, then subtracts
