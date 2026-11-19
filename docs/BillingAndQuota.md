@@ -275,16 +275,19 @@ model-usage JSON.
 ## Model Package Purchase
 
 `POST /api/v1/model-package` with `amount_dollars` (whole dollars, at least 1)
-sells extra model quota for the current billing period:
+sells extra model quota for the current billing period. Paying 10 with
+`MODEL_PACKAGE_MULTIPLIER=1.2` grants 12; paying 7 grants 8.
 
 1. Billing requires an active-like subscription with an open billing period
    that has not ended, and returns a Stripe Checkout URL for a one-time USD
-   payment. The usage row id is stored in the Checkout metadata.
+   payment. The usage row id and the granted dollars are stored in the Checkout
+   metadata.
 2. When the payment is paid, the Checkout webhook inserts a
    `BillingModelPackages` row keyed by the Checkout session id, so a redelivered
    webhook grants the dollars only once.
-3. It adds the dollars to that usage row's `model_quota_dollars_addition`. If
-   that period has ended by then, it refunds the payment instead.
+3. It adds the granted dollars to that usage row's
+   `model_quota_dollars_addition`. If that period has ended by then, it refunds
+   the payment instead.
 4. A user who had run out can use models again after the next key sync, within
    `MODEL_POOL_KEY_REFRESH_INTERVAL_SECONDS` (30 seconds).
 

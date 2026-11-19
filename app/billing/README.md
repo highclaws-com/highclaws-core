@@ -15,6 +15,7 @@ FastAPI billing service for Stripe-backed plans, subscriptions, usage periods, a
 - `STRIPE_METADATA_VPS_UNIT_QUOTA_KEY`: Stripe product metadata key for VPS unit quota.
 - `MODEL_POOL_PROVIDER`: provider prefix of `pricing.json` keys (e.g. `highclaws` for `highclaws/foo`).
 - `MODEL_PRICING_PATH`: model price file, default `/models/pricing.json` (`secrets/models/` mounted read-only).
+- `MODEL_PACKAGE_MULTIPLIER`: model quota dollars granted per dollar paid for an extra model package, e.g. `1.2`.
 
 ## Main APIs
 

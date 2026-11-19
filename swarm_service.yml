@@ -802,6 +802,7 @@ services:
       - MODEL_POOL_TASK_HOST=tasks.model_pool
       - MODEL_POOL_MANAGEMENT_PASSWORD=${MODEL_POOL_MANAGEMENT_PASSWORD}
       - MODEL_POOL_PROVIDER=${MODEL_POOL_PROVIDER}
+      - MODEL_PACKAGE_MULTIPLIER=${MODEL_PACKAGE_MULTIPLIER}
     deploy:
       update_config:
         order: start-first
@@ -835,6 +836,7 @@ services:
       - MODEL_POOL_TASK_HOST=tasks.model_pool
       - MODEL_POOL_MANAGEMENT_PASSWORD=${MODEL_POOL_MANAGEMENT_PASSWORD}
       - MODEL_POOL_PROVIDER=${MODEL_POOL_PROVIDER}
+      - MODEL_PACKAGE_MULTIPLIER=${MODEL_PACKAGE_MULTIPLIER}
     depends_on:
       - billing
     networks:

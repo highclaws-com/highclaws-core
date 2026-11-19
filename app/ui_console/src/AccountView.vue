@@ -123,10 +123,25 @@
                   currency="USD"
                   currencyDisplay="narrowSymbol"
                   :maxFractionDigits="0"
-                  :min="1"
+                  :min="5"
                   :max="1000"
                   autofocus
                 />
+                <small>{{ $t('model_package_min', { min: 5 }) }}</small>
+              </div>
+              <div class="flex flex-col gap-1">
+                <div class="flex" style="justify-content: space-between;">
+                  <span>{{ $t('model_package_you_pay') }}</span>
+                  <strong>${{ modelPackageDialog.amount }}</strong>
+                </div>
+                <div class="flex" style="justify-content: space-between;">
+                  <span>{{ $t('model_package_you_get') }}</span>
+                  <strong>
+                    {{ $t('model_package_credits', {
+                      amount: Math.floor(modelPackageDialog.amount * account.modelPackageMultiplier)
+                    }) }}
+                  </strong>
+                </div>
               </div>
               <Message severity="info" size="small" icon="pi pi-info-circle">
                 {{ $t('model_package_expire_note') }}
@@ -477,6 +492,7 @@ const mockAccount = {
   modelQuotaPercent: 39,
   modelQuotaUsedMicrodollars: 3928000,
   modelQuotaMicrodollars: 10000000,
+  modelPackageMultiplier: 1.2,
   modelQuotaTokens: {
     'openrouter/gpt-4o': { input_tokens: 1240000, output_tokens: 18500, cache_read_tokens: 620000, cache_write_tokens: 31000 },
     'opencode-go/mimo-v2.5-pro': { input_tokens: 1058000, output_tokens: 14381, cache_read_tokens: 410000, cache_write_tokens: 0 },
@@ -580,6 +596,7 @@ const defaultAccount = {
   modelQuotaPercent: 0,
   modelQuotaUsedMicrodollars: 0,
   modelQuotaMicrodollars: 0,
+  modelPackageMultiplier: 1,
   modelQuotaTokens: {},
   modelContexts: {},
   modelPricing: {},
@@ -845,6 +862,7 @@ const loadFreeModelQuota = async () => {
   account.modelQuotaPercent = percent(quota.used_microdollars, quota.quota_microdollars)
   account.modelQuotaUsedMicrodollars = quota.used_microdollars
   account.modelQuotaMicrodollars = quota.quota_microdollars
+  account.modelPackageMultiplier = quota.model_package_multiplier
   account.modelQuotaTokens = quota.used_quota__model_tokens || {}
   account.modelPricing = quota.pricing || {}
 }

@@ -14,6 +14,7 @@ LIKELY_ACTIVE_STATUSES = ("active", "trialing", "past_due")
 # Provider prefix of pricing.json keys: alias "pool-flash" is
 # billed as "{MODEL_POOL_PROVIDER}/pool-flash".
 MODEL_POOL_PROVIDER = os.environ.get("MODEL_POOL_PROVIDER")
+MODEL_PACKAGE_MULTIPLIER = float(os.environ["MODEL_PACKAGE_MULTIPLIER"])
 
 
 def quota_refresh_s3_usage_batched(s3_client, last_usage_id, limit=100):
@@ -255,6 +256,7 @@ def get_user_model_quota(uid: int):
                     "used_quota__model_tokens": {},
                     "used_microdollars": 0,
                     "quota_microdollars": 0,
+                    "model_package_multiplier": MODEL_PACKAGE_MULTIPLIER,
                 }
 
     usage_cost = calculate_model_usage_cost(
@@ -270,6 +272,7 @@ def get_user_model_quota(uid: int):
         "used_microdollars": usage_cost["used_microdollars"],
         "quota_microdollars": usage_cost["quota_microdollars"],
         "pricing": usage_cost["pricing"],
+        "model_package_multiplier": MODEL_PACKAGE_MULTIPLIER,
     }
 
 

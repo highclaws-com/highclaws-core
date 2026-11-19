@@ -1,5 +1,6 @@
 import os
 import json
+import math
 import urllib.parse
 import urllib.request
 import urllib.error
@@ -17,6 +18,7 @@ from pydantic import BaseModel, Field
 
 from quota import (
     LIKELY_ACTIVE_STATUSES,
+    MODEL_PACKAGE_MULTIPLIER,
     get_user_model_quota,
     quota_assign_user_s3_budget,
     quota_rolling,
@@ -502,6 +504,7 @@ def _handle_model_package_checkout(cur, session):
     """Grant model dollars to the purchased period, or refund an expired purchase."""
     uid = int(session.metadata.uid)
     dollars = int(session.metadata.amount_dollars)
+    granted_dollars = int(session.metadata.granted_dollars)
 
     cur.execute('''
         INSERT INTO "BillingModelPackages" (session_id, uid, dollars)
@@ -520,7 +523,7 @@ def _handle_model_package_checkout(cur, session):
           AND period_closed_at IS NULL
           AND month_start <= now() AND month_end > now()
         RETURNING id
-    ''', (dollars, int(session.metadata.usage_id), uid))
+    ''', (granted_dollars, int(session.metadata.usage_id), uid))
     if cur.fetchone() is None:
         stripe.Refund.create(
             payment_intent=session.payment_intent,
@@ -528,7 +531,7 @@ def _handle_model_package_checkout(cur, session):
         )
         print(f"Refunded model package {session.id}: billing period ended.")
     else:
-        print(f"Granted {dollars} USD model quota to uid {uid}.")
+        print(f"Granted {granted_dollars} USD model quota to uid {uid}.")
     return True
 
 
@@ -1607,6 +1610,8 @@ def buy_model_package(
                     detail="active_subscription_required"
                 )
 
+    granted_dollars = math.floor(payload.amount_dollars * MODEL_PACKAGE_MULTIPLIER)
+
     # The invoice goes to the subscription's customer, because
     # GET /api/v1/invoices lists only that customer's invoices.
     session_kwargs = {
@@ -1627,6 +1632,7 @@ def buy_model_package(
             "uid": str(uid),
             "purchase_type": "model_package",
             "amount_dollars": str(payload.amount_dollars),
+            "granted_dollars": str(granted_dollars),
             "usage_id": str(sub["usage_id"]),
         },
     }
