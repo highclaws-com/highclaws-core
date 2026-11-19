@@ -24,7 +24,7 @@
     "period": " / mês",
     "unit": "por unidade de computação",
     "features": [
-      "Pelo menos 25 GiB de armazenamento + 4 GiB de memória utilizável em um ambiente sempre disponível",
+      "Pelo menos 25 GiB de armazenamento + 4 GiB de memória utilizável em um sandbox sempre ativo",
       "Inclui US$ {{modelTokensMonthlyUsd}} em tokens de modelos por mês, computação ilimitada",
       "Use seus provedores: Codex, Grok, OpenRouter, Zen, Hermes, Mimo e mais",
       "Navegador furtivo com interface gráfica, compartilhamento em tempo real e isolamento de abas",
