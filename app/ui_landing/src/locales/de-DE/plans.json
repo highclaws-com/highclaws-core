@@ -11,7 +11,8 @@
       "Die Testdauer kann mit einem Einladungscode verlängert werden"
     ],
     "warnings": [
-      "Vor Ende der Testversion bitte manuell sichern"
+      "Vor Ende der Testversion bitte manuell sichern",
+      "Neue Sandboxes je nach Serverkapazität"
     ],
     "buttonLabel": "Kostenlos testen"
   },

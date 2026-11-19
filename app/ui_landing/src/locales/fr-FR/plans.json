@@ -11,7 +11,8 @@
       "La durée de l'essai peut être prolongée via un code d'invitation"
     ],
     "warnings": [
-      "Sauvegarde manuellement avant la fin de l'essai"
+      "Sauvegarde manuellement avant la fin de l'essai",
+      "Nouvelles sandboxes selon la capacité serveur"
     ],
     "buttonLabel": "Essai gratuit"
   },

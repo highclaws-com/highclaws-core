@@ -11,7 +11,8 @@
       "La prueba se puede ampliar con un código de invitación"
     ],
     "warnings": [
-      "Haz una copia de seguridad manual antes de que termine la prueba"
+      "Haz una copia de seguridad manual antes de que termine la prueba",
+      "Nuevos sandboxes sujetos a la capacidad del servidor"
     ],
     "buttonLabel": "Prueba gratuita"
   },

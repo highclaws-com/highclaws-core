@@ -11,7 +11,8 @@
       "Trial duration can be extended via invite code"
     ],
     "warnings": [
-      "Back up manually before the trial ends"
+      "Back up manually before the trial ends",
+      "New sandboxes subject to server capacity"
     ],
     "buttonLabel": "Free Trial"
   },

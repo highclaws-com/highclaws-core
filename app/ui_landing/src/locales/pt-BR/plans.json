@@ -11,7 +11,8 @@
       "O teste pode ser estendido com código de convite"
     ],
     "warnings": [
-      "Faça um backup manual antes de o teste terminar"
+      "Faça um backup manual antes de o teste terminar",
+      "Novos sandboxes sujeitos à capacidade do servidor"
     ],
     "buttonLabel": "Teste grátis"
   },
