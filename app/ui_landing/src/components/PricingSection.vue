@@ -102,6 +102,14 @@
           </ul>
         </template>
         <template #footer>
+          <a
+            v-if="card.canChangeQuantity"
+            href="#"
+            class="block mb-2 text-center text-sm text-[var(--p-primary-color)] hover:underline"
+            @click.prevent="openChangeQuantityDialog(card.id)"
+          >
+            {{ t("change_quantity") }}
+          </a>
           <span v-tooltip.top="card.btnTooltip" class="block w-full">
             <Button
               :label="card.buttonLabel"
@@ -187,7 +195,7 @@
 
       <template
         v-if="
-          ['checkout', 'modify'].includes(confirmDialog.intent) &&
+          ['checkout', 'modify', 'change_quantity'].includes(confirmDialog.intent) &&
           pricingCardFor(confirmDialog.cardId)?.requiresQuantity
         "
       >
@@ -754,6 +762,8 @@ const pricingCards = computed(() => {
       severity,
       btnTooltip,
       isResumable: cardIsResumable,
+      canChangeQuantity:
+        isCurrent && !disabled && !cardIsResumable && isPaidRecurring(cardPlan),
       outlined: disabled || !card.highlight,
       requiresQuantity: (cardPlan?.price_cents || 0) !== 0,
     };
@@ -1134,6 +1144,8 @@ const isConfirmDisabled = computed(() => {
   const validators = {
     waitlist_join: inviteCodeInvalid,
     free_trial_checkout: inviteCodeInvalid,
+    change_quantity: () =>
+      confirmDialog.value.quantity === Number(billing.value.currentPlan.quantity),
   };
 
   const validator = validators[confirmDialog.value.intent];
@@ -1149,6 +1161,14 @@ const openCancelDialog = (cardId = null) => {
   confirmDialog.value.checkbox = plan.recurring === false;
   confirmDialog.value.checkboxDisabled = plan.recurring === false;
   confirmDialog.value.cardId = cardId;
+  confirmDialog.value.visible = true;
+};
+
+const openChangeQuantityDialog = (cardId) => {
+  confirmDialog.value = newConfirmDialog();
+  confirmDialog.value.intent = "change_quantity";
+  confirmDialog.value.cardId = cardId;
+  confirmDialog.value.quantity = Number(billing.value.currentPlan.quantity);
   confirmDialog.value.visible = true;
 };
 
