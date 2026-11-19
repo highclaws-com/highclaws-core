@@ -90,6 +90,12 @@ display name.
     * Enable next generation portal experience
     * In Subscription: allow customer to switch plans, and to change quantity; and select plans
     * at the same page, When customers change plans or quantities: "Prorate charges and credits"
+    * Products: click "Find a product…" and pick the product of every paid recurring plan.
+    * Under each product's name, click the small "Quantity min of 1 and max of 5" text and set max to `MAX_COMPUTE_UNITS`.
+
+> [!IMPORTANT]
+> Do this again whenever you change `MAX_COMPUTE_UNITS` or a plan's Stripe price.
+> Otherwise "Change quantity" on the pricing page fails with "request failed".
 
 ## Test
 ```sh
