@@ -74,6 +74,7 @@ echo "💽 Importing disk into local-lvm"
 qm importdisk "$STAGING_VMID" "$image_path" local-lvm
 
 disk_params="local-lvm:vm-$STAGING_VMID-disk-0"
+disk_params="$disk_params,discard=on"
 disk_params="$disk_params,mbps_rd=$DISK_MBPS_RD"
 disk_params="$disk_params,mbps_wr=$DISK_MBPS_WR"
 disk_params="$disk_params,iops_rd=$DISK_IOPS_RD"
