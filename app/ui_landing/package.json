@@ -5,7 +5,7 @@
   "scripts": {
     "build": "vite build",
     "preview": "vite preview",
-    "preview:layout": "VITE_UI_LAYOUT_DEBUG=true VITE_CDN_PREFIX=. VITE_LANDING_NAME=BarBaz VITE_LEGAL_BASE_URL=https://barbaz.invalid VITE_SUPPORT_EMAIL=help@barbaz.invalid VITE_CLI_REPO_URL=https://github.com/highclaws-com/cli VITE_MODEL_TOKENS_MONTHLY_USD=20 vite",
+    "preview:layout": "VITE_UI_LAYOUT_DEBUG=true VITE_CDN_PREFIX=. VITE_LANDING_NAME=BarBaz VITE_LEGAL_BASE_URL=https://barbaz.invalid VITE_SUPPORT_EMAIL=help@barbaz.invalid VITE_CLI_REPO_URL=https://github.com/highclaws-com/cli VITE_MODEL_TOKENS_MONTHLY_USD=20 VITE_MAX_COMPUTE_UNITS=3 vite",
     "start": "node server.js"
   },
   "dependencies": {

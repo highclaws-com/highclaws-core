@@ -583,6 +583,7 @@ services:
         VITE_SUPPORT_EMAIL: help@highclaws.com
         VITE_COOKIE_DOMAIN: ${GATEWAY_DOMAIN}
         VITE_MODEL_TOKENS_MONTHLY_USD: ${MODEL_TOKENS_MONTHLY_USD}
+        VITE_MAX_COMPUTE_UNITS: ${MAX_COMPUTE_UNITS}
     volumes:
       - ./assets/apple-touch-icon.png:/app/dist/assets/apple-touch-icon.png:ro
       - ./assets/favicon-32x32.png:/app/dist/assets/favicon-32x32.png:ro
@@ -803,6 +804,7 @@ services:
       - MODEL_POOL_MANAGEMENT_PASSWORD=${MODEL_POOL_MANAGEMENT_PASSWORD}
       - MODEL_POOL_PROVIDER=${MODEL_POOL_PROVIDER}
       - MODEL_PACKAGE_MULTIPLIER=${MODEL_PACKAGE_MULTIPLIER}
+      - MAX_COMPUTE_UNITS=${MAX_COMPUTE_UNITS}
     deploy:
       update_config:
         order: start-first

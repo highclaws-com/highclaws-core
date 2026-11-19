@@ -414,7 +414,10 @@ const mockSubscription = {
   paygate_auto_renew: true,
 };
 
-const quantityOptions = [1, 2, 3];
+const quantityOptions = Array.from(
+  { length: Number(import.meta.env.VITE_MAX_COMPUTE_UNITS) },
+  (_, i) => i + 1,
+);
 
 const isSyncingStripe = ref(false);
 const highlightPlan = ref(null);

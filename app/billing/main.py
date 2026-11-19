@@ -38,6 +38,7 @@ ADMISSION_URL = os.environ.get("ADMISSION_URL", "http://admission:8000")
 # capacity check at checkout, so billing runs without admission.
 BILLING_TEST = os.environ.get("BILLING_TEST") == "1"
 ENTITLED_STATUSES = ("active", "trialing")
+MAX_COMPUTE_UNITS = int(os.environ["MAX_COMPUTE_UNITS"])
 
 stripe.api_key = os.environ["STRIPE_SECRET_KEY"]
 STRIPE_WEBHOOK_SECRET = os.environ["STRIPE_WEBHOOK_SECRET"]
@@ -1436,8 +1437,8 @@ class PlanSwitchRequest(BaseModel):
     success_url: str
     cancel_url: str
     return_url: str
-    # Matches the pricing page's quantityOptions; quota scales with quantity.
-    quantity: int = Field(ge=1, le=3)
+    # Quota scales with quantity.
+    quantity: int = Field(ge=1, le=MAX_COMPUTE_UNITS)
     email: str | None = None
     locale: str | None = None
     invite_code: str | None = None
