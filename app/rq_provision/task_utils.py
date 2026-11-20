@@ -635,6 +635,22 @@ def provision_summary(user_uid, def_table, tables,
     return rows
 
 
+def db_get_sandbox_model_tokens(uid, provision_ids):
+    # All-time model token totals, e.g. {"<provision_id>": 2949232}.
+    # Includes revoked keys, so a replaced key keeps its tokens.
+    with psycopg.connect(DB_URL) as conn, conn.cursor() as cur:
+        cur.execute(
+            '''SELECT provision_id, used_model_tokens FROM "ModelKeys"
+                WHERE user_uid = %s AND provision_id = ANY(%s)''',
+            (uid, list(provision_ids)),
+        )
+        totals = defaultdict(int)
+        for provision_id, used in cur.fetchall():
+            for metrics in used.values():
+                totals[provision_id] += sum(metrics.values())
+        return totals
+
+
 def db_lock_provision_for_deletion(cur, uid, provision_id, redis_conn):
     # Pairs with db_get_provision_status: this row lock makes a starting
     # job wait until we mark the sandbox deleting, so it stops before

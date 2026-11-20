@@ -902,18 +902,16 @@ services:
     volumes:
       - ${SANDBOX_MNT_ROOT:?}/sandbox.configs/clawshell.toml:/etc/clawshell/clawshell.toml:ro
       - ${SANDBOX_MNT_ROOT:?}/oauth:/etc/clawshell/oauth
-      - ${SANDBOX_MNT_ROOT:?}/clawshell:/var/log/clawshell
     command: |
       sh -c '
         set -e
-        mkdir -p /var/log/clawshell
         for f in codex xai; do
           if [ ! -f /etc/clawshell/oauth/$$f.json ]; then
             echo "{}" > /etc/clawshell/oauth/$$f.json
           fi
         done
-        chown -R clawshell:clawshell /var/log/clawshell /etc/clawshell/oauth
-        chmod 700 /var/log/clawshell /etc/clawshell/oauth
+        chown -R clawshell:clawshell /etc/clawshell/oauth
+        chmod 700 /etc/clawshell/oauth
         chmod 600 /etc/clawshell/oauth/*.json
         exec clawshell start --foreground -c /etc/clawshell/clawshell.toml
       '
@@ -990,7 +988,6 @@ services:
       - ${SANDBOX_MNT_ROOT:?}/jfs:/mnt/jfs:rslave
       - ${SANDBOX_MNT_ROOT:?}/rsync:/mnt/rsync
       - ${SANDBOX_MNT_ROOT:?}/reverse_ssh:/mnt/reverse_ssh
-      - ${SANDBOX_MNT_ROOT:?}/clawshell:/mnt/clawshell
       - ${SANDBOX_MNT_ROOT:?}/browser_egress:/mnt/browser_egress
       - ${SANDBOX_MNT_ROOT:?}/oauth:/host_secrets
       - ${SANDBOX_MNT_ROOT:?}/sandbox.configs:/host_config
@@ -1018,7 +1015,6 @@ services:
       - RSYNC_SECRETS_FILE=/mnt/rsync/rsyncd.secrets
       - REVERSE_SSH_DIR=/mnt/reverse_ssh
       - HOST_SECRETS_DIR=/host_secrets
-      - MODEL_PROXY_STATS_FILE=/mnt/clawshell/stats.json
       - BROWSER_EGRESS_CONFIG_FILE=/mnt/browser_egress/wg_ip
       - BROWSER_TIMEZONE_CONFIG_FILE=/mnt/browser_egress/timezone
       - BROWSER_EGRESS_WG_IP=${SANDBOX_BROWSER_EGRESS_WG_IP}

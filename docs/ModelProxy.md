@@ -13,7 +13,7 @@ Hermes or curl
   -> select upstream and inject its credential
   -> forward request
   -> translate provider-specific responses when required
-  -> scan/redact response and update stats.json
+  -> scan/redact response
   -> client
 ```
 
@@ -22,15 +22,9 @@ Hermes or curl
 The proxy reads:
 
 - `app/sandbox_model_proxy/clawshell.toml`: upstream URLs and key mappings;
-- `secrets/models/`: OAuth credentials;
-- `${SANDBOX_MNT_ROOT}/clawshell/stats.json`: persisted request and token
-  counters on the sandbox host.
+- `secrets/models/`: OAuth credentials.
 
-`sandbox_mgr` reports saved model usage plus the current `stats.json` counters.
-On every agent update it stops ClawShell, adds the counters to `history.json`,
-resets `stats.json`, and starts ClawShell again. Billing does not use these
-counters; it counts pooled-model usage in the model pool
-(see `docs/BillingAndQuota.md`).
+For sandbox model usage, see `docs/BillingAndQuota.md`.
 
 ## Routing
 

@@ -243,11 +243,11 @@ def get_user_model_quota(uid: int):
                 JOIN "BillingUsage" usage ON usage.sub_id = sub.id
                     AND usage.period_closed_at IS NULL
                 WHERE sub.uid = %s
-                  AND sub.paygate_status IN ('active', 'trialing', 'past_due')
+                  AND sub.paygate_status = ANY(%s)
                 ORDER BY usage.month_start DESC
                 LIMIT 1
                 ''',
-                (uid,),
+                (uid, list(LIKELY_ACTIVE_STATUSES)),
             )
             row = cur.fetchone()
             if row is None:
@@ -272,6 +272,40 @@ def get_user_model_quota(uid: int):
         ),
         "pricing": pricing,
         "model_package_multiplier": MODEL_PACKAGE_MULTIPLIER,
+    }
+
+
+def get_sandbox_model_usage(uid: int, provision_id: str):
+    # Scoped to the user's own current period, so another user's
+    # provision_id matches nothing.
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                '''
+                SELECT sandbox_usage.usage
+                FROM "BillingSubs" sub
+                JOIN "BillingUsage" usage ON usage.sub_id = sub.id
+                    AND usage.period_closed_at IS NULL
+                JOIN "SandboxModelUsage" sandbox_usage
+                    ON sandbox_usage.usage_id = usage.id
+                    AND sandbox_usage.provision_id = %s
+                WHERE sub.uid = %s
+                  AND sub.paygate_status = ANY(%s)
+                -- Rarely two open periods count the same tokens;
+                -- use the newest, as the cap check does.
+                ORDER BY usage.month_start DESC
+                LIMIT 1
+                ''',
+                (provision_id, uid, list(LIKELY_ACTIVE_STATUSES)),
+            )
+            row = cur.fetchone()
+
+    pricing = load_model_pricing()
+    tokens = row["usage"] if row else {}
+    return {
+        "used_quota__model_tokens": tokens,
+        "used_microdollars": calculate_model_usage_cost(pricing, tokens),
+        "pricing": pricing,
     }
 
 
@@ -311,12 +345,12 @@ def _db_record_account_usage(cur, totals):
             JOIN "BillingUsage" usage ON usage.uid = key.user_uid
               AND usage.period_closed_at IS NULL
             JOIN "BillingSubs" sub ON sub.id = usage.sub_id
-              AND sub.paygate_status IN ('active', 'trialing', 'past_due')
+              AND sub.paygate_status = ANY(%s)
             WHERE key.api_key = ANY(%s)
             ORDER BY usage.id
             FOR UPDATE OF usage
         ''',
-        (list(totals),),
+        (list(LIKELY_ACTIVE_STATUSES), list(totals)),
     )
     key_usage_rows = cur.fetchall()
 

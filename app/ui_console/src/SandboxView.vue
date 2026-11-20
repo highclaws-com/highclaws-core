@@ -148,12 +148,11 @@
               <i class="pi pi-database" style="color: var(--p-surface-400);"></i>
               <span>{{ $t('database_tables', { count: slotProps.node.data.tableCount || 0 }) }}</span>
             </div>
-            <div v-else-if="slotProps.node.data.type === 'ai_model'" class="flex items-center gap-2" style="color: var(--p-text-color-secondary); font-size: 0.875rem;">
+            <div v-else-if="slotProps.node.data.type === 'ai_model'"
+                 v-tooltip.top="$t('sandbox_usage_hint')" class="flex items-center gap-2"
+                 style="color: var(--p-text-color-secondary); font-size: 0.875rem;">
               <i class="pi pi-chart-line" style="color: var(--p-surface-400);"></i>
-              <span
-                v-tooltip.top="tokenUsageTooltip(slotProps.node.data)"
-                style="white-space: pre-line;"
-              >{{ formatBigCount(slotProps.node.data.total_tokens_used || 0) }}</span>
+              <span>{{ formatBigCount(slotProps.node.data.model_tokens_used) }}</span>
             </div>
           </template>
         </Column>
@@ -384,24 +383,7 @@
         />
       </Dialog>
 
-      <!-- Model Usage History Dialog -->
-      <Dialog v-model:visible="modelHistoryDialog.visible" modal :header="$t('sandbox_token_usage_history')" :style="{ width: '24rem', maxWidth: '90vw' }">
-        <div class="model-history-content">
-          <section class="model-history-section">
-            <div class="model-history-heading">
-              <span>{{ $t('input_tokens') }}</span>
-              <span>{{ formatBigCount(modelHistoryStats.inputTotal) }}</span>
-            </div>
-          </section>
-
-          <section class="model-history-section">
-            <div class="model-history-heading">
-              <span>{{ $t('output_tokens') }}</span>
-              <span>{{ formatBigCount(modelHistoryStats.outputTotal) }}</span>
-            </div>
-          </section>
-        </div>
-      </Dialog>
+      <SandboxUsageDialog ref="sandboxUsageDialog" />
 
       <!-- Create Dialog -->
       <Dialog v-model:visible="createForm.visible" modal :header="$t(createForm.headerKey)" :style="{ width: '28rem', maxWidth: '90vw' }">
@@ -994,6 +976,9 @@ import xaiIcon from './assets/xai.svg'
 import highclawsIcon from './assets/highclaws.svg'
 import sandboxPlaceholder from './assets/sandbox-placeholder.png'
 
+import SandboxUsageDialog from './components/SandboxUsageDialog.vue'
+import { formatBigCount, formatTimeAgo, formatDetailedTime } from './components/format.js'
+
 const provisionApiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
 const connectorsApiPrefix = import.meta.env.VITE_CONNECTORS_API_PREFIX
 const personaPromptWordPattern = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uac00-\ud7af]|[A-Za-z0-9_]+(?:[-'][A-Za-z0-9_]+)*/g
@@ -1021,27 +1006,6 @@ const withPreferredSettings = (url) => {
 
 const isTutorial = (name) => {
   return i18next.languages.some((lng) => i18next.t('tutorial:name', { lng }) === name)
-}
-
-const formatTimeAgo = (date) => {
-  if (!date) return ''
-  // Accessing i18next.language triggers reactivity on language change
-  const _lang = i18next.language
-  return dayjs(date).fromNow()
-}
-
-const formatDetailedTime = (date) => {
-  if (!date) return ''
-  return new Date(date).toLocaleString(i18next.language)
-}
-
-const formatBigCount = (value) => {
-  const tokens = Number(value || 0)
-  if (tokens <= 0) return '0'
-  const units = ['', 'K', 'M', 'B', 'T']
-  const i = Math.min(Math.floor(Math.log(tokens) / Math.log(1000)), units.length - 1)
-  const compact = parseFloat((tokens / Math.pow(1000, i)).toFixed(1))
-  return `${compact}${units[i]}`
 }
 
 const getDiskUsageMeters = (nodeData) => {
@@ -1094,7 +1058,7 @@ const mockNodes = [
       upstream_ip: '203.0.113.10', mapped_ports: { reverse_ssh: { server: '203.0.113.10', destination: '10.20.0.2' } }
     },
     children: [
-      { key: '0-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-0', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }], allAgents: [{ id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }], prompt_tokens_total: 2909005, completion_tokens_total: 40227, total_tokens_used: 2949232, historical_usage: { input_tokens: 2909005, output_tokens: 40227 } }, children: [] },
+      { key: '0-ai-model', data: { model_cap_dollars: 10, model_tokens_used: 2949232, type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-0', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }], allAgents: [{ id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }] }, children: [] },
       { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ok', hostUrl: 'https://example.com', upstream_ip: '203.0.113.10', mapped_ports: { wireguard: 10127 }, tabCount: 2, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'], tabIds: ['mock-google', 'mock-github'] } },
       { key: '0-1-disk', data: { type: 'worktree', name: 'thirty-two-chars-long-worktree-1', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', mapped_ports: { webdav: 10080, rsync: 10073 }, created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString(), usage_bytes: 1024 * 1024 * 150, usage_others: 1024 * 1024 * 250 } },
       { key: '0-2-db', data: { type: 'database', name: 'foo', status: 'ready', hostUrl: 'https://example.com', tableCount: 2, tables: ['users', 'sessions'], created_at: new Date(Date.now() - 1000 * 60 * 60).toISOString(), username: 'user_e3f2', password: 'mockpassword123', db_host: 'db', db_port: 5432 } }
@@ -1104,7 +1068,7 @@ const mockNodes = [
     key: '1',
     data: { type: 'sandbox', name: 'B', status: 'ready', node_id: '8b1e5d0c-20261017-091504', hostUrl: 'https://example.com', scheduledUnreadCount: 23, created_at: new Date(Date.now() - 1000 * 60 * 10).toISOString(), connectors: [], remoteDesktopStatus: 'stopped', upstream_ip: '203.0.113.11', mapped_ports: { reverse_ssh: { server: '203.0.113.11', destination: '10.20.0.3' } } },
     children: [
-      { key: '1-ai-model', data: { type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-1', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }], allAgents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }, { id: 'agent-writer', display_name: 'Writer', model_rid: null, model: null }], prompt_tokens_total: 305000, completion_tokens_total: 12000, total_tokens_used: 317000, historical_usage: { input_tokens: 305000, output_tokens: 12000 } }, children: [] },
+      { key: '1-ai-model', data: { model_tokens_used: 317000, type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-1', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }], allAgents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }, { id: 'agent-writer', display_name: 'Writer', model_rid: null, model: null }] }, children: [] },
       { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ok', hostUrl: 'https://example.com', upstream_ip: '203.0.113.11', mapped_ports: { wireguard: 10128 }, tabCount: 1, favicons: [], tabIds: ['mock-b'] } }
     ]
   },
@@ -1206,7 +1170,6 @@ const nodes = computed(() => {
         created_at: item.init_timestamp,
         connectors: details.connectors || [],
         homepage: details.homepage,
-        modelProxyStats: details.modelProxyStats || {},
         provision_id: item.provision_id,
         node_id: item.node_id,
         rid: item.id,
@@ -1219,7 +1182,8 @@ const nodes = computed(() => {
   })
 })
 
-const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp, mappedPorts) => {
+const fetchRemoteOverview = async (hostUrl, provision, upstreamIp, mappedPorts) => {
+  const provision_id = provision.provision_id
   const ov = await axios.get(`${hostUrl}/mgr/api/v1/overview`, {
     headers: { 'Accept': 'application/json' },
     timeout: 5000,
@@ -1240,8 +1204,6 @@ const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp, mappedPort
   const agents = ov.data.agents?.items || []
   const modelAgents = agents.filter(agent => agent.model)
   if (modelAgents.length) {
-    const promptTokens = ov.data.modelproxy?.prompt_tokens_total || 0
-    const completionTokens = ov.data.modelproxy?.completion_tokens_total || 0
     children.push({
       key: `${provision_id}-ai-model`,
       data: {
@@ -1252,11 +1214,8 @@ const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp, mappedPort
         allAgents: agents,
         provision_id,
         hostUrl,
-        requests_total: ov.data.modelproxy?.requests_total || 0,
-        prompt_tokens_total: promptTokens,
-        completion_tokens_total: completionTokens,
-        total_tokens_used: promptTokens + completionTokens,
-        historical_usage: ov.data.modelproxy?.history || {}
+        model_tokens_used: provision.model_tokens_used,
+        model_cap_dollars: provision.model_cap_dollars
       },
       children: []
     })
@@ -1351,12 +1310,11 @@ const fetchRemoteOverview = async (hostUrl, provision_id, upstreamIp, mappedPort
   }
 
   const initializationStatus = ov.data.initialization?.status
-  const modelProxyStats = ov.data.modelproxy || {}
   const scheduledUnreadCount = Number(ov.data.crons?.total_unread || 0)
   const remoteDesktopStatus = ov.data.guacamole?.status
   return {
     children, agents, connectors, initializationStatus,
-    modelProxyStats, scheduledUnreadCount, remoteDesktopStatus,
+    scheduledUnreadCount, remoteDesktopStatus,
     homepage: ov.data.homepage,
     upstream_ip: upstreamIp,
     mapped_ports: mappedPorts
@@ -1382,7 +1340,6 @@ const fetchSandboxStatus = async (provision) => {
     children: [],
     agents: [],
     connectors: [],
-    modelProxyStats: {},
     scheduledUnreadCount: 0
   }
 
@@ -1476,7 +1433,7 @@ const fetchSandboxStatus = async (provision) => {
       // A ready sandbox can be briefly slow to answer, e.g. during a browser
       // restart. Retry so a transient failure is not reported as "Unreachable".
       const fetchRemoteOverviewWithRetries = (retriesLeft) => fetchRemoteOverview(
-        hostUrl, provision.provision_id, upstreamIp, mappedPorts
+        hostUrl, provision, upstreamIp, mappedPorts
       ).catch(async (e) => {
         if (!retriesLeft) throw e
         await new Promise(resolve => setTimeout(resolve, 1000))
@@ -1710,12 +1667,6 @@ const connectorTooltip = (connector) => {
   }
 }
 
-const tokenUsageTooltip = (data) => {
-  const prompt = t('prompt_tokens', { count: formatBigCount(data.prompt_tokens_total || 0) })
-  const completion = t('completion_tokens', { count: formatBigCount(data.completion_tokens_total || 0) })
-  return `${prompt}\n${completion}`
-}
-
 const agentModelTooltip = (agent) => {
   return `${agent.display_name || t('default_agent')} · ${agent.model.model_id}`
 }
@@ -1815,6 +1766,7 @@ const progressPercentage = (s) => {
 // --- Action Menu ---
 const actionMenu = ref()
 const safeConnectDialog = ref()
+const sandboxUsageDialog = ref()
 const selectedActionNode = ref(null)
 const agentManagerDialog = ref()
 const connectorManagerDialog = ref()
@@ -2331,13 +2283,10 @@ const activeActionItems = computed(() => {
         }
       },
       {
-        key: 'model_usage_history',
-        label: t('model_usage_history'),
+        key: 'sandbox_usage',
+        label: t('sandbox_usage'),
         icon: 'pi pi-chart-bar',
-        command: () => {
-          modelHistoryDialog.usage = node.data.historical_usage || {}
-          modelHistoryDialog.visible = true
-        }
+        command: () => sandboxUsageDialog.value.open(node.data)
       },
       {
         key: 'backup_agents',
@@ -2564,16 +2513,6 @@ const openActionMenu = async (event, node) => {
 
 
 // --- Dialogs ---
-const modelHistoryDialog = reactive({
-  visible: false,
-  usage: {}
-})
-
-const modelHistoryStats = computed(() => ({
-  inputTotal: Number(modelHistoryDialog.usage.input_tokens || 0),
-  outputTotal: Number(modelHistoryDialog.usage.output_tokens || 0)
-}))
-
 const createForm = reactive({
   visible: false,
   subject: '',
@@ -3502,25 +3441,6 @@ const onPageChange = (event) => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.model-history-content {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  padding: 0.25rem 0 0.5rem;
-}
-
-.model-history-section {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.model-history-heading {
-  display: flex;
-  justify-content: space-between;
-  font-weight: 600;
 }
 
 .file-access-mode-selector {

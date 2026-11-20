@@ -30,6 +30,7 @@ from task_utils import (
     run_bare_task,
     provision_tables,
     provision_summary,
+    db_get_sandbox_model_tokens,
     soft_delete_provision_records,
     hard_delete_provision_records,
     db_lock_provision_for_deletion,
@@ -300,6 +301,11 @@ def provision_rows(uid, **filters):
             "wireguard": vps.get("sandbox_public_wg_port", 51820),
             "reverse_ssh": vps.get("reverse_ssh_port"),
         }
+    model_tokens = db_get_sandbox_model_tokens(
+        uid, [row["provision_id"] for row in rows]
+    )
+    for row in rows:
+        row["model_tokens_used"] = model_tokens[row["provision_id"]]
     return rows
 
 
@@ -496,7 +502,7 @@ def sandbox_provision_rename(
 @app.post("/api/v1/sandbox/model-cap/{provision_id}")
 def update_sandbox_model_cap(
     provision_id: str,
-    model_cap_dollars: int | None = Body(ge=0, embed=True),
+    model_cap_dollars: int | None = Body(default=None, ge=0, embed=True),
     uid: int = Header(alias="X-User-Uid")):
 
     with psycopg.connect(os.environ["DB_URL"]) as conn, conn.cursor() as cur:

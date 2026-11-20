@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 from quota import (
     LIKELY_ACTIVE_STATUSES,
     MODEL_PACKAGE_MULTIPLIER,
+    get_sandbox_model_usage,
     get_user_model_quota,
     quota_assign_user_s3_budget,
     quota_rolling,
@@ -341,10 +342,10 @@ def _init_db_schema():
                     ON "BillingSubs" (paygate_customer_id)
                 ''')
                 # Supports Admission capacity reservation scans over active-like subscriptions.
-                cur.execute('''
+                cur.execute(f'''
                     CREATE INDEX IF NOT EXISTS "idx_BillingSubs_active_status"
                     ON "BillingSubs" (paygate_status)
-                    WHERE paygate_status IN ('active', 'trialing', 'past_due')
+                    WHERE paygate_status IN {LIKELY_ACTIVE_STATUSES}
                 ''')
                 # Supports the S3 worker's id cursor over open usage periods.
                 cur.execute('''
@@ -821,6 +822,13 @@ def get_plans():
 @app.get("/api/v1/quota/free-model")
 def get_user_model_quota_handler(uid: int = Header(alias="X-User-Uid")):
     return get_user_model_quota(uid)
+
+
+@app.get("/api/v1/usage/sandbox/{provision_id}")
+def get_sandbox_model_usage_handler(
+    provision_id: str, uid: int = Header(alias="X-User-Uid"),
+):
+    return get_sandbox_model_usage(uid, provision_id)
 
 
 @app.post("/internal/model-keys/sync")

@@ -473,8 +473,8 @@
 import { ref, reactive, computed, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
-import dayjs from 'dayjs'
 import { useTranslation } from 'i18next-vue'
+import { formatTimeAgo, formatDetailedTime } from './components/format.js'
 import Toolbar from 'primevue/toolbar'
 import Button from 'primevue/button'
 import DataTable from 'primevue/datatable'
@@ -560,17 +560,6 @@ const onTabChange = () => {
 }
 
 // --- Formatters ---
-const formatTimeAgo = (date) => {
-  if (!date) return ''
-  const _lang = i18next.language
-  return dayjs(date).fromNow()
-}
-
-const formatDetailedTime = (date) => {
-  if (!date) return ''
-  return new Date(date).toLocaleString(i18next.language)
-}
-
 const modelProviderLabel = (item) => `${item.provider}/${String(item.model_id).split('/').pop()}`
 const hasMoreUsedBy = (item) => (item.used_by?.length || 0) < (item.used_by_total || 0)
 const currentUserUid = ref(null)

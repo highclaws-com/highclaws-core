@@ -45,7 +45,8 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | :--- | :--- | :--- | :--- |
 | **POST** | `/billing/webhook/stripe` | None (Public) | Receives Stripe webhook events. |
 | **GET** | `/billing/public/plans` | None (Public) | Lists all available subscription plans. |
-| **GET** | `/billing/api/v1/quota/free-model` | **JWT** | Returns the current user's per-model token usage, aggregate model quota in microdollars, the per-model pricing table, and the extra model package multiplier. |
+| **GET** | `/billing/api/v1/quota/free-model` | **JWT** | Returns current-period model usage, quota, pricing, and the extra model package multiplier. |
+| **GET** | `/billing/api/v1/usage/sandbox/{provision_id}` | **JWT** | Returns one sandbox's current-period model usage, its cost in microdollars, and pricing. |
 | **GET** | `/billing/api/v1/subscription` | **JWT** | Gets the current user's active/intended plans and usage. |
 | **GET** | `/billing/api/v1/invoices` | **JWT** | Lists Stripe invoices for the logged-in user. |
 | **GET** | `/billing/api/v1/quota/vps` | **JWT** | Gets total allowed VPS units. |
@@ -71,7 +72,7 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **GET** | `/provision/public/tiers` | None (Public) | Lists the tiers a sandbox can be created with: units, vCPUs, and memory of each. |
 | **POST** | `/provision/api/v1/job/{tier}/{name}` | **JWT** | Enqueues a sandbox provisioning job. |
 | **GET** | `/provision/api/v1/job/{job_id}` | **JWT** | Checks the status and progress of a background provisioning task. |
-| **GET** | `/provision/api/v1/provisions` | **JWT** | Lists all sandboxes owned by the user. |
+| **GET** | `/provision/api/v1/provisions` | **JWT** | Lists all sandboxes owned by the user. Each item's `model_tokens_used` is its all-time model token total. |
 | **GET** | `/provision/api/v1/provision/{provision_id}` | **JWT** | Returns one sandbox, as an item of `/provisions`; `404` if none. |
 | **GET** | `/provision/api/v1/provision-by-name/{name}` | **JWT** | Returns the newest sandbox with this name, as an item of `/provisions`; `404` if none. |
 | **DELETE**| `/provision/api/v1/provision/{provision_id}` | **JWT** | Enqueues a teardown task to destroy a sandbox instance. Returns `409` while one of its creation jobs is running. |
@@ -206,7 +207,6 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | **GET** | `/mgr/api/v1/agents/auto-backup` | **JWT (Owner)** | Returns whether the periodic agent profile backup is enabled. |
 | **PUT** | `/mgr/api/v1/agents/auto-backup` | **JWT (Owner)** | Turns the periodic agent profile backup on or off (`enabled`). |
 | **PUT** | `/mgr/api/v1/agents/restore` | **JWT (Owner)** | Restores all agent profiles from the backup zip `name` in the worktrees root, and removes every agent's model and messaging apps. The agents are stopped while the restore runs. |
-| **GET** | `/mgr/api/v1/modelproxy/history` | **JWT (Owner)** | Returns the sandbox model-proxy token counters. |
 | **GET** | `/mgr/api/v1/connectors` | **JWT (Owner)** | Lists an agent profile's connector configs. |
 | **PUT** | `/mgr/api/v1/reload/connectors` | **JWT (Owner)** | Replaces the connector configs of the given agent profiles. |
 | **GET** | `/mgr/api/v1/passwords` | **JWT (Owner)** | Lists an agent profile's password manager configs. |
