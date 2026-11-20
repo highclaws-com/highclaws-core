@@ -188,7 +188,7 @@ def mock_s3_usage(uid, used_s3_cents):
 
 
 @functools.cache
-def _load_model_pricing():
+def load_model_pricing():
     # Read once; `hc admin deploy --model-listing` restarts billing after an update.
     with open(
         os.environ.get("MODEL_PRICING_PATH", "/models/pricing.json"),
@@ -197,14 +197,17 @@ def _load_model_pricing():
         return json.load(f)
 
 
-def calculate_model_usage_cost(
-    used_model_tokens,
-    plan_quantity,
-    plan_name,
-    model_quota_dollars_addition=0,
-):
-    pricing = _load_model_pricing()
+def accum_model_usage(total_usage, added_usage):
+    # Both are {model_id: {metric: amount}}, e.g.
+    # {"<MODEL_POOL_PROVIDER>/pool-flash": {"input_tokens": 120}}.
+    for model_id, metrics in added_usage.items():
+        model_total = total_usage.setdefault(model_id, {})
+        for metric, amount in metrics.items():
+            model_total[metric] = model_total.get(metric, 0) + amount
+    return total_usage
 
+
+def calculate_model_usage_cost(pricing, used_model_tokens):
     used_microdollars = 0
     for model, used in used_model_tokens.items():
         model_pricing = pricing.get(model, pricing["_"])
@@ -216,17 +219,13 @@ def calculate_model_usage_cost(
             * model_pricing.get("cache_write_price", model_pricing["input_price"])
             + used.get("output_tokens", 0) * model_pricing["output_price"]
         )
+    return math.ceil(used_microdollars)
 
-    plan_quota = pricing["quota_per_plan_quantity"]
-    return {
-        "used_microdollars": math.ceil(used_microdollars),
-        "quota_microdollars": (
-            plan_quota.get(plan_name, plan_quota["_"])
-            * plan_quantity
-            + model_quota_dollars_addition * 1_000_000
-        ),
-        "pricing": pricing,
-    }
+
+def calculate_model_quota(pricing, plan_name, plan_quantity, dollars_addition):
+    quotas = pricing["quota_per_plan_quantity"]
+    plan_quota = quotas.get(plan_name, quotas["_"]) * plan_quantity
+    return plan_quota + dollars_addition * 1_000_000
 
 
 def get_user_model_quota(uid: int):
@@ -259,19 +258,19 @@ def get_user_model_quota(uid: int):
                     "model_package_multiplier": MODEL_PACKAGE_MULTIPLIER,
                 }
 
-    usage_cost = calculate_model_usage_cost(
-        used_model_tokens=row["used_quota__model_tokens"],
-        plan_quantity=row["plan_quantity"],
-        plan_name=row["plan_name"],
-        model_quota_dollars_addition=(
-            row["model_quota_dollars_addition"]
-        ),
-    )
+    pricing = load_model_pricing()
     return {
         "used_quota__model_tokens": row["used_quota__model_tokens"],
-        "used_microdollars": usage_cost["used_microdollars"],
-        "quota_microdollars": usage_cost["quota_microdollars"],
-        "pricing": usage_cost["pricing"],
+        "used_microdollars": calculate_model_usage_cost(
+            pricing, row["used_quota__model_tokens"]
+        ),
+        "quota_microdollars": calculate_model_quota(
+            pricing,
+            row["plan_name"],
+            row["plan_quantity"],
+            row["model_quota_dollars_addition"],
+        ),
+        "pricing": pricing,
         "model_package_multiplier": MODEL_PACKAGE_MULTIPLIER,
     }
 
@@ -300,11 +299,12 @@ def _sum_model_usage_events(events):
     return totals
 
 
-def _accumulate_model_usage(cur, totals):
+def _db_record_account_usage(cur, totals):
     cur.execute(
         '''
             SELECT
                 key.api_key,
+                key.provision_id,
                 usage.id,
                 usage.used_quota__model_tokens
             FROM "ModelKeys" key
@@ -318,19 +318,14 @@ def _accumulate_model_usage(cur, totals):
         ''',
         (list(totals),),
     )
+    key_usage_rows = cur.fetchall()
 
     usage_by_id = {}
-    for row in cur.fetchall():
+    for row in key_usage_rows:
         usage = usage_by_id.setdefault(
-            row["id"],
-            {
-                "tokens": row["used_quota__model_tokens"] or {},
-            },
+            row["id"], row["used_quota__model_tokens"]
         )
-        for model, tokens in totals[row["api_key"]].items():
-            model_usage = usage["tokens"].setdefault(model, {})
-            for name, count in tokens.items():
-                model_usage[name] = model_usage.get(name, 0) + count
+        accum_model_usage(usage, totals[row["api_key"]])
 
     cur.executemany(
         '''UPDATE "BillingUsage"
@@ -338,8 +333,43 @@ def _accumulate_model_usage(cur, totals):
                 last_token_activity_at = now()
             WHERE id = %s''',
         [
-            (json.dumps(usage["tokens"]), usage_id)
+            (json.dumps(usage), usage_id)
             for usage_id, usage in usage_by_id.items()
+        ],
+    )
+    return key_usage_rows
+
+
+def _db_record_sandbox_usage(cur, totals, key_usage_rows):
+    # Runs after _db_record_account_usage locked the periods,
+    # so this read is fresh.
+    cur.execute(
+        '''SELECT usage_id, provision_id, usage
+            FROM "SandboxModelUsage"
+            WHERE usage_id = ANY(%s) AND provision_id = ANY(%s)''',
+        (
+            [row["id"] for row in key_usage_rows],
+            [row["provision_id"] for row in key_usage_rows],
+        ),
+    )
+    usage_by_sandbox = {
+        (existing["usage_id"], existing["provision_id"]): existing["usage"]
+        for existing in cur.fetchall()
+    }
+
+    for row in key_usage_rows:
+        sandbox = (row["id"], row["provision_id"])
+        usage = usage_by_sandbox.setdefault(sandbox, {})
+        accum_model_usage(usage, totals[row["api_key"]])
+
+    cur.executemany(
+        '''INSERT INTO "SandboxModelUsage" (usage_id, provision_id, usage)
+            VALUES (%s, %s, %s::jsonb)
+            ON CONFLICT (usage_id, provision_id)
+            DO UPDATE SET usage = EXCLUDED.usage''',
+        [
+            (usage_id, provision_id, json.dumps(usage))
+            for (usage_id, provision_id), usage in usage_by_sandbox.items()
         ],
     )
 
@@ -354,11 +384,9 @@ def _db_record_model_key_usage(cur, totals):
     key_updates = []
     for row in cur.fetchall():
         api_key = row["api_key"]
-        tokens_dict = row["used_model_tokens"] or {}
-        for model, tokens in totals[api_key].items():
-            model_usage = tokens_dict.setdefault(model, {})
-            for name, count in tokens.items():
-                model_usage[name] = model_usage.get(name, 0) + count
+        tokens_dict = accum_model_usage(
+            row["used_model_tokens"], totals[api_key]
+        )
         key_updates.append((json.dumps(tokens_dict), api_key))
 
     if key_updates:
@@ -395,7 +423,8 @@ def accumulate_model_usage_batch(events):
 
     with psycopg.connect(DB_URL) as conn, conn.cursor(row_factory=dict_row) as cur:
         _db_record_model_key_usage(cur, totals)
-        _accumulate_model_usage(cur, totals)
+        key_usage_rows = _db_record_account_usage(cur, totals)
+        _db_record_sandbox_usage(cur, totals, key_usage_rows)
 
 
 if __name__ == "__main__":

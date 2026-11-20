@@ -493,6 +493,25 @@ def sandbox_provision_rename(
     }
 
 
+@app.post("/api/v1/sandbox/model-cap/{provision_id}")
+def update_sandbox_model_cap(
+    provision_id: str,
+    model_cap_dollars: int | None = Body(ge=0, embed=True),
+    uid: int = Header(alias="X-User-Uid")):
+
+    with psycopg.connect(os.environ["DB_URL"]) as conn, conn.cursor() as cur:
+        cur.execute(
+            '''UPDATE "Sandbox" SET model_cap_dollars = %s
+                WHERE provision_id = %s AND user_uid = %s''',
+            (model_cap_dollars, provision_id, uid),
+        )
+        if cur.rowcount == 0:
+            raise HTTPException(
+                status_code=403,
+                detail="Not authorized or instance not found.",
+            )
+
+
 def require_sandbox_proxy(uid, provision_id):
     res = provision_summary(uid, "Sandbox", ["ProvisionProxy"],
                             result_src=["ProvisionProxy"], provision_id=provision_id)
@@ -826,6 +845,7 @@ if __name__ == "__main__":
             'node_id TEXT',
             'vps_unit INTEGER NOT NULL DEFAULT 1',
             'ever_ready BOOLEAN NOT NULL DEFAULT FALSE',
+            'model_cap_dollars INTEGER',
         ],
         unique_provision_id=True,
         indexes=[

@@ -309,6 +309,16 @@ def _init_db_schema():
                 ''')
 
                 cur.execute('''
+                    CREATE TABLE IF NOT EXISTS "SandboxModelUsage" (
+                        usage_id INTEGER NOT NULL
+                            REFERENCES "BillingUsage" (id) ON DELETE CASCADE,
+                        provision_id TEXT NOT NULL,
+                        usage JSONB NOT NULL,
+                        PRIMARY KEY (usage_id, provision_id)
+                    )
+                ''')
+
+                cur.execute('''
                     CREATE TABLE IF NOT EXISTS "ModelKeys" (
                         id SERIAL PRIMARY KEY,
                         user_uid INTEGER NOT NULL,

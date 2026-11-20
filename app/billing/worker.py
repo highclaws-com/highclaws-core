@@ -11,7 +11,9 @@ import psycopg
 from quota import (
     LIKELY_ACTIVE_STATUSES,
     accumulate_model_usage_batch,
+    calculate_model_quota,
     calculate_model_usage_cost,
+    load_model_pricing,
     quota_refresh_s3_usage_batched,
 )
 from s3 import create_s3_client, create_usage_bucket_if_missing
@@ -41,22 +43,45 @@ def sync_model_keys(*, fail_on_error=False):
                         usage.used_quota__model_tokens,
                         sub.quantity,
                         plan.name,
-                        usage.model_quota_dollars_addition
+                        usage.model_quota_dollars_addition,
+                        sandbox.model_cap_dollars,
+                        sandbox_usage.usage
                     FROM "ModelKeys" key
                     JOIN "BillingSubs" sub ON sub.uid = key.user_uid
                       AND sub.paygate_status = ANY(%s)
                     JOIN "BillingPlans" plan ON plan.id = sub.intended_plan_id
                     JOIN "BillingUsage" usage ON usage.sub_id = sub.id
                       AND usage.period_closed_at IS NULL
+                    LEFT JOIN "Sandbox" sandbox
+                      ON sandbox.provision_id = key.provision_id
+                    LEFT JOIN "SandboxModelUsage" sandbox_usage
+                      ON sandbox_usage.usage_id = usage.id
+                      AND sandbox_usage.provision_id = key.provision_id
                     WHERE key.revoked_at IS NULL
                     ORDER BY key.api_key, usage.month_start DESC''',
                 (list(LIKELY_ACTIVE_STATUSES),),
             )
+            pricing = load_model_pricing()
             keys = []
-            for api_key, tokens, quantity, plan_name, addition in cur.fetchall():
-                quota = calculate_model_usage_cost(tokens, quantity, plan_name, addition)
-                if quota["used_microdollars"] < quota["quota_microdollars"]:
-                    keys.append(api_key)
+            for (
+                api_key, tokens, quantity, plan_name, addition,
+                sandbox_cap, sandbox_tokens,
+            ) in cur.fetchall():
+                used = calculate_model_usage_cost(pricing, tokens)
+                quota = calculate_model_quota(
+                    pricing, plan_name, quantity, addition
+                )
+                if used >= quota:
+                    continue
+
+                if sandbox_cap is not None:
+                    sandbox_used = calculate_model_usage_cost(
+                        pricing, sandbox_tokens or {}
+                    )
+                    if sandbox_used >= sandbox_cap * 1_000_000:
+                        continue
+
+                keys.append(api_key)
 
     # CPA disables authentication for an empty list; we need some placeholder key here.
     if not keys:
