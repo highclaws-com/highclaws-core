@@ -328,7 +328,7 @@
   "err_fetch_timezone": "No se pudo obtener la zona horaria. Inténtalo de nuevo más tarde.",
   "err_update_timezone_failed": "No se pudo actualizar la zona horaria. Inténtalo de nuevo más tarde.",
   "success_timezone_updated": "La zona horaria se ha actualizado.",
-  "success_sandbox_cap_updated": "La cuota del sandbox se ha actualizado.",
+  "success_sandbox_cap_updated": "La cuota del sandbox se ha actualizado. Puede tardar hasta 1 minuto en aplicarse.",
   "select_initial_model_note": "Opcional; se puede cambiar en cualquier momento",
   "preserve_storage": "Conservar copia de seguridad",
   "trigger_backup": "Nueva copia de seguridad",

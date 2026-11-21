@@ -151,6 +151,13 @@
             <div v-else-if="slotProps.node.data.type === 'ai_model'"
                  class="flex items-center gap-2"
                  style="color: var(--p-text-color-secondary); font-size: 0.875rem;">
+              <i
+                v-if="slotProps.node.data.model_cap_dollars != null"
+                class="pi pi-gauge"
+                style="color: var(--p-primary-500); font-size: 0.85rem; cursor: pointer;"
+                v-tooltip.top="`${$t('custom_sandbox_quota')}: $${slotProps.node.data.model_cap_dollars}`"
+                @click="sandboxUsageDialog.open(slotProps.node.data)"
+              ></i>
               <i class="pi pi-chart-line" style="color: var(--p-surface-400);"></i>
               <span v-tooltip.top="tokenUsageTooltip(slotProps.node.data)">
                 {{ formatBigCount(

@@ -328,7 +328,7 @@
   "err_fetch_timezone": "Échec de la récupération du fuseau horaire, veuillez réessayer plus tard.",
   "err_update_timezone_failed": "Échec de la mise à jour du fuseau horaire, veuillez réessayer plus tard.",
   "success_timezone_updated": "Fuseau horaire mis à jour.",
-  "success_sandbox_cap_updated": "Quota du bac à sable mis à jour.",
+  "success_sandbox_cap_updated": "Quota du bac à sable mis à jour. La prise d’effet peut prendre jusqu’à 1 minute.",
   "select_initial_model_note": "Facultatif, modifiable à tout moment",
   "preserve_storage": "Conserver la sauvegarde",
   "trigger_backup": "Nouvelle sauvegarde",

@@ -37,6 +37,7 @@
           currencyDisplay="narrowSymbol"
           :maxFractionDigits="0"
           :min="0"
+          @keyup.enter="set_cap"
         />
         <Button :label="$t('set')" @click="set_cap" />
       </InputGroup>

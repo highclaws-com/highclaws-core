@@ -328,7 +328,7 @@
   "err_fetch_timezone": "Não foi possível buscar o fuso horário. Tente novamente mais tarde.",
   "err_update_timezone_failed": "Não foi possível atualizar o fuso horário. Tente novamente mais tarde.",
   "success_timezone_updated": "Fuso horário atualizado.",
-  "success_sandbox_cap_updated": "Cota do sandbox atualizada.",
+  "success_sandbox_cap_updated": "Cota do sandbox atualizada. Pode levar até 1 minuto para entrar em vigor.",
   "select_initial_model_note": "Opcional; pode ser alterado a qualquer momento",
   "preserve_storage": "Manter backup",
   "trigger_backup": "Novo backup",

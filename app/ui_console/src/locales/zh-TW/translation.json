@@ -328,7 +328,7 @@
   "err_fetch_timezone": "無法取得時區，請稍後再試。",
   "err_update_timezone_failed": "無法更新時區，請稍後再試。",
   "success_timezone_updated": "時區已更新。",
-  "success_sandbox_cap_updated": "沙箱配額已更新。",
+  "success_sandbox_cap_updated": "沙箱配額已更新，最多可能需要 1 分鐘生效。",
   "select_initial_model_note": "選填，隨時可以變更",
   "preserve_storage": "保留備份",
   "trigger_backup": "創建備份",

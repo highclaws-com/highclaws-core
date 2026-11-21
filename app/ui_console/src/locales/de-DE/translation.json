@@ -328,7 +328,7 @@
   "err_fetch_timezone": "Zeitzone konnte nicht geladen werden. Bitte versuchen Sie es später erneut.",
   "err_update_timezone_failed": "Zeitzone konnte nicht aktualisiert werden. Bitte versuchen Sie es später erneut.",
   "success_timezone_updated": "Zeitzone aktualisiert.",
-  "success_sandbox_cap_updated": "Sandbox-Kontingent aktualisiert.",
+  "success_sandbox_cap_updated": "Sandbox-Kontingent aktualisiert. Es kann bis zu 1 Minute dauern, bis die Änderung wirksam wird.",
   "select_initial_model_note": "Optional, kann jederzeit geändert werden",
   "preserve_storage": "Sicherung behalten",
   "trigger_backup": "Neue Sicherung",

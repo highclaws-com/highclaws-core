@@ -328,7 +328,7 @@
   "err_fetch_timezone": "タイムゾーンを取得できませんでした。しばらくしてからもう一度お試しください。",
   "err_update_timezone_failed": "タイムゾーンを更新できませんでした。しばらくしてからもう一度お試しください。",
   "success_timezone_updated": "タイムゾーンを更新しました。",
-  "success_sandbox_cap_updated": "サンドボックスの利用枠を更新しました。",
+  "success_sandbox_cap_updated": "サンドボックスの利用枠を更新しました。反映まで最大 1 分かかる場合があります。",
   "select_initial_model_note": "任意、いつでも変更可能",
   "preserve_storage": "バックアップを保持",
   "trigger_backup": "新規バックアップ",

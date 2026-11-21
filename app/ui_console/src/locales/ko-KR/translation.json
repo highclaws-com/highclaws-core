@@ -328,7 +328,7 @@
   "err_fetch_timezone": "시간대를 가져오지 못했습니다. 나중에 다시 시도해 주세요.",
   "err_update_timezone_failed": "시간대를 업데이트하지 못했습니다. 나중에 다시 시도해 주세요.",
   "success_timezone_updated": "시간대가 업데이트되었습니다.",
-  "success_sandbox_cap_updated": "샌드박스 할당량이 업데이트되었습니다.",
+  "success_sandbox_cap_updated": "샌드박스 할당량이 업데이트되었습니다. 적용되기까지 최대 1분 정도 걸릴 수 있습니다.",
   "select_initial_model_note": "선택 사항이며 언제든지 변경할 수 있습니다",
   "preserve_storage": "백업 유지",
   "trigger_backup": "새 백업",
