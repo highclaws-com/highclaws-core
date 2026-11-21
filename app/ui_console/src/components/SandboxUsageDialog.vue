@@ -22,6 +22,7 @@
           text
           rounded
           size="small"
+          :loading="loading"
           v-tooltip.top="$t('refresh')"
           @click="load"
         />
@@ -37,9 +38,10 @@
           currencyDisplay="narrowSymbol"
           :maxFractionDigits="0"
           :min="0"
+          :disabled="loading"
           @keyup.enter="set_cap"
         />
-        <Button :label="$t('set')" @click="set_cap" />
+        <Button :label="$t('set')" :loading="loading" @click="set_cap" />
       </InputGroup>
       <Message v-if="error" size="small" severity="error" variant="simple">
         {{ error }}
@@ -76,6 +78,7 @@ const usage = ref(null)
 const contexts = ref({})
 // The input being edited; the bar follows the saved sandbox.model_cap_dollars.
 const cap = ref(null)
+const loading = ref(false)
 const error = ref('')
 
 const mockUsage = {
@@ -96,12 +99,15 @@ const load = async () => {
       .then(({ data }) => { contexts.value = data })
       .catch(e => console.error('Failed to load model contexts', e))
   }
+  loading.value = true
   try {
     const { data } = await axios.get(`${billingApiPrefix}usage/sandbox/${sandbox.value.provision_id}`)
     usage.value = data
   } catch (e) {
     console.error('Failed to load sandbox model usage', e)
     error.value = t('err_load_usage_failed')
+  } finally {
+    loading.value = false
   }
 }
 
@@ -114,7 +120,9 @@ const open = (src) => {
 }
 
 const set_cap = async () => {
+  if (loading.value) return
   error.value = ''
+  loading.value = true
   try {
     await axios.post(`${provisionApiPrefix}sandbox/model-cap/${sandbox.value.provision_id}`, {
       model_cap_dollars: cap.value
@@ -129,6 +137,8 @@ const set_cap = async () => {
   } catch (e) {
     console.error('Failed to set sandbox model cap', e)
     error.value = t('error')
+  } finally {
+    loading.value = false
   }
 }
 
