@@ -165,7 +165,7 @@ def update_model_pricing(registry: dict, provider: str, aliases: dict) -> None:
     current = json.loads(PRICING_OUTPUT.read_text())
     monthly = round(MODEL_TOKENS_MONTHLY_USD * 1_000_000)
     pricing = {
-        "quota_per_plan_quantity": {"_": monthly, "free_trial": monthly // 20},
+        "quota_per_plan_quantity": {"_": monthly, "free_trial": monthly // 10},
         "_": current["_"],
     }
     for model_id, source in aliases.items():
