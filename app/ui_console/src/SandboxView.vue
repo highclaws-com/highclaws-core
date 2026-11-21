@@ -149,10 +149,15 @@
               <span>{{ $t('database_tables', { count: slotProps.node.data.tableCount || 0 }) }}</span>
             </div>
             <div v-else-if="slotProps.node.data.type === 'ai_model'"
-                 v-tooltip.top="$t('sandbox_usage_hint')" class="flex items-center gap-2"
+                 class="flex items-center gap-2"
                  style="color: var(--p-text-color-secondary); font-size: 0.875rem;">
               <i class="pi pi-chart-line" style="color: var(--p-surface-400);"></i>
-              <span>{{ formatBigCount(slotProps.node.data.model_tokens_used) }}</span>
+              <span v-tooltip.top="tokenUsageTooltip(slotProps.node.data)">
+                {{ formatBigCount(
+                  slotProps.node.data.prompt_tokens_total +
+                  slotProps.node.data.completion_tokens_total
+                ) }}
+              </span>
             </div>
           </template>
         </Column>
@@ -1058,7 +1063,8 @@ const mockNodes = [
       upstream_ip: '203.0.113.10', mapped_ports: { reverse_ssh: { server: '203.0.113.10', destination: '10.20.0.2' } }
     },
     children: [
-      { key: '0-ai-model', data: { model_cap_dollars: 10, model_tokens_used: 2949232, type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-0', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }], allAgents: [{ id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }] }, children: [] },
+      { key: '0-ai-model', data: { model_cap_dollars: 10, prompt_tokens_total: 2909005, completion_tokens_total: 40227,
+        type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-0', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }], allAgents: [{ id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }] }, children: [] },
       { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ok', hostUrl: 'https://example.com', upstream_ip: '203.0.113.10', mapped_ports: { wireguard: 10127 }, tabCount: 2, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'], tabIds: ['mock-google', 'mock-github'] } },
       { key: '0-1-disk', data: { type: 'worktree', name: 'thirty-two-chars-long-worktree-1', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', mapped_ports: { webdav: 10080, rsync: 10073 }, created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString(), usage_bytes: 1024 * 1024 * 150, usage_others: 1024 * 1024 * 250 } },
       { key: '0-2-db', data: { type: 'database', name: 'foo', status: 'ready', hostUrl: 'https://example.com', tableCount: 2, tables: ['users', 'sessions'], created_at: new Date(Date.now() - 1000 * 60 * 60).toISOString(), username: 'user_e3f2', password: 'mockpassword123', db_host: 'db', db_port: 5432 } }
@@ -1068,7 +1074,8 @@ const mockNodes = [
     key: '1',
     data: { type: 'sandbox', name: 'B', status: 'ready', node_id: '8b1e5d0c-20261017-091504', hostUrl: 'https://example.com', scheduledUnreadCount: 23, created_at: new Date(Date.now() - 1000 * 60 * 10).toISOString(), connectors: [], remoteDesktopStatus: 'stopped', upstream_ip: '203.0.113.11', mapped_ports: { reverse_ssh: { server: '203.0.113.11', destination: '10.20.0.3' } } },
     children: [
-      { key: '1-ai-model', data: { model_tokens_used: 317000, type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-1', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }], allAgents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }, { id: 'agent-writer', display_name: 'Writer', model_rid: null, model: null }] }, children: [] },
+      { key: '1-ai-model', data: { prompt_tokens_total: 305000, completion_tokens_total: 12000,
+        type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-1', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }], allAgents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }, { id: 'agent-writer', display_name: 'Writer', model_rid: null, model: null }] }, children: [] },
       { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ok', hostUrl: 'https://example.com', upstream_ip: '203.0.113.11', mapped_ports: { wireguard: 10128 }, tabCount: 1, favicons: [], tabIds: ['mock-b'] } }
     ]
   },
@@ -1214,7 +1221,8 @@ const fetchRemoteOverview = async (hostUrl, provision, upstreamIp, mappedPorts) 
         allAgents: agents,
         provision_id,
         hostUrl,
-        model_tokens_used: provision.model_tokens_used,
+        prompt_tokens_total: ov.data.modelproxy?.prompt_tokens_total ?? 0,
+        completion_tokens_total: ov.data.modelproxy?.completion_tokens_total ?? 0,
         model_cap_dollars: provision.model_cap_dollars
       },
       children: []
@@ -1665,6 +1673,12 @@ const connectorTooltip = (connector) => {
   } else {
     return connector.provider
   }
+}
+
+const tokenUsageTooltip = (data) => {
+  const prompt = t('prompt_tokens', { count: formatBigCount(data.prompt_tokens_total) })
+  const completion = t('completion_tokens', { count: formatBigCount(data.completion_tokens_total) })
+  return `${prompt}\n${completion}`
 }
 
 const agentModelTooltip = (agent) => {

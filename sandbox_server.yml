@@ -901,6 +901,7 @@ services:
     user: root
     volumes:
       - ${SANDBOX_MNT_ROOT:?}/sandbox.configs/clawshell.toml:/etc/clawshell/clawshell.toml:ro
+      - clawshell_stats:/var/log/clawshell
       - ${SANDBOX_MNT_ROOT:?}/oauth:/etc/clawshell/oauth
     command: |
       sh -c '
@@ -988,6 +989,7 @@ services:
       - ${SANDBOX_MNT_ROOT:?}/jfs:/mnt/jfs:rslave
       - ${SANDBOX_MNT_ROOT:?}/rsync:/mnt/rsync
       - ${SANDBOX_MNT_ROOT:?}/reverse_ssh:/mnt/reverse_ssh
+      - clawshell_stats:/var/log/clawshell:ro
       - ${SANDBOX_MNT_ROOT:?}/browser_egress:/mnt/browser_egress
       - ${SANDBOX_MNT_ROOT:?}/oauth:/host_secrets
       - ${SANDBOX_MNT_ROOT:?}/sandbox.configs:/host_config
@@ -1086,6 +1088,7 @@ networks:
     driver: bridge
 
 volumes:
+  clawshell_stats:
   web_browser_config:
   wg_server_config:
   etcd_data:
