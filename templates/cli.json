@@ -77,7 +77,7 @@
     "ssh_key": "secrets/provision/id_ed25519",
     "ssh_usr": "changeme"
   },
-  "model_pools": ["model_pool", "model_oauth_1"],
+  "model_pools": ["model_pool"],
   "pve_base_image": {
     "url_prefix": "https://cloud.debian.org/images/cloud",
     "url_path": "trixie/20261021-2638",

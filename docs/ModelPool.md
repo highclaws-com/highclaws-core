@@ -4,7 +4,7 @@ Two services:
 
 - `model_pool`: one copy per node; holds provider API keys; public `/v1`.
 - OAuth services (`model_oauth_1`, `model_oauth_2`, ...): one fixed copy each;
-  hold OAuth logins; reachable at `http://<oauth-service>:8317`.
+  hold OAuth logins; reachable at `http://<oauth-service>:3430`.
 
 OAuth logins go only in the OAuth services. Never add them to `model_pool`, and
 never move a login between OAuth services or behind a second copy: every copy
@@ -17,11 +17,11 @@ fixed.
 
 For each OAuth service:
 
-- keep the service and its credential fixed: one copy, one schema, no moving
-  logins between services;
-- open its management page, replace the seed's `unset` API key with a random
-  key (the pool uses it), and log in each OAuth account;
-- no special cooling config; changes apply immediately and need no restart.
+- keep the service and its credential fixed: one copy, no moving logins between
+  services;
+- open its management page, set an API key (the pool uses it), and log in each
+  OAuth account;
+- changes apply immediately and need no restart.
 
 ### Pool
 
@@ -42,8 +42,8 @@ Set globally, once:
 Add OAuth bridges:
 
 - one provider per OAuth API format;
-- native formats use `http://<oauth-service>:8317`, OpenAI-compatible formats
-  use `http://<oauth-service>:8317/v1`;
+- native formats use `http://<oauth-service>:3430`, OpenAI-compatible formats
+  use `http://<oauth-service>:3430/v1`;
 - use the OAuth service's API key;
 - disable cooling on every bridge key;
 - set request retry to `0`;
@@ -54,8 +54,7 @@ add a second entry for the same OAuth service: the first keeps
 `disable-cooling: true` and serves direct model names; the second leaves
 cooling enabled and carries the pooled aliases.
 
-Give the second entry its own API key (add it to the OAuth service's
-`access.api-keys` too). CPA silently drops a `gemini` entry whose api-key,
+Give the second entry its own API key on the OAuth service. CPA silently drops a `gemini` entry whose api-key,
 base URL, proxy URL, prefix, headers and connection pool all equal an earlier
 one; `disable-cooling`, models and priority do not count. The dropped entry's
 aliases vanish with no error, so the alias never fails over to it. `codex` and

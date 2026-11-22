@@ -507,8 +507,7 @@ Remember: After changing `config.env` or `clawshell.toml`, also force update
 old file after git replaces it. The others are inside bind-mounted folders, so
 they update at once.
 
-The same applies to single-file mounts in `gateway`, `model_pool`,
-`model_oauth_1`, and the UI
+The same applies to single-file mounts in `gateway`, `model_pool`, and the UI
 services: force update the affected service when its mounted files change.
 `docker stack deploy` may leave unchanged services running.
 
