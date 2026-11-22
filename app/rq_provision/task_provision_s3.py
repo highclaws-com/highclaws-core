@@ -1,3 +1,4 @@
+import json
 import os
 import time
 
@@ -29,6 +30,21 @@ def connect_bucket(tier, provider):
         config=Config(signature_version=s3_specs['signature_ver'])
     )
     return s3_resource, s3_specs, s3_secrets
+
+
+def read_mummy_usage(tier, provider, bucket_name, bucket_key):
+    s3_resource, _, _ = connect_bucket(tier, provider)
+    try:
+        resp = s3_resource.meta.client.get_object(
+            Bucket=bucket_name,
+            Key=f"{bucket_key}/mummy/usage.json",
+        )
+    except ClientError as e:
+        if e.response["Error"]["Code"] in ("NoSuchKey", "404"):
+            return None
+        else:
+            raise
+    return json.loads(resp["Body"].read())["bkup_bytes"]
 
 
 def task_attach_s3_bucket(bucket_key, tier, provider='r2', **_vars):

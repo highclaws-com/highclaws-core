@@ -55,7 +55,12 @@ from task_utils import (
     db_get_progress_addr,
     db_user_owns_sandbox_node,
 )
-from task_provision_s3       import task_provision_s3_bucket, task_attach_s3_bucket, task_teardown_s3_bucket
+from task_provision_s3       import (
+    task_provision_s3_bucket,
+    task_attach_s3_bucket,
+    task_teardown_s3_bucket,
+    read_mummy_usage,
+)
 from task_provision_gce      import task_provision_gce_node, task_teardown_gce_node
 from task_provision_selfhost import task_provision_selfhost_node, task_teardown_selfhost_node
 from task_provision_localhost import task_provision_localhost_node, task_teardown_localhost_node
@@ -376,14 +381,27 @@ def sandbox_provision_delete(
         hard_delete_provision_records(cur, "SandboxExclusiveKey", uid, provision_id)
         hard_delete_provision_records(cur, "SandboxReload", uid, provision_id)
         if preserve_bkt:
+            bkt_result = provision.get("ProvisionBkt_result") or {}
+            if bkt_result.get("bucket_key"):
+                bkup_bytes = read_mummy_usage(
+                    bkt_result["tier"],
+                    bkt_result["provider"],
+                    bkt_result["bucket_name"],
+                    bkt_result["bucket_key"],
+                )
+            else:
+                bkup_bytes = None
             # Record the latest backup time (ms) per kind into the preserved
             # bucket, so a later sandbox attaching it knows what can be restored,
             # e.g. {"agents": 1791306000000, "browser": null, "jfs": 1791306060000}
             cur.execute(
                 '''UPDATE "ProvisionBkt"
-                   SET result = result || jsonb_build_object('backups', %s::jsonb)
+                   SET result = result || jsonb_build_object(
+                       'backups', %s::jsonb,
+                       'bkup_bytes', %s::jsonb
+                   )
                    WHERE provision_id=%s AND user_uid=%s''',
-                (json.dumps(backups), provision_id, uid),
+                (json.dumps(backups), json.dumps(bkup_bytes), provision_id, uid),
             )
 
     job_ids = dict()
@@ -437,7 +455,9 @@ def list_orphan_bkt(
     )
     for orphan in orphans:
         # bkt_result contains S3 secrets; filter out all of it except backups.
-        orphan["backups"] = orphan.pop("bkt_result").get("backups")
+        bkt_result = orphan.pop("bkt_result")
+        orphan["backups"] = bkt_result.get("backups")
+        orphan["bkup_bytes"] = bkt_result.get("bkup_bytes")
     return {
         "items": orphans,
         "total_records": orphans[0]["total_count"] if orphans else 0,
