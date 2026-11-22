@@ -49,6 +49,19 @@ Add OAuth bridges:
 - set request retry to `0`;
 - set the priority.
 
+To also pool a bridge into a shared alias (e.g. `highclaws-pro`) with cooling,
+add a second entry for the same OAuth service: the first keeps
+`disable-cooling: true` and serves direct model names; the second leaves
+cooling enabled and carries the pooled aliases.
+
+Give the second entry its own API key (add it to the OAuth service's
+`access.api-keys` too). CPA silently drops a `gemini` entry whose api-key,
+base URL, proxy URL, prefix, headers and connection pool all equal an earlier
+one; `disable-cooling`, models and priority do not count. The dropped entry's
+aliases vanish with no error, so the alias never fails over to it. `codex` and
+`openai-compatibility` entries are not deduplicated. Check the replica log
+after a reload: `N Gemini API keys` must match the entries in the config.
+
 Add direct API providers:
 
 - add base URL and keys;
@@ -114,5 +127,10 @@ hc admin models monitor-pool-replicas
 - `ok/total +retry` calls and effective retry
 - `global_cooling`, `global_retry`, `global_cooldown_seconds` global values
 - `config diverged` means replicas disagree; restart all pool replicas
+
+If an alias reports `all credentials are cooling down`, compare the
+`N of N candidate(s) ... (providers=...)` list in the replica log with the
+config. A provider missing from that list was dropped at load time (see the
+`gemini` dedup rule above), not cooled.
 
 User keys are billing-managed; never edit `access.api-keys` by hand.
