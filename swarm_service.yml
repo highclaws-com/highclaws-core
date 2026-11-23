@@ -391,6 +391,7 @@ services:
         gateway.limits: '{"rate":200,"burst":400,"conn":1000}'
         gateway.limit_count: '{"count":60,"time_window":60,"key":"http_authorization"}'
         gateway.upstream_chash: '{"hash_on":"header","key":"Authorization"}'
+        gateway.read_timeout: 600
       # Disables Swarm VIP load balancing so DNS (model_pool / tasks.model_pool)
       # resolves directly to task overlay IPs for gateway consistent hashing.
       endpoint_mode: dnsrr
@@ -417,6 +418,9 @@ services:
       replicas: 1
       update_config:
         order: stop-first
+      resources:
+        limits:
+          memory: 1536M
       placement:
         constraints:
           # One node, one label value.
