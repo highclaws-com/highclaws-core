@@ -73,8 +73,9 @@ qm create "$STAGING_VMID" \
 echo "💽 Importing disk into local-lvm"
 qm importdisk "$STAGING_VMID" "$image_path" local-lvm
 
+# No discard=on: guest TRIMs on LVM-thin stalled VM disk IO (~95% iowait).
+# Storage is not overcommitted, so reclaiming freed space is not needed.
 disk_params="local-lvm:vm-$STAGING_VMID-disk-0"
-disk_params="$disk_params,discard=on"
 disk_params="$disk_params,mbps_rd=$DISK_MBPS_RD"
 disk_params="$disk_params,mbps_wr=$DISK_MBPS_WR"
 disk_params="$disk_params,iops_rd=$DISK_IOPS_RD"
