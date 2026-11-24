@@ -531,7 +531,11 @@
                 <p><strong>Windows:</strong> {{ t('gui_windows') }}</p>
                 <p><strong>macOS:</strong> {{ t('gui_mac') }}
                   <br />
-                  <a href="https://support.apple.com/en-us/102445#openanyway">Apple Support ↗</a>
+                  <a
+                    href="https://support.apple.com/en-us/102445#openanyway"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >Apple Support ↗</a>
                 </p>
               </template>
               <template v-else>
