@@ -1,6 +1,6 @@
 {
   "gui_show_instructions": "信任並顯示執行說明",
-  "gui_provenance": "{{name}} 用戶端為{source}，壓縮檔小於 100 MiB，透過 {workflow} 公開建置。{warning} 請只在信任 HighClaws 用戶端時執行。",
+  "gui_provenance": "{{name}} 用戶端為{source}，壓縮檔小於 100 MiB，透過 {workflow} 公開建置。\n{warning} 請只在信任 HighClaws 用戶端時執行。",
   "gui_open_source": "開放原始碼軟體",
   "gui_windows": "解壓縮並開啟 hc-gui.exe。若 SmartScreen 阻擋執行，選取「其他資訊」 → 「仍要執行」。",
   "gui_mac": "解壓縮並開啟 hc-gui.app。若遭阻擋，前往「系統設定」 → 「隱私權與安全性」 → 「強制打開」，然後確認。",
