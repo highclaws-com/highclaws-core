@@ -4,6 +4,7 @@
   "gui_open_source": "오픈 소스",
   "gui_windows": "압축을 풀고 hc-gui.exe를 여세요. SmartScreen이 차단하면 ‘추가 정보’ → ‘실행’을 선택하세요.",
   "gui_mac": "압축을 풀고 hc-gui.app을 여세요. 차단되면 ‘시스템 설정’ → ‘개인정보 보호 및 보안’ → ‘그래도 열기’를 선택하고 확인하세요.",
+  "gui_mac_support": "Apple 지원",
   "legal_links": "법적 고지",
   "open_source_notice": "오픈 소스 고지",
   "terms_of_service": "서비스 이용약관",

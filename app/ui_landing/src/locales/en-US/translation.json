@@ -4,6 +4,7 @@
   "gui_open_source": "open source",
   "gui_windows": "Unzip and open hc-gui.exe. If SmartScreen blocks it, choose More info → Run anyway.",
   "gui_mac": "Unzip and open hc-gui.app. If blocked, go to System Settings → Privacy & Security → Open Anyway and confirm.",
+  "gui_mac_support": "Apple Support",
   "legal_links": "Legal",
   "open_source_notice": "Open Source Notice",
   "terms_of_service": "Terms of Service",

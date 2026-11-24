@@ -4,6 +4,7 @@
   "gui_open_source": "オープンソース",
   "gui_windows": "ZIP を展開し、hc-gui.exe を開きます。SmartScreen にブロックされたら「詳細情報」→「実行」を選びます。",
   "gui_mac": "ZIP を展開し、hc-gui.app を開きます。ブロックされたら「システム設定」→「プライバシーとセキュリティ」→「このまま開く」を選んで確認します。",
+  "gui_mac_support": "Apple サポート",
   "legal_links": "法的情報",
   "open_source_notice": "オープンソース通知",
   "terms_of_service": "利用規約",

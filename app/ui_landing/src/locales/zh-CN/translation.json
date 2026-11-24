@@ -4,6 +4,7 @@
   "gui_open_source": "开源",
   "gui_windows": "解压并打开 hc-gui.exe。若 SmartScreen 阻止运行，选择“更多信息” → “仍要运行”。",
   "gui_mac": "解压并打开 hc-gui.app。若被阻止，前往“系统设置” → “隐私与安全性” → “仍要打开”，然后确认。",
+  "gui_mac_support": "Apple 支持",
   "legal_links": "法律信息",
   "open_source_notice": "开源声明",
   "terms_of_service": "服务条款",

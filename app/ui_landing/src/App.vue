@@ -532,10 +532,10 @@
                 <p><strong>macOS:</strong> {{ t('gui_mac') }}
                   <br />
                   <a
-                    href="https://support.apple.com/en-us/102445#openanyway"
+                    :href="appleSupportUrl"
                     target="_blank"
                     rel="noopener noreferrer"
-                  >Apple Support ↗</a>
+                  >{{ t('gui_mac_support') }} ↗</a>
                 </p>
               </template>
               <template v-else>
@@ -783,7 +783,12 @@ import scheduledBackupImg from "@/assets/picture-scheduled-backup.jpg";
 import supportingImImg from "@/assets/picture-supporting-many-im.jpg";
 import clawImg from "@/assets/claw-in-sandbox-tiny.png";
 
-const { t } = useTranslation();
+const { t, i18next: reactiveI18next } = useTranslation();
+
+const appleSupportUrl = computed(() => {
+  const locale = reactiveI18next.resolvedLanguage.toLowerCase();
+  return `https://support.apple.com/${locale}/102445#openanyway`;
+});
 const primevue = usePrimeVue();
 const currentYear = new Date().getFullYear();
 const LANDING_NAME = String(import.meta.env.VITE_LANDING_NAME || "").trim();

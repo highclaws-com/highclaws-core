@@ -4,6 +4,7 @@
   "gui_open_source": "quelloffen",
   "gui_windows": "ZIP entpacken und hc-gui.exe öffnen. Bei einer SmartScreen-Warnung „Weitere Informationen“ → „Trotzdem ausführen“ wählen.",
   "gui_mac": "ZIP entpacken und hc-gui.app öffnen. Bei blockiertem Start „Systemeinstellungen“ → „Datenschutz & Sicherheit“ → „Dennoch öffnen“ wählen und bestätigen.",
+  "gui_mac_support": "Apple Support",
   "legal_links": "Rechtliche Hinweise",
   "open_source_notice": "Open-Source-Hinweis",
   "terms_of_service": "Nutzungsbedingungen",
