@@ -482,9 +482,12 @@
           id="local-connection"
           class="w-full max-w-6xl mx-auto px-4 py-12 md:py-20"
         >
-          <h2 class="section-title !mb-16">
+          <h2 id="connection-title" class="section-title !mb-6">
             {{ t("local_connection_title") }}
           </h2>
+          <p class="text-surface-400 mb-16 whitespace-pre-line text-center text-lg">
+            {{ t('local_connection_capabilities') }}
+          </p>
           <!-- Scene: cloud and monitor. Mobile stacks them top-down;
                desktop lays them out reversed: monitor low on the left, cloud high on the right -->
           <div ref="localScene" class="local-scene">
@@ -505,9 +508,53 @@
             <circle cx="50" cy="22" r="12" />
           </svg>
           <div class="local-monitor">
+            <SelectButton :modelValue="connectionView === 'CLI' ? 'CLI' : 'GUI'" :options="['GUI', 'CLI']"
+              :allowEmpty="false" aria-labelledby="connection-title" class="mb-4"
+              @update:modelValue="connectionView = $event" />
           <div ref="localScreen" class="local-monitor-screen">
+            <div v-if="connectionView !== 'CLI'"
+              class="gui-screen flex flex-col gap-5 bg-slate-900 p-5 text-sm text-white">
+              <div class="gui-downloads grid grid-cols-3 gap-1 font-semibold max-sm:text-xs">
+                <div v-for="platform in guiDownloads" :key="platform.name">
+                  <i v-if="platform.icon" :class="['pi', platform.icon, '!text-3xl']" aria-hidden="true" />
+                  <span v-else class="text-3xl" aria-hidden="true">🐧</span>
+                  <ul :aria-label="platform.name">
+                    <li v-for="download in platform.downloads" :key="download.file">
+                      <a :href="`${CLI_REPO_URL}/releases/download/latest/${download.file}`">
+                        <i class="pi pi-download" aria-hidden="true" />{{ download.label }}
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+              <template v-if="connectionView === 'GUI-instructions'">
+                <p><strong>Windows:</strong> {{ t('gui_windows') }}</p>
+                <p><strong>macOS:</strong> {{ t('gui_mac') }}
+                  <br />
+                  <a href="https://support.apple.com/en-us/102445#openanyway">Apple Support ↗</a>
+                </p>
+              </template>
+              <template v-else>
+                <p class="text-center text-xs leading-6 text-slate-300">
+                  <TranslationComponent :translation="t('gui_provenance', { name: LANDING_NAME })">
+                    <template #warning>
+                      <i class="pi pi-exclamation-triangle inline! align-middle text-amber-300" aria-hidden="true" />
+                    </template>
+                    <template #source><a :href="CLI_REPO_URL">{{ t('gui_open_source') }}</a></template>
+                    <template #workflow><a :href="`${CLI_REPO_URL}/actions/workflows/build-deploy-binaries.yml`">GitHub Actions</a></template>
+                  </TranslationComponent>
+                </p>
+                <Button
+                  :label="t('gui_show_instructions')"
+                  icon="pi pi-eye"
+                  size="small"
+                  class="self-center"
+                  @click="connectionView = 'GUI-instructions'"
+                />
+              </template>
+            </div>
             <!-- Terminal Content -->
-            <div class="h-full flex flex-col justify-center gap-4 bg-[var(--p-zinc-900)] p-4 md:p-5 font-mono text-sm">
+            <div v-else class="h-full flex flex-col justify-center gap-4 bg-[var(--p-zinc-900)] p-4 md:p-5 font-mono text-sm">
               <p class="m-0 text-slate-300">
                 {{ t("agent_prompt_instruction") }}
               </p>
@@ -529,7 +576,7 @@
                 "
                 :icon="isAgentPromptCopied ? 'pi pi-check' : 'pi pi-copy'"
                 size="small"
-                class="self-start"
+                class="self-center"
                 @click="copyAgentPrompt"
               />
             </div>
@@ -537,7 +584,7 @@
             <div class="local-monitor-neck"></div>
             <div class="local-monitor-base"></div>
           </div>
-          <!-- Lock and closed eye, kept at the tunnel's midpoint by swayCloud -->
+          <!-- Lock and closed eye, positioned along the tunnel by swayCloud -->
           <span ref="tunnelBadge" class="local-tunnel-badge" aria-hidden="true">
             <i class="pi pi-lock" /><i class="pi pi-eye-slash" />
           </span>
@@ -695,10 +742,11 @@ import {
   ref,
   watch,
 } from "vue";
-import { useTranslation } from "i18next-vue";
+import { TranslationComponent, useTranslation } from "i18next-vue";
 import i18next from "i18next";
 import Toolbar from "primevue/toolbar";
 import Button from "primevue/button";
+import SelectButton from "primevue/selectbutton";
 import Menu from "primevue/menu";
 import Chart from "primevue/chart";
 import Carousel from "primevue/carousel";
@@ -742,6 +790,31 @@ const landingNameWords = computed(() =>
 const CONSOLE_URL = "/console";
 const LOGIN_URL = `/u/login?next=${encodeURIComponent(CONSOLE_URL)}`;
 const CLI_REPO_URL = import.meta.env.VITE_CLI_REPO_URL;
+const guiDownloads = [
+  {
+    name: 'Windows',
+    icon: 'pi-microsoft',
+    downloads: [
+      { label: 'Windows (x64)', file: 'hc-win.zip' },
+    ],
+  },
+  {
+    name: 'macOS',
+    icon: 'pi-apple',
+    downloads: [
+      { label: 'Apple silicon', file: 'hc-mac-arm64.zip' },
+      { label: 'Intel (x64)', file: 'hc-mac-x64.zip' },
+    ],
+  },
+  {
+    name: 'Linux',
+    downloads: [
+      { label: 'Linux x64', file: 'hc-linux-x64.tar.gz' },
+      { label: 'Linux arm64', file: 'hc-linux-arm64.tar.gz' },
+    ],
+  },
+];
+const connectionView = ref('GUI');
 const LEGAL_BASE_URL = `${(import.meta.env.VITE_LEGAL_BASE_URL || "/").replace(/\/+$/, "")}/`;
 const LEGAL_TERMS_URL = `${LEGAL_BASE_URL}terms/`;
 const LEGAL_PRIVACY_URL = `${LEGAL_BASE_URL}privacy/`;
@@ -1024,7 +1097,7 @@ const tunnelLine = ref(null);
 const tunnelBadge = ref(null);
 
 // Tunnel: join the screen's center to the moving cloud's center, in scene coordinates,
-// and keep the badge at the line's midpoint
+// and keep the badge on the line as the cloud moves
 const drawTunnel = () => {
   const scene = localScene.value.getBoundingClientRect();
   const screen = localScreen.value.getBoundingClientRect();
@@ -1038,8 +1111,14 @@ const drawTunnel = () => {
   line.setAttribute("y1", y1);
   line.setAttribute("x2", x2);
   line.setAttribute("y2", y2);
-  tunnelBadge.value.style.left = `${(x1 + x2) / 2}px`;
-  tunnelBadge.value.style.top = `${(y1 + y2) / 2}px`;
+  let badgeFraction = 0.58;
+  if (window.matchMedia('(max-width: 767px)').matches) {
+    const monitor = localScreen.value.parentElement.getBoundingClientRect();
+    const badgeY = (cloud.bottom + monitor.top) / 2 - scene.top;
+    badgeFraction = (badgeY - y1) / (y2 - y1);
+  }
+  tunnelBadge.value.style.left = `${x1 + (x2 - x1) * badgeFraction}px`;
+  tunnelBadge.value.style.top = `${y1 + (y2 - y1) * badgeFraction}px`;
 };
 const mouse = { x: 0, y: 0 };
 const cloudOffset = { x: 0, y: 0 };
@@ -1679,6 +1758,40 @@ onUnmounted(() => {
 .local-monitor-screen > div {
   overflow: auto;
   border-radius: 0.9rem;
+}
+
+.local-monitor-screen:has(.gui-screen) {
+  aspect-ratio: auto;
+}
+
+.gui-downloads > div,
+.gui-downloads ul {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.gui-downloads ul {
+  max-width: 100%;
+  align-items: flex-start;
+}
+
+.gui-downloads a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  text-align: left;
+}
+
+.gui-downloads .pi-download {
+  font-size: 0.75rem;
+}
+
+.gui-screen a {
+  color: var(--p-cyan-300);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 .local-monitor-neck {
