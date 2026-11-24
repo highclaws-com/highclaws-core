@@ -48,7 +48,7 @@
   "file_viewer_img_title": "查看和编辑文件",
   "cronjob_list_img_title": "定时任务与运行记录",
   "homepage_img_title": "装扮你的个性主页",
-  "scheduled_backup_img_title": "所有文件定时全量备份",
+  "scheduled_backup_img_title": "所有工作树定时全量备份",
   "supporting_im_img_title": "用熟悉的软件与 AI 对话",
   "qa_title": "常见问题",
   "qa_items": [
@@ -104,7 +104,7 @@
   ],
   "efficiency_title": "保持安心，不再无从下手",
   "efficiency_desc": [
-    "自动定时备份所有文件和 AI 助手记忆，即使沙箱删除也能立即恢复",
+    "自动定时备份所有工作树，包括 AI 助手记忆，即使沙箱删除也能立即恢复",
     "采用 Hermes 标准备份格式，我们不但不爱锁定用户，还提供方便迁移。",
     "默认使用你最熟悉的通讯软件和 AI 交流聊天，让和 AI 合作变得不再充满学习负担"
   ],

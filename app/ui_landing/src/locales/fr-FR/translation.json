@@ -48,7 +48,7 @@
   "file_viewer_img_title": "Voir et modifier les fichiers",
   "cronjob_list_img_title": "Tâches planifiées et historique d'exécution",
   "homepage_img_title": "Décorez votre page d’accueil personnelle",
-  "scheduled_backup_img_title": "Sauvegardes complètes planifiées",
+  "scheduled_backup_img_title": "Sauvegardes complètes planifiées des worktrees",
   "supporting_im_img_title": "Discutez avec l'IA dans vos messageries",
   "qa_title": "FAQ",
   "qa_items": [
@@ -104,7 +104,7 @@
   ],
   "efficiency_title": "Tranquillité d'esprit, fini la courbe d'apprentissage difficile",
   "efficiency_desc": [
-    "Sauvegardes automatiques pour tous les fichiers et mémoires de l'assistant IA, garantissant une récupération instantanée même si le bac à sable est supprimé",
+    "Sauvegardes automatiques de tous les worktrees, y compris les mémoires de l'assistant IA, garantissant une récupération instantanée même si le bac à sable est supprimé",
     "Nous utilisons le format de sauvegarde standard de Hermes. Vous restez libre de partir, et nous vous facilitons la migration.",
     "Communiquez avec l'IA via vos applications de messagerie préférées par défaut, supprimant ainsi la courbe d'apprentissage de la collaboration avec l'IA"
   ],

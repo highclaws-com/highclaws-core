@@ -48,7 +48,7 @@
   "file_viewer_img_title": "Dateien ansehen und bearbeiten",
   "cronjob_list_img_title": "Geplante Aufgaben und Ausführungsverlauf",
   "homepage_img_title": "Gestalte deine persönliche Startseite",
-  "scheduled_backup_img_title": "Geplante Vollbackups aller Dateien",
+  "scheduled_backup_img_title": "Geplante Vollbackups aller Worktrees",
   "supporting_im_img_title": "Mit KI in vertrauten Apps chatten",
   "qa_title": "FAQ",
   "qa_items": [
@@ -104,7 +104,7 @@
   ],
   "efficiency_title": "Entspannt arbeiten, ohne steile Lernkurve",
   "efficiency_desc": [
-    "Automatische Sicherungen aller Dateien und KI-Erinnerungen ermöglichen eine sofortige Wiederherstellung, selbst wenn die Sandbox gelöscht wird",
+    "Automatische Sicherungen aller Worktrees samt KI-Erinnerungen ermöglichen eine sofortige Wiederherstellung, selbst wenn die Sandbox gelöscht wird",
     "Wir nutzen das Standard-Backupformat von Hermes. Wir binden dich nicht an uns, sondern machen dir den Wechsel leicht.",
     "Kommuniziere standardmäßig über deine bevorzugten Messenger und vermeide die Lernhürde bei der Zusammenarbeit mit KI"
   ],

@@ -30,7 +30,7 @@
       "Stealth-Browser mit grafischer Oberfläche, Echtzeitfreigabe und Tab-Isolierung",
       "Cloud-Dateibrowser mit Unterstützung für Rsync- und WebDAV-Synchronisierung",
       "Geplante Aufgaben und visuelle Liste mit Ausführungsprotokollen",
-      "Regelmäßige automatische Sicherung von Dateien und KI-Erinnerungen",
+      "Regelmäßige automatische Sicherung der Worktrees samt KI-Erinnerungen",
       "Verbindung zu Telegram, Discord, Slack, Feishu, WeChat, Line usw.",
       "Nach einem ganzen Monat Inaktivität automatische Kündigung zum Ende des Folgemonats; Backups bleiben 30 Tage nach der letzten Nutzung erhalten"
     ],

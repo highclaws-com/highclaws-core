@@ -48,7 +48,7 @@
   "file_viewer_img_title": "檢視與編輯檔案",
   "cronjob_list_img_title": "排程工作與執行記錄",
   "homepage_img_title": "裝扮你的個性主頁",
-  "scheduled_backup_img_title": "所有檔案定時完整備份",
+  "scheduled_backup_img_title": "所有工作樹定時完整備份",
   "supporting_im_img_title": "用熟悉的軟體與 AI 對話",
   "qa_title": "常見問題",
   "qa_items": [
@@ -104,7 +104,7 @@
   ],
   "efficiency_title": "安心使用，不再需要陡峭的學習曲線",
   "efficiency_desc": [
-    "自動備份所有檔案與 AI 記憶，即使刪除沙箱也能立即復原",
+    "自動備份所有工作樹，包括 AI 記憶，即使刪除沙箱也能立即復原",
     "採用 Hermes 標準備份格式，不綁住使用者，還讓你輕鬆搬家。",
     "預設透過你喜愛的通訊軟體與 AI 溝通，免除協作的學習門檻"
   ],

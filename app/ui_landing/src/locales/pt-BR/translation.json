@@ -48,7 +48,7 @@
   "file_viewer_img_title": "Ver e editar arquivos",
   "cronjob_list_img_title": "Tarefas agendadas e histórico de execução",
   "homepage_img_title": "Decore sua página inicial personalizada",
-  "scheduled_backup_img_title": "Backups completos e agendados",
+  "scheduled_backup_img_title": "Backups completos e agendados das árvores de trabalho",
   "supporting_im_img_title": "Converse com IA nos seus apps",
   "qa_title": "Perguntas frequentes",
   "qa_items": [
@@ -104,7 +104,7 @@
   ],
   "efficiency_title": "Tranquilidade, sem curva de aprendizado íngreme",
   "efficiency_desc": [
-    "Backups automáticos de todos os arquivos e memórias da IA para recuperação imediata mesmo se a sandbox for excluída",
+    "Backups automáticos de todas as árvores de trabalho, incluindo as memórias da IA, para recuperação imediata mesmo se a sandbox for excluída",
     "Usamos o formato padrão de backup do Hermes. Não prendemos você ao nosso serviço: facilitamos a migração para onde você preferir.",
     "Comunique-se com a IA pelos seus mensageiros favoritos e elimine a curva de aprendizado da colaboração"
   ],

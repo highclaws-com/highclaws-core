@@ -48,7 +48,7 @@
   "file_viewer_img_title": "파일 보기 및 편집",
   "cronjob_list_img_title": "예약 작업과 실행 기록",
   "homepage_img_title": "나만의 개성 있는 홈페이지 꾸미기",
-  "scheduled_backup_img_title": "모든 파일 정기 전체 백업",
+  "scheduled_backup_img_title": "모든 워크트리 정기 전체 백업",
   "supporting_im_img_title": "익숙한 앱에서 AI와 대화",
   "qa_title": "자주 묻는 질문",
   "qa_items": [
@@ -104,7 +104,7 @@
   ],
   "efficiency_title": "가파른 학습 곡선 없이 안심",
   "efficiency_desc": [
-    "모든 파일과 AI 기억을 자동 백업하여 샌드박스가 삭제되어도 즉시 복구",
+    "AI 기억을 포함한 모든 워크트리를 자동 백업하여 샌드박스가 삭제되어도 즉시 복구",
     "Hermes 표준 백업 형식을 사용합니다. 사용자를 묶어 두지 않고, 다른 환경으로도 쉽게 옮길 수 있도록 돕습니다.",
     "선호하는 메신저로 AI와 소통해 협업 학습 부담을 제거"
   ],

@@ -48,7 +48,7 @@
   "file_viewer_img_title": "Ver y editar archivos",
   "cronjob_list_img_title": "Tareas programadas e historial de ejecución",
   "homepage_img_title": "Decora tu página de inicio personal",
-  "scheduled_backup_img_title": "Copias completas de seguridad programadas",
+  "scheduled_backup_img_title": "Copias completas programadas de los worktrees",
   "supporting_im_img_title": "Chatea con IA en tus apps",
   "qa_title": "Preguntas frecuentes",
   "qa_items": [
@@ -104,7 +104,7 @@
   ],
   "efficiency_title": "Tranquilidad, sin curvas de aprendizaje pronunciadas",
   "efficiency_desc": [
-    "Copias automáticas de todos los archivos y recuerdos de IA para recuperar al instante incluso una sandbox eliminada",
+    "Copias automáticas de todos los worktrees, incluidos los recuerdos de IA, para recuperar al instante incluso una sandbox eliminada",
     "Usamos el formato estándar de copias de seguridad de Hermes. No te atamos a nuestro servicio: te lo ponemos fácil para cambiar.",
     "Comunícate con la IA mediante tus aplicaciones de mensajería favoritas y elimina la curva de aprendizaje"
   ],

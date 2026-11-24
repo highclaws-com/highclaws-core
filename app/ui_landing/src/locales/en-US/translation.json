@@ -48,7 +48,7 @@
   "file_viewer_img_title": "View and Edit Files",
   "cronjob_list_img_title": "Scheduled Tasks and Run History",
   "homepage_img_title": "Decorate Your Personal Home Page",
-  "scheduled_backup_img_title": "Scheduled Full Backups of Everything",
+  "scheduled_backup_img_title": "Scheduled Full Backups of Worktrees",
   "supporting_im_img_title": "Chat with AI in Familiar Apps",
   "qa_title": "FAQ",
   "qa_items": [
@@ -104,7 +104,7 @@
   ],
   "efficiency_title": "Peace of mind, no more steep learning curves",
   "efficiency_desc": [
-    "Automated backups for all files and AI assistant memories, ensuring instant recovery even if the sandbox is deleted",
+    "Automated backups of all worktrees, including AI assistant memories, ensuring instant recovery even if the sandbox is deleted",
     "We use the standard Hermes backup format. We don't lock you in—we make it easy to move elsewhere.",
     "Communicate with AI through your favorite messaging apps by default, removing the learning curve of collaborating with AI"
   ],
