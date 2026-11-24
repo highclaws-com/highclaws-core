@@ -512,77 +512,80 @@
               :allowEmpty="false" aria-labelledby="connection-title" class="mb-4"
               @update:modelValue="connectionView = $event" />
           <div ref="localScreen" class="local-monitor-screen">
-            <div v-if="connectionView !== 'CLI'"
-              class="gui-screen flex flex-col gap-5 bg-slate-900 p-5 text-sm text-white">
-              <div class="gui-downloads grid grid-cols-3 gap-1 font-semibold max-sm:text-xs">
-                <div v-for="platform in guiDownloads" :key="platform.name">
-                  <i v-if="platform.icon" :class="['pi', platform.icon, '!text-3xl']" aria-hidden="true" />
-                  <span v-else class="text-3xl" aria-hidden="true">🐧</span>
-                  <ul :aria-label="platform.name">
-                    <li v-for="download in platform.downloads" :key="download.file">
-                      <a :href="`${CLI_REPO_URL}/releases/download/latest/${download.file}`">
-                        <i class="pi pi-download" aria-hidden="true" />{{ download.label }}
-                      </a>
-                    </li>
-                  </ul>
+            <div v-if="connectionView !== 'CLI'" class="gui-screen bg-slate-900 text-sm text-white">
+              <div class="my-auto flex flex-col gap-5 p-5">
+                <div class="gui-downloads grid grid-cols-3 gap-1 font-semibold max-sm:text-xs">
+                  <div v-for="platform in guiDownloads" :key="platform.name">
+                    <i v-if="platform.icon" :class="['pi', platform.icon, '!text-3xl']" aria-hidden="true" />
+                    <span v-else class="text-3xl" aria-hidden="true">🐧</span>
+                    <ul :aria-label="platform.name">
+                      <li v-for="download in platform.downloads" :key="download.file">
+                        <a :href="`${CLI_REPO_URL}/releases/download/latest/${download.file}`">
+                          <i class="pi pi-download" aria-hidden="true" />{{ download.label }}
+                        </a>
+                      </li>
+                    </ul>
+                  </div>
                 </div>
+                <template v-if="connectionView === 'GUI-instructions'">
+                  <p><strong>Windows:</strong> {{ t('gui_windows') }}</p>
+                  <p><strong>macOS:</strong> {{ t('gui_mac') }}
+                    <br />
+                    <a
+                      :href="appleSupportUrl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >{{ t('gui_mac_support') }} ↗</a>
+                  </p>
+                </template>
+                <template v-else>
+                  <p class="whitespace-pre-line text-center text-xs leading-5 text-slate-300">
+                    <TranslationComponent :translation="t('gui_provenance')">
+                      <template #warning>
+                        <i class="pi pi-exclamation-triangle inline! align-middle text-amber-300" aria-hidden="true" />
+                      </template>
+                      <template #source><a :href="CLI_REPO_URL">{{ t('gui_open_source') }}</a></template>
+                      <template #workflow><a :href="`${CLI_REPO_URL}/actions/workflows/build-deploy-binaries.yml`">GitHub Actions</a></template>
+                    </TranslationComponent>
+                  </p>
+                  <Button
+                    :label="t('gui_show_instructions')"
+                    icon="pi pi-eye"
+                    size="small"
+                    class="self-center"
+                    @click="connectionView = 'GUI-instructions'"
+                  />
+                </template>
               </div>
-              <template v-if="connectionView === 'GUI-instructions'">
-                <p><strong>Windows:</strong> {{ t('gui_windows') }}</p>
-                <p><strong>macOS:</strong> {{ t('gui_mac') }}
-                  <br />
-                  <a
-                    :href="appleSupportUrl"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >{{ t('gui_mac_support') }} ↗</a>
-                </p>
-              </template>
-              <template v-else>
-                <p class="whitespace-pre-line text-center text-xs leading-5 text-slate-300">
-                  <TranslationComponent :translation="t('gui_provenance')">
-                    <template #warning>
-                      <i class="pi pi-exclamation-triangle inline! align-middle text-amber-300" aria-hidden="true" />
-                    </template>
-                    <template #source><a :href="CLI_REPO_URL">{{ t('gui_open_source') }}</a></template>
-                    <template #workflow><a :href="`${CLI_REPO_URL}/actions/workflows/build-deploy-binaries.yml`">GitHub Actions</a></template>
-                  </TranslationComponent>
-                </p>
-                <Button
-                  :label="t('gui_show_instructions')"
-                  icon="pi pi-eye"
-                  size="small"
-                  class="self-center"
-                  @click="connectionView = 'GUI-instructions'"
-                />
-              </template>
             </div>
             <!-- Terminal Content -->
-            <div v-else class="h-full flex flex-col justify-center gap-4 bg-[var(--p-zinc-900)] p-4 md:p-5 font-mono text-sm">
-              <p class="m-0 text-slate-300">
-                {{ t("agent_prompt_instruction") }}
-              </p>
-              <code class="flex gap-2 text-green-400 break-all">
-                <span class="text-slate-500 select-none">&gt;</span>
-                <a
-                  :href="CLI_REPO_URL"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="hover:underline"
-                  >{{ CLI_REPO_URL }}</a
-                >
-              </code>
-              <Button
-                :label="
-                  isAgentPromptCopied
-                    ? t('agent_prompt_copied')
-                    : t('agent_prompt_copy')
-                "
-                :icon="isAgentPromptCopied ? 'pi pi-check' : 'pi pi-copy'"
-                size="small"
-                class="self-center"
-                @click="copyAgentPrompt"
-              />
+            <div v-else class="bg-[var(--p-zinc-900)] font-mono text-sm">
+              <div class="my-auto flex flex-col gap-4 p-5">
+                <p class="m-0 text-slate-300">
+                  {{ t("agent_prompt_instruction") }}
+                </p>
+                <code class="flex gap-2 text-green-400 break-all">
+                  <span class="text-slate-500 select-none">&gt;</span>
+                  <a
+                    :href="CLI_REPO_URL"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="hover:underline"
+                    >{{ CLI_REPO_URL }}</a
+                  >
+                </code>
+                <Button
+                  :label="
+                    isAgentPromptCopied
+                      ? t('agent_prompt_copied')
+                      : t('agent_prompt_copy')
+                  "
+                  :icon="isAgentPromptCopied ? 'pi pi-check' : 'pi pi-copy'"
+                  size="small"
+                  class="self-center"
+                  @click="copyAgentPrompt"
+                />
+              </div>
             </div>
           </div>
             <div class="local-monitor-neck"></div>
@@ -1754,10 +1757,10 @@ onUnmounted(() => {
   align-items: center;
 }
 
-/* Bezel padding 0.75rem plus 3px border; the terminal inside keeps a 16:10 screen */
+/* Bezel padding 0.75rem plus 3px border; fixed height keeps GUI and CLI views the same size */
 .local-monitor-screen {
   width: 100%;
-  aspect-ratio: 16 / 10;
+  height: 21rem;
   padding: 0.75rem;
   border: 3px solid var(--ink);
   border-radius: 1.5rem;
@@ -1765,12 +1768,11 @@ onUnmounted(() => {
 }
 
 .local-monitor-screen > div {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   overflow: auto;
   border-radius: 0.9rem;
-}
-
-.local-monitor-screen:has(.gui-screen) {
-  aspect-ratio: auto;
 }
 
 .gui-downloads > div,
