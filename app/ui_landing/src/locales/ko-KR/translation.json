@@ -1,6 +1,6 @@
 {
   "gui_show_instructions": "신뢰하고 실행 방법 보기",
-  "gui_provenance": "{{name}} 클라이언트는 {source}이며, {workflow}에서 빌드 과정을 공개합니다. 압축 파일은 100 MiB 미만입니다.\n{warning} HighClaws 클라이언트를 신뢰할 때만 실행하세요.",
+  "gui_provenance": "모든 클라이언트는 {source}이며, {workflow}에서 빌드 과정을 공개합니다. 압축 파일은 100 MiB 미만입니다.\n{warning} HighClaws 클라이언트를 신뢰할 때만 실행하세요.",
   "gui_open_source": "오픈 소스",
   "gui_windows": "압축을 풀고 hc-gui.exe를 여세요. SmartScreen이 차단하면 ‘추가 정보’ → ‘실행’을 선택하세요.",
   "gui_mac": "압축을 풀고 hc-gui.app을 여세요. 차단되면 ‘시스템 설정’ → ‘개인정보 보호 및 보안’ → ‘그래도 열기’를 선택하고 확인하세요.",

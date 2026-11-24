@@ -1,6 +1,6 @@
 {
   "gui_show_instructions": "信任并展示运行说明",
-  "gui_provenance": "{{name}} 客户端{source}，压缩包小于 100 MiB，通过 {workflow} 公开构建。\n{warning} 请仅在信任 HighClaws 客户端时运行。",
+  "gui_provenance": "所有客户端{source}，压缩包小于 100 MiB，通过 {workflow} 公开构建。\n{warning} 请仅在信任 HighClaws 客户端时运行。",
   "gui_open_source": "开源",
   "gui_windows": "解压并打开 hc-gui.exe。若 SmartScreen 阻止运行，选择“更多信息” → “仍要运行”。",
   "gui_mac": "解压并打开 hc-gui.app。若被阻止，前往“系统设置” → “隐私与安全性” → “仍要打开”，然后确认。",

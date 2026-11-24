@@ -1,6 +1,6 @@
 {
   "gui_show_instructions": "Faire confiance et voir les étapes",
-  "gui_provenance": "Le client {{name}} est {source} et sa compilation est publique sur {workflow}. L’archive fait moins de 100 Mio.\n{warning} Ne lancez le client HighClaws que si vous lui faites confiance.",
+  "gui_provenance": "Tous les clients sont {source} et leur compilation est publique sur {workflow}. L’archive fait moins de 100 Mio.\n{warning} Ne lancez le client HighClaws que si vous lui faites confiance.",
   "gui_open_source": "open source",
   "gui_windows": "Décompressez le ZIP et ouvrez hc-gui.exe. Si SmartScreen le bloque, choisissez Informations complémentaires → Exécuter quand même.",
   "gui_mac": "Décompressez le ZIP et ouvrez hc-gui.app. En cas de blocage, choisissez Réglages Système → Confidentialité et sécurité → Ouvrir quand même et confirmez.",

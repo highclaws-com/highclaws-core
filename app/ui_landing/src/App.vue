@@ -540,7 +540,7 @@
               </template>
               <template v-else>
                 <p class="whitespace-pre-line text-center text-xs leading-5 text-slate-300">
-                  <TranslationComponent :translation="t('gui_provenance', { name: LANDING_NAME })">
+                  <TranslationComponent :translation="t('gui_provenance')">
                     <template #warning>
                       <i class="pi pi-exclamation-triangle inline! align-middle text-amber-300" aria-hidden="true" />
                     </template>

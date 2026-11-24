@@ -1,6 +1,6 @@
 {
   "gui_show_instructions": "Confiar y ver instrucciones",
-  "gui_provenance": "El cliente de {{name}} es de {source} y se compila públicamente con {workflow}. La descarga ocupa menos de 100 MiB.\n{warning} Ejecuta el cliente de HighClaws solo si confías en él.",
+  "gui_provenance": "Todos los clientes son de {source} y se compilan públicamente con {workflow}. La descarga ocupa menos de 100 MiB.\n{warning} Ejecuta el cliente de HighClaws solo si confías en él.",
   "gui_open_source": "código abierto",
   "gui_windows": "Descomprime el ZIP y abre hc-gui.exe. Si SmartScreen lo bloquea, elige Más información → Ejecutar de todas formas.",
   "gui_mac": "Descomprime el ZIP y abre hc-gui.app. Si se bloquea, ve a Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente y confirma.",

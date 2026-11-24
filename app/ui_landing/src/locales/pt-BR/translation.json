@@ -1,6 +1,6 @@
 {
   "gui_show_instructions": "Confiar e ver instruções",
-  "gui_provenance": "O cliente {{name}} tem {source} e é compilado publicamente com {workflow}. O arquivo compactado tem menos de 100 MiB.\n{warning} Só execute o cliente HighClaws se confiar nele.",
+  "gui_provenance": "Todos os clientes têm {source} e são compilados publicamente com {workflow}. O arquivo compactado tem menos de 100 MiB.\n{warning} Só execute o cliente HighClaws se confiar nele.",
   "gui_open_source": "código aberto",
   "gui_windows": "Extraia o ZIP e abra hc-gui.exe. Se o SmartScreen bloquear a execução, escolha Mais informações → Executar assim mesmo.",
   "gui_mac": "Extraia o ZIP e abra hc-gui.app. Se houver bloqueio, acesse Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim e confirme.",

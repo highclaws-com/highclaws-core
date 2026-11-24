@@ -1,6 +1,6 @@
 {
   "gui_show_instructions": "信頼して起動手順を表示",
-  "gui_provenance": "{{name}} クライアントは{source}で、ビルドの過程を {workflow} で公開しています。圧縮ファイルは 100 MiB 未満です。\n{warning} HighClaws クライアントを信頼できる場合にのみ実行してください。",
+  "gui_provenance": "すべてのクライアントは{source}で、ビルドの過程を {workflow} で公開しています。圧縮ファイルは 100 MiB 未満です。\n{warning} HighClaws クライアントを信頼できる場合にのみ実行してください。",
   "gui_open_source": "オープンソース",
   "gui_windows": "ZIP を展開し、hc-gui.exe を開きます。SmartScreen にブロックされたら「詳細情報」→「実行」を選びます。",
   "gui_mac": "ZIP を展開し、hc-gui.app を開きます。ブロックされたら「システム設定」→「プライバシーとセキュリティ」→「このまま開く」を選んで確認します。",

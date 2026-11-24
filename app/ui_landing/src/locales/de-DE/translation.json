@@ -1,6 +1,6 @@
 {
   "gui_show_instructions": "Vertrauen und Anleitung anzeigen",
-  "gui_provenance": "Der {{name}}-Client ist {source}. Der Download ist kleiner als 100 MiB, die Builds sind auf {workflow} öffentlich einsehbar.\n{warning} Starte den HighClaws-Client nur, wenn du ihm vertraust.",
+  "gui_provenance": "Alle Clients sind {source}. Der Download ist kleiner als 100 MiB, die Builds sind auf {workflow} öffentlich einsehbar.\n{warning} Starte den HighClaws-Client nur, wenn du ihm vertraust.",
   "gui_open_source": "quelloffen",
   "gui_windows": "ZIP entpacken und hc-gui.exe öffnen. Bei einer SmartScreen-Warnung „Weitere Informationen“ → „Trotzdem ausführen“ wählen.",
   "gui_mac": "ZIP entpacken und hc-gui.app öffnen. Bei blockiertem Start „Systemeinstellungen“ → „Datenschutz & Sicherheit“ → „Dennoch öffnen“ wählen und bestätigen.",
