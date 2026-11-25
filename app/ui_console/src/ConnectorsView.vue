@@ -320,6 +320,7 @@
                   :id="`model_${keyName}`"
                   v-model="createForm.keyValues[keyName]"
                   autocomplete="off"
+                  :placeholder="keyDef.placeholder"
                   :invalid="createForm.errorField === keyName"
                   :autofocus="index === 0"
                   @keydown.enter.prevent.stop="onDialogConfirmClick(createForm)"
@@ -432,7 +433,7 @@
         <div class="flex" style="gap: 2rem; justify-content: center;">
           <Button type="button" :label="tr('cancel')" severity="secondary" @click="createForm.visible = false" :disabled="createForm.loading"></Button>
           <Button type="button" :label="tr('connect')" @click="onDialogConfirmClick(createForm)"
-            :disabled="createForm.loading || !isCreateFormValid" :loading="createForm.loading"></Button>
+            :disabled="createForm.loading || !createForm.provider" :loading="createForm.loading"></Button>
         </div>
       </Dialog>
 
@@ -688,6 +689,15 @@ const mockModels = [
     redacted_token: 'xai-rt...a1b2c3',
     created_at: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
     used_by: [{ user_uid: 'u1', name: 'Sandbox A' }]
+  },
+  {
+    id: 'm8',
+    name: 'llama-custom',
+    provider: 'custom-openai',
+    model_id: 'llama-3.3-70b',
+    redacted_token: 'sk-cus...9f8e7d',
+    created_at: new Date(Date.now() - 1000 * 60 * 10).toISOString(),
+    used_by: []
   }
 ]
 
@@ -704,6 +714,14 @@ const mockModelSchemas = [
   {
     provider: 'xai-oauth', label: 'xAI Grok (OAuth)', auth_method: 'oauth_xai',
     fields: { model_id: { required: true, validator: '^grok-\\S+$' } }, key: {},
+  },
+  {
+    provider: 'custom-openai', label: 'OpenAI-compatible', auth_method: 'token',
+    fields: {
+      custom_base_url: { required: true, validator: '^https?://\\S+$' },
+      model_id: { required: true },
+    },
+    key: { key: { required: true } },
   },
 ]
 
@@ -895,15 +913,20 @@ const formFields = (fields) => Object.fromEntries(
   ])
 )
 
-// A model's form fields differ from its request fields: base_url is sent as
-// upstream_overwrite, api_token as key.key, and oauth_token as the whole key.
+// A model's form fields differ from its request fields: api_token is sent as
+// key.key, and oauth_token as the whole key.
 const modelProviderOptions = computed(() => providerSchemas.value.Models.map((entry) => ({
   label: entry.label,
   value: entry.provider,
   authMethod: entry.auth_method,
   keysSchema: {
-    ...(entry.fields.upstream_overwrite
-      ? { base_url: { required: entry.fields.upstream_overwrite.required } }
+    ...(entry.fields.custom_base_url
+      ? {
+          custom_base_url: {
+            ...entry.fields.custom_base_url,
+            placeholder: 'https://api.example.com/v1'
+          }
+        }
       : {}),
     ...(entry.auth_method.startsWith('oauth_')
       ? { oauth_token: { required: true, multiline: true } }
@@ -936,6 +959,7 @@ const activeProviderOptions = computed(() => ({
 const getProviderOption = (options, value) => options.find(option => option.value === value)
 
 const onProviderChange = () => {
+  createForm.submitted = false
   createForm.error = null
   createForm.errorField = ''
   const cloneKeysSchema = {
@@ -1011,7 +1035,7 @@ const onCreateClick = () => {
       const providerOption = getProviderOption(modelProviderOptions.value, createForm.provider)
       const authMethod = providerOption.authMethod
       const modelId = createForm.keyValues.model_id.trim()
-      const baseUrl = String(createForm.keyValues.base_url || '').trim()
+      const customBaseUrl = String(createForm.keyValues.custom_base_url || '').trim()
       const authValue = String(createForm.keyValues.oauth_token || createForm.keyValues.api_token || '').trim()
       let key
       if (authMethod.startsWith('oauth_')) {
@@ -1038,7 +1062,7 @@ const onCreateClick = () => {
           name: (currentUserUid.value === 1 ? '_' : '') + modelId.split('/').pop(),
           provider: providerOption.value,
           model_id: modelId,
-          upstream_overwrite: baseUrl ? `openai:${baseUrl}` : null,
+          custom_base_url: customBaseUrl || null,
           auth_method: authMethod,
           key
         }
@@ -1077,8 +1101,10 @@ const isCreateFormValid = computed(() => {
   for (const [keyName, keyDef] of Object.entries(createForm.keysSchema)) {
     const value = String(createForm.keyValues[keyName] || '').trim()
     if (keyDef.required && !value) {
-      createForm.error = tr('err_field_required', { field: tr(keyName) })
-      createForm.errorField = keyName
+      if (createForm.submitted) {
+        createForm.error = tr('err_field_required', { field: tr(keyName) })
+        createForm.errorField = keyName
+      }
       return false
     }
     if (value && !new RegExp(keyDef.validator).test(value)) {
@@ -1186,6 +1212,7 @@ const createForm = reactive({
   keyValues: {},
   error: null,
   errorField: '',
+  submitted: false,
   loading: false,
   errorKey: 'err_create_connector_failed',
   successKey: 'success_create_connector',
@@ -1316,6 +1343,7 @@ const confirmDialog = reactive({
 
 const onDialogConfirmClick = async (dialogState) => {
   if (dialogState.loading) return
+  if (dialogState === createForm) createForm.submitted = true
   if (dialogState === createForm && !isCreateFormValid.value) return
 
   if (dialogState === createForm && activeTabKey.value === 'Connectors' && createForm.provider === 'Weixin') {

@@ -62,10 +62,9 @@ SCHEMA: dict[str, list[dict[str, Any]]] = {
             },
         },
         {
-            **_token_model("custom", "OpenAI-compatible", r"^.+$"),
+            **_token_model("custom-openai", "OpenAI-compatible", r"^.+$"),
             "fields": {
-                # "openai:" followed by the base URL.
-                "upstream_overwrite": {"required": True, "validator": r"^openai:\S+$"},
+                "custom_base_url": {"required": True, "validator": r"^https?://\S+$"},
                 "model_id": {"required": True, "validator": r"^.+$"},
             },
         },

@@ -32,7 +32,7 @@ def init_db():
                         name TEXT NOT NULL,
                         provider TEXT NOT NULL,
                         model_id TEXT NOT NULL,
-                        upstream_overwrite TEXT,
+                        custom_base_url TEXT,
                         auth_method TEXT DEFAULT 'token',
                         key JSONB,
                         exclusive_key TEXT NOT NULL,
@@ -103,7 +103,7 @@ class ModelPayload(BaseModel):
     name: str
     provider: str
     model_id: str
-    upstream_overwrite: str | None = None
+    custom_base_url: str | None = None
     auth_method: str = "token"
     key: Dict[str, Any]
 
@@ -279,7 +279,7 @@ def add_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
             payload.model_id,
             payload.auth_method,
             payload.key,
-            payload.upstream_overwrite,
+            payload.custom_base_url,
         )
     except NotImplementedError as e:
         raise HTTPException(status_code=501, detail=str(e))
@@ -288,7 +288,7 @@ def add_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
 
     query = """
         INSERT INTO "Models"
-        (user_uid, name, provider, model_id, upstream_overwrite, auth_method, key,
+        (user_uid, name, provider, model_id, custom_base_url, auth_method, key,
             exclusive_key, redacted_token)
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING id
@@ -301,7 +301,7 @@ def add_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
                     payload.name,
                     payload.provider,
                     payload.model_id,
-                    payload.upstream_overwrite,
+                    payload.custom_base_url,
                     payload.auth_method,
                     json.dumps(payload.key),
                     exclusive_key,
@@ -332,7 +332,7 @@ def get_models(
             with conn.cursor(row_factory=dict_row) as cur:
                 query = f"""
                     SELECT m.id, m.name, m.provider, m.model_id,
-                        m.upstream_overwrite,
+                        m.custom_base_url,
                         m.auth_method,
                         m.redacted_token, m.exclusive_key, m.created_at,
                         COUNT(*) OVER() AS total_count,
@@ -360,7 +360,7 @@ def get_free_models(
             with conn.cursor(row_factory=dict_row) as cur:
                 query = f"""
                     SELECT m.id, m.name, m.provider, m.model_id,
-                        m.upstream_overwrite,
+                        m.custom_base_url,
                         m.auth_method,
                         m.redacted_token, m.exclusive_key, m.created_at,
                         COUNT(*) OVER() AS total_count,

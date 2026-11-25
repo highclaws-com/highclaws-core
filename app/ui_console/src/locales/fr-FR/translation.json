@@ -49,7 +49,7 @@
   "token": "Jeton",
   "provider": "Fournisseur",
   "model_id": "ID du modèle",
-  "base_url": "URL de base",
+  "custom_base_url": "URL de base",
   "api_token": "Jeton API",
   "oauth_token": "Jeton OAuth",
   "bot_token": "Jeton du bot",

@@ -39,14 +39,14 @@ def model_keys(
     model_id: str,
     auth_method: str,
     key: dict[str, Any],
-    upstream_overwrite: str | None = None,
+    custom_base_url: str | None = None,
 ) -> tuple[str, str]:
     entry = schema.provider_entry("models", provider)
     if auth_method != entry["auth_method"]:
         raise ValueError("Invalid auth_method")
     schema.validate_fields(
         entry["fields"],
-        {"model_id": model_id, "upstream_overwrite": upstream_overwrite},
+        {"model_id": model_id, "custom_base_url": custom_base_url},
     )
     schema.validate_fields(entry["key"], key)
 
@@ -63,7 +63,7 @@ def model_keys(
         raise ValueError("Could not derive model key from payload.key")
 
     # Include the endpoint in the model uniqueness hash; "@" is never parsed.
-    model_identity = f"{provider}/{model_id}@{upstream_overwrite or 'preset'}"
+    model_identity = f"{provider}/{model_id}@{custom_base_url or 'preset'}"
     exclusive_key = _fingerprint(f"{model_identity}:{model_key}")
     redacted_token = _redact_token(model_key)
     return exclusive_key, redacted_token

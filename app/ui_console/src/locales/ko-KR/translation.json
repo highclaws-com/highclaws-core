@@ -49,7 +49,7 @@
   "token": "토큰",
   "provider": "공급자",
   "model_id": "모델 ID",
-  "base_url": "기본 URL",
+  "custom_base_url": "기본 URL",
   "api_token": "API 토큰",
   "oauth_token": "OAuth 토큰",
   "bot_token": "봇 토큰",
