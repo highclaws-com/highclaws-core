@@ -300,32 +300,54 @@
             </div>
 
             <template v-if="createForm.provider">
-              <div v-for="([keyName, keyDef], index) in Object.entries(createForm.keysSchema)" :key="keyName" class="flex flex-col gap-1">
-                <label :for="`model_${keyName}`">
-                  {{ tr(keyName) }}
-                  <span v-if="!keyDef.required" class="text-surface-500 dark:text-surface-400">({{ tr('optional') }})</span>
-                </label>
-                <Textarea
-                  v-if="keyDef.multiline"
-                  :id="`model_${keyName}`"
-                  v-model="createForm.keyValues[keyName]"
-                  rows="7"
-                  autocomplete="off"
-                  :invalid="createForm.errorField === keyName"
-                  :autofocus="index === 0"
-                  style="width: 100%; resize: vertical; font-family: monospace; font-size: 0.85rem;"
-                />
-                <InputText
-                  v-else
-                  :id="`model_${keyName}`"
-                  v-model="createForm.keyValues[keyName]"
-                  autocomplete="off"
-                  :placeholder="keyDef.placeholder"
-                  :invalid="createForm.errorField === keyName"
-                  :autofocus="index === 0"
-                  @keydown.enter.prevent.stop="onDialogConfirmClick(createForm)"
-                />
+              <div v-if="createForm.modelSetup.oauth && !createForm.modelSetup.isOAuthDone" class="flex flex-col gap-1">
+                <a
+                  :href="createForm.modelSetup.oauth.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-primary-500 hover:underline"
+                >
+                  {{ tr('oauth_open_login_page') }} <i class="pi pi-external-link"></i>
+                </a>
+                <small v-if="createForm.modelSetup.oauth.userCode" class="text-surface-500 dark:text-surface-400">
+                  {{ tr('oauth_device_code_help', { code: createForm.modelSetup.oauth.userCode }) }}
+                </small>
+                <small v-else class="text-surface-500 dark:text-surface-400">
+                  {{ tr('oauth_callback_url_help') }}
+                </small>
               </div>
+              <template v-for="([keyName, keyDef], index) in Object.entries(createForm.keysSchema)" :key="keyName">
+                <div v-if="keyName !== 'model_id' || createForm.modelSetup.isOAuthDone" class="flex flex-col gap-1">
+                  <label :for="`model_${keyName}`">
+                    {{ tr(keyName) }}
+                    <span v-if="!keyDef.required" class="text-surface-500 dark:text-surface-400">({{ tr('optional') }})</span>
+                  </label>
+                  <Select
+                    v-if="keyName === 'model_id'"
+                    :inputId="`model_${keyName}`"
+                    v-model="createForm.keyValues[keyName]"
+                    :options="createForm.modelSetup.modelIds"
+                    editable
+                    :loading="createForm.modelSetup.modelIdsLoading"
+                    :invalid="createForm.errorField === keyName"
+                    @before-show="createForm.modelSetup.loadModelIds()"
+                  />
+                  <InputText
+                    v-else
+                    :id="`model_${keyName}`"
+                    v-model="createForm.keyValues[keyName]"
+                    autocomplete="off"
+                    :placeholder="keyDef.placeholder"
+                    :invalid="createForm.errorField === keyName"
+                    :disabled="keyName === 'callback_url' && createForm.modelSetup.isOAuthDone"
+                    :autofocus="index === 0"
+                    @keydown.enter.prevent.stop="onDialogConfirmClick(createForm)"
+                  />
+                  <small v-if="keyName === 'model_id'" class="text-surface-500 dark:text-surface-400">
+                    {{ tr('model_id_help') }}
+                  </small>
+                </div>
+              </template>
             </template>
           </template>
 
@@ -428,11 +450,14 @@
           <Message v-if="createForm.error" size="small" severity="error" variant="simple">
             {{ createForm.error }}
           </Message>
+          <Message v-else-if="createForm.modelSetup?.modelTested" size="small" severity="success" icon="pi pi-check-circle">
+            {{ tr('model_test_succeeded') }}
+          </Message>
           <small v-else-if="createForm.helpKey" class="text-surface-500 dark:text-surface-400">{{ tr(createForm.helpKey) }}</small>
         </div>
         <div class="flex" style="gap: 2rem; justify-content: center;">
           <Button type="button" :label="tr('cancel')" severity="secondary" @click="createForm.visible = false" :disabled="createForm.loading"></Button>
-          <Button type="button" :label="tr('connect')" @click="onDialogConfirmClick(createForm)"
+          <Button type="button" :label="tr(createForm.modelSetup?.confirmBtnKey ?? 'connect')" @click="onDialogConfirmClick(createForm)"
             :disabled="createForm.loading || !createForm.provider" :loading="createForm.loading"></Button>
         </div>
       </Dialog>
@@ -914,7 +939,7 @@ const formFields = (fields) => Object.fromEntries(
 )
 
 // A model's form fields differ from its request fields: api_token is sent as
-// key.key, and oauth_token as the whole key.
+// key.key, and callback_url to the OAuth login, which returns the whole key.
 const modelProviderOptions = computed(() => providerSchemas.value.Models.map((entry) => ({
   label: entry.label,
   value: entry.provider,
@@ -928,9 +953,15 @@ const modelProviderOptions = computed(() => providerSchemas.value.Models.map((en
           }
         }
       : {}),
-    ...(entry.auth_method.startsWith('oauth_')
-      ? { oauth_token: { required: true, multiline: true } }
-      : { api_token: entry.key.key }),
+    ...(entry.auth_method.startsWith('oauth_') ? {} : { api_token: entry.key.key }),
+    ...(entry.auth_method === 'oauth_codex'
+      ? {
+          callback_url: {
+            required: true,
+            placeholder: 'http://localhost:1455/auth/callback?code=...'
+          }
+        }
+      : {}),
     model_id: entry.fields.model_id
   }
 })))
@@ -971,7 +1002,13 @@ const onProviderChange = () => {
     createForm.keyValues[keyName] = keyDef.default ?? ''
   }
 
-  if (activeTabKey.value === 'Passwords') {
+  createForm.modelSetup = null
+  if (activeTabKey.value === 'Models') {
+    if (createForm.provider) {
+      createForm.modelSetup = new ModelSetup()
+      if (createForm.modelSetup.isOAuth) createForm.modelSetup.startOAuth()
+    }
+  } else if (activeTabKey.value === 'Passwords') {
     createForm.helpKey = createForm.provider ? '' : 'create_password_help'
   } else if (activeTabKey.value === 'Connectors') {
     if (createForm.provider === 'Weixin') {
@@ -1000,7 +1037,7 @@ const isKeyDisabled = (keyName, keyDef) => {
 
 const tabMessageKeys = {
   Models: {
-    header: 'create_model', help: 'create_model_help',
+    header: 'create_model', help: '',
     createError: 'err_create_model_failed', createSuccess: 'success_create_model',
     deleteHeader: 'delete_model', deletePrompt: 'confirm_delete_model_prompt',
     deleteError: 'err_delete_model_failed', deleteSuccess: 'success_delete_model',
@@ -1036,24 +1073,6 @@ const onCreateClick = () => {
       const authMethod = providerOption.authMethod
       const modelId = createForm.keyValues.model_id.trim()
       const customBaseUrl = String(createForm.keyValues.custom_base_url || '').trim()
-      const authValue = String(createForm.keyValues.oauth_token || createForm.keyValues.api_token || '').trim()
-      let key
-      if (authMethod.startsWith('oauth_')) {
-        try {
-          key = JSON.parse(authValue)
-        } catch {
-          throw new Error('err_oauth_json_invalid')
-        }
-        if (authMethod === 'oauth_xai') {
-          key = key?.providers?.['xai-oauth'] ?? key
-        }
-        // Accept the whole ~/.codex/auth.json as well as its inner "tokens" object.
-        if (key?.tokens && typeof key.tokens === 'object') {
-          key = key.tokens
-        }
-      } else {
-        key = { key: authValue }
-      }
       return {
         method: 'post',
         url: `${apiPrefix}models`,
@@ -1064,7 +1083,7 @@ const onCreateClick = () => {
           model_id: modelId,
           custom_base_url: customBaseUrl || null,
           auth_method: authMethod,
-          key
+          key: createForm.modelSetup.key
         }
       }
     } else if (activeTabKey.value === 'Connectors' || activeTabKey.value === 'Passwords') {
@@ -1097,8 +1116,13 @@ const isCreateFormValid = computed(() => {
   createForm.error = null
   createForm.errorField = ''
   if (activeTabKey.value === 'Connectors' && createForm.provider === 'Weixin') return true
+  if (createForm.modelSetup?.isOAuth && !createForm.modelSetup.oauth) {
+    if (createForm.submitted) createForm.error = tr('err_oauth_start_failed')
+    return false
+  }
 
   for (const [keyName, keyDef] of Object.entries(createForm.keysSchema)) {
+    if (keyName === 'model_id' && createForm.modelSetup?.isOAuthDone === false) continue
     const value = String(createForm.keyValues[keyName] || '').trim()
     if (keyDef.required && !value) {
       if (createForm.submitted) {
@@ -1123,10 +1147,6 @@ const nameSchema = z.string()
   .regex(/^[\w\-/.:]+$/, { message: 'err_connector_name_invalid_format' })
 
 const dialogErrorMessage = (error, dialogState) => {
-  if (error.message === 'err_oauth_json_invalid') {
-    return tr('err_oauth_json_invalid')
-  }
-
   if (dialogState === createForm && activeTabKey.value !== 'Models') {
     if (error?.response?.status === 409) {
       return tr('err_create_connector_conflict')
@@ -1206,7 +1226,7 @@ const onDeleteClick = () => {
 const createForm = reactive({
   visible: false,
   headerKey: 'create',
-  helpKey: 'create_model_help',
+  helpKey: '',
   provider: null,
   keysSchema: {},
   keyValues: {},
@@ -1216,8 +1236,163 @@ const createForm = reactive({
   loading: false,
   errorKey: 'err_create_connector_failed',
   successKey: 'success_create_connector',
-  apiParams: {}
+  apiParams: {},
+  modelSetup: null
 })
+
+const upstreamErrorDetail = (error) => (
+  String(error?.response?.data?.detail || error.message).slice(0, 300)
+)
+
+class ModelSetup {
+  oauth = null
+  modelIds = []
+  modelIdsLoading = false
+  testedKeyValues = null
+
+  get isOAuth() {
+    return getProviderOption(modelProviderOptions.value, createForm.provider)
+      .authMethod.startsWith('oauth_')
+  }
+
+  get modelTested() {
+    return this.testedKeyValues === JSON.stringify(createForm.keyValues)
+  }
+
+  get isOAuthDone() {
+    return !this.isOAuth || !!this.oauth?.key
+  }
+
+  get confirmBtnKey() {
+    if (!this.isOAuthDone) {
+      return 'continue'
+    } else if (!this.modelTested) {
+      return 'test_connect'
+    } else {
+      return 'connect'
+    }
+  }
+
+  get key() {
+    if (this.isOAuth) {
+      return this.oauth.key
+    } else {
+      return { key: String(createForm.keyValues.api_token || '').trim() }
+    }
+  }
+
+  request(path) {
+    if (this.isOAuth) {
+      return {
+        url: `${apiPrefix}models/oauth/${path}`,
+        data: { provider: createForm.provider, access_token: this.oauth.key.access_token }
+      }
+    } else {
+      return {
+        url: `${apiPrefix}models/${path}`,
+        data: {
+          provider: createForm.provider,
+          custom_base_url: String(createForm.keyValues.custom_base_url || '').trim() || null,
+          api_key: this.key.key
+        }
+      }
+    }
+  }
+
+  async loadModelIds() {
+    if (isLayoutDebug) {
+      this.modelIds = ['openai/gpt-4o', 'anthropic/claude-3-5-sonnet']
+      return
+    }
+    if (!this.isOAuthDone || (!this.isOAuth && !this.key.key)) return
+    const { url, data } = this.request('ids')
+    this.modelIdsLoading = true
+    try {
+      this.modelIds = (await axios.post(url, data)).data
+    } catch (error) {
+      console.error('Failed to list model IDs:', error)
+      this.modelIds = []
+    } finally {
+      this.modelIdsLoading = false
+    }
+  }
+
+  async test() {
+    createForm.loading = true
+    createForm.error = null
+    try {
+      if (!isLayoutDebug) {
+        const { url, data } = this.request('test')
+        await axios.post(url, { ...data, model_id: createForm.keyValues.model_id.trim() })
+      }
+      this.testedKeyValues = JSON.stringify(createForm.keyValues)
+    } catch (error) {
+      console.error('Model test failed:', error)
+      createForm.error = tr('err_model_test_failed', {
+        detail: upstreamErrorDetail(error),
+        interpolation: { escapeValue: false }
+      })
+    } finally {
+      createForm.loading = false
+    }
+  }
+
+  async startOAuth() {
+    if (isLayoutDebug) {
+      this.oauth = {
+        sessionId: 'mock',
+        url: 'https://example.com',
+        userCode: createForm.provider === 'xai-oauth' ? 'ABCD-EFGH' : null,
+        key: null
+      }
+      return
+    }
+    createForm.loading = true
+    try {
+      const { data } = await axios.post(`${apiPrefix}models/oauth/start`, { provider: createForm.provider })
+      this.oauth = {
+        sessionId: data.session_id,
+        url: data.url,
+        userCode: data.user_code,
+        key: null
+      }
+    } catch (error) {
+      console.error('Failed to start OAuth login:', error)
+      if (createForm.modelSetup === this) createForm.error = tr('err_oauth_start_failed')
+    } finally {
+      if (createForm.modelSetup === this) createForm.loading = false
+    }
+  }
+
+  async finishOAuth() {
+    createForm.loading = true
+    createForm.error = null
+    try {
+      if (isLayoutDebug) {
+        this.oauth.key = { access_token: 'mock' }
+      } else {
+        const { data } = await axios.post(
+          `${apiPrefix}models/oauth/${this.oauth.sessionId}/finish`,
+          { callback_url: createForm.keyValues.callback_url?.trim() }
+        )
+        if (data.status === 'pending') {
+          createForm.error = tr('err_oauth_pending')
+        } else {
+          this.oauth.key = data.key
+        }
+      }
+    } catch (error) {
+      console.error('OAuth sign-in failed:', error)
+      createForm.error = tr('err_oauth_finish_failed', {
+        detail: upstreamErrorDetail(error),
+        interpolation: { escapeValue: false }
+      })
+    } finally {
+      createForm.loading = false
+    }
+    this.loadModelIds()
+  }
+}
 
 const slackManifestText = ref('')
 
@@ -1348,6 +1523,16 @@ const onDialogConfirmClick = async (dialogState) => {
 
   if (dialogState === createForm && activeTabKey.value === 'Connectors' && createForm.provider === 'Weixin') {
     await startWeixinBind()
+    return
+  }
+
+  if (dialogState === createForm && createForm.modelSetup?.confirmBtnKey === 'continue') {
+    await createForm.modelSetup.finishOAuth()
+    return
+  }
+
+  if (dialogState === createForm && createForm.modelSetup?.confirmBtnKey === 'test_connect') {
+    await createForm.modelSetup.test()
     return
   }
 
