@@ -11,5 +11,6 @@ RUN uv sync --locked --no-dev --no-install-project --no-cache
 ENV PATH="/app/.venv/bin:${PATH}"
 
 COPY . .
+COPY --from=model_proxy clawshell.toml ./
 
 CMD ["python", "main.py"]

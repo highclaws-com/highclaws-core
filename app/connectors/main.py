@@ -1,6 +1,10 @@
 import os
+import re
 import json
 import hashlib
+import tomllib
+import urllib.error
+import urllib.request
 from contextlib import asynccontextmanager
 from typing import Dict, Any
 
@@ -19,6 +23,10 @@ DB_URL = os.environ.get("DB_URL")
 MAX_PERSONA_PROMPTS_PER_USER = int(os.environ.get("MAX_PERSONA_PROMPTS_PER_USER", "10"))
 MAX_FREE_MODELS_TO_OFFER = int(os.environ.get("MAX_FREE_MODELS_TO_OFFER", "5"))
 MODELS_CONTEXT_FILE = os.environ.get("MODELS_CONTEXT_PATH", "/models/context.json")
+SMOKESCREEN_URL = os.environ["SMOKESCREEN_URL"]
+
+with open("clawshell.toml", "rb") as f:
+    CLAWSHELL_CONFIG = tomllib.load(f)
 
 
 def init_db():
@@ -106,6 +114,12 @@ class ModelPayload(BaseModel):
     custom_base_url: str | None = None
     auth_method: str = "token"
     key: Dict[str, Any]
+
+
+class ModelIdsPayload(BaseModel):
+    provider: str
+    custom_base_url: str | None = None
+    api_key: str
 
 
 class ConnectorPayload(BaseModel):
@@ -395,6 +409,33 @@ def delete_model(row_id: int, uid: int = Header(alias="X-User-Uid")):
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+def preset_base_url(provider):
+    templates = {key["virtual_key"]: key for key in CLAWSHELL_CONFIG["keys"]}
+    _, url_key = templates[f"vk-{provider}"]["provider"].split(":", 1)
+    return CLAWSHELL_CONFIG["upstream"][url_key].replace(
+        "__model_pool_domain__", os.environ["MODEL_POOL_DOMAIN"]
+    )
+
+
+@app.post("/api/v1/models/ids")
+def list_model_ids(payload: ModelIdsPayload):
+    base_url = payload.custom_base_url or preset_base_url(payload.provider)
+    url = re.sub(r"/*(/v1)?/*$", "", base_url.strip()) + "/v1/models"
+    request = urllib.request.Request(
+        url, headers={"Authorization": f"Bearer {payload.api_key}"}
+    )
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({
+        "http": SMOKESCREEN_URL,
+        "https": SMOKESCREEN_URL,
+    }))
+    try:
+        with opener.open(request, timeout=15) as response:
+            models = json.load(response)["data"]
+    except (urllib.error.URLError, ValueError) as e:
+        raise HTTPException(status_code=502, detail=str(e))
+    return sorted(model["id"] for model in models)
 
 
 @app.post("/api/v1/connectors")

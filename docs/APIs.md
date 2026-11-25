@@ -109,6 +109,7 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **POST** | `/connectors/api/v1/models` | **JWT** | Registers a model configuration (OpenAI, Anthropic, etc.). |
 | **GET** | `/connectors/api/v1/models` | **JWT** | Lists all model configurations registered by the user. |
 | **GET** | `/connectors/api/v1/free_models` | **JWT** | Lists model configurations registered under public user (UID=1). |
+| **POST** | `/connectors/api/v1/models/ids` | **JWT** | Lists the model IDs at the `/v1/models` of `provider`, or of `custom_base_url`, using `api_key`; fetched through Smokescreen. |
 | **DELETE**| `/connectors/api/v1/models/{row_id}` | **JWT** | Deletes a model preset; sandboxes are not updated. |
 | **POST** | `/connectors/api/v1/connectors` | **JWT** | Registers a messaging connector configuration (WeChat, Feishu). |
 | **GET** | `/connectors/api/v1/connectors` | **JWT** | Lists all connector configurations registered by the user. |
