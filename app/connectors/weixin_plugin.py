@@ -34,9 +34,9 @@ _sessions: dict[str, QRSession] = {}
 
 def _cleanup_sessions() -> None:
     now = time.time()
-    expired = [sid for sid, sess in _sessions.items() if now - sess.created_at > SESSION_TTL_SECONDS]
-    for sid in expired:
-        _sessions.pop(sid, None)
+    for sid, sess in list(_sessions.items()):
+        if now - sess.created_at > SESSION_TTL_SECONDS:
+            _sessions.pop(sid, None)
 
 
 def _require_session(session_id: str) -> QRSession:

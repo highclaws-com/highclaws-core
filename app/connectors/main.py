@@ -17,6 +17,7 @@ from psycopg.rows import dict_row
 
 import adaptors
 import schema
+from oauth_plugin import MODEL_TEST_PROMPT, router as oauth_router
 from weixin_plugin import router as weixin_router
 
 DB_URL = os.environ.get("DB_URL")
@@ -104,6 +105,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+app.include_router(oauth_router)
 app.include_router(weixin_router)
 
 
@@ -120,6 +122,10 @@ class ModelIdsPayload(BaseModel):
     provider: str
     custom_base_url: str | None = None
     api_key: str
+
+
+class ModelTestPayload(ModelIdsPayload):
+    model_id: str
 
 
 class ConnectorPayload(BaseModel):
@@ -411,7 +417,7 @@ def delete_model(row_id: int, uid: int = Header(alias="X-User-Uid")):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-def preset_base_url(provider):
+def model_provider_base_url(provider):
     templates = {key["virtual_key"]: key for key in CLAWSHELL_CONFIG["keys"]}
     _, url_key = templates[f"vk-{provider}"]["provider"].split(":", 1)
     return CLAWSHELL_CONFIG["upstream"][url_key].replace(
@@ -419,12 +425,16 @@ def preset_base_url(provider):
     )
 
 
-@app.post("/api/v1/models/ids")
-def list_model_ids(payload: ModelIdsPayload):
-    base_url = payload.custom_base_url or preset_base_url(payload.provider)
-    url = re.sub(r"/*(/v1)?/*$", "", base_url.strip()) + "/v1/models"
+def request_model_provider(payload: ModelIdsPayload, path: str, body: dict | None = None):
+    base_url = payload.custom_base_url or model_provider_base_url(payload.provider)
+    url = re.sub(r"/*(/v1)?/*$", "", base_url.strip()) + path
     request = urllib.request.Request(
-        url, headers={"Authorization": f"Bearer {payload.api_key}"}
+        url,
+        data=json.dumps(body).encode("utf-8") if body is not None else None,
+        headers={
+            "Authorization": f"Bearer {payload.api_key}",
+            "Content-Type": "application/json",
+        },
     )
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({
         "http": SMOKESCREEN_URL,
@@ -432,10 +442,28 @@ def list_model_ids(payload: ModelIdsPayload):
     }))
     try:
         with opener.open(request, timeout=15) as response:
-            models = json.load(response)["data"]
+            return json.load(response)
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", errors="replace")
+        raise HTTPException(status_code=502, detail=f"HTTP {e.code}: {detail}")
     except (urllib.error.URLError, ValueError) as e:
         raise HTTPException(status_code=502, detail=str(e))
+
+
+@app.post("/api/v1/models/ids")
+def list_model_ids(payload: ModelIdsPayload):
+    models = request_model_provider(payload, "/v1/models")["data"]
     return sorted(model["id"] for model in models)
+
+
+@app.post("/api/v1/models/test")
+def test_model(payload: ModelTestPayload):
+    request_model_provider(payload, "/v1/chat/completions", {
+        "model": payload.model_id,
+        "messages": [{"role": "user", "content": MODEL_TEST_PROMPT}],
+        "max_tokens": 16,
+    })
+    return {"status": "ok"}
 
 
 @app.post("/api/v1/connectors")

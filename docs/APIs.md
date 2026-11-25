@@ -110,6 +110,11 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **GET** | `/connectors/api/v1/models` | **JWT** | Lists all model configurations registered by the user. |
 | **GET** | `/connectors/api/v1/free_models` | **JWT** | Lists model configurations registered under public user (UID=1). |
 | **POST** | `/connectors/api/v1/models/ids` | **JWT** | Lists the model IDs at the `/v1/models` of `provider`, or of `custom_base_url`, using `api_key`; fetched through Smokescreen. |
+| **POST** | `/connectors/api/v1/models/test` | **JWT** | Sends a short chat completion to `model_id` at the same base URL as `/models/ids`, through Smokescreen; returns `ok`, or 502 with the upstream error. |
+| **POST** | `/connectors/api/v1/models/oauth/start` | **JWT** | Starts an OAuth login for `provider` (`openai-codex` or `xai-oauth`); returns the sign-in `url`, plus `user_code` for xAI's device login. |
+| **POST** | `/connectors/api/v1/models/oauth/{session_id}/finish` | **JWT** | Ends the login: Codex exchanges the pasted `callback_url`, xAI checks the device approval. Returns `pending`, or `confirmed` with the model `key`. |
+| **POST** | `/connectors/api/v1/models/oauth/ids` | **JWT** | Lists the model IDs of `provider` (`openai-codex` or `xai-oauth`) using the signed-in `access_token`. |
+| **POST** | `/connectors/api/v1/models/oauth/test` | **JWT** | Sends a short request to `model_id` using `access_token`; returns `ok`, or 502 with the upstream error. |
 | **DELETE**| `/connectors/api/v1/models/{row_id}` | **JWT** | Deletes a model preset; sandboxes are not updated. |
 | **POST** | `/connectors/api/v1/connectors` | **JWT** | Registers a messaging connector configuration (WeChat, Feishu). |
 | **GET** | `/connectors/api/v1/connectors` | **JWT** | Lists all connector configurations registered by the user. |

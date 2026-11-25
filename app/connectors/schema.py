@@ -30,7 +30,7 @@ def _token_model(provider: str, label: str, model_id: str) -> dict[str, Any]:
 # A field has:
 #   required, validator (a regex), default
 #   type: "checkbox" or "select" (with options); a text input otherwise
-#   secret, multiline: how a form should render a text input
+#   secret: how a form should render a text input
 #   disabled_when: the checkbox field that, when checked, disables this one
 SCHEMA: dict[str, list[dict[str, Any]]] = {
     "models": [
