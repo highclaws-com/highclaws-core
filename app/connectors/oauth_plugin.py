@@ -101,8 +101,9 @@ def _request(
     body: dict[str, Any] | None = None,
     access_token: str | None = None,
     accept: str = "application/json",
+    extra_headers: dict[str, str] | None = None,
 ) -> str | None:
-    headers = {"Accept": accept}
+    headers = {"Accept": accept, **(extra_headers or {})}
     data = None
     if form is not None:
         data = urllib.parse.urlencode(form).encode("utf-8")
@@ -120,11 +121,19 @@ def _request(
         if _upstream_error(detail) in ("authorization_pending", "slow_down"):
             return None
         raise HTTPException(status_code=502, detail=f"{url} returned {e.code}: {detail}")
+    except (urllib.error.URLError, TimeoutError) as e:
+        raise HTTPException(status_code=502, detail=f"{url} failed: {e}")
 
 
 def _request_json(url: str, form: dict[str, str] | None = None, **kwargs) -> Any:
     text = _request(url, form, **kwargs)
     return None if text is None else json.loads(text)
+
+
+def _codex_headers(access_token: str) -> dict[str, str]:
+    payload = access_token.split(".")[1]
+    claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+    return {"ChatGPT-Account-ID": claims["https://api.openai.com/auth"]["chatgpt_account_id"]}
 
 
 def _key(tokens: dict[str, Any]) -> dict[str, str]:
@@ -217,6 +226,7 @@ def list_model_ids(payload: ModelIdsPayload) -> list[str]:
         models = _request_json(
             f"{CODEX_API_URL}/models?client_version=1.0.0",
             access_token=payload.access_token,
+            extra_headers=_codex_headers(payload.access_token),
         )["models"]
         return sorted(f"openai/{model['slug']}" for model in models)
     elif payload.provider == "xai-oauth":
@@ -245,6 +255,7 @@ def test_model(payload: ModelTestPayload) -> dict[str, str]:
             },
             access_token=payload.access_token,
             accept="text/event-stream",
+            extra_headers=_codex_headers(payload.access_token),
         )
         if "response.completed" not in events:
             raise HTTPException(status_code=502, detail=events[-500:])
