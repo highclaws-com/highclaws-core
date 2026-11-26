@@ -253,7 +253,7 @@
   "remote_desktop": "リモートデスクトップ",
   "connect_computer": "安全に接続",
   "reverse_ssh_notice": "「$t(connect_computer)」を使うと、このサンドボックス内の AI アシスタントがあなたのデバイスにアクセスして操作できるようになります。アクセスはこのサンドボックスに限定されます。",
-  "reverse_ssh_description": "トンネルを追加し、接続先のホスト（macOS, Windows, Linux に対応）で HighClaws CLI を使って接続してください：",
+  "reverse_ssh_description": "トンネルを追加し、接続先のホスト（macOS、Windows、Linux に対応）で HighClaws CLI を使って接続してください：",
   "rotate_key": "キーを再発行",
   "key_copied_successfully": "キーをクリップボードに正常にコピーしました。",
   "reverse_ssh_add_device": "追加",
