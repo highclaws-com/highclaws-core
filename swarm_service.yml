@@ -903,6 +903,7 @@ services:
         gateway.port: 8000
     volumes:
       - ./app/rq_provision/cloud-init:/cloud-init
+      - ./secrets/provision:/secrets:ro
     depends_on:
       - step_ca
       - rq_redis
