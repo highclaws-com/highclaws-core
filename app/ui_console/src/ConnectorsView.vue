@@ -461,13 +461,7 @@
             </template>
           </template>
 
-          <Message
-            v-if="createForm.error"
-            size="small"
-            severity="error"
-            variant="simple"
-            style="overflow-x: auto; white-space: pre;"
-          >
+          <Message v-if="createForm.error" size="small" severity="error" variant="simple">
             {{ createForm.error }}
           </Message>
           <Message v-else-if="createForm.modelSetup?.modelTested" size="small" severity="success" icon="pi pi-check-circle">
@@ -1332,6 +1326,7 @@ class ModelSetup {
     } catch (error) {
       console.error('Failed to list model IDs:', error)
       this.modelIds = []
+      createForm.error = upstreamErrorDetail(error)
     } finally {
       this.modelIdsLoading = false
     }
