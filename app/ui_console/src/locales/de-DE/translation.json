@@ -81,17 +81,39 @@
   "optional": "optional",
   "channel": "Kanal",
   "used_by": "Verknüpfte Sandboxes",
-  "delete_model": "Modell löschen",
-  "create_model": "KI-Modell verbinden",
-  "delete_connector": "Konnektor löschen",
-  "create_connector": "Konnektor erstellen",
+  "Models": {
+    "create": {
+      "title": "KI-Modell verbinden",
+      "failed": "Modell konnte nicht erstellt werden. Bitte versuchen Sie es später erneut.",
+      "conflict": "Dieses Modell wurde bereits hinzugefügt.",
+      "success": "Neues Modell erstellt."
+    },
+    "delete": {
+      "title": "Modell löschen",
+      "prompt": "Möchten Sie das Modell <b>{{subject}}</b> wirklich löschen?",
+      "failed": "Modell konnte nicht gelöscht werden. Bitte versuchen Sie es später erneut.",
+      "success": "Modell gelöscht."
+    }
+  },
+  "Connectors": {
+    "create": {
+      "title": "Konnektor erstellen",
+      "failed": "Konnektor konnte nicht erstellt werden. Bitte versuchen Sie es später erneut.",
+      "conflict": "Diese Konnektor-Anmeldedaten werden bereits verwendet.",
+      "success": "Neuer Konnektor erstellt."
+    },
+    "delete": {
+      "title": "Konnektor löschen",
+      "prompt": "Möchten Sie den Konnektor <b>{{subject}}</b> wirklich löschen?",
+      "failed": "Konnektor konnte nicht gelöscht werden. Bitte versuchen Sie es später erneut.",
+      "success": "Konnektor gelöscht."
+    }
+  },
   "create_connector_help": "Wählen Sie einen Anbieter und geben Sie anschließend Bot-Token und Kanal ein. Der Name wird standardmäßig aus dem Anbieter übernommen.",
   "recommended": "Empfohlen",
   "create_slack_connector_help": "Kopieren Sie das Manifest in Slack und erstellen Sie die Bot-App. Geben Sie anschließend Slack-Bot-Token, App-Token und zugelassene Benutzer-IDs ein.",
   "create_buzz_connector_help": "Geben Sie die Relay-URL der Buzz-Community und den Nostr-Privatschlüssel einer Identität ein, die bereits Mitglied dieser Community ist. Bleibt die Kanalliste leer, werden alle beigetretenen Kanäle beobachtet.",
   "slack_manifest": "Slack-App-Manifest",
-  "confirm_delete_model_prompt": "Möchten Sie das Modell <b>{{subject}}</b> wirklich löschen?",
-  "confirm_delete_connector_prompt": "Möchten Sie den Konnektor <b>{{subject}}</b> wirklich löschen?",
   "sandbox": "Sandbox",
   "worktree": "Worktree",
   "enter_worktree_name": "Geben Sie einen Namen für den neuen Worktree ein.",
@@ -139,6 +161,7 @@
   "err_create_sandbox_failed": "Sandbox konnte nicht erstellt werden. Bitte versuchen Sie es später erneut.",
   "patient_wait_sandbox_ready": "Die Erstellung der Sandbox kann bis zu 5 Minuten dauern. Bitte haben Sie etwas Geduld!",
   "err_create_worktree_failed": "Worktree konnte nicht erstellt werden. Bitte versuchen Sie es später erneut.",
+  "err_create_worktree_conflict": "Ein Worktree mit diesem Namen existiert bereits.",
   "cancel": "Abbrechen",
   "confirm": "Bestätigen",
   "confirm_delete_orphan_storage_prompt": "Möchten Sie die Sicherungsdateien für Sandbox <b>{{subject}}</b> wirklich dauerhaft löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
@@ -163,29 +186,20 @@
   "change_email": "E-Mail-Adresse ändern",
   "err_load_provisions_failed": "Sandbox-Informationen konnten nicht geladen werden. Bitte versuchen Sie es später erneut.",
   "err_rename_failed": "Umbenennen fehlgeschlagen. Bitte versuchen Sie es später erneut.",
+  "err_rename_conflict": "Dieser Name wird bereits verwendet.",
   "err_refresh_failed": "Aktualisieren fehlgeschlagen. Bitte versuchen Sie es später erneut.",
-  "err_create_model_failed": "Modell konnte nicht erstellt werden. Bitte versuchen Sie es später erneut.",
-  "err_create_model_conflict": "Dieses Modell wurde bereits hinzugefügt.",
-  "err_create_connector_failed": "Konnektor konnte nicht erstellt werden. Bitte versuchen Sie es später erneut.",
-  "err_create_connector_conflict": "Diese Konnektor-Anmeldedaten werden bereits verwendet.",
   "err_fetch_slack_manifest": "Slack-App-Manifest konnte nicht geladen werden. Bitte versuchen Sie es später erneut.",
   "err_field_required": "{{field}} ist erforderlich.",
   "err_field_invalid": "Das Format von {{field}} ist ungültig.",
   "err_oauth_pending": "Die Anmeldung ist noch nicht bestätigt. Bestätigen Sie sie auf der geöffneten Seite und versuchen Sie es erneut.",
   "err_oauth_finish_failed": "Anmeldung fehlgeschlagen: {{detail}}",
   "err_oauth_start_failed": "Anmeldung konnte nicht gestartet werden, bitte versuchen Sie es später erneut.",
-  "err_delete_model_failed": "Modell konnte nicht gelöscht werden. Bitte versuchen Sie es später erneut.",
-  "err_delete_connector_failed": "Konnektor konnte nicht gelöscht werden. Bitte versuchen Sie es später erneut.",
-  "success_create_model": "Neues Modell erstellt.",
-  "success_create_connector": "Neuer Konnektor erstellt.",
   "weixin_qr_bind": "Weixin verknüpfen",
   "weixin_qr_help": "Weixin verwendet die QR-Anmeldung. Scannen Sie im nächsten Schritt den QR-Code mit der WeChat-App.",
   "weixin_qr_starting": "Weixin-QR-Code wird vorbereitet ...",
   "weixin_qr_waiting": "Scannen Sie diesen QR-Code mit WeChat und bestätigen Sie in der App.",
   "weixin_qr_scanned": "QR-Code gescannt. Warte auf Bestätigung ...",
   "weixin_qr_confirmed": "Bestätigt. Konnektor wird gespeichert ...",
-  "success_delete_model": "Modell gelöscht.",
-  "success_delete_connector": "Konnektor gelöscht.",
   "success_delete_sandbox": "Sandbox gelöscht.",
   "success_delete_bkt": "Sicherungsspeicher gelöscht.",
   "error": "Fehler",
@@ -276,6 +290,7 @@
   "prompt": "Prompt",
   "create_database": "Datenbank erstellen",
   "err_create_database_failed": "Datenbank konnte nicht erstellt werden. Bitte versuchen Sie es später erneut.",
+  "err_create_database_conflict": "Eine Datenbank mit diesem Namen existiert bereits.",
   "err_fetch_connectors": "Konnektoren konnten nicht geladen werden. Bitte versuchen Sie es später erneut.",
   "no_available_options": "Keine verfügbaren Optionen",
   "no_data": "Keine Daten",
@@ -499,7 +514,20 @@
   "connect_passwords": "Tresorzugriff gewähren",
   "send_password_grant": "Gewähren",
   "connect_passwords_description": "Verbinden Sie einen externen Passwort-Tresor mit Ihren KI-Agenten, damit diese die im Tresor gespeicherten Passwörter eingeben können, ohne sie in Umgebung oder Kontext preiszugeben.",
-  "create_password": "Passwort-Tresor verbinden",
+  "Passwords": {
+    "create": {
+      "title": "Passwort-Tresor verbinden",
+      "failed": "Verbindung fehlgeschlagen. Später erneut versuchen.",
+      "conflict": "Dieser Tresor wurde bereits hinzugefügt.",
+      "success": "Verbunden."
+    },
+    "delete": {
+      "title": "Tresor löschen",
+      "prompt": "Möchten Sie den Tresor <b>{{subject}}</b> wirklich löschen?",
+      "failed": "Tresor konnte nicht gelöscht werden. Bitte versuchen Sie es später erneut.",
+      "success": "Tresor gelöscht."
+    }
+  },
   "create_first_password": "Passwort-Tresor eines Drittanbieters verbinden",
   "create_password_help": "Wählen Sie einen Passwort-Tresor eines Drittanbieters, dann gewähren Sie Agenten Zugriff per Klick.",
   "client_id": "Client ID",
@@ -507,8 +535,6 @@
   "master_password": "Master-Passwort",
   "server_url": "Server-URL",
   "service_account_token": "Dienstkonto-Token",
-  "err_create_password_failed": "Verbindung fehlgeschlagen. Später erneut versuchen.",
-  "success_create_password": "Verbunden.",
   "select_password": "Tresore auswählen",
   "no_passwords_available": "Noch kein Tresor verbunden. ",
   "err_fetch_passwords": "Laden fehlgeschlagen. Später erneut versuchen.",

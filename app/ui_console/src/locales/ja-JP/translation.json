@@ -81,17 +81,39 @@
   "optional": "任意",
   "channel": "チャンネル",
   "used_by": "関連サンドボックス",
-  "delete_model": "モデルを削除",
-  "create_model": "AIモデルを接続",
-  "delete_connector": "コネクターを削除",
-  "create_connector": "コネクターを作成",
+  "Models": {
+    "create": {
+      "title": "AIモデルを接続",
+      "failed": "モデルの作成に失敗しました。しばらくしてからもう一度お試しください。",
+      "conflict": "このモデルはすでに追加されています。",
+      "success": "新しいモデルを作成しました。"
+    },
+    "delete": {
+      "title": "モデルを削除",
+      "prompt": "モデル <b>{{subject}}</b> を削除してもよろしいですか？",
+      "failed": "モデルの削除に失敗しました。しばらくしてからもう一度お試しください。",
+      "success": "モデルを削除しました。"
+    }
+  },
+  "Connectors": {
+    "create": {
+      "title": "コネクターを作成",
+      "failed": "コネクターの作成に失敗しました。しばらくしてからもう一度お試しください。",
+      "conflict": "このコネクター認証情報はすでに使用されています。",
+      "success": "新しいコネクターを作成しました。"
+    },
+    "delete": {
+      "title": "コネクターを削除",
+      "prompt": "コネクター <b>{{subject}}</b> を削除してもよろしいですか？",
+      "failed": "コネクターの削除に失敗しました。しばらくしてからもう一度お試しください。",
+      "success": "コネクターを削除しました。"
+    }
+  },
   "create_connector_help": "プロバイダーを選択し、Bot トークンとチャンネルを入力してください。名前はプロバイダーになります。",
   "recommended": "おすすめ",
   "create_slack_connector_help": "マニフェストを Slack にコピーして Bot アプリを作成してから、Slack Bot トークン、App トークン、許可ユーザー ID を入力してください。",
   "create_buzz_connector_help": "Buzz コミュニティのリレー URL と、そのコミュニティのメンバーとして登録済みの Nostr 秘密鍵を入力してください。チャンネルを空欄にすると、参加中のすべてのチャンネルを監視します。",
   "slack_manifest": "Slack App マニフェスト",
-  "confirm_delete_model_prompt": "モデル <b>{{subject}}</b> を削除してもよろしいですか？",
-  "confirm_delete_connector_prompt": "コネクター <b>{{subject}}</b> を削除してもよろしいですか？",
   "status_ready": "準備完了",
   "storage_status_success": "バックアップ済み",
   "storage_status_claimed": "予約済み",
@@ -132,6 +154,7 @@
   "err_create_sandbox_failed": "サンドボックスの作成に失敗しました。しばらくしてからもう一度お試しください。",
   "patient_wait_sandbox_ready": "サンドボックスの作成には最大5分かかる場合があります。少々お待ちください！",
   "err_create_worktree_failed": "ワークツリーの作成に失敗しました。しばらくしてからもう一度お試しください。",
+  "err_create_worktree_conflict": "この名前のワークツリーはすでに存在します。",
   "cancel": "キャンセル",
   "confirm": "確認",
   "confirm_delete_orphan_storage_prompt": "サンドボックス <b>{{subject}}</b> のバックアップファイルを完全に削除してもよろしいですか？この操作は取り消せません。",
@@ -163,29 +186,20 @@
   "change_email": "メールアドレスを変更",
   "err_load_provisions_failed": "サンドボックス情報を取得できません。しばらくしてからもう一度お試しください。",
   "err_rename_failed": "名前の変更に失敗しました。しばらくしてからもう一度お試しください。",
+  "err_rename_conflict": "この名前はすでに使われています。",
   "err_refresh_failed": "更新に失敗しました。しばらくしてからもう一度お試しください。",
-  "err_create_model_failed": "モデルの作成に失敗しました。しばらくしてからもう一度お試しください。",
-  "err_create_model_conflict": "このモデルはすでに追加されています。",
-  "err_create_connector_failed": "コネクターの作成に失敗しました。しばらくしてからもう一度お試しください。",
-  "err_create_connector_conflict": "このコネクター認証情報はすでに使用されています。",
   "err_fetch_slack_manifest": "Slack App マニフェストを取得できませんでした。しばらくしてからもう一度お試しください。",
   "err_field_required": "{{field}} は必須です。",
   "err_field_invalid": "{{field}} の形式が無効です。",
   "err_oauth_pending": "サインインがまだ承認されていません。開いたページで承認してから再試行してください。",
   "err_oauth_finish_failed": "サインインに失敗しました：{{detail}}",
   "err_oauth_start_failed": "サインインを開始できませんでした。しばらくしてから再試行してください。",
-  "err_delete_model_failed": "モデルの削除に失敗しました。しばらくしてからもう一度お試しください。",
-  "err_delete_connector_failed": "コネクターの削除に失敗しました。しばらくしてからもう一度お試しください。",
-  "success_create_model": "新しいモデルを作成しました。",
-  "success_create_connector": "新しいコネクターを作成しました。",
   "weixin_qr_bind": "Weixin を連携",
   "weixin_qr_help": "Weixin は QR ログインを使用します。次のステップで WeChat アプリを使って QR コードをスキャンしてください。",
   "weixin_qr_starting": "Weixin QR コードを準備しています...",
   "weixin_qr_waiting": "WeChat で QR コードをスキャンし、アプリで確認してください。",
   "weixin_qr_scanned": "QR をスキャンしました。確認待ちです...",
   "weixin_qr_confirmed": "確認済みです。コネクターを保存しています...",
-  "success_delete_model": "モデルを削除しました。",
-  "success_delete_connector": "コネクターを削除しました。",
   "success_delete_sandbox": "サンドボックスが削除されました。",
   "success_delete_bkt": "バックアップストレージが削除されました。",
   "error": "エラー",
@@ -276,6 +290,7 @@
   "prompt": "プロンプト",
   "create_database": "データベースを作成",
   "err_create_database_failed": "データベースの作成に失敗しました。しばらくしてからもう一度お試しください。",
+  "err_create_database_conflict": "この名前のデータベースはすでに存在します。",
   "err_fetch_connectors": "コネクターを取得できませんでした。しばらくしてからもう一度お試しください。",
   "no_available_options": "利用可能なオプションはありません",
   "no_data": "データがありません",
@@ -499,7 +514,20 @@
   "connect_passwords": "保管庫を許可",
   "send_password_grant": "許可",
   "connect_passwords_description": "サードパーティのパスワード保管庫を AI アシスタントに接続し、環境やコンテキストに漏らさずに保管庫に保存されたパスワードを入力できるようにします。",
-  "create_password": "パスワード保管庫を接続",
+  "Passwords": {
+    "create": {
+      "title": "パスワード保管庫を接続",
+      "failed": "接続に失敗しました。後でお試しください。",
+      "conflict": "この保管庫はすでに追加されています。",
+      "success": "接続しました。"
+    },
+    "delete": {
+      "title": "保管庫を削除",
+      "prompt": "保管庫 <b>{{subject}}</b> を削除してもよろしいですか？",
+      "failed": "保管庫の削除に失敗しました。しばらくしてからもう一度お試しください。",
+      "success": "保管庫を削除しました。"
+    }
+  },
   "create_first_password": "サードパーティのパスワード保管庫を接続",
   "create_password_help": "サードパーティのパスワード保管庫を選ぶと、ワンクリックでアシスタントに許可できます。",
   "client_id": "Client ID",
@@ -507,8 +535,6 @@
   "master_password": "マスターパスワード",
   "server_url": "サーバー URL",
   "service_account_token": "サービスアカウントトークン",
-  "err_create_password_failed": "接続に失敗しました。後でお試しください。",
-  "success_create_password": "接続しました。",
   "select_password": "保管庫を選択",
   "no_passwords_available": "保管庫が未接続です。",
   "err_fetch_passwords": "読み込みに失敗しました。後でお試しください。",

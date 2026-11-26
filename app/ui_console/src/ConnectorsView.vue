@@ -272,7 +272,9 @@
       <ActionMenu ref="actionMenu" :model="actionItems" />
 
       <!-- Create Dialog -->
-      <Dialog v-model:visible="createForm.visible" modal :header="tr(createForm.headerKey)" :style="{ width: '30rem', maxWidth: '90vw' }">
+      <Dialog v-model:visible="createForm.visible" modal
+        :header="tr(`${activeTabKey}.create.title`)"
+        :style="{ width: '30rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <template v-if="activeTabKey === 'Models'">
             <div class="flex flex-col gap-1">
@@ -492,9 +494,14 @@
       </Dialog>
 
       <!-- Confirm Dialog -->
-      <Dialog v-model:visible="confirmDialog.visible" modal :header="tr(confirmDialog.headerKey)" :style="{ width: '32rem', maxWidth: '90vw' }">
+      <Dialog v-model:visible="confirmDialog.visible" modal
+        :header="tr(`${activeTabKey}.delete.title`)"
+        :style="{ width: '32rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
-          <span style="word-break: break-word; line-height: 1.6;" v-html="tr(confirmDialog.promptKey, { subject: confirmDialog.subject })"></span>
+          <span style="word-break: break-word; line-height: 1.6;"
+            v-html="tr(`${activeTabKey}.delete.prompt`, {
+              subject: confirmDialog.subject
+            })"></span>
           <Message v-if="confirmDialog.error" size="small" severity="error" variant="simple" class="mt-2">
             {{ confirmDialog.error }}
           </Message>
@@ -1044,40 +1051,13 @@ const isKeyDisabled = (keyName, keyDef) => {
   return true
 }
 
-const tabMessageKeys = {
-  Models: {
-    header: 'create_model', help: '',
-    createError: 'err_create_model_failed', createConflict: 'err_create_model_conflict',
-    createSuccess: 'success_create_model',
-    deleteHeader: 'delete_model', deletePrompt: 'confirm_delete_model_prompt',
-    deleteError: 'err_delete_model_failed', deleteSuccess: 'success_delete_model',
-  },
-  Connectors: {
-    header: 'create_connector', help: 'create_connector_help',
-    createError: 'err_create_connector_failed', createConflict: 'err_create_connector_conflict',
-    createSuccess: 'success_create_connector',
-    deleteHeader: 'delete_connector', deletePrompt: 'confirm_delete_connector_prompt',
-    deleteError: 'err_delete_connector_failed', deleteSuccess: 'success_delete_connector',
-  },
-  Passwords: {
-    header: 'create_password', help: 'create_password_help',
-    createError: 'err_create_password_failed', createConflict: 'err_create_connector_conflict',
-    createSuccess: 'success_create_password',
-    deleteHeader: 'delete_connector', deletePrompt: 'confirm_delete_connector_prompt',
-    deleteError: 'err_delete_connector_failed', deleteSuccess: 'success_delete_connector',
-  },
-}
-const tabKeys = () => tabMessageKeys[activeTabKey.value]
 
 const onCreateClick = () => {
-  createForm.headerKey = tabKeys().header
-  createForm.helpKey = tabKeys().help
+  createForm.helpKey = ''
   createForm.provider = null
   onProviderChange()
   createForm.error = null
   createForm.errorField = ''
-  createForm.errorKey = tabKeys().createError
-  createForm.successKey = tabKeys().createSuccess
   createForm.loading = false
   createForm.apiParams = () => {
     if (activeTabKey.value === 'Models') {
@@ -1162,10 +1142,10 @@ const nameSchema = z.string()
 
 const dialogErrorMessage = (error, dialogState) => {
   if (dialogState === createForm && error?.response?.status === 409) {
-    return tr(tabKeys().createConflict)
+    return tr(`${activeTabKey.value}.create.conflict`)
   }
 
-  return tr(dialogState.errorKey)
+  return tr(`${activeTabKey.value}.${dialogState.action}.failed`)
 }
 
 const startEditing = (item) => {
@@ -1221,10 +1201,6 @@ const openActionMenu = async (event, item) => {
 
 const onDeleteClick = () => {
   confirmDialog.subject = selectedItem.value.name
-  confirmDialog.headerKey = tabKeys().deleteHeader
-  confirmDialog.promptKey = tabKeys().deletePrompt
-  confirmDialog.errorKey = tabKeys().deleteError
-  confirmDialog.successKey = tabKeys().deleteSuccess
   confirmDialog.apiParams = {
     method: 'delete',
     url: `${apiPrefix}${activeTabKey.value.toLowerCase()}/${selectedItem.value.id}`
@@ -1237,7 +1213,6 @@ const onDeleteClick = () => {
 // --- Create Dialog ---
 const createForm = reactive({
   visible: false,
-  headerKey: 'create',
   helpKey: '',
   provider: null,
   keysSchema: {},
@@ -1246,10 +1221,9 @@ const createForm = reactive({
   errorField: '',
   submitted: false,
   loading: false,
-  errorKey: 'err_create_connector_failed',
-  successKey: 'success_create_connector',
   apiParams: {},
-  modelSetup: null
+  modelSetup: null,
+  action: 'create'
 })
 
 const upstreamErrorDetail = (error) => (
@@ -1470,7 +1444,12 @@ const saveWeixinConnector = async () => {
   })
   closeWeixinDialog()
   await refreshList()
-  toast.add({ severity: 'success', summary: tr('success'), detail: tr('success_create_connector'), life: 3000 })
+  toast.add({
+    severity: 'success',
+    summary: tr('success'),
+    detail: tr('Connectors.create.success'),
+    life: 3000
+  })
 }
 
 const pollWeixinStatus = async () => {
@@ -1488,8 +1467,8 @@ const pollWeixinStatus = async () => {
   } catch (error) {
     weixinDialog.loading = false
     weixinDialog.error = error?.response?.status === 409
-      ? tr('err_create_connector_conflict')
-      : tr('err_create_connector_failed')
+      ? tr('Connectors.create.conflict')
+      : tr('Connectors.create.failed')
   }
 }
 
@@ -1512,7 +1491,7 @@ const startWeixinBind = async () => {
     weixinDialog.timer = setTimeout(pollWeixinStatus, 1000)
   } catch (error) {
     weixinDialog.loading = false
-    weixinDialog.error = tr('err_create_connector_failed')
+    weixinDialog.error = tr('Connectors.create.failed')
   }
 }
 
@@ -1522,11 +1501,8 @@ const confirmDialog = reactive({
   subject: '',
   loading: false,
   error: null,
-  headerKey: 'delete',
-  promptKey: 'confirm_delete_connector_prompt',
-  errorKey: 'err_delete_connector_failed',
-  successKey: 'success_delete_connector',
-  apiParams: {}
+  apiParams: {},
+  action: 'delete'
 })
 
 const onDialogConfirmClick = async (dialogState) => {
@@ -1566,7 +1542,12 @@ const onDialogConfirmClick = async (dialogState) => {
     dialogState.visible = false
     dialogState.loading = false
     await refreshList()
-    toast.add({ severity: 'success', summary: tr('success'), detail: tr(dialogState.successKey), life: 3000 })
+    toast.add({
+      severity: 'success',
+      summary: tr('success'),
+      detail: tr(`${activeTabKey.value}.${dialogState.action}.success`),
+      life: 3000
+    })
   } catch (error) {
     dialogState.loading = false
     console.error('Request failed:', error)

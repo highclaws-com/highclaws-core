@@ -873,7 +873,14 @@ const confirmDeleteAccount = async () => {
       throw new Error(res.errcode || 'unknown_error')
     }
   } catch (error) {
-    toast.add({ severity: 'error', summary: t('error'), detail: t('delete_account_err_' + error.message, { defaultValue: 'Failed to delete account' }), life: 5000 })
+    toast.add({
+      severity: 'error',
+      summary: t('error'),
+      detail: t('delete_account_err_' + error.message, {
+        defaultValue: t('delete_account_failed')
+      }),
+      life: 5000
+    })
     isDeletingAccount.value = false
   }
 }

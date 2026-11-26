@@ -1616,7 +1616,9 @@ const stopEditing = async (node) => {
     toast.add({
       severity: 'error',
       summary: t('error'),
-      detail: t('err_rename_failed'),
+      detail: t(error?.response?.status === 409
+        ? 'err_rename_conflict'
+        : 'err_rename_failed'),
       life: 5000
     })
   }
@@ -2071,45 +2073,25 @@ const activeActionItems = computed(() => {
               key: 'new_empty_worktree',
               label: t('create_worktree'),
               icon: 'pi pi-folder',
-              command: () => {
-                createForm.subject = 'worktree'
-                createForm.headerKey = 'create_worktree'
-                createForm.name = ''
-                createForm.apiParams = () => ({
-                  method: 'post',
-                  url: `${node.data.hostUrl}/mgr/api/v1/disk/${createForm.name}`,
-                  headers: { 'Accept': 'application/json' },
-                  timeout: 5000,
-                  withCredentials: true
-                })
-                createForm.error = null
-                createForm.errorKey = 'err_create_worktree_failed'
-                createForm.loading = false
-                createForm.visible = true
-                createForm.click_off_toast = null
-              }
+              command: () => openCreateForm('worktree', 'create_worktree', () => ({
+                method: 'post',
+                url: `${node.data.hostUrl}/mgr/api/v1/disk/${createForm.name}`,
+                headers: { 'Accept': 'application/json' },
+                timeout: 5000,
+                withCredentials: true
+              }))
             },
             {
               key: 'new_database',
               label: t('create_database'),
               icon: 'pi pi-database',
-              command: () => {
-                createForm.subject = 'database'
-                createForm.headerKey = 'create_database'
-                createForm.name = ''
-                createForm.apiParams = () => ({
-                  method: 'post',
-                  url: `${node.data.hostUrl}/mgr/api/v1/db/${createForm.name}`,
-                  headers: { 'Accept': 'application/json' },
-                  timeout: 5000,
-                  withCredentials: true
-                })
-                createForm.error = null
-                createForm.errorKey = 'err_create_database_failed'
-                createForm.loading = false
-                createForm.visible = true
-                createForm.click_off_toast = null
-              }
+              command: () => openCreateForm('database', 'create_database', () => ({
+                method: 'post',
+                url: `${node.data.hostUrl}/mgr/api/v1/db/${createForm.name}`,
+                headers: { 'Accept': 'application/json' },
+                timeout: 5000,
+                withCredentials: true
+              }))
             }
           ]
         },
@@ -2484,23 +2466,13 @@ const activeActionItems = computed(() => {
         key: 'snapshot',
         label: t('snapshot'),
         icon: 'pi pi-copy',
-        command: () => {
-          createForm.subject = 'worktree';
-          createForm.headerKey = 'snapshot';
-          createForm.name = '';
-          createForm.apiParams = () => ({
-            method: 'post',
-            url: `${node.data.hostUrl}/mgr/api/v1/clone/${node.data.name}/${createForm.name}`,
-            headers: { 'Accept': 'application/json' },
-            timeout: 15000,
-            withCredentials: true
-          });
-          createForm.error = null;
-          createForm.errorKey = 'err_create_worktree_failed';
-          createForm.click_off_toast = null;
-          createForm.loading = false;
-          createForm.visible = true;
-        }
+        command: () => openCreateForm('worktree', 'snapshot', () => ({
+          method: 'post',
+          url: `${node.data.hostUrl}/mgr/api/v1/clone/${node.data.name}/${createForm.name}`,
+          headers: { 'Accept': 'application/json' },
+          timeout: 15000,
+          withCredentials: true
+        }))
       },
       { key: 'sep', separator: true },
       {
@@ -2546,8 +2518,23 @@ const createForm = reactive({
   name: '',
   error: null,
   loading: false,
-  click_off_toast: null
+  click_off_toast: null,
+  get errorKey() { return `err_create_${this.subject}_failed` },
+  get conflictKey() { return `err_create_${this.subject}_conflict` }
 })
+
+const openCreateForm = (subject, headerKey, apiParams) => {
+  Object.assign(createForm, {
+    subject,
+    headerKey,
+    apiParams,
+    name: '',
+    error: null,
+    loading: false,
+    visible: true,
+    click_off_toast: null
+  })
+}
 
 const validateName = () => {
   const result = nameSchema.safeParse(createForm.name)
@@ -3013,7 +3000,9 @@ const onDialogConfirmClick = async (dialogState) => {
   } catch (error) {
     dialogState.loading = false
     console.error(`Request failed [${apiParams.method?.toUpperCase()} ${apiParams.url}]:`, error)
-    dialogState.error = parseErrorDetail(error, dialogState.errorKey)
+    dialogState.error = dialogState === createForm && error.response?.status === 409
+      ? t(createForm.conflictKey)
+      : parseErrorDetail(error, dialogState.errorKey)
   }
 }
 

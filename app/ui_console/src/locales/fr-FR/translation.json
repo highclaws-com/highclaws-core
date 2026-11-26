@@ -81,17 +81,39 @@
   "optional": "facultatif",
   "channel": "Canal",
   "used_by": "Bacs à sable liés",
-  "delete_model": "Supprimer le modèle",
-  "create_model": "Connecter un modèle IA",
-  "delete_connector": "Supprimer le connecteur",
-  "create_connector": "Créer un connecteur",
+  "Models": {
+    "create": {
+      "title": "Connecter un modèle IA",
+      "failed": "Échec de la création du modèle, veuillez réessayer plus tard.",
+      "conflict": "Ce modèle a déjà été ajouté.",
+      "success": "Nouveau modèle créé."
+    },
+    "delete": {
+      "title": "Supprimer le modèle",
+      "prompt": "Êtes-vous sûr de vouloir supprimer le modèle <b>{{subject}}</b> ?",
+      "failed": "Échec de la suppression du modèle, veuillez réessayer plus tard.",
+      "success": "Modèle supprimé."
+    }
+  },
+  "Connectors": {
+    "create": {
+      "title": "Créer un connecteur",
+      "failed": "Échec de la création du connecteur, veuillez réessayer plus tard.",
+      "conflict": "Ces identifiants de connecteur sont déjà utilisés.",
+      "success": "Nouveau connecteur créé."
+    },
+    "delete": {
+      "title": "Supprimer le connecteur",
+      "prompt": "Êtes-vous sûr de vouloir supprimer le connecteur <b>{{subject}}</b> ?",
+      "failed": "Échec de la suppression du connecteur, veuillez réessayer plus tard.",
+      "success": "Connecteur supprimé."
+    }
+  },
   "create_connector_help": "Sélectionnez un fournisseur, puis entrez le jeton du bot et le canal. Le nom reprend le fournisseur.",
   "recommended": "Recommandé",
   "create_slack_connector_help": "Copiez le manifeste dans Slack et créez l'application bot, puis entrez le jeton du bot Slack, le jeton d'application et les ID utilisateurs autorisés.",
   "create_buzz_connector_help": "Saisissez l’URL du relais de la communauté Buzz et la clé privée Nostr d’une identité déjà membre de cette communauté. Laissez les canaux vides pour surveiller tous les canaux rejoints.",
   "slack_manifest": "Manifeste d'application Slack",
-  "confirm_delete_model_prompt": "Êtes-vous sûr de vouloir supprimer le modèle <b>{{subject}}</b> ?",
-  "confirm_delete_connector_prompt": "Êtes-vous sûr de vouloir supprimer le connecteur <b>{{subject}}</b> ?",
   "sandbox": "Sandbox",
   "worktree": "Worktree",
   "enter_worktree_name": "Saisissez un nom pour le nouveau worktree.",
@@ -139,6 +161,7 @@
   "err_create_sandbox_failed": "Impossible de créer la sandbox. Veuillez réessayer plus tard.",
   "patient_wait_sandbox_ready": "La création de la sandbox peut prendre jusqu'à 5 minutes.",
   "err_create_worktree_failed": "Impossible de créer le worktree. Veuillez réessayer plus tard.",
+  "err_create_worktree_conflict": "Un worktree portant ce nom existe déjà.",
   "cancel": "Annuler",
   "confirm": "Confirmer",
   "confirm_delete_orphan_storage_prompt": "Êtes-vous sûr de vouloir supprimer définitivement les fichiers de sauvegarde de la sandbox <b>{{subject}}</b> ? Cette action est irréversible.",
@@ -163,29 +186,20 @@
   "change_email": "Changer l'e-mail",
   "err_load_provisions_failed": "Impossible d’obtenir les informations de la sandbox. Veuillez réessayer plus tard.",
   "err_rename_failed": "Échec du renommage, veuillez réessayer plus tard.",
+  "err_rename_conflict": "Ce nom est déjà utilisé.",
   "err_refresh_failed": "Échec de l'actualisation, veuillez réessayer plus tard.",
-  "err_create_model_failed": "Échec de la création du modèle, veuillez réessayer plus tard.",
-  "err_create_model_conflict": "Ce modèle a déjà été ajouté.",
-  "err_create_connector_failed": "Échec de la création du connecteur, veuillez réessayer plus tard.",
-  "err_create_connector_conflict": "Ces identifiants de connecteur sont déjà utilisés.",
   "err_fetch_slack_manifest": "Échec de la récupération du manifeste d'application Slack, veuillez réessayer plus tard.",
   "err_field_required": "{{field}} est obligatoire.",
   "err_field_invalid": "Le format de {{field}} est invalide.",
   "err_oauth_pending": "La connexion n'est pas encore approuvée. Approuvez-la sur la page ouverte et réessayez.",
   "err_oauth_finish_failed": "Échec de la connexion : {{detail}}",
   "err_oauth_start_failed": "Impossible de démarrer la connexion, veuillez réessayer plus tard.",
-  "err_delete_model_failed": "Échec de la suppression du modèle, veuillez réessayer plus tard.",
-  "err_delete_connector_failed": "Échec de la suppression du connecteur, veuillez réessayer plus tard.",
-  "success_create_model": "Nouveau modèle créé.",
-  "success_create_connector": "Nouveau connecteur créé.",
   "weixin_qr_bind": "Associer Weixin",
   "weixin_qr_help": "Weixin utilise une connexion par QR code. Veuillez scanner le QR code avec l'application WeChat à l'étape suivante.",
   "weixin_qr_starting": "Préparation du QR code Weixin...",
   "weixin_qr_waiting": "Scannez ce QR code avec WeChat et confirmez dans l'application.",
   "weixin_qr_scanned": "QR code scanné. En attente de confirmation...",
   "weixin_qr_confirmed": "Confirmé. Enregistrement du connecteur...",
-  "success_delete_model": "Modèle supprimé.",
-  "success_delete_connector": "Connecteur supprimé.",
   "success_delete_sandbox": "Sandbox supprimée.",
   "success_delete_bkt": "Stockage de sauvegarde supprimé.",
   "error": "Erreur",
@@ -276,6 +290,7 @@
   "prompt": "Prompt",
   "create_database": "Créer une base de données",
   "err_create_database_failed": "Échec de la création de la base de données, veuillez réessayer plus tard.",
+  "err_create_database_conflict": "Une base de données portant ce nom existe déjà.",
   "err_fetch_connectors": "Échec de la récupération des connecteurs, veuillez réessayer plus tard.",
   "no_available_options": "Aucune option disponible",
   "no_data": "Aucune donnée",
@@ -499,7 +514,20 @@
   "connect_passwords": "Accès aux coffres-forts",
   "send_password_grant": "Accorder",
   "connect_passwords_description": "Connectez un coffre-fort de mots de passe tiers à vos agents IA pour qu’ils puissent saisir les mots de passe stockés dans le coffre-fort sans les exposer dans l’environnement ni le contexte.",
-  "create_password": "Connecter un coffre-fort de mots de passe",
+  "Passwords": {
+    "create": {
+      "title": "Connecter un coffre-fort de mots de passe",
+      "failed": "Échec de la connexion. Réessayez plus tard.",
+      "conflict": "Ce coffre-fort a déjà été ajouté.",
+      "success": "Connecté."
+    },
+    "delete": {
+      "title": "Supprimer le coffre-fort",
+      "prompt": "Êtes-vous sûr de vouloir supprimer le coffre-fort <b>{{subject}}</b> ?",
+      "failed": "Échec de la suppression du coffre-fort, veuillez réessayer plus tard.",
+      "success": "Coffre-fort supprimé."
+    }
+  },
   "create_first_password": "Connecter un coffre-fort de mots de passe tiers",
   "create_password_help": "Sélectionnez un coffre-fort de mots de passe tiers, puis donnez accès aux agents en un clic.",
   "client_id": "Client ID",
@@ -507,8 +535,6 @@
   "master_password": "Mot de passe principal",
   "server_url": "URL du serveur",
   "service_account_token": "Jeton du compte de service",
-  "err_create_password_failed": "Échec de la connexion. Réessayez plus tard.",
-  "success_create_password": "Connecté.",
   "select_password": "Choisir des coffres-forts",
   "no_passwords_available": "Aucun coffre-fort connecté. ",
   "err_fetch_passwords": "Échec du chargement. Réessayez plus tard.",

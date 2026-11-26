@@ -81,17 +81,39 @@
   "optional": "可选",
   "channel": "频道",
   "used_by": "关联沙箱",
-  "delete_model": "删除模型",
-  "create_model": "接入 AI 模型",
-  "delete_connector": "删除接入配置",
-  "create_connector": "接入通讯软件",
+  "Models": {
+    "create": {
+      "title": "接入 AI 模型",
+      "failed": "创建模型失败，请稍后再试。",
+      "conflict": "该模型已添加过。",
+      "success": "新模型已创建。"
+    },
+    "delete": {
+      "title": "删除模型",
+      "prompt": "确定要删除模型 <b>{{subject}}</b> 吗？",
+      "failed": "删除模型失败，请稍后再试。",
+      "success": "模型已删除。"
+    }
+  },
+  "Connectors": {
+    "create": {
+      "title": "接入通讯软件",
+      "failed": "接入通讯软件失败，请稍后再试。",
+      "conflict": "该凭据已被使用，请勿重复接入。",
+      "success": "通讯软件已接入。"
+    },
+    "delete": {
+      "title": "删除接入配置",
+      "prompt": "确定要删除接入配置 <b>{{subject}}</b> 吗？",
+      "failed": "删除接入配置失败，请稍后再试。",
+      "success": "接入配置已删除。"
+    }
+  },
   "create_connector_help": "选择提供商，然后输入 Bot 令牌和频道。名称会默认使用提供商。",
   "recommended": "推荐",
   "create_slack_connector_help": "请先将清单复制到 Slack 并创建 Bot 应用，然后输入 Slack Bot 令牌、App 令牌和允许的用户 ID。",
   "create_buzz_connector_help": "请输入 Buzz 社区的中继 URL，以及该社区成员身份对应的 Nostr 私钥。频道留空表示监听所有已加入的频道。",
   "slack_manifest": "Slack App 清单",
-  "confirm_delete_model_prompt": "确定要删除模型 <b>{{subject}}</b> 吗？",
-  "confirm_delete_connector_prompt": "确定要删除接入配置 <b>{{subject}}</b> 吗？",
   "sandbox": "沙箱",
   "worktree": "工作树",
   "enter_worktree_name": "请输入新工作树的名称。",
@@ -139,6 +161,7 @@
   "err_create_sandbox_failed": "创建沙箱失败，请稍后再试。",
   "patient_wait_sandbox_ready": "沙箱创建可长达 5 分钟，请耐心等待！",
   "err_create_worktree_failed": "创建工作树失败，请稍后再试。",
+  "err_create_worktree_conflict": "已有同名工作树。",
   "cancel": "取消",
   "confirm": "确认",
   "confirm_delete_orphan_storage_prompt": "您确定要永久删除沙箱 <b>{{subject}}</b> 的备份文件吗？此操作不可恢复。",
@@ -163,29 +186,20 @@
   "change_email": "修改邮箱",
   "err_load_provisions_failed": "无法获取沙箱信息，请稍后再试。",
   "err_rename_failed": "重命名失败，请稍后再试。",
+  "err_rename_conflict": "该名称已被使用。",
   "err_refresh_failed": "刷新失败，请稍后再试。",
-  "err_create_model_failed": "创建模型失败，请稍后再试。",
-  "err_create_model_conflict": "该模型已添加过。",
-  "err_create_connector_failed": "接入通讯软件失败，请稍后再试。",
-  "err_create_connector_conflict": "该凭据已被使用，请勿重复接入。",
   "err_fetch_slack_manifest": "获取 Slack App 清单失败，请稍后再试。",
   "err_field_required": "{{field}} 不能为空。",
   "err_field_invalid": "{{field}} 格式无效。",
   "err_oauth_pending": "登录尚未确认，请在打开的页面中确认后重试。",
   "err_oauth_finish_failed": "登录失败：{{detail}}",
   "err_oauth_start_failed": "无法开始登录，请稍后重试。",
-  "err_delete_model_failed": "删除模型失败，请稍后再试。",
-  "err_delete_connector_failed": "删除接入配置失败，请稍后再试。",
-  "success_create_model": "新模型已创建。",
-  "success_create_connector": "通讯软件已接入。",
   "weixin_qr_bind": "绑定微信",
   "weixin_qr_help": "微信使用二维码登录，请在接下来的流程里通过微信客户端扫码登录。",
   "weixin_qr_starting": "正在准备微信二维码...",
   "weixin_qr_waiting": "请使用微信扫描二维码，并在应用内确认。",
   "weixin_qr_scanned": "已扫码，等待确认...",
   "weixin_qr_confirmed": "已确认，正在保存接入配置...",
-  "success_delete_model": "模型已删除。",
-  "success_delete_connector": "接入配置已删除。",
   "success_delete_sandbox": "沙箱已删除。",
   "success_delete_bkt": "备份存储已删除。",
   "error": "错误",
@@ -276,6 +290,7 @@
   "prompt": "提示词",
   "create_database": "创建数据库",
   "err_create_database_failed": "创建数据库失败，请稍后再试。",
+  "err_create_database_conflict": "已有同名数据库。",
   "err_fetch_connectors": "获取通讯软件列表失败，请稍后再试。",
   "no_available_options": "无可用选项",
   "no_data": "暂无数据",
@@ -499,7 +514,20 @@
   "connect_passwords": "密码库授权",
   "send_password_grant": "授权",
   "connect_passwords_description": "为 AI 助手接入第三方密码库，让助手能够填写密码库里的密码而不泄露到环境和上下文。",
-  "create_password": "接入密码库",
+  "Passwords": {
+    "create": {
+      "title": "接入密码库",
+      "failed": "接入失败，请稍后再试。",
+      "conflict": "该密码库已添加过。",
+      "success": "已接入。"
+    },
+    "delete": {
+      "title": "删除密码库",
+      "prompt": "确定要删除密码库 <b>{{subject}}</b> 吗？",
+      "failed": "删除密码库失败，请稍后再试。",
+      "success": "密码库已删除。"
+    }
+  },
   "create_first_password": "接入第三方密码库",
   "create_password_help": "选择第三方密码库接入，之后可以一键授权助手。",
   "client_id": "Client ID",
@@ -507,8 +535,6 @@
   "master_password": "主密码",
   "server_url": "服务器地址",
   "service_account_token": "服务账户令牌",
-  "err_create_password_failed": "接入失败，请稍后再试。",
-  "success_create_password": "已接入。",
   "select_password": "选择密码库",
   "no_passwords_available": "还没有接入密码库。",
   "err_fetch_passwords": "加载失败，请稍后再试。",

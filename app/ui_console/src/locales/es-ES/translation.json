@@ -81,17 +81,39 @@
   "optional": "opcional",
   "channel": "Canal",
   "used_by": "Sandboxes vinculados",
-  "delete_model": "Eliminar modelo",
-  "create_model": "Conectar modelo de IA",
-  "delete_connector": "Eliminar conector",
-  "create_connector": "Crear conector",
+  "Models": {
+    "create": {
+      "title": "Conectar modelo de IA",
+      "failed": "No se pudo crear el modelo. Inténtalo de nuevo más tarde.",
+      "conflict": "Este modelo ya se añadió.",
+      "success": "Se ha creado el nuevo modelo."
+    },
+    "delete": {
+      "title": "Eliminar modelo",
+      "prompt": "¿Seguro que quieres eliminar el modelo <b>{{subject}}</b>?",
+      "failed": "No se pudo eliminar el modelo. Inténtalo de nuevo más tarde.",
+      "success": "Se ha eliminado el modelo."
+    }
+  },
+  "Connectors": {
+    "create": {
+      "title": "Crear conector",
+      "failed": "No se pudo crear el conector. Inténtalo de nuevo más tarde.",
+      "conflict": "Estas credenciales de conector ya están en uso.",
+      "success": "Se ha creado el nuevo conector."
+    },
+    "delete": {
+      "title": "Eliminar conector",
+      "prompt": "¿Seguro que quieres eliminar el conector <b>{{subject}}</b>?",
+      "failed": "No se pudo eliminar el conector. Inténtalo de nuevo más tarde.",
+      "success": "Se ha eliminado el conector."
+    }
+  },
   "create_connector_help": "Selecciona un proveedor e introduce el token del bot y el canal. El nombre se establece de forma predeterminada en el proveedor.",
   "recommended": "Recomendado",
   "create_slack_connector_help": "Copia el manifiesto en Slack y crea la aplicación del bot; después, introduce el token del bot de Slack, el token de la aplicación y los ID de usuario permitidos.",
   "create_buzz_connector_help": "Introduce la URL del relé de la comunidad de Buzz y la clave privada Nostr de una identidad que ya sea miembro de esa comunidad. Deja los canales vacíos para observar todos los canales a los que te has unido.",
   "slack_manifest": "Manifiesto de la aplicación de Slack",
-  "confirm_delete_model_prompt": "¿Seguro que quieres eliminar el modelo <b>{{subject}}</b>?",
-  "confirm_delete_connector_prompt": "¿Seguro que quieres eliminar el conector <b>{{subject}}</b>?",
   "sandbox": "Sandbox",
   "worktree": "Worktree",
   "enter_worktree_name": "Introduce un nombre para el nuevo worktree.",
@@ -139,6 +161,7 @@
   "err_create_sandbox_failed": "No se pudo crear el sandbox. Inténtalo de nuevo más tarde.",
   "patient_wait_sandbox_ready": "La creación del sandbox puede tardar hasta 5 minutos. ¡Ten paciencia!",
   "err_create_worktree_failed": "No se pudo crear el worktree. Inténtalo de nuevo más tarde.",
+  "err_create_worktree_conflict": "Ya existe un worktree con este nombre.",
   "cancel": "Cancelar",
   "confirm": "Confirmar",
   "confirm_delete_orphan_storage_prompt": "¿Seguro que quieres eliminar permanentemente los archivos de copia de seguridad del sandbox <b>{{subject}}</b>? Esta acción no se puede deshacer.",
@@ -163,29 +186,20 @@
   "change_email": "Cambiar correo",
   "err_load_provisions_failed": "No se pudo obtener la información del sandbox. Inténtalo de nuevo más tarde.",
   "err_rename_failed": "No se pudo cambiar el nombre. Inténtalo de nuevo más tarde.",
+  "err_rename_conflict": "Este nombre ya está en uso.",
   "err_refresh_failed": "No se pudo actualizar. Inténtalo de nuevo más tarde.",
-  "err_create_model_failed": "No se pudo crear el modelo. Inténtalo de nuevo más tarde.",
-  "err_create_model_conflict": "Este modelo ya se añadió.",
-  "err_create_connector_failed": "No se pudo crear el conector. Inténtalo de nuevo más tarde.",
-  "err_create_connector_conflict": "Estas credenciales de conector ya están en uso.",
   "err_fetch_slack_manifest": "No se pudo obtener el manifiesto de la aplicación de Slack. Inténtalo de nuevo más tarde.",
   "err_field_required": "{{field}} es obligatorio.",
   "err_field_invalid": "El formato de {{field}} no es válido.",
   "err_oauth_pending": "El inicio de sesión aún no está aprobado. Apruébalo en la página abierta e inténtalo de nuevo.",
   "err_oauth_finish_failed": "Error al iniciar sesión: {{detail}}",
   "err_oauth_start_failed": "No se pudo iniciar sesión, inténtalo de nuevo más tarde.",
-  "err_delete_model_failed": "No se pudo eliminar el modelo. Inténtalo de nuevo más tarde.",
-  "err_delete_connector_failed": "No se pudo eliminar el conector. Inténtalo de nuevo más tarde.",
-  "success_create_model": "Se ha creado el nuevo modelo.",
-  "success_create_connector": "Se ha creado el nuevo conector.",
   "weixin_qr_bind": "Vincular Weixin",
   "weixin_qr_help": "Weixin usa el inicio de sesión mediante código QR. En el siguiente paso, escanea el código QR con la aplicación WeChat.",
   "weixin_qr_starting": "Preparando el código QR de Weixin…",
   "weixin_qr_waiting": "Escanea este código QR con WeChat y confírmalo en la aplicación.",
   "weixin_qr_scanned": "Código QR escaneado. Esperando confirmación…",
   "weixin_qr_confirmed": "Confirmado. Guardando conector…",
-  "success_delete_model": "Se ha eliminado el modelo.",
-  "success_delete_connector": "Se ha eliminado el conector.",
   "success_delete_sandbox": "Se ha eliminado el sandbox.",
   "success_delete_bkt": "Se ha eliminado el almacenamiento de copia de seguridad.",
   "error": "Error",
@@ -276,6 +290,7 @@
   "prompt": "Prompt",
   "create_database": "Crear base de datos",
   "err_create_database_failed": "No se pudo crear la base de datos. Inténtalo de nuevo más tarde.",
+  "err_create_database_conflict": "Ya existe una base de datos con este nombre.",
   "err_fetch_connectors": "No se pudieron obtener los conectores. Inténtalo de nuevo más tarde.",
   "no_available_options": "No hay opciones disponibles",
   "no_data": "No hay datos",
@@ -499,7 +514,20 @@
   "connect_passwords": "Dar acceso a bóvedas",
   "send_password_grant": "Conceder",
   "connect_passwords_description": "Conecta una bóveda de contraseñas de terceros a tus agentes de IA para que puedan introducir las contraseñas almacenadas en la bóveda sin filtrarlas al entorno ni al contexto.",
-  "create_password": "Conectar bóveda de contraseñas",
+  "Passwords": {
+    "create": {
+      "title": "Conectar bóveda de contraseñas",
+      "failed": "Error al conectar. Inténtalo más tarde.",
+      "conflict": "Esta bóveda ya se añadió.",
+      "success": "Conectada."
+    },
+    "delete": {
+      "title": "Eliminar bóveda",
+      "prompt": "¿Seguro que quieres eliminar la bóveda <b>{{subject}}</b>?",
+      "failed": "No se pudo eliminar la bóveda. Inténtalo de nuevo más tarde.",
+      "success": "Se ha eliminado la bóveda."
+    }
+  },
   "create_first_password": "Conectar una bóveda de contraseñas de terceros",
   "create_password_help": "Selecciona una bóveda de contraseñas de terceros y luego da acceso a los agentes con un clic.",
   "client_id": "Client ID",
@@ -507,8 +535,6 @@
   "master_password": "Contraseña maestra",
   "server_url": "URL del servidor",
   "service_account_token": "Token de cuenta de servicio",
-  "err_create_password_failed": "Error al conectar. Inténtalo más tarde.",
-  "success_create_password": "Conectada.",
   "select_password": "Seleccionar bóvedas",
   "no_passwords_available": "Aún no hay bóvedas conectadas. ",
   "err_fetch_passwords": "Error al cargar. Inténtalo más tarde.",

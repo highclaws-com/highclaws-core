@@ -81,17 +81,39 @@
   "optional": "선택 사항",
   "channel": "채널",
   "used_by": "연결된 샌드박스",
-  "delete_model": "모델 삭제",
-  "create_model": "AI 모델 연결",
-  "delete_connector": "커넥터 삭제",
-  "create_connector": "커넥터 생성",
+  "Models": {
+    "create": {
+      "title": "AI 모델 연결",
+      "failed": "모델을 생성하지 못했습니다. 나중에 다시 시도해 주세요.",
+      "conflict": "이미 추가된 모델입니다.",
+      "success": "새 모델이 생성되었습니다."
+    },
+    "delete": {
+      "title": "모델 삭제",
+      "prompt": "모델 <b>{{subject}}</b>을(를) 삭제하시겠습니까?",
+      "failed": "모델을 삭제하지 못했습니다. 나중에 다시 시도해 주세요.",
+      "success": "모델이 삭제되었습니다."
+    }
+  },
+  "Connectors": {
+    "create": {
+      "title": "커넥터 생성",
+      "failed": "커넥터를 생성하지 못했습니다. 나중에 다시 시도해 주세요.",
+      "conflict": "이 커넥터 자격 증명은 이미 사용 중입니다.",
+      "success": "새 커넥터가 생성되었습니다."
+    },
+    "delete": {
+      "title": "커넥터 삭제",
+      "prompt": "커넥터 <b>{{subject}}</b>을(를) 삭제하시겠습니까?",
+      "failed": "커넥터를 삭제하지 못했습니다. 나중에 다시 시도해 주세요.",
+      "success": "커넥터가 삭제되었습니다."
+    }
+  },
   "create_connector_help": "공급자를 선택한 다음 봇 토큰과 채널을 입력하세요. 이름은 기본적으로 공급자가 사용됩니다.",
   "recommended": "권장",
   "create_slack_connector_help": "매니페스트를 Slack에 복사해 봇 앱을 만든 다음 Slack 봇 토큰, 앱 토큰 및 허용된 사용자 ID를 입력하세요.",
   "create_buzz_connector_help": "Buzz 커뮤니티의 릴레이 URL과 이미 해당 커뮤니티 구성원으로 등록된 Nostr 개인 키를 입력하세요. 채널을 비워 두면 참여 중인 모든 채널을 감시합니다.",
   "slack_manifest": "Slack 앱 매니페스트",
-  "confirm_delete_model_prompt": "모델 <b>{{subject}}</b>을(를) 삭제하시겠습니까?",
-  "confirm_delete_connector_prompt": "커넥터 <b>{{subject}}</b>을(를) 삭제하시겠습니까?",
   "sandbox": "샌드박스",
   "worktree": "워크트리",
   "enter_worktree_name": "새 워크트리의 이름을 입력하세요.",
@@ -139,6 +161,7 @@
   "err_create_sandbox_failed": "샌드박스를 생성하지 못했습니다. 나중에 다시 시도해 주세요.",
   "patient_wait_sandbox_ready": "샌드박스 생성에는 최대 5분이 걸릴 수 있습니다. 잠시만 기다려 주세요!",
   "err_create_worktree_failed": "워크트리를 생성하지 못했습니다. 나중에 다시 시도해 주세요.",
+  "err_create_worktree_conflict": "이 이름의 워크트리가 이미 있습니다.",
   "cancel": "취소",
   "confirm": "확인",
   "confirm_delete_orphan_storage_prompt": "샌드박스 <b>{{subject}}</b>의 백업 파일을 영구적으로 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
@@ -163,29 +186,20 @@
   "change_email": "이메일 변경",
   "err_load_provisions_failed": "샌드박스 정보를 가져올 수 없습니다. 잠시 후 다시 시도해 주세요.",
   "err_rename_failed": "이름을 바꾸지 못했습니다. 나중에 다시 시도해 주세요.",
+  "err_rename_conflict": "이미 사용 중인 이름입니다.",
   "err_refresh_failed": "새로 고치지 못했습니다. 나중에 다시 시도해 주세요.",
-  "err_create_model_failed": "모델을 생성하지 못했습니다. 나중에 다시 시도해 주세요.",
-  "err_create_model_conflict": "이미 추가된 모델입니다.",
-  "err_create_connector_failed": "커넥터를 생성하지 못했습니다. 나중에 다시 시도해 주세요.",
-  "err_create_connector_conflict": "이 커넥터 자격 증명은 이미 사용 중입니다.",
   "err_fetch_slack_manifest": "Slack 앱 매니페스트를 가져오지 못했습니다. 나중에 다시 시도해 주세요.",
   "err_field_required": "{{field}}은(는) 필수입니다.",
   "err_field_invalid": "{{field}} 형식이 올바르지 않습니다.",
   "err_oauth_pending": "로그인이 아직 승인되지 않았습니다. 열린 페이지에서 승인한 후 다시 시도하세요.",
   "err_oauth_finish_failed": "로그인 실패: {{detail}}",
   "err_oauth_start_failed": "로그인을 시작하지 못했습니다. 잠시 후 다시 시도하세요.",
-  "err_delete_model_failed": "모델을 삭제하지 못했습니다. 나중에 다시 시도해 주세요.",
-  "err_delete_connector_failed": "커넥터를 삭제하지 못했습니다. 나중에 다시 시도해 주세요.",
-  "success_create_model": "새 모델이 생성되었습니다.",
-  "success_create_connector": "새 커넥터가 생성되었습니다.",
   "weixin_qr_bind": "Weixin 연결",
   "weixin_qr_help": "Weixin은 QR 로그인을 사용합니다. 다음 단계에서 WeChat 앱으로 QR 코드를 스캔하세요.",
   "weixin_qr_starting": "Weixin QR 코드를 준비하는 중...",
   "weixin_qr_waiting": "WeChat으로 이 QR 코드를 스캔하고 앱에서 확인하세요.",
   "weixin_qr_scanned": "QR 코드가 스캔되었습니다. 확인을 기다리는 중...",
   "weixin_qr_confirmed": "확인되었습니다. 커넥터를 저장하는 중...",
-  "success_delete_model": "모델이 삭제되었습니다.",
-  "success_delete_connector": "커넥터가 삭제되었습니다.",
   "success_delete_sandbox": "샌드박스가 삭제되었습니다.",
   "success_delete_bkt": "백업 스토리지가 삭제되었습니다.",
   "error": "오류",
@@ -276,6 +290,7 @@
   "prompt": "프롬프트",
   "create_database": "데이터베이스 생성",
   "err_create_database_failed": "데이터베이스를 생성하지 못했습니다. 나중에 다시 시도해 주세요.",
+  "err_create_database_conflict": "이 이름의 데이터베이스가 이미 있습니다.",
   "err_fetch_connectors": "커넥터를 가져오지 못했습니다. 나중에 다시 시도해 주세요.",
   "no_available_options": "사용 가능한 옵션이 없습니다",
   "no_data": "데이터가 없습니다",
@@ -499,7 +514,20 @@
   "connect_passwords": "금고 권한 부여",
   "send_password_grant": "부여",
   "connect_passwords_description": "타사 비밀번호 금고를 AI 에이전트에 연결해, 환경이나 컨텍스트에 노출하지 않고 금고에 저장된 비밀번호를 입력할 수 있게 합니다.",
-  "create_password": "비밀번호 금고 연결",
+  "Passwords": {
+    "create": {
+      "title": "비밀번호 금고 연결",
+      "failed": "연결 실패. 나중에 다시 시도하세요.",
+      "conflict": "이미 추가된 금고입니다.",
+      "success": "연결되었습니다."
+    },
+    "delete": {
+      "title": "금고 삭제",
+      "prompt": "금고 <b>{{subject}}</b>을(를) 삭제하시겠습니까?",
+      "failed": "금고를 삭제하지 못했습니다. 나중에 다시 시도해 주세요.",
+      "success": "금고가 삭제되었습니다."
+    }
+  },
   "create_first_password": "타사 비밀번호 금고 연결",
   "create_password_help": "타사 비밀번호 금고를 선택하면, 클릭 한 번으로 에이전트에게 권한을 줄 수 있습니다.",
   "client_id": "Client ID",
@@ -507,8 +535,6 @@
   "master_password": "마스터 비밀번호",
   "server_url": "서버 URL",
   "service_account_token": "서비스 계정 토큰",
-  "err_create_password_failed": "연결 실패. 나중에 다시 시도하세요.",
-  "success_create_password": "연결되었습니다.",
   "select_password": "금고 선택",
   "no_passwords_available": "연결된 금고가 없습니다. ",
   "err_fetch_passwords": "불러오기 실패. 나중에 다시 시도하세요.",

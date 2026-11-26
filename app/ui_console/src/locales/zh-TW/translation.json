@@ -81,17 +81,39 @@
   "optional": "選填",
   "channel": "頻道",
   "used_by": "已連結的沙箱",
-  "delete_model": "刪除模型",
-  "create_model": "連接 AI 模型",
-  "delete_connector": "刪除連接設定",
-  "create_connector": "連接通訊應用程式",
+  "Models": {
+    "create": {
+      "title": "連接 AI 模型",
+      "failed": "無法建立模型，請稍後再試。",
+      "conflict": "此模型已新增過。",
+      "success": "已建立新模型。"
+    },
+    "delete": {
+      "title": "刪除模型",
+      "prompt": "確定要刪除模型 <b>{{subject}}</b> 嗎？",
+      "failed": "無法刪除模型，請稍後再試。",
+      "success": "已刪除模型。"
+    }
+  },
+  "Connectors": {
+    "create": {
+      "title": "連接通訊應用程式",
+      "failed": "無法連接通訊應用程式，請稍後再試。",
+      "conflict": "此憑證已在使用中，請勿重複連接。",
+      "success": "已連接通訊應用程式。"
+    },
+    "delete": {
+      "title": "刪除連接設定",
+      "prompt": "確定要刪除連接設定 <b>{{subject}}</b> 嗎？",
+      "failed": "無法刪除連接設定，請稍後再試。",
+      "success": "已刪除連接設定。"
+    }
+  },
   "create_connector_help": "選擇供應商後，輸入 Bot Token 和頻道。名稱預設為供應商名稱。",
   "recommended": "推薦",
   "create_slack_connector_help": "將資訊清單複製到 Slack 並建立機器人應用程式，然後輸入 Slack Bot Token、App Token 和允許的使用者 ID。",
   "create_buzz_connector_help": "請輸入 Buzz 社群的中繼 URL，以及該社群成員身分對應的 Nostr 私鑰。頻道留空表示監聽所有已加入的頻道。",
   "slack_manifest": "Slack App 資訊清單",
-  "confirm_delete_model_prompt": "確定要刪除模型 <b>{{subject}}</b> 嗎？",
-  "confirm_delete_connector_prompt": "確定要刪除連接設定 <b>{{subject}}</b> 嗎？",
   "sandbox": "沙箱",
   "worktree": "工作樹",
   "enter_worktree_name": "請輸入新工作樹的名稱。",
@@ -139,6 +161,7 @@
   "err_create_sandbox_failed": "無法建立沙箱，請稍後再試。",
   "patient_wait_sandbox_ready": "建立沙箱最多可能需要 5 分鐘，請耐心等候！",
   "err_create_worktree_failed": "無法建立工作樹，請稍後再試。",
+  "err_create_worktree_conflict": "已有同名工作樹。",
   "cancel": "取消",
   "confirm": "確認",
   "confirm_delete_orphan_storage_prompt": "確定要永久刪除沙箱 <b>{{subject}}</b> 的備份檔案嗎？此操作無法復原。",
@@ -163,29 +186,20 @@
   "change_email": "變更電子郵件",
   "err_load_provisions_failed": "無法取得沙箱資訊，請稍後再試。",
   "err_rename_failed": "重新命名失敗，請稍後再試。",
+  "err_rename_conflict": "此名稱已被使用。",
   "err_refresh_failed": "重新整理失敗，請稍後再試。",
-  "err_create_model_failed": "無法建立模型，請稍後再試。",
-  "err_create_model_conflict": "此模型已新增過。",
-  "err_create_connector_failed": "無法連接通訊應用程式，請稍後再試。",
-  "err_create_connector_conflict": "此憑證已在使用中，請勿重複連接。",
   "err_fetch_slack_manifest": "無法取得 Slack App 資訊清單，請稍後再試。",
   "err_field_required": "必須填寫 {{field}}。",
   "err_field_invalid": "{{field}} 格式無效。",
   "err_oauth_pending": "登入尚未確認，請在開啟的頁面中確認後重試。",
   "err_oauth_finish_failed": "登入失敗：{{detail}}",
   "err_oauth_start_failed": "無法開始登入，請稍後再試。",
-  "err_delete_model_failed": "無法刪除模型，請稍後再試。",
-  "err_delete_connector_failed": "無法刪除連接設定，請稍後再試。",
-  "success_create_model": "已建立新模型。",
-  "success_create_connector": "已連接通訊應用程式。",
   "weixin_qr_bind": "綁定微信",
   "weixin_qr_help": "微信使用 QR Code 登入。請在下一步使用 WeChat 應用程式掃描 QR Code。",
   "weixin_qr_starting": "正在準備微信 QR Code…",
   "weixin_qr_waiting": "請使用 WeChat 掃描此 QR Code，並在應用程式中確認。",
   "weixin_qr_scanned": "已掃描 QR Code，正在等待確認…",
   "weixin_qr_confirmed": "已確認，正在儲存連接設定…",
-  "success_delete_model": "已刪除模型。",
-  "success_delete_connector": "已刪除連接設定。",
   "success_delete_sandbox": "已刪除沙箱。",
   "success_delete_bkt": "已刪除備份儲存空間。",
   "error": "錯誤",
@@ -276,6 +290,7 @@
   "prompt": "提示詞",
   "create_database": "建立資料庫",
   "err_create_database_failed": "無法建立資料庫，請稍後再試。",
+  "err_create_database_conflict": "已有同名資料庫。",
   "err_fetch_connectors": "無法取得通訊應用程式清單，請稍後再試。",
   "no_available_options": "沒有可用選項",
   "no_data": "暫無資料",
@@ -499,7 +514,20 @@
   "connect_passwords": "密碼庫授權",
   "send_password_grant": "授權",
   "connect_passwords_description": "為 AI 助手連接第三方密碼庫，讓助手能夠填寫密碼庫裡的密碼而不洩露到環境和上下文。",
-  "create_password": "連接密碼庫",
+  "Passwords": {
+    "create": {
+      "title": "連接密碼庫",
+      "failed": "連接失敗，請稍後再試。",
+      "conflict": "此密碼庫已新增過。",
+      "success": "已連接。"
+    },
+    "delete": {
+      "title": "刪除密碼庫",
+      "prompt": "確定要刪除密碼庫 <b>{{subject}}</b> 嗎？",
+      "failed": "無法刪除密碼庫，請稍後再試。",
+      "success": "已刪除密碼庫。"
+    }
+  },
   "create_first_password": "連接第三方密碼庫",
   "create_password_help": "選擇第三方密碼庫連接，之後可以一鍵授權助手。",
   "client_id": "Client ID",
@@ -507,8 +535,6 @@
   "master_password": "主密碼",
   "server_url": "伺服器位址",
   "service_account_token": "服務帳戶權杖",
-  "err_create_password_failed": "連接失敗，請稍後再試。",
-  "success_create_password": "已連接。",
   "select_password": "選擇密碼庫",
   "no_passwords_available": "尚未連接任何密碼庫。",
   "err_fetch_passwords": "載入失敗，請稍後再試。",

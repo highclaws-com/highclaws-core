@@ -81,17 +81,39 @@
   "optional": "optional",
   "channel": "Channel",
   "used_by": "Linked Sandboxes",
-  "delete_model": "Delete Model",
-  "create_model": "Connect AI Model",
-  "delete_connector": "Delete Connector",
-  "create_connector": "Create Connector",
+  "Models": {
+    "create": {
+      "title": "Connect AI Model",
+      "failed": "Failed to create model, please try again later.",
+      "conflict": "This model was already added.",
+      "success": "New model created."
+    },
+    "delete": {
+      "title": "Delete Model",
+      "prompt": "Are you sure you want to delete the model <b>{{subject}}</b>?",
+      "failed": "Failed to delete model, please try again later.",
+      "success": "Model deleted."
+    }
+  },
+  "Connectors": {
+    "create": {
+      "title": "Create Connector",
+      "failed": "Failed to create connector, please try again later.",
+      "conflict": "This connector credential is already in use.",
+      "success": "New connector created."
+    },
+    "delete": {
+      "title": "Delete Connector",
+      "prompt": "Are you sure you want to delete the connector <b>{{subject}}</b>?",
+      "failed": "Failed to delete connector, please try again later.",
+      "success": "Connector deleted."
+    }
+  },
   "create_connector_help": "Select a provider, then enter the bot token and channel. The name defaults to the provider.",
   "recommended": "Recommended",
   "create_slack_connector_help": "Copy the manifest into Slack and create the bot app, then enter the Slack bot token, app token, and allowed user IDs.",
   "create_buzz_connector_help": "Enter the Buzz community relay URL and the Nostr private key of an identity that is already a member of that community. Leave the channels empty to watch every joined channel.",
   "slack_manifest": "Slack App Manifest",
-  "confirm_delete_model_prompt": "Are you sure you want to delete the model <b>{{subject}}</b>?",
-  "confirm_delete_connector_prompt": "Are you sure you want to delete the connector <b>{{subject}}</b>?",
   "sandbox": "Sandbox",
   "worktree": "Worktree",
   "create_worktree": "Create Worktree",
@@ -137,6 +159,7 @@
   "err_create_sandbox_failed": "Failed to create sandbox, please try again later.",
   "patient_wait_sandbox_ready": "Creating a sandbox can take up to 5 minutes.",
   "err_create_worktree_failed": "Failed to create worktree, please try again later.",
+  "err_create_worktree_conflict": "A worktree with this name already exists.",
   "enter_worktree_name": "Enter a name for the new worktree.",
   "enter_database_name": "Enter a name for the new database. Note: this name cannot be changed later!",
   "cancel": "Cancel",
@@ -163,29 +186,20 @@
   "change_email": "Change Email",
   "err_load_provisions_failed": "Unable to get sandbox information. Please try again later.",
   "err_rename_failed": "Failed to rename, please try again later.",
+  "err_rename_conflict": "This name is already used.",
   "err_refresh_failed": "Failed to refresh, please try again later.",
-  "err_create_model_failed": "Failed to create model, please try again later.",
-  "err_create_model_conflict": "This model was already added.",
-  "err_create_connector_failed": "Failed to create connector, please try again later.",
-  "err_create_connector_conflict": "This connector credential is already in use.",
   "err_fetch_slack_manifest": "Failed to fetch Slack app manifest, please try again later.",
   "err_field_required": "{{field}} is required.",
   "err_field_invalid": "{{field}} format is invalid.",
   "err_oauth_pending": "Sign-in is not approved yet. Approve it on the opened page and try again.",
   "err_oauth_finish_failed": "Sign-in failed: {{detail}}",
   "err_oauth_start_failed": "Failed to start sign-in, please try again later.",
-  "err_delete_model_failed": "Failed to delete model, please try again later.",
-  "err_delete_connector_failed": "Failed to delete connector, please try again later.",
-  "success_create_model": "New model created.",
-  "success_create_connector": "New connector created.",
   "weixin_qr_bind": "Bind Weixin",
   "weixin_qr_help": "Weixin uses QR login. Please scan the QR code with the WeChat app in the next step.",
   "weixin_qr_starting": "Preparing Weixin QR code...",
   "weixin_qr_waiting": "Scan this QR code with WeChat and confirm in the app.",
   "weixin_qr_scanned": "QR scanned. Waiting for confirmation...",
   "weixin_qr_confirmed": "Confirmed. Saving connector...",
-  "success_delete_model": "Model deleted.",
-  "success_delete_connector": "Connector deleted.",
   "success_delete_sandbox": "Sandbox deleted.",
   "success_delete_bkt": "Backup storage deleted.",
   "error": "Error",
@@ -276,6 +290,7 @@
   "prompt": "Prompt",
   "create_database": "Create Database",
   "err_create_database_failed": "Failed to create database, please try again later.",
+  "err_create_database_conflict": "A database with this name already exists.",
   "err_fetch_connectors": "Failed to fetch connectors, please try again later.",
   "no_available_options": "No available options",
   "no_data": "No data",
@@ -499,7 +514,20 @@
   "connect_passwords": "Grant Vault Access",
   "send_password_grant": "Grant",
   "connect_passwords_description": "Connect a third-party password vault so your AI assistants can fill in passwords stored in the vault without leaking them into the environment or context.",
-  "create_password": "Connect Password Vault",
+  "Passwords": {
+    "create": {
+      "title": "Connect Password Vault",
+      "failed": "Connection failed. Try again later.",
+      "conflict": "This vault has already been added.",
+      "success": "Connected."
+    },
+    "delete": {
+      "title": "Delete Vault",
+      "prompt": "Are you sure you want to delete the vault <b>{{subject}}</b>?",
+      "failed": "Failed to delete vault, please try again later.",
+      "success": "Vault deleted."
+    }
+  },
   "create_first_password": "Connect a third-party password vault",
   "create_password_help": "Select a third-party password vault, then grant AI assistants access in one click.",
   "client_id": "Client ID",
@@ -507,8 +535,6 @@
   "master_password": "Master Password",
   "server_url": "Server URL",
   "service_account_token": "Service Account Token",
-  "err_create_password_failed": "Connection failed. Try again later.",
-  "success_create_password": "Connected.",
   "select_password": "Select vaults",
   "no_passwords_available": "No vaults connected yet. ",
   "err_fetch_passwords": "Failed to load. Try again later.",

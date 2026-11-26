@@ -81,17 +81,39 @@
   "optional": "opcional",
   "channel": "Canal",
   "used_by": "Sandboxes vinculados",
-  "delete_model": "Excluir modelo",
-  "create_model": "Conectar modelo de IA",
-  "delete_connector": "Excluir conector",
-  "create_connector": "Criar conector",
+  "Models": {
+    "create": {
+      "title": "Conectar modelo de IA",
+      "failed": "Não foi possível criar o modelo. Tente novamente mais tarde.",
+      "conflict": "Este modelo já foi adicionado.",
+      "success": "Novo modelo criado."
+    },
+    "delete": {
+      "title": "Excluir modelo",
+      "prompt": "Tem certeza de que deseja excluir o modelo <b>{{subject}}</b>?",
+      "failed": "Não foi possível excluir o modelo. Tente novamente mais tarde.",
+      "success": "Modelo excluído."
+    }
+  },
+  "Connectors": {
+    "create": {
+      "title": "Criar conector",
+      "failed": "Não foi possível criar o conector. Tente novamente mais tarde.",
+      "conflict": "Esta credencial de conector já está em uso.",
+      "success": "Novo conector criado."
+    },
+    "delete": {
+      "title": "Excluir conector",
+      "prompt": "Tem certeza de que deseja excluir o conector <b>{{subject}}</b>?",
+      "failed": "Não foi possível excluir o conector. Tente novamente mais tarde.",
+      "success": "Conector excluído."
+    }
+  },
   "create_connector_help": "Selecione um provedor e insira o token do bot e o canal. O nome usa o provedor por padrão.",
   "recommended": "Recomendado",
   "create_slack_connector_help": "Copie o manifesto para o Slack e crie o aplicativo de bot. Em seguida, insira o token do bot Slack, o token do aplicativo e os IDs dos usuários permitidos.",
   "create_buzz_connector_help": "Informe a URL do relay da comunidade Buzz e a chave privada Nostr de uma identidade que já seja membro dessa comunidade. Deixe os canais vazios para observar todos os canais em que você entrou.",
   "slack_manifest": "Manifesto do aplicativo Slack",
-  "confirm_delete_model_prompt": "Tem certeza de que deseja excluir o modelo <b>{{subject}}</b>?",
-  "confirm_delete_connector_prompt": "Tem certeza de que deseja excluir o conector <b>{{subject}}</b>?",
   "sandbox": "Sandbox",
   "worktree": "Worktree",
   "enter_worktree_name": "Digite um nome para o novo worktree.",
@@ -139,6 +161,7 @@
   "err_create_sandbox_failed": "Não foi possível criar o sandbox. Tente novamente mais tarde.",
   "patient_wait_sandbox_ready": "A criação do sandbox pode levar até 5 minutos. Aguarde!",
   "err_create_worktree_failed": "Não foi possível criar o worktree. Tente novamente mais tarde.",
+  "err_create_worktree_conflict": "Já existe um worktree com este nome.",
   "cancel": "Cancelar",
   "confirm": "Confirmar",
   "confirm_delete_orphan_storage_prompt": "Tem certeza de que deseja excluir permanentemente os arquivos de backup do sandbox <b>{{subject}}</b>? Esta ação não pode ser desfeita.",
@@ -163,29 +186,20 @@
   "change_email": "Alterar e-mail",
   "err_load_provisions_failed": "Não foi possível obter as informações do sandbox. Tente novamente mais tarde.",
   "err_rename_failed": "Não foi possível renomear. Tente novamente mais tarde.",
+  "err_rename_conflict": "Este nome já está em uso.",
   "err_refresh_failed": "Não foi possível atualizar. Tente novamente mais tarde.",
-  "err_create_model_failed": "Não foi possível criar o modelo. Tente novamente mais tarde.",
-  "err_create_model_conflict": "Este modelo já foi adicionado.",
-  "err_create_connector_failed": "Não foi possível criar o conector. Tente novamente mais tarde.",
-  "err_create_connector_conflict": "Esta credencial de conector já está em uso.",
   "err_fetch_slack_manifest": "Não foi possível buscar o manifesto do aplicativo Slack. Tente novamente mais tarde.",
   "err_field_required": "{{field}} é obrigatório.",
   "err_field_invalid": "O formato de {{field}} é inválido.",
   "err_oauth_pending": "O login ainda não foi aprovado. Aprove-o na página aberta e tente novamente.",
   "err_oauth_finish_failed": "Falha no login: {{detail}}",
   "err_oauth_start_failed": "Não foi possível iniciar o login, tente novamente mais tarde.",
-  "err_delete_model_failed": "Não foi possível excluir o modelo. Tente novamente mais tarde.",
-  "err_delete_connector_failed": "Não foi possível excluir o conector. Tente novamente mais tarde.",
-  "success_create_model": "Novo modelo criado.",
-  "success_create_connector": "Novo conector criado.",
   "weixin_qr_bind": "Vincular Weixin",
   "weixin_qr_help": "O Weixin usa login por QR. No próximo passo, leia o código QR com o aplicativo WeChat.",
   "weixin_qr_starting": "Preparando o código QR do Weixin...",
   "weixin_qr_waiting": "Leia este código QR com o WeChat e confirme no aplicativo.",
   "weixin_qr_scanned": "Código QR lido. Aguardando confirmação...",
   "weixin_qr_confirmed": "Confirmado. Salvando conector...",
-  "success_delete_model": "Modelo excluído.",
-  "success_delete_connector": "Conector excluído.",
   "success_delete_sandbox": "Sandbox excluído.",
   "success_delete_bkt": "Armazenamento de backup excluído.",
   "error": "Erro",
@@ -276,6 +290,7 @@
   "prompt": "Prompt",
   "create_database": "Criar banco de dados",
   "err_create_database_failed": "Não foi possível criar o banco de dados. Tente novamente mais tarde.",
+  "err_create_database_conflict": "Já existe um banco de dados com este nome.",
   "err_fetch_connectors": "Não foi possível buscar os conectores. Tente novamente mais tarde.",
   "no_available_options": "Não há opções disponíveis",
   "no_data": "Sem dados",
@@ -499,7 +514,20 @@
   "connect_passwords": "Dar acesso a cofres",
   "send_password_grant": "Conceder",
   "connect_passwords_description": "Conecte um cofre de senhas de terceiros aos seus agentes de IA para que eles possam preencher as senhas armazenadas no cofre sem vazá-las para o ambiente ou o contexto.",
-  "create_password": "Conectar cofre de senhas",
+  "Passwords": {
+    "create": {
+      "title": "Conectar cofre de senhas",
+      "failed": "Falha ao conectar. Tente mais tarde.",
+      "conflict": "Este cofre já foi adicionado.",
+      "success": "Conectado."
+    },
+    "delete": {
+      "title": "Excluir cofre",
+      "prompt": "Tem certeza de que deseja excluir o cofre <b>{{subject}}</b>?",
+      "failed": "Não foi possível excluir o cofre. Tente novamente mais tarde.",
+      "success": "Cofre excluído."
+    }
+  },
   "create_first_password": "Conectar um cofre de senhas de terceiros",
   "create_password_help": "Selecione um cofre de senhas de terceiros e depois dê acesso aos agentes com um clique.",
   "client_id": "Client ID",
@@ -507,8 +535,6 @@
   "master_password": "Senha mestra",
   "server_url": "URL do servidor",
   "service_account_token": "Token da conta de serviço",
-  "err_create_password_failed": "Falha ao conectar. Tente mais tarde.",
-  "success_create_password": "Conectado.",
   "select_password": "Selecionar cofres",
   "no_passwords_available": "Nenhum cofre conectado ainda. ",
   "err_fetch_passwords": "Falha ao carregar. Tente mais tarde.",
