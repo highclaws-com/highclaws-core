@@ -59,7 +59,7 @@
             </div>
           </template>
           <template #body="slotProps">
-            <span>{{ modelProviderLabel(slotProps.data) }}</span>
+            <span>{{ slotProps.data.provider }}</span>
           </template>
         </Column>
 
@@ -600,7 +600,6 @@ const onTabChange = () => {
 }
 
 // --- Formatters ---
-const modelProviderLabel = (item) => `${item.provider}/${String(item.model_id).split('/').pop()}`
 const hasMoreUsedBy = (item) => (item.used_by?.length || 0) < (item.used_by_total || 0)
 const currentUserUid = ref(null)
 const usedByTagLabel = (value) => (
@@ -836,10 +835,6 @@ const debugSorted = (source) => {
     let valA = a[sortField.value]
     let valB = b[sortField.value]
     if (sortField.value === 'name' || sortField.value === 'provider') {
-      if (sortField.value === 'provider') {
-        valA = activeTabKey.value === 'Models' ? modelProviderLabel(a) : a.provider
-        valB = activeTabKey.value === 'Models' ? modelProviderLabel(b) : b.provider
-      }
       valA = (valA || '').toLowerCase()
       valB = (valB || '').toLowerCase()
       return sortOrder.value * valA.localeCompare(valB)
