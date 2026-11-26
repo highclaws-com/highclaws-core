@@ -276,8 +276,15 @@
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <template v-if="activeTabKey === 'Models'">
             <div class="flex flex-col gap-1">
-              <label for="model_provider">{{ tr('provider') }}</label>
-              <Select id="model_provider" v-model="createForm.provider" :options="modelProviderOptions" optionLabel="label" optionValue="value" @change="onProviderChange">
+              <label id="model_provider">{{ tr('provider') }}</label>
+              <Select
+                aria-labelledby="model_provider"
+                v-model="createForm.provider"
+                :options="modelProviderOptions"
+                optionLabel="label"
+                optionValue="value"
+                @change="onProviderChange"
+              >
               <template #value="slotProps">
                 <div v-if="slotProps.value" class="flex items-center gap-2">
                   <template v-if="!modelProviderIcon(slotProps.value).startsWith('pi ')">
@@ -353,8 +360,15 @@
 
           <template v-else>
             <div class="flex flex-col gap-1">
-              <label for="connector_provider">{{ tr('provider') }}</label>
-              <Select id="connector_provider" v-model="createForm.provider" :options="activeProviderOptions" optionLabel="label" optionValue="value" @change="onProviderChange">
+              <label id="connector_provider">{{ tr('provider') }}</label>
+              <Select
+                aria-labelledby="connector_provider"
+                v-model="createForm.provider"
+                :options="activeProviderOptions"
+                optionLabel="label"
+                optionValue="value"
+                @change="onProviderChange"
+              >
               <template #value="slotProps">
                 <div v-if="slotProps.value" class="flex items-center gap-2">
                   <template v-if="!connectorProviderIcon(slotProps.value).startsWith('pi ')">
