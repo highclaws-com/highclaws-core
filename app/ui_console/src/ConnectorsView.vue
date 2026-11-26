@@ -1047,19 +1047,22 @@ const isKeyDisabled = (keyName, keyDef) => {
 const tabMessageKeys = {
   Models: {
     header: 'create_model', help: '',
-    createError: 'err_create_model_failed', createSuccess: 'success_create_model',
+    createError: 'err_create_model_failed', createConflict: 'err_create_model_conflict',
+    createSuccess: 'success_create_model',
     deleteHeader: 'delete_model', deletePrompt: 'confirm_delete_model_prompt',
     deleteError: 'err_delete_model_failed', deleteSuccess: 'success_delete_model',
   },
   Connectors: {
     header: 'create_connector', help: 'create_connector_help',
-    createError: 'err_create_connector_failed', createSuccess: 'success_create_connector',
+    createError: 'err_create_connector_failed', createConflict: 'err_create_connector_conflict',
+    createSuccess: 'success_create_connector',
     deleteHeader: 'delete_connector', deletePrompt: 'confirm_delete_connector_prompt',
     deleteError: 'err_delete_connector_failed', deleteSuccess: 'success_delete_connector',
   },
   Passwords: {
     header: 'create_password', help: 'create_password_help',
-    createError: 'err_create_password_failed', createSuccess: 'success_create_password',
+    createError: 'err_create_password_failed', createConflict: 'err_create_connector_conflict',
+    createSuccess: 'success_create_password',
     deleteHeader: 'delete_connector', deletePrompt: 'confirm_delete_connector_prompt',
     deleteError: 'err_delete_connector_failed', deleteSuccess: 'success_delete_connector',
   },
@@ -1158,10 +1161,8 @@ const nameSchema = z.string()
   .regex(/^[\w\-/.:]+$/, { message: 'err_connector_name_invalid_format' })
 
 const dialogErrorMessage = (error, dialogState) => {
-  if (dialogState === createForm && activeTabKey.value !== 'Models') {
-    if (error?.response?.status === 409) {
-      return tr('err_create_connector_conflict')
-    }
+  if (dialogState === createForm && error?.response?.status === 409) {
+    return tr(tabKeys().createConflict)
   }
 
   return tr(dialogState.errorKey)
