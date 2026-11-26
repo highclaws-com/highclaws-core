@@ -27,6 +27,7 @@ CODEX_API_URL = "https://chatgpt.com/backend-api/codex"
 XAI_API_URL = "https://api.x.ai/v1"
 DEVICE_CODE_GRANT_TYPE = "urn:ietf:params:oauth:grant-type:device_code"
 MODEL_TEST_PROMPT = "Reply with only the word OK."
+USER_AGENT = "HermesAgent/1.0"
 REQUEST_TIMEOUT_SECONDS = 20
 SESSION_TTL_SECONDS = 10 * 60
 
@@ -103,7 +104,11 @@ def _request(
     accept: str = "application/json",
     extra_headers: dict[str, str] | None = None,
 ) -> str | None:
-    headers = {"Accept": accept, **(extra_headers or {})}
+    headers = {
+        "Accept": accept,
+        "User-Agent": USER_AGENT,
+        **(extra_headers or {}),
+    }
     data = None
     if form is not None:
         data = urllib.parse.urlencode(form).encode("utf-8")

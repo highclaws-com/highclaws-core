@@ -17,7 +17,7 @@ from psycopg.rows import dict_row
 
 import adaptors
 import schema
-from oauth_plugin import MODEL_TEST_PROMPT, router as oauth_router
+from oauth_plugin import MODEL_TEST_PROMPT, USER_AGENT, router as oauth_router
 from weixin_plugin import router as weixin_router
 
 DB_URL = os.environ.get("DB_URL")
@@ -434,6 +434,7 @@ def request_model_provider(payload: ModelIdsPayload, path: str, body: dict | Non
         headers={
             "Authorization": f"Bearer {payload.api_key}",
             "Content-Type": "application/json",
+            "User-Agent": USER_AGENT,
         },
     )
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({
