@@ -405,6 +405,7 @@ services:
       - |
         magpie plugin add @magpie-community/opencode-agy-cli-auth
         magpie claude-code install --yes
+        magpie claude-code runs 3
         exec magpie serve --web=0.0.0.0:3430
     environment: &model_oauth_env
       MAGPIE_WEB_KEY: ${MODEL_POOL_MANAGEMENT_PASSWORD}
