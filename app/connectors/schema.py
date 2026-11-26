@@ -37,8 +37,6 @@ SCHEMA: dict[str, list[dict[str, Any]]] = {
         _token_model("openrouter", "OpenRouter", r"^.+/.+$"),
         _token_model("opencode-go", "OpenCode Go", r"^.+$"),
         _token_model("commandcode", "Command Code", r"^.+$"),
-        _token_model("nous", "Nous Research", r"^.+/.+$"),
-        _token_model("opencode-zen", "OpenCode Zen", r"^.+$"),
         {
             "provider": "openai-codex",
             "label": "OpenAI Codex (OAuth)",
@@ -69,6 +67,8 @@ SCHEMA: dict[str, list[dict[str, Any]]] = {
             },
         },
         _token_model("highclaws", "HighClaws", r"^.+$"),
+        _token_model("nous", "Nous Research", r"^.+/.+$"),
+        _token_model("opencode-zen", "OpenCode Zen", r"^.+$"),
         _token_model("mimo-tokenplan", "Mimo (Token Plan)", r"^.+$"),
     ],
     "connectors": [
