@@ -1,6 +1,6 @@
 // Formatters shared across ui_console views.
 import dayjs from 'dayjs'
-import i18next from 'i18next'
+import { useTranslation } from 'i18next-vue'
 
 // Compact count: 2949232 -> '2.9M', 317000 -> '317K', 0 -> zero ('0' by default).
 export const formatBigCount = (value, zero = '0') => {
@@ -12,17 +12,23 @@ export const formatBigCount = (value, zero = '0') => {
   return `${compact}${units[i]}`
 }
 
-// Relative time, e.g. '5 minutes ago'.
-export const formatTimeAgo = (date) => {
-  if (!date) return ''
-  // Accessing i18next.language triggers reactivity on language change
-  const _lang = i18next.language
-  return dayjs(date).fromNow()
-}
+export const useTimeFormat = () => {
+  const { i18next } = useTranslation()
 
-// Full local date and time in the UI language.
-export const formatDetailedTime = (date) => {
-  if (!date) return ''
-  return new Date(date).toLocaleString(i18next.language)
+  // Relative time, e.g. '5 minutes ago'.
+  const formatTimeAgo = (date) => {
+    if (!date) return ''
+    // Accessing i18next.language triggers reactivity on language change
+    const _lang = i18next.language
+    return dayjs(date).fromNow()
+  }
+
+  // Full local date and time in the UI language.
+  const formatDetailedTime = (date) => {
+    if (!date) return ''
+    return new Date(date).toLocaleString(i18next.language)
+  }
+
+  return { formatTimeAgo, formatDetailedTime }
 }
 

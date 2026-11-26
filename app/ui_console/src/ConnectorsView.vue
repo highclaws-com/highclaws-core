@@ -521,7 +521,7 @@ import { ref, reactive, computed, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
 import { useTranslation } from 'i18next-vue'
-import { formatTimeAgo, formatDetailedTime } from './components/format.js'
+import { useTimeFormat } from './components/format.js'
 import Toolbar from 'primevue/toolbar'
 import Button from 'primevue/button'
 import DataTable from 'primevue/datatable'
@@ -561,6 +561,7 @@ import passwordsPlaceholder from './assets/passwords-placeholder.png'
 import ActionMenu from './components/ActionMenu.vue'
 
 const { t, i18next } = useTranslation()
+const { formatTimeAgo, formatDetailedTime } = useTimeFormat()
 const toast = useToast()
 const route = useRoute()
 const router = useRouter()

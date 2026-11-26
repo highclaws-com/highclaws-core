@@ -993,7 +993,7 @@ import highclawsIcon from './assets/highclaws.svg'
 import sandboxPlaceholder from './assets/sandbox-placeholder.png'
 
 import SandboxUsageDialog from './components/SandboxUsageDialog.vue'
-import { formatBigCount, formatTimeAgo, formatDetailedTime } from './components/format.js'
+import { formatBigCount, useTimeFormat } from './components/format.js'
 
 const provisionApiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
 const connectorsApiPrefix = import.meta.env.VITE_CONNECTORS_API_PREFIX
@@ -1001,6 +1001,7 @@ const personaPromptWordPattern = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uac00
 const supportedTimezones = Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : []
 
 const { t, i18next } = useTranslation()
+const { formatTimeAgo, formatDetailedTime } = useTimeFormat()
 const toast = useToast()
 const router = useRouter()
 const createSandboxDialog = ref()
