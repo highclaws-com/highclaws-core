@@ -2,6 +2,7 @@ import os
 import re
 import json
 import hashlib
+import secrets
 import tomllib
 import urllib.error
 import urllib.request
@@ -435,6 +436,7 @@ def request_model_provider(payload: ModelIdsPayload, path: str, body: dict | Non
             "Authorization": f"Bearer {payload.api_key}",
             "Content-Type": "application/json",
             "User-Agent": USER_AGENT,
+            "x-opencode-session": secrets.token_hex(16),
         },
     )
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({
