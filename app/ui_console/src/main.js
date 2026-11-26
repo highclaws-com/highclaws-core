@@ -174,6 +174,10 @@ app.use(PrimeVue, {
         options: {
             darkModeSelector: '.p-dark',
         }
+    },
+    locale: {
+        emptyMessage: '',
+        emptyFilterMessage: ''
     }
 })
 
