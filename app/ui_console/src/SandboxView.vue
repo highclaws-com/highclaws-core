@@ -1596,8 +1596,15 @@ const stopEditing = async (node) => {
     return
   }
 
+  // Vue redraws only when a watched object changes. A worktree's node.data is
+  // watched, but a sandbox's node.data is a plain copy made by `nodes`, so
+  // for a sandbox we change its rawProvisions entry instead.
+  const owner = node.data.type === 'sandbox'
+    ? rawProvisions.value.find(p => p.provision_id === node.data.provision_id)
+    : node.data
+
   try {
-    node.data.name = newName
+    owner.name = newName
     if (node.data.type === 'worktree') {
       await axios.post(`${node.data.hostUrl}/mgr/api/v1/rename/${oldName}/${newName}`, null, {
         headers: { 'Accept': 'application/json' },
@@ -1612,7 +1619,7 @@ const stopEditing = async (node) => {
     }, 1000)
 
   } catch (error) {
-    node.data.name = oldName
+    owner.name = oldName
     console.error("Rename failed:", error)
     toast.add({
       severity: 'error',
