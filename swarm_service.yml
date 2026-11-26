@@ -705,10 +705,9 @@ services:
     build:
       context: ./app/connectors
       dockerfile: Dockerfile
-      additional_contexts:
-        model_proxy: ./app/sandbox_model_proxy
     volumes:
       - ./secrets/models:/models:ro
+      - ./app/sandbox_model_proxy/clawshell.toml:/app/clawshell.toml:ro
     environment:
       - PYTHONUNBUFFERED=1
       - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
