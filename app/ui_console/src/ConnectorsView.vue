@@ -461,7 +461,13 @@
             </template>
           </template>
 
-          <Message v-if="createForm.error" size="small" severity="error" variant="simple">
+          <Message
+            v-if="createForm.error"
+            size="small"
+            severity="error"
+            variant="simple"
+            style="overflow-x: auto; white-space: pre;"
+          >
             {{ createForm.error }}
           </Message>
           <Message v-else-if="createForm.modelSetup?.modelTested" size="small" severity="success" icon="pi pi-check-circle">
@@ -1255,7 +1261,7 @@ const createForm = reactive({
 })
 
 const upstreamErrorDetail = (error) => (
-  String(error?.response?.data?.detail || error.message).slice(0, 300)
+  String(error?.response?.data?.detail || error.message)
 )
 
 class ModelSetup {
