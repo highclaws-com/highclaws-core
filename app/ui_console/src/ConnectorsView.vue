@@ -337,7 +337,7 @@
                     editable
                     :loading="createForm.modelSetup.modelIdsLoading"
                     :invalid="createForm.errorField === keyName"
-                    @before-show="createForm.modelSetup.loadModelIds()"
+                    @focus="createForm.modelSetup.loadModelIds()"
                   />
                   <InputText
                     v-else
