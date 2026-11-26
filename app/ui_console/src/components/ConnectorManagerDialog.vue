@@ -38,8 +38,6 @@
               filter
               :selectionLimit="maxRidsPerReload"
               :placeholder="$t(i18nKeys.select)"
-              :emptyMessage="$t('no_available_options')"
-              :emptyFilterMessage="$t('no_available_options')"
               :disabled="loading"
               showClear
               fluid

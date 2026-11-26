@@ -50,7 +50,6 @@
           :disabled="form.initializing || form.restoreAgents"
           optionLabel="name"
           :placeholder="$t('select_initial_model_note')"
-          :emptyMessage="$t('no_available_options')"
           class="w-full"
         >
           <template #value="slotProps">

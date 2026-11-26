@@ -55,8 +55,6 @@
               optionValue="id"
               :placeholder="$t('select_model')"
               :disabled="loading"
-              :emptyMessage="$t('no_available_options')"
-              :emptyFilterMessage="$t('no_available_options')"
               showClear
               filter
               fluid

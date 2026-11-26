@@ -276,7 +276,7 @@
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <template v-if="activeTabKey === 'Models'">
             <div class="flex flex-col gap-1">
-              <label id="model_provider">{{ tr('provider') }}</label>
+              <span id="model_provider">{{ tr('provider') }}</span>
               <Select
                 aria-labelledby="model_provider"
                 v-model="createForm.provider"
@@ -360,7 +360,7 @@
 
           <template v-else>
             <div class="flex flex-col gap-1">
-              <label id="connector_provider">{{ tr('provider') }}</label>
+              <span id="connector_provider">{{ tr('provider') }}</span>
               <Select
                 aria-labelledby="connector_provider"
                 v-model="createForm.provider"

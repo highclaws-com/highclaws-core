@@ -446,8 +446,6 @@
               filter
               optionLabel="label"
               :placeholder="$t('select_persona_prompt_preset')"
-              :emptyMessage="$t('no_available_options')"
-              :emptyFilterMessage="$t('no_available_options')"
               :overlayStyle="{ width: 0 }"
               fluid
               :disabled="personaDialog.loading"
@@ -851,7 +849,13 @@
                     rows="7" readonly disabled class="prompt-textarea" />
         </div>
         <div class="flex" style="gap: 2rem; justify-content: center;">
-          <Select v-model="dbInfoDialog.promptLang" :options="dbPromptLangs" optionLabel="name" optionValue="code" :emptyMessage="$t('no_available_options')" style="flex: 0 0 20%; max-width: 14rem;" />
+          <Select
+            v-model="dbInfoDialog.promptLang"
+            :options="dbPromptLangs"
+            optionLabel="name"
+            optionValue="code"
+            style="flex: 0 0 20%; max-width: 14rem;"
+          />
           <Button
             :label="$t('copy')"
             icon="pi pi-copy"
