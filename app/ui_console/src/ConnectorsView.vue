@@ -1087,7 +1087,9 @@ const onCreateClick = () => {
         url: `${apiPrefix}models`,
         data: {
           // The admin's (uid 1) models are shared; "_" hides a new one from users until renamed.
-          name: (currentUserUid.value === 1 ? '_' : '') + modelId.split('/').pop(),
+          name: currentUserUid.value === 1
+            ? '_' + modelId.split('/').pop()
+            : providerOption.value,
           provider: providerOption.value,
           model_id: modelId,
           custom_base_url: customBaseUrl || null,

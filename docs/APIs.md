@@ -81,7 +81,7 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **GET** | `/provision/api/v1/sandbox/reload/{provision_id}`| **JWT** | Returns the row IDs of the `Models`, `Connectors`, or `Passwords` presets (query `table`) bound to an agent profile (query `profile_id`). |
 | **PUT** | `/provision/api/v1/sandbox/{table}/{provision_id}`| **JWT** | Replaces the connector (`table=connectors`) or password manager (`table=passwords`) bindings of the given agent profiles. |
 | **GET** | `/provision/api/v1/sandbox/agents/{provision_id}` | **JWT** | Lists agent profiles. |
-| **PUT** | `/provision/api/v1/sandbox/agents/{provision_id}` | **JWT** | Reconciles all agent profiles and model assignments. |
+| **PUT** | `/provision/api/v1/sandbox/agents/{provision_id}` | **JWT** | Reconciles all agent profiles and model assignments; an agent's optional `model_id` overrides its model row's, except on the admin's shared rows. |
 | **PUT** | `/provision/api/v1/sandbox/persona/{provision_id}`| **JWT** | Updates the AI agent persona. |
 | **POST** | `/provision/api/v1/sandbox/timezone/{provision_id}`| **JWT** | Updates the sandbox timezone. |
 | **GET** | `/provision/api/v1/sandbox/binding/{table}` | **JWT** | Returns the newest live sandbox with `Models`, `Connectors`, or `Passwords` bindings, its host, and the bound names. |
@@ -110,6 +110,7 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **GET** | `/connectors/api/v1/models` | **JWT** | Lists all model configurations registered by the user. |
 | **GET** | `/connectors/api/v1/free_models` | **JWT** | Lists model configurations registered under public user (UID=1). |
 | **POST** | `/connectors/api/v1/models/ids` | **JWT** | Lists the model IDs at the `/v1/models` of `provider`, or of `custom_base_url`, using `api_key`; fetched through Smokescreen. |
+| **GET** | `/connectors/api/v1/models/{row_id}/ids` | **JWT** | Lists the model IDs of the caller's saved model row, using its stored key (the access token for OAuth rows, which may have expired). |
 | **POST** | `/connectors/api/v1/models/test` | **JWT** | Sends a short chat completion to `model_id` at the same base URL as `/models/ids`, through Smokescreen; returns `ok`, or 502 with the upstream error. |
 | **POST** | `/connectors/api/v1/models/oauth/start` | **JWT** | Starts an OAuth login for `provider` (`openai-codex` or `xai-oauth`); returns the sign-in `url`, plus `user_code` for xAI's device login. |
 | **POST** | `/connectors/api/v1/models/oauth/{session_id}/finish` | **JWT** | Ends the login: Codex exchanges the pasted `callback_url`, xAI checks the device approval. Returns `pending`, or `confirmed` with the model `key`. |

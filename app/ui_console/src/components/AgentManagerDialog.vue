@@ -59,6 +59,7 @@
               filter
               fluid
               style="width: 100%;"
+              @change="resetToDefaultModelId(slotProps.data)"
             >
               <template #value="slotProps">
                 <div
@@ -117,6 +118,18 @@
                 </div>
               </template>
             </Select>
+            <Select
+              v-if="getModelById(slotProps.data.model_rid)?.isFree === false"
+              :modelValue="slotProps.data.model_id"
+              @update:modelValue="value => slotProps.data.model_id = value.trim()"
+              :options="slotProps.data.availableModelIds"
+              editable
+              :loading="slotProps.data.availableModelIdsLoading"
+              :disabled="loading"
+              fluid
+              style="width: 100%;"
+              @focus="loadAvailableModelIds(slotProps.data)"
+            />
           </div>
           <div v-else class="agent-card agent-card-add">
             <Button
@@ -201,15 +214,16 @@ const carouselAgents = computed(() => (
 const carouselNumVisible = computed(() => (isNarrowScreen.value ? 1 : 2))
 const getModelById = (id) => models.value.find(m => m.id === id)
 const mockAgents = [
-  { id: 'default', display_name: 'Default Assistant', model_rid: 1 },
-  { id: 'agent-research', display_name: 'Researcher', model_rid: 6 }
+  { id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { model_id: 'openai/gpt-4o' } },
+  { id: 'agent-research', display_name: 'Researcher', model_rid: 6, model: { model_id: 'deepseek/deepseek-r1' } }
 ]
 
 const nameSchema = z.string().trim().min(1).max(64).regex(props.namePattern)
 const agentSchema = z.object({
   id: z.string().nullable(),
   display_name: nameSchema,
-  model_rid: z.number().int().nullable()
+  model_rid: z.number().int().nullable(),
+  model_id: z.string().nullish()
 })
 
 const isNameValid = (agent) => nameSchema.safeParse(agent.display_name).success
@@ -229,8 +243,30 @@ const toDraft = (agent) => ({
   clientKey: agent.id || `new-${++nextClientKey}`,
   id: agent.id,
   display_name: agent.display_name || (agent.id === 'default' ? t('default_agent') : ''),
-  model_rid: agent.model_rid
+  model_rid: agent.model_rid,
+  model_id: agent.model?.model_id,
+  availableModelIds: [],
+  availableModelIdsLoading: false
 })
+
+const resetToDefaultModelId = (agent) => {
+  agent.model_id = getModelById(agent.model_rid)?.model_id
+}
+
+const loadAvailableModelIds = async (agent) => {
+  if (isLayoutDebug) return
+  agent.availableModelIdsLoading = true
+  requestError.value = ''
+  try {
+    const { data } = await axios.get(`${props.connectorsApiPrefix}models/${agent.model_rid}/ids`)
+    agent.availableModelIds = data
+  } catch (err) {
+    console.error('Failed to list model IDs:', err)
+    requestError.value = String(err.response?.data?.detail || err.message)
+  } finally {
+    agent.availableModelIdsLoading = false
+  }
+}
 
 const errorText = (err, fallback) => {
   const code = err.response?.data?.detail?.code
@@ -312,10 +348,11 @@ const save = async () => {
   requestError.value = ''
   try {
     const res = await axios.put(`${props.provisionApiPrefix}sandbox/agents/${provisionId.value}`, {
-      agents: agents.value.map(({ id, display_name, model_rid }) => ({
+      agents: agents.value.map(({ id, display_name, model_rid, model_id }) => ({
         id,
         display_name: display_name.trim(),
-        model_rid
+        model_rid,
+        model_id
       }))
     })
     if (!res.data.reload_job_id) throw new Error(t('err_save_agents'))

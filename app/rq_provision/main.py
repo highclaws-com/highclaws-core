@@ -110,6 +110,7 @@ class AgentPayload(BaseModel):
     id: str | None = None
     display_name: str | None = Field(default=None, max_length=200)
     model_rid: int | None = None
+    model_id: str | None = Field(default=None, max_length=200)
 
 
 @app.post("/api/v1/job/{tier}/{name}")

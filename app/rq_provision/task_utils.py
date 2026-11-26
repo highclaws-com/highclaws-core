@@ -884,18 +884,39 @@ def guard_and_resolve_agent_models(agents, uid):
     if not agents:
         return [{"id": "default", "display_name": None, "model_rid": None, "model": None}]
 
+    # Only agents with a model_rid get a model, so next(models) is called only
+    # for them, and zip(agents, models) would misalign. For example:
+    #
+    #   agents = [
+    #       {"id": "default",    "model_rid": 7},
+    #       {"id": "agent-1a2b", "model_rid": None},
+    #       {"id": "agent-3c4d", "model_rid": 9},
+    #   ]
+    #   models = iter([
+    #       {"id": 7, "provider": "openrouter", ...},
+    #       {"id": 9, "provider": "highclaws", ...},
+    #   ])
+    #
+    #   result = [
+    #       {"id": "default",    "model_rid": 7,    "model": {"id": 7, ...}},
+    #       {"id": "agent-1a2b", "model_rid": None, "model": None},
+    #       {"id": "agent-3c4d", "model_rid": 9,    "model": {"id": 9, ...}},
+    #   ]
     models = iter(db_guard_free_or_user_connectors(
         "Models",
         [agent["model_rid"] for agent in agents if agent.get("model_rid") is not None],
         uid,
     ))
-    return [
-        {
-            **agent,
-            "model": next(models) if agent.get("model_rid") is not None else None,
-        }
-        for agent in agents
-    ]
+    result = []
+    for agent in agents:
+        model = None
+        if agent.get("model_rid") is not None:
+            model = next(models).copy()
+            # The admin's (uid 1) shared models allow only their own model_id.
+            if agent.get("model_id") and model["user_uid"] != 1:
+                model["model_id"] = agent["model_id"]
+        result.append({**agent, "model": model})
+    return result
 
 
 def clear_unavailable_agent_model_rids(agents, user_uid):

@@ -17,6 +17,7 @@ import psycopg
 from psycopg.rows import dict_row
 
 import adaptors
+import oauth_plugin
 import schema
 from oauth_plugin import MODEL_TEST_PROMPT, USER_AGENT, router as oauth_router
 from weixin_plugin import router as weixin_router
@@ -457,6 +458,31 @@ def request_model_provider(payload: ModelIdsPayload, path: str, body: dict | Non
 def list_model_ids(payload: ModelIdsPayload):
     models = request_model_provider(payload, "/v1/models")["data"]
     return sorted(model["id"] for model in models)
+
+
+@app.get("/api/v1/models/{row_id}/ids")
+def list_saved_model_ids(row_id: int, uid: int = Header(alias="X-User-Uid")):
+    with psycopg.connect(DB_URL) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                '''SELECT provider, custom_base_url, auth_method, key
+                    FROM "Models" WHERE id = %s AND user_uid = %s''',
+                (row_id, uid),
+            )
+            row = cur.fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="Record not found or not authorized")
+    if row["auth_method"] == "token":
+        return list_model_ids(ModelIdsPayload(
+            provider=row["provider"],
+            custom_base_url=row["custom_base_url"],
+            api_key=row["key"]["key"],
+        ))
+    else:
+        return oauth_plugin.list_model_ids(oauth_plugin.ModelIdsPayload(
+            provider=row["provider"],
+            access_token=row["key"]["access_token"],
+        ))
 
 
 @app.post("/api/v1/models/test")
