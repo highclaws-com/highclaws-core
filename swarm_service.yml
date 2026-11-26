@@ -408,6 +408,7 @@ services:
         exec magpie serve --web=0.0.0.0:3430
     environment: &model_oauth_env
       MAGPIE_WEB_KEY: ${MODEL_POOL_MANAGEMENT_PASSWORD}
+      AGY_BRIDGE_MAX_PROCS: 3
     volumes:
       - model_oauth_1:/config
     networks:
