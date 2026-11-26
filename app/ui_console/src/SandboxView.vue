@@ -238,8 +238,18 @@
             </template>
             <template v-else-if="slotProps.node.data.type === 'database'">
               <div style="display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap;">
-                <Tag v-for="table in slotProps.node.data.tables" :key="table" :value="table" severity="secondary" rounded></Tag>
-                <i v-if="slotProps.node.data.tables.length < slotProps.node.data.tableCount" class="pi pi-ellipsis-h" style="font-size: 0.8rem; color: var(--p-text-color-secondary); margin-left: 0.125rem;"></i>
+                <Tag
+                  v-for="table in slotProps.node.data.tables.slice(0, 8)"
+                  :key="table"
+                  :value="table"
+                  severity="secondary"
+                  rounded
+                ></Tag>
+                <i
+                  v-if="slotProps.node.data.tables.length > 8"
+                  class="pi pi-ellipsis-h"
+                  style="font-size: 0.8rem; color: var(--p-text-color-secondary); margin-left: 0.125rem;"
+                ></i>
               </div>
             </template>
           </template>
