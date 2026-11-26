@@ -32,104 +32,106 @@
                 <i class="pi pi-times" />
               </Badge>
             </div>
-            <IconField class="w-full">
-              <InputText
-                v-model="slotProps.data.display_name"
-                maxlength="64"
-                :placeholder="$t('assistant_name')"
-                :invalid="!isNameValid(slotProps.data)"
+            <div class="agent-fields">
+              <IconField class="w-full">
+                <InputText
+                  v-model="slotProps.data.display_name"
+                  maxlength="64"
+                  :placeholder="$t('assistant_name')"
+                  :invalid="!isNameValid(slotProps.data)"
+                  :disabled="loading"
+                  fluid
+                />
+                <InputIcon
+                  v-if="slotProps.data.display_name && !loading"
+                  class="pi pi-times"
+                  style="cursor: pointer;"
+                  @click="slotProps.data.display_name = ''"
+                />
+              </IconField>
+              <Select
+                v-model="slotProps.data.model_rid"
+                :options="models"
+                optionLabel="name"
+                optionValue="id"
+                :placeholder="$t('select_model')"
                 :disabled="loading"
+                showClear
+                filter
                 fluid
-              />
-              <InputIcon
-                v-if="slotProps.data.display_name && !loading"
-                class="pi pi-times"
-                style="cursor: pointer;"
-                @click="slotProps.data.display_name = ''"
-              />
-            </IconField>
-            <Select
-              v-model="slotProps.data.model_rid"
-              :options="models"
-              optionLabel="name"
-              optionValue="id"
-              :placeholder="$t('select_model')"
-              :disabled="loading"
-              showClear
-              filter
-              fluid
-              style="width: 100%;"
-              @change="resetToDefaultModelId(slotProps.data)"
-            >
-              <template #value="slotProps">
-                <div
-                  v-if="getModelById(slotProps.value)"
-                  class="flex items-center"
-                >
-                  <img
-                    v-if="!modelProviderIcon(getModelById(slotProps.value).provider).startsWith('pi ')"
-                    :src="modelProviderIcon(getModelById(slotProps.value).provider)"
-                    :alt="getModelById(slotProps.value).provider"
-                    class="mr-2 model-provider-icon"
-                  />
-                  <i
-                    v-else
-                    :class="[
-                      modelProviderIcon(getModelById(slotProps.value).provider),
-                      'mr-2',
-                      'model-provider-fallback'
-                    ]"
-                  ></i>
-                  <div>{{ getModelById(slotProps.value).name }}</div>
-                </div>
-                <span v-else>
-                  {{ slotProps.placeholder }}
-                </span>
-              </template>
-              <template #option="slotProps">
-                <div
-                  class="model-option-row"
-                  v-tooltip.top="modelOptionTooltip(slotProps.option)"
-                >
-                  <div class="model-option-main">
+                style="width: 100%;"
+                @change="resetToDefaultModelId(slotProps.data)"
+              >
+                <template #value="slotProps">
+                  <div
+                    v-if="getModelById(slotProps.value)"
+                    class="flex items-center"
+                  >
                     <img
-                      v-if="!modelProviderIcon(slotProps.option.provider).startsWith('pi ')"
-                      :src="modelProviderIcon(slotProps.option.provider)"
-                      :alt="slotProps.option.provider"
+                      v-if="!modelProviderIcon(getModelById(slotProps.value).provider).startsWith('pi ')"
+                      :src="modelProviderIcon(getModelById(slotProps.value).provider)"
+                      :alt="getModelById(slotProps.value).provider"
                       class="mr-2 model-provider-icon"
                     />
                     <i
                       v-else
                       :class="[
-                        modelProviderIcon(slotProps.option.provider),
+                        modelProviderIcon(getModelById(slotProps.value).provider),
                         'mr-2',
                         'model-provider-fallback'
                       ]"
                     ></i>
-                    <div>{{ slotProps.option.name }}</div>
-                    <i v-if="slotProps.option.isFree" class="pi pi-gift model-gift-icon"></i>
+                    <div>{{ getModelById(slotProps.value).name }}</div>
                   </div>
-                  <div class="model-option-meta">
-                    <span class="model-usage-indicator">
-                      <i class="pi pi-box"></i>
-                      <span>&times; {{ slotProps.option.used_by_total || 0 }}</span>
-                    </span>
+                  <span v-else>
+                    {{ slotProps.placeholder }}
+                  </span>
+                </template>
+                <template #option="slotProps">
+                  <div
+                    class="model-option-row"
+                    v-tooltip.top="modelOptionTooltip(slotProps.option)"
+                  >
+                    <div class="model-option-main">
+                      <img
+                        v-if="!modelProviderIcon(slotProps.option.provider).startsWith('pi ')"
+                        :src="modelProviderIcon(slotProps.option.provider)"
+                        :alt="slotProps.option.provider"
+                        class="mr-2 model-provider-icon"
+                      />
+                      <i
+                        v-else
+                        :class="[
+                          modelProviderIcon(slotProps.option.provider),
+                          'mr-2',
+                          'model-provider-fallback'
+                        ]"
+                      ></i>
+                      <div>{{ slotProps.option.name }}</div>
+                      <i v-if="slotProps.option.isFree" class="pi pi-gift model-gift-icon"></i>
+                    </div>
+                    <div class="model-option-meta">
+                      <span class="model-usage-indicator">
+                        <i class="pi pi-box"></i>
+                        <span>&times; {{ slotProps.option.used_by_total || 0 }}</span>
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </template>
-            </Select>
-            <Select
-              v-if="getModelById(slotProps.data.model_rid)?.isFree === false"
-              :modelValue="slotProps.data.model_id"
-              @update:modelValue="value => slotProps.data.model_id = value.trim()"
-              :options="slotProps.data.availableModelIds"
-              editable
-              :loading="slotProps.data.availableModelIdsLoading"
-              :disabled="loading"
-              fluid
-              style="width: 100%;"
-              @focus="loadAvailableModelIds(slotProps.data)"
-            />
+                </template>
+              </Select>
+              <Select
+                v-if="getModelById(slotProps.data.model_rid)?.isFree === false"
+                :modelValue="slotProps.data.model_id"
+                @update:modelValue="value => slotProps.data.model_id = value.trim()"
+                :options="slotProps.data.availableModelIds"
+                editable
+                :loading="slotProps.data.availableModelIdsLoading"
+                :disabled="loading"
+                fluid
+                style="width: 100%;"
+                @focus="loadAvailableModelIds(slotProps.data)"
+              />
+            </div>
           </div>
           <div v-else class="agent-card agent-card-add">
             <Button
@@ -391,6 +393,30 @@ defineExpose({ open })
   justify-content: center;
   width: 4rem;
   height: 4rem;
+}
+
+.agent-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .agent-card {
+    flex-direction: row;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 0.75rem 0.25rem;
+  }
+
+  .agent-avatar-box {
+    flex-shrink: 0;
+  }
+
+  .agent-fields {
+    flex: 1;
+  }
 }
 
 .agent-card-add {
