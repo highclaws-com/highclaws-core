@@ -12,6 +12,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from functools import partial
+from collections.abc import Callable
 from datetime import datetime, timezone, timedelta
 
 from fastapi import HTTPException
@@ -84,6 +85,8 @@ def get_all_s3_tiers(path, provider):
 # What a user gets per vps_unit of a tier.
 VCPUS_PER_VPS_UNIT = 2
 FREE_MEMORY_GIB_PER_VPS_UNIT = 4
+# ~1 GiB above the real quota, so restores that fit are never rejected.
+STORAGE_GIB_PER_VPS_UNIT = 10
 
 
 # Cached: the spec file does not change while the service runs.
@@ -723,7 +726,8 @@ def db_user_owns_sandbox_node(user_uid, node_id):
 
 
 def db_claim_orphan_bkt(user_uid: int, provision_id: str,
-                        claimed_by_provision_id: str):
+                        claimed_by_provision_id: str,
+                        guard_snapshot_size: Callable[[dict], dict]):
     query = '''
         UPDATE "ProvisionBkt" bkt
         SET status = 'claimed', result = bkt.result ||
@@ -738,7 +742,10 @@ def db_claim_orphan_bkt(user_uid: int, provision_id: str,
     '''
     with psycopg.connect(DB_URL) as conn, conn.cursor(row_factory=dict_row) as cur:
         cur.execute(query, (claimed_by_provision_id, user_uid, provision_id))
-        return cur.fetchone()
+        res = cur.fetchone()
+        if res:
+            res['snapshot'] = guard_snapshot_size(res['bkt_result'])
+        return res
 
 
 def db_release_claimed_bkts(bkt_rids, uid, claimed_by_provision_id):

@@ -6,7 +6,13 @@ from botocore.config import Config
 from botocore.exceptions import ClientError
 import psycopg
 
-from task_utils import DB_URL, get_all_s3_tiers, update_job_meta, parse_spec_configs
+from task_utils import (
+    DB_URL,
+    UserFacingError,
+    get_all_s3_tiers,
+    update_job_meta,
+    parse_spec_configs,
+)
 
 SPEC_CFG_PATH = os.getenv('SPEC_CONFIGS', "/cloud-init/specs.ini")
 S3_SECRETS_INI_PATH = os.getenv('S3_SECRET_INI', "/secrets/s3.ini")
@@ -43,9 +49,24 @@ def read_mummy_snapshot(tier, provider, bucket_name, bucket_key):
             return None
         else:
             raise
-    if (bkup_bytes := resp["Metadata"].get("bkup-bytes")) is not None:
-        bkup_bytes = int(bkup_bytes)
-    return dict(etag=resp["ETag"], bkup_bytes=bkup_bytes)
+    return dict(
+        etag=resp["ETag"],
+        bkup_bytes=int(resp["Metadata"].get("bkup-bytes", 0)),
+    )
+
+
+def guard_snapshot_size(snapshot, tier_storage_gib):
+    if snapshot is None:
+        raise UserFacingError(
+            "backup_snapshot_missing", "This storage has no completed backup."
+        )
+    if (bkup_bytes := snapshot["bkup_bytes"]) > tier_storage_gib * (1024 ** 3):
+        raise UserFacingError(
+            "backup_exceeds_tier_storage",
+            f"Backup size ({bkup_bytes} bytes) exceeds "
+            f"tier storage ({tier_storage_gib} GiB).",
+        )
+    return snapshot
 
 
 def task_attach_s3_bucket(bucket_key, tier, provider='r2', **_vars):

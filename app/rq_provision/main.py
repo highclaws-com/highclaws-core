@@ -21,6 +21,7 @@ from task_utils import (
     certs_cli_bootstrap,
     parse_spec_configs,
     get_public_vps_tiers,
+    STORAGE_GIB_PER_VPS_UNIT,
     new_uuid,
     generate_jwt,
     certs_cli_gen_token,
@@ -60,6 +61,7 @@ from task_provision_s3       import (
     task_attach_s3_bucket,
     task_teardown_s3_bucket,
     read_mummy_snapshot,
+    guard_snapshot_size,
 )
 from task_provision_gce      import task_provision_gce_node, task_teardown_gce_node
 from task_provision_selfhost import task_provision_selfhost_node, task_teardown_selfhost_node
@@ -191,12 +193,29 @@ def sandbox_provision_start(
     node_id = new_uuid(4)
 
     if recover_storage:
-        res = db_claim_orphan_bkt(uid, recover_storage, provision_id)
+        try:
+            res = db_claim_orphan_bkt(
+                uid, recover_storage, provision_id,
+                lambda bkt_result: guard_snapshot_size(
+                    read_mummy_snapshot(
+                        bkt_result["tier"],
+                        bkt_result["provider"],
+                        bkt_result["bucket_name"],
+                        bkt_result["bucket_key"],
+                    ),
+                    STORAGE_GIB_PER_VPS_UNIT * vps_unit,
+                ),
+            )
+        except UserFacingError as e:
+            raise HTTPException(
+                status_code=400,
+                detail={"code": e.code, "message": str(e)}
+            )
         if not res:
             raise HTTPException(
                 status_code=400,
                 detail=f"Source provision not found or not an orphan: {recover_storage}"
-        )
+            )
         bkt_key = res['bkt_result']['bucket_key']
         claimed_bkt.append(res['bkt_rid'])
 
