@@ -727,7 +727,7 @@ def db_user_owns_sandbox_node(user_uid, node_id):
 
 def db_claim_orphan_bkt(user_uid: int, provision_id: str,
                         claimed_by_provision_id: str,
-                        guard_snapshot_size: Callable[[dict], dict]):
+                        guard_snapshot_size: Callable[[dict], int]):
     query = '''
         UPDATE "ProvisionBkt" bkt
         SET status = 'claimed', result = bkt.result ||
@@ -744,7 +744,7 @@ def db_claim_orphan_bkt(user_uid: int, provision_id: str,
         cur.execute(query, (claimed_by_provision_id, user_uid, provision_id))
         res = cur.fetchone()
         if res:
-            res['snapshot'] = guard_snapshot_size(res['bkt_result'])
+            res['bkup_bytes'] = guard_snapshot_size(res['bkt_result'])
         return res
 
 

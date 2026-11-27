@@ -37,7 +37,7 @@ def connect_bucket(tier, provider):
     return s3_resource, s3_specs, s3_secrets
 
 
-def read_mummy_snapshot(tier, provider, bucket_name, bucket_key):
+def read_mummy_bkup_bytes(tier, provider, bucket_name, bucket_key):
     s3_resource, _, _ = connect_bucket(tier, provider)
     try:
         resp = s3_resource.meta.client.head_object(
@@ -49,24 +49,21 @@ def read_mummy_snapshot(tier, provider, bucket_name, bucket_key):
             return None
         else:
             raise
-    return dict(
-        etag=resp["ETag"],
-        bkup_bytes=int(resp["Metadata"].get("bkup-bytes", 0)),
-    )
+    return int(resp["Metadata"].get("bkup-bytes", 0))
 
 
-def guard_snapshot_size(snapshot, tier_storage_gib):
-    if snapshot is None:
+def guard_snapshot_size(bkup_bytes, tier_storage_gib):
+    if bkup_bytes is None:
         raise UserFacingError(
             "backup_snapshot_missing", "This storage has no completed backup."
         )
-    if (bkup_bytes := snapshot["bkup_bytes"]) > tier_storage_gib * (1024 ** 3):
+    if bkup_bytes > tier_storage_gib * (1024 ** 3):
         raise UserFacingError(
             "backup_exceeds_tier_storage",
             f"Backup size ({bkup_bytes} bytes) exceeds "
             f"tier storage ({tier_storage_gib} GiB).",
         )
-    return snapshot
+    return bkup_bytes
 
 
 def task_attach_s3_bucket(bucket_key, tier, provider='r2', **_vars):

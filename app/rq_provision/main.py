@@ -60,7 +60,7 @@ from task_provision_s3       import (
     task_provision_s3_bucket,
     task_attach_s3_bucket,
     task_teardown_s3_bucket,
-    read_mummy_snapshot,
+    read_mummy_bkup_bytes,
     guard_snapshot_size,
 )
 from task_provision_gce      import task_provision_gce_node, task_teardown_gce_node
@@ -197,7 +197,7 @@ def sandbox_provision_start(
             res = db_claim_orphan_bkt(
                 uid, recover_storage, provision_id,
                 lambda bkt_result: guard_snapshot_size(
-                    read_mummy_snapshot(
+                    read_mummy_bkup_bytes(
                         bkt_result["tier"],
                         bkt_result["provider"],
                         bkt_result["bucket_name"],
@@ -402,15 +402,15 @@ def sandbox_provision_delete(
         hard_delete_provision_records(cur, "SandboxReload", uid, provision_id)
         if preserve_bkt:
             bkt_result = provision.get("ProvisionBkt_result") or {}
-            snapshot = None
             if bkt_result.get("bucket_key"):
-                snapshot = read_mummy_snapshot(
+                bkup_bytes = read_mummy_bkup_bytes(
                     bkt_result["tier"],
                     bkt_result["provider"],
                     bkt_result["bucket_name"],
                     bkt_result["bucket_key"],
                 )
-            bkup_bytes = snapshot["bkup_bytes"] if snapshot else None
+            else:
+                bkup_bytes = None
             # Record the latest backup time (ms) per kind into the preserved
             # bucket, so a later sandbox attaching it knows what can be restored,
             # e.g. {"agents": 1791306000000, "browser": null, "jfs": 1791306060000}
