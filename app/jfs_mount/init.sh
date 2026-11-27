@@ -1,75 +1,87 @@
 #!/bin/sh
 set -eu
 
+redis_cli() {
+  redis-cli -e -h "${JFS_REDIS_HOST:?}" "$@"
+}
+
+# A dump is a JSON metadata snapshot (file tree and S3 piece references);
+# file data stays in S3, so copying DB 1 into DB 2 copies no data.
 DUMP_PATH=/tmp/jfs_metadata.json
 
+# /mnt/jfs-init is a temporary mount of DB 1's whole root, so init can see
+# /bkup and /lower side by side.
 cleanup() {
   umount "${JFS_INIT_MOUNT:?}" 2>/dev/null || true
 }
+trap cleanup EXIT TERM INT
 
-guard_no_runtime_mounts() {
-  if juicefs status "${JFS_META_LOWER:?}" | \
-    grep -q "\"MountPoint\": \"${JFS_LOWER_MOUNT:?}\""; then
-    echo "Skipping JFS init: ${JFS_LOWER_MOUNT} is already mounted." >&2
-    exit 0
+prepare_trees() {
+  # JFS_META_LOWER is DB 1 (or JFS_META_URL), mount it as jfs-init
+  juicefs mount \
+    -d \
+    --no-upload \
+    --backup-meta=0 \
+    --cache-dir "${JFS_INIT_CACHE:?}" \
+    --cache-size "${JFS_CACHE_SIZE_MB:?}" \
+    "${JFS_META_LOWER:?}" \
+    "${JFS_INIT_MOUNT:?}"
+
+  # wait until the mount is ready
+  while true; do
+    if grep -Eq "^[^ ]+ ${JFS_INIT_MOUNT} .*juicefs" /proc/mounts; then
+      echo "Init mount is ready: ${JFS_INIT_MOUNT}"
+      break
+    fi
+    echo "Waiting for init mount: ${JFS_INIT_MOUNT}"
+    sleep 1
+  done
+
+  # For restore: format_or_recover.sh loads the snapshot into DB 1 which was
+  # dumped from the old sandbox's DB 2, whose root holds /bkup and the frozen /lower.
+
+  # On a new sandbox, DB 1 has neither /lower nor /bkup, so create an empty
+  # /bkup/disks. the next block of code will create /lower from /bkup
+  if [ ! -d "${JFS_INIT_MOUNT}/lower" ]; then
+    mkdir -p "${JFS_INIT_MOUNT}/bkup/${DISKS_FOLDER_NAME:?}"
   fi
 
-  if juicefs status "${JFS_META_BKUP:?}" 2>/dev/null | \
-    grep -q "\"MountPoint\": \"${JFS_BKUP_MOUNT:?}\""; then
-    echo "Skipping JFS init: ${JFS_BKUP_MOUNT} is already mounted." >&2
-    exit 0
+  # start to rotate the two (false only on a retry after the rename finished):
+  if [ -d "${JFS_INIT_MOUNT}/bkup" ]; then
+    # throw away the stale /lower, and make a fresh /lower that points at /bkup data.
+    rm -rf "${JFS_INIT_MOUNT}/lower"
+    juicefs clone -p "${JFS_INIT_MOUNT}/bkup" "${JFS_INIT_MOUNT}/lower"
+    sync
+
+    # copy all of DB 1 (now /bkup plus the fresh /lower) into an empty DB 2
+    echo "Copying ${JFS_META_LOWER} metadata into ${JFS_META_BKUP:?}..."
+    redis_cli -n 2 FLUSHDB
+    juicefs dump "${JFS_META_LOWER}" "${DUMP_PATH}"
+    juicefs load "${JFS_META_BKUP}" "${DUMP_PATH}"
+    rm -f "${DUMP_PATH}"
+
+    # set up DB 2 with no quota or capacity.
+    # DB 2 holds /bkup and /lower, so it counts files twice.
+    juicefs config "${JFS_META_BKUP}" \
+      --access-key "${AWS_ACCESS_KEY_ID:?}" \
+      --secret-key "${AWS_SECRET_ACCESS_KEY:?}" \
+      --capacity 0 \
+      --trash-days 0 \
+      --yes
+
+    # DB 1's /bkup has to go because rsync never touches it.
+    echo "Renaming /bkup to /lower inside ${JFS_META_LOWER}..."
+    rm -rf "${JFS_INIT_MOUNT}/lower"
+    mv "${JFS_INIT_MOUNT}/bkup" "${JFS_INIT_MOUNT}/lower"
+    # You might ask why not simply `rm -rf /bkup`, since the result is the same:
+    # IF `rm -rf /bkup` crashes, then retry clones incomplete files into /lower
   fi
 }
 
-trap cleanup EXIT TERM INT
-
-guard_no_runtime_mounts
-
-redis-cli -h "${JFS_REDIS_HOST:?}" -n 2 FLUSHDB
-
-mkdir -p "${JFS_INIT_MOUNT:?}" "${JFS_INIT_CACHE:?}"
-
-juicefs mount \
-  -d \
-  --no-upload \
-  --backup-meta=0 \
-  --cache-dir "${JFS_INIT_CACHE}" \
-  --cache-size "${JFS_CACHE_SIZE_MB:?}" \
-  "${JFS_META_LOWER:?}" \
-  "${JFS_INIT_MOUNT}"
-
-while true; do
-  if grep -Eq "^[^ ]+ ${JFS_INIT_MOUNT} .*juicefs" /proc/mounts; then
-    echo "Init mount is ready: ${JFS_INIT_MOUNT}"
-    break
-  fi
-  echo "Waiting for init mount: ${JFS_INIT_MOUNT}"
-  sleep 1
-done
-
-if [ -d "${JFS_INIT_MOUNT}/bkup" ]; then
-  echo "Refreshing /lower from /bkup inside ${JFS_META_LOWER}..."
-  rm -rf "${JFS_INIT_MOUNT}/lower"
-  juicefs clone -p "${JFS_INIT_MOUNT}/bkup" "${JFS_INIT_MOUNT}/lower"
-else
-  echo "Creating fresh /lower and /bkup layout..."
-  mkdir -p "${JFS_INIT_MOUNT}/lower" "${JFS_INIT_MOUNT}/bkup"
+if [ "$(redis_cli -n 0 GET jfs_setup)" = loaded ]; then
+  prepare_trees
+  redis_cli -n 0 SET jfs_setup done
 fi
 
-mkdir -p \
-  "${JFS_INIT_MOUNT}/lower/${DISKS_FOLDER_NAME:?}" \
-  "${JFS_INIT_MOUNT}/bkup/${DISKS_FOLDER_NAME}"
-
-sync
-
-echo "Copying ${JFS_META_LOWER} metadata into ${JFS_META_BKUP}..."
-juicefs dump "${JFS_META_LOWER}" "${DUMP_PATH}"
-juicefs load "${JFS_META_BKUP:?}" "${DUMP_PATH}"
-rm -f "${DUMP_PATH}"
-
-juicefs config "${JFS_META_BKUP}" \
-  --access-key "${AWS_ACCESS_KEY_ID:?}" \
-  --secret-key "${AWS_SECRET_ACCESS_KEY:?}" \
-  --capacity "${JFS_CAPACITY_GB:?}" \
-  --trash-days 0 \
-  --yes
+# now place the cap on the working tree (/lower)
+juicefs config "${JFS_META_LOWER:?}" --capacity "${JFS_CAPACITY_GB:?}" --yes
