@@ -280,25 +280,23 @@ services:
   jfs_mount_bkup:
     image: ghcr.io/highclaws-com/juicefs-fork:latest
     restart: always
-    cap_add:
-      - SYS_ADMIN
-    devices:
-      - /dev/fuse:/dev/fuse
-    security_opt:
-      - apparmor:unconfined
+    privileged: true
     environment:
       - JFS_META_BKUP=redis://jfs_redis:6379/2
       - JFS_BKUP_MOUNT=/mnt/jfs-bkup
       - JFS_BKUP_CACHE=/var/jfs_cache
+      - JFS_BKUP_CACHE_IMG=/var/jfs_cache_img/cache.img
       - JFS_BUFFER_SIZE_MB=${JFS_BUFFER_SIZE_MB}
-      - JFS_CACHE_SIZE_MB=${JFS_CACHE_SIZE_MB}
+      - JFS_BKUP_CACHE_SIZE_MB=${JFS_BKUP_CACHE_SIZE_MB}
+      - JFS_BKUP_READ_CACHE_MB=${JFS_BKUP_READ_CACHE_MB}
       - JFS_UPLOAD_LIMIT=${JFS_UPLOAD_LIMIT}
       - JFS_MAX_UPLOADS=${JFS_MAX_UPLOADS}
       - JFS_DOWNLOAD_LIMIT=${JFS_DOWNLOAD_LIMIT}
       - JFS_MAX_DOWNLOADS=${JFS_MAX_DOWNLOADS}
     volumes:
       - ${SANDBOX_MNT_ROOT:?}/jfs-bkup:/mnt/jfs-bkup:shared
-      - ${SANDBOX_MNT_ROOT:?}/jfs_cache_bkup:/var/jfs_cache
+      - ${SANDBOX_MNT_ROOT:?}/jfs_cache_bkup:/var/jfs_cache_img
+      - /dev:/dev
       - ./app/jfs_mount:/jfs_mount:ro
     entrypoint: ["/jfs_mount/entrypoint.sh"]
     command: ["/jfs_mount/mount_bkup.sh"]
