@@ -59,7 +59,7 @@ from task_provision_s3       import (
     task_provision_s3_bucket,
     task_attach_s3_bucket,
     task_teardown_s3_bucket,
-    read_mummy_usage,
+    read_mummy_snapshot,
 )
 from task_provision_gce      import task_provision_gce_node, task_teardown_gce_node
 from task_provision_selfhost import task_provision_selfhost_node, task_teardown_selfhost_node
@@ -383,15 +383,15 @@ def sandbox_provision_delete(
         hard_delete_provision_records(cur, "SandboxReload", uid, provision_id)
         if preserve_bkt:
             bkt_result = provision.get("ProvisionBkt_result") or {}
+            snapshot = None
             if bkt_result.get("bucket_key"):
-                bkup_bytes = read_mummy_usage(
+                snapshot = read_mummy_snapshot(
                     bkt_result["tier"],
                     bkt_result["provider"],
                     bkt_result["bucket_name"],
                     bkt_result["bucket_key"],
                 )
-            else:
-                bkup_bytes = None
+            bkup_bytes = snapshot["bkup_bytes"] if snapshot else None
             # Record the latest backup time (ms) per kind into the preserved
             # bucket, so a later sandbox attaching it knows what can be restored,
             # e.g. {"agents": 1791306000000, "browser": null, "jfs": 1791306060000}

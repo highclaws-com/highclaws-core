@@ -1,4 +1,3 @@
-import json
 import os
 import time
 
@@ -32,19 +31,21 @@ def connect_bucket(tier, provider):
     return s3_resource, s3_specs, s3_secrets
 
 
-def read_mummy_usage(tier, provider, bucket_name, bucket_key):
+def read_mummy_snapshot(tier, provider, bucket_name, bucket_key):
     s3_resource, _, _ = connect_bucket(tier, provider)
     try:
-        resp = s3_resource.meta.client.get_object(
+        resp = s3_resource.meta.client.head_object(
             Bucket=bucket_name,
-            Key=f"{bucket_key}/mummy/usage.json",
+            Key=f"{bucket_key}/mummy/metadata.json",
         )
     except ClientError as e:
         if e.response["Error"]["Code"] in ("NoSuchKey", "404"):
             return None
         else:
             raise
-    return json.loads(resp["Body"].read())["bkup_bytes"]
+    if (bkup_bytes := resp["Metadata"].get("bkup-bytes")) is not None:
+        bkup_bytes = int(bkup_bytes)
+    return dict(etag=resp["ETag"], bkup_bytes=bkup_bytes)
 
 
 def task_attach_s3_bucket(bucket_key, tier, provider='r2', **_vars):
