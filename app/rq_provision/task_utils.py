@@ -85,10 +85,9 @@ def get_all_s3_tiers(path, provider):
 # What a user gets per vps_unit of a tier.
 VCPUS_PER_VPS_UNIT = 2
 FREE_MEMORY_GIB_PER_VPS_UNIT = 4
-STORAGE_GIB_PER_VPS_UNIT = 10
+STORAGE_GIB_PER_VPS_UNIT = 5
 # A full backup is a bit bigger than the quota it came from (e.g. backup
-# timestamp files), so restores accept tier storage + this margin:
-#   a full 10 GiB low tier backs up 10 GiB + 8 KiB, under the 11 GiB limit.
+# timestamp files), so restores accept tier storage + this margin.
 RESTORE_SAFETY_MARGIN_GIB = 1
 
 

@@ -24,7 +24,7 @@
     "period": " / month",
     "unit": "per compute unit",
     "features": [
-      "At least 25 GiB storage + 4 GiB usable memory in an always-on sandbox",
+      "5 GiB storage + 4 GiB usable memory per compute unit in an always-on sandbox",
       "Includes ${{modelTokensMonthlyUsd}} worth of model tokens each month, unlimited compute",
       "Bring your own model provider: Codex, Grok, OpenRouter, Zen, Hermes, Mimo, and more",
       "Headed stealth browser with real-time sharing and tab isolation",

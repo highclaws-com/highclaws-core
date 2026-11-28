@@ -119,7 +119,7 @@ Stores admin-created marketing codes and system-generated waitlist access codes.
 - `GET /api/v1/host/state`: admin-only host/capacity state snapshot. With
   `provider`, `memory_gib` and `disk_gib`, it also returns `candidates`: online
   hosts of that provider with room for one VM of that size, e.g.
-  `?provider=selfhost&memory_gib=9&disk_gib=50`.
+  `?provider=selfhost&memory_gib=9&disk_gib=31`.
 - `POST /api/v1/host/toggle-status/{host}`: admin-only `online`/`draining` toggle.
 - `DELETE /api/v1/host/{host}`: admin-only host removal.
 - `POST /internal/sync-usage`: worker updates runtime capacity and usage cache.

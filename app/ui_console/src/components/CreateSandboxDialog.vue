@@ -270,7 +270,7 @@ const selectedOrphan = computed(() => form.orphanBkts.find(
 ))
 
 // A backup restores only if it fits the tier storage plus the safety margin
-// (GiB), e.g. bkup_bytes 12 GiB fits storage 20 + 1 but not 10 + 1.
+// (GiB), e.g. bkup_bytes 7 GiB fits storage 10 + 1 but not 5 + 1.
 const wouldBackupFits = (tier) => {
   const backupBytes = selectedOrphan.value?.bkup_bytes || 0
   const limitBytes = (tier.storage + tier.restore_safety_margin) * 1024 ** 3
@@ -372,9 +372,9 @@ const open = async () => {
 
   if (props.layoutDebug) {
     form.tiers = [
-      { tier: 'sandbox_low_tier1', units: 1, vcpus: 2, memory: 4, storage: 10, restore_safety_margin: 1 },
-      { tier: 'sandbox_medium_tier', units: 2, vcpus: 4, memory: 8, storage: 20, restore_safety_margin: 1 },
-      { tier: 'sandbox_high_tier', units: 3, vcpus: 6, memory: 12, storage: 30, restore_safety_margin: 1 }
+      { tier: 'sandbox_low_tier1', units: 1, vcpus: 2, memory: 4, storage: 5, restore_safety_margin: 1 },
+      { tier: 'sandbox_medium_tier', units: 2, vcpus: 4, memory: 8, storage: 10, restore_safety_margin: 1 },
+      { tier: 'sandbox_high_tier', units: 3, vcpus: 6, memory: 12, storage: 15, restore_safety_margin: 1 }
     ]
     form.tier = form.tiers[0].tier
     form.initialAvailableModels = [...props.mockModels]
@@ -388,7 +388,7 @@ const open = async () => {
         provision_id: 'mock-backups-agents',
         name: 'Lima',
         backups: { agents: 1791406177039, browser: null },
-        bkup_bytes: 12 * 1024 ** 3
+        bkup_bytes: 7 * 1024 ** 3
       },
       {
         provision_id: 'mock-backups-browser',
