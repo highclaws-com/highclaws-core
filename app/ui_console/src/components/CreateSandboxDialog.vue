@@ -36,8 +36,12 @@
           :options="form.tiers"
           optionValue="tier"
           :optionLabel="tier => $t('sandbox_tier_option', tier)"
+          :optionDisabled="tier => !wouldBackupFits(tier)"
           class="w-full"
         />
+        <Message v-if="backupTooLarge" size="small" severity="error" variant="simple">
+          {{ $t('error_code_backup_exceeds_tier_storage') }}
+        </Message>
       </div>
 
       <div class="flex flex-col gap-1">
@@ -183,7 +187,8 @@
       <Button
         type="button"
         :label="$t('create')"
-        :disabled="form.initializing || form.loading || !nameValidation.success"
+        :disabled="form.initializing || form.loading || !nameValidation.success
+          || backupTooLarge"
         :loading="form.loading"
         @click="submit"
       />
@@ -243,7 +248,8 @@ const form = reactive({
   visible: false,
   name: '',
   // Sizes a sandbox can be created with, smallest first, from
-  // /provision/public/tiers, e.g. { tier, units, vcpus, memory }.
+  // /provision/public/tiers, e.g.
+  // { tier, units, vcpus, memory, storage }.
   tiers: [],
   tier: null,
   timezone: null,
@@ -262,6 +268,19 @@ const nameValidation = computed(() => nameSchema.safeParse(form.name))
 const selectedOrphan = computed(() => form.orphanBkts.find(
   orphan => orphan.provision_id === form.orphanBktProvisionId
 ))
+
+// A backup restores only if it fits the tier storage (GiB), e.g.
+// bkup_bytes 12 GiB fits storage 20 but not 10.
+const wouldBackupFits = (tier) => {
+  const backupBytes = selectedOrphan.value?.bkup_bytes || 0
+  const limitBytes = tier.storage * 1024 ** 3
+  return backupBytes <= limitBytes
+}
+
+const backupTooLarge = computed(() => {
+  const selectedTier = form.tiers.find(tier => tier.tier === form.tier)
+  return !wouldBackupFits(selectedTier)
+})
 
 watch(selectedOrphan, orphan => {
   form.restoreAgents = Boolean(orphan?.backups?.agents)
@@ -353,9 +372,9 @@ const open = async () => {
 
   if (props.layoutDebug) {
     form.tiers = [
-      { tier: 'sandbox_low_tier1', units: 1, vcpus: 2, memory: 4 },
-      { tier: 'sandbox_medium_tier', units: 2, vcpus: 4, memory: 8 },
-      { tier: 'sandbox_high_tier', units: 3, vcpus: 6, memory: 12 }
+      { tier: 'sandbox_low_tier1', units: 1, vcpus: 2, memory: 4, storage: 10 },
+      { tier: 'sandbox_medium_tier', units: 2, vcpus: 4, memory: 8, storage: 20 },
+      { tier: 'sandbox_high_tier', units: 3, vcpus: 6, memory: 12, storage: 30 }
     ]
     form.tier = form.tiers[0].tier
     form.initialAvailableModels = [...props.mockModels]
@@ -368,7 +387,8 @@ const open = async () => {
       {
         provision_id: 'mock-backups-agents',
         name: 'Lima',
-        backups: { agents: 1791406177039, browser: null }
+        backups: { agents: 1791406177039, browser: null },
+        bkup_bytes: 12 * 1024 ** 3
       },
       {
         provision_id: 'mock-backups-browser',
