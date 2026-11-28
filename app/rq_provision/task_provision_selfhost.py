@@ -237,6 +237,7 @@ def task_provision_selfhost_node(tier, init_agents, node_id, **_vars):
         user_uid=user_uid,
         node_id=node_id,
         browser_mem_limit=browser_mem_limit,
+        vps_unit=int(spec_configs["vps_unit"]),
         **_vars
     )
 

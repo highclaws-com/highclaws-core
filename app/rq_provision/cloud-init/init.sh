@@ -27,10 +27,14 @@ if [ "$BOOTSTRAP_MODE" == "sandbox" ]; then
     echo "export SANDBOX_PUBLIC_IP=$public_ip" >> init.env
 
     disk_free_MiB=$(($(df -B1 --output=avail "$SANDBOX_MNT_ROOT" | tail -1) / 1024 ** 2))
-    disk_reserved_MiB=$((SANDBOX_VM_SYSTEM_DISK_GB * 1024 + JFS_BKUP_CACHE_SIZE_MB))
-    disk_jfs_GiB=$(((disk_free_MiB - disk_reserved_MiB) / 1024))
-    echo "export JFS_CAPACITY_GB=$disk_jfs_GiB" >> init.env
-    echo "export JFS_CACHE_SIZE_MB=$((disk_jfs_GiB * 1000))" >> init.env
+    disk_needed_MiB=$((
+        (JFS_CAPACITY_GB + SANDBOX_VM_SYSTEM_DISK_GB) * 1024 + JFS_BKUP_CACHE_SIZE_MB
+    ))
+    if [ $disk_free_MiB -lt $disk_needed_MiB ]; then
+        echo "Disk too small: ${disk_free_MiB} MiB free, ${disk_needed_MiB} MiB needed" >&2
+        exit 1
+    fi
+    echo "export JFS_READ_CACHE_MB=$((JFS_CAPACITY_GB * 1000))" >> init.env
 
     # Docker Compose can load these values from .env, but the shell environment
     # takes precedence. Source init.env so Compose inherits the persisted updates.

@@ -249,7 +249,7 @@ const form = reactive({
   name: '',
   // Sizes a sandbox can be created with, smallest first, from
   // /provision/public/tiers, e.g.
-  // { tier, units, vcpus, memory, storage }.
+  // { tier, units, vcpus, memory, storage, restore_safety_margin }.
   tiers: [],
   tier: null,
   timezone: null,
@@ -269,11 +269,11 @@ const selectedOrphan = computed(() => form.orphanBkts.find(
   orphan => orphan.provision_id === form.orphanBktProvisionId
 ))
 
-// A backup restores only if it fits the tier storage (GiB), e.g.
-// bkup_bytes 12 GiB fits storage 20 but not 10.
+// A backup restores only if it fits the tier storage plus the safety margin
+// (GiB), e.g. bkup_bytes 12 GiB fits storage 20 + 1 but not 10 + 1.
 const wouldBackupFits = (tier) => {
   const backupBytes = selectedOrphan.value?.bkup_bytes || 0
-  const limitBytes = tier.storage * 1024 ** 3
+  const limitBytes = (tier.storage + tier.restore_safety_margin) * 1024 ** 3
   return backupBytes <= limitBytes
 }
 
@@ -372,9 +372,9 @@ const open = async () => {
 
   if (props.layoutDebug) {
     form.tiers = [
-      { tier: 'sandbox_low_tier1', units: 1, vcpus: 2, memory: 4, storage: 10 },
-      { tier: 'sandbox_medium_tier', units: 2, vcpus: 4, memory: 8, storage: 20 },
-      { tier: 'sandbox_high_tier', units: 3, vcpus: 6, memory: 12, storage: 30 }
+      { tier: 'sandbox_low_tier1', units: 1, vcpus: 2, memory: 4, storage: 10, restore_safety_margin: 1 },
+      { tier: 'sandbox_medium_tier', units: 2, vcpus: 4, memory: 8, storage: 20, restore_safety_margin: 1 },
+      { tier: 'sandbox_high_tier', units: 3, vcpus: 6, memory: 12, storage: 30, restore_safety_margin: 1 }
     ]
     form.tier = form.tiers[0].tier
     form.initialAvailableModels = [...props.mockModels]

@@ -162,6 +162,7 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
         user_uid=get_job_meta(job, "user_uid"),
         node_id=node_id,
         browser_mem_limit=browser_mem_limit,
+        vps_unit=int(spec["vps_unit"]),
         **_vars,
     )
     # Bind mounts are not isolated by the Compose project name. Keep every
@@ -191,12 +192,16 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
     )
 
     env = _evaluate_env(init_env)
+    capacity_gib = int(env[b"JFS_CAPACITY_GB"])
     free_mib = shutil.disk_usage(sandbox_mnt_dir).free // (1024 ** 2)
-    reserved_mib = (
-        int(env[b"SANDBOX_VM_SYSTEM_DISK_GB"]) * 1024
+    needed_mib = (
+        (capacity_gib + int(env[b"SANDBOX_VM_SYSTEM_DISK_GB"])) * 1024
         + int(env[b"JFS_BKUP_CACHE_SIZE_MB"])
     )
-    capacity_gib = (free_mib - reserved_mib) // 1024
+    if free_mib < needed_mib:
+        raise RuntimeError(
+            f"Disk too small: {free_mib} MiB free, {needed_mib} MiB needed"
+        )
     env.update({
         b"SANDBOX_PUBLIC_IP": public_ip.encode(),
         b"LOCALHOST_PUBLIC_IP": public_ip.encode(),
@@ -214,8 +219,7 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
         b"JFS_REDIS_CONTAINER": f"{node_id}-jfs_redis".encode(),
         b"SANDBOX_HTTPS_PORT": str(HTTPS_PORT).encode(),
         b"SANDBOX_WG_PORT": str(WG_PORT).encode(),
-        b"JFS_CAPACITY_GB": str(capacity_gib).encode(),
-        b"JFS_CACHE_SIZE_MB": str(capacity_gib * 1000).encode(),
+        b"JFS_READ_CACHE_MB": str(capacity_gib * 1000).encode(),
         # Plain HTTP so the sandbox bootstrap curl does not require public CA
         # trust; the local gateway serves /provision on port 80 and the CA
         # bootstrap pins its root via fingerprint.

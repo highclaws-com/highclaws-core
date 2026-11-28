@@ -228,7 +228,7 @@ services:
       - JFS_INIT_MOUNT=/mnt/jfs-init
       - JFS_INIT_CACHE=/var/jfs_cache
       - DISKS_FOLDER_NAME=${SANDBOX_DISKS_FOLDER_NAME}
-      - JFS_CACHE_SIZE_MB=${JFS_CACHE_SIZE_MB}
+      - JFS_READ_CACHE_MB=${JFS_READ_CACHE_MB}
       - JFS_CAPACITY_GB=${JFS_CAPACITY_GB}
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
@@ -256,7 +256,7 @@ services:
       - JFS_META_LOWER=redis://jfs_redis:6379/1
       - JFS_LOWER_MOUNT=/mnt/jfs
       - JFS_LOWER_CACHE=/var/jfs_cache
-      - JFS_CACHE_SIZE_MB=${JFS_CACHE_SIZE_MB}
+      - JFS_READ_CACHE_MB=${JFS_READ_CACHE_MB}
     volumes:
       - ${SANDBOX_MNT_ROOT:?}/jfs:/mnt/jfs:shared
       - ${SANDBOX_MNT_ROOT:?}/jfs_cache_lower:/var/jfs_cache

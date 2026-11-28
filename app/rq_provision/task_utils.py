@@ -86,10 +86,10 @@ def get_all_s3_tiers(path, provider):
 VCPUS_PER_VPS_UNIT = 2
 FREE_MEMORY_GIB_PER_VPS_UNIT = 4
 STORAGE_GIB_PER_VPS_UNIT = 10
-# The real quota is the plan storage minus ~1 GiB (image, reserve and backup
-# box are per VM) minus unmeasured filesystem overhead. Restores are limited
-# to plan storage minus this margin, so an accepted backup always fits.
-RESTORE_SAFETY_MARGIN_GIB = 3
+# A full backup is a bit bigger than the quota it came from (e.g. backup
+# timestamp files), so restores accept tier storage + this margin:
+#   a full 10 GiB low tier backs up 10 GiB + 8 KiB, under the 11 GiB limit.
+RESTORE_SAFETY_MARGIN_GIB = 1
 
 
 # Cached: the spec file does not change while the service runs.
@@ -113,6 +113,7 @@ def get_public_vps_tiers(path, provider):
                 "vcpus": VCPUS_PER_VPS_UNIT * units,
                 "memory": FREE_MEMORY_GIB_PER_VPS_UNIT * units,
                 "storage": STORAGE_GIB_PER_VPS_UNIT * units,
+                "restore_safety_margin": RESTORE_SAFETY_MARGIN_GIB,
             })
     return sorted(tiers, key=lambda tier: tier["units"])
 

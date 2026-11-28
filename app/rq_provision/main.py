@@ -205,7 +205,7 @@ def sandbox_provision_start(
                         bkt_result["bucket_key"],
                     ),
                     STORAGE_GIB_PER_VPS_UNIT * vps_unit
-                    - RESTORE_SAFETY_MARGIN_GIB,
+                    + RESTORE_SAFETY_MARGIN_GIB,
                 ),
             )
         except UserFacingError as e:
