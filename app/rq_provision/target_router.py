@@ -136,7 +136,7 @@ def target_route(
     """
     Route allocation through freshly discovered targets.
 
-    required is the VM size in GiB, e.g. {"memory": 9, "disk": 50}, used both
+    required is the VM size in GiB, e.g. {"memory": 9, "disk": 29}, used both
     to pick candidate hosts and to reserve capacity on the chosen one.
     """
     attempted = set()

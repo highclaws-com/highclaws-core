@@ -28,7 +28,7 @@ if [ "$BOOTSTRAP_MODE" == "sandbox" ]; then
 
     disk_free_MiB=$(($(df -B1 --output=avail "$SANDBOX_MNT_ROOT" | tail -1) / 1024 ** 2))
     disk_needed_MiB=$((
-        (JFS_CAPACITY_GB + SANDBOX_VM_SYSTEM_DISK_GB) * 1024 + JFS_BKUP_CACHE_SIZE_MB
+        (JFS_CAPACITY_GB + SYSTEM_RESERVED_DISK_GIB) * 1024 + JFS_BKUP_CACHE_SIZE_MB
     ))
     if [ $disk_free_MiB -lt $disk_needed_MiB ]; then
         echo "Disk too small: ${disk_free_MiB} MiB free, ${disk_needed_MiB} MiB needed" >&2

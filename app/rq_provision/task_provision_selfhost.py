@@ -12,6 +12,7 @@ from proxmoxer import ProxmoxAPI
 import target_router
 from task_utils import (
     UserFacingError,
+    VCPUS_PER_VPS_UNIT,
     update_job_meta,
     parse_spec_configs,
     get_job_meta,
@@ -22,7 +23,6 @@ from task_utils import (
 POOL = os.getenv("PVE_POOL", "sandbox-pool")
 ACTIVE_TEMPLATE_TAG = "sandbox-template-active"
 CIUSER = os.getenv("PVE_CIUSER", "sandbox")
-CORES = int(os.getenv("PVE_VM_CORES", "2"))
 CPU = os.getenv("PVE_VM_CPU", "host")
 STORAGE = os.getenv("PVE_STORAGE", "local-lvm")
 # Directory storage that holds each VM's cloud-init seed ISO.
@@ -226,8 +226,8 @@ def task_provision_selfhost_node(tier, init_agents, node_id, **_vars):
 
     # parsing specs
     spec_configs = parse_spec_configs(SPEC_CFG_PATH, f"selfhost.{tier}")
-    required_memory = int(spec_configs["required_memory"])
-    required_disk_size = int(spec_configs["required_disk_size"])
+    required_memory = float(spec_configs["required_memory"])
+    required_disk_size = float(spec_configs["required_disk_size"])
     browser_mem_limit = spec_configs["browser_mem_limit"]
 
     ssh_pubkey = PVE_SSH_PUBKEY_PATH.read_text().strip()
@@ -266,7 +266,7 @@ def task_provision_selfhost_node(tier, init_agents, node_id, **_vars):
 
             upid = prox.nodes(node).qemu(vmid).resize.put(
                 disk="scsi0",
-                size=f"{required_disk_size}G"
+                size=f"{int(required_disk_size * 1024)}M"
             )
             wait_task(prox, node, upid, "resize disk")
 
@@ -286,9 +286,10 @@ def task_provision_selfhost_node(tier, init_agents, node_id, **_vars):
                     onboot=1,
                     # CPU is oversubscribed on purpose: host admission only
                     # checks memory and disk, never cores.
-                    cores=CORES * int(spec_configs["vps_unit"]),
+                    cores=VCPUS_PER_VPS_UNIT * int(spec_configs["vps_unit"]),
+                    cpuunits=100 * int(spec_configs["vps_unit"]),
                     cpu=CPU,
-                    memory=required_memory * 1024,
+                    memory=int(required_memory * 1024),
                     ipconfig0=f"ip={assign_ip}/24,gw={GUEST_GW_IP}",
                 )
 

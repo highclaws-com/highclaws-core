@@ -195,7 +195,7 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
     capacity_gib = int(env[b"JFS_CAPACITY_GB"])
     free_mib = shutil.disk_usage(sandbox_mnt_dir).free // (1024 ** 2)
     needed_mib = (
-        (capacity_gib + int(env[b"SANDBOX_VM_SYSTEM_DISK_GB"])) * 1024
+        (capacity_gib + int(env[b"SYSTEM_RESERVED_DISK_GIB"])) * 1024
         + int(env[b"JFS_BKUP_CACHE_SIZE_MB"])
     )
     if free_mib < needed_mib:

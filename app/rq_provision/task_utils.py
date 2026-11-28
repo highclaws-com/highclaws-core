@@ -61,11 +61,20 @@ def read_spec_section(config, section):
     return fields
 
 
+def eval_spec_fields(fields):
+    names = {}
+    for key, value in fields.items():
+        if value.startswith("="):
+            names[key] = eval(value[1:], globals(), names)
+            fields[key] = str(names[key])
+    return fields
+
+
 def parse_spec_configs(path, tier):
     assert os.path.exists(path)
     config = configparser.ConfigParser()
     config.read(path)
-    return read_spec_section(config, tier)
+    return eval_spec_fields(read_spec_section(config, tier))
 
 
 def get_all_s3_tiers(path, provider):
@@ -84,8 +93,10 @@ def get_all_s3_tiers(path, provider):
 
 # What a user gets per vps_unit of a tier.
 VCPUS_PER_VPS_UNIT = 2
-FREE_MEMORY_GIB_PER_VPS_UNIT = 4
-STORAGE_GIB_PER_VPS_UNIT = 5
+FREE_MEMORY_GIB_PER_VPS_UNIT = int(os.environ["FREE_MEMORY_GIB_PER_VPS_UNIT"])
+STORAGE_GIB_PER_VPS_UNIT = int(os.environ["STORAGE_GIB_PER_VPS_UNIT"])
+SYSTEM_RESERVED_DISK_GIB = int(os.environ["SYSTEM_RESERVED_DISK_GIB"])
+JFS_BKUP_CACHE_SIZE_MB = int(os.environ["JFS_BKUP_CACHE_SIZE_MB"])
 # A full backup is a bit bigger than the quota it came from (e.g. backup
 # timestamp files), so restores accept tier storage + this margin.
 RESTORE_SAFETY_MARGIN_GIB = 1
@@ -103,7 +114,7 @@ def get_public_vps_tiers(path, provider):
     for section in config.sections():
         if not section.startswith(prefix):
             continue
-        fields = read_spec_section(config, section)
+        fields = eval_spec_fields(read_spec_section(config, section))
         if fields.get("public") == "true":
             units = int(fields["vps_unit"])
             tiers.append({

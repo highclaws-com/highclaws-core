@@ -28,6 +28,10 @@ DB_URL = os.environ["DB_URL"]
 SPECS_INI_PATH = os.getenv("SPECS_INI_PATH", "/cloud-init/specs.ini")
 PVE_TOKEN_DIR = os.getenv("PVE_TOKEN_DIR", "/secrets/pve")
 CLOUD_INIT_SPEC_PROVIDER_VPS = os.environ["CLOUD_INIT_SPEC_PROVIDER_VPS"]
+FREE_MEMORY_GIB_PER_VPS_UNIT = int(os.environ["FREE_MEMORY_GIB_PER_VPS_UNIT"])
+STORAGE_GIB_PER_VPS_UNIT = int(os.environ["STORAGE_GIB_PER_VPS_UNIT"])
+SYSTEM_RESERVED_DISK_GIB = int(os.environ["SYSTEM_RESERVED_DISK_GIB"])
+JFS_BKUP_CACHE_SIZE_MB = int(os.environ["JFS_BKUP_CACHE_SIZE_MB"])
 
 _hosts = {
     "total_free_units": 0,
@@ -50,6 +54,16 @@ def _read_spec_section(config, section):
     return fields
 
 
+def _eval_spec_fields(fields):
+    # Same "=" rule as rq_provision's eval_spec_fields().
+    names = {}
+    for key, value in fields.items():
+        if value.startswith("="):
+            names[key] = eval(value[1:], globals(), names)
+            fields[key] = str(names[key])
+    return fields
+
+
 def _parse_vps_specs_unit():
     global VPS_UNIT_MEMORY_GIB, VPS_UNIT_DISK_GIB, MAX_PUBLIC_VPS_UNIT
     config = configparser.ConfigParser()
@@ -59,7 +73,7 @@ def _parse_vps_specs_unit():
     max_disk = 0.0
     for section in config.sections():
         if section.startswith(f"{CLOUD_INIT_SPEC_PROVIDER_VPS}."):
-            spec = _read_spec_section(config, section)
+            spec = _eval_spec_fields(_read_spec_section(config, section))
             vps_unit = float(spec["vps_unit"])
             req_mem = float(spec["required_memory"])
             req_disk = float(spec["required_disk_size"])

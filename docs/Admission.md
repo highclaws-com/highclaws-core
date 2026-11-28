@@ -119,7 +119,7 @@ Stores admin-created marketing codes and system-generated waitlist access codes.
 - `GET /api/v1/host/state`: admin-only host/capacity state snapshot. With
   `provider`, `memory_gib` and `disk_gib`, it also returns `candidates`: online
   hosts of that provider with room for one VM of that size, e.g.
-  `?provider=selfhost&memory_gib=9&disk_gib=31`.
+  `?provider=selfhost&memory_gib=9&disk_gib=29`.
 - `POST /api/v1/host/toggle-status/{host}`: admin-only `online`/`draining` toggle.
 - `DELETE /api/v1/host/{host}`: admin-only host removal.
 - `POST /internal/sync-usage`: worker updates runtime capacity and usage cache.
@@ -324,7 +324,9 @@ If projected capacity is insufficient, only the new provisioning request is
 rejected.
 
 CPU is oversubscribed on purpose: only memory and disk are checked. A VM gets
-`PVE_VM_CORES × vps_unit` cores regardless of the host's free cores.
+`VCPUS_PER_VPS_UNIT × vps_unit` cores regardless of the host's free cores,
+and `cpuunits = 100 × vps_unit`, e.g. on a busy host a 3-unit VM gets 3× the
+CPU time of a 1-unit VM.
 
 Batch release:
 
