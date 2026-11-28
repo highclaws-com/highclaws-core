@@ -85,8 +85,11 @@ def get_all_s3_tiers(path, provider):
 # What a user gets per vps_unit of a tier.
 VCPUS_PER_VPS_UNIT = 2
 FREE_MEMORY_GIB_PER_VPS_UNIT = 4
-# ~1 GiB above the real quota, so restores that fit are never rejected.
 STORAGE_GIB_PER_VPS_UNIT = 10
+# The real quota is the plan storage minus ~1 GiB (image, reserve and backup
+# box are per VM) minus unmeasured filesystem overhead. Restores are limited
+# to plan storage minus this margin, so an accepted backup always fits.
+RESTORE_SAFETY_MARGIN_GIB = 3
 
 
 # Cached: the spec file does not change while the service runs.
@@ -727,7 +730,7 @@ def db_user_owns_sandbox_node(user_uid, node_id):
 
 def db_claim_orphan_bkt(user_uid: int, provision_id: str,
                         claimed_by_provision_id: str,
-                        guard_snapshot_size: Callable[[dict], int]):
+                        guard_snapshot_size: Callable[[dict], None]):
     query = '''
         UPDATE "ProvisionBkt" bkt
         SET status = 'claimed', result = bkt.result ||
@@ -744,7 +747,7 @@ def db_claim_orphan_bkt(user_uid: int, provision_id: str,
         cur.execute(query, (claimed_by_provision_id, user_uid, provision_id))
         res = cur.fetchone()
         if res:
-            res['bkup_bytes'] = guard_snapshot_size(res['bkt_result'])
+            guard_snapshot_size(res['bkt_result'])
         return res
 
 

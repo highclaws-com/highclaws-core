@@ -22,6 +22,7 @@ from task_utils import (
     parse_spec_configs,
     get_public_vps_tiers,
     STORAGE_GIB_PER_VPS_UNIT,
+    RESTORE_SAFETY_MARGIN_GIB,
     new_uuid,
     generate_jwt,
     certs_cli_gen_token,
@@ -203,7 +204,8 @@ def sandbox_provision_start(
                         bkt_result["bucket_name"],
                         bkt_result["bucket_key"],
                     ),
-                    STORAGE_GIB_PER_VPS_UNIT * vps_unit,
+                    STORAGE_GIB_PER_VPS_UNIT * vps_unit
+                    - RESTORE_SAFETY_MARGIN_GIB,
                 ),
             )
         except UserFacingError as e:

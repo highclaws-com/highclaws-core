@@ -52,18 +52,17 @@ def read_mummy_bkup_bytes(tier, provider, bucket_name, bucket_key):
     return int(resp["Metadata"].get("bkup-bytes", 0))
 
 
-def guard_snapshot_size(bkup_bytes, tier_storage_gib):
+def guard_snapshot_size(bkup_bytes, limit_gib):
     if bkup_bytes is None:
         raise UserFacingError(
             "backup_snapshot_missing", "This storage has no completed backup."
         )
-    if bkup_bytes > tier_storage_gib * (1024 ** 3):
+    if bkup_bytes > limit_gib * (1024 ** 3):
         raise UserFacingError(
             "backup_exceeds_tier_storage",
             f"Backup size ({bkup_bytes} bytes) exceeds "
-            f"tier storage ({tier_storage_gib} GiB).",
+            f"the restore limit ({limit_gib} GiB).",
         )
-    return bkup_bytes
 
 
 def task_attach_s3_bucket(bucket_key, tier, provider='r2', **_vars):
