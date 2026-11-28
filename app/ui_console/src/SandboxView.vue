@@ -1043,8 +1043,8 @@ const getDiskUsageMeters = (nodeData) => {
   const otherPct = Math.min(otherUsage / quota, 1) * 100
 
   return [
-    { label: t('disk_used'), color: 'var(--p-primary-color)', value: currentPct.toFixed(2) },
-    { label: t('other_disks'), color: 'var(--p-primary-300)', value: otherPct.toFixed(2) }
+    { label: t('disk_used'), color: 'var(--p-primary-color)', value: currentPct },
+    { label: t('other_disks'), color: 'var(--p-primary-300)', value: otherPct }
   ]
 }
 
