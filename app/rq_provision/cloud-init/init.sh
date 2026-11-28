@@ -26,8 +26,9 @@ if [ "$BOOTSTRAP_MODE" == "sandbox" ]; then
     public_ip=$(retry --times=5 --delay=10 -- curl -s --max-time 10 "$checkip_url")
     echo "export SANDBOX_PUBLIC_IP=$public_ip" >> init.env
 
-    disk_free_GiB=$(df -BG --output=avail /dev/sda1 | tail -1 | tr -dc '0-9')
-    disk_jfs_GiB=$((disk_free_GiB - SANDBOX_VM_SYSTEM_DISK_GB))
+    disk_free_MiB=$(($(df -B1 --output=avail "$SANDBOX_MNT_ROOT" | tail -1) / 1024 ** 2))
+    disk_reserved_MiB=$((SANDBOX_VM_SYSTEM_DISK_GB * 1024 + JFS_BKUP_CACHE_SIZE_MB))
+    disk_jfs_GiB=$(((disk_free_MiB - disk_reserved_MiB) / 1024))
     echo "export JFS_CAPACITY_GB=$disk_jfs_GiB" >> init.env
     echo "export JFS_CACHE_SIZE_MB=$((disk_jfs_GiB * 1000))" >> init.env
 

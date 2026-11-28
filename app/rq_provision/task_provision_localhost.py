@@ -191,8 +191,12 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
     )
 
     env = _evaluate_env(init_env)
-    free_gib = shutil.disk_usage(repo_dir).free // (1024 ** 3)
-    capacity_gib = max(1, free_gib - int(env.get(b"SANDBOX_VM_SYSTEM_DISK_GB", b"5")))
+    free_mib = shutil.disk_usage(sandbox_mnt_dir).free // (1024 ** 2)
+    reserved_mib = (
+        int(env[b"SANDBOX_VM_SYSTEM_DISK_GB"]) * 1024
+        + int(env[b"JFS_BKUP_CACHE_SIZE_MB"])
+    )
+    capacity_gib = (free_mib - reserved_mib) // 1024
     env.update({
         b"SANDBOX_PUBLIC_IP": public_ip.encode(),
         b"LOCALHOST_PUBLIC_IP": public_ip.encode(),
