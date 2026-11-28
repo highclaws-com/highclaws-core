@@ -53,7 +53,9 @@ prepare_trees() {
     juicefs clone -p "${JFS_INIT_MOUNT}/bkup" "${JFS_INIT_MOUNT}/lower"
     sync
 
-    # copy all of DB 1 (now /bkup plus the fresh /lower) into an empty DB 2
+    # copy all metadata of DB 1 (now it has both /lower and /bkup) into DB 2.
+    # From now on, the backup (rsync) writes only to DB 2's /bkup, while DB 2's
+    # /lower stays frozen (rsync only do DB 1's /lower ==> DB 2's /bkup).
     echo "Copying ${JFS_META_LOWER} metadata into ${JFS_META_BKUP:?}..."
     redis_cli -n 2 FLUSHDB
     juicefs dump "${JFS_META_LOWER}" "${DUMP_PATH}"
