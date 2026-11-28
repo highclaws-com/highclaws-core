@@ -31,7 +31,7 @@
   "value_title": "Ultimate Cost-Effectiveness",
   "value_desc": [
     "A dedicated cloud sandbox with at least 4 GiB of usable memory, rivaling local setups and allowing AI to complete complex tasks and serve you 24/7",
-    "Local copy-on-write (CoW) worktrees keep file reads and writes fast for your AI assistant",
+    "Local CoW worktrees, ensuring your AI assistant isn't slowed down by file reads and writes",
     "Includes ${{modelTokensMonthlyUsd}} worth of model tokens each month, ready to use out of the box. You can also bring your own model and key (Bring Your Own Key), protected by container-level sandbox isolation",
     "All while offering prices far below the market average, making your AI assistant truly accessible"
   ],

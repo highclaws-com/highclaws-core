@@ -24,7 +24,7 @@
     "period": " / mois",
     "unit": "par unité de calcul",
     "features": [
-      "Sandbox toujours active avec 5 GiB de stockage libre + 4 GiB de mémoire utilisable par unité de calcul",
+      "Sandbox toujours active avec au moins 5 GiB d'espace de travail CoW local + 4 GiB de mémoire utilisable",
       "Inclut {{modelTokensMonthlyUsd}} USD de jetons de modèles chaque mois, calcul illimité",
       "Connectez votre fournisseur de modèles : Codex, Grok, OpenRouter, Zen, Hermes, Mimo, etc.",
       "Navigateur furtif avec interface graphique, partage en temps réel et isolation des onglets",

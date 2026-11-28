@@ -31,7 +31,7 @@
   "value_title": "La mejor relación calidad-precio",
   "value_desc": [
     "Una sandbox en la nube dedicada con al menos 4 GiB de memoria disponible, comparable a una instalación local, para que la IA complete tareas complejas las 24 horas",
-    "Árboles de trabajo locales con copia en escritura (CoW), para que las lecturas y escrituras de archivos no frenen a tu asistente",
+    "Worktrees CoW locales, para que las lecturas y escrituras no frenen a tu asistente",
     "Incluye {{modelTokensMonthlyUsd}} USD en tokens de modelos cada mes, listos para usar. También admite tus propios modelos y claves, protegidos mediante aislamiento de sandbox a nivel de contenedor",
     "Precios muy inferiores a la media del mercado para que un asistente de IA sea realmente accesible"
   ],
