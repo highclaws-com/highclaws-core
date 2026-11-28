@@ -34,7 +34,9 @@ if [ "$BOOTSTRAP_MODE" == "sandbox" ]; then
         echo "Disk too small: ${disk_free_MiB} MiB free, ${disk_needed_MiB} MiB needed" >&2
         exit 1
     fi
-    echo "export JFS_READ_CACHE_MB=$((JFS_CAPACITY_GB * 1000))" >> init.env
+    # Set the read-cache ceiling to the plan size to reduce cache thrashing
+    # and save S3 GETs when repeated scans evict blocks the next pass needs.
+    echo "export JFS_READ_CACHE_MB=$((JFS_CAPACITY_GB * 1024))" >> init.env
 
     # Docker Compose can load these values from .env, but the shell environment
     # takes precedence. Source init.env so Compose inherits the persisted updates.
