@@ -21,7 +21,7 @@ exec juicefs mount \
   --max-uploads "${JFS_MAX_UPLOADS:?}" \
   --download-limit "${JFS_DOWNLOAD_LIMIT:?}" \
   --max-downloads "${JFS_MAX_DOWNLOADS:?}" \
-  --free-space-ratio 0.1 \
+  --free-space-ratio "${JFS_FREE_SPACE_RATIO:?}" \
   --get-timeout 10 \
   --put-timeout 25 \
   --io-retries 2 \

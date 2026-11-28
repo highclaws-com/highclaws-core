@@ -257,6 +257,7 @@ services:
       - JFS_LOWER_MOUNT=/mnt/jfs
       - JFS_LOWER_CACHE=/var/jfs_cache
       - JFS_READ_CACHE_MB=${JFS_READ_CACHE_MB}
+      - JFS_FREE_SPACE_RATIO=${JFS_FREE_SPACE_RATIO}
     volumes:
       - ${SANDBOX_MNT_ROOT:?}/jfs:/mnt/jfs:shared
       - ${SANDBOX_MNT_ROOT:?}/jfs_cache_lower:/var/jfs_cache
@@ -287,6 +288,7 @@ services:
       - JFS_BUFFER_SIZE_MB=${JFS_BUFFER_SIZE_MB}
       - JFS_BKUP_CACHE_SIZE_MB=${JFS_BKUP_CACHE_SIZE_MB}
       - JFS_BKUP_READ_CACHE_MB=${JFS_BKUP_READ_CACHE_MB}
+      - JFS_FREE_SPACE_RATIO=${JFS_FREE_SPACE_RATIO}
       - JFS_UPLOAD_LIMIT=${JFS_UPLOAD_LIMIT}
       - JFS_MAX_UPLOADS=${JFS_MAX_UPLOADS}
       - JFS_DOWNLOAD_LIMIT=${JFS_DOWNLOAD_LIMIT}
