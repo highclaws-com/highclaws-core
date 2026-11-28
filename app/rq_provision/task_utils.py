@@ -112,6 +112,7 @@ def get_public_vps_tiers(path, provider):
                 "units": units,
                 "vcpus": VCPUS_PER_VPS_UNIT * units,
                 "memory": FREE_MEMORY_GIB_PER_VPS_UNIT * units,
+                "storage": STORAGE_GIB_PER_VPS_UNIT * units,
             })
     return sorted(tiers, key=lambda tier: tier["units"])
 

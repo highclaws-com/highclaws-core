@@ -384,6 +384,8 @@
   "error_code_bkt_quota_exceeded": "Le stockage de sauvegarde utilise des unités de calcul. Veuillez utiliser ou supprimer une sauvegarde.",
   "error_code_vps_quota_denied": "Vous n'avez souscrit à aucun plan ou vos heures d'essai mensuelles ont été épuisées ({pricing-link}).",
   "error_code_host_capacity_unavailable": "La capacité du serveur est temporairement indisponible. Veuillez réessayer plus tard.",
+  "error_code_backup_exceeds_tier_storage": "Cette sauvegarde est trop volumineuse pour cette offre. La restauration nécessite de l'espace libre en plus de la sauvegarde ; choisissez plus d'unités de calcul.",
+  "error_code_backup_snapshot_missing": "Cette sauvegarde ne peut pas être restaurée.",
   "log_off": "Se déconnecter",
   "change_plan": "Changer de forfait",
   "view_plans": "Voir les forfaits",

@@ -384,6 +384,8 @@
   "error_code_bkt_quota_exceeded": "バックアップストレージはコンピュートユニットを使用します。バックアップを1つ使用するか削除してください。",
   "error_code_vps_quota_denied": "プランに登録していないか、今月の試用時間を使い切りました（{pricing-link}）。",
   "error_code_host_capacity_unavailable": "サーバー容量が一時的に不足しています。しばらくしてからもう一度お試しください。",
+  "error_code_backup_exceeds_tier_storage": "このバックアップはこのプランには大きすぎます。復元にはバックアップ以外にも空き容量が必要なため、コンピュートユニットを増やしてください。",
+  "error_code_backup_snapshot_missing": "このバックアップは復元できません。",
   "log_off": "ログアウト",
   "change_plan": "プラン変更",
   "view_plans": "プランを見る",

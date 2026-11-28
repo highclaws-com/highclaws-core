@@ -384,6 +384,8 @@
   "error_code_bkt_quota_exceeded": "O armazenamento de backup usa unidades de computação. Use ou exclua um backup.",
   "error_code_vps_quota_denied": "Você não assinou nenhum plano ou suas horas mensais de teste foram esgotadas ({pricing-link}).",
   "error_code_host_capacity_unavailable": "A capacidade do servidor está temporariamente indisponível. Tente novamente mais tarde.",
+  "error_code_backup_exceeds_tier_storage": "Este backup é grande demais para este plano. A restauração precisa de espaço livre além do backup, então escolha mais unidades de computação.",
+  "error_code_backup_snapshot_missing": "Este backup não pode ser restaurado.",
   "log_off": "Sair",
   "change_plan": "Alterar plano",
   "view_plans": "Ver planos",

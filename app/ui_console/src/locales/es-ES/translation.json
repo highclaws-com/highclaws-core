@@ -384,6 +384,8 @@
   "error_code_bkt_quota_exceeded": "El almacenamiento de copias de seguridad usa unidades de cómputo. Usa o elimina una copia de seguridad.",
   "error_code_vps_quota_denied": "No te has suscrito a ningún plan o has agotado tus horas mensuales de prueba ({pricing-link}).",
   "error_code_host_capacity_unavailable": "La capacidad del servidor no está disponible temporalmente. Inténtalo de nuevo más tarde.",
+  "error_code_backup_exceeds_tier_storage": "Esta copia de seguridad es demasiado grande para este plan. La restauración necesita espacio libre además de la copia, así que elige más unidades de cómputo.",
+  "error_code_backup_snapshot_missing": "Esta copia de seguridad no se puede restaurar.",
   "log_off": "Cerrar sesión",
   "change_plan": "Cambiar plan",
   "view_plans": "Ver planes",

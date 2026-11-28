@@ -384,6 +384,8 @@
   "error_code_bkt_quota_exceeded": "Backup storage uses compute units. Please use or delete one backup.",
   "error_code_vps_quota_denied": "You have not subscribed to any plan, or your monthly trial hours have been exhausted ({pricing-link}).",
   "error_code_host_capacity_unavailable": "Server capacity is temporarily unavailable. Please try again later.",
+  "error_code_backup_exceeds_tier_storage": "This backup is too large for this plan. Restoring needs some free space beyond the backup, so choose more compute units.",
+  "error_code_backup_snapshot_missing": "This backup can't be restored.",
   "log_off": "Log Out",
   "change_plan": "Change Plan",
   "view_plans": "View Plans",

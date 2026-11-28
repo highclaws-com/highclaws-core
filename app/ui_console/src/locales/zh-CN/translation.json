@@ -384,6 +384,8 @@
   "error_code_bkt_quota_exceeded": "备份存储占用计算单元，请使用或删除一份备份。",
   "error_code_vps_quota_denied": "您尚未订阅任何套餐，或者本月试用时长已耗尽（{pricing-link}）。",
   "error_code_host_capacity_unavailable": "服务器容量暂时不足，请稍后重试。",
+  "error_code_backup_exceeds_tier_storage": "该备份对当前方案过大。恢复时除备份外还需要一些空闲空间，请选择更多计算单元。",
+  "error_code_backup_snapshot_missing": "该备份无法恢复。",
   "log_off": "退出登录",
   "change_plan": "更改套餐",
   "view_plans": "查看套餐",

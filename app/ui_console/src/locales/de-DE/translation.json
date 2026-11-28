@@ -384,6 +384,8 @@
   "error_code_bkt_quota_exceeded": "Sicherungsspeicher belegt Recheneinheiten. Bitte verwenden oder löschen Sie eine Sicherung.",
   "error_code_vps_quota_denied": "Sie haben keinen Plan abonniert oder Ihre monatlichen Teststunden sind aufgebraucht ({pricing-link}).",
   "error_code_host_capacity_unavailable": "Serverkapazität ist vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut.",
+  "error_code_backup_exceeds_tier_storage": "Diese Sicherung ist für diesen Plan zu groß. Die Wiederherstellung braucht zusätzlich zur Sicherung etwas freien Speicher. Wählen Sie mehr Recheneinheiten.",
+  "error_code_backup_snapshot_missing": "Diese Sicherung kann nicht wiederhergestellt werden.",
   "log_off": "Abmelden",
   "change_plan": "Plan ändern",
   "view_plans": "Pläne ansehen",
