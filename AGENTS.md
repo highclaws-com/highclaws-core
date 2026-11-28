@@ -15,6 +15,7 @@
 - Do not defensively catch unlikely failures; let them surface early, fail fast.
 - When explaining, use concrete step-by-step examples with specific file paths
   and names; avoid using abstract descriptions.
+- When explaining a concept, use a standalone, minimal toy example.
 
 # Rule of Thumb for Agents
 - Do not add complexity when it can be avoided.
