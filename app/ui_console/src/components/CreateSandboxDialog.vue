@@ -374,7 +374,8 @@ const open = async () => {
       { tier: 'sandbox_low_tier1', units: 1, vcpus: 2, memory: 5, storage: 8, restore_safety_margin: 1 },
       { tier: 'sandbox_medium_tier', units: 2, vcpus: 4, memory: 10, storage: 16, restore_safety_margin: 1 },
       { tier: 'sandbox_high_tier', units: 3, vcpus: 6, memory: 15, storage: 24, restore_safety_margin: 1 },
-      { tier: 'sandbox_xhigh_tier', units: 4, vcpus: 8, memory: 20, storage: 32, restore_safety_margin: 1 }
+      { tier: 'sandbox_xhigh_tier', units: 4, vcpus: 8, memory: 20, storage: 32, restore_safety_margin: 1 },
+      { tier: 'sandbox_xxhigh_tier', units: 5, vcpus: 10, memory: 25, storage: 40, restore_safety_margin: 1 }
     ]
     form.tier = form.tiers[0].tier
     form.initialAvailableModels = [...props.mockModels]
