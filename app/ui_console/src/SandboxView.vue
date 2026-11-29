@@ -648,7 +648,7 @@
       </Dialog>
 
       <!-- Confirm Dialog -->
-      <Dialog v-model:visible="confirmDialog.visible" modal :header="$t(confirmDialog.headerKey)" :style="{ width: '32rem', maxWidth: '90vw' }">
+      <Dialog v-model:visible="confirmDialog.visible" modal :header="$t(confirmDialog.headerKey)" :style="{ width: '36rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
           <span style="word-break: break-word; line-height: 1.6;" v-html="$t(confirmDialog.promptKey, { subject: confirmDialog.subject })"></span>
           <div v-if="confirmDialog.showPreserveStorageCheckbox" class="flex items-center gap-2 mt-2">
