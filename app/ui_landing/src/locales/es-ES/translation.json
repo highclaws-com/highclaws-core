@@ -125,7 +125,7 @@
   "quantity_input_title": "$t(compute_unit_note) ¿Necesitas más? Contáctanos.",
   "compute_unit_note": "Con más unidades de cómputo puedes crear más sandboxes, o un sandbox más potente.",
   "quantity_label": "Selecciona cuántas unidades de cómputo quieres comprar",
-  "quantity_specs": "{{vcpus}} vCPU, {{memory}} GiB de memoria",
+  "quantity_specs": "{{vcpus}} vCPU, {{memory}} GiB de memoria, {{storage}} GiB de worktrees",
   "continue": "Continuar",
   "reconsider": "Pensarlo mejor",
   "error": "Error",

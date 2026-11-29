@@ -125,7 +125,7 @@
   "quantity_input_title": "$t(compute_unit_note)需要更多？請聯絡我們。",
   "compute_unit_note": "運算單元越多，可以建立更多沙箱，或者建立更強大的沙箱。",
   "quantity_label": "請選擇購買的運算單元數量",
-  "quantity_specs": "{{vcpus}} 個 vCPU，{{memory}} GiB 記憶體",
+  "quantity_specs": "{{vcpus}} 個 vCPU，{{memory}} GiB 記憶體，{{storage}} GiB 工作樹",
   "continue": "繼續",
   "reconsider": "再想想",
   "error": "錯誤",

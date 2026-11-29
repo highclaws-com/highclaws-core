@@ -535,12 +535,12 @@ const syncAfterStripeReturn = async () => {
   }
 };
 
-// Sandbox sizes, as in ui_console's CreateSandboxDialog, e.g. { tier, units, vcpus, memory }
+// Sandbox sizes, as in ui_console's CreateSandboxDialog, e.g. { tier, units, vcpus, memory, storage }
 const tiers = ref([]);
 
 const fetchTiers = async () => {
   if (isLayoutDebug) {
-    tiers.value = [{ units: 1, vcpus: 2, memory: 4 }];
+    tiers.value = [{ units: 1, vcpus: 2, memory: 5, storage: 8 }];
     return;
   }
   try {
@@ -556,7 +556,11 @@ const quantitySpecs = computed(() => {
   const unit = tiers.value.find((tier) => tier.units === 1);
   if (!unit) return null;
   const quantity = confirmDialog.value.quantity;
-  return t("quantity_specs", { vcpus: unit.vcpus * quantity, memory: unit.memory * quantity });
+  return t("quantity_specs", {
+    vcpus: unit.vcpus * quantity,
+    memory: unit.memory * quantity,
+    storage: unit.storage * quantity,
+  });
 });
 
 onMounted(() => {

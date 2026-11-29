@@ -156,7 +156,7 @@
   "err_connector_name_invalid_format": "Der Name darf nur Buchstaben, Zahlen, Bindestriche, Unterstriche, Schrägstriche, Punkte und Doppelpunkte enthalten.",
   "enter_sandbox_name": "Sandbox-Namen eingeben",
   "sandbox_size": "Recheneinheiten",
-  "sandbox_tier_option": "{{units}} ({{vcpus}} vCPU, {{memory}} GiB Arbeitsspeicher)",
+  "sandbox_tier_option": "{{units}} ({{vcpus}} vCPU, {{memory}} GiB Arbeitsspeicher, {{storage}} GiB Worktrees)",
   "create_sandbox": "Sandbox erstellen",
   "err_create_sandbox_failed": "Sandbox konnte nicht erstellt werden. Bitte versuchen Sie es später erneut.",
   "patient_wait_sandbox_ready": "Die Erstellung der Sandbox kann bis zu 5 Minuten dauern. Bitte haben Sie etwas Geduld!",

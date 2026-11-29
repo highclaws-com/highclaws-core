@@ -125,7 +125,7 @@
   "quantity_input_title": "$t(compute_unit_note) Besoin de plus ? Contactez-nous.",
   "compute_unit_note": "Plus d'unités de calcul vous permettent de créer plus de sandboxes, ou une sandbox plus puissante.",
   "quantity_label": "Veuillez sélectionner le nombre d'unités de calcul à acheter",
-  "quantity_specs": "{{vcpus}} vCPU, {{memory}} GiB de mémoire",
+  "quantity_specs": "{{vcpus}} vCPU, {{memory}} GiB de mémoire, {{storage}} GiB de worktrees",
   "continue": "Continuer",
   "reconsider": "Retour",
   "error": "Erreur",

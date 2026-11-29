@@ -156,7 +156,7 @@
   "err_connector_name_invalid_format": "Le nom ne peut contenir que des lettres, des chiffres, des tirets, des traits de soulignement, des barres obliques, des points et des deux-points.",
   "enter_sandbox_name": "Nom de la sandbox",
   "sandbox_size": "Unités de calcul",
-  "sandbox_tier_option": "{{units}} ({{vcpus}} vCPU, {{memory}} GiB de mémoire)",
+  "sandbox_tier_option": "{{units}} ({{vcpus}} vCPU, {{memory}} GiB de mémoire, {{storage}} GiB de worktrees)",
   "create_sandbox": "Créer une sandbox",
   "err_create_sandbox_failed": "Impossible de créer la sandbox. Veuillez réessayer plus tard.",
   "patient_wait_sandbox_ready": "La création de la sandbox peut prendre jusqu'à 5 minutes.",

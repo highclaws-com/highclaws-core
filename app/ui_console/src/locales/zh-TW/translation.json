@@ -156,7 +156,7 @@
   "err_connector_name_invalid_format": "名稱只能包含字母、數字、連字號、底線、斜線、句點和冒號。",
   "enter_sandbox_name": "輸入沙箱名稱",
   "sandbox_size": "運算單元",
-  "sandbox_tier_option": "{{units}}（{{vcpus}} 個 vCPU，{{memory}} GiB 記憶體）",
+  "sandbox_tier_option": "{{units}}（{{vcpus}} 個 vCPU，{{memory}} GiB 記憶體，{{storage}} GiB 工作樹）",
   "create_sandbox": "建立沙箱",
   "err_create_sandbox_failed": "無法建立沙箱，請稍後再試。",
   "patient_wait_sandbox_ready": "建立沙箱最多可能需要 5 分鐘，請耐心等候！",

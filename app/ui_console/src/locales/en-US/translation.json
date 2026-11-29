@@ -154,7 +154,7 @@
   "err_connector_name_invalid_format": "Name can only contain letters, numbers, hyphens, underscores, slashes, dots, and colons.",
   "enter_sandbox_name": "Enter sandbox name",
   "sandbox_size": "Compute units",
-  "sandbox_tier_option": "{{units}} ({{vcpus}} vCPU, {{memory}} GiB memory)",
+  "sandbox_tier_option": "{{units}} ({{vcpus}} vCPU, {{memory}} GiB memory, {{storage}} GiB worktrees)",
   "create_sandbox": "Create Sandbox",
   "err_create_sandbox_failed": "Failed to create sandbox, please try again later.",
   "patient_wait_sandbox_ready": "Creating a sandbox can take up to 5 minutes.",
