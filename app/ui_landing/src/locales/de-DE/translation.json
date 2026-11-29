@@ -30,7 +30,7 @@
   "start_free": "Kostenlos testen",
   "value_title": "Bestes Preis-Leistungs-Verhältnis",
   "value_desc": [
-    "Eine dedizierte Cloud-Sandbox mit mindestens 4 GiB nutzbarem Arbeitsspeicher, die mit lokalen Setups mithalten kann und KI komplexe Aufgaben rund um die Uhr erledigen lässt",
+    "Eine dedizierte Cloud-Sandbox mit mindestens 5 GiB nutzbarem Arbeitsspeicher, die mit lokalen Setups mithalten kann und KI komplexe Aufgaben rund um die Uhr erledigen lässt",
     "Lokale CoW-Worktrees, damit dein KI-Assistent nicht durch Dateioperationen ausgebremst wird",
     "Enthält jeden Monat sofort nutzbare Modell-Tokens im Wert von {{modelTokensMonthlyUsd}} US-Dollar. Eigene Modelle und Schlüssel werden ebenfalls unterstützt; die Container-Isolation schützt deine Schlüssel",
     "Und das zu Preisen weit unter dem Marktdurchschnitt, damit ein KI-Assistent wirklich zugänglich wird"

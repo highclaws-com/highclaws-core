@@ -24,7 +24,7 @@
     "period": " / 月",
     "unit": "每個運算單元",
     "features": [
-      "至少 8 GiB 本機 CoW 工作空間 + 4 GiB 可用記憶體的全天候運行沙箱",
+      "至少 8 GiB 本機 CoW 工作空間 + 5 GiB 可用記憶體的全天候運行沙箱",
       "每月包含價值 {{modelTokensMonthlyUsd}} 美元的模型 Token，算力不限",
       "支援自備模型供應商：Codex、Grok、OpenRouter、Zen、Hermes、Mimo 等",
       "具備圖形介面的指紋瀏覽器，支援即時分享與分頁隔離",
