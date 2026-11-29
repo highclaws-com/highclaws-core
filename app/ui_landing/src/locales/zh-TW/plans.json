@@ -31,7 +31,7 @@
       "雲端檔案瀏覽器，支援 Rsync 與 WebDAV 同步協定",
       "排程工作與含執行日誌的視覺化清單",
       "定期自動備份工作樹，包括 AI 記憶",
-      "連接 Telegram、Discord、Slack、Feishu、WeChat、Line 等",
+      "連接 Discord、Buzz、Telegram、Slack、Feishu、WeChat、Line、iMessage 等",
       "整月未使用，次月底自動取消訂閱；備份在最後使用後保留 30 天"
     ],
     "buttonLabel": "立即訂閱"

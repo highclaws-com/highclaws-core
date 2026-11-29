@@ -31,7 +31,7 @@
       "Rsync와 WebDAV를 지원하는 클라우드 파일 브라우저",
       "실행 로그가 있는 예약 작업과 시각 목록",
       "AI 기억을 포함한 워크트리 정기 자동 백업",
-      "Telegram, Discord, Slack, Feishu, WeChat, Line 등 연결",
+      "Discord, Buzz, Telegram, Slack, Feishu, WeChat, Line, iMessage 등 연결",
       "한 달 내내 비활성 시 다음 달 말에 자동 취소, 백업은 마지막 사용 후 30일간 보관"
     ],
     "buttonLabel": "지금 구독"

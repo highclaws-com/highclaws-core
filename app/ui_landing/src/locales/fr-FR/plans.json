@@ -31,7 +31,7 @@
       "Explorateur de fichiers cloud avec support de synchronisation Rsync et WebDAV",
       "Tâches planifiées et liste visuelle avec journaux d'exécution",
       "Sauvegarde automatique régulière des worktrees, y compris les mémoires de l'assistant IA",
-      "Connexion à Telegram, Discord, Slack, Feishu, WeChat, Line, etc.",
+      "Connexion à Discord, Buzz, Telegram, Slack, Feishu, WeChat, Line, iMessage, etc.",
       "Après un mois complet d'inactivité, résiliation automatique à la fin du mois suivant ; les sauvegardes sont conservées 30 jours après leur dernière utilisation"
     ],
     "buttonLabel": "S'abonner"

@@ -31,7 +31,7 @@
       "云端文件浏览，支持 Rsync 和 WebDAV 同步协议",
       "定时任务和可视化列表，支持查看运行日志",
       "自动定期备份工作树，包括 AI 助手记忆",
-      "接入 Telegram, Discord, Slack, 飞书，微信, Line 等",
+      "接入 Discord, Buzz, Telegram, Slack, 飞书，微信, Line, iMessage 等",
       "整月不活跃，次月底自动退订；备份在最后使用后保留 30 天"
     ],
     "buttonLabel": "立即订阅"
