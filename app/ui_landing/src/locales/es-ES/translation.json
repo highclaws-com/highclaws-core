@@ -32,7 +32,7 @@
   "value_desc": [
     "Una sandbox en la nube dedicada con al menos 5 GiB de memoria disponible, comparable a una instalación local, para que la IA complete tareas complejas las 24 horas",
     "Worktrees CoW locales, para que las lecturas y escrituras no frenen a tu asistente",
-    "Incluye {{modelTokensMonthlyUsd}} USD en tokens de modelos cada mes, listos para usar. También admite tus propios modelos y claves, protegidos mediante aislamiento de sandbox a nivel de contenedor",
+    "Incluye {{modelTokensMonthlyUsd}} USD en tokens de modelos cada mes, listos para usar. También admite tus propios modelos y claves (BYOK), protegidos mediante aislamiento de sandbox a nivel de contenedor",
     "Precios muy inferiores a la media del mercado para que un asistente de IA sea realmente accesible"
   ],
   "cost_comparison_title": "Mensualidad accesible, gran valor",
