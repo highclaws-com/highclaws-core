@@ -25,6 +25,9 @@ Users other than UID `0` may only use tiers marked `public = true` in
 `specs.ini`; other tiers return `Unsupported VPS tier`. Only self-hosted tiers
 (and `localhost` for local tests) are public; GCE tiers are not.
 
+GCE is used only to provision swarm nodes. Leave the legacy GCE sandbox path
+out of sandbox sizing, maintenance and testing.
+
 ## Deleting During Creation
 
 `DELETE /api/v1/provision/{provision_id}` must not leave a VM that nothing

@@ -19,6 +19,7 @@ from utils import (
 DB_URL = os.environ["DB_URL"]
 WORKER_INTERVAL_SECONDS = int(os.environ.get("WORKER_INTERVAL_SECONDS", "30"))
 HOST_CAPACITY_SPARE_GIB = int(os.environ.get("HOST_CAPACITY_SPARE_GIB", "10"))
+PVE_TEMPLATE_DISK_GIB = int(os.environ["PVE_TEMPLATE_DISK_GIB"])
 CODE_EXPIRY_HOURS = int(os.environ.get("CODE_EXPIRY_HOURS", "24"))
 REACHOUT_COOLDOWN_DAYS = int(os.environ.get("REACHOUT_COOLDOWN_DAYS", "7"))
 REACHOUT_MAX_COUNT = int(os.environ.get("REACHOUT_MAX_COUNT", "5"))
@@ -75,7 +76,7 @@ def _poll_selfhost(host_ip):
     raw_disk = storage_status.get("total", 0) / GIB
     capacity_data = {
         "ram": max(0.0, raw_ram - HOST_CAPACITY_SPARE_GIB),
-        "disk": max(0.0, raw_disk - HOST_CAPACITY_SPARE_GIB)
+        "disk": max(0.0, raw_disk - HOST_CAPACITY_SPARE_GIB - PVE_TEMPLATE_DISK_GIB)
     }
 
     return {

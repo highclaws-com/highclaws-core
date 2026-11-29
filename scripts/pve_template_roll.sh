@@ -19,7 +19,7 @@ SSH_ADDR=root@$PVE_IP
 
 CORES=${CORES:-2}
 MEMORY=${MEMORY:-10240}
-DISK_SIZE=${DISK_SIZE:-25G}
+source ./config.env
 
 # -------------------------------------------------------------------------------------------------
 # | Resource | Bare Metal Limit       | Our Sandbox Cap    | Unit Match & Rationale for 25 Users    |
@@ -50,7 +50,7 @@ ssh -T $SSH_OPTS "$SSH_ADDR" \
 	"IMAGE_URL='$IMAGE_URL' \
 	MEMORY='$MEMORY' \
 	CORES='$CORES' \
-	DISK_SIZE='$DISK_SIZE' \
+	PVE_TEMPLATE_DISK_GIB='$PVE_TEMPLATE_DISK_GIB' \
 	DISK_MBPS_RD='$DISK_MBPS_RD' \
 	DISK_MBPS_WR='$DISK_MBPS_WR' \
 	DISK_IOPS_RD='$DISK_IOPS_RD' \

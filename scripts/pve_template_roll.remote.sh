@@ -83,8 +83,8 @@ disk_params="$disk_params,iops_wr=$DISK_IOPS_WR"
 
 qm set "$STAGING_VMID" --scsihw virtio-scsi-pci --scsi0 "$disk_params"
 
-echo "📏 Resizing disk to $DISK_SIZE"
-qm disk resize "$STAGING_VMID" scsi0 "$DISK_SIZE"
+echo "📏 Resizing disk to ${PVE_TEMPLATE_DISK_GIB}G"
+qm disk resize "$STAGING_VMID" scsi0 "${PVE_TEMPLATE_DISK_GIB}G"
 
 qm set "$STAGING_VMID" --ide2 local-lvm:cloudinit
 qm set "$STAGING_VMID" --ipconfig0 "ip=10.20.0.254/24,gw=10.20.0.1"

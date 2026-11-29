@@ -24,7 +24,7 @@
     "period": " / 月",
     "unit": "每个计算单元",
     "features": [
-      "至少 5 GiB 本地 CoW 工作空间 + 4 GiB 可用内存的全天候运行沙箱",
+      "至少 8 GiB 本地 CoW 工作空间 + 4 GiB 可用内存的全天候运行沙箱",
       "每月包含价值 {{modelTokensMonthlyUsd}} 美元的模型 Token，算力不限",
       "接入你的模型提供商: 支持 Codex, Grok, OpenRouter, Zen, Hermes, Mimo 等等",
       "有头的指纹浏览器，支持实时共享和标签隔离",

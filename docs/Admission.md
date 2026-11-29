@@ -119,7 +119,7 @@ Stores admin-created marketing codes and system-generated waitlist access codes.
 - `GET /api/v1/host/state`: admin-only host/capacity state snapshot. With
   `provider`, `memory_gib` and `disk_gib`, it also returns `candidates`: online
   hosts of that provider with room for one VM of that size, e.g.
-  `?provider=selfhost&memory_gib=9&disk_gib=29`.
+  `?provider=selfhost&memory_gib=9&disk_gib=32`.
 - `POST /api/v1/host/toggle-status/{host}`: admin-only `online`/`draining` toggle.
 - `DELETE /api/v1/host/{host}`: admin-only host removal.
 - `POST /internal/sync-usage`: worker updates runtime capacity and usage cache.
@@ -303,7 +303,9 @@ containers, including stopped guests. Disk accounting counts each storage
 volume's full provisioned size, including template volumes. Each resource
 uses the greater of allocated capacity and physical usage, then keeps the
 configured host spare. Linked clones therefore each reserve their full disk
-size; the template volume is counted once separately.
+size. Existing templates count toward allocated disk. Admission and provisioning
+also keep `PVE_TEMPLATE_DISK_GIB` free for the next template roll. The roll uses
+the same setting from `config.env` to size the template disk.
 
 `scripts/pve_sandboxer.sh` grants `VM.Audit` and `VM.Config.Disk` on `/vms`
 through `GuestCapacityReader`, allowing both readers to list all guests and
