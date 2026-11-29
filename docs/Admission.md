@@ -302,10 +302,9 @@ Host RAM accounting counts configured memory for non-template VMs and
 containers, including stopped guests. Disk accounting counts each storage
 volume's full provisioned size, including template volumes. Each resource
 uses the greater of allocated capacity and physical usage, then keeps the
-configured host spare. Linked clones therefore each reserve their full disk
-size. Existing templates count toward allocated disk. Admission and provisioning
-also keep `PVE_TEMPLATE_DISK_GIB` free for the next template roll. The roll uses
-the same setting from `config.env` to size the template disk.
+configured spare for that resource. Linked clones and existing templates count
+at their full disk size. `HOST_DISK_SPARE_GIB` in `config.env` includes room
+for the temp provisioning template.
 
 `scripts/pve_sandboxer.sh` grants `VM.Audit` and `VM.Config.Disk` on `/vms`
 through `GuestCapacityReader`, allowing both readers to list all guests and

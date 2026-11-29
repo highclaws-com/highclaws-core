@@ -31,8 +31,8 @@ GUEST_NET_PREFIX = os.getenv("PVE_GUEST_NET_PREFIX", "10.20.0")
 GUEST_GW_IP = os.getenv("PVE_GUEST_GW_IP", "10.20.0.1")
 MAX_TASK_WAIT_SECONDS = int(os.getenv("PVE_MAX_TASK_WAIT_SECONDS", "60"))
 GIB = 1024 ** 3
-HOST_CAPACITY_SPARE_GIB = int(os.getenv("HOST_CAPACITY_SPARE_GIB", "10"))
-PVE_TEMPLATE_DISK_GIB = int(os.environ["PVE_TEMPLATE_DISK_GIB"])
+HOST_MEMORY_SPARE_GIB = int(os.environ["HOST_MEMORY_SPARE_GIB"])
+HOST_DISK_SPARE_GIB = int(os.environ["HOST_DISK_SPARE_GIB"])
 # 512GiB host memory / 8GiB per sandbox = 64 sandboxes.
 SANDBOX_SLOT_STOP = 66
 PORT_BLOCK_BASE = 10000
@@ -155,8 +155,8 @@ def get_host_free_gib(pve_ip):
     )
 
     return {
-        "memory": free_memory / GIB - HOST_CAPACITY_SPARE_GIB,
-        "disk": free_disk / GIB - HOST_CAPACITY_SPARE_GIB - PVE_TEMPLATE_DISK_GIB,
+        "memory": free_memory / GIB - HOST_MEMORY_SPARE_GIB,
+        "disk": free_disk / GIB - HOST_DISK_SPARE_GIB,
     }
 
 

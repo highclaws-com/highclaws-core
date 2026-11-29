@@ -18,8 +18,8 @@ from utils import (
 
 DB_URL = os.environ["DB_URL"]
 WORKER_INTERVAL_SECONDS = int(os.environ.get("WORKER_INTERVAL_SECONDS", "30"))
-HOST_CAPACITY_SPARE_GIB = int(os.environ.get("HOST_CAPACITY_SPARE_GIB", "10"))
-PVE_TEMPLATE_DISK_GIB = int(os.environ["PVE_TEMPLATE_DISK_GIB"])
+HOST_MEMORY_SPARE_GIB = int(os.environ["HOST_MEMORY_SPARE_GIB"])
+HOST_DISK_SPARE_GIB = int(os.environ["HOST_DISK_SPARE_GIB"])
 CODE_EXPIRY_HOURS = int(os.environ.get("CODE_EXPIRY_HOURS", "24"))
 REACHOUT_COOLDOWN_DAYS = int(os.environ.get("REACHOUT_COOLDOWN_DAYS", "7"))
 REACHOUT_MAX_COUNT = int(os.environ.get("REACHOUT_MAX_COUNT", "5"))
@@ -75,8 +75,8 @@ def _poll_selfhost(host_ip):
     raw_ram = node_status.get("memory", {}).get("total", 0) / GIB
     raw_disk = storage_status.get("total", 0) / GIB
     capacity_data = {
-        "ram": max(0.0, raw_ram - HOST_CAPACITY_SPARE_GIB),
-        "disk": max(0.0, raw_disk - HOST_CAPACITY_SPARE_GIB - PVE_TEMPLATE_DISK_GIB)
+        "ram": max(0.0, raw_ram - HOST_MEMORY_SPARE_GIB),
+        "disk": max(0.0, raw_disk - HOST_DISK_SPARE_GIB)
     }
 
     return {
@@ -310,7 +310,8 @@ def main():
     print(
         "Admission worker started "
         f"(interval={WORKER_INTERVAL_SECONDS}s, "
-        f"spare_gib={HOST_CAPACITY_SPARE_GIB}, "
+        f"memory_spare_gib={HOST_MEMORY_SPARE_GIB}, "
+        f"disk_spare_gib={HOST_DISK_SPARE_GIB}, "
         f"code_expiry_hours={CODE_EXPIRY_HOURS})",
         flush=True,
     )
