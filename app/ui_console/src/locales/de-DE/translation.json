@@ -363,6 +363,8 @@
   "err_auto_backup": "Die Anfrage zur Einstellung der automatischen Sicherung ist fehlgeschlagen. Bitte versuche es später erneut.",
   "backup_browser": "Logins sichern",
   "backup_browser_note": "Die Sicherung speichert das Standard-Chrome-Profil des Browsers, einschließlich der Logins für alle Websites.",
+  "backup_databases": "Datenbanken sichern",
+  "backup_databases_note": "Die Sicherung speichert alle Datenbanken dieser Sandbox. Zum Wiederherstellen einfach den Assistenten fragen.",
   "browser_logins": "Browser-Logins",
   "browser_backup_patience_note": "Um die Integrität der Browserdaten zu gewährleisten, muss der Dienst für die Sicherung neu gestartet werden. Dies dauert normalerweise weniger als eine Minute. Danke für deine Geduld.",
   "no_backups": "Noch keine Sicherungen.",

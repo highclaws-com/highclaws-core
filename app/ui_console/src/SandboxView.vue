@@ -626,7 +626,7 @@
             :file-browser-url="withPreferredSettings(`${backup.dialog.hostUrl}/file-browser/`)"
           >
             <div class="flex items-center gap-2 mt-6">
-              <template v-if="backup.dialog.kind === 'agents'">
+              <template v-if="backup.dialog.kind !== 'browser'">
                 <label for="auto_backup_switch">{{ $t('auto_backup') }}</label>
                 <ToggleSwitch
                   inputId="auto_backup_switch"
@@ -1969,6 +1969,7 @@ const activeActionItems = computed(() => {
           promptKey: 'confirm_delete_prompt',
           showPreserveStorageCheckbox: !!node.data.hostUrl,
           preserveStorage: !!node.data.hostUrl,
+          hasDatabases: (node.children || []).some(child => child.data.type === 'database'),
           hostUrl: node.data.hostUrl,
           apiParams: () => ({
             method: 'delete',
@@ -2360,6 +2361,15 @@ const activeActionItems = computed(() => {
         icon: 'pi pi-info-circle',
         command: () => openDatabasePrompt(node.data)
       },
+      {
+        key: 'backup_databases',
+        label: t('backup_databases'),
+        icon: 'pi pi-save',
+        command: () => {
+          backup.openProfileDialog('databases', node.data.hostUrl)
+          backup.requestAutoBackup(null)
+        }
+      },
       { key: 'sep', separator: true },
       {
         key: 'delete_database',
@@ -2582,6 +2592,7 @@ const initialConfirmDialogState = {
   errorKey: null,
   showPreserveStorageCheckbox: false,
   preserveStorage: false,
+  hasDatabases: false,
   backupStep: '1',
   hostUrl: '',
   click_off_toast: null
@@ -2589,16 +2600,18 @@ const initialConfirmDialogState = {
 
 const confirmDialog = reactive({ ...initialConfirmDialogState })
 const backup = reactive({
-  steps: [
+  steps: computed(() => [
     { kind: 'agents', labelKey: 'ai_model' },
     { kind: 'browser', labelKey: 'browser_logins' },
+    ...(confirmDialog.hasDatabases ? [{ kind: 'databases', labelKey: 'database' }] : []),
     { kind: 'jfs', labelKey: 'orphan_storage' }
-  ],
+  ]),
   latest: {},
   covered: computed(() => (
     (backup.latest.jfs ?? -Infinity) >= Math.max(
       backup.latest.agents ?? -Infinity,
-      backup.latest.browser ?? -Infinity
+      backup.latest.browser ?? -Infinity,
+      backup.latest.databases ?? -Infinity
     )
   )),
   dialog: {
@@ -2625,7 +2638,7 @@ const backup = reactive({
       } else {
         const res = await axios({
           method: enabled === null ? 'get' : 'put',
-          url: `${backup.dialog.hostUrl}/mgr/api/v1/agents/auto-backup`,
+          url: `${backup.dialog.hostUrl}/mgr/api/v1/${backup.dialog.kind}/auto-backup`,
           data: { enabled },
           withCredentials: true
         })
@@ -3534,6 +3547,11 @@ const onPageChange = (event) => {
 :deep(.disk-meter) {
   --p-meter-bar-height: 0.35rem;
   font-size: 0.7rem;
+}
+
+.backup-stepper :deep(.p-steplist) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--p-content-border-color) transparent;
 }
 
 </style>

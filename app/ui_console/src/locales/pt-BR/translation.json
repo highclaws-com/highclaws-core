@@ -363,6 +363,8 @@
   "err_auto_backup": "A solicitação da configuração de backup automático falhou. Tente novamente mais tarde.",
   "backup_browser": "Fazer backup dos logins",
   "backup_browser_note": "O backup salva o perfil padrão do Chrome do navegador, incluindo os logins de todos os sites.",
+  "backup_databases": "Fazer backup dos bancos de dados",
+  "backup_databases_note": "O backup salva todos os bancos de dados deste sandbox. Para restaurar um, peça ao seu assistente.",
   "browser_logins": "Logins do navegador",
   "browser_backup_patience_note": "Para preservar a integridade dos dados do navegador, o backup requer a reinicialização do serviço. Normalmente, ele é concluído em menos de um minuto. Agradecemos pela paciência.",
   "no_backups": "Nenhum backup ainda.",

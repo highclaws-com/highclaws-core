@@ -363,6 +363,8 @@
   "err_auto_backup": "Automatic backup setting request failed. Please try again later.",
   "backup_browser": "Backup Logins",
   "backup_browser_note": "The backup saves the browser's standard Chrome profile, including logins for all websites.",
+  "backup_databases": "Back Up Databases",
+  "backup_databases_note": "The backup saves every database in this sandbox. To restore one, ask your assistant.",
   "browser_logins": "Browser Logins",
   "browser_backup_patience_note": "To preserve browser data integrity, the backup requires a service restart. It usually completes in under a minute. Thanks for being patient.",
   "no_backups": "No backups yet.",

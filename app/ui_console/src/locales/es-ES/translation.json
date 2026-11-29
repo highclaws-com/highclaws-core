@@ -363,6 +363,8 @@
   "err_auto_backup": "La solicitud de la configuración de copia de seguridad automática falló. Inténtalo de nuevo más tarde.",
   "backup_browser": "Respaldar inicios de sesión",
   "backup_browser_note": "La copia de seguridad guarda el perfil estándar de Chrome del navegador, incluidos los inicios de sesión de todos los sitios web.",
+  "backup_databases": "Respaldar bases de datos",
+  "backup_databases_note": "La copia de seguridad guarda todas las bases de datos de este sandbox. Para restaurar una, pídeselo a tu asistente.",
   "browser_logins": "Inicios de sesión del navegador",
   "browser_backup_patience_note": "Para preservar la integridad de los datos del navegador, la copia de seguridad requiere reiniciar el servicio. Normalmente se completa en menos de un minuto. Gracias por tu paciencia.",
   "no_backups": "Aún no hay copias de seguridad.",

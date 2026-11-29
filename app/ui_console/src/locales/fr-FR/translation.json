@@ -363,6 +363,8 @@
   "err_auto_backup": "La requête du paramètre de sauvegarde automatique a échoué. Réessaie plus tard.",
   "backup_browser": "Sauvegarder les connexions",
   "backup_browser_note": "La sauvegarde enregistre le profil Chrome standard du navigateur, y compris les connexions à tous les sites web.",
+  "backup_databases": "Sauvegarder les bases de données",
+  "backup_databases_note": "La sauvegarde enregistre toutes les bases de données de ce sandbox. Pour en restaurer une, demandez à votre assistant.",
   "browser_logins": "Connexions du navigateur",
   "browser_backup_patience_note": "Pour préserver l’intégrité des données du navigateur, la sauvegarde nécessite un redémarrage du service. Elle se termine généralement en moins d’une minute. Merci pour ta patience.",
   "no_backups": "Aucune sauvegarde pour le moment.",
