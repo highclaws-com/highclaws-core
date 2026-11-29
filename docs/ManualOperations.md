@@ -48,6 +48,13 @@ docker compose -f my_compose.yml -p my_project up --force-recreate my_container 
 docker service update --force my_project_my_container
 ```
 
+From the repo checkout, use `--services` to deploy the latest image for each
+named service’s configured tag. For example, to update both UI services:
+
+```sh
+hc admin deploy --services ui_landing ui_console
+```
+
 For debugging, it is useful to convert an existing declaration into a noop service:
 ```yml
 entrypoint: ["tail", "-f", "/dev/null"]
