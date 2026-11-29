@@ -10,6 +10,8 @@ Authentication labels used below:
 - **JWT (Owner)**: the per-sandbox gateway additionally verifies that the JWT user owns the sandbox.
 - **Bearer key / provider signature**: the upstream service performs an additional authentication check after gateway routing.
 
+Successful model-context reads can be cached publicly for five minutes. Model-pool catalog reads use `Cache-Control: no-cache` and require revalidation before reuse. Billing plans, provisioning tiers, and connector schemas can be cached publicly for one hour. Sandbox browser favicons can be cached privately for one hour.
+
 ---
 
 ## 1. Authentication & Identity Service (`/auth`)
@@ -43,7 +45,7 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 
 | Method | Path | External Auth | Description |
 | :--- | :--- | :--- | :--- |
-| **POST** | `/billing/webhook/stripe` | None (Public) | Receives Stripe webhook events. |
+| **POST** | `/billing/webhook/stripe` | Stripe signature | Verifies `Stripe-Signature` and processes the webhook event. |
 | **GET** | `/billing/public/plans` | None (Public) | Lists all available subscription plans. |
 | **GET** | `/billing/api/v1/quota/free-model` | **JWT** | Returns current-period model usage, quota, pricing, and the extra model package multiplier. |
 | **GET** | `/billing/api/v1/usage/sandbox/{provision_id}` | **JWT** | Returns one sandbox's current-period model usage, its cost in microdollars, and pricing. |
@@ -78,6 +80,7 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **DELETE**| `/provision/api/v1/provision/{provision_id}` | **JWT** | Enqueues a teardown task to destroy a sandbox instance. Returns `409` while one of its creation jobs is running. |
 | **GET** | `/provision/api/v1/progress/{provision_id}` | **JWT** | Proxies provisioning details from the nodes. |
 | **GET** | `/provision/api/v1/sandbox/usage/{provision_id}` | **JWT** | Returns recent CPU and memory utilization samples from Prometheus for an owned sandbox. |
+| **POST** | `/provision/api/v1/sandbox/model-cap/{provision_id}` | **JWT** | Sets the owned sandbox's model spending cap. Send `{"model_cap_dollars": 10}` for a $10 cap or `{"model_cap_dollars": null}` to clear it. Accepts nonnegative whole dollars. |
 | **GET** | `/provision/api/v1/sandbox/reload/{provision_id}`| **JWT** | Returns the row IDs of the `Models`, `Connectors`, or `Passwords` presets (query `table`) bound to an agent profile (query `profile_id`). |
 | **PUT** | `/provision/api/v1/sandbox/{table}/{provision_id}`| **JWT** | Replaces the connector (`table=connectors`) or password manager (`table=passwords`) bindings of the given agent profiles. |
 | **GET** | `/provision/api/v1/sandbox/agents/{provision_id}` | **JWT** | Lists agent profiles. |
@@ -102,7 +105,7 @@ from SandboxView updates that sandbox.
 
 Defined in: [main.py](../app/connectors/main.py), [schema.py](../app/connectors/schema.py), & [weixin_plugin.py](../app/connectors/weixin_plugin.py)
 
-Exposed on the central server. The gateway enforces JWT validation on all paths under `/connectors/*`.
+The central gateway requires a JWT under `/connectors/api/*`. The metadata under `/connectors/public/*` is public.
 
 | Method | Path | External Auth | Description |
 | :--- | :--- | :--- | :--- |
@@ -265,7 +268,7 @@ For the backup mount, replace `/file-api` above with `/file-api-bkup`. Backup WO
 Defined in: [main.go](../app/webdav/main.go)
 
 Runs inside the sandbox instance. Routed externally via the sandbox gateway under `https://<node_id>.highclaws.com/webdav/*`.
-- **Authentication**: **WebDAV Token**. Bypasses JWT at the gateway level. The Go server directly validates `Authorization: Bearer <token>` or Basic authentication password against `WEBDAV_TOKEN` / `RSYNC_SECRETS_FILE`.
+- **WebDAV token authentication** bypasses JWT at the gateway. The Go server checks the bearer token or Basic authentication password against `WEBDAV_TOKEN`.
 
 | Method | Path | External Auth | Description |
 | :--- | :--- | :--- | :--- |
@@ -451,3 +454,16 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | :--- | :--- | :--- | :--- |
 | **GET** | `/backup/api/v1/last_time` | **JWT (Owner)** | Returns start/finish timestamps of the last backup run, and quota warnings. |
 | **POST** | `/backup/api/v1/trigger` | **JWT (Owner)** | Explicitly wakes the backup daemon worker thread to start backup. |
+
+---
+
+## Model pool catalog
+
+These public routes run on `model-pool.${GATEWAY_DOMAIN}`. Both formats expose the same model IDs. A single-model lookup returns `404` for an unknown or hidden model. [Handler](../app/model_pool/list_models.py)
+
+| Method | Path | External Auth | Description |
+| :--- | :--- | :--- | :--- |
+| **GET** | `/v1/models` | None (Public) | Lists models in the OpenAI `data` array. |
+| **GET** | `/v1/models/{model_id}` | None (Public) | Returns the OpenAI model object. |
+| **GET** | `/v1beta/models` | None (Public) | Lists models in the Gemini `models` array. |
+| **GET** | `/v1beta/models/{model_id}` | None (Public) | Returns the Gemini model object. |

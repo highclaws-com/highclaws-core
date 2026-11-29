@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 import psycopg
 import stripe
 import uvicorn
-from fastapi import FastAPI, Header, HTTPException, Query, Request
+from fastapi import FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
@@ -811,7 +811,8 @@ async def paygate_webhook(request: Request):
 
 
 @app.get("/public/plans")
-def get_plans():
+def get_plans(response: Response):
+    response.headers["Cache-Control"] = "public, max-age=3600"
     with psycopg.connect(DB_URL) as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute('SELECT * FROM "BillingPlans" ORDER BY id ASC')

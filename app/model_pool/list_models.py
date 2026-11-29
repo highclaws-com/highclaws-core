@@ -55,6 +55,7 @@ class Handler(BaseHTTPRequestHandler):
 
         data = json.dumps(body).encode()
         self.send_response(status)
+        self.send_header("Cache-Control", "no-cache")
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()

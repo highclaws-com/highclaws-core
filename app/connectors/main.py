@@ -678,7 +678,8 @@ def delete_password(row_id: int, uid: int = Header(alias="X-User-Uid")):
 
 
 @app.get("/public/model-context")
-def get_model_context():
+def get_model_context(response: Response):
+    response.headers["Cache-Control"] = "public, max-age=300"
     with open(MODELS_CONTEXT_FILE) as f:
         return json.load(f)
 
