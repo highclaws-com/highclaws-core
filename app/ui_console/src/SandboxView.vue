@@ -417,6 +417,12 @@
                       autofocus @keydown.enter.prevent.stop="onDialogConfirmClick(createForm)"/>
             <small class="text-surface-500 dark:text-surface-400">{{ $t(`enter_${createForm.subject}_name`) }}</small>
           </div>
+          <Message
+            v-if="i18next.exists(createForm.warningKey)"
+            severity="warn" size="small" icon="pi pi-exclamation-triangle"
+          >
+            {{ $t(createForm.warningKey) }}
+          </Message>
           <Message v-if="createForm.error" size="small" severity="error" variant="simple">
             <TranslationComponent :translation="createForm.error">
               <template #pricing-link>
@@ -652,6 +658,12 @@
       <Dialog v-model:visible="confirmDialog.visible" modal :header="$t(confirmDialog.headerKey)" :style="{ width: '36rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem;">
           <span style="word-break: break-word; line-height: 1.6;" v-html="$t(confirmDialog.promptKey, { subject: confirmDialog.subject })"></span>
+          <Message
+            v-if="i18next.exists(confirmWarningKey)"
+            severity="warn" size="small" icon="pi pi-exclamation-triangle"
+          >
+            {{ $t(confirmWarningKey) }}
+          </Message>
           <div v-if="confirmDialog.showPreserveStorageCheckbox" class="flex items-center gap-2 mt-2">
             <Checkbox
               v-model="confirmDialog.preserveStorage"
@@ -2551,7 +2563,8 @@ const createForm = reactive({
   loading: false,
   click_off_toast: null,
   get errorKey() { return `err_create_${this.subject}_failed` },
-  get conflictKey() { return `err_create_${this.subject}_conflict` }
+  get conflictKey() { return `err_create_${this.subject}_conflict` },
+  get warningKey() { return `enter_${this.subject}_name_warning` }
 })
 
 const openCreateForm = (subject, headerKey, apiParams) => {
@@ -2602,6 +2615,7 @@ const initialConfirmDialogState = {
 }
 
 const confirmDialog = reactive({ ...initialConfirmDialogState })
+const confirmWarningKey = computed(() => `${confirmDialog.promptKey}_warning`)
 const backup = reactive({
   steps: computed(() => [
     { kind: 'agents', labelKey: 'ai_model' },
