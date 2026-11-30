@@ -274,7 +274,7 @@ const wouldBackupFits = (tier) => {
 
 const backupTooLarge = computed(() => {
   const selectedTier = form.tiers.find(tier => tier.tier === form.tier)
-  return !wouldBackupFits(selectedTier)
+  return Boolean(selectedTier) && !wouldBackupFits(selectedTier)
 })
 
 const restoreLabelKeys = {
