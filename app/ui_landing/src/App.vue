@@ -1521,13 +1521,13 @@ onUnmounted(() => {
 
 /* Scalloped top edge: a big and a small outlined cloud bump per 18.5-unit tile.
    Fill layers sit above stroke layers, so a bump hides the outline of the bump behind it.
-   The big bump is cut by the tile's left side at the height where the small bump
-   is cut by the right side, so neighboring tiles join in a clean notch. */
+   Each bump is centered in its own tile so tile boundaries fall outside the painted circles. */
 .cloud-edge {
-  --big: circle calc(var(--cloud-unit) * 6.5) at calc(var(--cloud-unit) * 5.5)
+  --big: circle calc(var(--cloud-unit) * 6.5) at 50%
     calc(var(--cloud-unit) * 6.5);
-  --small: circle calc(var(--cloud-unit) * 5) at
-    calc(var(--cloud-unit) * 15.45) calc(var(--cloud-unit) * 7);
+  --small: circle calc(var(--cloud-unit) * 5) at 50% calc(var(--cloud-unit) * 7);
+  --big-position: calc(50% - var(--cloud-unit) * 3.75) top;
+  --small-position: calc(50% + var(--cloud-unit) * 6.2) top;
   position: absolute;
   left: 0;
   right: 0;
@@ -1553,7 +1553,8 @@ onUnmounted(() => {
     );
   background-size: calc(var(--cloud-unit) * 18.5) 100%;
   background-repeat: repeat-x;
-  background-position: center top;
+  background-position: var(--big-position), var(--small-position),
+    var(--big-position), var(--small-position);
 }
 
 /* Lobsters standing on the top of the big bump of the center tile;
