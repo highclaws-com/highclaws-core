@@ -14,7 +14,7 @@
       />
     </div>
     <div>
-      <span v-if="fetching && !backups.length && !storageStatus">
+      <span v-if="!loaded">
         {{ $t('status_reloading') }}
       </span>
       <ul v-else-if="backups.length || storageStatus?.start_time || storageStatus?.end_time" class="backup-list">
@@ -90,6 +90,7 @@ const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 const backups = ref([])
 const storageStatus = ref(null)
 const fetching = ref(false)
+const loaded = ref(false)
 const requestBlocking = ref(false)
 const error = ref('')
 const currentTime = ref(Date.now())
@@ -217,6 +218,7 @@ const loadStatus = async () => {
     showError(cause, 'err_fetch_backup')
   } finally {
     fetching.value = false
+    loaded.value = true
     scheduleNextPoll()
   }
 }
