@@ -721,7 +721,7 @@
                         {{ $t('jfs_backup_note', { file_backup: $t('orphan_storage') }) }}
                       </Message>
                     </template>
-                    <div class="flex items-center gap-2 mt-6">
+                    <div class="backup-step-actions flex flex-wrap items-center gap-2 mt-6">
                       <div style="flex: 1;">
                         <Button
                           v-if="index > 0"
@@ -736,6 +736,7 @@
                         :label="$t('trigger_backup')"
                         icon="pi pi-save"
                         severity="secondary"
+                        class="backup-step-trigger"
                         :loading="loading" :disabled="disabled"
                         @click="triggerBackup"
                       />
@@ -901,14 +902,17 @@
             {{ $t('remote_desktop_description') }}
           </Message>
 
-          <div class="flex items-center gap-4">
-            <label for="remote_desktop_switch">{{ $t('remote_desktop_service') }}</label>
-            <ToggleSwitch
-              inputId="remote_desktop_switch"
-              v-model="remoteDesktopDialog.enabled"
-              :disabled="remoteDesktopDialog.loading"
-              @change="toggleRemoteDesktop"
-            />
+          <div class="remote-desktop-actions flex flex-wrap items-center gap-4">
+            <div class="flex items-center gap-4">
+              <label for="remote_desktop_switch">{{ $t('remote_desktop_service') }}</label>
+              <ToggleSwitch
+                inputId="remote_desktop_switch"
+                class="shrink-0"
+                v-model="remoteDesktopDialog.enabled"
+                :disabled="remoteDesktopDialog.loading"
+                @change="toggleRemoteDesktop"
+              />
+            </div>
             <Button
               v-if="remoteDesktopDialog.enabled && !remoteDesktopDialog.loading"
               :label="$t('remote_desktop_panel')"
@@ -3402,7 +3406,9 @@ const onPageChange = (event) => {
   opacity: 0.3;
 }
 
-.backup-actions {
+.backup-actions,
+.backup-step-actions,
+.remote-desktop-actions {
   row-gap: 1.5rem;
 }
 
@@ -3419,12 +3425,19 @@ const onPageChange = (event) => {
     padding: 6rem 1rem;
   }
 
-  .backup-actions {
+  .backup-actions,
+  .remote-desktop-actions {
     flex-direction: column;
   }
 
-  .backup-actions .ml-auto {
+  .backup-actions .ml-auto,
+  .remote-desktop-actions .ml-auto {
     margin-left: 0;
+  }
+
+  .backup-step-trigger {
+    order: -1;
+    flex-basis: 100%;
   }
 }
 
