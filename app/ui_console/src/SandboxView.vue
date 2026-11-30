@@ -533,7 +533,7 @@
 
       <!-- Browser Egress Proxy Dialog -->
       <Dialog v-model:visible="browserEgressDialog.visible" modal :header="$t('egress_proxy')" :style="{ width: '32rem', maxWidth: '90vw' }">
-        <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
+        <div class="flex flex-col gap-4" style="margin-top: 1.5rem;">
           <Message size="small" icon="pi pi-info-circle">
             {{ $t('egress_proxy_description') }}
           </Message>
@@ -615,7 +615,7 @@
         v-model:visible="backup.dialog.visible" modal :header="$t(backup.dialog.headerKey)"
         :style="{ width: '32rem', maxWidth: '90vw' }"
       >
-        <div style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
+        <div style="margin-top: 1.5rem;">
           <Message size="small" icon="pi pi-info-circle" class="mb-4">
             {{ $t(`backup_${backup.dialog.kind}_note`) }}
           </Message>
@@ -650,7 +650,7 @@
 
       <!-- Confirm Dialog -->
       <Dialog v-model:visible="confirmDialog.visible" modal :header="$t(confirmDialog.headerKey)" :style="{ width: '36rem', maxWidth: '90vw' }">
-        <div class="flex flex-col gap-4" style="margin-top: 1.5rem; margin-bottom: 2.5rem;">
+        <div class="flex flex-col gap-4" style="margin-top: 1.5rem;">
           <span style="word-break: break-word; line-height: 1.6;" v-html="$t(confirmDialog.promptKey, { subject: confirmDialog.subject })"></span>
           <div v-if="confirmDialog.showPreserveStorageCheckbox" class="flex items-center gap-2 mt-2">
             <Checkbox
@@ -758,7 +758,7 @@
         </div>
         <div
           v-if="!confirmDialog.showPreserveStorageCheckbox || !confirmDialog.preserveStorage"
-          class="flex" style="gap: 2rem; justify-content: center;"
+          class="flex" style="gap: 2rem; justify-content: center; margin-top: 2.5rem;"
         >
           <Button type="button" :label="$t('cancel')" severity="secondary" @click="confirmDialog.visible = false" :disabled="confirmDialog.loading"></Button>
           <Button
