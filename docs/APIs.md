@@ -173,7 +173,8 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 
 ## 6. Sandbox Internal Manager (`/mgr`)
 
-Defined in: [main.py](../app/sandbox_mgr/main.py)
+Defined in: [app/sandbox_mgr](../app/sandbox_mgr/); [main.py](../app/sandbox_mgr/main.py)
+includes the router of each module.
 
 Runs inside the sandbox instance. Routed externally via the sandbox gateway under `https://<node_id>.highclaws.com/mgr/*`.
 - **Authentication**: **JWT (Sandbox Owner only)**. The sandbox gateway verifies the client's JWT cookie and checks that the user ID matches the sandbox owner.

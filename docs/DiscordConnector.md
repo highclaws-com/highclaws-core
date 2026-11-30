@@ -112,7 +112,7 @@ allowlists or an unauthorized-DM policy other than `pair` can suppress codes.
 
 The plugin is enabled in the default profile by
 `app/sandbox_env_default/hermes/config.yaml`. `_provision_profile()` in
-`app/sandbox_mgr/main.py` copies that configuration and its plugins into new
+`app/sandbox_mgr/agents.py` copies that configuration and its plugins into new
 Agent profiles. The plugin must be enabled in the profile receiving the DM
 to enforce pairing-only DMs without Agent execution.
 

@@ -51,7 +51,7 @@
           v-model="form.selectedInitialModel"
           :options="form.initialAvailableModels"
           :loading="form.initializing"
-          :disabled="form.initializing || form.restoreAgents"
+          :disabled="form.initializing || form.restore.includes('agents')"
           optionLabel="name"
           :placeholder="$t('select_initial_model_note')"
           class="w-full"
@@ -129,7 +129,7 @@
       </div>
 
       <div
-        v-if="selectedOrphan?.backups?.agents || selectedOrphan?.backups?.browser"
+        v-if="restorableKinds.length"
         class="flex flex-col gap-1"
         role="group"
         aria-labelledby="create_sandbox_restore_label"
@@ -137,14 +137,11 @@
         <label id="create_sandbox_restore_label">
           {{ $t('restore_on_start_label') }}
         </label>
-        <div v-for="kind in ['agents', 'browser']" :key="kind" class="ms-3">
-          <label v-if="selectedOrphan.backups[kind]" class="flex items-center gap-2">
-            <Checkbox
-              v-model="form[kind === 'agents' ? 'restoreAgents' : 'restoreBrowser']"
-              binary
-            />
+        <div v-for="kind in restorableKinds" :key="kind" class="ms-3">
+          <label class="flex items-center gap-2">
+            <Checkbox v-model="form.restore" :value="kind" />
             <small class="leading-6">
-              {{ $t(kind === 'agents' ? 'ai_model' : 'browser_logins') }}
+              {{ $t(restoreLabelKeys[kind]) }}
               ({{ formatBackupTimeAgo(selectedOrphan.backups[kind]) }})
             </small>
           </label>
@@ -255,8 +252,7 @@ const form = reactive({
   timezone: null,
   orphanBktProvisionId: null,
   orphanBkts: [],
-  restoreAgents: false,
-  restoreBrowser: false,
+  restore: [],
   selectedInitialModel: null,
   initialAvailableModels: [],
   error: null,
@@ -281,9 +277,17 @@ const backupTooLarge = computed(() => {
   return !wouldBackupFits(selectedTier)
 })
 
-watch(selectedOrphan, orphan => {
-  form.restoreAgents = Boolean(orphan?.backups?.agents)
-  form.restoreBrowser = Boolean(orphan?.backups?.browser)
+const restoreLabelKeys = {
+  agents: 'ai_model',
+  browser: 'browser_logins',
+  databases: 'database'
+}
+const restorableKinds = computed(() => Object.keys(restoreLabelKeys).filter(
+  kind => selectedOrphan.value?.backups?.[kind]
+))
+
+watch(restorableKinds, kinds => {
+  form.restore = [...kinds]
 })
 
 const formatBackupTimeAgo = timestamp => {
@@ -360,8 +364,7 @@ const open = async () => {
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || null,
     orphanBktProvisionId: null,
     orphanBkts: [],
-    restoreAgents: false,
-    restoreBrowser: false,
+    restore: [],
     selectedInitialModel: null,
     initialAvailableModels: [],
     error: null,
@@ -383,7 +386,7 @@ const open = async () => {
       {
         provision_id: 'mock-backups-both',
         name: 'Curaçao',
-        backups: { agents: 1791492577039, browser: 1791492565086 }
+        backups: { agents: 1791492577039, browser: 1791492565086, databases: 1791492571039 }
       },
       {
         provision_id: 'mock-backups-agents',
@@ -455,8 +458,7 @@ const submit = async () => {
     const response = await axios.post(
       `${props.provisionApiPrefix}job/${form.tier}/${form.name}${query}`,
       {
-        restore_agents: Boolean(selectedOrphan.value && form.restoreAgents),
-        restore_browser: Boolean(selectedOrphan.value && form.restoreBrowser),
+        restore: selectedOrphan.value ? form.restore : [],
         init_agents: [{
           id: 'default',
           display_name: null,

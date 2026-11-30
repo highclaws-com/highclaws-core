@@ -180,7 +180,7 @@ traffic, WOPI, WebDAV, and browser login redirects.
 
 ## Sandbox Manager Callback
 
-After Docker services start, `app/sandbox_mgr/main.py` performs a loopback
+After Docker services start, `app/sandbox_mgr/provision.py` performs a loopback
 readiness check and calls back to the provision API.
 
 It uses:

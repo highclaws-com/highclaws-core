@@ -2,7 +2,7 @@ import os
 import json
 import urllib.request
 from functools import partial
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Body, FastAPI, HTTPException, Header, Query, Path
 from fastapi.responses import Response
@@ -127,8 +127,9 @@ def sandbox_provision_start(
         max_length=MAX_SANDBOX_AGENTS,
     ),
     recover_storage: str | None = Query(default=None),
-    restore_agents: bool = Body(default=False, embed=True),
-    restore_browser: bool = Body(default=False, embed=True),
+    restore: list[Literal["agents", "browser", "databases"]] = Body(
+        default=[], embed=True,
+    ),
     timezone: str | None = Query(default=None),
     locale: str | None = Query(default=None),
     uid: int = Header(alias="X-User-Uid")):
@@ -257,8 +258,7 @@ def sandbox_provision_start(
         partial(
             task_provision_vps_node, tier, init_agent_dicts, node_id,
             timezone=timezone, locale=locale,
-            restore_agents=restore_agents,
-            restore_browser=restore_browser,
+            restore=restore,
         ),
         dep_jobs=[bkt_job], release_claimed_on_failure=claimed_bkt,
     )
