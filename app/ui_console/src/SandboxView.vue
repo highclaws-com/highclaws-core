@@ -2270,22 +2270,24 @@ const activeActionItems = computed(() => {
           })
 
           try {
+            let agents
             if (isLayoutDebug) {
-              personaDialog.agents = [...mockAgents]
+              agents = [...mockAgents]
             } else {
-              personaDialog.agents = provisionDetails.value[node.data.provision_id].agents
+              agents = provisionDetails.value[node.data.provision_id].agents
             }
-            if (personaDialog.agents.length === 0) {
+            if (agents.length === 0) {
               personaDialog.error = t('err_fetch_agents')
             } else {
-              personaDialog.selectedProfile = personaDialog.agents[0].id
               const [personas, presetItems] = await Promise.all([
-                Promise.all(personaDialog.agents.map(agent => fetchPersonaPrompt(agent.id))),
+                Promise.all(agents.map(agent => fetchPersonaPrompt(agent.id))),
                 fetchPersonaPresets()
               ])
-              personaDialog.agents.forEach((agent, index) => {
+              agents.forEach((agent, index) => {
                 personaDialog.prompts[agent.id] = personas[index].prompt || ''
               })
+              personaDialog.agents = agents
+              personaDialog.selectedProfile = agents[0].id
               personaDialog.wordLimit = personas[0].word_limit
               const draftPromptOption = {
                 label: t('draft_persona_prompt'),
