@@ -1879,8 +1879,8 @@ onUnmounted(() => {
 .hero-description {
   margin: 0;
   color: var(--p-text-muted-color);
-  font-size: clamp(1.0625rem, 2vw, 1.25rem);
-  line-height: 1.85;
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  line-height: 1.5;
 }
 
 .fixed-toolbar {
