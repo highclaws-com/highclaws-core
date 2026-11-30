@@ -137,6 +137,9 @@
         <label id="create_sandbox_restore_label">
           {{ $t('restore_on_start_label') }}
         </label>
+        <small class="text-surface-400 dark:text-surface-500 text-xs">
+          {{ $t('restore_on_start_note') }}
+        </small>
         <div v-for="kind in restorableKinds" :key="kind" class="ms-3">
           <label class="flex items-center gap-2">
             <Checkbox v-model="form.restore" :value="kind" />
