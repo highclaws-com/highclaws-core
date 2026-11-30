@@ -625,20 +625,21 @@
             :host-url="backup.dialog.hostUrl" :kind="backup.dialog.kind"
             :file-browser-url="withPreferredSettings(`${backup.dialog.hostUrl}/file-browser/`)"
           >
-            <div class="flex items-center gap-2 mt-6">
-              <template v-if="backup.dialog.kind !== 'browser'">
+            <div class="backup-actions flex flex-wrap items-center gap-2 mt-6">
+              <div v-if="backup.dialog.kind !== 'browser'" class="flex items-center gap-2">
                 <label for="auto_backup_switch">{{ $t('auto_backup') }}</label>
                 <ToggleSwitch
                   inputId="auto_backup_switch"
+                  class="shrink-0"
                   :model-value="backup.dialog.autoBackupEnabled"
                   :disabled="backup.dialog.autoBackupLoading"
                   @update:model-value="backup.requestAutoBackup($event)"
                 />
-              </template>
+              </div>
               <Button
                 :label="$t('trigger_backup')"
                 icon="pi pi-save"
-                style="margin-left: auto;"
+                class="ml-auto"
                 :loading="loading" :disabled="disabled"
                 @click="triggerBackup"
               />
@@ -3385,6 +3386,10 @@ const onPageChange = (event) => {
   opacity: 0.3;
 }
 
+.backup-actions {
+  row-gap: 1.5rem;
+}
+
 @media (max-width: 480px) {
   .show-deleted-control {
     display: none;
@@ -3396,6 +3401,14 @@ const onPageChange = (event) => {
 
   .placeholder-container {
     padding: 6rem 1rem;
+  }
+
+  .backup-actions {
+    flex-direction: column;
+  }
+
+  .backup-actions .ml-auto {
+    margin-left: 0;
   }
 }
 
