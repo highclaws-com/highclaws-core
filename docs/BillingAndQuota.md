@@ -162,11 +162,18 @@ or a subscription changes. That function saves `BillingSubs`, calls
 `quota_rolling()`, closes old open usage periods, upserts the current
 `BillingUsage` row, and publishes the current S3 quota file.
 
-Only entitled subscription statuses are considered for quota APIs:
+Quota APIs consider two different status sets:
 
-```text
-active, trialing
-```
+| Set | Statuses | Used by |
+|---|---|---|
+| `ENTITLED_STATUSES` (`app/billing/main.py`) | `active, trialing` | `GET /api/v1/quota/storage`, `GET /api/v1/quota/vps`, `GET /api/v1/quota/vps/free-trial-usage`, the trial heartbeat, and the published S3 budget |
+| `LIKELY_ACTIVE_STATUSES` (`app/billing/quota.py`) | `active, trialing, past_due` | `GET /api/v1/quota/free-model`, the model key sync in `app/billing/worker.py`, and `POST /api/v1/model-package` |
+
+For example, a `past_due` user gets `0` storage budget and `0` VPS units, but
+keeps their model quota and model keys.
+
+A `canceled` subscription is in neither set. `upsert_subscription()` then also
+closes the current `BillingUsage` period and revokes all the user's model keys.
 
 ## S3 Storage Quota Maintenance
 
@@ -255,7 +262,7 @@ write tokens fall back to the input price when a model has no cache price.
 remaining quota is:
 
 ```text
-quota_per_plan_quantity[plan.name] × subscription quantity
+quota_per_plan_quantity[intended plan name] × subscription quantity
   + BillingUsage.model_quota_dollars_addition × 1,000,000
   - user usage
 ```
@@ -264,7 +271,19 @@ quota_per_plan_quantity[plan.name] × subscription quantity
 is stored on the open `BillingUsage` row, so it applies to the billing period it
 was granted in and does not repeat after renewal. An invite code and a model
 package purchase both add their dollars and keep usage, e.g. a code worth 5
-turns an addition of 10 into 15, and buying 7 then turns it into 22.
+turns an addition of 10 into 15, and buying 7 then turns it into 22. A new
+period starts with an addition of `0`, e.g. a 100-dollar code redeemed in
+October gives nothing in November; November's quota is the plan part alone.
+
+`scripts/update_models.py` writes `quota_per_plan_quantity` from
+`MODEL_TOKENS_MONTHLY_USD`, which is deployment configuration, not a fixed
+value.
+
+A one-time plan such as `free_trial` has no next period. Checkout backs it with
+a Stripe subscription created with `cancel_at_period_end=True`. When that
+period ends, Stripe cancels it, `upsert_subscription()` closes the period and
+revokes the user's model keys, and `GET /api/v1/quota/free-model` returns a
+quota of `0`. It does not fall back to the plan part.
 
 Billing enforces this quota in the model pool: the key sync leaves out keys of
 users whose usage has reached it, so the pool rejects their requests, and adds
@@ -328,10 +347,10 @@ other accounts linked by email, billing checks those accounts too and uses
 the earliest start that is still within the waiting period. The API returns
 this time as `month_trial_started_at`.
 
-Redeeming an admission code clears only this user's trial start time. Other
-accounts' start times are kept. For example, if account A started yesterday
-and the user redeems a code on account B with the same email, billing still
-counts from A's start. The code does not give B a new start time.
+Redeeming an admission code clears the trial start time of this user and of
+every account linked to it by email. For example, if account A started
+yesterday and the user redeems a code on account B with the same email, both
+A's and B's start times are cleared, so B's next heartbeat starts a new trial.
 
 Paid plans do not match that query, so paid users are not affected by
 free-trial exhaustion even if they upgraded mid-cycle.
@@ -343,7 +362,8 @@ started on September 1 at noon, another heartbeat on September 2 does not
 change `BillingSubs.trial_started_at` or grant more time. This also applies
 if the September 1 trial was started on another account linked by email.
 After October 1 at noon, a heartbeat can record a new start time. Redeeming
-a code resets only the redeeming account's start time, as described above.
+a code resets the start times of the redeeming account and its email-linked
+accounts, as described above.
 
 If two heartbeats arrive together, the database update checks the saved start
 time again. Once the first heartbeat saves a new start, the second leaves it
