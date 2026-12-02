@@ -9,7 +9,7 @@
         severity="secondary" text rounded size="small"
         style="margin-left: auto;"
         :aria-label="$t('refresh')"
-        :loading="fetching || requestBlocking || storageBackupRunning"
+        :loading="fetching || requestBlocking || storageBackupRunning || profileBackupRunning"
         @click="loadStatus"
       />
     </div>
@@ -90,6 +90,7 @@ const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 const backups = ref([])
 const storageStatus = ref(null)
 const fetching = ref(false)
+const profileBackupRunning = ref(false)
 const loaded = ref(false)
 const requestBlocking = ref(false)
 const error = ref('')
@@ -204,16 +205,18 @@ const loadStatus = async () => {
       )
       storageStatus.value = data
     } else {
-      const { data } = await axios.get(`${props.hostUrl}/mgr/api/v1/backups`, {
+      const { data, status } = await axios.get(`${props.hostUrl}/mgr/api/v1/backups`, {
         ...requestConfig, params: { kind: props.kind, recent_k: 3 }
       })
       backups.value = data
+      profileBackupRunning.value = (status === 202)
     }
     currentTime.value = Date.now()
     error.value = ''
   } catch (cause) {
     // A failed status request must not leave stale backups on screen.
     backups.value = []
+    profileBackupRunning.value = false
     storageStatus.value = null
     showError(cause, 'err_fetch_backup')
   } finally {
@@ -268,7 +271,7 @@ const triggerBackup = async () => {
       )
       if (status === 202 || status === 409) {
         toast.add({
-          severity: 'info', summary: t('info'), detail: t('backup_still_running'), life: 10000
+          severity: 'info', summary: t('info'), detail: t('backup_still_running'), life: 5000
         })
         scheduleNextPoll()
         return
