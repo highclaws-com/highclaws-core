@@ -3597,7 +3597,6 @@ const onPageChange = (event) => {
 
 :deep(.disk-meter) {
   width: 100%;
-  min-width: 0;
   --p-meter-bar-height: 0.35rem;
   font-size: 0.7rem;
 }
