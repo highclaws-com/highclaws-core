@@ -287,6 +287,8 @@
   "remote_desktop_prompt": "このサンドボックスでGuacamoleリモートデスクトップサービスを有効にしました。設定をサポートし、対象のリモートPC側で必要な準備や設定があれば案内してください。",
   "disk_used": "使用量",
   "other_disks": "他のワークツリー",
+  "backups": "バックアップ",
+  "storage_tooltip": "このワークツリー：{{current}}\nストレージ使用量：{{used}}\n総容量：{{capacity}}",
   "database": "データベース",
   "new_database": "新規データベース",
   "database_tables": "{{count}} テーブル",

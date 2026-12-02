@@ -287,6 +287,8 @@
   "remote_desktop_prompt": "J'ai activé le service de bureau à distance Guacamole sur ce sandbox, merci de m'aider à le configurer et de me guider si je dois préparer quelque chose sur l'ordinateur distant cible.",
   "disk_used": "Occupé",
   "other_disks": "Autres worktrees",
+  "backups": "Sauvegardes",
+  "storage_tooltip": "Ce worktree : {{current}}\nEspace utilisé : {{used}}\nCapacité totale : {{capacity}}",
   "database": "Base de données",
   "new_database": "Nouvelle base de données",
   "database_tables": "{{count}} Tables",

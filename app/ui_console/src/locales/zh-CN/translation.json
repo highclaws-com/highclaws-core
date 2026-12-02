@@ -287,6 +287,8 @@
   "remote_desktop_prompt": "我已经在此沙箱上开启了 Guacamole 远程桌面服务，请帮我配置好它；如果目标远程电脑上需要准备或设置什么，也请指导我。",
   "disk_used": "已用",
   "other_disks": "其余工作树",
+  "backups": "备份",
+  "storage_tooltip": "当前工作树：{{current}}\n已用空间：{{used}}\n总容量：{{capacity}}",
   "database": "数据库",
   "new_database": "新建数据库",
   "database_tables": "{{count}} 张表",

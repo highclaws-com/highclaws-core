@@ -287,6 +287,8 @@
   "remote_desktop_prompt": "이 샌드박스에서 Guacamole 원격 데스크톱 서비스를 켰습니다. 설정을 도와주시고 대상 원격 컴퓨터에서 준비해야 할 사항이 있다면 안내해 주세요.",
   "disk_used": "사용량",
   "other_disks": "다른 워크트리",
+  "backups": "백업",
+  "storage_tooltip": "이 워크트리: {{current}}\n사용 공간: {{used}}\n전체 용량: {{capacity}}",
   "database": "데이터베이스",
   "new_database": "새 데이터베이스",
   "database_tables": "테이블 {{count}}개",

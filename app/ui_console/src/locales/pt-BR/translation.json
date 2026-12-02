@@ -287,6 +287,8 @@
   "remote_desktop_prompt": "Ativei o serviço de área de trabalho remota do Guacamole nesta sandbox. Por favor, ajude a configurá-lo e oriente-me caso precise preparar algo no computador remoto de destino.",
   "disk_used": "Ocupado",
   "other_disks": "Outros worktrees",
+  "backups": "Backups",
+  "storage_tooltip": "Este worktree: {{current}}\nEspaço usado: {{used}}\nCapacidade total: {{capacity}}",
   "database": "Banco de dados",
   "new_database": "Novo banco de dados",
   "database_tables": "{{count}} tabelas",

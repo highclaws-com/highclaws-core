@@ -287,6 +287,8 @@
   "remote_desktop_prompt": "Ich habe den Guacamole-Remotedesktop-Dienst auf dieser Sandbox aktiviert. Bitte hilf mir beim Einrichten und leite mich an, falls auf dem Zielcomputer Vorbereitungen erforderlich sind.",
   "disk_used": "Belegt",
   "other_disks": "Andere Worktrees",
+  "backups": "Backups",
+  "storage_tooltip": "Dieser Worktree: {{current}}\nSpeicher belegt: {{used}}\nGesamtkapazität: {{capacity}}",
   "database": "Datenbank",
   "new_database": "Neue Datenbank",
   "database_tables": "{{count}} Tabellen",
