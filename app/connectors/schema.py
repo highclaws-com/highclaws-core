@@ -3,6 +3,7 @@ from typing import Any
 
 
 ALLOW_ALL_USERS = {"type": "checkbox", "default": True, "validator": r"^(true|false)$"}
+SEPARATOR = {"type": "separator"}
 
 
 def _token_model(provider: str, label: str, model_id: str) -> dict[str, Any]:
@@ -84,6 +85,7 @@ SCHEMA: dict[str, list[dict[str, Any]]] = {
                     "validator": r"^.+$",
                     "placeholder": "MTIzNDU2Nzg5.Gxxxxx.xxxx",
                 },
+                "advanced_options": SEPARATOR,
                 "allow_all_users": ALLOW_ALL_USERS,
                 "allowed_users": {
                     "required": False,
@@ -112,6 +114,7 @@ SCHEMA: dict[str, list[dict[str, Any]]] = {
                     "validator": r"^https://[^\s/]+/invite/\S+$",
                     "placeholder": "https://foo.communities.buzz.xyz/invite/xxxx",
                 },
+                "advanced_options": SEPARATOR,
                 "private_key": {"required": False, "validator": r"^nsec1\S+$"},
                 "allow_all_users": ALLOW_ALL_USERS,
                 "allowed_users": {"required": False, "disabled_when": "allow_all_users"},
@@ -130,6 +133,7 @@ SCHEMA: dict[str, list[dict[str, Any]]] = {
                     "validator": r"^\d+:[A-Za-z0-9_-]+$",
                     "placeholder": "123456789:AAxxxx",
                 },
+                "advanced_options": SEPARATOR,
                 "allow_all_users": ALLOW_ALL_USERS,
                 "allowed_users": {
                     "required": False,
@@ -156,6 +160,7 @@ SCHEMA: dict[str, list[dict[str, Any]]] = {
                     "validator": r"^xapp-.+$",
                     "placeholder": "xapp-xxxx",
                 },
+                "advanced_options": SEPARATOR,
                 "allow_all_users": ALLOW_ALL_USERS,
                 "allowed_users": {
                     "required": False,
@@ -188,6 +193,7 @@ SCHEMA: dict[str, list[dict[str, Any]]] = {
                     "placeholder": "cli_xxxx",
                 },
                 "app_secret": {"required": True, "validator": r"^.+$", "placeholder": "xxxx"},
+                "advanced_options": SEPARATOR,
                 "allow_all_users": ALLOW_ALL_USERS,
                 "allowed_users": {
                     "required": False,
@@ -218,6 +224,7 @@ SCHEMA: dict[str, list[dict[str, Any]]] = {
             "key": {
                 "channel_access_token": {"required": True, "validator": r"^.+$"},
                 "channel_secret": {"required": True, "validator": r"^.+$"},
+                "advanced_options": SEPARATOR,
                 "allow_all_users": ALLOW_ALL_USERS,
                 "allowed_users": {
                     "required": False,
@@ -235,6 +242,7 @@ SCHEMA: dict[str, list[dict[str, Any]]] = {
             "key": {
                 "project_id": {"required": True, "validator": r"^.+$"},
                 "project_secret": {"required": True, "validator": r"^.+$"},
+                "advanced_options": SEPARATOR,
                 "allow_all_users": ALLOW_ALL_USERS,
                 "allowed_users": {
                     "required": False,
@@ -275,6 +283,7 @@ SCHEMA: dict[str, list[dict[str, Any]]] = {
                     "validator": r"^[\s\S]+$",
                     "secret": True,
                 },
+                "advanced_options": SEPARATOR,
                 "server_url": {
                     "required": False,
                     "validator": r"^https://[^\s/]+(?:/[^\s]*)?$",

@@ -80,6 +80,7 @@
   "invite_url": "초대 URL",
   "private_key": "Nostr 개인 키",
   "optional": "선택 사항",
+  "advanced_options": "고급 옵션",
   "channel": "채널",
   "used_by": "연결된 샌드박스",
   "Models": {

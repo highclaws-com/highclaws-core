@@ -80,6 +80,7 @@
   "invite_url": "URL d’invitation",
   "private_key": "Clé privée Nostr",
   "optional": "facultatif",
+  "advanced_options": "Options avancées",
   "channel": "Canal",
   "used_by": "Bacs à sable liés",
   "Models": {

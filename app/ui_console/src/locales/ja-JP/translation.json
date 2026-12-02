@@ -80,6 +80,7 @@
   "invite_url": "招待 URL",
   "private_key": "Nostr 秘密鍵",
   "optional": "任意",
+  "advanced_options": "詳細オプション",
   "channel": "チャンネル",
   "used_by": "関連サンドボックス",
   "Models": {

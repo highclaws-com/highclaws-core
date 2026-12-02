@@ -414,8 +414,23 @@
                 </div>
               </div>
 
-              <div v-for="([keyName, keyDef], index) in Object.entries(createForm.keysSchema)" :key="keyName" class="flex flex-col gap-1">
-                <div v-if="keyDef.type === 'checkbox'" class="flex items-center gap-2">
+              <div
+                v-for="([keyName, keyDef], index) in Object.entries(createForm.keysSchema)"
+                :key="keyName"
+                v-show="!collapsedKeys.includes(keyName)"
+                class="flex flex-col gap-1"
+              >
+                <Button
+                  v-if="keyDef.type === 'separator'"
+                  :label="tr(keyName)"
+                  :icon="createForm.keyValues[keyName] ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+                  text
+                  severity="secondary"
+                  size="small"
+                  style="align-self: flex-start"
+                  @click="createForm.keyValues[keyName] = !createForm.keyValues[keyName]"
+                />
+                <div v-else-if="keyDef.type === 'checkbox'" class="flex items-center gap-2">
                   <Checkbox
                     :inputId="`connector_${keyName}`"
                     v-model="createForm.keyValues[keyName]"
@@ -772,6 +787,13 @@ const mockModelSchemas = [
   },
 ]
 
+const mockConnectorSchemas = [
+  {
+    provider: 'Discord', label: 'Discord',
+    key: { bot_token: { required: true }, advanced_options: { type: 'separator' }, home_channel: {} },
+  },
+]
+
 const mockConnectors = [
   {
     id: 'c1',
@@ -933,7 +955,7 @@ const editingName = ref('')
 const providerSchemas = ref({ Models: [], Connectors: [], Passwords: [] })
 const fetchProviderSchemas = async () => {
   if (isLayoutDebug) {
-    providerSchemas.value = { Models: mockModelSchemas, Connectors: [], Passwords: [] }
+    providerSchemas.value = { Models: mockModelSchemas, Connectors: mockConnectorSchemas, Passwords: [] }
     return
   }
   const [models, connectors, passwords] = await Promise.all(
@@ -1041,6 +1063,12 @@ const onProviderChange = () => {
     }
   }
 }
+
+const collapsedKeys = computed(() => {
+  const keys = Object.keys(createForm.keysSchema)
+  const index = keys.findIndex((keyName) => createForm.keysSchema[keyName].type === 'separator')
+  return (index < 0 || createForm.keyValues[keys[index]]) ? [] : keys.slice(index + 1)
+})
 
 // Returns whether the field is disabled, and clears its value on the
 // transition to disabled so stale input is never submitted.

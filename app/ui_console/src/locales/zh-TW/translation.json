@@ -80,6 +80,7 @@
   "invite_url": "邀請 URL",
   "private_key": "Nostr 私鑰",
   "optional": "選填",
+  "advanced_options": "進階選項",
   "channel": "頻道",
   "used_by": "已連結的沙箱",
   "Models": {

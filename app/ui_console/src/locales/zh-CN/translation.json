@@ -80,6 +80,7 @@
   "invite_url": "邀请 URL",
   "private_key": "Nostr 私钥",
   "optional": "可选",
+  "advanced_options": "高级选项",
   "channel": "频道",
   "used_by": "关联沙箱",
   "Models": {

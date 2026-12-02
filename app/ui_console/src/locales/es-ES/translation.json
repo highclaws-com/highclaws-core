@@ -80,6 +80,7 @@
   "invite_url": "URL de invitación",
   "private_key": "Clave privada Nostr",
   "optional": "opcional",
+  "advanced_options": "Opciones avanzadas",
   "channel": "Canal",
   "used_by": "Sandboxes vinculados",
   "Models": {
