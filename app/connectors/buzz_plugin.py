@@ -49,7 +49,10 @@ def _nip98(private_key: ec.PrivateKey, url: str, body: bytes) -> str:
     return "Nostr " + base64.b64encode(json.dumps(event).encode()).decode()
 
 
-def claim_invite(key: dict[str, Any]) -> str:
+def prepare_key(key: dict[str, Any]) -> None:
+    if not key.get("private_key"):
+        data = bech32.convertbits(os.urandom(32), 8, 5)
+        key["private_key"] = bech32.bech32_encode(bech32.Encoding.BECH32, "nsec", data)
     invite = urlsplit(key["invite_url"])
     relay_url = f"https://{invite.netloc}"
     code = invite.path.removeprefix("/invite/")
@@ -68,4 +71,4 @@ def claim_invite(key: dict[str, Any]) -> str:
     claim_url = f"{relay_url}/api/invites/claim"
     body = json.dumps(claim).encode()
     _request(claim_url, body, {"Authorization": _nip98(private_key, claim_url, body)})
-    return relay_url
+    key["relay_url"] = relay_url

@@ -502,7 +502,7 @@ def add_connector(payload: ConnectorPayload, uid: int = Header(alias="X-User-Uid
 
     try:
         if payload.provider == "Buzz":
-            payload.key["relay_url"] = buzz_plugin.claim_invite(payload.key)
+            buzz_plugin.prepare_key(payload.key)
         exclusive_key, redacted_token = adaptors.connector_keys(
             "connectors",
             payload.provider,
