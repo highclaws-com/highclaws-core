@@ -704,7 +704,7 @@
                 >
                   <BackupBlock
                     v-if="confirmDialog.backupStep === String(index + 1)"
-                    v-slot="{ triggerBackup, loading, disabled, storageBackupRunning }"
+                    v-slot="{ triggerBackup, loading, disabled, storageBackupRunning, spinning }"
                     :host-url="confirmDialog.hostUrl"
                     :kind="step.kind"
                     :file-browser-url="withPreferredSettings(`${confirmDialog.hostUrl}/file-browser/`)"
@@ -759,7 +759,7 @@
                           :label="$t('get_started.next')"
                           icon="pi pi-arrow-right" iconPos="right"
                           style="width: 100%;"
-                          :disabled="loading || confirmDialog.loading"
+                          :disabled="spinning || confirmDialog.loading"
                           @click="activateCallback(String(index + 2))"
                         />
                         <Button

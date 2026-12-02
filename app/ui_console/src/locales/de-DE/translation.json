@@ -384,6 +384,7 @@
   "backup_finished_at": "abgeschlossen {{time}}",
   "success_backup": "Sicherung abgeschlossen.",
   "backup_still_running": "Diese Sicherung kann etwas länger dauern. Bitte warte, bis sie abgeschlossen ist.",
+  "backup_in_progress": "Sicherung läuft. Bitte haben Sie etwas Geduld.",
   "err_fetch_backup": "Sicherungsstatus konnte nicht geladen werden. Bitte später erneut versuchen.",
   "view_backed_up_worktrees": "Gesicherte Worktrees anzeigen",
   "backup_quota_exceeded": "Neue Sicherung nicht möglich: Das Kontingent für Dateivorgänge ist aufgebraucht. Bitte nach dem Zurücksetzen erneut versuchen.",

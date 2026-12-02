@@ -384,6 +384,7 @@
   "backup_finished_at": "於 {{time}} 完成",
   "success_backup": "備份已完成。",
   "backup_still_running": "這次備份可能需要較長的時間，請耐心等候備份完成。",
+  "backup_in_progress": "備份進行中，請耐心等候。",
   "err_fetch_backup": "無法載入備份狀態，請稍後再試。",
   "view_backed_up_worktrees": "查看已備份工作樹",
   "backup_quota_exceeded": "無法建立新備份：檔案操作已超出配額，請在配額重設後再試。",

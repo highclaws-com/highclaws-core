@@ -4,14 +4,18 @@
       <strong v-if="latestCompletedTime !== null">
         {{ $t('backed_up') }}
       </strong>
-      <Button
-        icon="pi pi-refresh" loadingIcon="pi pi-refresh pi-spin"
-        severity="secondary" text rounded size="small"
+      <span
         style="margin-left: auto;"
-        :aria-label="$t('refresh')"
-        :loading="fetching || requestBlocking || storageBackupRunning || profileBackupRunning"
-        @click="loadStatus"
-      />
+        v-tooltip.top="spinning ? $t('backup_in_progress') : null"
+      >
+        <Button
+          icon="pi pi-refresh" loadingIcon="pi pi-refresh pi-spin"
+          severity="secondary" text rounded size="small"
+          :aria-label="$t('refresh')"
+          :loading="spinning"
+          @click="loadStatus"
+        />
+      </span>
     </div>
     <div>
       <span v-if="!loaded">
@@ -63,6 +67,7 @@
       :loading="requestBlocking"
       :disabled="disabled || requestBlocking"
       :storage-backup-running="storageBackupRunning"
+      :spinning="spinning"
     />
   </div>
 </template>
@@ -141,6 +146,11 @@ const isStorageBackupUnfinished = ({ start_time: start, end_time: end }) => (
 const storageBackupRunning = computed(() => (
   storageStatus.value !== null &&
   !storageStatus.value.quota_exceeded && isStorageBackupUnfinished(storageStatus.value)
+))
+
+const spinning = computed(() => (
+  fetching.value || requestBlocking.value
+  || storageBackupRunning.value || profileBackupRunning.value
 ))
 
 const formatTimeAgo = date => {

@@ -384,6 +384,7 @@
   "backup_finished_at": "terminé {{time}}",
   "success_backup": "Sauvegarde terminée.",
   "backup_still_running": "Cette sauvegarde peut prendre un peu plus de temps. Merci de patienter jusqu’à ce qu’elle soit terminée.",
+  "backup_in_progress": "Sauvegarde en cours. Merci de patienter.",
   "err_fetch_backup": "Impossible de charger l’état de la sauvegarde. Veuillez réessayer plus tard.",
   "view_backed_up_worktrees": "Voir les worktrees sauvegardés",
   "backup_quota_exceeded": "Impossible de créer une nouvelle sauvegarde : le quota d’opérations sur les fichiers est dépassé. Veuillez réessayer après sa réinitialisation.",
