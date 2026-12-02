@@ -383,7 +383,7 @@
   "backup_started_at": "iniciada {{time}}",
   "backup_finished_at": "finalizada {{time}}",
   "success_backup": "Copia de seguridad completada.",
-  "backup_still_running": "Copia de seguridad en curso. Actualiza más tarde.",
+  "backup_still_running": "Esta copia de seguridad puede tardar un poco más. Por favor, espera a que termine.",
   "err_fetch_backup": "No se pudo cargar el estado de la copia de seguridad. Inténtalo de nuevo más tarde.",
   "view_backed_up_worktrees": "Ver worktrees con copia de seguridad",
   "backup_quota_exceeded": "No se pudo crear una nueva copia de seguridad: se ha superado la cuota de operaciones de archivos. Inténtalo de nuevo cuando se restablezca.",

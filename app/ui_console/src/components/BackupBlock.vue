@@ -268,7 +268,7 @@ const triggerBackup = async () => {
       )
       if (status === 202 || status === 409) {
         toast.add({
-          severity: 'info', summary: t('info'), detail: t('backup_still_running'), life: 5000
+          severity: 'info', summary: t('info'), detail: t('backup_still_running'), life: 10000
         })
         scheduleNextPoll()
         return

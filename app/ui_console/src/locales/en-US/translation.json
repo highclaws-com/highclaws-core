@@ -383,7 +383,7 @@
   "backup_started_at": "started {{time}}",
   "backup_finished_at": "finished {{time}}",
   "success_backup": "Backup complete.",
-  "backup_still_running": "Backup in progress. Please refresh later.",
+  "backup_still_running": "This backup may take a little longer. Please wait while it finishes.",
   "err_fetch_backup": "Failed to load backup status. Please try again later.",
   "view_backed_up_worktrees": "View backed-up worktrees",
   "backup_quota_exceeded": "Cannot create a new backup: the file operation quota has been exceeded. Please try again after it resets.",
