@@ -453,6 +453,7 @@
                     :id="`connector_${keyName}`"
                     v-model="createForm.keyValues[keyName]"
                     autocomplete="off"
+                    :placeholder="keyDef.placeholder"
                     :disabled="isKeyDisabled(keyName, keyDef)"
                     :invalid="createForm.errorField === keyName"
                     :autofocus="index === 0"

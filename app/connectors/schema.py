@@ -28,7 +28,7 @@ def _token_model(provider: str, label: str, model_id: str) -> dict[str, Any]:
 #   redacted: the key field shown, redacted, in lists
 #
 # A field has:
-#   required, validator (a regex), default
+#   required, validator (a regex), default, placeholder
 #   type: "checkbox" or "select" (with options); a text input otherwise
 #   secret: how a form should render a text input
 #   disabled_when: the checkbox field that, when checked, disables this one
@@ -79,7 +79,11 @@ SCHEMA: dict[str, list[dict[str, Any]]] = {
             "identity": ["bot_token"],
             "redacted": "bot_token",
             "key": {
-                "bot_token": {"required": True, "validator": r"^.+$"},
+                "bot_token": {
+                    "required": True,
+                    "validator": r"^.+$",
+                    "placeholder": "MTIzNDU2Nzg5.Gxxxxx.xxxx",
+                },
                 "allow_all_users": ALLOW_ALL_USERS,
                 "allowed_users": {
                     "required": False,
@@ -106,6 +110,7 @@ SCHEMA: dict[str, list[dict[str, Any]]] = {
                 "invite_url": {
                     "required": True,
                     "validator": r"^https://[^\s/]+/invite/\S+$",
+                    "placeholder": "https://foo.communities.buzz.xyz/invite/xxxx",
                 },
                 "private_key": {"required": False, "validator": r"^nsec1\S+$"},
                 "allow_all_users": ALLOW_ALL_USERS,
@@ -120,7 +125,11 @@ SCHEMA: dict[str, list[dict[str, Any]]] = {
             "identity": ["bot_token"],
             "redacted": "bot_token",
             "key": {
-                "bot_token": {"required": True, "validator": r"^\d+:[A-Za-z0-9_-]+$"},
+                "bot_token": {
+                    "required": True,
+                    "validator": r"^\d+:[A-Za-z0-9_-]+$",
+                    "placeholder": "123456789:AAxxxx",
+                },
                 "allow_all_users": ALLOW_ALL_USERS,
                 "allowed_users": {
                     "required": False,
@@ -137,8 +146,16 @@ SCHEMA: dict[str, list[dict[str, Any]]] = {
             "identity": ["bot_token"],
             "redacted": "bot_token",
             "key": {
-                "bot_token": {"required": True, "validator": r"^xoxb-.+$"},
-                "app_token": {"required": True, "validator": r"^xapp-.+$"},
+                "bot_token": {
+                    "required": True,
+                    "validator": r"^xoxb-.+$",
+                    "placeholder": "xoxb-xxxx",
+                },
+                "app_token": {
+                    "required": True,
+                    "validator": r"^xapp-.+$",
+                    "placeholder": "xapp-xxxx",
+                },
                 "allow_all_users": ALLOW_ALL_USERS,
                 "allowed_users": {
                     "required": False,
@@ -165,8 +182,12 @@ SCHEMA: dict[str, list[dict[str, Any]]] = {
                         {"label": "Lark", "value": "lark"},
                     ],
                 },
-                "app_id": {"required": True, "validator": r"^cli_[A-Za-z0-9]+$"},
-                "app_secret": {"required": True, "validator": r"^.+$"},
+                "app_id": {
+                    "required": True,
+                    "validator": r"^cli_[A-Za-z0-9]+$",
+                    "placeholder": "cli_xxxx",
+                },
+                "app_secret": {"required": True, "validator": r"^.+$", "placeholder": "xxxx"},
                 "allow_all_users": ALLOW_ALL_USERS,
                 "allowed_users": {
                     "required": False,
