@@ -288,7 +288,7 @@
   "disk_used": "Belegt",
   "other_disks": "Andere Worktrees",
   "backups": "Backups",
-  "storage_tooltip": "Dieser Worktree: {{current}}\nSpeicher belegt: {{used}}\nGesamtkapazität: {{capacity}}",
+  "storage_tooltip": "Dieser Worktree: {{current}}\nFrei: {{free}}",
   "database": "Datenbank",
   "new_database": "Neue Datenbank",
   "database_tables": "{{count}} Tabellen",

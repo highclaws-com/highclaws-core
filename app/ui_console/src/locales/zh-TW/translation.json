@@ -288,7 +288,7 @@
   "disk_used": "使用量",
   "other_disks": "其他工作樹",
   "backups": "備份",
-  "storage_tooltip": "目前工作樹：{{current}}\n已用空間：{{used}}\n總容量：{{capacity}}",
+  "storage_tooltip": "目前工作樹：{{current}}\n剩餘空間：{{free}}",
   "database": "資料庫",
   "new_database": "建立資料庫",
   "database_tables": "{{count}} 個資料表",

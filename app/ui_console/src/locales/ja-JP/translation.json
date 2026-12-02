@@ -288,7 +288,7 @@
   "disk_used": "使用量",
   "other_disks": "他のワークツリー",
   "backups": "バックアップ",
-  "storage_tooltip": "このワークツリー：{{current}}\nストレージ使用量：{{used}}\n総容量：{{capacity}}",
+  "storage_tooltip": "このワークツリー：{{current}}\n空き容量：{{free}}",
   "database": "データベース",
   "new_database": "新規データベース",
   "database_tables": "{{count}} テーブル",
