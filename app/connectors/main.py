@@ -17,6 +17,7 @@ import psycopg
 from psycopg.rows import dict_row
 
 import adaptors
+import buzz_plugin
 import oauth_plugin
 import schema
 from oauth_plugin import MODEL_TEST_PROMPT, USER_AGENT, router as oauth_router
@@ -500,6 +501,8 @@ def add_connector(payload: ConnectorPayload, uid: int = Header(alias="X-User-Uid
     validate_name(payload.name)
 
     try:
+        if payload.provider == "Buzz":
+            payload.key["relay_url"] = buzz_plugin.claim_invite(payload.key)
         exclusive_key, redacted_token = adaptors.connector_keys(
             "connectors",
             payload.provider,

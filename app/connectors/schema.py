@@ -103,9 +103,9 @@ SCHEMA: dict[str, list[dict[str, Any]]] = {
             "identity": ["relay_url", "private_key"],
             "redacted": "private_key",
             "key": {
-                "relay_url": {
+                "invite_url": {
                     "required": True,
-                    "validator": r"^https://[^\s/]+(?:/[^\s]*)?$",
+                    "validator": r"^https://[^\s/]+/invite/\S+$",
                 },
                 "private_key": {"required": True, "validator": r"^nsec1\S+$"},
                 "watched_channels": {"required": False},

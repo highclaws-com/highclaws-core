@@ -469,7 +469,7 @@
           <Message v-else-if="createForm.modelSetup?.modelTested" size="small" severity="success" icon="pi pi-check-circle">
             {{ tr('model_test_succeeded') }}
           </Message>
-          <small v-else-if="createForm.helpKey" class="text-surface-500 dark:text-surface-400">{{ tr(createForm.helpKey) }}</small>
+          <small v-else-if="createForm.helpKey" class="text-surface-500 dark:text-surface-400" v-html="tr(createForm.helpKey)" />
         </div>
         <div class="flex" style="gap: 2rem; justify-content: center;">
           <Button type="button" :label="tr('cancel')" severity="secondary" @click="createForm.visible = false" :disabled="createForm.loading"></Button>

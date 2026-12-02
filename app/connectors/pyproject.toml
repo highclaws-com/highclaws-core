@@ -8,5 +8,6 @@ dependencies = [
     "uvicorn",
     "pydantic",
     "psycopg[binary]",
-    "qrcode"
+    "qrcode",
+    "embit"
 ]
