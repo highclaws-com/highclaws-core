@@ -6,13 +6,13 @@
       </strong>
       <span
         style="margin-left: auto;"
-        v-tooltip.top="spinning ? $t('backup_in_progress') : null"
+        v-tooltip.top="backupBusy ? $t('backup_in_progress') : null"
       >
         <Button
           icon="pi pi-refresh" loadingIcon="pi pi-refresh pi-spin"
           severity="secondary" text rounded size="small"
           :aria-label="$t('refresh')"
-          :loading="spinning"
+          :loading="loadingStatus || backupBusy"
           @click="loadStatus"
         />
       </span>
@@ -57,17 +57,16 @@
       {{ $t(error) }}
     </Message>
     <Message
-      v-if="kind === 'browser' && requestBlocking"
+      v-if="kind === 'browser' && triggering"
       severity="info" size="small" icon="pi pi-info-circle"
     >
       {{ $t('browser_backup_patience_note') }}
     </Message>
     <slot
       :trigger-backup="triggerBackup"
-      :loading="requestBlocking"
-      :disabled="disabled || requestBlocking"
-      :storage-backup-running="storageBackupRunning"
-      :spinning="spinning"
+      :triggering="triggering"
+      :backup-busy="backupBusy"
+      :can-proceed="loaded && !backupBusy"
     />
   </div>
 </template>
@@ -87,8 +86,7 @@ const vTooltip = Tooltip
 const props = defineProps({
   hostUrl: { type: String, required: true },
   kind: { type: String, required: true },
-  fileBrowserUrl: { type: String, required: true },
-  disabled: Boolean
+  fileBrowserUrl: { type: String, required: true }
 })
 const emit = defineEmits(['latest'])
 
@@ -97,10 +95,10 @@ const toast = useToast()
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 const backups = ref([])
 const storageStatus = ref(null)
-const fetching = ref(false)
+const loadingStatus = ref(false)
 const profileBackupRunning = ref(false)
 const loaded = ref(false)
-const requestBlocking = ref(false)
+const triggering = ref(false)
 const error = ref('')
 const currentTime = ref(Date.now())
 
@@ -151,9 +149,8 @@ const storageBackupRunning = computed(() => (
   !storageStatus.value.quota_exceeded && isStorageBackupUnfinished(storageStatus.value)
 ))
 
-const spinning = computed(() => (
-  fetching.value || requestBlocking.value
-  || storageBackupRunning.value || profileBackupRunning.value
+const backupBusy = computed(() => (
+  triggering.value || storageBackupRunning.value || profileBackupRunning.value
 ))
 
 const formatTimeAgo = date => {
@@ -198,7 +195,7 @@ const scheduleNextPoll = () => {
 
 const loadStatus = async () => {
   clearTimeout(statusTimer)
-  fetching.value = true
+  loadingStatus.value = true
   try {
     if (isLayoutDebug) {
       await new Promise(resolve => {
@@ -233,14 +230,14 @@ const loadStatus = async () => {
     storageStatus.value = null
     showError(cause, 'err_fetch_backup')
   } finally {
-    fetching.value = false
+    loadingStatus.value = false
     loaded.value = true
     scheduleNextPoll()
   }
 }
 
 const triggerBackup = async () => {
-  requestBlocking.value = true
+  triggering.value = true
   error.value = ''
   try {
     if (isLayoutDebug) {
@@ -283,6 +280,7 @@ const triggerBackup = async () => {
         }
       )
       if (status === 202 || status === 409) {
+        profileBackupRunning.value = true
         toast.add({
           severity: 'info', summary: t('info'), detail: t('backup_still_running'), life: 5000
         })
@@ -299,7 +297,7 @@ const triggerBackup = async () => {
   } catch (cause) {
     showError(cause, 'err_trigger_backup')
   } finally {
-    requestBlocking.value = false
+    triggering.value = false
   }
 }
 

@@ -640,7 +640,7 @@
           </Message>
           <BackupBlock
             v-if="backup.dialog.visible"
-            v-slot="{ triggerBackup, loading, disabled }"
+            v-slot="{ triggerBackup, triggering }"
             :host-url="backup.dialog.hostUrl" :kind="backup.dialog.kind"
             :file-browser-url="withPreferredSettings(`${backup.dialog.hostUrl}/file-browser/`)"
           >
@@ -659,7 +659,7 @@
                 :label="$t('trigger_backup')"
                 icon="pi pi-save"
                 class="ml-auto"
-                :loading="loading" :disabled="disabled"
+                :loading="triggering"
                 @click="triggerBackup"
               />
             </div>
@@ -704,16 +704,15 @@
                 >
                   <BackupBlock
                     v-if="confirmDialog.backupStep === String(index + 1)"
-                    v-slot="{ triggerBackup, loading, disabled, storageBackupRunning, spinning }"
+                    v-slot="{ triggerBackup, triggering, backupBusy, canProceed }"
                     :host-url="confirmDialog.hostUrl"
                     :kind="step.kind"
                     :file-browser-url="withPreferredSettings(`${confirmDialog.hostUrl}/file-browser/`)"
-                    :disabled="confirmDialog.loading"
                     @latest="backup.latest[step.kind] = $event"
                   >
                     <template v-if="step.kind === 'jfs'">
                       <Message
-                        v-if="storageBackupRunning"
+                        v-if="backupBusy"
                         severity="info" size="small" icon="pi pi-info-circle"
                       >
                         {{ $t('jfs_backup_running_note', { file_backup: $t('orphan_storage') }) }}
@@ -741,7 +740,7 @@
                           :label="$t('get_started.back')"
                           icon="pi pi-arrow-left" severity="secondary"
                           style="width: 100%;"
-                          :disabled="loading || confirmDialog.loading"
+                          :disabled="triggering || confirmDialog.loading"
                           @click="activateCallback(String(index))"
                         />
                       </div>
@@ -750,7 +749,7 @@
                         icon="pi pi-save"
                         severity="secondary"
                         class="backup-step-trigger"
-                        :loading="loading" :disabled="disabled"
+                        :loading="triggering" :disabled="confirmDialog.loading"
                         @click="triggerBackup"
                       />
                       <div style="flex: 1; text-align: right;">
@@ -759,7 +758,7 @@
                           :label="$t('get_started.next')"
                           icon="pi pi-arrow-right" iconPos="right"
                           style="width: 100%;"
-                          :disabled="spinning || confirmDialog.loading"
+                          :disabled="!canProceed || confirmDialog.loading"
                           @click="activateCallback(String(index + 2))"
                         />
                         <Button
@@ -768,7 +767,7 @@
                           severity="danger"
                           style="width: 100%;"
                           :loading="confirmDialog.loading"
-                          :disabled="!backup.covered || storageBackupRunning || confirmDialog.loading"
+                          :disabled="!canProceed || confirmDialog.loading || !backup.covered"
                           @click="onDialogConfirmClick(confirmDialog)"
                         />
                       </div>
