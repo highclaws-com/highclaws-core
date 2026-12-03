@@ -12,6 +12,13 @@ export const formatBigCount = (value, zero = '0') => {
   return `${compact}${units[i]}`
 }
 
+export const formatBytes = (bytes) => {
+  if (bytes <= 0) return '0 B'
+  const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB']
+  const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1)
+  return `${parseFloat((bytes / 1024 ** i).toFixed(1))} ${units[i]}`
+}
+
 export const useTimeFormat = () => {
   const { i18next } = useTranslation()
 

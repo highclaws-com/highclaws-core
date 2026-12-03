@@ -231,12 +231,9 @@
             </template>
             <template v-else-if="slotProps.node.data.type === 'worktree'">
               <MeterGroup
-                v-if="slotProps.node.data.totalCapacity > 0"
+                v-if="slotProps.node.data.planCapacity > 0"
                 :value="getDiskUsageMeters(slotProps.node.data)"
-                :max="slotProps.node.data.currentWorktreeUsage
-                  + slotProps.node.data.otherWorktreeUsage
-                  + slotProps.node.data.backupUsage
-                  + slotProps.node.data.freeSpace"
+                :max="slotProps.node.data.planCapacity"
                 class="disk-meter"
                 v-tooltip.top="diskTooltip(slotProps.node.data)"
               >
@@ -244,6 +241,7 @@
                   <div class="p-metergroup-label-list p-metergroup-label-list-horizontal">
                     <span v-for="item in value" :key="item.label">
                       <span :style="{ color: item.color }" aria-hidden="true">●</span> {{ item.label }}
+                      <span class="disk-meter-detail">({{ formatBytes(item.value) }})</span>
                     </span>
                   </div>
                 </template>
@@ -1032,7 +1030,7 @@ import highclawsIcon from './assets/highclaws.svg'
 import sandboxPlaceholder from './assets/sandbox-placeholder.png'
 
 import SandboxUsageDialog from './components/SandboxUsageDialog.vue'
-import { formatBigCount, useTimeFormat } from './components/format.js'
+import { formatBigCount, formatBytes, useTimeFormat } from './components/format.js'
 
 const provisionApiPrefix = import.meta.env.VITE_PROVISION_API_PREFIX
 const connectorsApiPrefix = import.meta.env.VITE_CONNECTORS_API_PREFIX
@@ -1075,13 +1073,12 @@ const getDiskUsageMeters = (nodeData) => {
 }
 
 const diskTooltip = (nodeData) => {
-  const gib = usage => `${(usage / 1024 ** 3).toFixed(1)} GiB`
   return t('storage_tooltip', {
-    current: gib(nodeData.currentWorktreeUsage),
-    other: gib(nodeData.otherWorktreeUsage),
-    backups: gib(nodeData.backupUsage),
-    total: gib(nodeData.totalCapacity),
-    free: gib(nodeData.freeSpace)
+    current: formatBytes(nodeData.currentWorktreeUsage),
+    other: formatBytes(nodeData.otherWorktreeUsage),
+    backups: formatBytes(nodeData.backupUsage),
+    total: formatBytes(nodeData.planCapacity),
+    free: formatBytes(nodeData.freeSpace)
   })
 }
 
@@ -1115,7 +1112,7 @@ const mockNodes = [
       { key: '0-ai-model', data: { model_cap_dollars: 10, prompt_tokens_total: 2909005, completion_tokens_total: 40227,
         type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-0', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }], allAgents: [{ id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }] }, children: [] },
       { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ok', hostUrl: 'https://example.com', upstream_ip: '203.0.113.10', mapped_ports: { wireguard: 10127 }, tabCount: 2, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'], tabIds: ['mock-google', 'mock-github'] } },
-      { key: '0-1-disk', data: { type: 'worktree', name: 'thirty-two-chars-long-worktree-1', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', mapped_ports: { webdav: 10080, rsync: 10073 }, created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString(), currentWorktreeUsage: 1024 * 1024 * 150, otherWorktreeUsage: 1024 * 1024 * 250, backupUsage: 1024 * 1024 * 100, freeSpace: 1024 * 1024 * 300, totalCapacity: 1024 ** 3 } },
+      { key: '0-1-disk', data: { type: 'worktree', name: 'thirty-two-chars-long-worktree-1', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', mapped_ports: { webdav: 10080, rsync: 10073 }, created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString(), currentWorktreeUsage: 1024 * 1024 * 150, otherWorktreeUsage: 1024 * 1024 * 250, backupUsage: 1024 * 1024 * 100, freeSpace: 1024 * 1024 * 300, planCapacity: 1024 * 1024 * 800 } },
       { key: '0-2-db', data: { type: 'database', name: 'foo', status: 'ready', hostUrl: 'https://example.com', tableCount: 2, tables: ['users', 'sessions'], created_at: new Date(Date.now() - 1000 * 60 * 60).toISOString(), username: 'user_e3f2', password: 'mockpassword123', db_host: 'db', db_port: 5432 } }
     ]
   },
@@ -1317,6 +1314,10 @@ const fetchRemoteOverview = async (hostUrl, provision, upstreamIp, mappedPorts) 
     for (const disk of disks) {
       totalWorktreeUsage += disk.usage_bytes || 0;
     }
+    // Older sandboxes omit root_files_bytes and free_bytes.
+    const backupUsage = ov.data.disks.root_files_bytes ?? 0
+    const freeSpace = ov.data.disks.free_bytes
+      ?? ov.data.disks.capacity_bytes - totalWorktreeUsage
 
     for (const disk of disks) {
       children.push({
@@ -1330,11 +1331,9 @@ const fetchRemoteOverview = async (hostUrl, provision, upstreamIp, mappedPorts) 
           last_accessed_at: disk.last_accessed_at,
           currentWorktreeUsage: disk.usage_bytes || 0,
           otherWorktreeUsage: totalWorktreeUsage - (disk.usage_bytes || 0),
-          totalCapacity: ov.data.disks.capacity_bytes,
-          // Older sandboxes omit root_files_bytes and free_bytes.
-          backupUsage: ov.data.disks.root_files_bytes ?? 0,
-          freeSpace: ov.data.disks.free_bytes
-            ?? ov.data.disks.capacity_bytes - totalWorktreeUsage,
+          planCapacity: totalWorktreeUsage + backupUsage + freeSpace,
+          backupUsage,
+          freeSpace,
           upstream_ip: upstreamIp,
           mapped_ports: mappedPorts
         },
@@ -3604,6 +3603,21 @@ const onPageChange = (event) => {
   width: 100%;
   --p-meter-bar-height: 0.35rem;
   font-size: 0.7rem;
+}
+
+.disk-meter-detail {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .disk-meter .p-metergroup-label-list {
+    flex-direction: column;
+    gap: var(--p-metergroup-label-list-vertical-gap);
+  }
+
+  .disk-meter-detail {
+    display: inline;
+  }
 }
 
 .backup-stepper :deep(.p-steplist) {
