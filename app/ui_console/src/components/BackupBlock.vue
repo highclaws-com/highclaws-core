@@ -79,7 +79,10 @@ import dayjs from 'dayjs'
 import { useTranslation } from 'i18next-vue'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
+import Tooltip from 'primevue/tooltip'
 import { useToast } from 'primevue/usetoast'
+
+const vTooltip = Tooltip
 
 const props = defineProps({
   hostUrl: { type: String, required: true },
