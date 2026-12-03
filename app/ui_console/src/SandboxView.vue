@@ -233,17 +233,18 @@
               <MeterGroup
                 v-if="slotProps.node.data.totalCapacity > 0"
                 :value="getDiskUsageMeters(slotProps.node.data)"
-                :max="slotProps.node.data.currentWorktreeUsage
-                  + slotProps.node.data.otherWorktreeUsage
-                  + slotProps.node.data.backupUsage
-                  + slotProps.node.data.freeSpace"
+                :max="getDiskUsageMax(slotProps.node.data)"
+                :label-orientation="isNarrowScreen ? 'vertical' : 'horizontal'"
                 class="disk-meter"
                 v-tooltip.top="diskTooltip(slotProps.node.data)"
               >
                 <template #label="{ value }">
-                  <div class="p-metergroup-label-list p-metergroup-label-list-horizontal">
+                  <div
+                    class="p-metergroup-label-list"
+                    :class="isNarrowScreen ? 'p-metergroup-label-list-vertical' : 'p-metergroup-label-list-horizontal'"
+                  >
                     <span v-for="item in value" :key="item.label">
-                      <span :style="{ color: item.color }" aria-hidden="true">●</span> {{ item.label }}
+                      <span :style="{ color: item.color }" aria-hidden="true">●</span> {{ item.label }}<template v-if="isNarrowScreen"> ({{ item.detail }})</template>
                     </span>
                   </div>
                 </template>
@@ -1047,6 +1048,9 @@ const createSandboxDialog = ref()
 const expireNotice = ref()
 const isInitialDebouncing = ref(true)
 const expandedKeys = ref({})
+const narrowScreenQuery = window.matchMedia('(max-width: 640px)')
+const isNarrowScreen = ref(narrowScreenQuery.matches)
+const onNarrowScreenChange = (e) => { isNarrowScreen.value = e.matches }
 
 const openUrl = (url) => { window.open(url, '_blank') }
 
@@ -1064,24 +1068,37 @@ const isTutorial = (name) => {
   return i18next.languages.some((lng) => i18next.t('tutorial:name', { lng }) === name)
 }
 
+const formatGiB = (usage) => `${(usage / 1024 ** 3).toFixed(1)} GiB`
+
+const getDiskUsageMax = (nodeData) =>
+  nodeData.currentWorktreeUsage
+  + nodeData.otherWorktreeUsage
+  + nodeData.backupUsage
+  + nodeData.freeSpace
+
+const formatDiskUsageDetail = (usage, max) => {
+  const percent = max > 0 ? Math.round(Math.max(0, Math.min(100, (usage / max) * 100))) : 0
+  return `${formatGiB(usage)}, ${percent}%`
+}
+
 const getDiskUsageMeters = (nodeData) => {
   const { currentWorktreeUsage, otherWorktreeUsage, backupUsage } = nodeData
+  const max = getDiskUsageMax(nodeData)
 
   return [
-    { label: t('disk_used'), color: 'var(--p-primary-color)', value: currentWorktreeUsage },
-    { label: t('other_disks'), color: 'var(--p-primary-300)', value: otherWorktreeUsage },
-    { label: t('backups'), color: 'var(--p-orange-400)', value: backupUsage }
+    { label: t('disk_used'), color: 'var(--p-primary-color)', value: currentWorktreeUsage, detail: formatDiskUsageDetail(currentWorktreeUsage, max) },
+    { label: t('other_disks'), color: 'var(--p-primary-300)', value: otherWorktreeUsage, detail: formatDiskUsageDetail(otherWorktreeUsage, max) },
+    { label: t('backups'), color: 'var(--p-orange-400)', value: backupUsage, detail: formatDiskUsageDetail(backupUsage, max) }
   ]
 }
 
 const diskTooltip = (nodeData) => {
-  const gib = usage => `${(usage / 1024 ** 3).toFixed(1)} GiB`
   return t('storage_tooltip', {
-    current: gib(nodeData.currentWorktreeUsage),
-    other: gib(nodeData.otherWorktreeUsage),
-    backups: gib(nodeData.backupUsage),
-    total: gib(nodeData.totalCapacity),
-    free: gib(nodeData.freeSpace)
+    current: formatGiB(nodeData.currentWorktreeUsage),
+    other: formatGiB(nodeData.otherWorktreeUsage),
+    backups: formatGiB(nodeData.backupUsage),
+    total: formatGiB(nodeData.totalCapacity),
+    free: formatGiB(nodeData.freeSpace)
   })
 }
 
@@ -1584,10 +1601,13 @@ const refreshViewList = async () => {
 }
 
 onMounted(() => {
+  isNarrowScreen.value = narrowScreenQuery.matches
+  narrowScreenQuery.addEventListener('change', onNarrowScreenChange)
   refreshViewList()
 })
 
 onUnmounted(() => {
+  narrowScreenQuery.removeEventListener('change', onNarrowScreenChange)
   if (pollTimer) clearTimeout(pollTimer)
 })
 
@@ -3604,6 +3624,11 @@ const onPageChange = (event) => {
   width: 100%;
   --p-meter-bar-height: 0.35rem;
   font-size: 0.7rem;
+}
+
+:deep(.disk-meter .p-metergroup-label-list-vertical) {
+  flex-direction: column;
+  gap: 0.25rem;
 }
 
 .backup-stepper :deep(.p-steplist) {
