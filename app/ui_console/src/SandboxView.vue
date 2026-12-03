@@ -3626,11 +3626,6 @@ const onPageChange = (event) => {
   font-size: 0.7rem;
 }
 
-:deep(.disk-meter .p-metergroup-label-list-vertical) {
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
 .backup-stepper :deep(.p-steplist) {
   scrollbar-width: thin;
   scrollbar-color: var(--p-content-border-color) transparent;
