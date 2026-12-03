@@ -1078,6 +1078,9 @@ const diskTooltip = (nodeData) => {
   const gib = usage => `${(usage / 1024 ** 3).toFixed(1)} GiB`
   return t('storage_tooltip', {
     current: gib(nodeData.currentWorktreeUsage),
+    other: gib(nodeData.otherWorktreeUsage),
+    backups: gib(nodeData.backupUsage),
+    total: gib(nodeData.totalCapacity),
     free: gib(nodeData.freeSpace)
   })
 }

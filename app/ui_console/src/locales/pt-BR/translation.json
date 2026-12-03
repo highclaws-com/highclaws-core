@@ -288,7 +288,7 @@
   "disk_used": "Ocupado",
   "other_disks": "Outros worktrees",
   "backups": "Backups",
-  "storage_tooltip": "Este worktree: {{current}}\nLivre: {{free}}",
+  "storage_tooltip": "Este worktree: {{current}}\nOutros worktrees: {{other}}\nBackups: {{backups}}\nLivre: {{free}} de {{total}}",
   "database": "Banco de dados",
   "new_database": "Novo banco de dados",
   "database_tables": "{{count}} tabelas",

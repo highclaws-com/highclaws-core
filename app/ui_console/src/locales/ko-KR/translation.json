@@ -288,7 +288,7 @@
   "disk_used": "사용량",
   "other_disks": "다른 워크트리",
   "backups": "백업",
-  "storage_tooltip": "이 워크트리: {{current}}\n남은 공간: {{free}}",
+  "storage_tooltip": "이 워크트리: {{current}}\n다른 워크트리: {{other}}\n백업: {{backups}}\n남은 공간: {{free}} (전체 {{total}})",
   "database": "데이터베이스",
   "new_database": "새 데이터베이스",
   "database_tables": "테이블 {{count}}개",
