@@ -36,15 +36,15 @@ def collect_context():
     Path('context.md').write_text(''.join(subprocess.check_output(command, text=True) for command in commands))
 
 
-# Input: the comment, e.g. "@gpt-x can you fix that?" on PR #42, and MODEL_IDS="gpt-x claude".
+# Input: the comment, e.g. "@gpt-x can you fix that?" on PR #42, and the allowed names.
 # Output: context.md, plus mode=mention, models=gpt-x, ref=refs/pull/42/head in $GITHUB_OUTPUT.
 def prepare():
-    allowed = os.environ['MODEL_IDS'].split()
+    allowed = json.loads(os.environ['MODEL_ALIASES'])
     first_line = comment['body'].split('\n')[0].split()
     if first_line[:1] == ['discuss-until-convergence']:
         mode, models = first_line[0], first_line[1:]
         if not set(models) <= set(allowed):
-            raise ValueError(f'Models must be in MODEL_IDS: {allowed}')
+            raise ValueError('Unknown model name in discussion.')
     else:
         words = comment['body'].split()
         mode, models = 'mention', [model for model in allowed if '@' + model in words][:1]

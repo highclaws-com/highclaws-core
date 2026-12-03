@@ -14,7 +14,7 @@ jobs:
     env:
       MODEL_API_BASE_URL: ${{ vars.MODEL_API_BASE_URL }}
       MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
-      MODEL_IDS: ${{ vars.MODEL_IDS }}
+      MODEL_ALIASES: ${{ secrets.MODEL_ALIASES }}
     permissions:
       contents: read
       issues: write
@@ -35,7 +35,7 @@ jobs:
     #   models=gpt-x               the mentioned model, or the discussion's models, e.g. gpt-x claude
     #   ref=refs/pull/42/head      which PR code to download (PRs only)
     # Also writes context.md, the PR conversation for the models to read.
-    # If the comment mentions no model in MODEL_IDS, models stays empty and the next steps are skipped.
+    # If the comment mentions no allowed model, models stays empty and the next steps are skipped.
     - id: prepare
       env:
         GH_TOKEN: ${{ github.token }}

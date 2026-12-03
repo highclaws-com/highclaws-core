@@ -8,27 +8,27 @@
 | Name | Where | What to enter |
 | --- | --- | --- |
 | `MODEL_API_BASE_URL` | Variables | Your provider’s OpenAI-compatible API base URL, for example `https://gateway.example.com/v1`. |
-| `MODEL_IDS` | Variables | The exact model IDs people may call, separated by spaces. For example, `model-a vendor/model-b`. Hidden model IDs work here. |
+| `MODEL_ALIASES` | Secrets | Enter a JSON object such as `{"model-a":"private-id-a","model-b":"private-id-b"}`. Its keys are the allowed mention names, e.g. `@model-a`. |
 | `MODEL_API_KEY` | Secrets | The API key for that endpoint. GitHub supplies the separate `GITHUB_TOKEN` automatically. |
 
 ### Test with a reply first
 
-Create an issue titled **Test model reply**. After opening it, add a **new comment** like the one below. Replace `model-a` with an ID from `MODEL_IDS`, keeping the `@` and the space after the ID.
+Create an issue titled **Test model reply**. After opening it, add a **new comment** like the one below. Replace `model-a` with your configured alias, keeping the `@` and the space after the name.
 
 ```text
 @model-a reply with “It works.”
 ```
 
-Look for the reply on the issue. To watch the run, open **Actions → Model requests**. GitHub starts it for new comments from repository owners, organization members, and collaborators. The workflow must be present on the default branch. If the model step is skipped, check the commenter’s role and the spelling and case of the model ID.
+Look for the reply on the issue. To watch the run, open **Actions → Model requests**. GitHub starts it for new comments from repository owners, organization members, and collaborators. The workflow must be present on the default branch. If the model step is skipped, check the commenter’s role and the spelling and case of the alias.
 
 ### Request a change or a discussion
 
 - **From an issue**, comment `@model-a fix the typo described above and open a PR`. If the model changes a file on issue #17, the workflow creates `issue-17` and opens a PR into the default branch. Ask for follow-up edits on that PR.
 - **From a PR**, comment `@model-a fix this typo` in **Conversation** or on a line under **Files changed**. The reply appears where you asked. Edits go to the PR branch. The workflow blocks pushes to forks and to `deploy`.
-- **For a read-only discussion**, put the command and model IDs on the first line, then your question on the next. Each listed model reviews independently. The first model also summarizes each round.
+- **For a read-only discussion**, put the command and model aliases on the first line, then your question on the next. Each listed model reviews independently. The first model also summarizes each round.
 
 ```text
-discuss-until-convergence model-a vendor/model-b
+discuss-until-convergence model-a model-b
 What would you simplify in this PR?
 ```
 

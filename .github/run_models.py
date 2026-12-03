@@ -7,16 +7,17 @@ from pathlib import Path
 from github_thread import api, collect_context, comment, comment_endpoint, git
 
 
-def opencode_turn(model, prompt, files, editable):
+def opencode_turn(model_alias, prompt, files, editable):
+    model_id = json.loads(os.environ['MODEL_ALIASES'])[model_alias]
     provider = {
         'npm': '@ai-sdk/openai-compatible',
         'options': {'baseURL': os.environ['MODEL_API_BASE_URL'], 'apiKey': '{env:MODEL_API_KEY}'},
-        'models': {model: {}},
+        'models': {model_id: {}},
     }
     permission = {'*': 'deny', 'read': 'allow', 'glob': 'allow', 'grep': 'allow',
                   'edit': 'allow' if editable else 'deny'}
     config = {'provider': {'endpoint': provider}, 'permission': permission}
-    args = ['opencode', 'run', '--model', f'endpoint/{model}', '--format', 'json']
+    args = ['opencode', 'run', '--model', f'endpoint/{model_id}', '--format', 'json']
     for path in files:
         args.extend(['--file', str(path.resolve())])
     output = subprocess.check_output(
@@ -28,7 +29,7 @@ def opencode_turn(model, prompt, files, editable):
     for line in output.splitlines():
         event = json.loads(line)
         if event['type'] == 'error':
-            raise RuntimeError(f'OpenCode failed for {model}: {event["error"]}')
+            raise RuntimeError(f'OpenCode failed for {model_alias}: {event["error"]}')
         elif event['type'] == 'text':
             text = event['part']['text']
     return text
