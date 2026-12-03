@@ -17,6 +17,10 @@
   and names; avoid using abstract descriptions.
 - When explaining a concept, use a standalone, minimal toy example.
 
+# Pet Peeve Examples
+- over-defensive: to protect corner cases like `Thanks @gpt-x!`, you added `at_word.strip('.,:;!?()[]'`
+- roll your own github workflow code without checking the OpenCode Github Action library offers it.
+
 # Rule of Thumb for Agents
 - Do not add complexity when it can be avoided.
 - Prefer the smallest, cleanest correct solution.
