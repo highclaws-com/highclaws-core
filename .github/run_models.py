@@ -17,11 +17,11 @@ def opencode_turn(model_alias, prompt, files, editable):
     permission = {'*': 'deny', 'read': 'allow', 'glob': 'allow', 'grep': 'allow',
                   'edit': 'allow' if editable else 'deny'}
     config = {'provider': {'endpoint': provider}, 'permission': permission}
-    args = ['opencode', 'run', '--model', f'endpoint/{model_id}', '--format', 'json']
+    args = ['opencode', 'run', '--dir', 'source', '--model', f'endpoint/{model_id}', '--format', 'json']
     for path in files:
         args.extend(['--file', str(path.resolve())])
     output = subprocess.check_output(
-        [*args, '--', prompt], cwd='source', text=True,
+        [*args, '--', prompt], text=True,
         env={**os.environ, 'OPENCODE_DISABLE_PROJECT_CONFIG': '1',
              'OPENCODE_CONFIG_CONTENT': json.dumps(config)},
     )
@@ -79,7 +79,13 @@ def main():
     if os.environ['MODE'] == 'discuss-until-convergence':
         reply = discuss_until_convergence(models, request)
     else:
-        reply = opencode_turn(models[0], request, [Path('context.md')], True)
+        edit_instr = (
+            '\n\nEditing:\n'
+            'Just edit the files. After you finish, the workflow saves your edits as a commit.\n'
+            'On a PR, it adds that commit to the PR. On an issue, it opens a new PR with it.\n'
+            'You do not need to commit or open a PR yourself.'
+        )
+        reply = opencode_turn(models[0], request + edit_instr, [Path('context.md')], True)
     git('add', '-A')
     git('diff', '--cached', '--binary', 'HEAD', '--output=../result/changes.patch')
     Path('result/reply.md').write_text(reply)
