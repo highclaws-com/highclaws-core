@@ -49,6 +49,8 @@ def prepare():
         words = comment['body'].split()
         mode, models = 'mention', [model for model in allowed if '@' + model in words][:1]
     if models:
+        kind = 'pulls' if inline else 'issues'
+        api(f"{kind}/comments/{comment['id']}/reactions", {'content': 'eyes'})
         collect_context()
         with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
             print('mode=' + mode, file=output)
