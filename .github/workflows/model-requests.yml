@@ -1,0 +1,110 @@
+name: Model requests
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+
+jobs:
+  run-models:
+    if: contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      MODEL_API_BASE_URL: ${{ vars.MODEL_API_BASE_URL }}
+      MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
+      MODEL_IDS: ${{ vars.MODEL_IDS }}
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    outputs:
+      models: ${{ steps.prepare.outputs.models }}
+      commit: ${{ steps.source.outputs.commit }}
+    steps:
+    # Our scripts from the default branch, never from the PR, so a PR cannot change them.
+    - uses: actions/checkout@v6
+      with:
+        ref: refs/heads/${{ github.event.repository.default_branch }}
+        persist-credentials: false
+
+    # Input: the comment you posted, e.g. "@gpt-x can you fix that?" on PR #42.
+    # Output, read below as steps.prepare.outputs.<name>:
+    #   mode=mention               or discuss-until-convergence
+    #   models=gpt-x               the mentioned model, or the discussion's models, e.g. gpt-x claude
+    #   ref=refs/pull/42/head      which PR code to download (PRs only)
+    # Also writes context.md, the PR conversation for the models to read.
+    # If the comment mentions no model in MODEL_IDS, models stays empty and the next steps are skipped.
+    - id: prepare
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: python3 .github/github_thread.py prepare
+
+    # The PR's code (or the default branch, for an issue) in source/, for the models to read and edit.
+    - id: source
+      uses: actions/checkout@v6
+      if: steps.prepare.outputs.models
+      with:
+        path: source
+        ref: ${{ steps.prepare.outputs.ref }}
+        persist-credentials: false
+
+    # Input: MODE=mention with MODELS=gpt-x (or discuss-until-convergence with MODELS=gpt-x claude),
+    #   context.md from prepare, and the PR code in source/.
+    # Output in result/:
+    #   reply.md       the model's reply, e.g. "Fixed the typo in a.py."
+    #   changes.patch  the model's code changes (empty when it edited nothing)
+    # In a discussion, each round's reviews and summaries are also posted to the thread here.
+    - name: Run OpenCode
+      if: steps.prepare.outputs.models
+      env:
+        GH_TOKEN: ${{ github.token }}
+        MODE: ${{ steps.prepare.outputs.mode }}
+        MODELS: ${{ steps.prepare.outputs.models }}
+      run: |
+        npm install --global opencode-ai@1.19.6
+        mkdir result
+        python3 .github/run_models.py
+
+    # Save result/ for the push-and-reply job.
+    - uses: actions/upload-artifact@v4
+      if: steps.prepare.outputs.models
+      with:
+        name: response
+        path: result/
+
+  push-and-reply:
+    needs: run-models
+    if: needs.run-models.outputs.models
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+    # Our scripts from the default branch, never from the PR, so a PR cannot change them.
+    - uses: actions/checkout@v6
+      with:
+        ref: refs/heads/${{ github.event.repository.default_branch }}
+        persist-credentials: false
+
+    # The PR's code (or the default branch, for an issue) in source/, where the change is committed and pushed.
+    - uses: actions/checkout@v6
+      with:
+        ref: ${{ needs.run-models.outputs.commit }}
+        path: source
+
+    # Fetch result/ saved by run-models.
+    - uses: actions/download-artifact@v4
+      with:
+        name: response
+        path: result
+
+    # Input: result/reply.md and result/changes.patch, and the PR code in source/.
+    # Output, only if changes.patch is not empty: a commit pushed to the PR,
+    #   or for an issue, to a new branch issue-<n> with a new PR.
+    # Then reply.md is posted as a comment where you asked.
+    - env:
+        GH_TOKEN: ${{ github.token }}
+      run: python3 .github/github_thread.py push_and_reply
