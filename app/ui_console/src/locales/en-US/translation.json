@@ -553,5 +553,12 @@
   "err_fetch_passwords": "Failed to load. Try again later.",
   "err_connect_passwords_failed": "Grant failed. Check the master password and API key.",
   "success_reload_passwords": "Access updated.",
-  "error_code_reload_duplicate_password_provider": "Each AI assistant can use only one vault of each type."
+  "error_code_reload_duplicate_password_provider": "Each AI assistant can use only one vault of each type.",
+  "breakingChanges": {
+    "2026-11-30T04:48:20Z": "Manager initialization now requires the new restore setting and can stall with the old configuration.",
+    "2026-11-30T03:52:38Z": "Sandbox backups now support user database restore. Older managers cannot restore those databases.",
+    "2026-11-30T02:36:12Z": "Assistant links now use the sandbox URL from the environment. A missing URL can produce incomplete links.",
+    "2026-11-28T10:06:43Z": "Storage mounts now require a free-space setting. Without it, workspace and backup storage cannot mount.",
+    "2026-11-17T20:47:37Z": "Manager startup now requires the browser service address. A missing address can leave the sandbox overview unavailable."
+  }
 }

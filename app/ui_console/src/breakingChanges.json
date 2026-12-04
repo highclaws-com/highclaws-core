@@ -1,0 +1,19 @@
+{
+  "2026-11-30T04:48:20Z": {
+    "affected": ["sandbox_mgr"],
+    "requiredEnv": "SANDBOX_RESTORE"
+  },
+  "2026-11-30T03:52:38Z": {"affected": ["sandbox_mgr"]},
+  "2026-11-30T02:36:12Z": {
+    "affected": ["sandbox_env"],
+    "requiredEnv": "SANDBOX_ROOT_URL"
+  },
+  "2026-11-28T10:06:43Z": {
+    "affected": ["jfs_mount", "jfs_mount_bkup"],
+    "requiredEnv": "JFS_FREE_SPACE_RATIO"
+  },
+  "2026-11-17T20:47:37Z": {
+    "affected": ["sandbox_mgr"],
+    "requiredEnv": "BROWSER_UI_API_BASE_URL"
+  }
+}

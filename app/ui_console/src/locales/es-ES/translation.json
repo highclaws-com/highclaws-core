@@ -553,5 +553,12 @@
   "err_fetch_passwords": "Error al cargar. Inténtalo más tarde.",
   "err_connect_passwords_failed": "Error al conceder. Revisa la contraseña maestra y la clave API.",
   "success_reload_passwords": "Acceso actualizado.",
-  "error_code_reload_duplicate_password_provider": "Una bóveda por proveedor y agente."
+  "error_code_reload_duplicate_password_provider": "Una bóveda por proveedor y agente.",
+  "breakingChanges": {
+    "2026-11-30T04:48:20Z": "El gestor requiere el nuevo parámetro de restauración para inicializarse. Con la configuración anterior puede detenerse durante el arranque.",
+    "2026-11-30T03:52:38Z": "Las copias de seguridad del entorno ya permiten restaurar bases de datos de usuario. Los gestores anteriores no pueden restaurarlas.",
+    "2026-11-30T02:36:12Z": "El asistente ahora genera enlaces con la URL del entorno definida en una variable. Si falta, los enlaces pueden quedar incompletos.",
+    "2026-11-28T10:06:43Z": "Los scripts de montaje requieren un parámetro de espacio libre. Sin él, no se pueden montar el espacio de trabajo ni el almacenamiento de copias de seguridad.",
+    "2026-11-17T20:47:37Z": "El gestor requiere la dirección del servicio del navegador al arrancar. Si falta, la vista general del entorno puede quedar inaccesible."
+  }
 }

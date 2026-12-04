@@ -553,5 +553,12 @@
   "err_fetch_passwords": "Échec du chargement. Réessayez plus tard.",
   "err_connect_passwords_failed": "Échec. Vérifiez le mot de passe principal et la clé API.",
   "success_reload_passwords": "Accès mis à jour.",
-  "error_code_reload_duplicate_password_provider": "Un coffre-fort par fournisseur et par agent."
+  "error_code_reload_duplicate_password_provider": "Un coffre-fort par fournisseur et par agent.",
+  "breakingChanges": {
+    "2026-11-30T04:48:20Z": "Le gestionnaire utilise un nouveau paramètre de restauration. Avec l’ancienne configuration, son initialisation peut s’interrompre.",
+    "2026-11-30T03:52:38Z": "Les sauvegardes du bac à sable permettent désormais de restaurer les bases de données utilisateur. Les anciens gestionnaires ne peuvent pas les restaurer.",
+    "2026-11-30T02:36:12Z": "L’assistant crée ses liens à partir de l’URL du bac à sable fournie par l’environnement. Sans cette URL, les liens peuvent être incomplets.",
+    "2026-11-28T10:06:43Z": "Les scripts de montage exigent un paramètre d’espace libre. Sans lui, le montage de l’espace de travail et du stockage des sauvegardes échoue.",
+    "2026-11-17T20:47:37Z": "Le gestionnaire exige l’adresse du service de navigation au démarrage. Si elle manque, la vue d’ensemble du bac à sable peut devenir inaccessible."
+  }
 }
