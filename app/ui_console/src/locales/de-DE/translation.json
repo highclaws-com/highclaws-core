@@ -554,6 +554,10 @@
   "err_connect_passwords_failed": "Freigabe fehlgeschlagen. Master-Passwort und API-Schlüssel prüfen.",
   "success_reload_passwords": "Zugriff aktualisiert.",
   "error_code_reload_duplicate_password_provider": "Ein Tresor pro Anbieter und Agent.",
+  "upgrade_info": "Upgrade-Info",
+  "upgrade_info_impact": "Wir haben kürzlich folgende Funktionen aktualisiert:",
+  "upgrade_info_recreate": "Falls diese Änderungen Funktionen betreffen, die Sie nutzen, sichern Sie bitte zuerst Ihre Daten und erstellen Sie die Sandbox anschließend neu.",
+  "dated_breaking_change": "{{time}}: {{change}}",
   "breakingChanges": {
     "2026-11-30T04:48:20Z": "Die Initialisierung des Managers benötigt die neue Wiederherstellungseinstellung und kann mit der alten Konfiguration abbrechen.",
     "2026-11-30T03:52:38Z": "Sandbox-Sicherungen unterstützen jetzt die Wiederherstellung von Benutzerdatenbanken. Ältere Manager können diese Datenbanken nicht wiederherstellen.",

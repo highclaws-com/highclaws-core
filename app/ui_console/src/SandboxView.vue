@@ -177,7 +177,7 @@
               v-else-if="slotProps.node.data.type === 'sandbox'
                 && !sandboxState.isDeletionStarted(slotProps.node.data.status)"
             >
-              <div style="display: flex; gap: 0.5rem; align-items: center; color: var(--p-text-color-secondary);">
+              <div class="w-full" style="display: flex; gap: 0.5rem; align-items: center; color: var(--p-text-color-secondary);">
                 <a
                   v-if="slotProps.node.data.homepage === 'live'"
                   :href="withPreferredSettings(`${slotProps.node.data.hostUrl}/`)"
@@ -201,6 +201,13 @@
                   ></i>
                 </template>
                 <i v-if="slotProps.node.data.connectors.length > maxProviderIcons" class="pi pi-ellipsis-h"></i>
+                <Button
+                  v-if="slotProps.node.data.breakingChanges?.length"
+                  icon="pi pi-info-circle" text rounded severity="info" size="small"
+                  style="margin-left: auto; color: var(--p-blue-500)"
+                  :aria-label="$t('upgrade_info')" v-tooltip.top="$t('upgrade_info')"
+                  @click.stop="openUpgradeInfoDialog(slotProps.node.data.breakingChanges)"
+                />
               </div>
             </template>
             <template v-else-if="slotProps.node.data.type === 'browser'">
@@ -667,7 +674,19 @@
         </div>
       </Dialog>
 
-      <!-- Confirm Dialog -->
+      <!-- Confirm Dialogs -->
+      <Dialog v-model:visible="upgradeInfoDialog.visible" modal :header="$t('upgrade_info')"
+              :style="{ width: '36rem', maxWidth: '90vw' }">
+        <p>{{ $t('upgrade_info_impact') }}</p>
+        <Textarea :model-value="breakingChangeText" readonly disabled fluid rows="6"
+                  style="color: var(--p-text-muted-color)"
+                  :aria-label="$t('upgrade_info')" />
+        <p>{{ $t('upgrade_info_recreate') }}</p>
+        <template #footer>
+          <Button :label="$t('confirm')" @click="upgradeInfoDialog.visible = false" />
+        </template>
+      </Dialog>
+
       <Dialog v-model:visible="confirmDialog.visible" modal :header="$t(confirmDialog.headerKey)" :style="{ width: '36rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem;">
           <span style="word-break: break-word; line-height: 1.6;" v-html="$t(confirmDialog.promptKey, { subject: confirmDialog.subject })"></span>
@@ -1209,6 +1228,24 @@ const mockModels = [
 //]
 
 const maxProviderIcons = 6
+
+const upgradeInfoDialog = reactive({
+  visible: false,
+  breakingChanges: []
+})
+
+const openUpgradeInfoDialog = (breakingChanges) => {
+  upgradeInfoDialog.breakingChanges = breakingChanges
+  upgradeInfoDialog.visible = true
+}
+
+const breakingChangeText = computed(() => upgradeInfoDialog.breakingChanges.map(date =>
+  t('dated_breaking_change', {
+    time: formatTimeAgo(date),
+    change: t(`breakingChanges.${date}`, { nsSeparator: false }),
+    interpolation: { escapeValue: false }
+  })
+).join('\n'))
 
 // versions: {
 //   sandbox_mgr: { created: '2026-11-27' },

@@ -554,6 +554,10 @@
   "err_connect_passwords_failed": "授權失敗，請檢查主密碼和 API key。",
   "success_reload_passwords": "授權已更新。",
   "error_code_reload_duplicate_password_provider": "每個助手的同類密碼庫只能選一個。",
+  "upgrade_info": "升級資訊",
+  "upgrade_info_impact": "我們近期升級了以下功能：",
+  "upgrade_info_recreate": "若這些更新影響到您目前使用的功能，麻煩您先備份資料，再重新建立沙箱。",
+  "dated_breaking_change": "{{time}}：{{change}}",
   "breakingChanges": {
     "2026-11-30T04:48:20Z": "沙箱管理器改用新的還原設定，沿用舊設定可能導致初始化中斷。",
     "2026-11-30T03:52:38Z": "沙箱備份新增使用者資料庫還原功能，舊版管理器無法還原這些資料庫。",
