@@ -559,10 +559,10 @@
   "upgrade_info_recreate": "Sandbox {{name}} may be affected by these updates. If they affect your usage, please back up your data and recreate the sandbox. Thanks for understanding!",
   "dated_breaking_change": "{{time}}: {{change}}",
   "breakingChanges": {
-    "2026-11-30T04:48:20Z": "Manager initialization now requires the new restore setting and can stall with the old configuration.",
-    "2026-11-30T03:52:38Z": "Sandbox backups now support user database restore. Older managers cannot restore those databases.",
-    "2026-11-30T02:36:12Z": "Assistant links now use the sandbox URL from the environment. A missing URL can produce incomplete links.",
-    "2026-11-28T10:06:43Z": "Storage mounts now require a free-space setting. Without it, workspace and backup storage cannot mount.",
-    "2026-11-17T20:47:37Z": "Manager startup now requires the browser service address. A missing address can leave the sandbox overview unavailable."
+    "2026-11-30T04:48:20Z": "Selective backup restore when creating a sandbox (affects startup & backup restore)",
+    "2026-11-30T03:52:38Z": "User database backup and restore support (affects database recovery)",
+    "2026-11-30T02:36:12Z": "Improved sandbox URL handling for assistant links (affects file, browser & home page links)",
+    "2026-11-28T10:06:43Z": "Unified disk space reservation for workspace and backups (affects storage mounts)",
+    "2026-11-17T20:47:37Z": "Direct browser tab and icon sync for the overview (affects overview & browser tabs)"
   }
 }

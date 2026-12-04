@@ -559,10 +559,10 @@
   "upgrade_info_recreate": "El entorno {{name}} podría verse afectado por estas actualizaciones. Si afectan a tu uso, haz una copia de seguridad y vuelve a crear el entorno. ¡Gracias por tu comprensión!",
   "dated_breaking_change": "{{time}}: {{change}}",
   "breakingChanges": {
-    "2026-11-30T04:48:20Z": "El gestor requiere el nuevo parámetro de restauración para inicializarse. Con la configuración anterior puede detenerse durante el arranque.",
-    "2026-11-30T03:52:38Z": "Las copias de seguridad del entorno ya permiten restaurar bases de datos de usuario. Los gestores anteriores no pueden restaurarlas.",
-    "2026-11-30T02:36:12Z": "El asistente ahora genera enlaces con la URL del entorno definida en una variable. Si falta, los enlaces pueden quedar incompletos.",
-    "2026-11-28T10:06:43Z": "Los scripts de montaje requieren un parámetro de espacio libre. Sin él, no se pueden montar el espacio de trabajo ni el almacenamiento de copias de seguridad.",
-    "2026-11-17T20:47:37Z": "El gestor requiere la dirección del servicio del navegador al arrancar. Si falta, la vista general del entorno puede quedar inaccesible."
+    "2026-11-30T04:48:20Z": "Restauración selectiva de copias al crear un entorno (afecta al inicio y restauración)",
+    "2026-11-30T03:52:38Z": "Soporte para copias de seguridad y restauración de bases de datos de usuario (afecta a la recuperación de bases de datos)",
+    "2026-11-30T02:36:12Z": "Mejor manejo de la URL del entorno en los enlaces del asistente (afecta a enlaces de archivos, navegador e inicio)",
+    "2026-11-28T10:06:43Z": "Reserva de espacio en disco unificada para el área de trabajo y copias (afecta al montaje del almacenamiento)",
+    "2026-11-17T20:47:37Z": "Sincronización directa de pestañas e iconos del navegador en la vista general (afecta a la vista general y pestañas)"
   }
 }

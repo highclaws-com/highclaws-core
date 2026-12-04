@@ -559,10 +559,10 @@
   "upgrade_info_recreate": "A sandbox {{name}} pode ser afetada por estas atualizações. Se isso afetar seu uso, faça um backup e recrie a sandbox. Obrigado pela compreensão!",
   "dated_breaking_change": "{{time}}: {{change}}",
   "breakingChanges": {
-    "2026-11-30T04:48:20Z": "A inicialização do gerenciador exige a nova configuração de restauração e pode ser interrompida com a configuração antiga.",
-    "2026-11-30T03:52:38Z": "Os backups da sandbox passaram a permitir a restauração de bancos de dados de usuários. Gerenciadores antigos não conseguem restaurá-los.",
-    "2026-11-30T02:36:12Z": "O assistente passou a gerar links com a URL da sandbox definida no ambiente. Sem ela, os links podem ficar incompletos.",
-    "2026-11-28T10:06:43Z": "Os scripts de montagem passaram a exigir a configuração de espaço livre. Sem ela, não é possível montar o espaço de trabalho nem o armazenamento de backups.",
-    "2026-11-17T20:47:37Z": "O gerenciador passou a exigir o endereço do serviço do navegador na inicialização. Sem ele, a visão geral da sandbox pode ficar indisponível."
+    "2026-11-30T04:48:20Z": "Restauração seletiva de backups ao criar uma sandbox (afeta inicialização e restauração)",
+    "2026-11-30T03:52:38Z": "Suporte a backup e restauração de bancos de dados de usuários (afeta recuperação de bancos)",
+    "2026-11-30T02:36:12Z": "Melhor tratamento da URL da sandbox nos links do assistente (afeta links de arquivos, navegador e página inicial)",
+    "2026-11-28T10:06:43Z": "Reserva de espaço em disco unificada para área de trabalho e backups (afeta montagem do armazenamento)",
+    "2026-11-17T20:47:37Z": "Sincronização direta de abas e ícones do navegador na visão geral (afeta visão geral e abas)"
   }
 }
