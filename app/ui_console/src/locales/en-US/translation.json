@@ -126,7 +126,7 @@
   "storage_status_claimed": "Claimed",
   "status_failure": "Failure",
   "status_started": "Started",
-  "status_provisioning": "Provisioning",
+  "status_provisioning": "Creating",
   "status_sandbox_installing": "Installing",
   "status_unreachable": "Unreachable",
   "status_reloading": "Loading",

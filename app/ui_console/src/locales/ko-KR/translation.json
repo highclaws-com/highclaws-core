@@ -129,7 +129,7 @@
   "storage_status_claimed": "할당됨",
   "status_failure": "실패",
   "status_started": "시작됨",
-  "status_provisioning": "프로비저닝 중",
+  "status_provisioning": "준비 중",
   "status_sandbox_installing": "설치 중",
   "status_unreachable": "응답 없음",
   "status_reloading": "불러오는 중",

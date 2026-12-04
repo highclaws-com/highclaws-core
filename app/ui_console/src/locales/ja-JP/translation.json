@@ -121,7 +121,7 @@
   "storage_status_claimed": "予約済み",
   "status_failure": "失敗",
   "status_started": "開始",
-  "status_provisioning": "プロビジョニング中",
+  "status_provisioning": "準備中",
   "status_sandbox_installing": "インストール中",
   "status_unreachable": "応答なし",
   "status_reloading": "読み込み中",
