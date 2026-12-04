@@ -186,7 +186,7 @@
                   :aria-label="$t('sandbox_homepage')"
                   style="color: inherit; font-size: 1.25rem;"
                 ><i class="pi pi-home"></i></a>
-                <template v-for="c in slotProps.node.data.connectors" :key="`${c.profile_id}:${c.provider}`">
+                <template v-for="c in slotProps.node.data.connectors.slice(0, maxProviderIcons)" :key="`${c.profile_id}:${c.provider}`">
                   <img
                     v-if="!connectorIcon(c.provider).startsWith('pi ')"
                     :src="connectorIcon(c.provider)" :alt="c.provider"
@@ -200,6 +200,7 @@
                     style="font-size: 1.25rem;"
                   ></i>
                 </template>
+                <i v-if="slotProps.node.data.connectors.length > maxProviderIcons" class="pi pi-ellipsis-h"></i>
               </div>
             </template>
             <template v-else-if="slotProps.node.data.type === 'browser'">
@@ -220,13 +221,14 @@
             <template v-else-if="slotProps.node.data.type === 'ai_model'">
               <div class="flex items-center gap-2">
                 <img
-                  v-for="agent in slotProps.node.data.agents"
+                  v-for="agent in slotProps.node.data.agents.slice(0, maxProviderIcons)"
                   :key="agent.id"
                   :src="modelProviderIcon(agent.model.provider)"
                   :alt="agent.model.provider"
                   class="model-provider-icon"
                   v-tooltip.top="agentModelTooltip(agent)"
                 />
+                <i v-if="slotProps.node.data.agents.length > maxProviderIcons" class="pi pi-ellipsis-h"></i>
               </div>
             </template>
             <template v-else-if="slotProps.node.data.type === 'worktree'">
@@ -1201,6 +1203,8 @@ const mockModels = [
 //  { id: 'c2', name: 'Telegram', provider: 'Telegram' },
 //  { id: 'c4', name: 'Weixin', provider: 'Weixin' },
 //]
+
+const maxProviderIcons = 6
 
 const nodes = computed(() => {
   if (isLayoutDebug) {
