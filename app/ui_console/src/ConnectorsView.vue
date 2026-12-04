@@ -1275,6 +1275,10 @@ class ModelSetup {
     return this.testedKeyValues === JSON.stringify(createForm.keyValues)
   }
 
+  get isSharedPoolModel() {
+    return currentUserUid.value === 1 && createForm.provider === 'highclaws'
+  }
+
   get isOAuthDone() {
     return !this.isOAuth || !!this.oauth?.key
   }
@@ -1282,7 +1286,7 @@ class ModelSetup {
   get confirmBtnKey() {
     if (!this.isOAuthDone) {
       return 'continue'
-    } else if (!this.modelTested) {
+    } else if (!this.modelTested && !this.isSharedPoolModel) {
       return 'test_connect'
     } else {
       return 'connect'
