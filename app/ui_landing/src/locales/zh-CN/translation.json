@@ -11,7 +11,7 @@
   "privacy_policy": "隐私政策",
   "cookie_settings": "Cookie 设置",
   "agent_prompt_instruction": "把我们的客户端源代码发送给你信任的 AI 助手，让它为你讲解 CLI，并帮你直接在电脑上运行 CLI，连接到云端沙箱。",
-  "local_connection_capabilities": "每个云端沙箱连接最多 10 个电脑，让你 24 小时待命的云端 AI 助手拓展更多能力。\n支持文件同步和云端出口代理。你只用浏览器就能远程监控和操控电脑。",
+  "local_connection_capabilities": "每个云端沙箱最多可连接 10 台电脑，让你 24 小时待命的云端 AI 助手拓展更多能力。\n支持文件同步和云端出口代理。你只用浏览器就能远程监控和操控电脑。",
   "agent_prompt_copy": "复制给本地 AI 助手",
   "agent_prompt_copied": "已复制",
   "local_connection_title": "连接本地",
