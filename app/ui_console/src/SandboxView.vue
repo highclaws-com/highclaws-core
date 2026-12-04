@@ -1120,10 +1120,13 @@ const mockNodes = [
   },
   {
     key: '1',
-    data: { type: 'sandbox', name: 'B', status: 'ready', node_id: '8b1e5d0c-20261017-091504', hostUrl: 'https://example.com', scheduledUnreadCount: 23, created_at: new Date(Date.now() - 1000 * 60 * 10).toISOString(), connectors: [], remoteDesktopStatus: 'stopped', upstream_ip: '203.0.113.11', mapped_ports: { reverse_ssh: { server: '203.0.113.11', destination: '10.20.0.3' } } },
+    data: { type: 'sandbox', name: 'B', status: 'ready', node_id: '8b1e5d0c-20261017-091504',
+      hostUrl: 'https://example.com', scheduledUnreadCount: 23, created_at: new Date(Date.now() - 1000 * 60 * 10).toISOString(), connectors: ['Discord', 'Telegram', 'Slack', 'Weixin', 'Feishu', 'LINE', 'Buzz'].map(provider => ({
+      provider, profile_id: 'default', profile_display_name: 'Primary'
+    })), remoteDesktopStatus: 'stopped', upstream_ip: '203.0.113.11', mapped_ports: { reverse_ssh: { server: '203.0.113.11', destination: '10.20.0.3' } } },
     children: [
       { key: '1-ai-model', data: { prompt_tokens_total: 305000, completion_tokens_total: 12000,
-        type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-1', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }], allAgents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }, { id: 'agent-writer', display_name: 'Writer', model_rid: null, model: null }] }, children: [] },
+        type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-1', hostUrl: 'https://example.com', agents: Array.from({ length: 7 }, (_, id) => ({ id: `preview-${id}`, display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } })), allAgents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }, { id: 'agent-writer', display_name: 'Writer', model_rid: null, model: null }] }, children: [] },
       { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ok', hostUrl: 'https://example.com', upstream_ip: '203.0.113.11', mapped_ports: { wireguard: 10128 }, tabCount: 1, favicons: [], tabIds: ['mock-b'] } }
     ]
   },
