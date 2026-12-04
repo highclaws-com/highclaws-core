@@ -556,7 +556,7 @@
   "error_code_reload_duplicate_password_provider": "Un coffre-fort par fournisseur et par agent.",
   "upgrade_info": "Infos de mise à jour",
   "upgrade_info_impact": "Nous avons récemment mis à jour les fonctionnalités suivantes :",
-  "upgrade_info_recreate": "Si ces mises à jour touchent des fonctionnalités que vous utilisez, sauvegardez d’abord vos données, puis recréez ce bac à sable.",
+  "upgrade_info_recreate": "Le bac à sable {{name}} pourrait être concerné par ces mises à jour. Si cela affecte votre utilisation, sauvegardez vos données puis recréez le bac à sable. Merci de votre compréhension !",
   "dated_breaking_change": "{{time}} : {{change}}",
   "breakingChanges": {
     "2026-11-30T04:48:20Z": "Le gestionnaire utilise un nouveau paramètre de restauration. Avec l’ancienne configuration, son initialisation peut s’interrompre.",

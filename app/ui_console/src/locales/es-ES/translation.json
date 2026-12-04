@@ -556,7 +556,7 @@
   "error_code_reload_duplicate_password_provider": "Una bóveda por proveedor y agente.",
   "upgrade_info": "Actualizaciones",
   "upgrade_info_impact": "Hemos actualizado recientemente las siguientes funciones:",
-  "upgrade_info_recreate": "Si estas actualizaciones afectan a alguna función que utilizas, haz primero una copia de seguridad de tus datos y luego vuelve a crear este entorno.",
+  "upgrade_info_recreate": "El entorno {{name}} podría verse afectado por estas actualizaciones. Si afectan a tu uso, haz una copia de seguridad y vuelve a crear el entorno. ¡Gracias por tu comprensión!",
   "dated_breaking_change": "{{time}}: {{change}}",
   "breakingChanges": {
     "2026-11-30T04:48:20Z": "El gestor requiere el nuevo parámetro de restauración para inicializarse. Con la configuración anterior puede detenerse durante el arranque.",

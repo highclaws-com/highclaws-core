@@ -206,7 +206,7 @@
                   icon="pi pi-info-circle" text rounded severity="info" size="small"
                   style="margin-left: auto; color: var(--p-blue-500)"
                   :aria-label="$t('upgrade_info')" v-tooltip.top="$t('upgrade_info')"
-                  @click.stop="openUpgradeInfoDialog(slotProps.node.data.breakingChanges)"
+                  @click.stop="openUpgradeInfoDialog(slotProps.node.data)"
                 />
               </div>
             </template>
@@ -681,7 +681,7 @@
         <Textarea :model-value="breakingChangeText" readonly disabled fluid rows="6"
                   style="color: var(--p-text-muted-color)"
                   :aria-label="$t('upgrade_info')" />
-        <p>{{ $t('upgrade_info_recreate') }}</p>
+        <p>{{ $t('upgrade_info_recreate', { name: upgradeInfoDialog.name }) }}</p>
         <template #footer>
           <Button :label="$t('confirm')" @click="upgradeInfoDialog.visible = false" />
         </template>
@@ -1231,11 +1231,13 @@ const maxProviderIcons = 6
 
 const upgradeInfoDialog = reactive({
   visible: false,
+  name: '',
   breakingChanges: []
 })
 
-const openUpgradeInfoDialog = (breakingChanges) => {
-  upgradeInfoDialog.breakingChanges = breakingChanges
+const openUpgradeInfoDialog = (sandbox) => {
+  upgradeInfoDialog.name = sandbox.name
+  upgradeInfoDialog.breakingChanges = sandbox.breakingChanges
   upgradeInfoDialog.visible = true
 }
 

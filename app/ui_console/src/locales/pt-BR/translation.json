@@ -556,7 +556,7 @@
   "error_code_reload_duplicate_password_provider": "Um cofre por provedor e agente.",
   "upgrade_info": "Atualizações",
   "upgrade_info_impact": "Atualizamos recentemente os seguintes recursos:",
-  "upgrade_info_recreate": "Se essas atualizações afetarem algum recurso que você usa, faça primeiro um backup dos seus dados e depois recrie esta sandbox.",
+  "upgrade_info_recreate": "A sandbox {{name}} pode ser afetada por estas atualizações. Se isso afetar seu uso, faça um backup e recrie a sandbox. Obrigado pela compreensão!",
   "dated_breaking_change": "{{time}}: {{change}}",
   "breakingChanges": {
     "2026-11-30T04:48:20Z": "A inicialização do gerenciador exige a nova configuração de restauração e pode ser interrompida com a configuração antiga.",
