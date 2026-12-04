@@ -978,6 +978,7 @@ import { ref, reactive, computed, nextTick, onMounted, onUnmounted, watch } from
 import { useRouter } from 'vue-router'
 import axios from 'axios'
 import dayjs from 'dayjs'
+import breakingChanges from './breakingChanges.json'
 import { TranslationComponent, useTranslation } from 'i18next-vue'
 import Toolbar from 'primevue/toolbar'
 import Button from 'primevue/button'
@@ -1209,6 +1210,26 @@ const mockModels = [
 
 const maxProviderIcons = 6
 
+// versions: {
+//   sandbox_mgr: { created: '2026-11-27' },
+//   sandbox_env: { created: '2026-12-01' }
+// }
+// breakingChanges: {
+//   '2026-11-30': { affected: ['sandbox_mgr'] }, -> show, 11-27 < 11-30
+//   '2026-11-29': { affected: ['sandbox_env'] }, -> hide, 12-01 > 11-29
+//   '2026-11-28': { affected: ['jfs_mount'] }    -> show, oldestVersion 11-27 < 11-28
+// }
+function applicableBreakingChanges(versions) {
+  const oldestVersion = Object.values(versions)
+    .map(({ created }) => created)
+    .sort()[0]
+  return Object.keys(breakingChanges).filter(date =>
+    breakingChanges[date].affected.some(service =>
+      (versions[service]?.created ?? oldestVersion) < date
+    )
+  )
+}
+
 const nodes = computed(() => {
   if (isLayoutDebug) {
     if (showDeleted.value) {
@@ -1230,6 +1251,7 @@ const nodes = computed(() => {
         created_at: item.init_timestamp,
         connectors: details.connectors || [],
         homepage: details.homepage,
+        breakingChanges: details.breakingChanges,
         provision_id: item.provision_id,
         node_id: item.node_id,
         rid: item.id,
@@ -1383,6 +1405,7 @@ const fetchRemoteOverview = async (hostUrl, provision, upstreamIp, mappedPorts) 
     children, agents, connectors, initializationStatus,
     scheduledUnreadCount, remoteDesktopStatus,
     homepage: ov.data.homepage,
+    breakingChanges: applicableBreakingChanges(ov.data.versions),
     upstream_ip: upstreamIp,
     mapped_ports: mappedPorts
   }
