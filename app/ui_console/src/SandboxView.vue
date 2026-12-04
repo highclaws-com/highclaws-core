@@ -1115,6 +1115,8 @@ const mockNodes = [
     data: {
       type: 'sandbox', name: 'very-long-sandbox-name-up-to-32c', status: 'ready',
       node_id: '3f9c2b7e-20261018-142233',
+      homepage: 'live',
+      breakingChanges: ['2026-11-30T04:48:20Z', '2026-11-17T20:47:37Z'],
       hostUrl: 'https://example.com', scheduledUnreadCount: 3,
       created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(),
       connectors: [
@@ -1141,6 +1143,7 @@ const mockNodes = [
   {
     key: '1',
     data: { type: 'sandbox', name: 'B', status: 'ready', node_id: '8b1e5d0c-20261017-091504',
+      breakingChanges: ['2026-11-30T03:52:38Z', '2026-11-28T10:06:43Z'],
       hostUrl: 'https://example.com', scheduledUnreadCount: 23, created_at: new Date(Date.now() - 1000 * 60 * 10).toISOString(), connectors: ['Discord', 'Telegram', 'Slack', 'Weixin', 'Feishu', 'LINE', 'Buzz'].map(provider => ({
       provider, profile_id: 'default', profile_display_name: 'Primary'
     })), remoteDesktopStatus: 'stopped', upstream_ip: '203.0.113.11', mapped_ports: { reverse_ssh: { server: '203.0.113.11', destination: '10.20.0.3' } } },
