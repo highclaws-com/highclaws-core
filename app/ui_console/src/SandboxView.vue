@@ -1262,6 +1262,7 @@ const breakingChangeText = computed(() => upgradeInfoDialog.breakingChanges.map(
 //   '2026-11-28': { affected: ['jfs_mount'] }    -> show, oldestVersion 11-27 < 11-28
 // }
 function applicableBreakingChanges(versions) {
+  if (!versions) return []
   const oldestVersion = Object.values(versions)
     .map(({ created }) => created)
     .sort()[0]
