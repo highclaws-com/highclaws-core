@@ -64,7 +64,8 @@ def discuss_until_convergence(models, request):
                 review.result()
             collect_context()
             summary = opencode_turn(models[0], request + (
-                f'Summarize round {round_number} in context.md. Carry forward disagreements. '
+                f'Summarize round {round_number} in context.md, titled "Round {round_number} summary". '
+                'Carry forward disagreements. '
                 'End your final answer with DONE if all points are settled, or CONTINUE otherwise.'
             ), files)
             signal = summary.strip().split('\n')[-1]
