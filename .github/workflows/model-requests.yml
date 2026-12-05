@@ -12,16 +12,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
+      GH_TOKEN: ${{ github.token }}
       MODEL_API_BASE_URL: ${{ vars.MODEL_API_BASE_URL }}
       MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
       MODEL_ALIASES: ${{ secrets.MODEL_ALIASES }}
-    permissions:
-      contents: read
-      issues: write
-      pull-requests: write
-    outputs:
-      models: ${{ steps.prepare.outputs.models }}
-      commit: ${{ steps.source.outputs.commit }}
+    permissions: write-all
     steps:
     # Our scripts from the default branch, never from the PR, so a PR cannot change them.
     - uses: actions/checkout@v6
@@ -34,16 +29,12 @@ jobs:
     #   mode=mention               or discuss-until-convergence
     #   models=gpt-x               the mentioned model, or the discussion's models, e.g. gpt-x claude
     #   ref=refs/pull/42/head      which PR code to download (PRs only)
-    # Also writes context.md, the PR conversation for the models to read.
     # If the comment mentions no allowed model, models stays empty and the next steps are skipped.
     - id: prepare
-      env:
-        GH_TOKEN: ${{ github.token }}
-      run: python3 .github/github_thread.py prepare
+      run: python3 .github/github_thread.py
 
     # The PR's code (or the default branch, for an issue) in source/, for the models to read and edit.
-    - id: source
-      uses: actions/checkout@v6
+    - uses: actions/checkout@v6
       if: steps.prepare.outputs.models
       with:
         path: source
@@ -51,60 +42,22 @@ jobs:
         persist-credentials: false
 
     # Input: MODE=mention with MODELS=gpt-x (or discuss-until-convergence with MODELS=gpt-x claude),
-    #   context.md from prepare, and the PR code in source/.
-    # Output in result/:
-    #   reply.md       the model's reply, e.g. "Fixed the typo in a.py."
-    #   changes.patch  the model's code changes (empty when it edited nothing)
-    # In a discussion, each round's reviews and summaries are also posted to the thread here.
+    #   the GitHub event, and the checked-out code in source/.
     - name: Run OpenCode
       if: steps.prepare.outputs.models
       env:
-        GH_TOKEN: ${{ github.token }}
+        PROJECT_GITHUB_TOKEN: ${{ secrets.PROJECT_GITHUB_TOKEN }}
         MODE: ${{ steps.prepare.outputs.mode }}
         MODELS: ${{ steps.prepare.outputs.models }}
       run: |
         npm install --global opencode-ai@1.19.6
-        mkdir result
+        git config --global user.name "github-actions[bot]"
+        git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git config --global url."https://github.com/".insteadOf git@github.com:
+        gh auth setup-git
+        if ! git -C source submodule update --init --recursive; then
+          if [[ -z "$PROJECT_GITHUB_TOKEN" ]] || ! GH_TOKEN="$PROJECT_GITHUB_TOKEN" git -C source submodule update --init --recursive; then
+            echo '::warning::Some submodules could not be checked out with the available credentials.'
+          fi
+        fi
         python3 .github/run_models.py
-
-    # Save result/ for the push-and-reply job.
-    - uses: actions/upload-artifact@v4
-      if: steps.prepare.outputs.models
-      with:
-        name: response
-        path: result/
-
-  push-and-reply:
-    needs: run-models
-    if: needs.run-models.outputs.models
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      issues: write
-      pull-requests: write
-    steps:
-    # Our scripts from the default branch, never from the PR, so a PR cannot change them.
-    - uses: actions/checkout@v6
-      with:
-        ref: refs/heads/${{ github.event.repository.default_branch }}
-        persist-credentials: false
-
-    # The PR's code (or the default branch, for an issue) in source/, where the change is committed and pushed.
-    - uses: actions/checkout@v6
-      with:
-        ref: ${{ needs.run-models.outputs.commit }}
-        path: source
-
-    # Fetch result/ saved by run-models.
-    - uses: actions/download-artifact@v4
-      with:
-        name: response
-        path: result
-
-    # Input: result/reply.md and result/changes.patch, and the PR code in source/.
-    # Output, only if changes.patch is not empty: a commit pushed to the PR,
-    #   or for an issue, to a new branch issue-<n> with a new PR.
-    # Then reply.md is posted as a comment where you asked.
-    - env:
-        GH_TOKEN: ${{ github.token }}
-      run: python3 .github/github_thread.py push_and_reply
