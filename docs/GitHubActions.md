@@ -10,7 +10,30 @@
 | `MODEL_API_BASE_URL` | Variables | Your provider’s OpenAI-compatible API base URL, for example `https://gateway.example.com/v1`. |
 | `MODEL_ALIASES` | Secrets | Enter a JSON object such as `{"model-a":"private-id-a","model-b":"private-id-b"}`. Its keys are the allowed mention names, e.g. `@model-a`. |
 | `MODEL_API_KEY` | Secrets | The API key for the model endpoint. |
-| `PROJECT_GITHUB_TOKEN` | Secrets | Optional GitHub credential for work across repositories. Select the repositories the agent should access and grant the permissions it needs there, such as **Contents: Read and write** to push submodule changes. The agent also has the automatic token for the source repository. |
+| `PROJECT_GITHUB_TOKEN` | Secrets | Optional. Create this token using the steps below. |
+
+### Create the GitHub token
+
+1. Open [GitHub’s new token form](https://github.com/settings/personal-access-tokens/new).
+2. Enter `PROJECT_GITHUB_TOKEN` in **Token name**. Choose an expiration date.
+3. Set **Resource owner** to `highclaws-com`.
+4. Under **Repository access**, choose **Only select repositories**. Pick `highclaws-core` and each submodule repository the bot should work on.
+5. Click **Add permissions**. Select the permissions you need from the table. Each one has its own access dropdown.
+
+   | Permission | Choose in its dropdown | What the bot can do |
+   | --- | --- | --- |
+   | Contents | Read and write | Push code |
+   | Issues | Read and write | Comment on issues |
+   | Pull requests | Read and write | Open and update pull requests |
+   | Workflows | Read and write | Edit files in `.github/workflows/` |
+
+6. Click **Generate token**. Copy the token GitHub shows you.
+
+### Save the token in the repository
+
+1. Open [Actions secrets for highclaws-core](https://github.com/highclaws-com/highclaws-core/settings/secrets/actions) and click **New repository secret**.
+2. In **Name**, enter `PROJECT_GITHUB_TOKEN`.
+3. In **Secret**, paste the token you copied. Click **Add secret**.
 
 ### Test with a reply first
 
