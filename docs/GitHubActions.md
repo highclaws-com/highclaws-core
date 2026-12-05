@@ -2,14 +2,15 @@
 
 ## Ask a model from an issue or pull request
 
-1. Open the **source repository** on GitHub. Under **Settings → Actions → General**, enable GitHub Actions. To let a model open a pull request from an issue, select **Allow GitHub Actions to create and approve pull requests** under **Workflow permissions** and save. Each job already requests the token permissions it needs.
+1. Open the **source repository** on GitHub. Under **Settings → Actions → General**, enable GitHub Actions. Under **Workflow permissions**, enable **Allow GitHub Actions to create and approve pull requests** so the automatic token can open PRs.
 2. Open **Settings → Secrets and variables → Actions**. On the **Variables** tab, click **New repository variable** for each variable below. On the **Secrets** tab, click **New repository secret** for the key.
 
 | Name | Where | What to enter |
 | --- | --- | --- |
 | `MODEL_API_BASE_URL` | Variables | Your provider’s OpenAI-compatible API base URL, for example `https://gateway.example.com/v1`. |
 | `MODEL_ALIASES` | Secrets | Enter a JSON object such as `{"model-a":"private-id-a","model-b":"private-id-b"}`. Its keys are the allowed mention names, e.g. `@model-a`. |
-| `MODEL_API_KEY` | Secrets | The API key for that endpoint. GitHub supplies the separate `GITHUB_TOKEN` automatically. |
+| `MODEL_API_KEY` | Secrets | The API key for the model endpoint. |
+| `PROJECT_GITHUB_TOKEN` | Secrets | Optional GitHub credential for work across repositories. Select the repositories the agent should access and grant the permissions it needs there, such as **Contents: Read and write** to push submodule changes. The agent also has the automatic token for the source repository. |
 
 ### Test with a reply first
 
@@ -23,9 +24,11 @@ Look for the reply on the issue. To watch the run, open **Actions → Model requ
 
 ### Request a change or a discussion
 
-- **From an issue**, comment `@model-a fix the typo described above and open a PR`. If the model changes a file on issue #17, the workflow creates `issue-17` and opens a PR into the default branch. Ask for follow-up edits on that PR.
-- **From a PR**, comment `@model-a fix this typo` in **Conversation** or on a line under **Files changed**. The reply appears where you asked. Edits go to the PR branch. The workflow blocks pushes to forks and to `deploy`.
-- **For a read-only discussion**, put the command and model aliases on the first line, then your question on the next. Each listed model reviews independently. The first model also summarizes each round.
+- **From an issue**, comment `@model-a fix the typo described above and open a PR`.
+- **From a PR**, comment `@model-a fix this typo` in **Conversation** or on a line under **Files changed**.
+- **For a read-only discussion**, put the command and model aliases on the first line, then your question on the next. Each listed model reviews in a parallel OpenCode session. The first model then summarizes their reviews. Each new round starts from the previous summary.
+
+Each turn posts its `report.txt` and final answer together. If the agent skips the file, the final answer still appears.
 
 ```text
 discuss-until-convergence model-a model-b
