@@ -12,6 +12,10 @@
 # Core Principles
 - This project is designed to be easy to maintain: prioritize simplicity over
   optimization or defensive complexity.
+- Before adding special handling, ask how often the case is likely to occur,
+  what the user loses when it does, and what the extra code will cost to review
+  and maintain. Prefer the simplest behavior whose downside the user can
+  reasonably accept.
 - Do not defensively catch unlikely failures; let them surface early, fail fast.
 - When explaining, use concrete step-by-step examples with specific file paths
   and names; avoid using abstract descriptions.
@@ -22,7 +26,6 @@
 - roll your own github workflow code without checking the OpenCode Github Action library offers it.
 
 # Rule of Thumb for Agents
-- Do not add complexity when it can be avoided.
 - Prefer the smallest, cleanest correct solution.
 - Before editing, identify the canonical data model and remove obsolete
   abstractions instead of adapting them.
