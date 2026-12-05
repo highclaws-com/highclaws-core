@@ -47,7 +47,7 @@ def opencode_turn(model_alias, prompt, files):
         body = report.read_text().strip() if report.is_file() and not report.is_symlink() else ''
         reply = '\n\n'.join(part for part in (body, text.strip()) if part)
         if reply:
-            api(comment_endpoint(), {'body': reply})
+            api(comment_endpoint(), {'body': reply[:65536]})
         return text
 
 
@@ -67,7 +67,7 @@ def discuss_until_convergence(models, request):
                 f'Summarize round {round_number} in context.md. Carry forward disagreements. '
                 'End your final answer with DONE if all points are settled, or CONTINUE otherwise.'
             ), files)
-            signal = summary.strip().splitlines()[-1]
+            signal = summary.strip().split('\n')[-1]
             if signal == 'DONE':
                 break
             if signal != 'CONTINUE':
