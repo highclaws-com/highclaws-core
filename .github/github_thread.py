@@ -1,6 +1,7 @@
 import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 
@@ -58,5 +59,20 @@ def comment_endpoint():
     return endpoint
 
 
+def post_reply(body):
+    limit = 65536
+    while len(body) > limit:
+        end = body.rfind('\n', 0, limit) + 1 or limit
+        if body[:end].strip():
+            api(comment_endpoint(), {'body': body[:end]})
+        body = body[end:]
+    if body.strip():
+        api(comment_endpoint(), {'body': body})
+
+
 if __name__ == '__main__':
-    prepare()
+    if sys.argv[1:] == ['report-failure']:
+        url = f"{os.environ['GITHUB_SERVER_URL']}/{repo}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+        post_reply(f'The model request failed. [View the workflow run]({url}) for details.')
+    else:
+        prepare()

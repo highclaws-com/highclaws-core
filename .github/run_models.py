@@ -6,14 +6,14 @@ from itertools import count
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from github_thread import api, collect_context, comment, comment_endpoint
+from github_thread import collect_context, comment, post_reply
 
 
 THREAD_CONTEXT = (
     'You are running in GitHub Actions for an issue or pull request thread. '
     'Participants see workflow-posted comments. Intermediate assistant text stays in the runner. '
     'Use the write tool to write your report to {report}. The workflow posts the report '
-    'followed by your final response in one comment on the originating thread.'
+    'followed by your final response on the originating thread.'
 )
 
 
@@ -46,8 +46,7 @@ def opencode_turn(model_alias, prompt, files):
                 text = event['part']['text']
         body = report.read_text().strip() if report.is_file() and not report.is_symlink() else ''
         reply = '\n\n'.join(part for part in (body, text.strip()) if part)
-        if reply:
-            api(comment_endpoint(), {'body': reply})
+        post_reply(reply)
         return text
 
 
@@ -67,6 +66,8 @@ def discuss_until_convergence(models, request):
                 f'Summarize round {round_number} in context.md. Carry forward disagreements. '
                 'End your final answer with DONE if all points are settled, or CONTINUE otherwise.'
             ), files)
+            if not summary.strip():
+                raise ValueError('The summarizer returned an empty final answer. Expected DONE or CONTINUE.')
             signal = summary.strip().splitlines()[-1]
             if signal == 'DONE':
                 break

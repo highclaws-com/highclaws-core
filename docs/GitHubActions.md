@@ -12,6 +12,8 @@
 | `MODEL_API_KEY` | Secrets | The API key for the model endpoint. |
 | `PROJECT_GITHUB_TOKEN` | Secrets | Optional GitHub credential for work across repositories. Select the repositories the agent should access and grant the permissions it needs there, such as **Contents: Read and write** to push submodule changes. The agent also has the automatic token for the source repository. |
 
+The automatic token is the default for work in this repository. Use `PROJECT_GITHUB_TOKEN` for a push that should start another workflow, such as publishing images by pushing to `deploy`. A push made with the automatic token skips `push` workflows. When the automatic token opens, updates, or reopens a PR, GitHub can queue PR checks for approval by someone with write access. To push edits under `.github/workflows/` with a fine-grained project token, grant **Workflows: Read and write** alongside **Contents: Read and write**. [GitHub Actions event rules](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow)
+
 ### Test with a reply first
 
 Create an issue titled **Test model reply**. After opening it, add a **new comment** like the one below. Replace `model-a` with your configured alias, keeping the `@` and the space after the name.
@@ -28,7 +30,7 @@ Look for the reply on the issue. To watch the run, open **Actions → Model requ
 - **From a PR**, comment `@model-a fix this typo` in **Conversation** or on a line under **Files changed**.
 - **For a read-only discussion**, put the command and model aliases on the first line, then your question on the next. Each listed model reviews in a parallel OpenCode session. The first model then summarizes their reviews. Each new round starts from the previous summary.
 
-Each turn posts its `report.txt` and final answer together. If the agent skips the file, the final answer still appears.
+Each turn posts its `report.txt` followed by its final answer, splitting long replies across comments. If the agent skips the file, the final answer still appears.
 
 ```text
 discuss-until-convergence model-a model-b

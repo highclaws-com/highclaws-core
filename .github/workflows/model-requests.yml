@@ -61,3 +61,7 @@ jobs:
           fi
         fi
         python3 .github/run_models.py
+
+    - name: Report failure in the thread
+      if: failure() && steps.prepare.outputs.models != ''
+      run: python3 .github/github_thread.py report-failure
