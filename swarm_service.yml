@@ -543,7 +543,7 @@ services:
       - NODE_ENV=production
       - DB_URL=postgresql://${DB_USER}:${DB_PASS}@wireguard-server:5432/backend_db
       - GATEWAY_DOMAIN=${GATEWAY_DOMAIN}
-      - JWT_EXPIRE_DAYS=5
+      - JWT_EXPIRE_DAYS=7
       - JWT_COOKIE_NAME=JWT_Token
       - REDIRECT_URL=/u/login
       - REDIRECT_URL_ARGKEY=next
