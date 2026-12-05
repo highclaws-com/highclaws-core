@@ -1,5 +1,5 @@
 git submodule foreach --recursive --quiet '
-	tput setaf 3;
+	tput setaf 6;
 	echo -e "submodule [${displaypath}]";
 	tput sgr0;
 	if [ -n "$(git status --porcelain)" ]; then
