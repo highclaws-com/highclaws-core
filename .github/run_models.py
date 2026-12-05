@@ -24,7 +24,7 @@ def opencode_turn(model_alias, prompt, files):
         'options': {'baseURL': os.environ['MODEL_API_BASE_URL'], 'apiKey': '{env:MODEL_API_KEY}'},
         'models': {model_id: {}},
     }
-    args = ['opencode', 'run', '--model', f'endpoint/{model_id}', '--format', 'json']
+    args = ['opencode', 'run', '--print-logs', '--model', f'endpoint/{model_id}', '--format', 'json']
     for path in files:
         args.extend(['--file', str(path.resolve())])
     with TemporaryDirectory(dir=Path('source/.git').resolve()) as directory:
