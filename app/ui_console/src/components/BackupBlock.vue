@@ -172,6 +172,7 @@ const backupUrl = name => {
   const url = new URL(props.fileBrowserUrl)
   if (props.kind === 'jfs') {
     url.searchParams.set('location', 'bkup')
+    url.searchParams.set('context', 'readonly')
   } else {
     url.pathname += encodeURIComponent(name)
   }
