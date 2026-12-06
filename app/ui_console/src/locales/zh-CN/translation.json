@@ -497,6 +497,7 @@
     "intro": "请按以下步骤完成设置，让你的 AI 助手准备就绪。",
     "loading": "正在检查设置……",
     "next": "下一步",
+    "skip_for_now": "暂时跳过",
     "back": "上一步",
     "step_plan": "激活套餐",
     "plan_description": "你当前套餐：",

@@ -497,6 +497,7 @@
     "intro": "Suivez les étapes ci-dessous pour terminer la configuration de votre assistant IA.",
     "loading": "Vérification de votre configuration...",
     "next": "Suivant",
+    "skip_for_now": "Ignorer pour le moment",
     "back": "Étape précédente",
     "step_plan": "Activer une offre",
     "plan_description": "Votre offre actuelle :",

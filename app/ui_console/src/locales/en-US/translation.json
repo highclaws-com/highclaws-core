@@ -497,6 +497,7 @@
     "intro": "Follow the steps below to finish setting up your AI assistant.",
     "loading": "Checking your setup...",
     "next": "Next",
+    "skip_for_now": "Skip for now",
     "back": "Previous",
     "step_plan": "Activate a plan",
     "plan_description": "Your current plan:",

@@ -72,10 +72,7 @@
                 </section>
                 <div class="step-actions step-actions-end">
                   <Button
-                    :label="$t('get_started.next')"
-                    icon="pi pi-arrow-right"
-                    icon-pos="right"
-                    :disabled="!isLayoutDebug && !steps[0].data.complete"
+                    v-bind="steps[0].nextButtonProps"
                     @click="activateView(1)"
                   />
                 </div>
@@ -204,10 +201,7 @@
                     @click="activateView(0)"
                   />
                   <Button
-                    :label="$t('get_started.next')"
-                    icon="pi pi-arrow-right"
-                    icon-pos="right"
-                    :disabled="!isLayoutDebug && !steps[1].data.complete"
+                    v-bind="steps[1].nextButtonProps"
                     :loading="steps[2].loading"
                     @click="activateView(2)"
                   />
@@ -318,10 +312,7 @@
                     @click="activateView(1)"
                   />
                   <Button
-                    :label="$t('get_started.next')"
-                    icon="pi pi-arrow-right"
-                    icon-pos="right"
-                    :disabled="!isLayoutDebug && !steps[2].data.complete"
+                    v-bind="steps[2].nextButtonProps"
                     @click="activateView(3)"
                   />
                 </div>
@@ -333,7 +324,7 @@
             <Step value="4">
               <span class="step-title">
                 {{ $t('get_started.step_ready') }}
-                <i v-if="steps.every((step) => step.data.complete)"
+                <i v-if="requiredStepsComplete"
                   class="pi pi-check-circle step-complete-icon"/>
               </span>
             </Step>
@@ -593,13 +584,13 @@ class ConnectorData {
     return response.data
   }
 
-  async loadOverview(hostUrl) {
-    const response = await axios.get(`${hostUrl}/mgr/api/v1/overview`, {
+  async loadOverview(host) {
+    const response = await axios.get(`https://${host}/mgr/api/v1/overview`, {
       headers: { Accept: 'application/json' },
       timeout: 15000,
       withCredentials: true
     })
-    return response.data
+    return { ...response.data, host }
   }
 
   async load() {
@@ -607,10 +598,8 @@ class ConnectorData {
       this.loadConnectorCount(),
       this.loadConnectorBinding()
     ])
-    if (connectorBinding === null) {
-      return { connectorCount, connectorBinding: null, overview: null }
-    }
-    const overview = await this.loadOverview(`https://${connectorBinding.host}`)
+    const host = (connectorBinding ?? steps[1].data.modelBinding)?.host
+    const overview = host ? await this.loadOverview(host) : null
     return { connectorCount, connectorBinding, overview }
   }
 
@@ -637,8 +626,19 @@ class ConnectorData {
 class StepState {
   loading = false
 
-  constructor(data) {
+  constructor(data, { required = true } = {}) {
     this.data = data
+    this.required = required
+  }
+
+  get nextButtonProps() {
+    const incomplete = !this.data.complete
+    return {
+      label: t(incomplete && !this.required ? 'get_started.skip_for_now' : 'get_started.next'),
+      icon: 'pi pi-arrow-right',
+      iconPos: 'right',
+      disabled: !isLayoutDebug && incomplete && this.required
+    }
   }
 
   async refresh() {
@@ -656,10 +656,14 @@ class StepState {
 const steps = reactive([
   new StepState(new PlanData()),
   new StepState(new SandboxData()),
-  new StepState(new ConnectorData())
+  // Users can chat from the sandbox home page, so messaging setup is optional.
+  new StepState(new ConnectorData(), { required: false })
 ])
 const loading = ref(false)
 const activeStep = ref(null)
+const requiredStepsComplete = computed(() =>
+  steps.filter((step) => step.required).every((step) => step.data.complete)
+)
 const currentLanguage = ref(i18next.language)
 const externalLink = { target: '_blank', rel: 'noopener noreferrer' }
 const mockModels = [
@@ -668,9 +672,10 @@ const mockModels = [
 ]
 
 const tutorialUrl = computed(() => {
-  if (steps[2].data.overview === null) return null
+  const { overview } = steps[2].data
+  if (!overview?.host) return null
   const languages = [currentLanguage.value, ...i18next.languages]
-  const worktree = steps[2].data.overview.disks.disks?.find((disk) => (
+  const worktree = overview.disks.disks?.find((disk) => (
     languages.some(
       (language) => i18next.t('tutorial:name', { lng: language }) === disk.name
     )
@@ -678,7 +683,7 @@ const tutorialUrl = computed(() => {
   if (!worktree) return null
   const name = encodeURIComponent(worktree.name)
   const url = new URL(
-    `https://${steps[2].data.connectorBinding.host}/file-browser/${name}/`,
+    `https://${overview.host}/file-browser/${name}/`,
     window.location.origin
   )
   url.searchParams.set('context', 'tutorial')
@@ -790,7 +795,7 @@ onUnmounted(() => {
 
 watch(
   () => activeStep.value === String(steps.length + 1) &&
-    steps.every((step) => step.data.complete),
+    requiredStepsComplete.value,
   (complete) => {
     if (complete && !isLayoutDebug) {
       localStorage.setItem('highclaws.get-started.complete', 'true')

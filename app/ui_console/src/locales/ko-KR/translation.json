@@ -497,6 +497,7 @@
     "intro": "아래 단계에 따라 AI 어시스턴트 설정을 완료하세요.",
     "loading": "설정을 확인하는 중...",
     "next": "다음",
+    "skip_for_now": "지금은 건너뛰기",
     "back": "이전 단계",
     "step_plan": "요금제 활성화",
     "plan_description": "현재 요금제:",

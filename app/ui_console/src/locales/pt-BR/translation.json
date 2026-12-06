@@ -497,6 +497,7 @@
     "intro": "Siga as etapas abaixo para concluir a configuração do seu assistente de IA.",
     "loading": "Verificando sua configuração...",
     "next": "Próximo",
+    "skip_for_now": "Pular por enquanto",
     "back": "Etapa anterior",
     "step_plan": "Ativar um plano",
     "plan_description": "Seu plano atual:",

@@ -497,6 +497,7 @@
     "intro": "請按以下步驟完成設定，讓你的 AI 助手準備就緒。",
     "loading": "正在檢查設定……",
     "next": "下一步",
+    "skip_for_now": "暫時略過",
     "back": "上一步",
     "step_plan": "啟用方案",
     "plan_description": "你目前的方案：",
