@@ -35,11 +35,12 @@
     "每月包含价值 {{modelTokensMonthlyUsd}} 美元的模型 Token，开箱即用。同时支持接入你自己的模型（BYOK）。我们提供容器级别的沙箱隔离，确保你的密钥安全",
     "提供远低于市场平均的价格，让高级 AI 助手变得真正亲民"
   ],
-  "cost_comparison_title": "亲民月费，物超所值",
-  "cost_comparison_chart_title": [
-    "包含浏览器和高级 AI 模型额度的",
-    "云端 AI 助手（24 小时在线）"
-  ],
+  "cost_comparison_title": "同样的价格，更多 Token",
+  "comparison_plan": "对比套餐",
+  "cost_comparison_chart_title": "云端智能体全天候运行一个月",
+  "comparison_same_price": "同价位的 {{name}}",
+  "comparison_tokens": "Token",
+  "comparison_models": "DeepSeek Flash 及更强模型",
   "sandbox_features_title": "强大沙箱，配置拉满",
   "free_models_title": "免费模型，开箱即用",
   "browser_title": "简单的交互，轻松共享",

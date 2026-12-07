@@ -35,11 +35,12 @@
     "매월 {{modelTokensMonthlyUsd}}달러 상당의 모델 토큰이 포함되어 바로 사용할 수 있습니다. 자체 모델과 키(BYOK)도 사용할 수 있으며 컨테이너 수준의 샌드박스 격리로 키를 보호합니다",
     "시장 평균보다 훨씬 낮은 가격으로 AI 어시스턴트를 누구나 이용 가능"
   ],
-  "cost_comparison_title": "부담 없는 월 요금, 높은 가치",
-  "cost_comparison_chart_title": [
-    "브라우저와 고급 AI 모델 크레딧이 포함된",
-    "클라우드 AI 어시스턴트(24시간 운영)"
-  ],
+  "cost_comparison_title": "같은 가격, 더 많은 토큰",
+  "comparison_plan": "비교 요금제",
+  "cost_comparison_chart_title": "클라우드 에이전트를 한 달 동안 24시간 가동",
+  "comparison_same_price": "같은 가격의 {{name}}",
+  "comparison_tokens": "토큰",
+  "comparison_models": "DeepSeek Flash급 이상",
   "sandbox_features_title": "강력한 샌드박스, 가격 이상의 가치",
   "free_models_title": "무료 모델, 바로 사용 가능",
   "browser_title": "간단한 상호작용, 쉬운 공유",

@@ -35,11 +35,12 @@
     "Includes ${{modelTokensMonthlyUsd}} worth of model tokens each month, ready to use out of the box. You can also bring your own model and key (BYOK), protected by container-level sandbox isolation",
     "All while offering prices far below the market average, making your AI assistant truly accessible"
   ],
-  "cost_comparison_title": "Affordable Monthly Plans, Great Value",
-  "cost_comparison_chart_title": [
-    "Cloud AI Assistants with Browser Access",
-    "and Advanced AI Model Credits Included · 24/7 Online"
-  ],
+  "cost_comparison_title": "More Tokens for the Same Price",
+  "comparison_plan": "Compared plan",
+  "cost_comparison_chart_title": "Cloud agents running 24/7 for a month",
+  "comparison_same_price": "{{name}} at the same price",
+  "comparison_tokens": "Tokens",
+  "comparison_models": "DeepSeek Flash or smarter",
   "sandbox_features_title": "Powerful Sandbox, More for Your Money",
   "free_models_title": "Free Models, Ready to Use",
   "browser_title": "Simple interaction, easy sharing",

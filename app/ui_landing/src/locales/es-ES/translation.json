@@ -35,11 +35,12 @@
     "Incluye {{modelTokensMonthlyUsd}} USD en tokens de modelos cada mes, listos para usar. También admite tus propios modelos y claves (BYOK), protegidos mediante aislamiento de sandbox a nivel de contenedor",
     "Precios muy inferiores a la media del mercado para que un asistente de IA sea realmente accesible"
   ],
-  "cost_comparison_title": "Mensualidad accesible, gran valor",
-  "cost_comparison_chart_title": [
-    "Asistentes de IA en la nube con navegador",
-    "y créditos para modelos de IA avanzados incluidos · disponibles 24/7"
-  ],
+  "cost_comparison_title": "Más tokens por el mismo precio",
+  "comparison_plan": "Plan comparado",
+  "cost_comparison_chart_title": "Agentes en la nube activos 24/7 durante un mes",
+  "comparison_same_price": "{{name}} al mismo precio",
+  "comparison_tokens": "Tokens",
+  "comparison_models": "DeepSeek Flash o superior",
   "sandbox_features_title": "Sandbox potente, más por tu dinero",
   "free_models_title": "Modelos gratuitos listos para usar",
   "browser_title": "Interacción sencilla y uso compartido fácil",

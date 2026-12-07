@@ -35,11 +35,12 @@
     "毎月{{modelTokensMonthlyUsd}}米ドル相当のモデルトークンが含まれ、すぐに利用できます。独自モデルとキーの持ち込み（BYOK）にも対応し、コンテナレベルのサンドボックス分離でキーを保護します",
     "市場平均を大きく下回る価格設定で、高度なAIアシスタントを誰もが利用しやすくしました"
   ],
-  "cost_comparison_title": "手頃な月額、価格以上の価値",
-  "cost_comparison_chart_title": [
-    "ブラウザと高性能AIモデルのクレジットを含む",
-    "クラウドAIアシスタント（24時間稼働）"
-  ],
+  "cost_comparison_title": "同じ価格で、より多くのトークン",
+  "comparison_plan": "比較対象のプラン",
+  "cost_comparison_chart_title": "クラウドエージェントを1か月間24時間稼働",
+  "comparison_same_price": "同じ価格の {{name}}",
+  "comparison_tokens": "トークン",
+  "comparison_models": "DeepSeek Flash 相当以上",
   "sandbox_features_title": "高性能サンドボックス、価格以上の価値",
   "free_models_title": "無料モデル、すぐに利用可能",
   "browser_title": "シンプルな操作、簡単な共有",

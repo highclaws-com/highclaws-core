@@ -214,16 +214,7 @@
             <div class="relative z-10 flex flex-col w-full md:w-3/5 gap-8">
               <div class="media-card pop w-full mt-6">
                 <div>
-                  <div
-                    class="media-chart w-full aspect-[8/5] p-4 pt-8 bg-surface-0 dark:bg-surface-800 border border-surface-200 dark:border-surface-700 rounded-xl"
-                  >
-                    <Chart
-                      type="bar"
-                      :data="chartData"
-                      :options="chartOptions"
-                      class="h-full w-full"
-                    />
-                  </div>
+                  <PlanComparison :name="LANDING_NAME" :is-dark="isDark" />
                 </div>
                 <h3 class="media-card-title">
                   {{ t("cost_comparison_title") }}
@@ -755,7 +746,7 @@ import Toolbar from "primevue/toolbar";
 import Button from "primevue/button";
 import SelectButton from "primevue/selectbutton";
 import Menu from "primevue/menu";
-import Chart from "primevue/chart";
+import PlanComparison from "./components/PlanComparison.vue";
 import Carousel from "primevue/carousel";
 import Accordion from "primevue/accordion";
 import AccordionPanel from "primevue/accordionpanel";
@@ -864,109 +855,6 @@ const homepageImages = ref([
   homepageAgentsImg,
   homepageAgentConfigImg,
 ]);
-
-const chartData = computed(() => {
-  return {
-    labels: [
-      "E2B Cloud",
-      "Daytona",
-      "Dedalus Machines",
-      "Clawly",
-      "Kimi Claw",
-      "Grok Bot",
-      "MyClaw",
-      "ClawSimple",
-      "MaxClaw",
-      "ChatGPT Work",
-      "Hermes Cloud",
-      "Meta Muse",
-      "HighClaws",
-    ],
-    datasets: [
-      {
-        label: "$",
-        data: [
-          119.23,
-          72.5,
-          65.32,
-          39,
-          31,
-          30,
-          29,
-          25,
-          25,
-          20,
-          20,
-          20,
-          11.99,
-        ],
-        backgroundColor: [
-          "#ea580c", // Competitors
-          "#ea580c",
-          "#ea580c",
-          "#ea580c",
-          "#ea580c",
-          "#ea580c", // Grok Bot
-          "#ea580c",
-          "#ea580c",
-          "#ea580c",
-          "#ea580c",
-          "#ea580c",
-          "#ea580c",
-          "#0ea5e9", // HighClaws
-        ],
-        borderWidth: 0,
-        borderRadius: 4,
-      },
-    ],
-  };
-});
-
-const chartOptions = computed(() => {
-  const textColor = isDark.value ? "#ffffff" : "#000000";
-  const gridColor = isDark.value ? "#334155" : "#e2e8f0";
-
-  return {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        display: false,
-      },
-      title: {
-        display: true,
-        text: t("cost_comparison_chart_title", { returnObjects: true }),
-        color: textColor,
-      },
-      tooltip: {
-        callbacks: {
-          label: (context) => {
-            return `$ ${context.parsed.y}`;
-          },
-        },
-      },
-    },
-    scales: {
-      y: {
-        beginAtZero: true,
-        grid: {
-          color: gridColor,
-        },
-        ticks: {
-          color: textColor,
-        },
-      },
-      x: {
-        grid: {
-          display: false,
-        },
-        ticks: {
-          color: textColor,
-        },
-      },
-    },
-  };
-});
 
 const langItems = [
   { label: "English", command: () => i18next.changeLanguage("en-US") },

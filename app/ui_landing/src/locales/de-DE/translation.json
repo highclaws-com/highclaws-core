@@ -35,11 +35,12 @@
     "Enthält jeden Monat sofort nutzbare Modell-Tokens im Wert von {{modelTokensMonthlyUsd}} US-Dollar. Eigene Modelle und Schlüssel (BYOK) werden ebenfalls unterstützt; die Container-Isolation schützt deine Schlüssel",
     "Und das zu Preisen weit unter dem Marktdurchschnitt, damit ein KI-Assistent wirklich zugänglich wird"
   ],
-  "cost_comparison_title": "Monatlich günstig, viel Leistung",
-  "cost_comparison_chart_title": [
-    "Cloud-KI-Assistenten mit Browserzugriff",
-    "und Guthaben für fortschrittliche KI-Modelle inklusive · 24/7 verfügbar"
-  ],
+  "cost_comparison_title": "Mehr Tokens zum gleichen Preis",
+  "comparison_plan": "Verglichener Tarif",
+  "cost_comparison_chart_title": "Cloud-Agenten, einen Monat lang rund um die Uhr",
+  "comparison_same_price": "{{name}} zum gleichen Preis",
+  "comparison_tokens": "Tokens",
+  "comparison_models": "DeepSeek Flash oder besser",
   "sandbox_features_title": "Starke Sandbox, mehr fürs Geld",
   "free_models_title": "Kostenlose Modelle, sofort einsatzbereit",
   "browser_title": "Einfache Zusammenarbeit, leicht zu teilen",

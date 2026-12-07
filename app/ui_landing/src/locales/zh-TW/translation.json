@@ -35,11 +35,12 @@
     "每月包含價值 {{modelTokensMonthlyUsd}} 美元的模型 Token，開箱即用；也支援自備模型與金鑰（BYOK），並以容器層級的沙箱隔離保護你的金鑰",
     "價格遠低於市場平均，讓 AI 助手真正人人可用"
   ],
-  "cost_comparison_title": "親民月費，物超所值",
-  "cost_comparison_chart_title": [
-    "包含瀏覽器與高階 AI 模型額度的",
-    "雲端 AI 助手（24 小時在線）"
-  ],
+  "cost_comparison_title": "同樣的價格，更多 Token",
+  "comparison_plan": "對比方案",
+  "cost_comparison_chart_title": "雲端代理全天候運作一個月",
+  "comparison_same_price": "同價位的 {{name}}",
+  "comparison_tokens": "Token",
+  "comparison_models": "DeepSeek Flash 及更強模型",
   "sandbox_features_title": "強大沙箱，效能滿載",
   "free_models_title": "免費模型，開箱即用",
   "browser_title": "互動簡單，輕鬆分享",
