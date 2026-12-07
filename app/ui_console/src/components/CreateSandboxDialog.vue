@@ -54,6 +54,7 @@
           :disabled="form.initializing || form.restore.includes('agents')"
           optionLabel="name"
           :placeholder="$t('select_initial_model_note')"
+          showClear
           class="w-full"
         >
           <template #value="slotProps">
@@ -441,6 +442,7 @@ const open = async () => {
       console.error('Failed to fetch models:', models.reason)
     }
   }
+  form.selectedInitialModel = form.initialAvailableModels[0] ?? null
   form.initializing = false
 }
 
