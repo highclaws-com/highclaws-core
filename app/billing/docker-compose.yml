@@ -19,6 +19,7 @@ services:
       MODEL_PACKAGE_MULTIPLIER: 2
       MAX_COMPUTE_UNITS: 3
       BILLING_TEST: 1
+      SKIP_FREE_TRIAL_CHECKOUT: "true"
     restart: on-failure
     networks:
       - g_proxy_net

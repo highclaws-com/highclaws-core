@@ -829,6 +829,7 @@ services:
       - MODEL_POOL_PROVIDER=${MODEL_POOL_PROVIDER}
       - MODEL_PACKAGE_MULTIPLIER=${MODEL_PACKAGE_MULTIPLIER}
       - MAX_COMPUTE_UNITS=${MAX_COMPUTE_UNITS}
+      - SKIP_FREE_TRIAL_CHECKOUT=${SKIP_FREE_TRIAL_CHECKOUT}
     deploy:
       update_config:
         order: start-first

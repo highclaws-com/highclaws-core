@@ -38,6 +38,7 @@ ADMISSION_URL = os.environ.get("ADMISSION_URL", "http://admission:8000")
 # Set only by app/billing/docker-compose.yml: skips the admission
 # capacity check at checkout, so billing runs without admission.
 BILLING_TEST = os.environ.get("BILLING_TEST") == "1"
+SKIP_FREE_TRIAL_CHECKOUT = os.environ["SKIP_FREE_TRIAL_CHECKOUT"] == "true"
 ENTITLED_STATUSES = ("active", "trialing")
 MAX_COMPUTE_UNITS = int(os.environ["MAX_COMPUTE_UNITS"])
 
@@ -1260,7 +1261,11 @@ def _checkout_plan(
             if not invite_code:
                 _guard_capacity(uid, requested_vps_units)
 
-            if plan["price_internal_key"] == "free_trial" and plan["price_cents"] == 0:
+            if (
+                SKIP_FREE_TRIAL_CHECKOUT
+                and plan["price_internal_key"] == "free_trial"
+                and plan["price_cents"] == 0
+            ):
                 customer = existing_sub and existing_sub["paygate_customer_id"]
                 if not customer:
                     customer = stripe.Customer.create(email=email).id
