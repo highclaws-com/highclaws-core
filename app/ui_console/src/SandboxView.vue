@@ -933,7 +933,7 @@
             {{ $t('remote_desktop_description') }}
           </Message>
 
-          <div class="remote-desktop-actions flex flex-wrap items-center gap-4">
+          <div class="remote-desktop-actions flex items-center gap-4">
             <div class="flex items-center gap-4">
               <label for="remote_desktop_switch">{{ $t('remote_desktop_service') }}</label>
               <ToggleSwitch
@@ -949,7 +949,7 @@
               :label="$t('remote_desktop_panel')"
               icon="pi pi-external-link"
               size="small"
-              class="ml-auto"
+              class="ml-auto shrink-0"
               :loading="!remoteDesktopDialog.panelReady"
               @click="openUrl(withPreferredSettings(`${remoteDesktopDialog.hostUrl}/desktop/`))"
             />
