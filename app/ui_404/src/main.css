@@ -1,7 +1,14 @@
+@font-face {
+  font-family: Inter;
+  src: url("./assets/fonts/inter-latin-wght.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 html, body, #app {
   margin: 0;
   padding: 0;
-  font-family: var(--p-font-family, system-ui, -apple-system, sans-serif);
+  font-family: Inter, var(--p-font-family, system-ui, -apple-system, sans-serif);
   box-sizing: border-box;
 }
 
