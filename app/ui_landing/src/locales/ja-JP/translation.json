@@ -37,7 +37,7 @@
   ],
   "cost_comparison_title": "同じ価格で、より多くのトークン",
   "comparison_plan": "比較対象のプラン",
-  "cost_comparison_chart_title": "クラウドエージェントを1か月間24時間稼働",
+  "cost_comparison_chart_title": "1か月間24時間稼働：キャッシュ 92%、新規入力 6%、出力 2%",
   "comparison_same_price": "同じ価格の {{name}}",
   "comparison_tokens": "トークン",
   "comparison_models": "DeepSeek Flash 相当以上",

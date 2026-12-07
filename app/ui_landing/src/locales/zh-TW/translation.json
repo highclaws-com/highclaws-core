@@ -37,7 +37,7 @@
   ],
   "cost_comparison_title": "同樣的價格，更多 Token",
   "comparison_plan": "對比方案",
-  "cost_comparison_chart_title": "雲端代理全天候運作一個月",
+  "cost_comparison_chart_title": "全天候運作一個月：92% 快取、6% 新輸入、2% 輸出",
   "comparison_same_price": "同價位的 {{name}}",
   "comparison_tokens": "Token",
   "comparison_models": "DeepSeek Flash 及更強模型",

@@ -37,7 +37,7 @@
   ],
   "cost_comparison_title": "같은 가격, 더 많은 토큰",
   "comparison_plan": "비교 요금제",
-  "cost_comparison_chart_title": "클라우드 에이전트를 한 달 동안 24시간 가동",
+  "cost_comparison_chart_title": "한 달 24시간 가동: 캐시 92%, 신규 입력 6%, 출력 2%",
   "comparison_same_price": "같은 가격의 {{name}}",
   "comparison_tokens": "토큰",
   "comparison_models": "DeepSeek Flash급 이상",

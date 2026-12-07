@@ -37,7 +37,7 @@
   ],
   "cost_comparison_title": "More Tokens for the Same Price",
   "comparison_plan": "Compared plan",
-  "cost_comparison_chart_title": "Cloud agents running 24/7 for a month",
+  "cost_comparison_chart_title": "Running 24/7 for a month: 92% cached, 6% fresh, 2% output",
   "comparison_same_price": "{{name}} at the same price",
   "comparison_tokens": "Tokens",
   "comparison_models": "DeepSeek Flash or smarter",

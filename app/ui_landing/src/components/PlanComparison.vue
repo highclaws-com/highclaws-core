@@ -5,7 +5,6 @@ import { toFont } from 'chart.js/helpers';
 import { useTranslation } from 'i18next-vue';
 import anthropicLogo from '@/assets/logos/anthropic.svg';
 import deepseekLogo from '@/assets/logos/deepseek.svg';
-import metaLogo from '@/assets/logos/meta.svg';
 import minimaxLogo from '@/assets/logos/minimax.svg';
 import openaiLogo from '@/assets/logos/openai.svg';
 import xLogo from '@/assets/logos/x.svg';
@@ -14,13 +13,12 @@ import zdotaiLogo from '@/assets/logos/zdotai.svg';
 const props = defineProps({ name: String, isDark: Boolean });
 const { t, i18next } = useTranslation();
 const manyModels = [deepseekLogo, minimaxLogo, zdotaiLogo];
-const ours = { price: 11.99, tokens: 1052, logos: manyModels, more: true };
+const ours = { price: 11.99, tokens: 2104, logos: manyModels, more: true };
 const plans = [
   { product: 'Grok Bot', name: 'Premium', price: 30, tokens: 722, logos: [xLogo] },
-  { product: 'OpenAI Dots', name: 'Plus', price: 20, tokens: 100, logos: [openaiLogo] },
-  { product: 'Hermes Cloud', name: 'Plus', price: 20, tokens: 1332, logos: manyModels, more: true },
-  { product: 'Meta Muse', name: 'Power', price: 20, tokens: 2165, logos: [metaLogo] },
-  { product: 'Claude Duet', name: 'Pro', price: 20, tokens: 321, logos: [anthropicLogo] },
+  { product: 'OpenAI Dots', name: 'Plus', price: 20, tokens: 493, logos: [openaiLogo] },
+  { product: 'Hermes Cloud', name: 'Plus', price: 20, tokens: 1084, logos: manyModels, more: true },
+  { product: 'Claude Duet', name: 'Pro', price: 20, tokens: 860, logos: [anthropicLogo] },
 ].sort((a, b) => a.tokens / a.price - b.tokens / b.price);
 
 function formatTokens(value) {
