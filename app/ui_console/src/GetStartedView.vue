@@ -112,36 +112,31 @@
                         sandbox: steps[1].data.modelBinding.sandbox_name
                       }) }}
                     </span>
-                    <template v-else>
-                      <span>
-                        <TranslationComponent
-                          :translation="$t('get_started.wait_for_sandbox_action', {
-                            status: $t('status_ready')
-                          })"
-                        >
-                          <template #action>
-                            <RouterLink
-                              class="checklist-action-link"
-                              :to="{ name: 'Sandbox' }"
-                              v-bind="externalLink"
-                            >
-                              {{ $t('configure_agents') }}
-                            </RouterLink>
-                          </template>
-                        </TranslationComponent>
-                      </span>
-                      <span class="checklist-help">
-                        <TranslationComponent
-                          :translation="$t('get_started.sandbox_menu_hint')"
-                        >
-                          <template #menu>
-                            <span class="simulated-target-action-menu" aria-hidden="true">
-                              <i class="pi pi-ellipsis-v" />
-                            </span>
-                          </template>
-                        </TranslationComponent>
-                      </span>
-                    </template>
+                    <span v-else>
+                      <TranslationComponent
+                        :translation="$t('get_started.wait_for_sandbox_action', {
+                          status: $t('status_ready')
+                        })"
+                      >
+                        <template #action>
+                          <strong>{{ $t('configure_agents') }}</strong>
+                        </template>
+                        <template #sandbox>
+                          <RouterLink
+                            class="checklist-action-link"
+                            :to="{ name: 'Sandbox' }"
+                            v-bind="externalLink"
+                          >
+                            {{ $t('get_started.your_sandbox') }}
+                          </RouterLink>
+                        </template>
+                        <template #menu>
+                          <span class="simulated-target-action-menu" aria-hidden="true">
+                            <i class="pi pi-ellipsis-v" />
+                          </span>
+                        </template>
+                      </TranslationComponent>
+                    </span>
                   </div>
 
                 </div>
