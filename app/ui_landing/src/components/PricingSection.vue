@@ -186,13 +186,6 @@
         {{ confirmDialogPrompt }}
       </span>
 
-      <p
-        v-if="confirmDialog.intent === 'free_trial_checkout'"
-        style="word-break: break-word; line-height: 1.6"
-      >
-        {{ t("free_trial_checkout_note") }}
-      </p>
-
       <template
         v-if="
           ['checkout', 'modify', 'change_quantity'].includes(confirmDialog.intent) &&

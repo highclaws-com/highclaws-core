@@ -557,8 +557,6 @@ def _handle_onetime_payment_checkout(cur, session):
             f"No equivalent recurring plan found for {session.metadata.plan_id}."
         )
 
-    recurring_price_id = recurring_plan["paygate_price_id"]
-
     if session.amount_total > 0:
         stripe.Customer.create_balance_transaction(
             session.customer,
@@ -568,24 +566,28 @@ def _handle_onetime_payment_checkout(cur, session):
             idempotency_key=f"{session.id}_balance_txn"
         )
 
-    quantity = int(session.metadata.quantity)
+    _activate_onetime_plan(
+        cur, session.metadata.uid, session.customer, session.metadata.plan_id,
+        recurring_plan, int(session.metadata.quantity),
+        idempotency_key=f"{session.id}_subscription",
+    )
+    _redeem_checkout_invite_code(session)
+    return True
+
+
+def _activate_onetime_plan(
+    cur, uid, customer, plan_id, recurring_plan, quantity, *, idempotency_key=None,
+):
     subscription = stripe.Subscription.create(
-        customer=session.customer,
-        items=[{"price": recurring_price_id, "quantity": quantity}],
+        customer=customer,
+        items=[{"price": recurring_plan["paygate_price_id"], "quantity": quantity}],
         cancel_at_period_end=True,
-        idempotency_key=f"{session.id}_subscription"
+        idempotency_key=idempotency_key,
     )
     print(f"Created Stripe subscription {subscription.id} for one-time payment.")
 
-    upsert_subscription(
-        cur, session.metadata.uid,
-        recurring_plan["id"], session.metadata.plan_id,
-        quantity, subscription
-    )
+    upsert_subscription(cur, uid, recurring_plan["id"], plan_id, quantity, subscription)
     print(f"Saved one-time payment subscription {subscription.id} to database.")
-
-    _redeem_checkout_invite_code(session)
-    return True
 
 
 def _handle_subscription_checkout(cur, session):
@@ -1214,6 +1216,7 @@ def _checkout_plan(
                 SELECT
                     sub.paygate_customer_id,
                     sub.paygate_status,
+                    sub.intended_plan_id,
                     plan.price_cents
                 FROM "BillingSubs" sub
                 JOIN "BillingPlans" plan ON sub.plan_id = plan.id
@@ -1226,7 +1229,10 @@ def _checkout_plan(
             if (
                 existing_sub
                 and existing_sub["paygate_status"] in LIKELY_ACTIVE_STATUSES
-                and existing_sub["price_cents"] > 0
+                and (
+                    existing_sub["price_cents"] > 0
+                    or existing_sub["intended_plan_id"] == plan_id
+                )
             ):
                 raise HTTPException(
                     status_code=400,
@@ -1253,6 +1259,19 @@ def _checkout_plan(
             requested_vps_units = plan["active_usage_bar__vps_unit"] * quantity
             if not invite_code:
                 _guard_capacity(uid, requested_vps_units)
+
+            if plan["price_internal_key"] == "free_trial" and plan["price_cents"] == 0:
+                customer = existing_sub and existing_sub["paygate_customer_id"]
+                if not customer:
+                    customer = stripe.Customer.create(email=email).id
+                recurring_plan = _equivalent_recurring_plan(cur, plan_id)
+                _activate_onetime_plan(cur, uid, customer, plan_id, recurring_plan, quantity)
+                if invite_code:
+                    _admission_request(
+                        "POST", "/api/v1/code/redeem", uid,
+                        payload={"invite_code": invite_code},
+                    )
+                return {"checkout_url": success_url}
 
             if existing_sub and existing_sub["paygate_customer_id"]:
                 session_kwargs["customer"] = existing_sub["paygate_customer_id"]

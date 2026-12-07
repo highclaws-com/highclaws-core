@@ -279,7 +279,7 @@ October gives nothing in November; November's quota is the plan part alone.
 `MODEL_TOKENS_MONTHLY_USD`, which is deployment configuration, not a fixed
 value.
 
-A one-time plan such as `free_trial` has no next period. Checkout backs it with
+A one-time plan such as `free_trial` has no next period. Billing backs it with
 a Stripe subscription created with `cancel_at_period_end=True`. When that
 period ends, Stripe cancels it, `upsert_subscription()` closes the period and
 revokes the user's model keys, and `GET /api/v1/quota/free-model` returns a
