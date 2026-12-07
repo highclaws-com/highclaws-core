@@ -147,6 +147,7 @@
   "leave_waitlist": "通知を停止する",
   "waitlist_join_title": "空き状況の通知",
   "waitlist_email_label": "通知を受け取るメールアドレスを選択してください。サーバーに空きができ次第、お知らせします。",
+  "free_trial_note": "{{hours}} 時間の無料枠があり、最初のサンドボックス起動から計測されます。毎月再度開始してください。",
   "has_invite_code": "招待コードを持っています",
   "use_invite_code": "招待コードをご利用いただく",
   "invite_trial_intro": "無料トライアルをもっと利用したい方は、",

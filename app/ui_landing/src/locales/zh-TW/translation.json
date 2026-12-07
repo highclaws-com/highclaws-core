@@ -147,6 +147,7 @@
   "leave_waitlist": "停止通知",
   "waitlist_join_title": "名額通知",
   "waitlist_email_label": "選擇接收名額通知的電子郵件。有名額時我們會通知你。",
+  "free_trial_note": "你將獲得 {{hours}} 小時免費時數，從第一個沙盒啟動時開始計算。每月需重新開通。",
   "has_invite_code": "我有邀請碼",
   "use_invite_code": "使用邀請碼",
   "invite_trial_intro": "獲得更多試用機會： ",

@@ -147,6 +147,7 @@
   "leave_waitlist": "Parar notificações",
   "waitlist_join_title": "Alertas de disponibilidade",
   "waitlist_email_label": "Escolha um e-mail para alertas de disponibilidade. Avisaremos quando houver vaga.",
+  "free_trial_note": "Você tem {{hours}} horas grátis, contadas a partir do seu primeiro sandbox. Reative o teste a cada mês.",
   "has_invite_code": "Tenho um código de convite",
   "use_invite_code": "Use um código de convite",
   "invite_trial_intro": "Quer mais testes grátis? ",

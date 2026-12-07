@@ -147,6 +147,7 @@
   "leave_waitlist": "不再通知我",
   "waitlist_join_title": "名额通知",
   "waitlist_email_label": "请选择用于接收空位通知的邮箱。服务器有空位时，我们会通知你。",
+  "free_trial_note": "你将获得 {{hours}} 小时免费时长，从第一个沙盒启动时开始计算。每月需重新开通。",
   "has_invite_code": "我有邀请码",
   "use_invite_code": "使用邀请码",
   "invite_trial_intro": "获取更多试用： ",

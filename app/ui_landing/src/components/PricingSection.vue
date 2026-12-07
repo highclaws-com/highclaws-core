@@ -186,6 +186,18 @@
         {{ confirmDialogPrompt }}
       </span>
 
+      <Message
+        v-if="confirmDialog.intent === 'free_trial_checkout'"
+        size="small"
+        icon="pi pi-info-circle"
+      >
+        {{
+          t("free_trial_note", {
+            hours: pricingCardFor(confirmDialog.cardId).cardPlan.monthly_quota__trial_hours,
+          })
+        }}
+      </Message>
+
       <template
         v-if="
           ['checkout', 'modify', 'change_quantity'].includes(confirmDialog.intent) &&

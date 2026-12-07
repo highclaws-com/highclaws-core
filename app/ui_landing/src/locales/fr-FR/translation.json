@@ -147,6 +147,7 @@
   "leave_waitlist": "Ne plus m'avertir",
   "waitlist_join_title": "Alertes de disponibilité",
   "waitlist_email_label": "Choisissez l’adresse e-mail à laquelle vous souhaitez recevoir la notification. Nous vous avertirons dès qu’une place se libérera.",
+  "free_trial_note": "Vous disposez de {{hours}} heures gratuites, décomptées dès votre premier sandbox. Relancez l’essai chaque mois.",
   "has_invite_code": "J’ai un code d’invitation",
   "use_invite_code": "Utilisez un code d’invitation",
   "invite_trial_intro": "Envie d’autres essais gratuits ? ",

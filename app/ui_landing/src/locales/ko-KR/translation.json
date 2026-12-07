@@ -147,6 +147,7 @@
   "leave_waitlist": "알림 중지",
   "waitlist_join_title": "이용 가능 알림",
   "waitlist_email_label": "이용 가능 알림을 받을 이메일을 선택하세요. 자리가 나면 알려드립니다.",
+  "free_trial_note": "{{hours}}시간이 무료로 제공되며, 첫 샌드박스부터 차감됩니다. 매달 다시 시작하세요.",
   "has_invite_code": "초대 코드가 있습니다",
   "use_invite_code": "초대 코드를 사용하거나",
   "invite_trial_intro": "무료 체험을 더 원하신다면 ",
