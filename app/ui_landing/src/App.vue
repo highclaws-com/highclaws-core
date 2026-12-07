@@ -144,7 +144,7 @@
                     class="text-lg px-8 py-4 shadow-lg no-underline"
                   />
                 </div>
-                <p class="text-sm text-[var(--p-text-muted-color)]">
+                <p class="hero-caption">
                   {{ t('invite_trial_intro') }}<a
                     href="#pricing"
                     class="text-[var(--p-primary-color)] hover:underline"
@@ -1776,8 +1776,19 @@ onUnmounted(() => {
 .hero-description {
   margin: 0;
   color: var(--p-text-muted-color);
-  font-size: clamp(1rem, 2vw, 1.25rem);
-  line-height: 1.5;
+  font-size: 1.25rem;
+  font-weight: 450;
+  line-height: 1.625rem;
+  text-wrap: balance;
+}
+
+.hero-caption {
+  margin: 0;
+  color: var(--p-text-muted-color);
+  font-size: 0.75rem;
+  font-weight: 450;
+  line-height: 1rem;
+  letter-spacing: 0.2px;
 }
 
 .fixed-toolbar {
