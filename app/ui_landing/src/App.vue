@@ -1551,7 +1551,7 @@ onUnmounted(() => {
   z-index: 1;
   width: fit-content;
   max-width: 85%;
-  margin: -1.5rem auto 0;
+  margin: 1rem auto 0;
   padding: 0.6rem 1.1rem;
   font-size: clamp(1.15rem, 4.5cqi, 1.6rem);
   font-weight: 700;

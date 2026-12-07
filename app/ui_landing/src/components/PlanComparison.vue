@@ -17,8 +17,8 @@ const ours = { price: 11.99, tokens: 2104, logos: manyModels, more: true };
 const plans = [
   { product: 'Grok Bot', name: 'Premium', price: 30, tokens: 722, logos: [xLogo] },
   { product: 'OpenAI Dots', name: 'Plus', price: 20, tokens: 493, logos: [openaiLogo] },
-  { product: 'Hermes Cloud', name: 'Plus', price: 20, tokens: 1084, logos: manyModels, more: true },
-  { product: 'Claude Duet', name: 'Pro', price: 20, tokens: 860, logos: [anthropicLogo] },
+  { product: 'Hermes Cloud', name: 'Plus', price: 20, tokens: 1450, logos: manyModels, more: true },
+  { product: 'Claude Duet', name: 'Pro', price: 20, tokens: 1100, logos: [anthropicLogo] },
 ].sort((a, b) => a.tokens / a.price - b.tokens / b.price);
 
 function formatTokens(value) {
@@ -63,7 +63,7 @@ const axisTitle = {
     ctx.rotate(-Math.PI / 2);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = chart.options.plugins.title.color;
+    ctx.fillStyle = chart.options.scales.y.ticks.color;
     ctx.font = toFont({ ...font, weight: 'bold' }).string;
     ctx.fillText(text[0], 0, 0);
     ctx.font = regular.string;
@@ -124,7 +124,7 @@ const logoCards = {
           ctx.restore();
         }
         if (more) {
-          ctx.fillStyle = inside ? '#ffffff' : chart.options.plugins.title.color;
+          ctx.fillStyle = inside ? '#ffffff' : chart.options.scales.y.ticks.color;
           ctx.font = `bold ${size * 0.8}px sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
@@ -141,7 +141,7 @@ const planLabels = {
   afterDraw(chart) {
     const { ctx } = chart;
     ctx.save();
-    ctx.fillStyle = chart.options.plugins.title.color;
+    ctx.fillStyle = chart.options.scales.y.ticks.color;
     chart.scales.x.getLabelItems().forEach(({ label, font, options }) => {
       const split = label.lastIndexOf(' (');
       const parts = [
@@ -177,7 +177,6 @@ const options = computed(() => {
     interaction: { mode: 'index', axis: 'x', intersect: false },
     datasets: { bar: { borderWidth: 0, borderRadius: 4 } },
     plugins: {
-      title: { display: true, text: t('cost_comparison_chart_title'), color },
       legend: { display: true, labels: { color, boxWidth: 12 } },
       tooltip: { callbacks: {
         label: item => `${item.dataset.label}: ${formatTokens(item.parsed.y)}`,
