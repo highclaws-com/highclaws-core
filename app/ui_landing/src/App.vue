@@ -1547,13 +1547,21 @@ onUnmounted(() => {
 }
 
 .media-card-title {
-  margin: 0;
-  padding: 1.5rem 0.5rem 0.75rem;
-  font-size: clamp(1.75rem, 8cqi, 3rem);
-  font-weight: 500;
-  line-height: 1.1;
-  letter-spacing: -0.05em;
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+  max-width: 85%;
+  margin: -1.5rem auto 0;
+  padding: 0.6rem 1.1rem;
+  font-size: clamp(1.15rem, 4.5cqi, 1.6rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
   text-align: center;
+  color: var(--p-surface-900);
+  background: var(--card-fill);
+  border-radius: 0.9rem;
+  box-shadow: 0 0.5rem 1.25rem rgb(0 0 0 / 0.2);
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
