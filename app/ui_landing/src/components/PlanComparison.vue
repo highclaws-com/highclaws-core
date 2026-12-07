@@ -178,9 +178,7 @@ const options = computed(() => {
     datasets: { bar: { borderWidth: 0, borderRadius: 4 } },
     plugins: {
       legend: { display: true, labels: { color, boxWidth: 12 } },
-      tooltip: { callbacks: {
-        label: item => `${item.dataset.label}: ${formatTokens(item.parsed.y)}`,
-      } },
+      tooltip: { enabled: false },
     },
     scales: {
       x: { grid: { display: false }, ticks: { color: 'transparent', autoSkip: false, font: { weight: 'bold' } } },
