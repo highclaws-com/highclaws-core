@@ -43,6 +43,8 @@ usage() {
     printf '  --reset-local-sandbox\n'
     printf '  --reset-local-sandbox-quota\n'
     printf '  --reset-local-subscription\n'
+    printf '  --set-local-trial-remaining [SECONDS]\n'
+    printf '    SECONDS: remaining trial time of uid 2 (default 14400, 4 hours)\n'
     printf '  --prebuild-local-sandbox\n'
     printf '  --provision-local-sandbox\n'
     printf '  --provision-swarm-1st-node\n'
@@ -160,6 +162,14 @@ reset_local_sandbox() {
     docker exec "$billing_container" python test.py \
         --uid 2 \
         --reset-trial-usage
+}
+
+set_local_trial_remaining() {
+    local billing_container
+    billing_container=$(wait_for_container swarm-1_billing)
+    docker exec "$billing_container" python test.py \
+        --uid 2 \
+        --set-trial-remaining "$1"
 }
 
 prebuild_local_sandbox() {
@@ -480,6 +490,9 @@ case ${1:---help} in
         ;;
     --reset-local-subscription)
         reset_local_sandbox --delete
+        ;;
+    --set-local-trial-remaining)
+        set_local_trial_remaining "${2:-14400}"
         ;;
     --prebuild-local-sandbox)
         prebuild_local_sandbox

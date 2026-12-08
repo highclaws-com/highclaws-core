@@ -432,7 +432,7 @@ docker exec $(docker ps -q --filter "name=billing[^_]") \
 # backdate the trial so only 30 seconds remain, then watch the billing
 # enforcer delete the sandbox on its next 60-second cycle
 docker exec $(docker ps -q --filter "name=billing[^_]") \
-    python test.py --uid 2 --exhaust-trial 30
+    python test.py --uid 2 --set-trial-remaining 30
 docker logs --tail 20 $(docker ps -q --filter "name=rq_billing_enforcer")
 # reset the trial back to fresh when done
 docker exec $(docker ps -q --filter "name=billing[^_]") \

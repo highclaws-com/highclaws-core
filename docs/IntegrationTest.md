@@ -18,6 +18,9 @@ running individual compose, swarm, or umount commands manually:
   and resets provision records.
 - `./scripts/bootstrap.sh --reset-local-sandbox-quota`: resets the test plan
   and trial usage.
+- `./scripts/bootstrap.sh --set-local-trial-remaining [SECONDS]`: sets the test
+  user's remaining trial time, e.g. `--set-local-trial-remaining 30` -> 30
+  seconds left.
 - `./scripts/bootstrap.sh --reset-all`: nukes all containers, volumes, networks, and mounts.
 - `./scripts/bootstrap.sh --prebuild-local-sandbox`: pulls and builds sandbox images.
 - `./scripts/bootstrap.sh --provision-swarm-1st-node`: creates the first manager

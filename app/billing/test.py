@@ -39,9 +39,11 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--plan-name")
     mode.add_argument("--delete", action="store_true")
-    mode.add_argument("--reset-trial-usage", action="store_true")
-    mode.add_argument("--exhaust-trial", type=int, metavar="SECONDS",
-                       help="Backdate trial_started_at so only SECONDS remain")
+    mode.add_argument("--reset-trial-usage", action="store_true",
+                       help="Set trial_started_at to NULL so the full trial "
+                            "quota is unused")
+    mode.add_argument("--set-trial-remaining", type=int, metavar="SECONDS",
+                       help="Move trial_started_at so exactly SECONDS remain")
     mode.add_argument("--reset-provisions", action="store_true")
     parser.add_argument("--quantity", type=int, default=1)
     parser.add_argument("--set-status", default="active")
@@ -83,8 +85,8 @@ def main():
                 )
                 return
 
-            if args.exhaust_trial is not None:
-                # Backdate trial_started_at so that only `args.exhaust_trial`
+            if args.set_trial_remaining is not None:
+                # Backdate trial_started_at so that only `args.set_trial_remaining`
                 # seconds of trial quota remain.  The billing endpoint computes
                 # trial_used_seconds = now() - trial_started_at, and compares
                 # it against monthly_trial_seconds from the plan.  So we set:
@@ -103,11 +105,12 @@ def main():
                       AND sub.uid = %s
                       AND plan.price_cents = 0
                       AND plan.monthly_quota__trial_hours IS NOT NULL
-                ''', (args.exhaust_trial, args.uid))
+                ''', (args.set_trial_remaining, args.uid))
                 conn.commit()
                 print(
-                    f"Backdated trial for uid={args.uid}: "
-                    f"{args.exhaust_trial}s remaining (updated={cur.rowcount})"
+                    f"Set local VPS trial for uid={args.uid}: "
+                    f"{args.set_trial_remaining}s remaining "
+                    f"(updated={cur.rowcount})"
                 )
                 return
 
