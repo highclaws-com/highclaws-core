@@ -9,6 +9,13 @@
   `deploy` back to its parent with a force push) instead of adding an "off"
   commit.
 
+# When to Update Notices and Tutorials
+- Update `app/ui_console/src/breakingChanges.json` when a change breaks
+  compatibility with older sandbox services or their provisioned settings.
+  This includes backend and sandbox manager API changes, required environment
+  variables, storage mounts, and startup or restore behavior.
+- Update `app/ui_console/tutorial/` when a major user-facing workflow changes.
+
 # Core Principles
 - This project is designed to be easy to maintain: prioritize simplicity over
   optimization or defensive complexity.
