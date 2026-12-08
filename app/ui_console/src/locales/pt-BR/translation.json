@@ -153,7 +153,7 @@
   "select_orphan_bkt": "Escolher backup para restaurar",
   "name": "Nome",
   "err_name_required": "O nome é obrigatório.",
-  "err_name_too_long": "O nome deve ter 32 caracteres ou menos.",
+  "err_name_too_long": "O nome deve ter 20 caracteres ou menos.",
   "err_name_invalid_format": "O nome só pode conter letras, números, hífens e sublinhados, sem espaços.",
   "err_connector_name_too_long": "O nome deve ter 128 caracteres ou menos.",
   "err_connector_name_invalid_format": "O nome só pode conter letras, números, hífens, sublinhados, barras, pontos e dois-pontos.",

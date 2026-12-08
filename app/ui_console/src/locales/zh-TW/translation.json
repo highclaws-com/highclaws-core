@@ -153,7 +153,7 @@
   "select_orphan_bkt": "選擇要復原的備份",
   "name": "名稱",
   "err_name_required": "必須填寫名稱。",
-  "err_name_too_long": "名稱不得超過 32 個字元。",
+  "err_name_too_long": "名稱不得超過 20 個字元。",
   "err_name_invalid_format": "名稱只能包含字母、數字、連字號和底線，且不得包含空格。",
   "err_connector_name_too_long": "名稱不得超過 128 個字元。",
   "err_connector_name_invalid_format": "名稱只能包含字母、數字、連字號、底線、斜線、句點和冒號。",

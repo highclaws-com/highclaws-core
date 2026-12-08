@@ -153,7 +153,7 @@
   "select_orphan_bkt": "Choisir une sauvegarde",
   "name": "Nom",
   "err_name_required": "Le nom est requis.",
-  "err_name_too_long": "Le nom doit comporter au maximum 32 caractères.",
+  "err_name_too_long": "Le nom doit comporter au maximum 20 caractères.",
   "err_name_invalid_format": "Le nom ne peut contenir que des lettres, des chiffres, des tirets et des traits de soulignement, sans espaces.",
   "err_connector_name_too_long": "Le nom doit comporter au maximum 128 caractères.",
   "err_connector_name_invalid_format": "Le nom ne peut contenir que des lettres, des chiffres, des tirets, des traits de soulignement, des barres obliques, des points et des deux-points.",

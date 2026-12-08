@@ -1681,7 +1681,7 @@ const NAME_PATTERN = /^[\p{L}\p{N}_-]+$/u
 
 const nameSchema = z.string()
   .min(1, { message: 'err_name_required' })
-  .max(32, { message: 'err_name_too_long' })
+  .max(20, { message: 'err_name_too_long' })
   .regex(NAME_PATTERN, { message: 'err_name_invalid_format' })
 
 const startEditing = (node) => {

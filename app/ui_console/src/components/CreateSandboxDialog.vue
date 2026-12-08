@@ -240,7 +240,7 @@ const supportedTimezones = Intl.supportedValuesOf ? Intl.supportedValuesOf('time
 
 const nameSchema = z.string()
   .min(1, { message: 'err_name_required' })
-  .max(32, { message: 'err_name_too_long' })
+  .max(20, { message: 'err_name_too_long' })
   .regex(/^[\p{L}\p{N}_-]+$/u, { message: 'err_name_invalid_format' })
 
 const sandboxNameDictionary = countries.filter(name => nameSchema.safeParse(name).success)

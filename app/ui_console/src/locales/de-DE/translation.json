@@ -153,7 +153,7 @@
   "select_orphan_bkt": "Sicherung auswählen",
   "name": "Name",
   "err_name_required": "Ein Name ist erforderlich.",
-  "err_name_too_long": "Der Name darf höchstens 32 Zeichen lang sein.",
+  "err_name_too_long": "Der Name darf höchstens 20 Zeichen lang sein.",
   "err_name_invalid_format": "Der Name darf nur Buchstaben, Zahlen, Bindestriche und Unterstriche ohne Leerzeichen enthalten.",
   "err_connector_name_too_long": "Der Name darf höchstens 128 Zeichen lang sein.",
   "err_connector_name_invalid_format": "Der Name darf nur Buchstaben, Zahlen, Bindestriche, Unterstriche, Schrägstriche, Punkte und Doppelpunkte enthalten.",

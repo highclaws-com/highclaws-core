@@ -153,7 +153,7 @@
   "select_orphan_bkt": "选择要恢复的备份",
   "name": "名称",
   "err_name_required": "名称不能为空。",
-  "err_name_too_long": "名称最多包含 32 个字符。",
+  "err_name_too_long": "名称最多包含 20 个字符。",
   "err_name_invalid_format": "名称只能包含字母、数字、连字符和下划线，且不能包含空格。",
   "err_connector_name_too_long": "名称最多包含 128 个字符。",
   "err_connector_name_invalid_format": "名称只能包含字母、数字、连字符、下划线、斜杠、点和冒号。",

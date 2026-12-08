@@ -153,7 +153,7 @@
   "select_orphan_bkt": "복원할 백업 선택",
   "name": "이름",
   "err_name_required": "이름은 필수입니다.",
-  "err_name_too_long": "이름은 32자 이하여야 합니다.",
+  "err_name_too_long": "이름은 20자 이하여야 합니다.",
   "err_name_invalid_format": "이름에는 공백 없이 문자, 숫자, 하이픈 및 밑줄만 사용할 수 있습니다.",
   "err_connector_name_too_long": "이름은 128자 이하여야 합니다.",
   "err_connector_name_invalid_format": "이름에는 문자, 숫자, 하이픈, 밑줄, 슬래시, 마침표 및 콜론만 사용할 수 있습니다.",

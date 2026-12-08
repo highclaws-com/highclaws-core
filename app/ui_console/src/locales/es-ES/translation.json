@@ -153,7 +153,7 @@
   "select_orphan_bkt": "Elegir copia para restaurar",
   "name": "Nombre",
   "err_name_required": "El nombre es obligatorio.",
-  "err_name_too_long": "El nombre debe tener como máximo 32 caracteres.",
+  "err_name_too_long": "El nombre debe tener como máximo 20 caracteres.",
   "err_name_invalid_format": "El nombre solo puede contener letras, números, guiones y guiones bajos, sin espacios.",
   "err_connector_name_too_long": "El nombre debe tener como máximo 128 caracteres.",
   "err_connector_name_invalid_format": "El nombre solo puede contener letras, números, guiones, guiones bajos, barras, puntos y dos puntos.",
