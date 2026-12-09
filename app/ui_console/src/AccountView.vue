@@ -159,7 +159,9 @@
 
           <section class="account-card-grid">
             <div class="summary-tile">
-              <span class="summary-label">{{ $t('plan') }}</span>
+              <div class="panel-heading">
+                <h3>{{ $t('plan') }}</h3>
+              </div>
               <div class="summary-value-row">
                 <span class="summary-value">{{ tPlan(account.plan) }}</span>
                 <Tag
@@ -182,7 +184,9 @@
             </div>
 
             <div v-if="account.showCredit" class="summary-tile">
-              <span class="summary-label">{{ $t('credit') }}</span>
+              <div class="panel-heading">
+                <h3>{{ $t('credit') }}</h3>
+              </div>
               <span class="summary-value">{{ account.credit }}</span>
               <div class="usage-caption">{{ $t('credit_caption') }}</div>
             </div>
@@ -191,9 +195,9 @@
               v-if="account.isPaid && account.paygateAutoRenew && likelyActiveStatus.includes(account.subscriptionStatus?.toLowerCase())"
               class="summary-tile"
             >
-              <span class="summary-label">
-                {{ $t('auto_cancel_title') }}
-              </span>
+              <div class="panel-heading">
+                <h3>{{ $t('auto_cancel_title') }}</h3>
+              </div>
               <div class="flex align-items-start mt-3" style="gap: 12px;">
                 <Checkbox
                   v-model="account.checkedAutoCancel"
@@ -478,7 +482,7 @@ const mockAccount = {
   isPaid: true,
   planRecurring: true,
   checkedAutoCancel: true,
-  paygateAutoRenew: false,
+  paygateAutoRenew: true,
   usageMonthStart: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
   usageMonthEnd: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(),
   usageLastActivityAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
@@ -1152,7 +1156,6 @@ onMounted(() => {
 }
 
 .identity-meta,
-.summary-label,
 .usage-caption {
   color: var(--p-text-color-secondary);
   font-size: 0.875rem;
