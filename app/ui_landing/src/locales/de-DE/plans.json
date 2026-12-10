@@ -24,7 +24,7 @@
     "period": " / Monat",
     "unit": "pro Recheneinheit",
     "features": [
-      "Mindestens 8 GiB lokaler CoW-Arbeitsbereich + 5 GiB nutzbarer Arbeitsspeicher in einer Always-on-Sandbox",
+      "8 GiB lokaler CoW-Arbeitsbereich + 5 GiB nutzbarer Arbeitsspeicher in einer Always-on-Sandbox",
       "Enthält monatlich Modell-Tokens im Wert von {{modelTokensMonthlyUsd}} US-Dollar, unbegrenzte Rechenzeit",
       "Eigene Modellanbieter: Codex, Grok, OpenRouter, Zen, Hermes, Mimo und weitere",
       "Stealth-Browser mit grafischer Oberfläche, Echtzeitfreigabe und Tab-Isolierung",

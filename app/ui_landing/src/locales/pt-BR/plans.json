@@ -24,7 +24,7 @@
     "period": " / mês",
     "unit": "por unidade de computação",
     "features": [
-      "Pelo menos 8 GiB de espaço de trabalho CoW local + 5 GiB de memória utilizável em um sandbox sempre ativo",
+      "8 GiB de espaço de trabalho CoW local + 5 GiB de memória utilizável em um sandbox sempre ativo",
       "Inclui US$ {{modelTokensMonthlyUsd}} em tokens de modelos por mês, computação ilimitada",
       "Use seus provedores: Codex, Grok, OpenRouter, Zen, Hermes, Mimo e mais",
       "Navegador furtivo com interface gráfica, compartilhamento em tempo real e isolamento de abas",
