@@ -22,7 +22,7 @@ prepare_trees() {
     -d \
     --no-upload \
     --backup-meta=0 \
-    --cache-dir "${JFS_INIT_CACHE:?}" \
+    --cache-dir "${JFS_INIT_TEMP_FOLDER:?}" \
     --cache-size "${JFS_READ_CACHE_MB:?}" \
     "${JFS_META_LOWER:?}" \
     "${JFS_INIT_MOUNT:?}"

@@ -1,21 +1,21 @@
 #!/bin/sh
 set -eu
 
-img="${JFS_BKUP_CACHE_IMG:?}"
+img="${JFS_BKUP_LOOP_IMG:?}"
 if [ ! -f "$img" ]; then
-  truncate -s "${JFS_BKUP_CACHE_SIZE_MB:?}M" "$img.tmp"
+  truncate -s "${JFS_BKUP_LOOP_SIZE_MB:?}M" "$img.tmp"
   mkfs.ext4 -q -F -m 0 "$img.tmp"
-  fallocate -l "${JFS_BKUP_CACHE_SIZE_MB}M" "$img.tmp"
+  fallocate -l "${JFS_BKUP_LOOP_SIZE_MB}M" "$img.tmp"
   mv "$img.tmp" "$img"
 fi
-mkdir -p "${JFS_BKUP_CACHE:?}"
-mount -o loop "$img" "${JFS_BKUP_CACHE}"
+mkdir -p "${JFS_BKUP_LOOP:?}"
+mount -o loop "$img" "${JFS_BKUP_LOOP}"
 
 exec juicefs mount \
   --writeback \
   --subdir /bkup \
   --backup-meta=0 \
-  --cache-dir "${JFS_BKUP_CACHE}" \
+  --cache-dir "${JFS_BKUP_LOOP}" \
   --buffer-size "${JFS_BUFFER_SIZE_MB:?}" \
   --cache-size "${JFS_BKUP_READ_CACHE_MB:?}" \
   --upload-limit "${JFS_UPLOAD_LIMIT:?}" \

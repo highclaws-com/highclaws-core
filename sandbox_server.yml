@@ -226,7 +226,7 @@ services:
       - JFS_META_LOWER=redis://jfs_redis:6379/1
       - JFS_META_BKUP=redis://jfs_redis:6379/2
       - JFS_INIT_MOUNT=/mnt/jfs-init
-      - JFS_INIT_CACHE=/var/jfs_cache
+      - JFS_INIT_TEMP_FOLDER=/var/jfs_init_temp
       - JFS_LOWER_LOOP=/var/jfs_lower
       - DISKS_FOLDER_NAME=${SANDBOX_DISKS_FOLDER_NAME}
       - JFS_READ_CACHE_MB=${JFS_READ_CACHE_MB}
@@ -234,7 +234,7 @@ services:
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
     volumes:
-      - ${SANDBOX_MNT_ROOT:?}/jfs_cache_init:/var/jfs_cache
+      - ${SANDBOX_MNT_ROOT:?}/jfs_init_temp:/var/jfs_init_temp
       - ${SANDBOX_MNT_ROOT:?}/jfs_lower:/var/jfs_lower:ro
       - ./app/jfs_mount:/jfs_mount:ro
     entrypoint: ["/bin/sh", "/jfs_mount/init.sh"]
@@ -285,10 +285,10 @@ services:
     environment:
       - JFS_META_BKUP=redis://jfs_redis:6379/2
       - JFS_BKUP_MOUNT=/mnt/jfs-bkup
-      - JFS_BKUP_CACHE=/var/jfs_cache
-      - JFS_BKUP_CACHE_IMG=/var/jfs_cache_img/cache.img
+      - JFS_BKUP_LOOP=/var/jfs_bkup
+      - JFS_BKUP_LOOP_IMG=/var/jfs_bkup_img/jfs_bkup.img
       - JFS_BUFFER_SIZE_MB=${JFS_BUFFER_SIZE_MB}
-      - JFS_BKUP_CACHE_SIZE_MB=${JFS_BKUP_CACHE_SIZE_MB}
+      - JFS_BKUP_LOOP_SIZE_MB=${JFS_BKUP_LOOP_SIZE_MB}
       - JFS_BKUP_READ_CACHE_MB=${JFS_BKUP_READ_CACHE_MB}
       - JFS_FREE_SPACE_RATIO=${JFS_BKUP_FREE_SPACE_RATIO}
       - JFS_UPLOAD_LIMIT=${JFS_UPLOAD_LIMIT}
@@ -297,7 +297,7 @@ services:
       - JFS_MAX_DOWNLOADS=${JFS_MAX_DOWNLOADS}
     volumes:
       - ${SANDBOX_MNT_ROOT:?}/jfs-bkup:/mnt/jfs-bkup:shared
-      - ${SANDBOX_MNT_ROOT:?}/jfs_cache_bkup:/var/jfs_cache_img
+      - ${SANDBOX_MNT_ROOT:?}/jfs_bkup_img:/var/jfs_bkup_img
       - /dev:/dev
       - ./app/jfs_mount:/jfs_mount:ro
     entrypoint: ["/jfs_mount/entrypoint.sh"]

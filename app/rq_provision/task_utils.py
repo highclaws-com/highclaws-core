@@ -96,7 +96,7 @@ VCPUS_PER_VPS_UNIT = 2
 FREE_MEMORY_GIB_PER_VPS_UNIT = int(os.environ["FREE_MEMORY_GIB_PER_VPS_UNIT"])
 STORAGE_GIB_PER_VPS_UNIT = int(os.environ["STORAGE_GIB_PER_VPS_UNIT"])
 SYSTEM_RESERVED_DISK_GIB = int(os.environ["SYSTEM_RESERVED_DISK_GIB"])
-JFS_BKUP_CACHE_SIZE_MB = int(os.environ["JFS_BKUP_CACHE_SIZE_MB"])
+JFS_BKUP_LOOP_SIZE_MB = int(os.environ["JFS_BKUP_LOOP_SIZE_MB"])
 # A full backup is a bit bigger than the quota it came from (e.g. backup
 # timestamp files), so restores accept tier storage + this margin.
 RESTORE_SAFETY_MARGIN_GIB = 1
