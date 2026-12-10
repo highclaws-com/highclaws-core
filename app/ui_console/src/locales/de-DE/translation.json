@@ -561,6 +561,7 @@
   "upgrade_info_recreate": "Die Sandbox {{name}} könnte von diesen Updates betroffen sein. Falls Ihre Nutzung beeinträchtigt ist, sichern Sie bitte Ihre Daten und erstellen Sie die Sandbox neu. Vielen Dank für Ihr Verständnis!",
   "dated_breaking_change": "{{time}}: {{change}}",
   "breakingChanges": {
+    "2026-12-10T14:15:31Z": "Der Speicher zeigt jetzt genau an, wie viel Platz Sie nutzen können (betrifft Ihre Speicherkapazität)",
     "2026-11-30T04:48:20Z": "Auswählbare Backup-Wiederherstellung beim Erstellen einer Sandbox (betrifft Start & Wiederherstellung)",
     "2026-11-30T03:52:38Z": "Backup und Wiederherstellung für Benutzerdatenbanken hinzugefügt (betrifft Datenbank-Wiederherstellung)",
     "2026-11-30T02:36:12Z": "Verbesserte Sandbox-URL-Erkennung für Assistenten-Links (betrifft Datei-, Browser- & Startseiten-Links)",
