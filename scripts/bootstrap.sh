@@ -425,6 +425,22 @@ delete_swarm_node() {
         "http://localhost:8000/api/v1/provision/$1"
 }
 
+# The sandbox measures its working-tree loop image on first start, so the
+# image has to be mounted before the task starts the sandbox.
+mount_local_sandbox_loop() {
+    local node_id=$1 vps_unit=$2
+    local sandbox_dir=$repo_dir/mnt/$node_id
+    local loop_dir=$sandbox_dir/jfs_lower
+    local loop_img=$loop_dir.img
+    local loop_size_gb=$((vps_unit * STORAGE_GIB_PER_VPS_UNIT))
+
+    sudo mkdir -p "$loop_dir"
+    sudo truncate -s "${loop_size_gb}G" "$loop_img"
+    sudo mkfs.ext4 -q -F -m 0 "$loop_img"
+    sudo fallocate -l "${loop_size_gb}G" "$loop_img"
+    sudo mount -o loop "$loop_img" "$loop_dir"
+}
+
 provision_local_sandbox() {
     source ./config.local.env
     reserved_ports=$(sysctl -n net.ipv4.ip_local_reserved_ports)
@@ -442,6 +458,9 @@ provision_local_sandbox() {
         -d '{}')
     printf '%s\n' "$response"
     node_id=$(jq -er '.node_id' <<<"$response")
+
+    # sandbox_low_tier1 is one unit
+    mount_local_sandbox_loop $node_id 1
 
     # Verify The Result
     gateway=$(wait_for_container swarm-1_gateway)
