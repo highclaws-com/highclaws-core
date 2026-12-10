@@ -3,8 +3,9 @@ set -eu
 
 img="${JFS_BKUP_CACHE_IMG:?}"
 if [ ! -f "$img" ]; then
-  fallocate -l "${JFS_BKUP_CACHE_SIZE_MB:?}M" "$img.tmp"
+  truncate -s "${JFS_BKUP_CACHE_SIZE_MB:?}M" "$img.tmp"
   mkfs.ext4 -q -F -m 0 "$img.tmp"
+  fallocate -l "${JFS_BKUP_CACHE_SIZE_MB}M" "$img.tmp"
   mv "$img.tmp" "$img"
 fi
 mkdir -p "${JFS_BKUP_CACHE:?}"
