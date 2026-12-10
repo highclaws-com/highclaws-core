@@ -46,7 +46,7 @@ if [ "$BOOTSTRAP_MODE" == "sandbox" ]; then
     # space back to the root disk, e.g. 8 GiB locked, 1 GiB used -> 1 GiB locked.
     echo "$jfs_lower.img $jfs_lower ext4 loop,X-fstrim.notrim 0 0" \
         >> /etc/fstab
-    mount "$jfs_lower"
+    mount "$jfs_lower" || exit 1
 
     # Set the read-cache ceiling to the plan size to reduce cache thrashing
     # and save S3 GETs when repeated scans evict blocks the next pass needs.
