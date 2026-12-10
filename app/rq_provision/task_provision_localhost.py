@@ -219,6 +219,7 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
         b"JFS_REDIS_CONTAINER": f"{node_id}-jfs_redis".encode(),
         b"SANDBOX_HTTPS_PORT": str(HTTPS_PORT).encode(),
         b"SANDBOX_WG_PORT": str(WG_PORT).encode(),
+        b"JFS_READ_CACHE_MB": str(lower_loop_size_gib * 1024).encode(),
         # Plain HTTP so the sandbox bootstrap curl does not require public CA
         # trust; the local gateway serves /provision on port 80 and the CA
         # bootstrap pins its root via fingerprint.
