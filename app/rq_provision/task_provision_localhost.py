@@ -192,10 +192,10 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
     )
 
     env = _evaluate_env(init_env)
-    lower_loop_size_gib = int(env[b"JFS_LOWER_LOOP_SIZE_GB"])
+    capacity_gib = int(env[b"JFS_CAPACITY_GB"])
     free_mib = shutil.disk_usage(sandbox_mnt_dir).free // (1024 ** 2)
     needed_mib = (
-        (lower_loop_size_gib + int(env[b"SYSTEM_RESERVED_DISK_GIB"])) * 1024
+        (capacity_gib + int(env[b"SYSTEM_RESERVED_DISK_GIB"])) * 1024
         + int(env[b"JFS_BKUP_LOOP_SIZE_MB"])
     )
     if free_mib < needed_mib:
@@ -219,7 +219,7 @@ def task_provision_localhost_node(tier, init_agents, node_id, **_vars):
         b"JFS_REDIS_CONTAINER": f"{node_id}-jfs_redis".encode(),
         b"SANDBOX_HTTPS_PORT": str(HTTPS_PORT).encode(),
         b"SANDBOX_WG_PORT": str(WG_PORT).encode(),
-        b"JFS_READ_CACHE_MB": str(lower_loop_size_gib * 1024).encode(),
+        b"JFS_READ_CACHE_MB": str(capacity_gib * 1024).encode(),
         # Plain HTTP so the sandbox bootstrap curl does not require public CA
         # trust; the local gateway serves /provision on port 80 and the CA
         # bootstrap pins its root via fingerprint.

@@ -82,16 +82,8 @@ prepare_trees() {
 
 if [ "$(redis_cli -n 0 GET jfs_setup)" = loaded ]; then
   prepare_trees
-
-  # now place the cap on the working tree (/lower)
-  # fs_stats: "$1 $2 $3" = "<free blocks> <total blocks> <block size>"
-  fs_stats=$(stat -f -c "%a %b %S" "${JFS_LOWER_LOOP:?}")
-  capacity_bytes=$(
-    echo "$fs_stats" \
-      | awk -v ratio="${JFS_FREE_SPACE_RATIO:?}" \
-        '{ printf "%d", $1 * $3 - ratio * $2 * $3 }'
-  )
-  juicefs config "${JFS_META_LOWER:?}" --capacity "${capacity_bytes}B" --yes
-
   redis_cli -n 0 SET jfs_setup done
 fi
+
+# now place the cap on the working tree (/lower)
+juicefs config "${JFS_META_LOWER:?}" --capacity "${JFS_CAPACITY_GB:?}" --yes

@@ -28,29 +28,16 @@ if [ "$BOOTSTRAP_MODE" == "sandbox" ]; then
 
     disk_free_MiB=$(($(df -B1 --output=avail "$SANDBOX_MNT_ROOT" | tail -1) / 1024 ** 2))
     disk_needed_MiB=$((
-        (JFS_LOWER_LOOP_SIZE_GB + SYSTEM_RESERVED_DISK_GIB) * 1024 + JFS_BKUP_LOOP_SIZE_MB
+        (JFS_CAPACITY_GB + SYSTEM_RESERVED_DISK_GIB) * 1024 + JFS_BKUP_LOOP_SIZE_MB
     ))
     if [ $disk_free_MiB -lt $disk_needed_MiB ]; then
         echo "Disk too small: ${disk_free_MiB} MiB free, ${disk_needed_MiB} MiB needed" >&2
         exit 1
     fi
 
-    jfs_lower=$(realpath "$SANDBOX_MNT_ROOT")/jfs_lower
-    mkdir -p "$jfs_lower"
-
-    truncate -s "${JFS_LOWER_LOOP_SIZE_GB}G" "$jfs_lower.img"
-    mkfs.ext4 -q -F -m 0 "$jfs_lower.img"
-    fallocate -l "${JFS_LOWER_LOOP_SIZE_GB}G" "$jfs_lower.img"
-
-    # Without X-fstrim.notrim, the weekly fstrim gives the image's unused
-    # space back to the root disk, e.g. 8 GiB locked, 1 GiB used -> 1 GiB locked.
-    echo "$jfs_lower.img $jfs_lower ext4 loop,X-fstrim.notrim 0 0" \
-        >> /etc/fstab
-    mount "$jfs_lower" || exit 1
-
     # Set the read-cache ceiling to the plan size to reduce cache thrashing
     # and save S3 GETs when repeated scans evict blocks the next pass needs.
-    echo "export JFS_READ_CACHE_MB=$((JFS_LOWER_LOOP_SIZE_GB * 1024))" >> init.env
+    echo "export JFS_READ_CACHE_MB=$((JFS_CAPACITY_GB * 1024))" >> init.env
 
     # Docker Compose can load these values from .env, but the shell environment
     # takes precedence. Source init.env so Compose inherits the persisted updates.
