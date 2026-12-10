@@ -260,7 +260,7 @@ services:
       - JFS_FREE_SPACE_RATIO=${JFS_FREE_SPACE_RATIO}
     volumes:
       - ${SANDBOX_MNT_ROOT:?}/jfs:/mnt/jfs:shared
-      - ${SANDBOX_MNT_ROOT:?}/jfs_cache_lower:/var/jfs_cache
+      - ${SANDBOX_MNT_ROOT:?}/jfs_lower:/var/jfs_cache
       - ./app/jfs_mount:/jfs_mount:ro
     entrypoint: ["/jfs_mount/entrypoint.sh"]
     command: ["/jfs_mount/mount_lower.sh"]

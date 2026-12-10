@@ -34,6 +34,20 @@ if [ "$BOOTSTRAP_MODE" == "sandbox" ]; then
         echo "Disk too small: ${disk_free_MiB} MiB free, ${disk_needed_MiB} MiB needed" >&2
         exit 1
     fi
+
+    jfs_lower=$(realpath "$SANDBOX_MNT_ROOT")/jfs_lower
+    mkdir -p "$jfs_lower"
+
+    truncate -s "${JFS_CAPACITY_GB}G" "$jfs_lower.img"
+    mkfs.ext4 -q -F -m 0 "$jfs_lower.img"
+    fallocate -l "${JFS_CAPACITY_GB}G" "$jfs_lower.img"
+
+    # Without X-fstrim.notrim, the weekly fstrim gives the image's unused
+    # space back to the root disk, e.g. 8 GiB locked, 1 GiB used -> 1 GiB locked.
+    echo "$jfs_lower.img $jfs_lower ext4 loop,X-fstrim.notrim 0 0" \
+        >> /etc/fstab
+    mount "$jfs_lower"
+
     # Set the read-cache ceiling to the plan size to reduce cache thrashing
     # and save S3 GETs when repeated scans evict blocks the next pass needs.
     echo "export JFS_READ_CACHE_MB=$((JFS_CAPACITY_GB * 1024))" >> init.env
