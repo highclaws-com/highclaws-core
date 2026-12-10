@@ -1,8 +1,4 @@
 #cloud-config
-swap:
-  filename: /swapfile
-  size: 2G
-
 package_update: true
 packages:
   - git

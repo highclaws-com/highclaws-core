@@ -9,7 +9,13 @@ env > .env
 echo "Installing Docker..."
 # iptables-only port forwarding: no docker-proxy process per published port.
 mkdir -p /etc/docker
-echo '{"userland-proxy": false}' > /etc/docker/daemon.json
+cat > /etc/docker/daemon.json <<'EOF'
+{
+  "userland-proxy": false,
+  "features": {"containerd-snapshotter": false},
+  "log-opts": {"max-size": "10m"}
+}
+EOF
 curl -fsSL https://get.docker.com -o /tmp/get-docker.sh
 VERSION=29.9.2 sh /tmp/get-docker.sh
 
