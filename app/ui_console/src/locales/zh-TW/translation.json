@@ -558,7 +558,7 @@
   "error_code_reload_duplicate_password_provider": "每個助手的同類密碼庫只能選一個。",
   "upgrade_info": "升級資訊",
   "upgrade_info_impact": "我們近期升級了以下功能：",
-  "upgrade_info_recreate": "沙箱 {{name}} 可能受到更新影響，若影響到了您的使用，請您備份並重建沙箱。感謝理解！",
+  "upgrade_info_recreate": "沙箱 {name} 可能受到更新影響，若給您的使用帶來不便，請您備份並重建沙箱。感謝理解！",
   "dated_breaking_change": "{{time}}：{{change}}",
   "breakingChanges": {
     "2026-12-11T17:30:32Z": "角色提示詞改為一次請求全部載入（影響角色提示詞編輯）",

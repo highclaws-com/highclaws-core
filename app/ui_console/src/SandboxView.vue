@@ -682,7 +682,13 @@
         <Textarea :model-value="breakingChangeText" readonly disabled fluid rows="6"
                   style="color: var(--p-text-muted-color)"
                   :aria-label="$t('upgrade_info')" />
-        <p>{{ $t('upgrade_info_recreate', { name: upgradeInfoDialog.name }) }}</p>
+        <p>
+          <TranslationComponent :translation="$t('upgrade_info_recreate')">
+            <template #name>
+              <strong>{{ upgradeInfoDialog.name }}</strong>
+            </template>
+          </TranslationComponent>
+        </p>
         <template #footer>
           <Button :label="$t('confirm')" @click="upgradeInfoDialog.visible = false" />
         </template>

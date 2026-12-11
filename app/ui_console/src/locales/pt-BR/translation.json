@@ -558,7 +558,7 @@
   "error_code_reload_duplicate_password_provider": "Um cofre por provedor e agente.",
   "upgrade_info": "Atualizações",
   "upgrade_info_impact": "Atualizamos recentemente os seguintes recursos:",
-  "upgrade_info_recreate": "A sandbox {{name}} pode ser afetada por estas atualizações. Se isso afetar seu uso, faça um backup e recrie a sandbox. Obrigado pela compreensão!",
+  "upgrade_info_recreate": "A sandbox {name} pode ser impactada por estas atualizações. Se isso afetar seu uso, faça um backup e recrie a sandbox. Obrigado pela compreensão!",
   "dated_breaking_change": "{{time}}: {{change}}",
   "breakingChanges": {
     "2026-12-11T17:30:32Z": "Os prompts de persona agora são carregados em uma única solicitação (afeta o editor de prompt de persona)",

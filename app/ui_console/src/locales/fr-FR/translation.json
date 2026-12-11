@@ -558,7 +558,7 @@
   "error_code_reload_duplicate_password_provider": "Un coffre-fort par fournisseur et par agent.",
   "upgrade_info": "Infos de mise à jour",
   "upgrade_info_impact": "Nous avons récemment mis à jour les fonctionnalités suivantes :",
-  "upgrade_info_recreate": "Le bac à sable {{name}} pourrait être concerné par ces mises à jour. Si cela affecte votre utilisation, sauvegardez vos données puis recréez le bac à sable. Merci de votre compréhension !",
+  "upgrade_info_recreate": "Le bac à sable {name} pourrait être concerné par ces mises à jour. Si cela affecte votre utilisation, sauvegardez vos données puis recréez le bac à sable. Merci de votre compréhension !",
   "dated_breaking_change": "{{time}} : {{change}}",
   "breakingChanges": {
     "2026-12-11T17:30:32Z": "Les prompts de persona se chargent désormais en une seule requête (concerne l’éditeur de prompt de persona)",

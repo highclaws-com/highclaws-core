@@ -558,7 +558,7 @@
   "error_code_reload_duplicate_password_provider": "每个助手的同类密码库只能选一个。",
   "upgrade_info": "升级信息",
   "upgrade_info_impact": "我们近期升级了以下功能：",
-  "upgrade_info_recreate": "沙箱 {{name}} 可能受到更新影响，若影响到了您的使用，请您备份并重建沙箱。感谢理解！",
+  "upgrade_info_recreate": "沙箱 {name} 可能受到更新影响，若给您的使用带来不便，请您备份并重建沙箱。感谢理解！",
   "dated_breaking_change": "{{time}}：{{change}}",
   "breakingChanges": {
     "2026-12-11T17:30:32Z": "助手人设改为一次请求全部加载（影响助手人设编辑）",

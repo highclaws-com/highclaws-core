@@ -558,7 +558,7 @@
   "error_code_reload_duplicate_password_provider": "Each AI assistant can use only one vault of each type.",
   "upgrade_info": "Upgrade Info",
   "upgrade_info_impact": "We recently upgraded the following features:",
-  "upgrade_info_recreate": "Sandbox {{name}} may be affected by these updates. If they affect your usage, please back up your data and recreate the sandbox. Thanks for understanding!",
+  "upgrade_info_recreate": "Sandbox {name} may be impacted by these updates. If they affect your usage, please back up your data and recreate the sandbox. Thanks for understanding!",
   "dated_breaking_change": "{{time}}: {{change}}",
   "breakingChanges": {
     "2026-12-11T17:30:32Z": "Persona prompts now load in a single request (affects the Persona Prompt editor)",

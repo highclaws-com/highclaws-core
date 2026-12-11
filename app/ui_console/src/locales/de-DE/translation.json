@@ -558,7 +558,7 @@
   "error_code_reload_duplicate_password_provider": "Ein Tresor pro Anbieter und Agent.",
   "upgrade_info": "Upgrade-Info",
   "upgrade_info_impact": "Wir haben kürzlich folgende Funktionen aktualisiert:",
-  "upgrade_info_recreate": "Die Sandbox {{name}} könnte von diesen Updates betroffen sein. Falls Ihre Nutzung beeinträchtigt ist, sichern Sie bitte Ihre Daten und erstellen Sie die Sandbox neu. Vielen Dank für Ihr Verständnis!",
+  "upgrade_info_recreate": "Die Sandbox {name} könnte von diesen Updates betroffen sein. Falls Ihre Nutzung beeinträchtigt ist, sichern Sie bitte Ihre Daten und erstellen Sie die Sandbox neu. Vielen Dank für Ihr Verständnis!",
   "dated_breaking_change": "{{time}}: {{change}}",
   "breakingChanges": {
     "2026-12-11T17:30:32Z": "Persona-Prompts werden jetzt mit einer einzigen Anfrage geladen (betrifft den Persona-Prompt-Editor)",

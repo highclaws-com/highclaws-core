@@ -558,7 +558,7 @@
   "error_code_reload_duplicate_password_provider": "Una bóveda por proveedor y agente.",
   "upgrade_info": "Actualizaciones",
   "upgrade_info_impact": "Hemos actualizado recientemente las siguientes funciones:",
-  "upgrade_info_recreate": "El entorno {{name}} podría verse afectado por estas actualizaciones. Si afectan a tu uso, haz una copia de seguridad y vuelve a crear el entorno. ¡Gracias por tu comprensión!",
+  "upgrade_info_recreate": "El entorno {name} podría verse impactado por estas actualizaciones. Si afectan a tu uso, haz una copia de seguridad y vuelve a crear el entorno. ¡Gracias por tu comprensión!",
   "dated_breaking_change": "{{time}}: {{change}}",
   "breakingChanges": {
     "2026-12-11T17:30:32Z": "Los prompts de personalidad ahora se cargan en una sola solicitud (afecta al editor de prompts de personalidad)",
