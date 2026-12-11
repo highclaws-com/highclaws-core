@@ -248,9 +248,9 @@
               >
                 <template #label="{ value }">
                   <div class="p-metergroup-label-list p-metergroup-label-list-horizontal">
-                    <span v-for="item in value" :key="item.label">
+                    <span v-for="item in value.filter((item) => item.label)" :key="item.label">
                       <span :style="{ color: item.color }" aria-hidden="true">●</span> {{ item.label }}
-                      <span class="disk-meter-detail">({{ formatBytes(item.value) }})</span>
+                      <span class="disk-meter-detail">({{ formatBytes(item.labelValue ?? item.value) }})</span>
                     </span>
                   </div>
                 </template>
@@ -1085,12 +1085,18 @@ const isTutorial = (name) => {
 }
 
 const getDiskUsageMeters = (nodeData) => {
-  const { currentWorktreeUsage, otherWorktreeUsage, backupUsage } = nodeData
+  const { currentWorktreeUsage, otherWorktreeUsage, backupUsage, systemUsage } = nodeData
 
   return [
-    { label: t('disk_used'), color: 'var(--p-primary-color)', value: currentWorktreeUsage },
-    { label: t('other_disks'), color: 'var(--p-primary-300)', value: otherWorktreeUsage },
-    { label: t('backups'), color: 'var(--p-orange-400)', value: backupUsage }
+    {
+      label: t('worktrees'),
+      labelValue: currentWorktreeUsage + otherWorktreeUsage,
+      color: 'var(--p-primary-color)',
+      value: currentWorktreeUsage
+    },
+    { color: 'var(--p-primary-300)', value: otherWorktreeUsage },
+    { label: t('backups'), color: 'var(--p-orange-400)', value: backupUsage },
+    { label: t('system_usage'), color: 'var(--p-purple-400)', value: systemUsage }
   ]
 }
 
@@ -1099,6 +1105,7 @@ const diskTooltip = (nodeData) => {
     current: formatBytes(nodeData.currentWorktreeUsage),
     other: formatBytes(nodeData.otherWorktreeUsage),
     backups: formatBytes(nodeData.backupUsage),
+    system: formatBytes(nodeData.systemUsage),
     total: formatBytes(nodeData.planCapacity),
     free: formatBytes(nodeData.freeSpace)
   })
@@ -1136,7 +1143,7 @@ const mockNodes = [
       { key: '0-ai-model', data: { model_cap_dollars: 10, prompt_tokens_total: 2909005, completion_tokens_total: 40227,
         type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-0', hostUrl: 'https://example.com', agents: [{ id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }], allAgents: [{ id: 'default', display_name: 'Default Assistant', model_rid: 1, model: { provider: 'openrouter', model_id: 'openai/gpt-4o' } }, { id: 'agent-research', display_name: 'Researcher', model_rid: 2, model: { provider: 'opencode-zen', model_id: 'anthropic/claude-3-5-sonnet' } }] }, children: [] },
       { key: '0-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ok', hostUrl: 'https://example.com', upstream_ip: '203.0.113.10', mapped_ports: { wireguard: 10127 }, tabCount: 2, favicons: ['https://www.google.com/favicon.ico', 'https://github.githubassets.com/favicons/favicon.svg'], tabIds: ['mock-google', 'mock-github'] } },
-      { key: '0-1-disk', data: { type: 'worktree', name: 'thirty-two-chars-long-worktree-1', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', mapped_ports: { webdav: 10080, rsync: 10073 }, created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString(), currentWorktreeUsage: 1024 * 1024 * 150, otherWorktreeUsage: 1024 * 1024 * 250, backupUsage: 1024 * 1024 * 100, freeSpace: 1024 * 1024 * 300, planCapacity: 1024 * 1024 * 800 } },
+      { key: '0-1-disk', data: { type: 'worktree', name: 'thirty-two-chars-long-worktree-1', status: 'ready', hostUrl: 'https://example.com', upstream_ip: '34.95.32.131', mapped_ports: { webdav: 10080, rsync: 10073 }, created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), last_accessed_at: new Date(Date.now() - 1000 * 10).toISOString(), currentWorktreeUsage: 1024 * 1024 * 150, otherWorktreeUsage: 1024 * 1024 * 250, backupUsage: 1024 * 1024 * 100, systemUsage: 1024 * 1024 * 100, freeSpace: 1024 * 1024 * 200, planCapacity: 1024 * 1024 * 800 } },
       { key: '0-2-db', data: { type: 'database', name: 'foo', status: 'ready', hostUrl: 'https://example.com', tableCount: 2, tables: ['users', 'sessions'], created_at: new Date(Date.now() - 1000 * 60 * 60).toISOString(), username: 'user_e3f2', password: 'mockpassword123', db_host: 'db', db_port: 5432 } }
     ]
   },
@@ -1386,10 +1393,11 @@ const fetchRemoteOverview = async (hostUrl, provision, upstreamIp, mappedPorts) 
     for (const disk of disks) {
       totalWorktreeUsage += disk.usage_bytes || 0;
     }
-    // Older sandboxes omit root_files_bytes and free_bytes.
+    // Older sandboxes omit root_files_bytes, free_bytes and system_bytes.
     const backupUsage = ov.data.disks.root_files_bytes ?? 0
     const freeSpace = ov.data.disks.free_bytes
       ?? ov.data.disks.capacity_bytes - totalWorktreeUsage
+    const systemUsage = ov.data.disks.system_bytes ?? 0
 
     for (const disk of disks) {
       children.push({
@@ -1403,8 +1411,9 @@ const fetchRemoteOverview = async (hostUrl, provision, upstreamIp, mappedPorts) 
           last_accessed_at: disk.last_accessed_at,
           currentWorktreeUsage: disk.usage_bytes || 0,
           otherWorktreeUsage: totalWorktreeUsage - (disk.usage_bytes || 0),
-          planCapacity: totalWorktreeUsage + backupUsage + freeSpace,
+          planCapacity: totalWorktreeUsage + backupUsage + systemUsage + freeSpace,
           backupUsage,
+          systemUsage,
           freeSpace,
           upstream_ip: upstreamIp,
           mapped_ports: mappedPorts
