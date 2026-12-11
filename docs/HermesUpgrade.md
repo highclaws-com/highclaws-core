@@ -75,6 +75,10 @@ Our Hermes fork lives in `app/sandbox_env_default/hermes/fork`, with
    `sandbox_event`. Fix any issue and repeat until it passes cleanly.
 
 7. Stage the changes for review. Do not commit or push before the review.
+   The reviewer sets the pace: after staging, present the change and wait.
+   Do not ask for approval or offer to commit, and do not bring up pending
+   commits in other modules, e.g. a staged `app/sandbox_mgr` change, until
+   the reviewer asks.
 
 8. After the fork commit, update `hermes/install-stamp.json` by hand, so
    `hermes --version` reports the shipped code. Keep its other fields; the
