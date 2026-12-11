@@ -34,7 +34,7 @@
           <template #body="slotProps">
             <span
               v-if="slotProps.node.data.type === 'browser'"
-              class="clickable-icon"
+              class="clickable-icon type-label"
               @click.stop="openUrl(withPreferredSettings(`${slotProps.node.data.hostUrl}/web-browser/`))"
             >
               <i :class="getNodeIcon(slotProps.node)" style="margin-right: 0.5rem;"></i>
@@ -42,7 +42,7 @@
             </span>
             <span
               v-else-if="slotProps.node.data.type === 'worktree'"
-              class="clickable-icon"
+              class="clickable-icon type-label"
               @click.stop="openUrl(withPreferredSettings(`${slotProps.node.data.hostUrl}/file-browser/${slotProps.node.data.name}/${isTutorial(slotProps.node.data.name) ? '?context=tutorial' : ''}`))"
             >
               <i :class="getNodeIcon(slotProps.node)" style="margin-right: 0.5rem;"></i>
@@ -50,7 +50,7 @@
             </span>
             <span
               v-else-if="slotProps.node.data.type === 'ai_model'"
-              class="clickable-icon"
+              class="clickable-icon type-label"
               @click.stop="agentManagerDialog.open(slotProps.node.data.provision_id)"
             >
               <i :class="getNodeIcon(slotProps.node)" style="margin-right: 0.5rem;"></i>
@@ -59,7 +59,7 @@
             <template v-else>
               <span
                 v-if="slotProps.node.data.type === 'sandbox' && slotProps.node.children?.length"
-                class="clickable-icon"
+                class="clickable-icon type-label"
                 @click.stop="expandedKeys[slotProps.node.key] = !expandedKeys[slotProps.node.key]"
               >
                 <i :class="getNodeIcon(slotProps.node)" style="margin-right: 0.5rem;"></i>
@@ -67,6 +67,7 @@
               </span>
               <span
                 v-else
+                class="type-label"
                 :class="{ 'clickable-icon': slotProps.node.data.type === 'database' }"
                 @click.stop="slotProps.node.data.type === 'database' && openDatabasePrompt(slotProps.node.data)"
               >
@@ -3474,6 +3475,10 @@ const onPageChange = (event) => {
 
 .tree-container {
   width: 100%;
+}
+
+.type-label {
+  white-space: nowrap;
 }
 
 .placeholder-container {
