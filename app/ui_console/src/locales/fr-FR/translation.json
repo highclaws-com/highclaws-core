@@ -561,6 +561,7 @@
   "upgrade_info_recreate": "Le bac à sable {name} pourrait être concerné par ces mises à jour. Si cela affecte votre utilisation, sauvegardez vos données puis recréez le bac à sable. Merci de votre compréhension !",
   "dated_breaking_change": "{{time}} : {{change}}",
   "breakingChanges": {
+    "2026-12-11T22:38:18Z": "Passage à Hermes v1.0.2 : les modifications des applications de messagerie s'appliquent sans redémarrer votre agent",
     "2026-12-11T17:30:32Z": "Les prompts de persona se chargent désormais en une seule requête (concerne l’éditeur de prompt de persona)",
     "2026-12-10T21:48:08Z": "Certains manquaient d’espace système, nous avons donc dégagé 5 GiB de plus : les nouveaux bacs à sable en profitent au même prix",
     "2026-12-10T20:02:15Z": "L’utilisation du stockage inclut désormais celle du système (concerne l’espace libre affiché)",

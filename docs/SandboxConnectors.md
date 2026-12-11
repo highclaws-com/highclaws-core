@@ -8,7 +8,7 @@ This document describes how to add a new IM connector provider to the sandbox co
 2. `app/connectors` validates the provider payload, stores the key JSON in PostgreSQL, and derives an `exclusive_key` used to prevent conflicting sandbox bindings.
 3. `app/ui_console` applies selected connectors to a sandbox through `VITE_PROVISION_API_PREFIX`.
 4. `app/rq_provision` validates ownership and reserves connector keys, then sends all requested profiles to the sandbox manager in one job.
-5. `app/sandbox_mgr` replaces connectors in each requested profile's `.env` and restarts the Hermes gateway supervisor program once, not the container.
+5. `app/sandbox_mgr` replaces connectors in each requested profile's `.env` and asks the running Hermes gateway to reconcile that profile's platforms (the `reconcile-platforms` control verb), which starts, rebuilds or stops only the changed IM adapters, without a gateway restart.
 6. `app/ui_console` polls the remote sandbox `/mgr/api/v1/overview` endpoint and displays configured provider icons from the reported connector provider list.
 
 ## UI Console
@@ -97,7 +97,7 @@ elif provider == "Telegram":
 
 Also update `get_configured_connectors()` so configured credentials can be read and cleared for each profile.
 
-`sandbox_mgr` restarts the shared Hermes gateway once after applying all requested profiles, so no extra restart wiring is normally required.
+`sandbox_mgr` asks the running Hermes gateway to reconcile each requested profile after writing its `.env`, so a new provider needs no restart wiring, as long as Hermes builds its adapter from `.env` settings.
 
 ## Sandbox Default Env
 
@@ -141,7 +141,7 @@ PUT /api/v1/sandbox/connectors/{provision_id}
    requests and keys held by another sandbox or a profile outside the request
    with `reload_conflicting_binding`, before calling the manager.
 4. Calls `PUT /mgr/api/v1/reload/connectors` once with an array of `{profile_id, rows}` objects containing full connector records.
-5. The manager clears and replaces each requested profile's connectors, then restarts the gateway once. It shares a lock with agent, persona, and timezone updates.
+5. The manager clears and replaces each requested profile's connectors, and the running gateway applies them without a restart. It shares a lock with agent, persona, and timezone updates.
 6. After success, replaces `SandboxReload` bindings in the same transaction. The binding table's unique constraint rejects duplicate connector bindings.
 
 The connector dialog disables connectors selected by another profile in the
