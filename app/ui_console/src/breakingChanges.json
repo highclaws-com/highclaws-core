@@ -1,5 +1,5 @@
 {
-  "2026-12-10T14:15:31Z": {"affected": ["jfs_mount"]},
+  "2026-12-10T20:02:15Z": {"affected": ["sandbox_mgr"]},
   "2026-11-30T04:48:20Z": {"affected": ["sandbox_mgr"]},
   "2026-11-30T03:52:38Z": {"affected": ["sandbox_mgr"]},
   "2026-11-30T02:36:12Z": {"affected": ["sandbox_env"]},

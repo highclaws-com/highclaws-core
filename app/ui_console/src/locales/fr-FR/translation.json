@@ -561,7 +561,7 @@
   "upgrade_info_recreate": "Le bac à sable {{name}} pourrait être concerné par ces mises à jour. Si cela affecte votre utilisation, sauvegardez vos données puis recréez le bac à sable. Merci de votre compréhension !",
   "dated_breaking_change": "{{time}} : {{change}}",
   "breakingChanges": {
-    "2026-12-10T14:15:31Z": "Le stockage affiche désormais exactement l’espace que vous pouvez utiliser (concerne votre capacité de stockage)",
+    "2026-12-10T20:02:15Z": "L’utilisation du stockage inclut désormais celle du système (concerne l’espace libre affiché)",
     "2026-11-30T04:48:20Z": "Restauration sélective des sauvegardes à la création d’un bac à sable (concerne le démarrage et la restauration)",
     "2026-11-30T03:52:38Z": "Sauvegarde et restauration des bases de données utilisateur (concerne la récupération de bases)",
     "2026-11-30T02:36:12Z": "Meilleure gestion de l’URL du bac à sable pour les liens de l’assistant (concerne les liens vers fichiers, onglets et accueil)",

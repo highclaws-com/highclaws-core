@@ -561,7 +561,7 @@
   "upgrade_info_recreate": "Sandbox {{name}} may be affected by these updates. If they affect your usage, please back up your data and recreate the sandbox. Thanks for understanding!",
   "dated_breaking_change": "{{time}}: {{change}}",
   "breakingChanges": {
-    "2026-12-10T14:15:31Z": "Storage now shows exactly how much space you can use (affects your storage capacity)",
+    "2026-12-10T20:02:15Z": "Storage usage now includes system usage (affects displayed free space)",
     "2026-11-30T04:48:20Z": "Selective backup restore when creating a sandbox (affects startup & backup restore)",
     "2026-11-30T03:52:38Z": "User database backup and restore support (affects database recovery)",
     "2026-11-30T02:36:12Z": "Improved sandbox URL handling for assistant links (affects file, browser & home page links)",

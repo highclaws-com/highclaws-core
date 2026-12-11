@@ -561,7 +561,7 @@
   "upgrade_info_recreate": "El entorno {{name}} podría verse afectado por estas actualizaciones. Si afectan a tu uso, haz una copia de seguridad y vuelve a crear el entorno. ¡Gracias por tu comprensión!",
   "dated_breaking_change": "{{time}}: {{change}}",
   "breakingChanges": {
-    "2026-12-10T14:15:31Z": "El almacenamiento ahora muestra exactamente cuánto espacio puedes usar (afecta a tu capacidad de almacenamiento)",
+    "2026-12-10T20:02:15Z": "El uso de almacenamiento ahora incluye el uso del sistema (afecta al espacio libre mostrado)",
     "2026-11-30T04:48:20Z": "Restauración selectiva de copias al crear un entorno (afecta al inicio y restauración)",
     "2026-11-30T03:52:38Z": "Soporte para copias de seguridad y restauración de bases de datos de usuario (afecta a la recuperación de bases de datos)",
     "2026-11-30T02:36:12Z": "Mejor manejo de la URL del entorno en los enlaces del asistente (afecta a enlaces de archivos, navegador e inicio)",
