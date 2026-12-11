@@ -561,6 +561,7 @@
   "upgrade_info_recreate": "Sandbox {{name}} may be affected by these updates. If they affect your usage, please back up your data and recreate the sandbox. Thanks for understanding!",
   "dated_breaking_change": "{{time}}: {{change}}",
   "breakingChanges": {
+    "2026-12-11T17:30:32Z": "Persona prompts now load in a single request (affects the Persona Prompt editor)",
     "2026-12-10T21:48:08Z": "Some of you ran low on system space, so we squeezed out 5 GiB more: new sandboxes get it for the same price",
     "2026-12-10T20:02:15Z": "Storage usage now includes system usage (affects displayed free space)",
     "2026-11-30T04:48:20Z": "Selective backup restore when creating a sandbox (affects startup & backup restore)",

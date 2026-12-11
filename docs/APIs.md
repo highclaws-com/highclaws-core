@@ -224,7 +224,7 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | **PUT** | `/mgr/api/v1/reload/passwords` | **JWT (Owner)** | Replaces the password manager configs of the given agent profiles. |
 | **GET** | `/mgr/api/v1/timezone` | **JWT (Owner)** | Gets active timezone. |
 | **POST** | `/mgr/api/v1/reload/timezone` | **JWT (Owner)** | Applies new timezone. |
-| **GET** | `/mgr/api/v1/prompt/persona` | **JWT (Owner)** | Gets an agent profile's system prompt. |
+| **GET** | `/mgr/api/v1/prompt/persona` | **JWT (Owner)** | Gets the system prompts of all agent profiles. |
 | **PUT** | `/mgr/api/v1/prompt/persona` | **JWT (Owner)** | Sets the system prompts of the given agent profiles. |
 
 ---

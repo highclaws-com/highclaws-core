@@ -1203,18 +1203,19 @@ const mockAgents = [
   { id: 'agent-research', display_name: 'Researcher' }
 ]
 
-// Persona prompt responses per mock agent, shaped like GET /mgr/api/v1/prompt/persona.
+// Persona prompts of the mock agents, shaped like GET /mgr/api/v1/prompt/persona.
 const mockPersonas = {
-  default: {
-    prompt: 'You are a friendly general-purpose assistant.',
-    word_count: 6,
-    word_limit: 500
-  },
-  'agent-research': {
-    prompt: 'You are a careful researcher who cites sources.',
-    word_count: 8,
-    word_limit: 500
-  }
+  word_limit: 500,
+  items: [
+    {
+      profile_id: 'default',
+      prompt: 'You are a friendly general-purpose assistant.'
+    },
+    {
+      profile_id: 'agent-research',
+      prompt: 'You are a careful researcher who cites sources.'
+    }
+  ]
 }
 
 // Saved persona presets, shaped like the items of GET prompts/persona.
@@ -2392,15 +2393,17 @@ const activeActionItems = computed(() => {
               personaDialog.error = t('err_fetch_agents')
             } else {
               const [personas, presetItems] = await Promise.all([
-                Promise.all(agents.map(agent => fetchPersonaPrompt(agent.id))),
+                fetchPersonaPrompts(),
                 fetchPersonaPresets()
               ])
-              agents.forEach((agent, index) => {
-                personaDialog.prompts[agent.id] = personas[index].prompt || ''
+              agents.forEach(agent => {
+                personaDialog.prompts[agent.id] = personas.items.find(
+                  item => item.profile_id === agent.id
+                ).prompt
               })
               personaDialog.agents = agents
               personaDialog.selectedProfile = agents[0].id
-              personaDialog.wordLimit = personas[0].word_limit
+              personaDialog.wordLimit = personas.word_limit
               const draftPromptOption = {
                 label: t('draft_persona_prompt'),
                 prompt: personaPrompt.value,
@@ -2799,12 +2802,11 @@ const personaDialog = reactive({
   click_off_toast: null
 })
 
-const fetchPersonaPrompt = async (profileId) => {
+const fetchPersonaPrompts = async () => {
   if (isLayoutDebug) {
-    return mockPersonas[profileId]
+    return mockPersonas
   } else {
     const res = await axios.get(`${personaDialog.hostUrl}/mgr/api/v1/prompt/persona`, {
-      params: { profile: profileId },
       headers: { 'Accept': 'application/json' },
       timeout: 5000,
       withCredentials: true
