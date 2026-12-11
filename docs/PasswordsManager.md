@@ -88,7 +88,7 @@ The only route today is for the agent to run the CLIs in its terminal (`bw get p
    password printed as plain text may match no pattern and enter the conversation.
    Reading and using the password inside one local process, without printing it, avoids
    that particular exposure; a dedicated controlled SSH integration is still absent.
-2. **The terminal may not have the tokens.** Neither variable is on Hermes's credential blocklist, so the default profile's terminal probably inherits them. Named profiles load `.env` without putting it into the process environment, and their terminals only receive explicitly allowed (passthrough) variables; neither token is on that list. The agent could still read `~/.hermes/.env` directly. Not tested.
+2. **The terminal never holds the tokens.** Hermes strips both from every process it starts (`OP_SERVICE_ACCOUNT_TOKEN` upstream, `BW_SESSION` by a fork patch). The sandbox's `op` and `bw` wrappers (`app/sandbox_env_default/vault-cli/`) read them from `$HERMES_HOME/.env` and pass them only to the real CLI in `/opt/vault-cli/`. Hermes's own vault backends (`vault.*.binary_path` in `hermes/config.yaml`) and the console login call the real CLIs directly. The agent can still read `~/.hermes/.env`.
 3. **Skill guidance is not enforcement.** The inspected local test sandbox contains
    `credential-vault-handling`, including Bitwarden CLI guidance. Its rules and gaps are
    described below; its presence in that profile does not establish a bundled source skill.

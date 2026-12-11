@@ -107,5 +107,5 @@
   - Never mention git or rollout state: what is staged, unstaged, uncommitted,
   or unpushed; submodule pointers; changes made by others; or whether to
   rebuild images, recreate containers, or restart services.
-  - In assessments, state only problems and required changes. Do not list what
-  is already correct unless explicitly asked.
+  - In assessments and test reports, state only problems and required changes.
+  Do not list what is already correct or expected unless explicitly asked.
