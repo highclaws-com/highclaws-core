@@ -3,6 +3,7 @@ set -eu
 
 exec juicefs mount \
   --no-upload \
+  --io-retries 1 \
   --subdir /lower \
   --backup-meta=0 \
   --cache-dir "${JFS_LOWER:?}" \
