@@ -6,8 +6,8 @@ usage() {
 Usage: $0 --changed-since [BEFORE]
        $0 [--images [--sandbox]] [--cdn] [--notice-worker] [MODULE ...]
 
-  --changed-since [BEFORE]  Print app/ modules changed in BEFORE...HEAD
-                            (default origin/deploy; a non-commit prints all)
+  --changed-since [BEFORE]  Compare app/ modules between BEFORE and HEAD
+                            (default origin/deploy; an unavailable commit prints all)
   --images                  Build and push the image of each MODULE
   --sandbox                 Use sandbox_server.yml instead of swarm_service.yml
   --cdn                     Build and publish the CDN assets of each MODULE
@@ -21,7 +21,10 @@ EOF
 changed_modules() {
     before=${1:-origin/deploy}
     if git rev-parse -q --verify "$before^{commit}" >/dev/null; then
-        git diff --name-only "$before...HEAD" -- app/
+        git diff --name-only "$before" HEAD -- app/
+    # Histories may have diverged. Download the missing commit and compare directly.
+    elif [[ $before != all ]] && git fetch --depth=1 --no-recurse-submodules origin "$before"; then
+        git diff --name-only FETCH_HEAD HEAD -- app/
     else
         git ls-tree --name-only HEAD app/
     fi | cut -d/ -f2 | sort -u
