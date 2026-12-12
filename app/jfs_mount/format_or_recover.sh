@@ -22,6 +22,10 @@ loaded|done)
     echo "Loading mummy metadata to ${JFS_META_LOWER} ..."
     redis_cli -n 1 FLUSHDB
     juicefs load "${JFS_META_LOWER}" /tmp/jfs_metadata.json
+    # The snapshot may still have a pending deletion for file ID 5000.
+    # After restore, JuiceFS may assign ID 5000 to a new file.
+    # Clear pending deletions so background cleanup won't delete the new file.
+    redis_cli -n 1 DEL delfiles
   else
     echo "Formatting new JuiceFS metadata at ${JFS_META_LOWER}..."
     juicefs format \
@@ -38,6 +42,8 @@ loaded|done)
   echo "Loading mummy metadata to ${JFS_META_BKUP:?} ..."
   redis_cli -n 2 FLUSHDB
   juicefs load "${JFS_META_BKUP}" /tmp/jfs_metadata.json
+  # Clear pending deletions in DB 2 for the same reason.
+  redis_cli -n 2 DEL delfiles
   rm -f /tmp/jfs_metadata.json
   redis_cli -n 0 SET jfs_setup loaded
   ;;
