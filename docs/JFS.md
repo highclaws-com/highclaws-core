@@ -16,7 +16,7 @@ upstream JuiceFS does not have a mode that allows normal local writes while
 guaranteeing that newly written blocks are not uploaded to object storage.
 
 The backup layer is `/mnt/jfs-bkup`. It is backed by Redis DB `/2`, uses the
-JuiceFS subdir `/bkup`, and is the only mount that is allowed to upload to R2/S3.
+JuiceFS subdir `/snapshot/bkup`, and is the only mount that is allowed to upload to R2/S3.
 Sandbox services should never write here directly.
 
 The backup service, `sandbox_bkup`, is the bridge between those two layers. It
@@ -42,9 +42,8 @@ stop backing up that sandbox instead of slowing every normal filesystem write.
 Restore is based on the last successful backup, not on the volatile lower layer.
 When a sandbox is moved to a fresh VPS, provisioning attaches the existing bucket
 and passes a presigned `MUMMY_METADATA_URL` for
-`${bucket_key}/mummy/metadata.json`. The new VPS loads that metadata into Redis DB
-`/1`, sees the saved `/bkup` tree, clones it back to `/lower`, and then seeds
-Redis DB `/2` from the same recovered state. After that, `/mnt/jfs` contains the
+`${bucket_key}/mummy/metadata.json`. [Initial filesystem setup](BackupAndRestore.md#initial-filesystem-setup)
+prepares both Redis databases. After that, `/mnt/jfs` contains the
 restored user files and future writes again go through the local no-upload layer.
 
 The important invariants are simple:

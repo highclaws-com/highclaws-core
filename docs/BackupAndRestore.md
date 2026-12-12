@@ -31,7 +31,7 @@ The user-facing `/mnt/jfs` mount uses `/lower` and the custom `--no-upload`
 option. Normal sandbox writes therefore remain local and do not immediately
 generate object-storage traffic.
 
-The `/mnt/jfs-bkup` mount uses `/bkup`, enables writeback, and is allowed to
+The `/mnt/jfs-bkup` mount uses `/snapshot/bkup`, enables writeback, and is allowed to
 upload to S3. Only the backup service writes through this mount.
 
 ## Initial filesystem setup
@@ -40,20 +40,19 @@ Compose starts the JuiceFS services in this order:
 
 1. `jfs_redis` becomes healthy.
 2. `jfs_format_or_recover` formats new metadata or loads a recovery snapshot.
-3. `jfs_init` prepares `/lower` and `/bkup` and copies DB 1 metadata into DB 2.
+3. `jfs_init` prepares the working and backup trees.
 4. `jfs_mount` and `jfs_mount_bkup` mount the runtime filesystems.
 5. `sandbox_bkup` starts after both mounts are healthy.
 
 For a new sandbox, `format_or_recover.sh` formats DB 1 using the assigned S3
-bucket and prefix. For a restored sandbox, it downloads the presigned
-`mummy/metadata.json` snapshot and loads it into DB 1.
+bucket and prefix and copies the empty metadata to DB 2. For a restore, it
+downloads `mummy/metadata.json` once and loads the same `/bkup` tree into both
+databases. If either load fails, the next attempt repeats both loads.
 
-During `jfs_init`, an existing `/bkup` tree is cloned to `/lower`. This makes the
-last durable backup the restored user-facing state. DB 1 is then dumped and
-loaded into DB 2 so both runtime layers begin from the same metadata state.
-
-`jfs_init` refuses to rerun while either runtime JuiceFS mount is active. This
-prevents initialization from flushing or replacing live metadata.
+In DB 2, `jfs_init` moves `/bkup` to `/snapshot/bkup` and clones it to `/lower`.
+This frozen copy keeps references to the restored objects as backups change.
+In DB 1, it renames `/bkup` to `/lower`, so the working quota counts each file
+once. A retry skips completed moves and an already published clone.
 
 ## Periodic backup
 
@@ -67,8 +66,9 @@ Each cycle:
 2. Runs an rsync dry-run from `/mnt/jfs` to `/mnt/jfs-bkup`.
 3. Estimates storage and S3 operation usage.
 4. Skips the backup if quota data is missing, invalid, or would be exceeded.
-5. Runs rsync with `--delete`, making `/bkup` match `/lower`.
-6. Dumps Redis DB 2 metadata.
+5. Runs rsync with `--delete`, making DB 2's `/snapshot/bkup` match DB 1's `/lower`.
+6. Dumps only `/snapshot` from DB 2. JuiceFS makes that directory the snapshot
+   root, so `/snapshot/bkup/disks` becomes `/bkup/disks` and `/lower` is excluded.
 7. Uploads the dump to:
 
    ```text

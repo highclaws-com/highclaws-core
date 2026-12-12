@@ -561,6 +561,7 @@
   "upgrade_info_recreate": "A sandbox {name} pode ser impactada por estas atualizações. Se isso afetar seu uso, faça um backup e recrie a sandbox. Obrigado pela compreensão!",
   "dated_breaking_change": "{{time}}: {{change}}",
   "breakingChanges": {
+    "2026-12-12T19:24:00Z": "Otimizamos o backup de arquivos para acelerar a restauração do sandbox, principalmente se ele tiver muitos arquivos. Em sandboxes antigos, a melhora pode aparecer só a partir da segunda restauração.",
     "2026-12-11T22:38:18Z": "Atualizado para o Hermes v1.0.2: alterações em apps de mensagem valem sem reiniciar seu agente",
     "2026-12-11T17:30:32Z": "Os prompts de persona agora são carregados em uma única solicitação (afeta o editor de prompt de persona)",
     "2026-12-10T21:48:08Z": "Alguns usuários ficaram sem espaço de sistema, então esprememos mais 5 GiB: as novas sandboxes recebem pelo mesmo preço",

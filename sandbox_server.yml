@@ -195,7 +195,9 @@ services:
     entrypoint: ["/bin/sh", "/jfs_mount/format_or_recover.sh"]
     environment:
       - JFS_REDIS_HOST=jfs_redis
-      - JFS_META_URL=redis://jfs_redis:6379/1
+      - JFS_META_LOWER=redis://jfs_redis:6379/1
+      - JFS_META_BKUP=redis://jfs_redis:6379/2
+      - JFS_CAPACITY_GB=${JFS_CAPACITY_GB}
       - JFS_S3_ENDPOINT=${JFS_S3_ENDPOINT}
       - JFS_S3_BUCKET_NAME=${JFS_S3_BUCKET_NAME}
       - JFS_S3_KEY_NAME=${JFS_S3_KEY_NAME}
@@ -225,13 +227,9 @@ services:
       - JFS_REDIS_HOST=jfs_redis
       - JFS_META_LOWER=redis://jfs_redis:6379/1
       - JFS_META_BKUP=redis://jfs_redis:6379/2
-      - JFS_INIT_MOUNT=/mnt/jfs-init
       - JFS_INIT_TEMP_FOLDER=/var/jfs_init_temp
       - DISKS_FOLDER_NAME=${SANDBOX_DISKS_FOLDER_NAME}
       - JFS_READ_CACHE_MB=${JFS_READ_CACHE_MB}
-      - JFS_CAPACITY_GB=${JFS_CAPACITY_GB}
-      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
-      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
     volumes:
       - ${SANDBOX_MNT_ROOT:?}/jfs_init_temp:/var/jfs_init_temp
       - ./app/jfs_mount:/jfs_mount:ro

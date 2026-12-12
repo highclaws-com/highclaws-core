@@ -561,6 +561,7 @@
   "upgrade_info_recreate": "Die Sandbox {name} könnte von diesen Updates betroffen sein. Falls Ihre Nutzung beeinträchtigt ist, sichern Sie bitte Ihre Daten und erstellen Sie die Sandbox neu. Vielen Dank für Ihr Verständnis!",
   "dated_breaking_change": "{{time}}: {{change}}",
   "breakingChanges": {
+    "2026-12-12T19:24:00Z": "Wir haben die Dateisicherung optimiert. Besonders Sandboxes mit vielen Dateien sollten sich schneller wiederherstellen lassen. Bei älteren Sandboxes kann der Vorteil erst ab der zweiten Wiederherstellung spürbar sein.",
     "2026-12-11T22:38:18Z": "Upgrade auf Hermes v1.0.2: Änderungen an Messaging-Apps gelten jetzt ohne Neustart Ihres Agenten",
     "2026-12-11T17:30:32Z": "Persona-Prompts werden jetzt mit einer einzigen Anfrage geladen (betrifft den Persona-Prompt-Editor)",
     "2026-12-10T21:48:08Z": "Manchen wurde der Systemspeicher knapp, also haben wir 5 GiB mehr herausgeholt: Neue Sandboxen erhalten zum gleichen Preis 5 GiB mehr Systemspeicher",

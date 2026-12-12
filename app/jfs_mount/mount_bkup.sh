@@ -13,7 +13,7 @@ mount -o loop "$img" "${JFS_BKUP_LOOP}"
 
 exec juicefs mount \
   --writeback \
-  --subdir /bkup \
+  --subdir /snapshot/bkup \
   --backup-meta=0 \
   --cache-dir "${JFS_BKUP_LOOP}" \
   --buffer-size "${JFS_BUFFER_SIZE_MB:?}" \
