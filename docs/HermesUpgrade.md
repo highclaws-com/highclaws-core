@@ -3,6 +3,10 @@
 Our Hermes fork lives in `app/sandbox_env_default/hermes/fork`, with
 `hermes-origin` pointing to upstream `NousResearch/hermes-agent`.
 
+Do not finish a bump without the install-stamp update at the end: a stale
+`hermes/install-stamp.json` makes `hermes --version` report the old release
+and silently blocks catalog plugins gated on a newer Hermes.
+
 1. Start a new branch from the latest upstream release tag, not from
    `main`/`master`. Name it after the previous branch with today's date,
    e.g. `highclaws-br-2026-1024` -> `highclaws-br-2026-1211`:
@@ -80,9 +84,13 @@ Our Hermes fork lives in `app/sandbox_env_default/hermes/fork`, with
    commits in other modules, e.g. a staged `app/sandbox_mgr` change, until
    the reviewer asks.
 
-8. After the fork commit, update `hermes/install-stamp.json` by hand, so
-   `hermes --version` reports the shipped code. Keep its other fields; the
-   stamp generator in the fork adds fields that change runtime behavior.
+8. After the fork commit, update `hermes/install-stamp.json` in
+   `app/sandbox_env_default` and commit it in that submodule as part of the
+   bump. It must name the fork commit; a stamp left at an older release makes
+   `hermes --version` report that release and blocks catalog plugins gated on
+   a newer Hermes (a `0.21.7` stamp blocked `google`, which needs `>=0.23.6`,
+   after the 1.0.2 bump). Keep its other fields; the stamp generator in the
+   fork adds fields that change runtime behavior.
 
    ```sh
    git rev-parse HEAD                    # "commit"
@@ -91,4 +99,5 @@ Our Hermes fork lives in `app/sandbox_env_default/hermes/fork`, with
    ```
 
    `displayVersion` is `<baseVersion>+<distance>.sandbox`, e.g.
-   `1.0.2+9.sandbox`.
+   `1.0.2+9.sandbox`. The stamp's `commit` must equal `git rev-parse HEAD`
+   in the fork.
