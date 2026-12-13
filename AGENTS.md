@@ -58,6 +58,7 @@
   instances would pick up a change. Prioritize the cleanest correct design.
 - Never create a commit without the user's explicit approval and without first
   satisfying every condition the user specified for that commit.
+- Keep commit messages concise and wrap body lines at 72 characters.
 - For readable duration labels across top-level code and submodules, prefer
   Day.js `duration(value, unit).humanize()` over custom Intl formatting. Accept
   its rounding and locale wording.
