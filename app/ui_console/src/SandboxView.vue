@@ -1274,16 +1274,12 @@ const breakingChangeText = computed(() => upgradeInfoDialog.breakingChanges.map(
 // breakingChanges: {
 //   '2026-11-30': { affected: ['sandbox_mgr'] }, -> show, 11-27 < 11-30
 //   '2026-11-29': { affected: ['sandbox_env'] }, -> hide, 12-01 > 11-29
-//   '2026-11-28': { affected: ['jfs_mount'] }    -> show, oldestVersion 11-27 < 11-28
+//   '2026-11-28': { affected: ['jfs_mount'] }    -> hide, sandbox created 12-01 > 11-28
 // }
-function applicableBreakingChanges(versions) {
-  if (!versions) return []
-  const oldestVersion = Object.values(versions)
-    .map(({ created }) => created)
-    .sort()[0]
+function applicableBreakingChanges(versions, createdAt) {
   return Object.keys(breakingChanges).filter(date =>
     breakingChanges[date].affected.some(service =>
-      (versions[service]?.created ?? oldestVersion) < date
+      Date.parse(versions?.[service]?.created ?? createdAt) < Date.parse(date)
     )
   )
 }
@@ -1465,7 +1461,7 @@ const fetchRemoteOverview = async (hostUrl, provision, upstreamIp, mappedPorts) 
     children, agents, connectors, initializationStatus,
     scheduledUnreadCount, remoteDesktopStatus,
     homepage: ov.data.homepage,
-    breakingChanges: applicableBreakingChanges(ov.data.versions),
+    breakingChanges: applicableBreakingChanges(ov.data.versions, provision.init_timestamp),
     upstream_ip: upstreamIp,
     mapped_ports: mappedPorts
   }
