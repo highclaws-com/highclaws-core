@@ -162,7 +162,7 @@
   "sandbox_tier_option": "{{units}}（{{vcpus}} 个 vCPU，{{memory}} GiB 内存，{{storage}} GiB 工作树）",
   "create_sandbox": "创建沙箱",
   "err_create_sandbox_failed": "创建沙箱失败，请稍后再试。",
-  "patient_wait_sandbox_ready": "沙箱创建可长达 5 分钟，请耐心等待！",
+  "patient_wait_sandbox_ready": "沙箱创建需要 3 到 10 分钟，具体取决于备份大小，请耐心等待！",
   "err_create_worktree_failed": "创建工作树失败，请稍后再试。",
   "err_create_worktree_conflict": "已有同名工作树。",
   "cancel": "取消",

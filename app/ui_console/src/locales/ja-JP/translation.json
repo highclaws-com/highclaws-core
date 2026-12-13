@@ -154,7 +154,7 @@
   "sandbox_tier_option": "{{units}}（{{vcpus}} vCPU、{{memory}} GiB メモリ、{{storage}} GiB ワークツリー）",
   "create_sandbox": "サンドボックスを作成",
   "err_create_sandbox_failed": "サンドボックスの作成に失敗しました。しばらくしてからもう一度お試しください。",
-  "patient_wait_sandbox_ready": "サンドボックスの作成には最大5分かかる場合があります。少々お待ちください！",
+  "patient_wait_sandbox_ready": "サンドボックスの作成には、バックアップのサイズに応じて3〜10分かかります。少々お待ちください！",
   "err_create_worktree_failed": "ワークツリーの作成に失敗しました。しばらくしてからもう一度お試しください。",
   "err_create_worktree_conflict": "この名前のワークツリーはすでに存在します。",
   "cancel": "キャンセル",

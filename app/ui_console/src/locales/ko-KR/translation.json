@@ -162,7 +162,7 @@
   "sandbox_tier_option": "{{units}} (vCPU {{vcpus}}개, 메모리 {{memory}} GiB, 워크트리 {{storage}} GiB)",
   "create_sandbox": "샌드박스 생성",
   "err_create_sandbox_failed": "샌드박스를 생성하지 못했습니다. 나중에 다시 시도해 주세요.",
-  "patient_wait_sandbox_ready": "샌드박스 생성에는 최대 5분이 걸릴 수 있습니다. 잠시만 기다려 주세요!",
+  "patient_wait_sandbox_ready": "샌드박스 생성에는 백업 크기에 따라 3~10분이 걸립니다. 잠시만 기다려 주세요!",
   "err_create_worktree_failed": "워크트리를 생성하지 못했습니다. 나중에 다시 시도해 주세요.",
   "err_create_worktree_conflict": "이 이름의 워크트리가 이미 있습니다.",
   "cancel": "취소",

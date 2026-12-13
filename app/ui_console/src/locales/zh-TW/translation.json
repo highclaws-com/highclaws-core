@@ -162,7 +162,7 @@
   "sandbox_tier_option": "{{units}}（{{vcpus}} 個 vCPU，{{memory}} GiB 記憶體，{{storage}} GiB 工作樹）",
   "create_sandbox": "建立沙箱",
   "err_create_sandbox_failed": "無法建立沙箱，請稍後再試。",
-  "patient_wait_sandbox_ready": "建立沙箱最多可能需要 5 分鐘，請耐心等候！",
+  "patient_wait_sandbox_ready": "建立沙箱需要 3 到 10 分鐘，視備份大小而定，請耐心等候！",
   "err_create_worktree_failed": "無法建立工作樹，請稍後再試。",
   "err_create_worktree_conflict": "已有同名工作樹。",
   "cancel": "取消",

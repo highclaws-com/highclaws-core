@@ -162,7 +162,7 @@
   "sandbox_tier_option": "{{units}} ({{vcpus}} vCPU, {{memory}} GiB Arbeitsspeicher, {{storage}} GiB Worktrees)",
   "create_sandbox": "Sandbox erstellen",
   "err_create_sandbox_failed": "Sandbox konnte nicht erstellt werden. Bitte versuchen Sie es später erneut.",
-  "patient_wait_sandbox_ready": "Die Erstellung der Sandbox kann bis zu 5 Minuten dauern. Bitte haben Sie etwas Geduld!",
+  "patient_wait_sandbox_ready": "Die Erstellung der Sandbox dauert 3 bis 10 Minuten, je nach Größe Ihrer Sicherung. Bitte haben Sie etwas Geduld!",
   "err_create_worktree_failed": "Worktree konnte nicht erstellt werden. Bitte versuchen Sie es später erneut.",
   "err_create_worktree_conflict": "Ein Worktree mit diesem Namen existiert bereits.",
   "cancel": "Abbrechen",

@@ -159,7 +159,7 @@
   "sandbox_tier_option": "{{units}} ({{vcpus}} vCPU, {{memory}} GiB memory, {{storage}} GiB worktrees)",
   "create_sandbox": "Create Sandbox",
   "err_create_sandbox_failed": "Failed to create sandbox, please try again later.",
-  "patient_wait_sandbox_ready": "Creating a sandbox can take up to 5 minutes.",
+  "patient_wait_sandbox_ready": "Creating a sandbox takes 3 to 10 minutes, depending on the size of your backup.",
   "err_create_worktree_failed": "Failed to create worktree, please try again later.",
   "err_create_worktree_conflict": "A worktree with this name already exists.",
   "enter_worktree_name": "Enter a name for the new worktree.",
