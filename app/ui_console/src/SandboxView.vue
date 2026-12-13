@@ -218,9 +218,10 @@
                   <a
                     :href="withPreferredSettings(`${slotProps.node.data.hostUrl}/web-browser/?targetId=${slotProps.node.data.tabIds[idx]}`)"
                     target="_blank"
-                    style="text-decoration: none;"
+                    style="display: flex; color: var(--p-surface-800); text-decoration: none;"
                   >
-                    <img :src="icon" style="width: 14px; height: 14px; border-radius: 2px;" />
+                    <img v-if="icon" :src="icon" style="width: 14px; height: 14px; border-radius: 2px;" />
+                    <i v-else class="pi pi-globe" style="font-size: 14px;"></i>
                   </a>
                 </div>
                 <i v-if="slotProps.node.data.favicons.length < slotProps.node.data.tabCount" class="pi pi-ellipsis-h" style="font-size: 0.8rem; color: var(--p-text-color-secondary); margin-left: 0.125rem;"></i>
@@ -1164,7 +1165,7 @@ const mockNodes = [
     children: [
       { key: '1-ai-model', data: { prompt_tokens_total: 305000, completion_tokens_total: 12000,
         type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-1', hostUrl: 'https://example.com', agents: Array.from({ length: 7 }, (_, id) => ({ id: `preview-${id}`, display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } })), allAgents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }, { id: 'agent-writer', display_name: 'Writer', model_rid: null, model: null }] }, children: [] },
-      { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ok', hostUrl: 'https://example.com', upstream_ip: '203.0.113.11', mapped_ports: { wireguard: 10128 }, tabCount: 1, favicons: [], tabIds: ['mock-b'] } }
+      { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ok', hostUrl: 'https://example.com', upstream_ip: '203.0.113.11', mapped_ports: { wireguard: 10128 }, tabCount: 1, favicons: [''], tabIds: ['mock-b'] } }
     ]
   },
   {
