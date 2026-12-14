@@ -138,7 +138,7 @@
   "rename": "Rename",
   "restart_sandbox": "Restart Sandbox",
   "force_restart": "Force restart",
-  "confirm_restart_prompt_warning": "Unsaved work may be lost.",
+  "confirm_restart_prompt_warning": "Unsaved work may be lost. Force restart takes a few minutes; only use it when your sandbox becomes \"$t(status_unreachable)\".",
   "force_restart_pending": "Force restarting a sandbox takes about 3 to 5 minutes.",
   "confirm_restart_prompt": "Are you sure you want to restart the sandbox <b>{{subject}}</b>?",
   "delete_sandbox": "Back Up and Delete",

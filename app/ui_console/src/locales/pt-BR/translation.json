@@ -141,7 +141,7 @@
   "rename": "Renomear",
   "restart_sandbox": "Reiniciar sandbox",
   "force_restart": "Forçar reinicialização",
-  "confirm_restart_prompt_warning": "O trabalho não salvo pode ser perdido.",
+  "confirm_restart_prompt_warning": "O trabalho não salvo pode ser perdido. A reinicialização forçada leva alguns minutos; use apenas quando o sandbox ficar \"$t(status_unreachable)\".",
   "force_restart_pending": "A reinicialização forçada do sandbox leva cerca de 3 a 5 minutos.",
   "confirm_restart_prompt": "Tem certeza de que deseja reiniciar o sandbox <b>{{subject}}</b>?",
   "delete_sandbox": "Fazer backup e excluir",

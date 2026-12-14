@@ -141,7 +141,7 @@
   "rename": "重命名",
   "restart_sandbox": "重启沙箱",
   "force_restart": "强制重启",
-  "confirm_restart_prompt_warning": "未保存的数据可能会丢失。",
+  "confirm_restart_prompt_warning": "未保存的数据可能会丢失。强制重启需要几分钟，仅在沙箱变为「$t(status_unreachable)」时使用。",
   "force_restart_pending": "沙箱强制重启大约需要 3 到 5 分钟。",
   "confirm_restart_prompt": "确定要重启沙箱 <b>{{subject}}</b> 吗？",
   "delete_sandbox": "备份和删除",

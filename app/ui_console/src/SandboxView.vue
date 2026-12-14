@@ -2035,6 +2035,7 @@ const activeActionItems = computed(() => {
           subject: parentNode.name,
           headerKey: 'delete',
           promptKey: 'confirm_delete_orphan_storage_prompt',
+          warningKey: 'confirm_delete_orphan_storage_prompt_warning',
           apiParams: () => ({
             method: 'delete',
             url: `${provisionApiPrefix}orphan-bkt/${node.data.provision_id}`
@@ -2060,6 +2061,7 @@ const activeActionItems = computed(() => {
           subject: node.data.name,
           headerKey: 'restart_sandbox',
           promptKey: 'confirm_restart_prompt',
+          warningKey: () => confirmDialog.checkbox ? 'confirm_restart_prompt_warning' : null,
           apiParams: () => ({
             method: 'post',
             url: `${provisionApiPrefix}sandbox/restart/${node.key}`,
@@ -2502,6 +2504,7 @@ const activeActionItems = computed(() => {
             subject: node.data.name,
             headerKey: 'delete_database',
             promptKey: 'confirm_delete_database_prompt',
+            warningKey: 'confirm_delete_database_prompt_warning',
             apiParams: {
               method: 'delete',
               url: `${node.data.hostUrl}/mgr/api/v1/db/${node.data.name}`,
@@ -2634,6 +2637,7 @@ const activeActionItems = computed(() => {
             subject: node.data.name,
             headerKey: 'delete_worktree',
             promptKey: 'confirm_remove_prompt',
+            warningKey: 'confirm_remove_prompt_warning',
             apiParams: {
               method: 'delete',
               url: `${node.data.hostUrl}/mgr/api/v1/disk/${node.data.name}`,
@@ -2710,6 +2714,7 @@ const initialConfirmDialogState = {
   error: null,
   headerKey: 'delete_sandbox',
   promptKey: 'confirm_delete_prompt',
+  warningKey: null,
   apiParams: null,
   errorKey: null,
   showPreserveStorageCheckbox: false,
@@ -2721,7 +2726,11 @@ const initialConfirmDialogState = {
 }
 
 const confirmDialog = reactive({ ...initialConfirmDialogState })
-const confirmWarningKey = computed(() => `${confirmDialog.promptKey}_warning`)
+const confirmWarningKey = computed(() => (
+  typeof confirmDialog.warningKey === 'function'
+    ? confirmDialog.warningKey()
+    : confirmDialog.warningKey
+))
 const backup = reactive({
   steps: computed(() => [
     { kind: 'agents', labelKey: 'ai_model' },

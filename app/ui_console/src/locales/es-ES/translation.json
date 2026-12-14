@@ -141,7 +141,7 @@
   "rename": "Cambiar nombre",
   "restart_sandbox": "Reiniciar sandbox",
   "force_restart": "Forzar reinicio",
-  "confirm_restart_prompt_warning": "Se puede perder el trabajo sin guardar.",
+  "confirm_restart_prompt_warning": "Se puede perder el trabajo sin guardar. El reinicio forzado tarda unos minutos; úsalo solo cuando el sandbox esté «$t(status_unreachable)».",
   "force_restart_pending": "El reinicio forzado del sandbox tarda unos 3 a 5 minutos.",
   "confirm_restart_prompt": "¿Seguro que quieres reiniciar el sandbox <b>{{subject}}</b>?",
   "delete_sandbox": "Crear copia de seguridad y eliminar",

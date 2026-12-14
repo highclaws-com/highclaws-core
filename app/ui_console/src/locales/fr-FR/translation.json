@@ -141,7 +141,7 @@
   "rename": "Renommer",
   "restart_sandbox": "Redémarrer la sandbox",
   "force_restart": "Forcer le redémarrage",
-  "confirm_restart_prompt_warning": "Le travail non enregistré peut être perdu.",
+  "confirm_restart_prompt_warning": "Le travail non enregistré peut être perdu. Le redémarrage forcé prend quelques minutes ; utilisez-le uniquement lorsque la sandbox devient « $t(status_unreachable) ».",
   "force_restart_pending": "Le redémarrage forcé de la sandbox prend environ 3 à 5 minutes.",
   "confirm_restart_prompt": "Êtes-vous sûr de vouloir redémarrer la sandbox <b>{{subject}}</b> ?",
   "delete_sandbox": "Sauvegarder et supprimer",
