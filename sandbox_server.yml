@@ -351,6 +351,7 @@ services:
 
   web_browser:
     image: "ghcr.io/highclaws-com/service-web-browser:latest"
+    cgroup_parent: ${SANDBOX_WORKLOAD_SLICE:-}
     build:
       context: ./app/web_browser
       dockerfile: Dockerfile
@@ -831,6 +832,7 @@ services:
 
   search_engine:
     image: "ghcr.io/highclaws-com/service-search-engine:latest"
+    cgroup_parent: ${SANDBOX_WORKLOAD_SLICE:-}
     restart: always
     build:
       context: ./app/search_engine
@@ -922,6 +924,7 @@ services:
 
   sandbox_env:
     image: "ghcr.io/highclaws-com/service-sandbox-env-default:latest"
+    cgroup_parent: ${SANDBOX_WORKLOAD_SLICE:-}
     restart: always
     build:
       context: app/sandbox_env_default

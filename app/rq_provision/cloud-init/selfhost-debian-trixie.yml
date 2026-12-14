@@ -40,6 +40,8 @@ runcmd:
   # Disable swap to prevent disk thrashing and protect the host machine's IO
   - swapoff -a
   - systemctl mask swap.target
+  # Only self-hosted VMs define the slice that systemd-oomd monitors.
+  - echo 'export SANDBOX_WORKLOAD_SLICE=workloads.slice' >> /opt/sandbox/init.env
   # Disable automatic package upgrades to prevent CPU starvation during boot
   - systemctl disable --now apt-daily.timer apt-daily-upgrade.timer
   # Disable affected kernel modules and clear caches to mitigate "Dirty Frag".

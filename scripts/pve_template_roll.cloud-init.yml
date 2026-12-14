@@ -7,8 +7,13 @@ packages:
   - tmux
   - vim
   - conntrack
+  - systemd-oomd
 
 write_files:
+  - path: /etc/systemd/system/workloads.slice
+    content: |
+      [Slice]
+      ManagedOOMMemoryPressure=kill
   - path: /opt/sandbox/config.env
     encoding: b64
     permissions: '0600'
