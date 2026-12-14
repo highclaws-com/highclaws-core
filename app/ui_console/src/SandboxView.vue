@@ -2293,7 +2293,7 @@ const activeActionItems = computed(() => {
               try {
                 await axios.put(`${node.data.hostUrl}/mgr/api/v1/browser`, null, {
                   headers: { 'Accept': 'application/json' },
-                  timeout: 15000,
+                  timeout: 60000,
                   withCredentials: true
                 })
                 /* PUT /mgr/browser returns once containers restart, but the
@@ -2337,7 +2337,7 @@ const activeActionItems = computed(() => {
                   method: 'delete',
                   url: `${node.data.hostUrl}/mgr/api/v1/browser`,
                   headers: { 'Accept': 'application/json' },
-                  timeout: 15000,
+                  timeout: 60000,
                   withCredentials: true
                 },
                 errorKey: 'err_close_browser_failed',
