@@ -561,6 +561,7 @@
   "upgrade_info_recreate": "Sandbox {name} may be impacted by these updates. If they affect your usage, please back up your data and recreate the sandbox. Thanks for understanding!",
   "dated_breaking_change": "{{time}}: {{change}}",
   "breakingChanges": {
+    "2026-12-14T20:14:30Z": "New sandboxes can recover automatically from prolonged low memory, reducing the risk of freezing.",
     "2026-12-12T19:24:00Z": "We optimized file backups so your sandbox should restore faster, especially with many files. Older sandboxes may see the speedup starting with the second restore.",
     "2026-12-11T22:38:18Z": "Upgraded to Hermes v1.0.2: messaging app changes now apply without restarting your agent",
     "2026-12-11T17:30:32Z": "Persona prompts now load in a single request (affects the Persona Prompt editor)",
