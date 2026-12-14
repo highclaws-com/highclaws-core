@@ -98,6 +98,14 @@ def wait_task(prox, node, upid, label):
         time.sleep(1)
 
 
+def restart_vm(pve_ip, pve_node, vmid, **kwargs):
+    prox = connect_pve(pve_ip)
+    vm = prox.nodes(pve_node).qemu(vmid)
+    upid = vm.status.shutdown.post(timeout=20, forceStop=1)
+    wait_task(prox, pve_node, upid, "shutdown")
+    wait_task(prox, pve_node, vm.status.start.post(), "start")
+
+
 def delete_vm(prox, node, vmid):
     status = prox.nodes(node).qemu(vmid).status.current.get()
     if status.get("status") == "running":

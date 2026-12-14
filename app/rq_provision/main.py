@@ -65,7 +65,11 @@ from task_provision_s3       import (
     guard_snapshot_size,
 )
 from task_provision_gce      import task_provision_gce_node, task_teardown_gce_node
-from task_provision_selfhost import task_provision_selfhost_node, task_teardown_selfhost_node
+from task_provision_selfhost import (
+    task_provision_selfhost_node,
+    task_teardown_selfhost_node,
+    restart_vm,
+)
 from task_provision_localhost import task_provision_localhost_node, task_teardown_localhost_node
 from task_provision_proxy    import task_provision_mtls_proxy, task_teardown_mtls_proxy
 
@@ -564,6 +568,39 @@ def require_sandbox_proxy(uid, provision_id):
     if not proxy or 'host' not in proxy:
         raise HTTPException(status_code=400, detail="Proxy URL not established yet.")
     return proxy
+
+
+@app.post("/api/v1/sandbox/restart/{provision_id}")
+def restart_sandbox(
+    provision_id: str,
+    force: bool = Query(default=False),
+    uid: int = Header(alias="X-User-Uid"),
+):
+    res = provision_summary(
+        uid,
+        "Sandbox",
+        ["ProvisionVPS", "ProvisionProxy"],
+        result_src=["ProvisionVPS", "ProvisionProxy"],
+        provision_id=provision_id,
+    )
+    if not res:
+        raise HTTPException(status_code=403, detail="Not authorized or instance not found.")
+
+    if force:
+        task = partial(restart_vm, **res[0]["ProvisionVPS_result"])
+    else:
+        host = res[0]["ProvisionProxy_result"]["host"]
+        task = partial(
+            relay_sandbox_mgr_request,
+            uid,
+            f"https://{host}/mgr/api/v1/restart",
+            "POST",
+        )
+
+    redis_queue = get_redis_queue("default")
+    check_and_guard_workload(redis_queue)
+    job = run_bare_task(redis_queue, task)
+    return {"reload_job_id": job.id}
 
 
 @app.get("/api/v1/sandbox/usage/{provision_id}")

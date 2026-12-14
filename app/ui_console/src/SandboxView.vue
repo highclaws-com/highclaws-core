@@ -698,6 +698,10 @@
       <Dialog v-model:visible="confirmDialog.visible" modal :header="$t(confirmDialog.headerKey)" :style="{ width: '36rem', maxWidth: '90vw' }">
         <div class="flex flex-col gap-4" style="margin-top: 1.5rem;">
           <span style="word-break: break-word; line-height: 1.6;" v-html="$t(confirmDialog.promptKey, { subject: confirmDialog.subject })"></span>
+          <div v-if="confirmDialog.headerKey === 'restart_sandbox'" class="flex items-center gap-2">
+            <Checkbox v-model="confirmDialog.checkbox" inputId="confirm_checkbox" binary />
+            <label for="confirm_checkbox" class="cursor-pointer">{{ $t('force_restart') }}</label>
+          </div>
           <Message
             v-if="i18next.exists(confirmWarningKey)"
             severity="warn" size="small" icon="pi pi-exclamation-triangle"
@@ -2056,20 +2060,16 @@ const activeActionItems = computed(() => {
           subject: node.data.name,
           headerKey: 'restart_sandbox',
           promptKey: 'confirm_restart_prompt',
-          noWait: true,
-          apiParams: {
+          apiParams: () => ({
             method: 'post',
-            url: `${node.data.hostUrl}/mgr/api/v1/restart`,
-            headers: { 'Accept': 'application/json' },
-            timeout: 60000,
-            withCredentials: true
-          },
-          click_off_toast: () => toast.add({
-            severity: 'info',
-            summary: t('info'),
-            detail: t('reload_job_pending'),
-            life: 3000
-          })
+            url: `${provisionApiPrefix}sandbox/restart/${node.key}`,
+            params: confirmDialog.checkbox ? { force: true } : {}
+          }),
+          errorKey: 'reload_job_failed',
+          click_off_toast: (res) => reloadJobToast({
+            pendingKey: confirmDialog.checkbox ? 'force_restart_pending' : 'reload_job_pending',
+            errorKey: 'reload_job_failed'
+          })(res)
         })
       }
     }
@@ -2704,7 +2704,7 @@ const isCreateFormInvalid = () => {
 
 const initialConfirmDialogState = {
   visible: false,
-  noWait: false,
+  checkbox: false,
   subject: '',
   loading: false,
   error: null,
@@ -3113,31 +3113,7 @@ const onDialogConfirmClick = async (dialogState) => {
   )
 
   try {
-    let res
-    if (dialogState.noWait) {
-      const errorKey = dialogState.errorKey || 'reload_job_failed'
-      axios(apiParams)
-        .then(() => {
-          toast.add({
-            severity: 'success',
-            summary: t('success'),
-            detail: t('reload_job_success'),
-            life: 5000
-          })
-          refreshViewList()
-        })
-        .catch(error => {
-          console.error(`Request failed [${apiParams.method?.toUpperCase()} ${apiParams.url}]:`, error)
-          toast.add({
-            severity: 'error',
-            summary: t('error'),
-            detail: parseErrorDetail(error, errorKey),
-            life: 5000
-          })
-        })
-    } else {
-      res = await axios(apiParams)
-    }
+    const res = await axios(apiParams)
 
     setTimeout(() => {
       dialogState.visible = false
