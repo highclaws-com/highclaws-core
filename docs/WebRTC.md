@@ -23,8 +23,8 @@ WebRTC media
 
 Services are defined in `sandbox_server.yml`:
 
-- `web_browser` uses the Neko Xorg/WebRTC stack and replaces its Chromium binary
-  with CloakBrowser.
+- `web_browser` runs Camouwolf on Neko's Xorg display using the container's
+  fonts. See `app/web_browser/entrypoint.py` for the launch settings.
 - `devtool_proxy` uses `network_mode: service:web_browser` and forwards TCP
   `9223` to Chromium's loopback CDP port `9222`.
 - `web_browser_frontend` serves the user-facing controls and talks to CDP through

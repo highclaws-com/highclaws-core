@@ -12,10 +12,10 @@ artifacts; this file is not a substitute for those notices or legal advice.
 | Component | Repository usage | License identified | Principal requirement |
 | --- | --- | --- | --- |
 | Apache Guacamole 1.6.0 and guacd | Base image and copied files in `app/sandbox_mgr`; runtime image in `sandbox_server.yml` | Apache-2.0, with bundled third-party notices | Preserve LICENSE, NOTICE, attribution, and notices for bundled components; mark modified source files. |
-| Neko 3.0.10 | Base image for `app/web_browser` | Apache-2.0 | Preserve copyright, license, and any NOTICE content; mark modified source files. |
-| CloakBrowser wrapper | Source project associated with the browser image | MIT | Preserve the MIT copyright and permission notice when distributing the wrapper or substantial portions. |
-| CloakBrowser compiled Chromium | Copied into `app/web_browser` | Proprietary Binary License 1.3 | No redistribution or customer-facing hosted use without a separate OEM/SaaS agreement. This is not open-source software. |
-| Chromium and ungoogled-chromium components | Included inside the CloakBrowser binary and browser images | BSD-style and multiple component licenses | Preserve Chromium's bundled credits and component notices supplied with the binary. These upstream rights do not override CloakHQ's restrictions on its binary. |
+| Neko | Base image for `app/web_browser` | Apache-2.0 | Preserve copyright, license, and any NOTICE content. Mark modified source files. |
+| Camouwolf | Chromium browser in `app/web_browser`, excluding the bundled fonts | BSD-3-Clause | Reproduce the copyright, license conditions and disclaimer. Do not imply endorsement. |
+| Camouwolf launcher, CamouCore, and their Python dependencies | Browser startup configuration in `app/web_browser` | MIT; Playwright is Apache-2.0 | Preserve the copyright, permission, and NOTICE files installed with each package. |
+| Chromium and its dependencies | Browser image | BSD-style and multiple component licenses | Preserve Chromium's bundled credits and component notices. |
 | Collabora Online 25.04 | `collabora/code` runtime service | MPL-2.0 | Make source of modified MPL-covered files available and preserve notices. Unmodified operation as a separate service does not relicense HighClaws. |
 | Grafana 11.6 | Runtime service | AGPL-3.0-only | If modified and offered over a network, prominently offer corresponding source to users; preserve AGPL notices. |
 | Redis 8.8 | Runtime service | Redis 8 source is offered under AGPL-3.0, SSPL-1.0, or RSALv2 choices | Select and comply with one offered license for the deployed version. AGPL is the compatible open-source choice for this project; provide corresponding source for modifications used over a network. |
@@ -54,7 +54,8 @@ and `LICENSE-axe-core-THIRD-PARTY.txt`.
 - Apache Guacamole: <https://guacamole.apache.org/>
 - Buzz: <https://github.com/block/buzz>
 - Neko: <https://github.com/m1k1o/neko>
-- CloakBrowser: <https://github.com/CloakHQ/CloakBrowser>
+- Camouwolf: <https://github.com/CamouBrowser/camouwolf>
+- CamouCore: <https://github.com/CamouBrowser/camoucore>
 - Collabora Online: <https://github.com/CollaboraOnline/online>
 - Grafana: <https://github.com/grafana/grafana>
 - SeaweedFS: <https://github.com/seaweedfs/seaweedfs>

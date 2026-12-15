@@ -564,6 +564,7 @@
   "upgrade_info_recreate": "Die Sandbox {name} könnte von diesen Updates betroffen sein. Falls Ihre Nutzung beeinträchtigt ist, sichern Sie bitte Ihre Daten und erstellen Sie die Sandbox neu. Vielen Dank für Ihr Verständnis!",
   "dated_breaking_change": "{{time}}: {{change}}",
   "breakingChanges": {
+    "2026-12-15T12:48:30Z": "Der gemeinsame Browser verwendet jetzt Camouwolf. Agenten benötigen das aktualisierte Browser-Tool, um sich zu verbinden.",
     "2026-12-14T20:14:30Z": "Neue Sandboxes erholen sich bei anhaltendem Arbeitsspeichermangel automatisch und frieren dadurch seltener ein.",
     "2026-12-12T19:24:00Z": "Wir haben die Dateisicherung optimiert. Besonders Sandboxes mit vielen Dateien sollten sich schneller wiederherstellen lassen. Bei älteren Sandboxes kann der Vorteil erst ab der zweiten Wiederherstellung spürbar sein.",
     "2026-12-11T22:38:18Z": "Upgrade auf Hermes v1.0.2: Änderungen an Messaging-Apps gelten jetzt ohne Neustart Ihres Agenten",
