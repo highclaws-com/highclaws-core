@@ -564,7 +564,7 @@
   "upgrade_info_recreate": "A sandbox {name} pode ser impactada por estas atualizações. Se isso afetar seu uso, faça um backup e recrie a sandbox. Obrigado pela compreensão!",
   "dated_breaking_change": "{{time}}: {{change}}",
   "breakingChanges": {
-    "2026-12-15T12:48:30Z": "O navegador compartilhado agora usa o Camouwolf. Os agentes precisam da ferramenta de navegação atualizada para se conectar.",
+    "2026-12-15T12:48:30Z": "O navegador compartilhado agora usa o Camouwolf.",
     "2026-12-14T20:14:30Z": "Os novos sandboxes se recuperam automaticamente quando falta memória por muito tempo, reduzindo o risco de travamento.",
     "2026-12-12T19:24:00Z": "Otimizamos o backup de arquivos para acelerar a restauração do sandbox, principalmente se ele tiver muitos arquivos. Em sandboxes antigos, a melhora pode aparecer só a partir da segunda restauração.",
     "2026-12-11T22:38:18Z": "Atualizado para o Hermes v1.0.2: alterações em apps de mensagem valem sem reiniciar seu agente",

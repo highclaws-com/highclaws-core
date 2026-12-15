@@ -564,7 +564,7 @@
   "upgrade_info_recreate": "Le bac à sable {name} pourrait être concerné par ces mises à jour. Si cela affecte votre utilisation, sauvegardez vos données puis recréez le bac à sable. Merci de votre compréhension !",
   "dated_breaking_change": "{{time}} : {{change}}",
   "breakingChanges": {
-    "2026-12-15T12:48:30Z": "Le navigateur partagé utilise désormais Camouwolf. Les agents ont besoin de la mise à jour de l’outil de navigation pour s’y connecter.",
+    "2026-12-15T12:48:30Z": "Le navigateur partagé utilise désormais Camouwolf.",
     "2026-12-14T20:14:30Z": "Les nouvelles sandbox se rétablissent automatiquement en cas de manque de mémoire prolongé, ce qui réduit le risque de blocage.",
     "2026-12-12T19:24:00Z": "Nous avons optimisé la sauvegarde des fichiers pour accélérer la restauration des sandbox, surtout celles qui contiennent beaucoup de fichiers. Pour les anciennes sandbox, le gain peut se voir seulement à partir de la deuxième restauration.",
     "2026-12-11T22:38:18Z": "Passage à Hermes v1.0.2 : les modifications des applications de messagerie s'appliquent sans redémarrer votre agent",
