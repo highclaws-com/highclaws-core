@@ -438,7 +438,7 @@ provision_local_sandbox() {
         -H 'X-User-Uid: 2' \
         -H 'Content-Type: application/json' \
         -X POST \
-        'http://localhost:8000/api/v1/job/sandbox_low_tier1/local-test' \
+        'http://localhost:8000/api/v1/job/sandbox_low_tier1/local-test?timezone=America/Toronto' \
         -d '{}')
     printf '%s\n' "$response"
     node_id=$(jq -er '.node_id' <<<"$response")
