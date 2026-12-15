@@ -933,7 +933,7 @@ services:
       dockerfile: Dockerfile
     environment:
       - LOCAL_SEARCH_CLI_ENDPOINT=http://search_engine:8000
-      - AGENT_BROWSER_CDP=http://web_browser:9223
+      - AGENT_BROWSER_CDP=http://web_browser:9224
       - SANDBOX_ROOT_URL=https://${BOOTSTRAP_NODE_ID:?}.${SANDBOX_CA_DOMAIN:?}
       - SANDBOX_EGRESS_PROXY_URL=socks5h://sandbox_egress_proxy:1080
       - AGENT_BROWSER_IDLE_TIMEOUT_MS=600000

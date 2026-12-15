@@ -1,6 +1,23 @@
+# Chromium rejects CDP requests whose Host names a service, e.g.
+# Host: web_browser:9223 -> 500 "Host header is ... not an IP address or
+# localhost". agent-browser connects by name, so :9224 rewrites the Host to
+# localhost. That rewrite needs gost's HTTP sniffing, which turns a body-less
+# PUT into Transfer-Encoding: chunked; Chromium drops it and gost answers 503,
+# e.g. PUT /json/new. The frontend connects by IP and sandbox_mgr sends
+# Host: localhost, so they use :9223, which forwards bytes unchanged.
 services:
 - name: devtools
   addr: :9223
+  handler:
+    type: tcp
+  listener:
+    type: tcp
+  forwarder:
+    nodes:
+    - name: chromium
+      addr: 127.0.0.1:9222
+- name: devtools-by-name
+  addr: :9224
   handler:
     type: tcp
     metadata:
@@ -9,11 +26,7 @@ services:
     type: tcp
   forwarder:
     nodes:
-    - name: service-name
+    - name: chromium
       addr: 127.0.0.1:9222
-      matcher:
-        rule: Host(`web_browser`)
       http:
         host: localhost
-    - name: direct
-      addr: 127.0.0.1:9222

@@ -26,7 +26,7 @@ Services are defined in `sandbox_server.yml`:
 - `web_browser` runs Camouwolf on Neko's Xorg display using the container's
   fonts. See `app/web_browser/entrypoint.py` for the launch settings.
 - `devtool_proxy` uses `network_mode: service:web_browser` and forwards TCP
-  `9223` to Chromium's loopback CDP port `9222`.
+  `9223` and `9224` to Chromium's loopback CDP port `9222`.
 - `web_browser_frontend` serves the user-facing controls and talks to CDP through
   `web_browser:9223`.
 
@@ -92,11 +92,12 @@ SRTP, and SCTP traffic directly to that address and port.
 - `POST /web-browser/api/color-scheme`
 - `POST /web-browser/api/language`
 
-Chromium rejects CDP requests whose `Host` header names a service. For requests
-to `web_browser`, `devtool_proxy` rewrites the header, e.g.
-`Host: web_browser:9223` -> `Host: localhost`, and passes requests to an IP
-unchanged; see `app/devtool_proxy/gost.yaml`. The managed policy keeps DevTools
-available for these page-level sessions.
+Chromium rejects CDP requests whose `Host` header names a service. On `9223`,
+`devtool_proxy` forwards bytes unchanged, so the frontend connects by the
+resolved IP and `sandbox_mgr` sends `Host: localhost`. On `9224`, used by
+`agent-browser`, it rewrites the header, e.g. `Host: web_browser:9224` ->
+`Host: localhost`; see `app/devtool_proxy/gost.yaml`. The managed policy keeps
+DevTools available for these page-level sessions.
 
 ## WebRTC port allocation
 
