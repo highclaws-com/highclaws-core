@@ -92,10 +92,11 @@ SRTP, and SCTP traffic directly to that address and port.
 - `POST /web-browser/api/color-scheme`
 - `POST /web-browser/api/language`
 
-The frontend and `agent-browser` use the resolved IP of `web_browser` for
-both CDP discovery and the WebSocket connection. Chromium rejects `Host`
-headers containing a service name. The managed policy keeps DevTools available
-for these page-level sessions.
+Chromium rejects CDP requests whose `Host` header names a service. For requests
+to `web_browser`, `devtool_proxy` rewrites the header, e.g.
+`Host: web_browser:9223` -> `Host: localhost`, and passes requests to an IP
+unchanged; see `app/devtool_proxy/gost.yaml`. The managed policy keeps DevTools
+available for these page-level sessions.
 
 ## WebRTC port allocation
 
@@ -130,7 +131,7 @@ Check CDP through the production frontend container:
 ```bash
 docker compose -f sandbox_server.yml -p "$BOOTSTRAP_NODE_ID" \
   exec web_browser_frontend \
-  wget -qO- --header='Host: localhost' http://web_browser:9223/json/version
+  wget -qO- http://web_browser:9223/json/version
 ```
 
 Inspect Neko logs:

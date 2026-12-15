@@ -1,0 +1,19 @@
+services:
+- name: devtools
+  addr: :9223
+  handler:
+    type: tcp
+    metadata:
+      sniffing: true
+  listener:
+    type: tcp
+  forwarder:
+    nodes:
+    - name: service-name
+      addr: 127.0.0.1:9222
+      matcher:
+        rule: Host(`web_browser`)
+      http:
+        host: localhost
+    - name: direct
+      addr: 127.0.0.1:9222

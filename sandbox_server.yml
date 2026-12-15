@@ -425,7 +425,9 @@ services:
     image: gogost/gost:3.3.1
     restart: always
     network_mode: service:web_browser
-    command: -L tcp://:9223/127.0.0.1:9222
+    command: -C /etc/gost/gost.yaml
+    volumes:
+      - ./app/devtool_proxy/gost.yaml:/etc/gost/gost.yaml:ro
     depends_on:
       - web_browser
     labels:
