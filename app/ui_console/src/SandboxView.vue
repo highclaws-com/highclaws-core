@@ -653,17 +653,47 @@
             :host-url="backup.dialog.hostUrl" :kind="backup.dialog.kind"
             :file-browser-url="withPreferredSettings(`${backup.dialog.hostUrl}/file-browser/`)"
           >
-            <div class="backup-actions flex flex-wrap items-center gap-2 mt-6">
-              <div v-if="backup.dialog.kind !== 'browser'" class="flex items-center gap-2">
-                <label for="auto_backup_switch">{{ $t('auto_backup') }}</label>
-                <ToggleSwitch
-                  inputId="auto_backup_switch"
-                  class="shrink-0"
-                  :model-value="backup.dialog.autoBackupEnabled"
-                  :disabled="backup.dialog.autoBackupLoading"
-                  @update:model-value="backup.requestAutoBackup($event)"
+            <div class="flex flex-col gap-4 mt-6">
+              <div v-if="backup.dialog.hasAutoSwitch" class="flex items-center gap-2">
+                <Checkbox
+                  inputId="auto_backup_checkbox"
+                  binary
+                  :model-value="backup.dialog.settings?.enabled"
+                  :disabled="!backup.dialog.settings || backup.dialog.settingsLoading"
+                  @update:model-value="backup.requestSettings({ enabled: $event })"
+                />
+                <label for="auto_backup_checkbox">{{ $t('auto_backup') }}</label>
+              </div>
+              <Button
+                :label="$t('advanced_options')"
+                :icon="backup.dialog.advanced ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+                text
+                severity="secondary"
+                size="small"
+                style="align-self: flex-start"
+                @click="backup.dialog.advanced = !backup.dialog.advanced"
+              />
+              <div
+                v-for="field in backup.dialog.fields"
+                v-show="backup.dialog.advanced"
+                :key="field.name"
+                class="flex flex-col gap-1"
+              >
+                <label :for="`backup_${field.name}`">{{ $t(`backup_${field.name}`, { min: field.min, max: field.max }) }}</label>
+                <InputNumber
+                  :inputId="`backup_${field.name}`"
+                  :model-value="backup.dialog.settings?.[field.name]"
+                  :min="field.min" :max="field.max" :step="field.step"
+                  :maxFractionDigits="field.fractionDigits"
+                  :allowEmpty="false"
+                  :disabled="backup.dialog.settingsDisabled"
+                  showButtons
+                  fluid
+                  @update:model-value="backup.requestSettings({ [field.name]: $event })"
                 />
               </div>
+            </div>
+            <div class="backup-actions flex flex-wrap items-center gap-2 mt-6">
               <Button
                 :label="$t('trigger_backup')"
                 icon="pi pi-save"
@@ -1026,6 +1056,7 @@ import Textarea from 'primevue/textarea'
 import Select from 'primevue/select'
 import SelectButton from 'primevue/selectbutton'
 import Checkbox from 'primevue/checkbox'
+import InputNumber from 'primevue/inputnumber'
 import Dialog from 'primevue/dialog'
 import Stepper from 'primevue/stepper'
 import StepList from 'primevue/steplist'
@@ -2441,10 +2472,7 @@ const activeActionItems = computed(() => {
         key: 'backup_agents',
         label: t('backup_agents'),
         icon: 'pi pi-save',
-        command: () => {
-          backup.openProfileDialog('agents', node.data.hostUrl)
-          backup.requestAutoBackup(null)
-        }
+        command: () => backup.openDialog('agents', node.data.hostUrl)
       },
       { key: 'sep', separator: true },
       {
@@ -2488,10 +2516,7 @@ const activeActionItems = computed(() => {
         key: 'backup_databases',
         label: t('backup_databases'),
         icon: 'pi pi-save',
-        command: () => {
-          backup.openProfileDialog('databases', node.data.hostUrl)
-          backup.requestAutoBackup(null)
-        }
+        command: () => backup.openDialog('databases', node.data.hostUrl)
       },
       { key: 'sep', separator: true },
       {
@@ -2543,7 +2568,7 @@ const activeActionItems = computed(() => {
         key: 'backup_browser',
         label: t('backup_browser'),
         icon: 'pi pi-save',
-        command: () => backup.openProfileDialog('browser', node.data.hostUrl)
+        command: () => backup.openDialog('browser', node.data.hostUrl)
       },
       { key: 'sep', separator: true },
       {
@@ -2625,6 +2650,12 @@ const activeActionItems = computed(() => {
           timeout: 15000,
           withCredentials: true
         }))
+      },
+      {
+        key: 'backup_jfs',
+        label: t('backup_jfs'),
+        icon: 'pi pi-save',
+        command: () => backup.openDialog('jfs', node.data.hostUrl)
       },
       { key: 'sep', separator: true },
       {
@@ -2748,33 +2779,48 @@ const backup = reactive({
   )),
   dialog: {
     visible: false, kind: 'agents', hostUrl: '', headerKey: 'backup_agents',
-    // Whether agents are backed up automatically; null while loading.
-    autoBackupEnabled: null,
-    autoBackupLoading: false
+    // Backup settings of the kind, e.g. { enabled, interval_hours, retention }; null while loading.
+    settings: null,
+    settingsLoading: false,
+    advanced: false,
+    hasAutoSwitch: computed(() => ['agents', 'databases'].includes(backup.dialog.kind)),
+    fields: computed(() => [
+      { name: 'interval_hours', min: 1, max: 170, step: 0.5, fractionDigits: 2, kinds: ['agents', 'databases', 'jfs'] },
+      { name: 'retention', min: 1, max: 5, step: 1, fractionDigits: 0, kinds: ['agents', 'browser', 'databases'] }
+    ].filter(({ kinds }) => kinds.includes(backup.dialog.kind))),
+    settingsDisabled: computed(() => (
+      !backup.dialog.settings || backup.dialog.settingsLoading ||
+      (backup.dialog.hasAutoSwitch && !backup.dialog.settings.enabled)
+    ))
   },
-  openProfileDialog(kind, hostUrl) {
+  openDialog(kind, hostUrl) {
     Object.assign(backup.dialog, {
       kind,
       hostUrl,
       headerKey: `backup_${kind}`,
-      autoBackupEnabled: null,
+      settings: null,
+      advanced: false,
       visible: true
     })
+    backup.requestSettings(null)
   },
-  // requestAutoBackup(null) reads the switch; requestAutoBackup(false) turns it off.
-  async requestAutoBackup(enabled) {
-    backup.dialog.autoBackupLoading = true
+  // requestSettings(null) reads the settings; requestSettings({ retention: 5 }) changes one.
+  async requestSettings(change) {
+    backup.dialog.settingsLoading = true
     try {
+      const settings = change && { ...backup.dialog.settings, ...change }
       if (isLayoutDebug) {
-        backup.dialog.autoBackupEnabled = enabled ?? true
+        backup.dialog.settings = settings ?? { enabled: true, interval_hours: 6, retention: 3 }
       } else {
         const res = await axios({
-          method: enabled === null ? 'get' : 'put',
-          url: `${backup.dialog.hostUrl}/mgr/api/v1/${backup.dialog.kind}/auto-backup`,
-          data: { enabled },
+          method: change ? 'put' : 'get',
+          url: backup.dialog.kind === 'jfs'
+            ? `${backup.dialog.hostUrl}/backup/api/v1/auto-backup`
+            : `${backup.dialog.hostUrl}/mgr/api/v1/${backup.dialog.kind}/auto-backup`,
+          data: settings,
           withCredentials: true
         })
-        backup.dialog.autoBackupEnabled = res.data.enabled
+        backup.dialog.settings = res.data
       }
     } catch (e) {
       console.error('Auto backup request failed:', e)
@@ -2782,7 +2828,7 @@ const backup = reactive({
         severity: 'error', summary: t('error'), detail: t('err_auto_backup'), life: 5000
       })
     } finally {
-      backup.dialog.autoBackupLoading = false
+      backup.dialog.settingsLoading = false
     }
   }
 })
