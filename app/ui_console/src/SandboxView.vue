@@ -687,9 +687,11 @@
                   :maxFractionDigits="field.fractionDigits"
                   :allowEmpty="false"
                   :disabled="backup.dialog.settingsDisabled"
+                  :readonly="backup.dialog.settingsLoading"
                   showButtons
                   fluid
-                  @update:model-value="backup.requestSettings({ [field.name]: $event })"
+                  @update:model-value="$event !== null && $event !== backup.dialog.settings[field.name]
+                    && backup.requestSettings({ [field.name]: $event })"
                 />
               </div>
             </div>
@@ -2789,7 +2791,7 @@ const backup = reactive({
       { name: 'retention', min: 1, max: 5, step: 1, fractionDigits: 0, kinds: ['agents', 'browser', 'databases'] }
     ].filter(({ kinds }) => kinds.includes(backup.dialog.kind))),
     settingsDisabled: computed(() => (
-      !backup.dialog.settings || backup.dialog.settingsLoading ||
+      !backup.dialog.settings ||
       (backup.dialog.hasAutoSwitch && !backup.dialog.settings.enabled)
     ))
   },
