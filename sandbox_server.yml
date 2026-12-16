@@ -376,7 +376,18 @@ services:
       - NEKO_SERVER_PATH_PREFIX=/web-browser-webrtc/
       - NEKO_SERVER_PROXY=true
       - NEKO_WEBRTC_NAT1TO1=${SANDBOX_PUBLIC_IP}
-      - NEKO_DESKTOP_SCREEN=1280x720@6
+      - NEKO_DESKTOP_SCREEN=1280x720@15
+      - >-
+        NEKO_CAPTURE_VIDEO_PIPELINE=ximagesrc display-name={display}
+        show-pointer=false use-damage=false
+        ! capsfilter caps=video/x-raw,framerate=15/1 name=framerate
+        ! videoconvert
+        ! queue max-size-buffers=1 max-size-time=0 max-size-bytes=0 leaky=downstream
+        ! vp8enc name=encoder target-bitrate=1996800 cpu-used=4 end-usage=cbr
+        threads=4 deadline=1 undershoot=95 buffer-size=12288
+        buffer-initial-size=6144 buffer-optimal-size=9216
+        keyframe-max-dist=25 min-quantizer=4 max-quantizer=20
+        ! appsink name=appsink
       - NEKO_MEMBER_MULTIUSER_USER_PASSWORD=admin
       - NEKO_MEMBER_MULTIUSER_ADMIN_PASSWORD=admin
       - NEKO_WEBRTC_EPR=${SANDBOX_WEBRTC_EPR} # WebRTC Ephemeral Port Range
