@@ -110,3 +110,11 @@
   rebuild images, recreate containers, or restart services.
   - In assessments and test reports, state only problems and required changes.
   Do not list what is already correct or expected unless explicitly asked.
+
+# Review Flow
+- Split a change into coherent parts. A part works on its own and may span
+  several files and hunks.
+- Stage one part at a time in topological dependency order: a part comes
+  after the parts it uses. The user reviews the staged part, then asks for the
+  next one; stage the next part only when asked.
+- Keep each turn focused on the current part, and answer briefly.
