@@ -207,16 +207,16 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | **PUT** | `/mgr/api/v1/browser/egress-switch` | **JWT (Owner)** | Enables browser egress through the registered client SOCKS proxy. |
 | **DELETE** | `/mgr/api/v1/browser/egress-switch` | **JWT (Owner)** | Disables client-routed browser egress. |
 | **GET** | `/mgr/api/v1/backups` | **JWT (Owner)** | Lists profile backups newest first as `{name, timestamp}` objects; `timestamp` is the file's UTC modification time. Requires `kind=agents` or `kind=browser`; optional `recent_k` limits the returned array (default and maximum 10, minimum 0). |
-| **PUT** | `/mgr/api/v1/browser/backup` | **JWT (Owner)** | Backs up the browser profile to `browser-profile.bkup.<YYYYMMDD-HHMMSS>.zip` in the worktrees root, and keeps only the newest `retention` backups (default 3). A running browser is stopped during the backup and started again afterwards. Returns `202` if the backup is still running after 10s (it continues), `409` if a previous one is still running. |
+| **PUT** | `/mgr/api/v1/browser/backup` | **JWT (Owner)** | Backs up the browser profile to `browser-profile.bkup.<YYYYMMDD-HHMMSS>.zip` in the worktrees root, and keeps only the newest `retention` backups (see `auto-backup`). A running browser is stopped during the backup and started again afterwards. Returns `202` if the backup is still running after 10s (it continues), `409` if a previous one is still running. |
 | **PUT** | `/mgr/api/v1/browser/restore` | **JWT (Owner)** | Replaces the browser profile with the backup zip `name` in the worktrees root. A running browser is stopped during the restore and started again afterwards. |
 | **POST** | `/mgr/api/v1/db/{name}` | **JWT (Owner)** | Creates a user Postgres database and credentials. The default per-sandbox limit is two databases. |
 | **DELETE**| `/mgr/api/v1/db/{name}` | **JWT (Owner)** | Deletes user Postgres database. |
 | **GET** | `/mgr/api/v1/db` | **JWT (Owner)** | Lists custom databases. |
 | **GET** | `/mgr/api/v1/agents` | **JWT (Owner)** | Lists agent profiles. |
 | **PUT** | `/mgr/api/v1/reload/agents` | **JWT (Owner)** | Reconciles all agent profiles and model assignments. |
-| **PUT** | `/mgr/api/v1/agents/backup` | **JWT (Owner)** | Backs up all agent profiles to `agents-profile.bkup.<YYYYMMDD-HHMMSS>.zip` in the worktrees root, and keeps only the newest 3 backups. Returns `202` if the backup is still running after 10s (it continues), `409` if a previous one is still running. |
-| **GET** | `/mgr/api/v1/agents/auto-backup` | **JWT (Owner)** | Returns whether the periodic agent profile backup is enabled. |
-| **PUT** | `/mgr/api/v1/agents/auto-backup` | **JWT (Owner)** | Turns the periodic agent profile backup on or off (`enabled`). |
+| **PUT** | `/mgr/api/v1/agents/backup` | **JWT (Owner)** | Backs up all agent profiles to `agents-profile.bkup.<YYYYMMDD-HHMMSS>.zip` in the worktrees root, and keeps only the newest `retention` backups (see `auto-backup`). Returns `202` if the backup is still running after 10s (it continues), `409` if a previous one is still running. |
+| **GET** | `/mgr/api/v1/{kind}/auto-backup` | **JWT (Owner)** | Returns the backup settings of `kind` (`agents`, `browser` or `databases`): `enabled`, `interval_hours` (default 6) and `retention` (default 3). The browser has no scheduled backup, so only its `retention` applies. |
+| **PUT** | `/mgr/api/v1/{kind}/auto-backup` | **JWT (Owner)** | Replaces the backup settings of `kind`; `interval_hours` is 1-170 and `retention` is 1-5. |
 | **PUT** | `/mgr/api/v1/agents/restore` | **JWT (Owner)** | Restores all agent profiles from the backup zip `name` in the worktrees root, and removes every agent's model and messaging apps. The agents are stopped while the restore runs. |
 | **GET** | `/mgr/api/v1/connectors` | **JWT (Owner)** | Lists an agent profile's connector configs. |
 | **PUT** | `/mgr/api/v1/reload/connectors` | **JWT (Owner)** | Replaces the connector configs of the given agent profiles. |
@@ -455,6 +455,8 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | :--- | :--- | :--- | :--- |
 | **GET** | `/backup/api/v1/last_time` | **JWT (Owner)** | Returns start/finish timestamps of the last backup run, and quota warnings. |
 | **POST** | `/backup/api/v1/trigger` | **JWT (Owner)** | Explicitly wakes the backup daemon worker thread to start backup. |
+| **GET** | `/backup/api/v1/auto-backup` | **JWT (Owner)** | Returns `interval_hours` between file backups (default 6). |
+| **PUT** | `/backup/api/v1/auto-backup` | **JWT (Owner)** | Sets `interval_hours` between file backups (1-170). |
 
 ---
 

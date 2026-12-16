@@ -56,9 +56,9 @@ once. A retry skips completed moves and an already published clone.
 
 ## Periodic backup
 
-`sandbox_bkup` runs once when it starts and then waits
-`SANDBOX_BKUP_INTERVAL_HOURS`, which defaults to four hours. It can also be
-triggered through `POST /api/v1/trigger` or `SIGUSR1`.
+`sandbox_bkup` runs when `interval_hours` (`PUT /api/v1/auto-backup`, default
+6) have passed since the last run. It can also be triggered through
+`POST /api/v1/trigger` or `SIGUSR1`.
 
 Each cycle:
 

@@ -20,7 +20,7 @@ JuiceFS subdir `/snapshot/bkup`, and is the only mount that is allowed to upload
 Sandbox services should never write here directly.
 
 The backup service, `sandbox_bkup`, is the bridge between those two layers. It
-runs forever, normally every 4 hours, and syncs the current `/mnt/jfs` state into
+runs forever, every 6 hours by default, and syncs the current `/mnt/jfs` state into
 `/mnt/jfs-bkup`. After the sync, it dumps the backup metadata from Redis DB `/2`
 and uploads it to:
 
