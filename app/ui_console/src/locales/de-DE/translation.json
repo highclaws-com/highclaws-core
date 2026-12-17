@@ -568,6 +568,7 @@
   "upgrade_info_recreate": "Die Sandbox {name} könnte von diesen Updates betroffen sein. Falls Ihre Nutzung beeinträchtigt ist, sichern Sie bitte Ihre Daten und erstellen Sie die Sandbox neu. Vielen Dank für Ihr Verständnis!",
   "dated_breaking_change": "{{time}}: {{change}}",
   "breakingChanges": {
+    "2026-12-17T04:46:35Z": "Agenten komprimieren lange Chats jetzt standardmäßig ab 256K Tokens, für schnellere Antworten.",
     "2026-12-16T20:50:35Z": "Sicherungsintervall und Anzahl der aufbewahrten Sicherungen sind jetzt einstellbar; automatische Sicherungen laufen standardmäßig alle 6 Stunden.",
     "2026-12-15T12:48:30Z": "Der gemeinsame Browser verwendet jetzt Camouwolf.",
     "2026-12-14T20:14:30Z": "Neue Sandboxes erholen sich bei anhaltendem Arbeitsspeichermangel automatisch und frieren dadurch seltener ein.",

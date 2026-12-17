@@ -568,6 +568,7 @@
   "upgrade_info_recreate": "Le bac à sable {name} pourrait être concerné par ces mises à jour. Si cela affecte votre utilisation, sauvegardez vos données puis recréez le bac à sable. Merci de votre compréhension !",
   "dated_breaking_change": "{{time}} : {{change}}",
   "breakingChanges": {
+    "2026-12-17T04:46:35Z": "Les agents compressent désormais les longues discussions à partir de 256K tokens par défaut, pour répondre plus vite.",
     "2026-12-16T20:50:35Z": "L’intervalle de sauvegarde et le nombre de sauvegardes conservées sont désormais réglables ; les sauvegardes auto ont lieu toutes les 6 heures par défaut.",
     "2026-12-15T12:48:30Z": "Le navigateur partagé utilise désormais Camouwolf.",
     "2026-12-14T20:14:30Z": "Les nouvelles sandbox se rétablissent automatiquement en cas de manque de mémoire prolongé, ce qui réduit le risque de blocage.",

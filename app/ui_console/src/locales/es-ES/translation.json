@@ -568,6 +568,7 @@
   "upgrade_info_recreate": "El entorno {name} podría verse impactado por estas actualizaciones. Si afectan a tu uso, haz una copia de seguridad y vuelve a crear el entorno. ¡Gracias por tu comprensión!",
   "dated_breaking_change": "{{time}}: {{change}}",
   "breakingChanges": {
+    "2026-12-17T04:46:35Z": "Los agentes ahora comprimen los chats largos a partir de 256K tokens por defecto, para responder más rápido.",
     "2026-12-16T20:50:35Z": "Ahora puedes configurar el intervalo de respaldo y cuántas copias conservar; los respaldos automáticos se ejecutan cada 6 horas por defecto.",
     "2026-12-15T12:48:30Z": "El navegador compartido ahora usa Camouwolf.",
     "2026-12-14T20:14:30Z": "Los nuevos sandboxes se recuperan automáticamente si falta memoria durante mucho tiempo, lo que reduce el riesgo de bloqueo.",

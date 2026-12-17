@@ -568,6 +568,7 @@
   "upgrade_info_recreate": "Sandbox {name} may be impacted by these updates. If they affect your usage, please back up your data and recreate the sandbox. Thanks for understanding!",
   "dated_breaking_change": "{{time}}: {{change}}",
   "breakingChanges": {
+    "2026-12-17T04:46:35Z": "Agents now compress long chats at 256K tokens by default, for faster replies.",
     "2026-12-16T20:50:35Z": "Backup intervals and the number of backups to keep are now configurable, and auto backups run every 6 hours by default.",
     "2026-12-15T12:48:30Z": "The shared browser now uses Camouwolf.",
     "2026-12-14T20:14:30Z": "New sandboxes can recover automatically from prolonged low memory, reducing the risk of freezing.",
