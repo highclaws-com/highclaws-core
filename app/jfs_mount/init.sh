@@ -87,6 +87,14 @@ prepare_trees() {
 
   # DB 1: /bkup -> /lower
   prepare_tree "$LOWER_MOUNT" "$LOWER_MOUNT/lower"
+
+  # The snapshot was dumped before its run touched the finish marker, but
+  # that run did finish, so its start time becomes the finish time, e.g.
+  #   start 09:00, finish 03:05 -> finish 09:00
+  if [ -f "$BKUP_MOUNT/snapshot/bkup/last-backup-start.timestamp" ]; then
+    mv "$BKUP_MOUNT/snapshot/bkup/last-backup-start.timestamp" \
+      "$BKUP_MOUNT/snapshot/bkup/last-backup-finish.timestamp"
+  fi
 }
 
 if [ "$(redis_cli -n 0 GET jfs_setup)" = loaded ]; then
