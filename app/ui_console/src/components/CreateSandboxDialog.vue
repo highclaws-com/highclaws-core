@@ -44,6 +44,22 @@
         </Message>
       </div>
 
+      <div v-if="form.initializing || form.orphanBkts.length > 0" class="flex flex-col gap-1">
+        <label for="create_sandbox_backup">{{ $t('attach_orphan_bkt') }}</label>
+        <Select
+          id="create_sandbox_backup"
+          v-model="form.orphanBktProvisionId"
+          :options="form.orphanBkts"
+          :loading="form.initializing"
+          :disabled="form.initializing"
+          optionLabel="name"
+          optionValue="provision_id"
+          :placeholder="$t('select_orphan_bkt')"
+          class="w-full"
+          showClear
+        />
+      </div>
+
       <div class="flex flex-col gap-1">
         <label for="create_sandbox_model">{{ $t('select_initial_model') }}</label>
         <Select
@@ -111,22 +127,6 @@
         >
           {{ $t('free_model_notice') }}
         </small>
-      </div>
-
-      <div v-if="form.initializing || form.orphanBkts.length > 0" class="flex flex-col gap-1">
-        <label for="create_sandbox_backup">{{ $t('attach_orphan_bkt') }}</label>
-        <Select
-          id="create_sandbox_backup"
-          v-model="form.orphanBktProvisionId"
-          :options="form.orphanBkts"
-          :loading="form.initializing"
-          :disabled="form.initializing"
-          optionLabel="name"
-          optionValue="provision_id"
-          :placeholder="$t('select_orphan_bkt')"
-          class="w-full"
-          showClear
-        />
       </div>
 
       <div
