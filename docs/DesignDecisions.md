@@ -50,3 +50,39 @@ with one WebRTC viewer about 127 ms away:
 - **The capture rate is set as a full GStreamer pipeline.** Setting only
   `fps` in Neko's pipeline config makes Neko write `target-bitrate` as
   `1.9968e+06`, and the encoder does not start.
+
+## Compress Agent Context At 256K Tokens
+
+Agents keep each model's official `model.context_length`, but the Hermes
+template caps the compression trigger with `compression.threshold_tokens`
+(`app/sandbox_env_default/hermes/config.yaml`). Hermes compresses at the lower
+of that cap and its ratio threshold: 50% of the window, or 75% below 512K. So
+a 1M model compresses at 256K instead of about 524K, and windows below about
+341K are unaffected.
+
+A user on `deepseek-flash` kept one Telegram session for weeks until each
+request carried about 455K tokens. Nothing failed, but replies took up to
+22 minutes, and the status line `⏳ Working — 9 min — waiting for stream
+response (173s, post_chunk)` read as an error, so the user switched models.
+
+The cause is the upstream prompt cache: a call that hits it takes 5–25s, but
+a miss reprocesses the whole prompt. Every call re-sends the conversation, so a
+reply of a dozen tool steps pays for every miss along the way. Misses by input size, from
+about 12K `deepseek-flash` calls in that sandbox's logs:
+
+| Input tokens | Miss p90 | Miss max |
+|---|---|---|
+| 150–300K | 24–44s | 61–109s |
+| 300–350K | 101s | 183s |
+| 450–500K | 158s | 274s |
+
+- **Below about 300K, misses stay tolerable.** 256K stays under that line.
+- **A longer stall timeout does not help.** No call hit Hermes's 300s stale
+  limit; the wait is upstream prefill.
+- **Other harnesses landed nearby** (December 2026): the Anthropic API
+  compacts at 150K by default, Codex at about 245K on its 272K window, and
+  Claude Code moved its 1M models from about 967K to about 367K.
+- **Compressing earlier costs little quality on 1M models.** A 2026 study
+  ([arXiv 2610.31778](https://arxiv.org/abs/2610.31778)) found no measurable
+  task difference across thresholds from 160K to 380K, though each compaction
+  may drop instructions the user gave only once.
