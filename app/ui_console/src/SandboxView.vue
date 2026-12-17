@@ -250,7 +250,10 @@
               >
                 <template #label="{ value }">
                   <div class="p-metergroup-label-list p-metergroup-label-list-horizontal">
-                    <span v-for="item in value.filter((item) => item.label)" :key="item.label">
+                    <span
+                      v-for="item in value.filter((item) => item.label && item.value > 0)"
+                      :key="item.label"
+                    >
                       <span :style="{ color: item.color }" aria-hidden="true">●</span> {{ item.label }}
                       <span class="disk-meter-detail">({{ formatBytes(item.labelValue ?? item.value) }})</span>
                     </span>
@@ -1130,14 +1133,14 @@ const isTutorial = (name) => {
 }
 
 const getDiskUsageMeters = (nodeData) => {
-  const { currentWorktreeUsage, otherWorktreeUsage, backupUsage, systemUsage } = nodeData
+  const { currentWorktreeUsage, otherWorktreeUsage, backupUsage, systemUsage, planCapacity } = nodeData
 
   return [
     {
       label: t('worktrees'),
       labelValue: currentWorktreeUsage + otherWorktreeUsage,
       color: 'var(--p-primary-color)',
-      value: currentWorktreeUsage
+      value: Math.max(planCapacity / 100, currentWorktreeUsage)
     },
     { color: 'var(--p-primary-300)', value: otherWorktreeUsage },
     { label: t('backups'), color: 'var(--p-orange-400)', value: backupUsage },
@@ -1202,7 +1205,18 @@ const mockNodes = [
     children: [
       { key: '1-ai-model', data: { prompt_tokens_total: 305000, completion_tokens_total: 12000,
         type: 'ai_model', name: 'ai_model', status: 'ready', provision_id: 'mock-provision-1', hostUrl: 'https://example.com', agents: Array.from({ length: 7 }, (_, id) => ({ id: `preview-${id}`, display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } })), allAgents: [{ id: 'default', display_name: 'Primary', model_rid: 7, model: { provider: 'highclaws', model_id: 'highclaws/qwen3-235b' } }, { id: 'agent-writer', display_name: 'Writer', model_rid: null, model: null }] }, children: [] },
-      { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ok', hostUrl: 'https://example.com', upstream_ip: '203.0.113.11', mapped_ports: { wireguard: 10128 }, tabCount: 1, favicons: [''], tabIds: ['mock-b'] } }
+      { key: '1-0-browser', data: { type: 'browser', name: 'web_browser', status: 'ok', hostUrl: 'https://example.com', upstream_ip: '203.0.113.11', mapped_ports: { wireguard: 10128 }, tabCount: 1, favicons: [''], tabIds: ['mock-b'] } },
+      {
+        key: '1-1-disk',
+        data: {
+          type: 'worktree', name: 'empty-worktree', status: 'ready', hostUrl: 'https://example.com',
+          upstream_ip: '203.0.113.11', mapped_ports: { webdav: 10081, rsync: 10074 },
+          created_at: new Date(Date.now() - 1000 * 60 * 3).toISOString(),
+          last_accessed_at: new Date(Date.now() - 1000 * 60 * 3).toISOString(),
+          currentWorktreeUsage: 0, otherWorktreeUsage: 0, backupUsage: 0, systemUsage: 0,
+          freeSpace: 1024 * 1024 * 800, planCapacity: 1024 * 1024 * 800
+        }
+      }
     ]
   },
   {
