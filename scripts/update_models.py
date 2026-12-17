@@ -20,7 +20,7 @@ CLAWSHELL = ROOT / "app/sandbox_model_proxy/clawshell.toml"
 # Not in git; `hc admin deploy --model-listing` uploads them to the services.
 CONTEXT_OUTPUT = ROOT / "secrets/models/context.json"
 PRICING_OUTPUT = ROOT / "secrets/models/pricing.json"
-MODELS_DEV_URL = "https://models.dev/api.json"
+MODEL_REGISTRY_URL = "https://models.dev/api.json"
 HINT = "you may want to run `hc admin models fetch-shared-models`"
 # Monthly model quota per plan quantity, also advertised on the landing page.
 try:
@@ -205,7 +205,7 @@ def main() -> None:
     aliases = json.loads(args.selfhost_model_alias.read_text())
 
     config = tomllib.loads(CLAWSHELL.read_text())
-    req = urllib.request.Request(MODELS_DEV_URL, headers={"User-Agent": "curl/8.5.0"})
+    req = urllib.request.Request(MODEL_REGISTRY_URL, headers={"User-Agent": "curl/8.5.0"})
     with urllib.request.urlopen(req, timeout=30) as resp:
         registry = json.loads(resp.read().decode("utf-8"))
 

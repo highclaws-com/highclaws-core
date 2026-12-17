@@ -336,7 +336,11 @@ hc admin jwt --uid 1
 Then, on the AI Models page, add each in-plan model you offer, with the
 platform's own pool (`MODEL_POOL_PROVIDER`) as the provider. Users never see
 the Token field of these models, so put the [models.dev](https://models.dev)
-model it is priced as there instead, e.g. `openai/gpt-4o`.
+model it is priced as there instead, e.g. `openai/gpt-4o`. To find those
+IDs by part of the model name:
+```sh
+hc admin models find-model-providers hy4
+```
 
 Then pull the prices of those models:
 ```sh
