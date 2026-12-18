@@ -431,6 +431,7 @@ def model_provider_base_url(provider):
 def request_model_provider(payload: ModelIdsPayload, path: str, body: dict | None = None):
     base_url = payload.custom_base_url or model_provider_base_url(payload.provider)
     url = re.sub(r"/*(/v1)?/*$", "", base_url.strip()) + path
+    session_id = secrets.token_hex(16)
     request = urllib.request.Request(
         url,
         data=json.dumps(body).encode("utf-8") if body is not None else None,
@@ -438,7 +439,8 @@ def request_model_provider(payload: ModelIdsPayload, path: str, body: dict | Non
             "Authorization": f"Bearer {payload.api_key}",
             "Content-Type": "application/json",
             "User-Agent": USER_AGENT,
-            "x-opencode-session": secrets.token_hex(16),
+            "x-opencode-session": session_id,
+            "CommandCode-Session-Id": session_id,
         },
     )
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({
