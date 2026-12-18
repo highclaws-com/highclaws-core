@@ -39,14 +39,15 @@ def model_keys(
     model_id: str,
     auth_method: str,
     key: dict[str, Any],
-    custom_base_url: str | None = None,
+    custom_base_url: str | None,
+    api_mode: str,
 ) -> tuple[str, str]:
     entry = schema.provider_entry("models", provider)
     if auth_method != entry["auth_method"]:
         raise ValueError("Invalid auth_method")
     schema.validate_fields(
         entry["fields"],
-        {"model_id": model_id, "custom_base_url": custom_base_url},
+        {"model_id": model_id, "custom_base_url": custom_base_url, "api_mode": api_mode},
     )
     schema.validate_fields(entry["key"], key)
 

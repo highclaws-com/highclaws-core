@@ -45,6 +45,7 @@ def init_db():
                         provider TEXT NOT NULL,
                         model_id TEXT NOT NULL,
                         custom_base_url TEXT,
+                        api_mode TEXT NOT NULL DEFAULT 'chat_completions',
                         auth_method TEXT DEFAULT 'token',
                         key JSONB,
                         exclusive_key TEXT NOT NULL,
@@ -117,6 +118,7 @@ class ModelPayload(BaseModel):
     provider: str
     model_id: str
     custom_base_url: str | None = None
+    api_mode: str = "chat_completions"
     auth_method: str = "token"
     key: Dict[str, Any]
 
@@ -129,6 +131,7 @@ class ModelIdsPayload(BaseModel):
 
 class ModelTestPayload(ModelIdsPayload):
     model_id: str
+    api_mode: str = "chat_completions"
 
 
 class ConnectorPayload(BaseModel):
@@ -303,6 +306,7 @@ def add_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
             payload.auth_method,
             payload.key,
             payload.custom_base_url,
+            payload.api_mode,
         )
     except NotImplementedError as e:
         raise HTTPException(status_code=501, detail=str(e))
@@ -311,9 +315,9 @@ def add_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
 
     query = """
         INSERT INTO "Models"
-        (user_uid, name, provider, model_id, custom_base_url, auth_method, key,
-            exclusive_key, redacted_token)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+        (user_uid, name, provider, model_id, custom_base_url, api_mode,
+            auth_method, key, exclusive_key, redacted_token)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING id
     """
     try:
@@ -325,6 +329,7 @@ def add_model(payload: ModelPayload, uid: int = Header(alias="X-User-Uid")):
                     payload.provider,
                     payload.model_id,
                     payload.custom_base_url,
+                    payload.api_mode,
                     payload.auth_method,
                     json.dumps(payload.key),
                     exclusive_key,
@@ -490,11 +495,20 @@ def list_saved_model_ids(row_id: int, uid: int = Header(alias="X-User-Uid")):
 
 @app.post("/api/v1/models/test")
 def test_model(payload: ModelTestPayload):
-    request_model_provider(payload, "/v1/chat/completions", {
-        "model": payload.model_id,
-        "messages": [{"role": "user", "content": MODEL_TEST_PROMPT}],
-        "max_tokens": 16,
-    })
+    if payload.api_mode == "codex_responses":
+        request_model_provider(payload, "/v1/responses", {
+            "model": payload.model_id,
+            "input": MODEL_TEST_PROMPT,
+            "max_output_tokens": 16,
+        })
+    elif payload.api_mode == "chat_completions":
+        request_model_provider(payload, "/v1/chat/completions", {
+            "model": payload.model_id,
+            "messages": [{"role": "user", "content": MODEL_TEST_PROMPT}],
+            "max_tokens": 16,
+        })
+    else:
+        raise HTTPException(status_code=400, detail="Invalid api_mode")
     return {"status": "ok"}
 
 
