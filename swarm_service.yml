@@ -148,7 +148,7 @@ services:
   step_ca:
     # Singleton: Step CA owns one persistent CA state directory and rewrites its
     # config during startup; concurrent replicas could race on that shared state.
-    image: smallstep/step-ca@sha256:a2b17872915c193259b75a5474c398326f41bd199f0842093e52cf4182bc8270
+    image: smallstep/step-ca:0.31.0@sha256:6ff9152b060fda4002b866be24f483d2ec306e73ddcf5be7a6b0dea0c4da296a
     volumes:
       - step_data:/home/step
     environment:
@@ -156,10 +156,26 @@ services:
       - DOCKER_STEPCA_INIT_DNS_NAMES=${GATEWAY_CA_NAMES}
       - DOCKER_STEPCA_INIT_PASSWORD=${STEPCA_INIT_PASSWORD}
       - DOCKER_STEPCA_INIT_PROVISIONER_NAME=admin
-    command:
+      - STEP_KTY=RSA
+      - STEP_SIZE=3072
+    entrypoint:
       - /bin/bash
       - -ec
       - |
+        if [ ! -f /home/step/config/ca.json ]; then
+          # /entrypoint.sh is the official entrypoint of the step-ca image. It
+          # creates the CA, then runs the command it is given. `true` makes it
+          # return here instead of starting the server.
+          bash /entrypoint.sh true
+          # The official entrypoint always creates the admin provisioner key,
+          # which signs the one-time certificate tokens, on the P-256 curve.
+          # Replace it with an RSA key.
+          step crypto jwk create /tmp/jwk.pub /tmp/jwk.key \
+            --password-file /home/step/secrets/password
+          step ca provisioner remove admin
+          step ca provisioner add admin --type JWK \
+            --public-key /tmp/jwk.pub --private-key /tmp/jwk.key
+        fi
         jq '.authority.provisioners[].claims.allowRenewalAfterExpiry = true' \
             /home/step/config/ca.json > /home/step/config/ca.json.tmp && \
             mv /home/step/config/ca.json.tmp /home/step/config/ca.json
