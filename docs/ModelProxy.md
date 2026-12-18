@@ -87,7 +87,10 @@ and credential. Do not commit a populated `real_key`.
 CLIProxyAPI does not automatically copy arbitrary client request headers to an
 OpenAI-compatible upstream. Providers such as OpenCode Go require
 `x-opencode-session` for session routing and prompt caching, so configure the
-corresponding `openai-compatibility` provider to copy it explicitly:
+corresponding `openai-compatibility` provider to copy it explicitly. Hermes
+sends the pool only `x-opencode-session`, but Command Code requires
+`CommandCode-Session-Id`, so its provider copies the same value under that
+name:
 
 ```yaml
 openai-compatibility:
@@ -95,6 +98,9 @@ openai-compatibility:
     # Existing base-url, keys, and models...
     headers:
       x-opencode-session: "$x-opencode-session"
+  - name: "Command Code GOAT"
+    headers:
+      CommandCode-Session-Id: "$x-opencode-session"
 ```
 
 The `$` value means to read the named header from the incoming client request
