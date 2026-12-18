@@ -13,7 +13,7 @@ fi
 PVE_IP=${1}
 IMAGE_URL=${2}
 
-PVE_KEY=${PVE_KEY:-./secrets/provision/id_ed25519}
+PVE_KEY=${PVE_KEY:-./secrets/provision/id_rsa}
 SSH_OPTS="-i $PVE_KEY -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR"
 SSH_ADDR=root@$PVE_IP
 

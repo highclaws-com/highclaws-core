@@ -53,7 +53,7 @@ SANDBOX_USR_PORTS = range(8000, 8081)
 for port in SANDBOX_USR_PORTS:
     SANDBOX_PORTS[port] = 10 + port - SANDBOX_USR_PORTS.start
 
-PVE_SSH_PUBKEY_PATH = Path(os.getenv("PVE_SSH_PUBKEY_PATH", "/secrets/id_ed25519.pub"))
+PVE_SSH_PUBKEY_PATH = Path(os.getenv("PVE_SSH_PUBKEY_PATH", "/secrets/id_rsa.pub"))
 PVE_TOKEN_DIR = Path(os.getenv("PVE_TOKEN_DIR", "/secrets/pve"))
 SPEC_CFG_PATH = os.getenv("SPEC_CONFIGS", "/cloud-init/specs.ini")
 

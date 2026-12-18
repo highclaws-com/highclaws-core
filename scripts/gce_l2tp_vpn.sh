@@ -5,7 +5,7 @@
 set -e
 
 ip=${1:?Usage: $0 <ip> [ssh-key] [user]}
-key=${2:-secrets/provision/id_ed25519}
+key=${2:-secrets/provision/id_rsa}
 user=${3:-sandbox}
 
 ssh -o StrictHostKeyChecking=no -i "$key" "$user@$ip" 'sudo bash -s' <<'REMOTE'

@@ -35,12 +35,12 @@ Production needs all of these. Their keys go into `secrets/`.
 
 ## Generate the SSH Key Pair
 
-You need at least one SSH key pair, at `secrets/provision/id_ed25519`.
+You need at least one SSH key pair, at `secrets/provision/id_rsa`.
 Provisioning injects its public key into new swarm nodes and sandbox VMs.
 Generate it without a passphrase, because scripts and provisioning use it
 non-interactively:
 ```sh
-ssh-keygen -t ed25519 -N "" -f secrets/provision/id_ed25519
+ssh-keygen -t rsa -b 3072 -N "" -f secrets/provision/id_rsa
 ```
 
 The same key pair can also serve the Proxmox hosts (`./scripts/pve_setup.sh`
@@ -120,7 +120,7 @@ Add the node to `swarm` in `secrets/cli.json`. For example, for `1.2.3.4`:
 ```json
 {
   "ip": "1.2.3.4",
-  "ssh_key": "secrets/provision/id_ed25519",
+  "ssh_key": "secrets/provision/id_rsa",
   "ssh_usr": "sandbox",
   "src_path": "/opt/sandbox",
   "manager": true
@@ -180,7 +180,7 @@ Add the host to `pve` in `secrets/cli.json`:
 ```json
 {
   "ip": "1.2.3.5",
-  "ssh_key": "secrets/provision/id_ed25519",
+  "ssh_key": "secrets/provision/id_rsa",
   "ssh_usr": "root",
   "web_port": 8006,
   "web_pass": "changeme!"
@@ -267,7 +267,7 @@ hc admin swarm print-service swarm-1_rq_api
 If a service does not converge, read its task errors and logs on the manager,
 e.g. for `swarm-1_rq_api`:
 ```sh
-ssh -i secrets/provision/id_ed25519 sandbox@1.2.3.4 \
+ssh -i secrets/provision/id_rsa sandbox@1.2.3.4 \
     'sudo docker service ps --no-trunc swarm-1_rq_api;
      sudo docker service logs --tail 30 swarm-1_rq_api'
 ```
@@ -317,7 +317,7 @@ load settings only at startup. Every time you change the configuration,
 restart all copies to sync them. Otherwise each user gets whatever settings
 their own copy has, so different users see different configurations:
 ```sh
-ssh -i secrets/provision/id_ed25519 sandbox@1.2.3.4 \
+ssh -i secrets/provision/id_rsa sandbox@1.2.3.4 \
     'sudo docker service update --force swarm-1_model_pool'
 ```
 

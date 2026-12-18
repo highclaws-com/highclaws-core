@@ -3,7 +3,7 @@ set -e
 
 ip=$1
 retention_days=${2:-7}
-key=${3:-secrets/provision/id_ed25519}
+key=${3:-secrets/provision/id_rsa}
 SUDO=${4:-sudo}
 user=${5:-sandbox}
 

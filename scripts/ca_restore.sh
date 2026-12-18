@@ -6,7 +6,7 @@ if [ $# -eq 0 ] || [ "$1" = -h ] || [ "$1" = --help ]; then
     printf 'Restore a Step CA backup into the <stack>_step_data volume.\n'
     printf 'The volume must not exist yet on the node.\n\n'
     printf 'Defaults:\n'
-    printf '  ssh-key:  secrets/provision/id_ed25519\n'
+    printf '  ssh-key:  secrets/provision/id_rsa\n'
     printf '  sudo:     sudo\n'
     printf '  stack:    swarm-1\n'
     printf '  ssh-user: sandbox\n\n'
@@ -17,7 +17,7 @@ fi
 
 ip=$1
 bkup=$2
-key=${3:-secrets/provision/id_ed25519}
+key=${3:-secrets/provision/id_rsa}
 SUDO=${4:-sudo}
 stack=${5:-swarm-1}
 user=${6:-sandbox}

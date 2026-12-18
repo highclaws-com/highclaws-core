@@ -17,8 +17,8 @@ CPU = "host"
 CIUSER = "sandbox"
 CIPASSWORD = "test"
 ACTIVE_TEMPLATE_TAG = "sandbox-template-active"
-SSH_KEY_FILE = Path("./secrets/provision/id_ed25519")
-SSH_PUBKEY_FILE = Path("./secrets/provision/id_ed25519.pub")
+SSH_KEY_FILE = Path("./secrets/provision/id_rsa")
+SSH_PUBKEY_FILE = Path("./secrets/provision/id_rsa.pub")
 STORAGE = "local-lvm"
 PORT_BLOCK_SIZE = 256
 
@@ -148,7 +148,7 @@ if __name__ == "__main__":
         # Debian cloud images often disable password SSH login even if cipassword is set
         "cipassword": CIPASSWORD,
         "ipconfig0": f"ip={args.assign_ip},gw={args.gw_ip}",
-        "sshkeys": quote(ssh_pubkey),
+        "sshkeys": quote(ssh_pubkey, safe=""),
     }
 
     if args.cloud_init:

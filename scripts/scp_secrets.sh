@@ -10,7 +10,7 @@ if [ $# -lt 1 ]; then
 fi
 
 ip=${1}
-key=${2:-secrets/provision/id_ed25519}
+key=${2:-secrets/provision/id_rsa}
 user=${3:-sandbox}
 SUDO=${4:-sudo}
 SSH_OPTS="-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR"

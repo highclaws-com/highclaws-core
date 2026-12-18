@@ -216,7 +216,7 @@ On the client service side, manually establish WireGuard connections via:
 ```
 (HOST should be not be `localhost`, nor a hostname if both endpoints are at the same host)
 
-Append command line arguments `"ssh -i ./secrets/provision/id_ed25519" "sudo docker"` if needed.
+Append command line arguments `"ssh -i ./secrets/provision/id_rsa" "sudo docker"` if needed.
 
 Back to the server side, check the `wg show` and connections:
 ```sh
@@ -405,7 +405,7 @@ On success, set your domain name DNS A record to point to this IP (assuming it i
 And manually scp secrets and ssh to the provisioned node:
 ```sh
 ./scripts/scp_secrets.sh $IP
-ssh -i secrets/provision/id_ed25519 sandbox@$IP
+ssh -i secrets/provision/id_rsa sandbox@$IP
 cd /opt/sandbox
 ./scripts/pve_save_secrets.sh root <PVE-IP>
 # (to be continued)
@@ -415,7 +415,7 @@ Back on the DB client node, establish the WireGuard connection (unless it is not
 ```sh
 ./app/wg_customized/connect.sh sandbox $IP \
     g-wireguard-server-1 db_1-wireguard_client-1 \
-    "ssh -i ./secrets/provision/id_ed25519" \
+    "ssh -i ./secrets/provision/id_rsa" \
     "sudo docker"
 # test the connection from DB to the swarm node
 docker exec db_1-wireguard_client-1 ping 10.8.0.51
@@ -469,7 +469,7 @@ docker compose -f portainer.yml up --remove-orphans
 
 To reduce risk, only visit `https://127.0.0.1:9443/` from forwarded HTTPS port over SSH:
 ```sh
-ssh -i secrets/provision/id_ed25519 -N -L 9443:127.0.0.1:9443 sandbox@$SWARM_IP
+ssh -i secrets/provision/id_rsa -N -L 9443:127.0.0.1:9443 sandbox@$SWARM_IP
 ```
 
 ### Patch and reboot nodes
@@ -528,7 +528,7 @@ To log in to a sandbox:
 python ./scripts/pve_netw_mapping.py
 # assuming sandbox ssh port is mapped to PVE port $PORT
 ssh-keygen -R "[$PVE_IP]:$PORT"
-ssh -i secrets/provision/id_ed25519 -p $PORT sandbox@$PVE_IP
+ssh -i secrets/provision/id_rsa -p $PORT sandbox@$PVE_IP
 ```
 
 Go to `/opt/sandbox` and switch to root:

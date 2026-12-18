@@ -22,7 +22,7 @@ if [ "$1" = "--remove" ]; then
 fi
 
 SSH_ADDR=$SSH_USER@$PVE_IP
-PVE_KEY=${PVE_KEY:-./secrets/provision/id_ed25519}
+PVE_KEY=${PVE_KEY:-./secrets/provision/id_rsa}
 SSH_OPTS="-i $PVE_KEY -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR"
 if [ "$SSH_USER" = root ]; then
 	REMOTE_BASH="bash -s --"

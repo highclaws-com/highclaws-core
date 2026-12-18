@@ -49,14 +49,14 @@
   "swarm": [
     {
       "ip": "1.2.3.4",
-      "ssh_key": "secrets/provision/id_ed25519",
+      "ssh_key": "secrets/provision/id_rsa",
       "ssh_usr": "sandbox",
       "src_path": "/opt/sandbox",
       "manager": true
     },
     {
       "ip": "1.2.3.7",
-      "ssh_key": "secrets/provision/id_ed25519",
+      "ssh_key": "secrets/provision/id_rsa",
       "ssh_usr": "sandbox",
       "src_path": "/opt/sandbox",
       "manager": false
@@ -65,7 +65,7 @@
   "pve": [
     {
       "ip": "1.2.3.5",
-      "ssh_key": "secrets/provision/id_ed25519",
+      "ssh_key": "secrets/provision/id_rsa",
       "ssh_usr": "root",
       "web_port": 8006,
       "web_pass": "changeme!"
@@ -74,7 +74,7 @@
   "db": {
     "ip": "1.2.3.6",
     "container": "db",
-    "ssh_key": "secrets/provision/id_ed25519",
+    "ssh_key": "secrets/provision/id_rsa",
     "ssh_usr": "changeme"
   },
   "model_pools": ["model_pool"],
