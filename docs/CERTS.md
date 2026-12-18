@@ -29,15 +29,16 @@ gateway-ssl
       passes Cloudflare DNS API env into acme.sh
 
     swarm_service.yml:115-116
-      acme.sh --issue -d $$DOMAIN -d "*.$$DOMAIN" --dns dns_cf --server letsencrypt
+      acme.sh --issue -d $$DOMAIN -d "*.$$DOMAIN" --dns dns_cf --server letsencrypt \
+        --keylength 4096 --accountkeylength 4096
 
   note:
     www.domain.com is not requested as a separate ACME name because *.domain.com covers it.
     APISIX still registers www.domain.com as an SNI for explicit matching.
 
   cert file loaded from:
-    /acme.sh/domain.com_ecc/fullchain.cer
-    /acme.sh/domain.com_ecc/domain.com.key
+    /acme.sh/domain.com/fullchain.cer
+    /acme.sh/domain.com/domain.com.key
 
   APISIX registration code:
     app/gateway/discovery.js:144-159
