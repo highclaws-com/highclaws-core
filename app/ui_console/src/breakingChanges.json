@@ -1,4 +1,5 @@
 {
+  "2026-12-18T04:53:35Z": {"affected": ["sandbox_env", "sandbox_mgr"]},
   "2026-12-17T04:46:35Z": {"affected": ["sandbox_env"]},
   "2026-12-16T20:50:35Z": {"affected": ["sandbox_mgr", "sandbox_bkup"]},
   "2026-12-15T12:48:30Z": {"affected": ["web_browser"]},

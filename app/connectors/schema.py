@@ -4,16 +4,6 @@ from typing import Any
 
 ALLOW_ALL_USERS = {"type": "checkbox", "default": True, "validator": r"^(true|false)$"}
 SEPARATOR = {"type": "separator"}
-API_MODE = {
-    "type": "select",
-    "required": True,
-    "default": "chat_completions",
-    "validator": r"^(chat_completions|codex_responses)$",
-    "options": [
-        {"label": "Chat Completions", "value": "chat_completions"},
-        {"label": "Responses", "value": "codex_responses"},
-    ],
-}
 
 
 def _token_model(provider: str, label: str, model_id: str) -> dict[str, Any]:
@@ -21,10 +11,7 @@ def _token_model(provider: str, label: str, model_id: str) -> dict[str, Any]:
         "provider": provider,
         "label": label,
         "auth_method": "token",
-        "fields": {
-            "model_id": {"required": True, "validator": model_id},
-            "api_mode": API_MODE,
-        },
+        "fields": {"model_id": {"required": True, "validator": model_id}},
         "key": {"key": {"required": True, "validator": r"^.+$"}},
     }
 
@@ -78,7 +65,17 @@ SCHEMA: dict[str, list[dict[str, Any]]] = {
             "fields": {
                 "custom_base_url": {"required": True, "validator": r"^https?://\S+$"},
                 "model_id": {"required": True, "validator": r"^.+$"},
-                "api_mode": API_MODE,
+                "advanced_options": SEPARATOR,
+                "api_mode": {
+                    "type": "select",
+                    "required": True,
+                    "default": "chat_completions",
+                    "validator": r"^(chat_completions|codex_responses)$",
+                    "options": [
+                        {"label": "Chat Completions", "value": "chat_completions"},
+                        {"label": "Responses", "value": "codex_responses"},
+                    ],
+                },
             },
         },
         _token_model("highclaws", "HighClaws", r"^.+$"),

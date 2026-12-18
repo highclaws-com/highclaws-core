@@ -56,6 +56,7 @@
   "model_test_succeeded": "A conexão funciona.",
   "err_model_test_failed": "O teste de conexão falhou: {{detail}}",
   "custom_base_url": "URL base",
+  "api_mode": "Protocolo da API",
   "api_token": "Token de API",
   "callback_url": "URL de retorno",
   "oauth_open_login_page": "Abrir a página de login",
@@ -568,6 +569,7 @@
   "upgrade_info_recreate": "A sandbox {name} pode ser impactada por estas atualizações. Se isso afetar seu uso, faça um backup e recrie a sandbox. Obrigado pela compreensão!",
   "dated_breaking_change": "{{time}}: {{change}}",
   "breakingChanges": {
+    "2026-12-18T04:53:35Z": "Os modelos OpenAI-compatible agora podem usar a Responses API, definida em Opções avançadas > Protocolo da API.",
     "2026-12-17T04:46:35Z": "Os agentes agora comprimem chats longos a partir de 256K tokens por padrão, para responder mais rápido.",
     "2026-12-16T20:50:35Z": "Agora é possível configurar o intervalo de backup e quantos backups manter; os backups automáticos rodam a cada 6 horas por padrão.",
     "2026-12-15T12:48:30Z": "O navegador compartilhado agora usa o Camouwolf.",

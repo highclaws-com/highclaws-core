@@ -56,6 +56,7 @@
   "model_test_succeeded": "La connexion fonctionne.",
   "err_model_test_failed": "Échec du test de connexion : {{detail}}",
   "custom_base_url": "URL de base",
+  "api_mode": "Protocole d'API",
   "api_token": "Jeton API",
   "callback_url": "URL de rappel",
   "oauth_open_login_page": "Ouvrir la page de connexion",
@@ -568,6 +569,7 @@
   "upgrade_info_recreate": "Le bac à sable {name} pourrait être concerné par ces mises à jour. Si cela affecte votre utilisation, sauvegardez vos données puis recréez le bac à sable. Merci de votre compréhension !",
   "dated_breaking_change": "{{time}} : {{change}}",
   "breakingChanges": {
+    "2026-12-18T04:53:35Z": "Les modèles OpenAI-compatible peuvent désormais utiliser la Responses API, à régler dans Options avancées > Protocole d'API.",
     "2026-12-17T04:46:35Z": "Les agents compressent désormais les longues discussions à partir de 256K tokens par défaut, pour répondre plus vite.",
     "2026-12-16T20:50:35Z": "L’intervalle de sauvegarde et le nombre de sauvegardes conservées sont désormais réglables ; les sauvegardes auto ont lieu toutes les 6 heures par défaut.",
     "2026-12-15T12:48:30Z": "Le navigateur partagé utilise désormais Camouwolf.",

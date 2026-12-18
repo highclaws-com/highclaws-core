@@ -326,35 +326,60 @@
                 </small>
               </div>
               <template v-for="([keyName, keyDef], index) in Object.entries(createForm.keysSchema)" :key="keyName">
-                <div v-if="keyName !== 'model_id' || createForm.modelSetup.isOAuthDone" class="flex flex-col gap-1">
-                  <label :for="`model_${keyName}`">
-                    {{ tr(keyName) }}
-                    <span v-if="!keyDef.required" class="text-surface-500 dark:text-surface-400">({{ tr('optional') }})</span>
-                  </label>
-                  <Select
-                    v-if="keyName === 'model_id'"
-                    :inputId="`model_${keyName}`"
-                    v-model="createForm.keyValues[keyName]"
-                    :options="createForm.modelSetup.modelIds"
-                    editable
-                    :loading="createForm.modelSetup.modelIdsLoading"
-                    :invalid="createForm.errorField === keyName"
-                    @focus="createForm.modelSetup.loadModelIds()"
+                <div
+                  v-if="keyName !== 'model_id' || createForm.modelSetup.isOAuthDone"
+                  v-show="!collapsedKeys.includes(keyName)"
+                  class="flex flex-col gap-1"
+                >
+                  <Button
+                    v-if="keyDef.type === 'separator'"
+                    :label="tr(keyName)"
+                    :icon="createForm.keyValues[keyName] ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+                    text
+                    severity="secondary"
+                    size="small"
+                    style="align-self: flex-start"
+                    @click="createForm.keyValues[keyName] = !createForm.keyValues[keyName]"
                   />
-                  <InputText
-                    v-else
-                    :id="`model_${keyName}`"
-                    v-model="createForm.keyValues[keyName]"
-                    autocomplete="off"
-                    :placeholder="keyDef.placeholder"
-                    :invalid="createForm.errorField === keyName"
-                    :disabled="keyName === 'callback_url' && createForm.modelSetup.isOAuthDone"
-                    :autofocus="index === 0"
-                    @keydown.enter.prevent.stop="onDialogConfirmClick(createForm)"
-                  />
-                  <small v-if="keyName === 'model_id'" class="text-surface-500 dark:text-surface-400">
-                    {{ tr('model_id_help') }}
-                  </small>
+                  <template v-else>
+                    <label :for="`model_${keyName}`">
+                      {{ tr(keyName) }}
+                      <span v-if="!keyDef.required" class="text-surface-500 dark:text-surface-400">({{ tr('optional') }})</span>
+                    </label>
+                    <Select
+                      v-if="keyName === 'model_id'"
+                      :inputId="`model_${keyName}`"
+                      v-model="createForm.keyValues[keyName]"
+                      :options="createForm.modelSetup.modelIds"
+                      editable
+                      :loading="createForm.modelSetup.modelIdsLoading"
+                      :invalid="createForm.errorField === keyName"
+                      @focus="createForm.modelSetup.loadModelIds()"
+                    />
+                    <SelectButton
+                      v-else-if="keyDef.type === 'select'"
+                      :id="`model_${keyName}`"
+                      v-model="createForm.keyValues[keyName]"
+                      :options="keyDef.options"
+                      optionLabel="label"
+                      optionValue="value"
+                      :allowEmpty="false"
+                    />
+                    <InputText
+                      v-else
+                      :id="`model_${keyName}`"
+                      v-model="createForm.keyValues[keyName]"
+                      autocomplete="off"
+                      :placeholder="keyDef.placeholder"
+                      :invalid="createForm.errorField === keyName"
+                      :disabled="keyName === 'callback_url' && createForm.modelSetup.isOAuthDone"
+                      :autofocus="index === 0"
+                      @keydown.enter.prevent.stop="onDialogConfirmClick(createForm)"
+                    />
+                    <small v-if="keyName === 'model_id'" class="text-surface-500 dark:text-surface-400">
+                      {{ tr('model_id_help') }}
+                    </small>
+                  </template>
                 </div>
               </template>
             </template>
@@ -782,6 +807,14 @@ const mockModelSchemas = [
     fields: {
       custom_base_url: { required: true, validator: '^https?://\\S+$' },
       model_id: { required: true },
+      advanced_options: { type: 'separator' },
+      api_mode: {
+        type: 'select', required: true, default: 'chat_completions',
+        options: [
+          { label: 'Chat Completions', value: 'chat_completions' },
+          { label: 'Responses', value: 'codex_responses' },
+        ],
+      },
     },
     key: { key: { required: true } },
   },
@@ -980,31 +1013,34 @@ const formFields = (fields) => Object.fromEntries(
 
 // A model's form fields differ from its request fields: api_token is sent as
 // key.key, and callback_url to the OAuth login, which returns the whole key.
-const modelProviderOptions = computed(() => providerSchemas.value.Models.map((entry) => ({
-  label: entry.label,
-  value: entry.provider,
-  authMethod: entry.auth_method,
-  keysSchema: {
-    ...(entry.fields.custom_base_url
-      ? {
-          custom_base_url: {
-            ...entry.fields.custom_base_url,
-            placeholder: 'https://api.example.com/v1'
+const modelProviderOptions = computed(() => providerSchemas.value.Models.map((entry) => {
+  const { custom_base_url, ...fields } = entry.fields
+  return {
+    label: entry.label,
+    value: entry.provider,
+    authMethod: entry.auth_method,
+    keysSchema: {
+      ...(custom_base_url
+        ? {
+            custom_base_url: {
+              ...custom_base_url,
+              placeholder: 'https://api.example.com/v1'
+            }
           }
-        }
-      : {}),
-    ...(entry.auth_method.startsWith('oauth_') ? {} : { api_token: entry.key.key }),
-    ...(entry.auth_method === 'oauth_codex'
-      ? {
-          callback_url: {
-            required: true,
-            placeholder: 'http://localhost:1455/auth/callback?code=...'
+        : {}),
+      ...(entry.auth_method.startsWith('oauth_') ? {} : { api_token: entry.key.key }),
+      ...(entry.auth_method === 'oauth_codex'
+        ? {
+            callback_url: {
+              required: true,
+              placeholder: 'http://localhost:1455/auth/callback?code=...'
+            }
           }
-        }
-      : {}),
-    model_id: entry.fields.model_id
+        : {}),
+      ...fields
+    }
   }
-})))
+}))
 
 // A QR login provider has no fields to type in.
 const keyProviderOptions = (entries) => entries.map((entry) => ({
@@ -1106,6 +1142,7 @@ const onCreateClick = () => {
           provider: providerOption.value,
           model_id: modelId,
           custom_base_url: customBaseUrl || null,
+          api_mode: createForm.keyValues.api_mode,
           auth_method: authMethod,
           key: createForm.modelSetup.key
         }
@@ -1344,7 +1381,11 @@ class ModelSetup {
     try {
       if (!isLayoutDebug) {
         const { url, data } = this.request('test')
-        await axios.post(url, { ...data, model_id: createForm.keyValues.model_id.trim() })
+        await axios.post(url, {
+          ...data,
+          model_id: createForm.keyValues.model_id.trim(),
+          api_mode: createForm.keyValues.api_mode
+        })
       }
       this.testedKeyValues = JSON.stringify(createForm.keyValues)
     } catch (error) {
