@@ -117,4 +117,10 @@
 - Stage one part at a time in topological dependency order: a part comes
   after the parts it uses. The user reviews the staged part, then asks for the
   next one; stage the next part only when asked.
+- **IMPORTANT: a commit changes the content of ONLY ONE repository**, the
+  top-level repository or a single submodule. Never commit content in two
+  repositories at once, not even when one commit request follows a staged
+  part that spans several repositories: each repository is reviewed and
+  committed on its own. The only exception is a top-level commit that just
+  bumps submodule pointers, which may bump several submodules.
 - Keep each turn focused on the current part, and answer briefly.
