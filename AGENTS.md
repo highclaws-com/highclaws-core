@@ -56,8 +56,8 @@
   images. Do not add backward compatibility or migration code, do not write
   scripts that patch existing instances, and do not test or discuss how existing
   instances would pick up a change. Prioritize the cleanest correct design.
-- Never create a commit without the user's explicit approval and without first
-  satisfying every condition the user specified for that commit.
+- Never create a commit until the user says so, and without first satisfying
+  every condition the user specified for that commit.
 - Keep commit messages concise and wrap body lines at 72 characters.
 - For readable duration labels across top-level code and submodules, prefer
   Day.js `duration(value, unit).humanize()` over custom Intl formatting. Accept
@@ -105,9 +105,10 @@
 - Answer exactly what was asked, in concise and non-verbose language:
   - Report only the outcome of the task you were given. Leave out side
   findings, explanations, and next steps unless the user asks.
-  - Never mention git or rollout state: what is staged, unstaged, uncommitted,
-  or unpushed; submodule pointers; changes made by others; or whether to
-  rebuild images, recreate containers, or restart services.
+  - Except when asking for a review (see Review Flow), never mention git or
+  rollout state: what is staged, unstaged, uncommitted, or unpushed; submodule
+  pointers; changes made by others; or whether to rebuild images, recreate
+  containers, or restart services.
   - In assessments and test reports, state only problems and required changes.
   Do not list what is already correct or expected unless explicitly asked.
 
@@ -117,6 +118,8 @@
 - Stage one part at a time in topological dependency order: a part comes
   after the parts it uses. The user reviews the staged part, then asks for the
   next one; stage the next part only when asked.
+- Never mix different parts in the staged diff.
+- Every time you ask for a review, list what is staged and which files changed.
 - **IMPORTANT: a commit changes the content of ONLY ONE repository**, the
   top-level repository or a single submodule. Never commit content in two
   repositories at once, not even when one commit request follows a staged
