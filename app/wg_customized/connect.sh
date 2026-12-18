@@ -27,15 +27,19 @@ REMOTE_WG_IP=$($SSH "${REMOTE_USER}@${REMOTE_IP}" \
     "$REMOTE_DOCKER exec ${REMOTE_CONTAINER} sh -c \"ip -4 addr show wg0 | grep -oP '(?<=inet\s)[.\d]+'\"")
 echo "🔑 Remote: $REMOTE_PUBKEY @ $REMOTE_IP (WG:$REMOTE_WG_IP)"
 
-docker exec "${LOCAL_CONTAINER}" wg set wg0 \
+PSK=$(docker exec "${LOCAL_CONTAINER}" wg genpsk)
+
+docker exec -i "${LOCAL_CONTAINER}" wg set wg0 \
     peer "${REMOTE_PUBKEY}" \
+    preshared-key /dev/stdin \
     endpoint "${REMOTE_IP}:51820" \
     allowed-ips "${REMOTE_WG_IP}/32" \
-    persistent-keepalive 25
+    persistent-keepalive 25 <<< "$PSK"
 docker exec "${LOCAL_CONTAINER}" bash -c "wg showconf wg0 > /config/wg_confs/wg0.conf"
 
 $SSH "${REMOTE_USER}@${REMOTE_IP}" \
-    "$REMOTE_DOCKER exec ${REMOTE_CONTAINER} wg set wg0 peer ${LOCAL_PUBKEY} allowed-ips ${LOCAL_WG_IP}/32"
+    "$REMOTE_DOCKER exec -i ${REMOTE_CONTAINER} wg set wg0 peer ${LOCAL_PUBKEY} \
+    preshared-key /dev/stdin allowed-ips ${LOCAL_WG_IP}/32" <<< "$PSK"
 $SSH "${REMOTE_USER}@${REMOTE_IP}" \
     "$REMOTE_DOCKER exec ${REMOTE_CONTAINER} bash -c 'wg showconf wg0 > /config/wg_confs/wg0.conf'"
 
