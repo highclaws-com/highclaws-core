@@ -64,7 +64,7 @@ def model_keys(
         raise ValueError("Could not derive model key from payload.key")
 
     # Include the endpoint in the model uniqueness hash; "@" is never parsed.
-    model_identity = f"{provider}/{model_id}@{custom_base_url or 'preset'}"
+    model_identity = f"{provider}/{model_id}@{custom_base_url or 'preset'}#{api_mode}"
     exclusive_key = _fingerprint(f"{model_identity}:{model_key}")
     redacted_token = _redact_token(model_key)
     return exclusive_key, redacted_token
