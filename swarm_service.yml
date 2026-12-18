@@ -259,7 +259,7 @@ services:
 
           # Method-2: verify domain ownership by creating _acme-challenge TXT records in Cloudflare DNS
           acme.sh --issue -d $$DOMAIN -d "*.$$DOMAIN" --dns dns_cf --server letsencrypt \
-            --keylength 4096 --accountkeylength 4096
+            --keylength 3072 --accountkeylength 3072
 
         else
           echo "auto renew cronjob is on!"

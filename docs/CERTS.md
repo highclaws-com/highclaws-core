@@ -30,7 +30,7 @@ gateway-ssl
 
     swarm_service.yml:115-116
       acme.sh --issue -d $$DOMAIN -d "*.$$DOMAIN" --dns dns_cf --server letsencrypt \
-        --keylength 4096 --accountkeylength 4096
+        --keylength 3072 --accountkeylength 3072
 
   note:
     www.domain.com is not requested as a separate ACME name because *.domain.com covers it.
