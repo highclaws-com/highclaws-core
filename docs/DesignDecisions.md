@@ -86,3 +86,22 @@ about 12K `deepseek-flash` calls in that sandbox's logs:
   ([arXiv 2610.31778](https://arxiv.org/abs/2610.31778)) found no measurable
   task difference across thresholds from 160K to 380K, though each compaction
   may drop instructions the user gave only once.
+
+## Use RSA-3072 For Certificates And SSH Keys
+
+Certificates and SSH keys used 256-bit elliptic curves: P-256 and Ed25519. In
+December 2026, OpenAI and Anthropic
+[reported](https://openai.com/index/joint-statement-recent-advances-cryptography/)
+mathematical weaknesses in widely used cryptography without naming the
+algorithms. An NSA advisory from the same week is
+[read as](https://words.filippo.io/nsa-advisory) pointing at 256-bit curves.
+
+- **P-384 is also a curve.** Whether it is affected is not public.
+- **Post-quantum keys are not ready.** APISIX does not support ML-DSA
+  certificates, and OpenSSH support is experimental.
+- **RSA-4096 costs more for little gain.** It takes 3.3 ms of gateway CPU per
+  new TLS connection instead of 1.5 ms, and Let's Encrypt signs our public
+  certificate with an RSA-2048 key anyway.
+- **RSA-3072 is not post-quantum.** It only proves identity, so it can be
+  replaced later. Recorded traffic is protected by the TLS and SSH key
+  exchange, which prefers hybrid ML-KEM where both sides support it.
