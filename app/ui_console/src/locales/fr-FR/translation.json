@@ -253,6 +253,7 @@
   "egress_proxy_description": "Configurez un proxy SOCKS5 pour le navigateur afin de modifier son adresse IP de sortie et de mieux répondre aux exigences de géolocalisation des sites web.",
   "wireguard_endpoint": "Point de terminaison WireGuard du serveur",
   "sandbox_wireguard_public_key": "Clé publique WireGuard du serveur",
+  "wireguard_preshared_key": "Clé pré-partagée de WireGuard",
   "client_wireguard_public_key": "Clé publique WireGuard du client",
   "egress_status_disconnected": "Non connecté",
   "egress_status_ready": "Prêt",

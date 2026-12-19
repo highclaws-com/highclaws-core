@@ -253,6 +253,7 @@
   "egress_proxy_description": "設定瀏覽器 SOCKS5 代理，幫助改變瀏覽器的出口 IP，使其更符合網站的地理指紋要求。",
   "wireguard_endpoint": "伺服器端 WireGuard 端點",
   "sandbox_wireguard_public_key": "伺服器端 WireGuard 公開金鑰",
+  "wireguard_preshared_key": "WireGuard 預先協商金鑰",
   "client_wireguard_public_key": "用戶端 WireGuard 公開金鑰",
   "egress_status_disconnected": "未連線",
   "egress_status_ready": "就緒",

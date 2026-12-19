@@ -202,7 +202,7 @@ Runs inside the sandbox instance. Routed externally via the sandbox gateway unde
 | **PUT** | `/mgr/api/v1/guacamole` | **JWT (Owner)** | Starts the optional Guacamole desktop service. |
 | **DELETE** | `/mgr/api/v1/guacamole` | **JWT (Owner)** | Stops the optional Guacamole desktop service. |
 | **GET** | `/mgr/api/v1/browser/egress-connect` | **JWT (Owner)** | Returns WireGuard peer, handshake, and SOCKS health state for browser egress. |
-| **POST** | `/mgr/api/v1/browser/egress-connect` | **JWT (Owner)** | Registers or replaces the client WireGuard public key. |
+| **POST** | `/mgr/api/v1/browser/egress-connect` | **JWT (Owner)** | Registers or replaces the client WireGuard public key. Omit `preshared_key` to keep the same peer's key or send `""` to clear it. |
 | **GET** | `/mgr/api/v1/browser/egress-switch` | **JWT (Owner)** | Returns whether browser egress is routed through the client. |
 | **PUT** | `/mgr/api/v1/browser/egress-switch` | **JWT (Owner)** | Enables browser egress through the registered client SOCKS proxy. |
 | **DELETE** | `/mgr/api/v1/browser/egress-switch` | **JWT (Owner)** | Disables client-routed browser egress. |

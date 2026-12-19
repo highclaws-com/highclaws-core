@@ -253,6 +253,7 @@
   "egress_proxy_description": "Set a SOCKS5 proxy for the browser to change its egress IP and better match websites' geolocation fingerprint requirements.",
   "wireguard_endpoint": "Server WireGuard Endpoint",
   "sandbox_wireguard_public_key": "Server WireGuard Public Key",
+  "wireguard_preshared_key": "WireGuard Preshared Key",
   "client_wireguard_public_key": "Client WireGuard Public Key",
   "egress_status_disconnected": "Not connected",
   "egress_status_ready": "Ready",

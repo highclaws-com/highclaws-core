@@ -8,6 +8,9 @@ Open **Browser -> Actions -> Egress Proxy** to get:
 - `<SANDBOX_WG_ENDPOINT>`: public endpoint, such as `host:10127`.
 - `<SANDBOX_WG_PUBLIC_KEY>`: sandbox WireGuard public key.
 
+To use a preshared key, enter the same key under **Advanced options** and
+in the profile below. Otherwise, omit the `PresharedKey` line.
+
 All platforms use the same WireGuard profile:
 
 ```ini
@@ -17,6 +20,7 @@ Address = 10.8.255.254/32
 
 [Peer]
 PublicKey = <SANDBOX_WG_PUBLIC_KEY>
+PresharedKey = <WG_PRESHARED_KEY>
 Endpoint = <SANDBOX_WG_ENDPOINT>
 AllowedIPs = 10.8.0.0/16
 PersistentKeepalive = 25
@@ -29,7 +33,7 @@ The Egress Proxy dialog uses these sandbox manager APIs:
 | API | Purpose |
 | --- | --- |
 | `GET /mgr/api/v1/browser/egress-connect` | Get the server key, registered client key, handshake, and health. |
-| `POST /mgr/api/v1/browser/egress-connect` | Register or replace the client key using `{"public_key":"<CLIENT_WG_PUBLIC_KEY>"}`. |
+| `POST /mgr/api/v1/browser/egress-connect` | Register the client with `public_key` and an optional `preshared_key`. See [APIs](APIs.md). |
 | `GET /mgr/api/v1/browser/egress-switch` | Get the browser egress switch state. |
 | `PUT /mgr/api/v1/browser/egress-switch` | Route the browser through the client SOCKS5 proxy. |
 | `DELETE /mgr/api/v1/browser/egress-switch` | Disable the proxy route. |

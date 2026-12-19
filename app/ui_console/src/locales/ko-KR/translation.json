@@ -253,6 +253,7 @@
   "egress_proxy_description": "브라우저에 SOCKS5 프록시를 설정해 출구 IP를 변경하고 웹사이트의 지리적 핑거프린트 요구 사항에 더 잘 맞추세요.",
   "wireguard_endpoint": "서버 WireGuard 엔드포인트",
   "sandbox_wireguard_public_key": "서버 WireGuard 공개 키",
+  "wireguard_preshared_key": "WireGuard 사전 공유 키",
   "client_wireguard_public_key": "클라이언트 WireGuard 공개 키",
   "egress_status_disconnected": "연결되지 않음",
   "egress_status_ready": "준비됨",

@@ -638,6 +638,29 @@
           <Message v-if="browserEgressDialog.error" size="small" severity="error" icon="pi pi-times-circle" variant="simple">
             {{ browserEgressDialog.error }}
           </Message>
+          <Button
+            :label="$t('advanced_options')"
+            :icon="browserEgressDialog.advanced ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+            text
+            severity="secondary"
+            size="small"
+            style="align-self: flex-start"
+            @click="browserEgressDialog.advanced = !browserEgressDialog.advanced"
+          />
+          <div v-if="browserEgressDialog.advanced" class="flex flex-col gap-2 w-full">
+            <label for="browser_egress_preshared_key">
+              {{ $t('wireguard_preshared_key') }}
+              <span class="text-surface-500 dark:text-surface-400">({{ $t('optional') }})</span>
+            </label>
+            <InputText
+              id="browser_egress_preshared_key"
+              v-model.trim="browserEgressDialog.presharedKey"
+              type="password"
+              autocomplete="new-password"
+              :disabled="browserEgressDialog.loading"
+              fluid
+            />
+          </div>
         </div>
       </Dialog>
 
@@ -2990,6 +3013,8 @@ if (isLayoutDebug) {
     },
     switch: { enabled: true },
     clientPublicKey: '8lMxCT1VcHYsGsaRV1cOMYur+5+AkRYM99/FU/Sjjg4=',
+    advanced: false,
+    presharedKey: undefined,
     loading: false,
     error: null
   })
@@ -3001,6 +3026,8 @@ if (isLayoutDebug) {
     connection: {},
     switch: {},
     clientPublicKey: '',
+    advanced: false,
+    presharedKey: undefined,
     loading: false,
     error: null
   })
@@ -3029,6 +3056,14 @@ const browserEgressRequest = (method, action, data) => axios({
 })
 
 const openBrowserEgressDialog = async (node) => {
+  if (isLayoutDebug) {
+    Object.assign(browserEgressDialog, {
+      visible: true,
+      advanced: false,
+      presharedKey: undefined
+    })
+    return
+  }
   Object.assign(browserEgressDialog, {
     visible: true,
     node: node.data,
@@ -3036,6 +3071,8 @@ const openBrowserEgressDialog = async (node) => {
     connection: {},
     switch: {},
     clientPublicKey: '',
+    advanced: false,
+    presharedKey: undefined,
     loading: true,
     error: null
   })
@@ -3066,7 +3103,10 @@ const toggleBrowserEgress = async () => {
   try {
     if (enabled) {
       browserEgressDialog.connection = (
-        await browserEgressRequest('post', 'egress-connect', { public_key: publicKey })
+        await browserEgressRequest('post', 'egress-connect', {
+          public_key: publicKey,
+          preshared_key: browserEgressDialog.advanced ? browserEgressDialog.presharedKey : undefined
+        })
       ).data
       if (!browserEgressDialog.connection.healthy) {
         browserEgressDialog.switch.enabled = false

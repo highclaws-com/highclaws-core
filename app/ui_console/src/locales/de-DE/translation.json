@@ -253,6 +253,7 @@
   "egress_proxy_description": "Richten Sie einen SOCKS5-Proxy für den Browser ein, um seine Ausgangs-IP zu ändern und die Anforderungen von Websites an den geografischen Fingerabdruck besser zu erfüllen.",
   "wireguard_endpoint": "Server-WireGuard-Endpunkt",
   "sandbox_wireguard_public_key": "Öffentlicher WireGuard-Serverschlüssel",
+  "wireguard_preshared_key": "Vorab vereinbarter WireGuard-Schlüssel",
   "client_wireguard_public_key": "Öffentlicher WireGuard-Schlüssel des Clients",
   "egress_status_disconnected": "Nicht verbunden",
   "egress_status_ready": "Bereit",

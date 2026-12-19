@@ -253,6 +253,7 @@
   "egress_proxy_description": "Configure um proxy SOCKS5 para o navegador, altere o IP de saída e atenda melhor aos requisitos de impressão digital geográfica dos sites.",
   "wireguard_endpoint": "Endpoint WireGuard do servidor",
   "sandbox_wireguard_public_key": "Chave pública WireGuard do servidor",
+  "wireguard_preshared_key": "Chave pré-compartilhada do WireGuard",
   "client_wireguard_public_key": "Chave pública WireGuard do cliente",
   "egress_status_disconnected": "Não conectado",
   "egress_status_ready": "Pronto",
