@@ -105,3 +105,30 @@ algorithms. An NSA advisory from the same week is
 - **RSA-3072 is not post-quantum.** It only proves identity, so it can be
   replaced later. Recorded traffic is protected by the TLS and SSH key
   exchange, which prefers hybrid ML-KEM where both sides support it.
+
+## Do Not Expose Agent Internals In The UI
+
+The console covers only a few essentials, such as AI models, messaging apps and
+persona prompts. The rest of an assistant's setup stays out of the UI:
+
+- **Skills, MCP servers and other integrations:** the console has no catalog
+  for browsing or installing them.
+- **Hermes configs:** the file browser is rooted at `/worktrees`, so files such
+  as `/home/agent/.hermes/config.yaml` never appear in it.
+
+Users ask their assistant instead, e.g. "Connect to my Notion and summarize
+this week's notes", and the assistant finds and sets up what it needs.
+
+- **Assistants are better at finding the right tool.** They can search
+  thousands of options and pick one that fits the request, which is tedious to
+  do by hand.
+- **Too many options overwhelm non-technical users.** The product is for all
+  ages. People know what they want done, and should not have to learn what an
+  MCP server is, face a long catalog or edit a YAML file to get it.
+- **The file browser should hold only the user's files.** It works like the
+  Documents folder on a new computer: apart from the tutorial, it starts with
+  one empty folder, and system files live elsewhere.
+- **A small, stable core ages better.** AI tooling changes quickly, and every
+  option in the UI is one more thing for users to learn and for us to maintain.
+  Leaving these choices to the assistant lets the product adopt new tooling
+  without a UI change.
