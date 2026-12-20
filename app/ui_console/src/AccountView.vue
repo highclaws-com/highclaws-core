@@ -7,7 +7,7 @@
           <section class="account-hero">
             <div class="identity-block">
               <a
-                href="https://gravatar.com/profile/avatars"
+                :href="avatarEditorUrl"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="avatar-link"
@@ -676,6 +676,12 @@ const trialUsageLabel = computed(() => {
   }
   return t('trial_not_started', { total: formatHours(account.trialTotalSeconds) })
 })
+
+const avatarEditorUrl = computed(() => 'https://gravatar.com/profile?' + new URLSearchParams({
+  email: account.email,
+  scope: 'avatars',
+  is_quick_editor: true
+}))
 
 const getAvatarSeed = () => SHA256((account.email || '').trim().toLowerCase()).toString()
 
