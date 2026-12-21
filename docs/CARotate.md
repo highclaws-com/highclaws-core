@@ -73,6 +73,7 @@ hc admin ca --list
 ```sh
 hc admin ca --activate <NEW_ROOT_HASH>
 ```
+This also restarts `rq_api`, which pins the active root when it starts.
 
 **Verify:**
 ```sh
@@ -81,27 +82,7 @@ hc admin ca --list
 Ensure the new root now shows `"active": true` and the old root shows
 `"active": false`.
 
-## Step 4: Restart Caching Services
-
-> [!CAUTION]
-> `rq_api` pins the Root CA on boot to sign CA tokens. You must restart it so
-> it can keep issuing tokens to booting gateways, otherwise they will fail
-> verification and crash.
-
-**Command (Swarm):**
-```sh
-docker service update --force --update-order stop-first swarm-1_rq_api
-```
-
-**Verify:**
-```sh
-docker service ps swarm-1_rq_api
-```
-
-Check that the newly spawned tasks have successfully reached the `Running`
-state without errors.
-
-## Step 5: Renew Gateway Leaf Certificates
+## Step 4: Renew Gateway Leaf Certificates
 
 > [!TIP]
 > Just like Step 2, in a production scenario, you do not need to manually run
@@ -132,7 +113,7 @@ Look for the `issuer` matching the new intermediate CA, and verify that the
 hc admin ca --verify <NEW_ROOT_HASH> <SANDBOX_DOMAIN> <SANDBOX_IP> <SANDBOX_PORT>
 ```
 
-## Step 6: Decommission the Old Root
+## Step 5: Decommission the Old Root
 
 > [!NOTE]
 > It is safer to leave it in the trust bundle until it naturally expires.

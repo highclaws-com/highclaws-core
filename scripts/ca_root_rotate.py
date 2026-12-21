@@ -178,7 +178,7 @@ def _cert_files(root_result):
     )
 
 
-def activate_cert_for_signing(fingerprint_sha256, activating_result):
+def activate_cert_for_signing(fingerprint_sha256, activating_result, stack):
     _, _, intermediate_path, intermediate_key_path = _cert_files(activating_result)
 
     srv_config = _load_srv_config()
@@ -200,7 +200,12 @@ def activate_cert_for_signing(fingerprint_sha256, activating_result):
     DEFAULTS_JSON.write_text(json.dumps(cli_config, indent=2) + "\n")
 
     _step_reload()
-    print(f"Activated: {fingerprint_sha256}")
+    print(f"Activated: {fingerprint_sha256}", flush=True)
+
+    subprocess.run(
+        ["docker", "service", "update", "--force", f"{stack}_rq_api"], check=True
+    )
+    print(f"Restarted service: {stack}_rq_api")
 
 
 def show_trust_bundle():
@@ -311,7 +316,9 @@ try:
         elif args.create:
             new_cert_to_trust(args.create)
         elif args.activate:
-            activate_cert_for_signing(args.activate, avail_root_certs()[args.activate])
+            activate_cert_for_signing(
+                args.activate, avail_root_certs()[args.activate], args.stack
+            )
         elif args.remove:
             remove_cert(args.remove, args.force)
         elif args.verify:
