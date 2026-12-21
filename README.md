@@ -20,3 +20,7 @@ See `./scripts/bootstrap.sh --help` for other actions.
 ### Host in Production
 
 See [docs/Bootstrap.md](docs/Bootstrap.md).
+
+You are solely responsible for a copy you host, including the provider
+accounts you connect to it. See
+[Self-hosted copies](NOTICE.md#self-hosted-copies).
