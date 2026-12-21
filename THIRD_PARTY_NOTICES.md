@@ -103,7 +103,6 @@ runs, or redistributes a copy must accept and comply with the vendor's terms.
 
 | Component | Repository usage | Terms |
 | --- | --- | --- |
-| PrimeIcons 8 (`@primeicons/vue`, `@primeicons/core`) and `@primeuix/utils` 0.8 | `app/ui_landing` | PrimeUI License: a free Community License with eligibility limits, or a paid Commercial License |
 | 1Password CLI | Installed in the sandbox image | 1Password terms |
 | Claude Code | Installed at startup by the `model_oauth` services | Anthropic terms |
 
@@ -140,7 +139,6 @@ The lockfiles are not a complete notice bundle.
 - Magpie: <https://github.com/yetone/magpie>
 - MarkItDown: <https://github.com/microsoft/markitdown>
 - Neko: <https://github.com/m1k1o/neko>
-- PrimeUI licenses: <https://primeui.dev/licenses/community>
 - Prometheus: <https://github.com/prometheus/prometheus>
 - PyMuPDF4LLM: <https://github.com/pymupdf/pymupdf4llm>
 - Redis: <https://github.com/redis/redis>

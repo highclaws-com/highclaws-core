@@ -42,9 +42,8 @@ including from:
 - its payments, taxes, privacy practices, and legal compliance; and
 - the third-party software and services it uses, and their terms.
 
-Some included components are not open source. As a small team, we qualify to
-use them for free, but larger teams may not and may need to buy a license.
-Whoever runs a copy must check and meet their terms.
+Some included components are not open source. Whoever runs a copy must check
+and meet their terms.
 
 The HighClaws Terms of Service and Privacy Policy cover only the service run
 by the Operator. A self-hosted copy that serves other people needs its own
