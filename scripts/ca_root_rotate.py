@@ -106,6 +106,7 @@ def avail_root_certs():
         result[inspected_root_info["fingerprint_sha256"]] = {
             "path": path,
             "subject": inspected_root_info["subject_dn"],
+            "key_algorithm": inspected_root_info["subject_key_info"]["key_algorithm"],
             "expires": inspected_root_info["validity"]["end"],
             "active": path == active_path,
         }
