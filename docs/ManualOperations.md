@@ -394,7 +394,7 @@ On success, set your domain name DNS A record to point to this IP (assuming it i
 * optionally, an CNAME type `www` hostname.
 * an A type `@` root;
 * an A type `model-pool` hostname pointing to the gateway;
-* an A type `model-oauth-1` hostname pointing to the gateway;
+* optionally, an A type `model-oauth-1` hostname pointing to the gateway;
 * an A type `office` hostname pointing to the gateway;
 * an A type `*` hostname (without a proxy as CF prohibits video streaming);
 * For wildcards certificate (required for DNS-only proxy for wildcards domain):

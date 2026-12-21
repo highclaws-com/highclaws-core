@@ -291,17 +291,17 @@ In-plan models run in two services. Both have a management page; log in with
 `GATEWAY_ADMIN_KEY`:
 * `model-pool` is the pool that sandboxes call. It runs on every node and
   holds provider API keys.
-* `model-oauth-1` holds OAuth logins (subscription accounts). It runs as a
-  single copy, because each copy refreshes OAuth tokens on its own and
-  several copies would end up with conflicting tokens. `model-pool` forwards
-  OAuth models to it.
+* `model-oauth-1` (optional) holds OAuth logins (subscription accounts). It
+  runs as a single copy, because each copy refreshes OAuth tokens on its own
+  and several copies would end up with conflicting tokens. `model-pool`
+  forwards OAuth models to it.
 
-Pick the node that runs `model-oauth-1`:
+`model-oauth-1` runs only if you pick a node for it:
 ```sh
 hc admin swarm label-node <node-id-or-hostname> model_oauth=1
 ```
 
-At `https://model-oauth-1.example.com/`, set an API key for `model-pool` and
+Then at `https://model-oauth-1.example.com/`, set an API key for `model-pool` and
 log in to each OAuth account.
 
 At `https://model-pool.example.com/management.html`, add your provider API

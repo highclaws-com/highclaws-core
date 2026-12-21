@@ -26,7 +26,7 @@ artifacts; this file is not a substitute for those notices or legal advice.
 | Smallstep step-ca and step-cli | Runtime service and copied binaries | Apache-2.0 | Preserve license and notices; mark modified source files. |
 | Collabora Online | `collabora/code` runtime service | MPL-2.0 | Make source of modified MPL-covered files available and preserve notices. Unmodified operation as a separate service does not relicense HighClaws. |
 | CLIProxyAPI | `model_pool` runtime service | MIT | Preserve the MIT copyright and permission notice. |
-| Magpie | `model_oauth` runtime services | MIT | Preserve the MIT copyright and permission notice. |
+| Magpie | Optional `model_oauth` runtime services | MIT | Preserve the MIT copyright and permission notice. |
 | Smokescreen | Compiled in `app/smokescreen` | MIT | Preserve the MIT copyright and permission notice. |
 | GOST | Runtime service | MIT | Preserve the MIT copyright and permission notice. |
 | pgweb | Runtime service | MIT | Preserve the MIT copyright and permission notice. |

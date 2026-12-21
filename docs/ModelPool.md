@@ -3,8 +3,8 @@
 Two services:
 
 - `model_pool`: one copy per node; holds provider API keys; public `/v1`.
-- OAuth services (`model_oauth_1`, `model_oauth_2`, ...): one fixed copy each;
-  hold OAuth logins; reachable at `http://<oauth-service>:3430`.
+- OAuth services (`model_oauth_1`, `model_oauth_2`, ...): optional; one fixed
+  copy each; hold OAuth logins; reachable at `http://<oauth-service>:3430`.
 
 OAuth logins go only in the OAuth services. Never add them to `model_pool`, and
 never move a login between OAuth services or behind a second copy: every copy

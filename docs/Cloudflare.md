@@ -31,7 +31,7 @@ one record per node to spread the traffic.
 | CNAME | `www` | `example.com` | Proxied | `www` alias |
 | A | `office` | `<node-ip>` | Proxied | Collabora office |
 | A | `model-pool` | `<node-ip>` | DNS only | model pool API and management page; see "Model Pool Bypasses the Proxy" |
-| A | `model-oauth-1` | `<node-ip>` | Proxied | OAuth model proxy management page |
+| A | `model-oauth-1` | `<node-ip>` | Proxied | OAuth model proxy management page (optional) |
 | A | `ca` | `<node-ip>` | DNS only | Step CA (`STEPCA_CA_SNI`); TLS must reach the gateway directly |
 | A | `*` | `<node-ip>` | DNS only | sandbox hosts, e.g. `<node_id>.example.com` |
 

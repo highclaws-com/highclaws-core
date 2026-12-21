@@ -280,7 +280,7 @@ setup_local_swarm() {
 
     # Refresh rebuilt :latest images and mounted source without recreating networks.
     if "$force_update"; then
-        docker service scale swarm-1_grafana=0 swarm-1_model_oauth_1=0
+        docker service scale swarm-1_grafana=0
         services=$(docker service ls -q \
             --filter label=com.docker.stack.namespace=swarm-1)
         for service in $services; do
