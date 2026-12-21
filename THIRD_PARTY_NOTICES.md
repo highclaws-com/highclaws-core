@@ -103,7 +103,7 @@ runs, or redistributes a copy must accept and comply with the vendor's terms.
 
 | Component | Repository usage | Terms |
 | --- | --- | --- |
-| 1Password CLI | Installed in the sandbox image | 1Password terms |
+| 1Password CLI | Downloaded by a sandbox on first use | 1Password terms |
 
 ## Application dependencies
 

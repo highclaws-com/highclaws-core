@@ -21,7 +21,7 @@ Supported today: website sign-in. Not supported: SSH (see [SSH to a Computer](#s
    - **Bitwarden**: runs `bw login --apikey` and `bw unlock` inside the sandbox as the `agent` user (`docker_utils.bitwarden_session`), passing secrets as environment variables, never as arguments. Writes only the resulting `BW_SESSION` and `BITWARDENCLI_APPDATA_DIR`. The master password is not stored in the sandbox; it stays in the connectors database.
 6. **No restart.** Hermes rebuilds each profile's secrets from its `.env` on every turn, so the agent's next turn uses the new values.
 
-The sandbox image (`app/sandbox_env_default/Dockerfile`) includes the `bw` and `op` CLIs.
+The sandbox image (`app/sandbox_env_default/Dockerfile`) includes the `bw` CLI. The `op` CLI is proprietary, so each sandbox downloads it from 1Password on first use.
 
 ## Hermes Side
 
