@@ -112,10 +112,11 @@
       "success": "Connector deleted."
     }
   },
+  "connector_tutorial_notice": "First time connecting a third-party messaging app? See the <a href=\"{{url}}\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-primary-500 hover:underline\">tutorial</a>.",
   "create_connector_help": "Select a provider, then enter the bot token and channel. The name defaults to the provider.",
   "recommended": "Recommended",
   "create_slack_connector_help": "Copy the manifest into Slack and create the bot app, then enter the Slack bot token, app token, and allowed user IDs.",
-  "create_buzz_connector_help": "By clicking $t(connect), you agree to the Block Buzz <a href=\"https://buzz.xyz/\" target=\"_blank\" rel=\"noopener noreferrer\">terms</a>.",
+  "create_buzz_connector_help": "By clicking $t(connect), you agree to the Block Buzz <a href=\"https://buzz.xyz/\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-primary-500 hover:underline\">terms</a>.",
   "slack_manifest": "Slack App Manifest",
   "sandbox": "Sandbox",
   "worktree": "Worktree",

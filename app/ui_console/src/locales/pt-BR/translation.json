@@ -112,10 +112,11 @@
       "success": "Conector excluído."
     }
   },
+  "connector_tutorial_notice": "É a primeira vez que você conecta um app de mensagens de terceiros? Veja o <a href=\"{{url}}\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-primary-500 hover:underline\">tutorial</a>.",
   "create_connector_help": "Selecione um provedor e insira o token do bot e o canal. O nome usa o provedor por padrão.",
   "recommended": "Recomendado",
   "create_slack_connector_help": "Copie o manifesto para o Slack e crie o aplicativo de bot. Em seguida, insira o token do bot Slack, o token do aplicativo e os IDs dos usuários permitidos.",
-  "create_buzz_connector_help": "Ao clicar em $t(connect), você aceita as <a href=\"https://buzz.xyz/\" target=\"_blank\" rel=\"noopener noreferrer\">condições</a> do Block Buzz.",
+  "create_buzz_connector_help": "Ao clicar em $t(connect), você aceita as <a href=\"https://buzz.xyz/\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-primary-500 hover:underline\">condições</a> do Block Buzz.",
   "slack_manifest": "Manifesto do aplicativo Slack",
   "sandbox": "Sandbox",
   "worktree": "Worktree",

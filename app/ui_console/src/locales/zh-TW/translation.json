@@ -112,10 +112,11 @@
       "success": "已刪除連接設定。"
     }
   },
+  "connector_tutorial_notice": "第一次連接第三方通訊應用程式？請參閱<a href=\"{{url}}\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-primary-500 hover:underline\">教學文件</a>。",
   "create_connector_help": "選擇供應商後，輸入 Bot Token 和頻道。名稱預設為供應商名稱。",
   "recommended": "推薦",
   "create_slack_connector_help": "將資訊清單複製到 Slack 並建立機器人應用程式，然後輸入 Slack Bot Token、App Token 和允許的使用者 ID。",
-  "create_buzz_connector_help": "點選「$t(connect)」即表示你同意 Block Buzz 的<a href=\"https://buzz.xyz/\" target=\"_blank\" rel=\"noopener noreferrer\">條款</a>。",
+  "create_buzz_connector_help": "點選「$t(connect)」即表示你同意 Block Buzz 的<a href=\"https://buzz.xyz/\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-primary-500 hover:underline\">條款</a>。",
   "slack_manifest": "Slack App 資訊清單",
   "sandbox": "沙箱",
   "worktree": "工作樹",

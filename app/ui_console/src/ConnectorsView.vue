@@ -386,6 +386,9 @@
           </template>
 
           <template v-else>
+            <Message v-if="activeTabKey === 'Connectors'" size="small" icon="pi pi-info-circle">
+              <span v-html="tr('connector_tutorial_notice', { url: connectorTutorialUrl() })" />
+            </Message>
             <div class="flex flex-col gap-1">
               <span id="connector_provider">{{ tr('provider') }}</span>
               <Select
@@ -617,6 +620,16 @@ const tr = (key, options) => {
 }
 const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
 const apiPrefix = import.meta.env.VITE_CONNECTORS_API_PREFIX
+
+const connectorTutorialUrl = () => {
+  const theme = document.documentElement.classList.contains('p-dark') ? 'dark' : 'light'
+  const path = Object.keys(import.meta.glob('../tutorial/*/008-*/001-*.md')).find(
+    (path) => path.startsWith(`../tutorial/${i18next.resolvedLanguage}/`)
+  )
+  return path
+    .replace('../tutorial', import.meta.env.VITE_TUTORIAL_BASE_URL)
+    .replace('.md', `.html?theme=${theme}`)
+}
 
 // --- Tab Switching ---
 const tabOptions = computed(() => [

@@ -684,6 +684,7 @@ services:
         - VITE_PROVISION_API_PREFIX=/provision/api/v1/
         - VITE_CONNECTORS_API_PREFIX=/connectors/api/v1/
         - VITE_BILLING_API_PREFIX=/billing/api/v1/
+        - VITE_TUTORIAL_BASE_URL=${CDN_URL}/tutorial
         - VITE_MAX_RIDS_PER_RELOAD=${MAX_RIDS_PER_RELOAD}
         - VITE_MAX_SANDBOX_AGENTS=${MAX_SANDBOX_AGENTS}
     volumes:

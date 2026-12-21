@@ -112,10 +112,11 @@
       "success": "コネクターを削除しました。"
     }
   },
+  "connector_tutorial_notice": "サードパーティのメッセージアプリを初めて接続する場合は、<a href=\"{{url}}\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-primary-500 hover:underline\">チュートリアル</a>をご覧ください。",
   "create_connector_help": "プロバイダーを選択し、Bot トークンとチャンネルを入力してください。名前はプロバイダーになります。",
   "recommended": "おすすめ",
   "create_slack_connector_help": "マニフェストを Slack にコピーして Bot アプリを作成してから、Slack Bot トークン、App トークン、許可ユーザー ID を入力してください。",
-  "create_buzz_connector_help": "「$t(connect)」を押すと、Block Buzz の<a href=\"https://buzz.xyz/\" target=\"_blank\" rel=\"noopener noreferrer\">利用規約</a>に同意したことになります。",
+  "create_buzz_connector_help": "「$t(connect)」を押すと、Block Buzz の<a href=\"https://buzz.xyz/\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-primary-500 hover:underline\">利用規約</a>に同意したことになります。",
   "slack_manifest": "Slack App マニフェスト",
   "status_ready": "準備完了",
   "storage_status_success": "バックアップ済み",

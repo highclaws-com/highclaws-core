@@ -112,10 +112,11 @@
       "success": "接入配置已删除。"
     }
   },
+  "connector_tutorial_notice": "第一次接入第三方通讯软件？请参看<a href=\"{{url}}\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-primary-500 hover:underline\">教学文档</a>。",
   "create_connector_help": "选择提供商，然后输入 Bot 令牌和频道。名称会默认使用提供商。",
   "recommended": "推荐",
   "create_slack_connector_help": "请先将清单复制到 Slack 并创建 Bot 应用，然后输入 Slack Bot 令牌、App 令牌和允许的用户 ID。",
-  "create_buzz_connector_help": "点击“$t(connect)”即表示你同意 Block Buzz 的<a href=\"https://buzz.xyz/\" target=\"_blank\" rel=\"noopener noreferrer\">条款</a>。",
+  "create_buzz_connector_help": "点击“$t(connect)”即表示你同意 Block Buzz 的<a href=\"https://buzz.xyz/\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-primary-500 hover:underline\">条款</a>。",
   "slack_manifest": "Slack App 清单",
   "sandbox": "沙箱",
   "worktree": "工作树",

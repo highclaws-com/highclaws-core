@@ -7,7 +7,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview",
-    "preview:layout": "VITE_UI_LAYOUT_DEBUG=true VITE_CDN_PREFIX=./ VITE_PROVISION_API_PREFIX=/barbaz/provision/ VITE_CONNECTORS_API_PREFIX=/barbaz/connectors/ VITE_BILLING_API_PREFIX=/barbaz/billing/ VITE_MAX_RIDS_PER_RELOAD=20 VITE_MAX_SANDBOX_AGENTS=20 vite --debug",
+    "preview:layout": "VITE_UI_LAYOUT_DEBUG=true VITE_CDN_PREFIX=./ VITE_PROVISION_API_PREFIX=/barbaz/provision/ VITE_CONNECTORS_API_PREFIX=/barbaz/connectors/ VITE_BILLING_API_PREFIX=/barbaz/billing/ VITE_TUTORIAL_BASE_URL=https://barbaz.invalid/tutorial VITE_MAX_RIDS_PER_RELOAD=20 VITE_MAX_SANDBOX_AGENTS=20 vite --debug",
     "start": "node server.js"
   },
   "dependencies": {

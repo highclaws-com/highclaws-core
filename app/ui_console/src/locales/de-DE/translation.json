@@ -112,10 +112,11 @@
       "success": "Konnektor gelöscht."
     }
   },
+  "connector_tutorial_notice": "Verbinden Sie zum ersten Mal eine Messaging-App eines Drittanbieters? Lesen Sie die <a href=\"{{url}}\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-primary-500 hover:underline\">Anleitung</a>.",
   "create_connector_help": "Wählen Sie einen Anbieter und geben Sie anschließend Bot-Token und Kanal ein. Der Name wird standardmäßig aus dem Anbieter übernommen.",
   "recommended": "Empfohlen",
   "create_slack_connector_help": "Kopieren Sie das Manifest in Slack und erstellen Sie die Bot-App. Geben Sie anschließend Slack-Bot-Token, App-Token und zugelassene Benutzer-IDs ein.",
-  "create_buzz_connector_help": "Mit einem Klick auf „$t(connect)“ akzeptieren Sie die <a href=\"https://buzz.xyz/\" target=\"_blank\" rel=\"noopener noreferrer\">Nutzungsbedingungen</a> von Block Buzz.",
+  "create_buzz_connector_help": "Mit einem Klick auf „$t(connect)“ akzeptieren Sie die <a href=\"https://buzz.xyz/\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-primary-500 hover:underline\">Nutzungsbedingungen</a> von Block Buzz.",
   "slack_manifest": "Slack-App-Manifest",
   "sandbox": "Sandbox",
   "worktree": "Worktree",
