@@ -296,8 +296,11 @@ In-plan models run in two services. Both have a management page; log in with
   and several copies would end up with conflicting tokens. `model-pool`
   forwards OAuth models to it.
 
-`model-oauth-1` runs only if you pick a node for it:
+`model-oauth-1` starts with `secrets/model_oauth_entrypoint.sh`, copied from
+`templates/`. Add any setup commands there, e.g. `magpie plugin add <package>`.
+It runs only if you pick a node for it:
 ```sh
+hc admin deploy --secrets
 hc admin swarm label-node <node-id-or-hostname> model_oauth=1
 ```
 
