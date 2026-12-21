@@ -89,7 +89,7 @@ and signs one-time tokens with the `STEPCA_INIT_PASSWORD` environment variable.
 List the private roots and identify the active one:
 
 ```sh
-sudo ./scripts/ca_root_rotate.py swarm --list
+hc admin ca --list
 ```
 
 Check the names configured for the Step CA server:
