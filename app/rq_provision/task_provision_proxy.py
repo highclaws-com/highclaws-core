@@ -1,6 +1,6 @@
 import os
 import requests
-from task_utils import fetch_roots_pem, update_job_meta
+from task_utils import update_job_meta
 
 GATEWAY_DOMAIN = os.getenv("GATEWAY_DOMAIN", None)
 GATEWAY_ADMIN_URL = os.getenv("GATEWAY_ADMIN_URL", None)
@@ -51,8 +51,6 @@ def task_provision_mtls_proxy(**_vars):
     }
     route_id = f"sandbox-{node_id}"
     host = f"{node_id}.{GATEWAY_DOMAIN}"
-    # Trust the step-ca root explicitly for this sandbox upstream.
-    roots_pem = fetch_roots_pem().decode()
     data = {
         "name": f"{route_id}-route",
         "hosts": [host],
@@ -69,8 +67,7 @@ def task_provision_mtls_proxy(**_vars):
             "pass_host": "pass",
             "tls": {
                 "client_cert_id": "gateway-mtls-client",
-                "verify": True,
-                "ca_certs": [roots_pem]
+                "verify": True
             }
         },
         "plugins": {
