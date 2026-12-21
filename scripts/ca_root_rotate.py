@@ -106,11 +106,22 @@ def avail_root_certs():
         result[inspected_root_info["fingerprint_sha256"]] = {
             "path": path,
             "subject": inspected_root_info["subject_dn"],
-            "key_algorithm": inspected_root_info["subject_key_info"]["key_algorithm"],
+            "subject_key_info": inspected_root_info["subject_key_info"],
             "expires": inspected_root_info["validity"]["end"],
             "active": path == active_path,
         }
     return result
+
+
+def _shorten_strings(value, max_length=80):
+    if isinstance(value, dict):
+        return {key: _shorten_strings(item, max_length) for key, item in value.items()}
+    elif isinstance(value, list):
+        return [_shorten_strings(item, max_length) for item in value]
+    elif isinstance(value, str) and len(value) > max_length:
+        return value[:max_length - 3] + "..."
+    else:
+        return value
 
 
 def _step_reload():
@@ -313,7 +324,7 @@ def verify_cert(fingerprint_sha256, sandbox_domain, sandbox_ip, sandbox_port):
 try:
     if args.subcommand == "swarm":
         if args.list:
-            print(json.dumps(avail_root_certs(), indent=2))
+            print(json.dumps(_shorten_strings(avail_root_certs()), indent=2))
         elif args.create:
             new_cert_to_trust(args.create)
         elif args.activate:
