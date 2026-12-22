@@ -132,3 +132,20 @@ this week's notes", and the assistant finds and sets up what it needs.
   option in the UI is one more thing for users to learn and for us to maintain.
   Leaving these choices to the assistant lets the product adopt new tooling
   without a UI change.
+
+## Bundle Services Into Each Sandbox
+
+Sandbox services, e.g. the UI services (`*_frontend`), are bundled into each
+sandbox's Compose services (`sandbox_server.yml`) instead of hosted as shared
+services in the Swarm. Other services besides the UI can be bundled as well if
+they fit the per-sandbox memory budget or need good locality, e.g. `file_api`,
+which mounts the sandbox's worktrees.
+
+- **Each sandbox stays standalone and stable.** It keeps its own UI services
+  when shared UIs in the Swarm, e.g. `ui_console`, are rolled out.
+- **Its services are tested as one integrated unit.** The local integration
+  test starts the whole `sandbox_server.yml` (`docs/IntegrationTest.md`).
+- **Service versions are pinned through the sandbox's lifetime.** The PVE
+  template build downloads the service images and bakes them in
+  (`scripts/pve_template_roll.init.sh`). Each sandbox starts with those local
+  images, so its service versions stay together.
