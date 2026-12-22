@@ -1,52 +1,52 @@
 [submodule "app/sandbox_mgr"]
 	path = app/sandbox_mgr
-	url = git@github.com:highclaws-com/service-sandbox-mgr.git
+	url = https://github.com/highclaws-com/service-sandbox-mgr.git
 [submodule "app/search_engine"]
 	path = app/search_engine
-	url = git@github.com:highclaws-com/service-search-engine.git
+	url = https://github.com/highclaws-com/service-search-engine.git
 [submodule "app/sandbox_env_default"]
 	path = app/sandbox_env_default
-	url = git@github.com:highclaws-com/service-sandbox-env-default.git
+	url = https://github.com/highclaws-com/service-sandbox-env-default.git
 [submodule "app/echo"]
 	path = app/echo
-	url = git@github.com:highclaws-com/service-echo.git
+	url = https://github.com/highclaws-com/service-echo.git
 [submodule "app/sandbox_model_proxy"]
 	path = app/sandbox_model_proxy
-	url = git@github.com:highclaws-com/service-sandbox-model-proxy.git
+	url = https://github.com/highclaws-com/service-sandbox-model-proxy.git
 [submodule "app/ui_web_browser"]
 	path = app/ui_web_browser
-	url = git@github.com:highclaws-com/service-ui-web-browser.git
+	url = https://github.com/highclaws-com/service-ui-web-browser.git
 [submodule "app/webdav"]
 	path = app/webdav
-	url = git@github.com:highclaws-com/service-webdav.git
+	url = https://github.com/highclaws-com/service-webdav.git
 [submodule "app/ui_file_browser"]
 	path = app/ui_file_browser
-	url = git@github.com:highclaws-com/service-ui-file-browser.git
+	url = https://github.com/highclaws-com/service-ui-file-browser.git
 [submodule "app/file_api"]
 	path = app/file_api
-	url = git@github.com:highclaws-com/service-file-api.git
+	url = https://github.com/highclaws-com/service-file-api.git
 [submodule "app/gateway"]
 	path = app/gateway
-	url = git@github.com:highclaws-com/service-gateway.git
+	url = https://github.com/highclaws-com/service-gateway.git
 [submodule "app/sandbox_event"]
 	path = app/sandbox_event
-	url = git@github.com:highclaws-com/service-sandbox-event.git
+	url = https://github.com/highclaws-com/service-sandbox-event.git
 [submodule "app/ui_event"]
 	path = app/ui_event
-	url = git@github.com:highclaws-com/service-ui-event.git
+	url = https://github.com/highclaws-com/service-ui-event.git
 [submodule "app/sandbox_bkup"]
 	path = app/sandbox_bkup
-	url = git@github.com:highclaws-com/service-sandbox-bkup.git
+	url = https://github.com/highclaws-com/service-sandbox-bkup.git
 [submodule "app/ui_console/tutorial"]
 	path = app/ui_console/tutorial
 	url = https://github.com/highclaws-com/tutorial.git
 	branch = deploy
 [submodule "app/legal"]
 	path = app/legal
-	url = git@github.com:highclaws-com/legal.git
+	url = https://github.com/highclaws-com/legal.git
 [submodule "app/web_browser"]
 	path = app/web_browser
-	url = git@github.com:highclaws-com/service-web-browser.git
+	url = https://github.com/highclaws-com/service-web-browser.git
 [submodule "cli"]
 	path = cli
-	url = git@github.com:highclaws-com/cli.git
+	url = https://github.com/highclaws-com/cli.git
