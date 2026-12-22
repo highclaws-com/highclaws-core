@@ -50,7 +50,7 @@ are not overwritten on reruns or when the same commit reaches `deploy`.
 
    If the organization requires approval, approve the token before using it.
 
-3. Open the private `highclaws-core` source repository and add the token as a
+3. Open the `highclaws-core` source repository and add the token as a
    repository-level Actions secret:
 
    ```text
@@ -75,7 +75,7 @@ are not overwritten on reruns or when the same commit reaches `deploy`.
 4. Allow the token to push to each CDN repository's `deploy` branch.
    The workflow uses ordinary commits and pushes, not tags or force pushes.
 
-5. Ensure GitHub Actions is enabled in the private source repository.
+5. Ensure GitHub Actions is enabled in the `highclaws-core` source repository.
 
 6. Serve `assets.highclaws.com` through EdgeOne with HTTPS origin
    `highclaws-com.github.io` and origin Host header
