@@ -21,6 +21,11 @@ For each OAuth service:
   services;
 - open its management page, set an API key (the pool uses it), and log in each
   OAuth account;
+- set Settings -> Models -> Advanced -> "Start a held stream after" to "Never".
+  Otherwise an upstream that takes over 3 s to refuse (e.g. `429` "Credits
+  exhausted") reaches the pool as an error inside a `200` stream, which the pool
+  passes to the user instead of failing over. Request error rules cannot fix
+  this;
 - changes apply immediately and need no restart.
 
 ### Pool
