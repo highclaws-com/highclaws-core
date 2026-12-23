@@ -153,4 +153,4 @@ See [docs/Bootstrap.md](docs/Bootstrap.md).
 
 ## Acknowledgments
 
-Built with gratitude on [these open-source projects](ACKNOWLEDGMENTS.md).
+Built with gratitude on [the open-source projects and people](ACKNOWLEDGMENTS.md).
