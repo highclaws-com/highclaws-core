@@ -6,14 +6,20 @@ HighClaws original source code and documentation in this repository are
 licensed under the GNU Affero General Public License, version 3 only
 (`AGPL-3.0-only`). See [LICENSE.md](LICENSE.md).
 
+The same license, version 3 only, covers the original source code and
+documentation in every submodule, including nested ones, that carries a copy
+of this `LICENSE.md`. For example, `app/gateway/LICENSE.md` is a copy, so
+`app/gateway` is `AGPL-3.0-only`; `cli/LICENSE` is a different license, so
+that one applies to `cli`.
+
 Each contributor retains copyright in their contribution unless copyright
 has been assigned by a separate written agreement. The collective notice
 "HighClaws contributors" identifies those copyright holders; contributor
 history is recorded by this repository's version-control history.
 
-Third-party software, source code, assets, container images, submodules,
-generated bundles, and other materials remain under their respective
-copyrights and license terms. The HighClaws license does not relicense those
+Third-party software, source code, assets, container images, generated
+bundles, and other materials remain under their respective copyrights and
+license terms. The HighClaws license does not relicense those
 materials. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), embedded
 license files, dependency manifests, lockfiles, and the notices shipped in
 the relevant container images and distributions.
