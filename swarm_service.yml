@@ -415,7 +415,7 @@ services:
 
   # Holds only OAuth logins; model_pool should send their requests here.
   model_oauth_1: &model_oauth
-    image: ghcr.io/yetone/magpie:0.1.5782
+    image: ghcr.io/yetone/magpie:0.1.7117
     entrypoint: ["bash", "/model_oauth_entrypoint.sh"]
     environment:
       MAGPIE_WEB_KEY: ${MODEL_POOL_MANAGEMENT_PASSWORD}
