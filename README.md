@@ -148,3 +148,7 @@ See [docs/Bootstrap.md](docs/Bootstrap.md).
 - [User Tutorials](https://github.com/highclaws-com/tutorial)
 - [Developer Docs](docs/)
 - [Discord Server](https://discord.gg/PqVmGkjsqA)
+
+## Acknowledgments
+
+Built with gratitude on [these open-source projects](ACKNOWLEDGMENTS.md).
