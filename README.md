@@ -143,11 +143,13 @@ See `./scripts/bootstrap.sh --help` for other actions.
 
 See [docs/Bootstrap.md](docs/Bootstrap.md).
 
-## Learn More
+## Links
 
-- [User Tutorials](https://github.com/highclaws-com/tutorial)
-- [Developer Docs](docs/)
-- [Discord Server](https://discord.gg/PqVmGkjsqA)
+- <img src="assets/readme-discord.svg" alt="" height="14" align="absmiddle" />
+  [Discord Server](https://discord.gg/PqVmGkjsqA)
+- 📖 [User Tutorials](https://github.com/highclaws-com/tutorial)
+- 🤝 [Contributing](CONTRIBUTING.md)
+- 🔧 [Developer Docs](docs/)
 
 ## Acknowledgments
 
