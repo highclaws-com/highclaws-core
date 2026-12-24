@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1216 912">
+  <defs>
+    <g id="hat" stroke="#3b1210" stroke-width="10" stroke-linejoin="round">
+      <path
+        d="M-88 0C-80 -90 -35 -160 40 -165C90 -165 120 -130 130 -95C100 -105 85 -100 75 -80C85 -50 88 -25 88 0Z"
+        fill="#e11d2e"
+      />
+      <circle cx="132" cy="-85" r="28" fill="#fff"/>
+      <rect x="-108" y="-28" width="216" height="56" rx="28" fill="#fff"/>
+    </g>
+  </defs>
+  <use href="#hat" transform="translate(358 318) rotate(-23) scale(-1 1)"/>
+  <use href="#hat" transform="translate(905 235) rotate(8)"/>
+</svg>

@@ -1,0 +1,32 @@
+.fixed-toolbar::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  inset-inline: 0;
+  height: 28px;
+  pointer-events: none;
+  background: url("./lights.svg") 0 0 / 160px 28px repeat-x;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fixed-toolbar::after {
+    animation: christmas-lights 2s steps(1) infinite;
+  }
+}
+
+@keyframes christmas-lights {
+  50% {
+    background-position-x: 80px;
+  }
+}
+
+.cloud-edge:has(.cloud-lobster)::after {
+  content: "";
+  position: absolute;
+  top: -40px;
+  left: calc(50% - var(--cloud-unit) * 3.75);
+  height: 72px;
+  aspect-ratio: 1216 / 912;
+  transform: translateX(-50%);
+  background: url("./hats.svg") center / contain no-repeat;
+}
