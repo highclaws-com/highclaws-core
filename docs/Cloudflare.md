@@ -15,9 +15,10 @@ On Cloudflare Domain -> Get your API token:
 ## Notice Worker
 
 The notice service runs as a Cloudflare Worker in front of the gateway and
-shows the maintenance notice or page. The CI pipeline deploys it on every
-`deploy` push, using the API token above and `CF_ACCOUNT_ID` from
-`secrets/config.env`. It only runs while the apex record is proxied.
+shows the maintenance notice or page. The CI pipeline deploys it when a
+notice is on and deletes it when `MODE` is `off`, so normal traffic uses no
+Worker quota. It uses the API token above and `CF_ACCOUNT_ID` from
+`secrets/config.env`. The Worker only runs while the apex record is proxied.
 
 ## Cloudflare DNS Records
 

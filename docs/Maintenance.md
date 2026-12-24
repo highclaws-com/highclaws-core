@@ -9,7 +9,7 @@ export const MODE = 'off'
 
 `MODE` supports:
 
-- `off`: Pass requests through unchanged.
+- `off`: Delete the Worker, so requests go straight to the gateway.
 - `notice`: Inject a persistent PrimeVue warning Toast in the top-center.
 - `maintenance`: Return the maintenance page with HTTP `503`.
 

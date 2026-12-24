@@ -12,6 +12,7 @@ Usage: $0 --changed-since [BEFORE]
   --sandbox                 Use sandbox_server.yml instead of swarm_service.yml
   --cdn                     Build and publish the CDN assets of each MODULE
   --notice-worker           Deploy the notice worker if MODULE is ui_notice
+                            (delete it if its MODE is off)
   -h, --help                Show this help
 
 Each target silently skips a MODULE it cannot publish.
@@ -105,20 +106,27 @@ deploy_notice_worker() {
     if [ "$module" != ui_notice ]; then
         return
     fi
-    commit=$(git rev-parse HEAD)
-    cdn_prefix=$CDN_URL/cdn-ui-notice/sha-${commit:0:12}
-    # Wait for --cdn to publish this commit's notice page, so the Worker
-    # never serves a 404 for a missing CDN folder.
-    echo "Waiting for $cdn_prefix/index.html"
-    until curl -fsS -o /dev/null "$cdn_prefix/index.html"; do
-        sleep 15
-    done
-    CLOUDFLARE_API_TOKEN=${CF_DNS_API_TOKEN:?} \
-    CLOUDFLARE_ACCOUNT_ID=${CF_ACCOUNT_ID:?} \
+    export CLOUDFLARE_API_TOKEN=${CF_DNS_API_TOKEN:?}
+    export CLOUDFLARE_ACCOUNT_ID=${CF_ACCOUNT_ID:?}
+    config=app/ui_notice/wrangler.jsonc
+    mode=$(node -p "require('./app/ui_notice/notice.config.js').MODE")
+    if [ "$mode" = off ]; then
+        npx --yes wrangler@4 deploy --config "$config"
+        npx --yes wrangler@4 delete --config "$config" --force
+    else
+        commit=$(git rev-parse HEAD)
+        cdn_prefix=$CDN_URL/cdn-ui-notice/sha-${commit:0:12}
+        # Wait for --cdn to publish this commit's notice page, so the Worker
+        # never serves a 404 for a missing CDN folder.
+        echo "Waiting for $cdn_prefix/index.html"
+        until curl -fsS -o /dev/null "$cdn_prefix/index.html"; do
+            sleep 15
+        done
         npx --yes wrangler@4 deploy \
-            --config app/ui_notice/wrangler.jsonc \
+            --config "$config" \
             --route "${GATEWAY_DOMAIN:?}/*" \
             --var "NOTICE_CDN_PREFIX:$cdn_prefix"
+    fi
 }
 
 changed_since=
