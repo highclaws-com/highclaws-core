@@ -145,8 +145,7 @@ See [docs/Bootstrap.md](docs/Bootstrap.md).
 
 ## Links
 
-- <img src="assets/readme-discord.svg" alt="" height="14" align="absmiddle" />
-  [Discord Server](https://discord.gg/PqVmGkjsqA)
+- <img src="assets/readme-discord.svg" alt="" height="14" align="absmiddle" /> [Discord Server](https://discord.gg/PqVmGkjsqA)
 - 📖 [User Tutorials](https://github.com/highclaws-com/tutorial)
 - 🤝 [Contributing](CONTRIBUTING.md)
 - 🔧 [Developer Docs](docs/)
