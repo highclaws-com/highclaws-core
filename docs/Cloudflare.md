@@ -8,6 +8,8 @@ On Cloudflare Domain -> Get your API token:
 - add Zone.DNS Edit permission
 - add Account.Workers-Scripts Edit permission
 - add Zone.Workers-Routes Edit permission
+- add Account.Workers-KV-Storage Read permission (`wrangler delete` lists KV
+  namespaces and fails without it)
 - select Account and Zone Resources to the right account and domain
 - set `CF_*` variables in `./secrets/config.env`
 - Go to domain Security -> Settings -> Disable Block AI bots (Blocks AI Bots scope: Do not block (off))
