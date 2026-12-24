@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+set -e
 
 usage() {
 	echo "Usage: $0 <ssh-user> <pve-ip> [--remove] [whitelist-ip ...]"
@@ -50,8 +51,10 @@ set -e
 ######################
 # Disable risky ports
 ######################
-systemctl stop rpcbind.socket rpcbind.service
-systemctl disable rpcbind.socket rpcbind.service
+if systemctl cat rpcbind.socket >/dev/null 2>&1; then
+	systemctl stop rpcbind.socket rpcbind.service
+	systemctl disable rpcbind.socket rpcbind.service
+fi
 ss -lunp
 
 ##############
