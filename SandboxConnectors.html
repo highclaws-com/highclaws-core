@@ -51,7 +51,7 @@
 <body>
 
 <h1>Models, Connectors &amp; Reload Tables</h1>
-<p class="subtitle">Table schemas, exclusive_key derivation &amp; relationships &mdash; <code>app/connectors/main.py</code> &amp; <code>app/rq_provision/task_utils.py</code></p>
+<p class="subtitle">Table schemas, exclusive_key derivation &amp; relationships &mdash; <code>app/connectors/</code> &amp; <code>app/rq_provision/</code></p>
 
 <!-- ─── SOURCE TABLES ─── -->
 <p class="section-label">Source Tables</p>
@@ -65,11 +65,13 @@
     <div class="field"><span class="fname">name</span><span class="ftype">TEXT NOT NULL</span></div>
     <div class="field"><span class="fname">provider</span><span class="ftype">TEXT NOT NULL</span></div>
     <div class="field"><span class="fname">model_id</span><span class="ftype">TEXT NOT NULL</span></div>
+    <div class="field"><span class="fname">custom_base_url</span><span class="ftype">TEXT</span></div>
+    <div class="field"><span class="fname">api_mode</span><span class="ftype">TEXT NOT NULL DEFAULT 'chat_completions'</span></div>
     <div class="field"><span class="fname">auth_method</span><span class="ftype">TEXT DEFAULT 'token'</span></div>
     <div class="field"><span class="fname">key</span><span class="ftype">JSONB</span></div>
     <div class="field"><span class="fname">exclusive_key</span><span class="ftype">TEXT NOT NULL <span class="unique-badge">UNIQUE (user_uid, exclusive_key)</span></span></div>
     <div class="field"><span class="fname">redacted_token</span><span class="ftype">TEXT</span></div>
-    <div class="field"><span class="fname">created_at</span><span class="ftype">TIMESTAMPTZ DEFAULT NOW()</span></div>
+    <div class="field"><span class="fname">created_at</span><span class="ftype">TIMESTAMPTZ NOT NULL DEFAULT NOW()</span></div>
 
     <div class="key-section">
       <h3>exclusive_key derivation</h3>
@@ -80,8 +82,7 @@
         </div>
       </div>
       <div class="formula" style="margin-top:8px;">
-        <span class="input">token</span>&rarr; <code>key.key</code><br>
-        <span class="input">oauth_codex</span>&rarr; first of <code>key.refresh_token</code> | <code>key.id_token</code> | <code>key.access_token</code>
+        <span class="input">model_key</span> = <code>key.key</code>
       </div>
       <div class="flow">
         <div class="flow-step">
@@ -90,7 +91,7 @@
         </div>
       </div>
       <div class="formula" style="margin-top:8px;">
-        <span class="input">"{provider}/{model_id}:{model_key}"</span>
+        <span class="input">"{provider}/{model_id}@{custom_base_url or 'preset'}#{api_mode}:{model_key}"</span>
       </div>
       <div class="flow">
         <div class="flow-step">
@@ -101,30 +102,30 @@
       <div class="formula" style="margin-top:8px;">
         <span class="hash">sha256:</span><span class="arrow">{hex_digest}</span>
       </div>
-      <p class="note">Example: provider=<em>openai</em>, model_id=<em>gpt-4</em>, key=<em>sk-abc...xyz</em><br>
-        &rarr; sha256 of <code>"openai/gpt-4:sk-abc...xyz"</code></p>
+      <p class="note">Example: provider=<em>openrouter</em>, model_id=<em>openai/gpt-4o</em>, key=<em>sk-or-...xyz</em><br>
+        &rarr; sha256 of <code>"openrouter/openai/gpt-4o@preset#chat_completions:sk-or-...xyz"</code></p>
     </div>
   </div>
 
   <!-- CONNECTORS -->
   <div class="table-card">
-    <h2>"Connectors"</h2>
+    <h2>"Connectors" &amp; "Passwords"</h2>
     <div class="field"><span class="fname pk">id</span><span class="ftype">SERIAL PRIMARY KEY</span></div>
     <div class="field"><span class="fname">user_uid</span><span class="ftype">INTEGER NOT NULL</span></div>
     <div class="field"><span class="fname">name</span><span class="ftype">TEXT NOT NULL</span></div>
     <div class="field"><span class="fname">provider</span><span class="ftype">TEXT NOT NULL</span></div>
-    <div class="field"><span class="fname">token</span><span class="ftype">TEXT NOT NULL</span></div>
-    <div class="field"><span class="fname">channel</span><span class="ftype">TEXT</span></div>
+    <div class="field"><span class="fname">auth_method</span><span class="ftype">TEXT DEFAULT 'token'</span></div>
+    <div class="field"><span class="fname">key</span><span class="ftype">JSONB</span></div>
     <div class="field"><span class="fname">exclusive_key</span><span class="ftype">TEXT NOT NULL <span class="unique-badge">UNIQUE (user_uid, exclusive_key)</span></span></div>
     <div class="field"><span class="fname">redacted_token</span><span class="ftype">TEXT</span></div>
-    <div class="field"><span class="fname">created_at</span><span class="ftype">TIMESTAMPTZ DEFAULT NOW()</span></div>
+    <div class="field"><span class="fname">created_at</span><span class="ftype">TIMESTAMPTZ NOT NULL DEFAULT NOW()</span></div>
 
     <div class="key-section">
       <h3>exclusive_key derivation</h3>
       <div class="flow">
         <div class="flow-step">
           <span class="step-num">1</span>
-          <span><span class="input">connector_key</span> = <code>bot_id</code> (from payload)</span>
+          <span>Read the provider's <span class="input">identity</span> fields from <code>key</code>, listed in <code>app/connectors/schema.py</code></span>
         </div>
       </div>
       <div class="flow">
@@ -134,7 +135,7 @@
         </div>
       </div>
       <div class="formula" style="margin-top:8px;">
-        <span class="input">"{provider}:{bot_id}"</span>
+        <span class="input">"{provider}:{identity_value}[:{identity_value}...]"</span>
       </div>
       <div class="flow">
         <div class="flow-step">
@@ -145,8 +146,8 @@
       <div class="formula" style="margin-top:8px;">
         <span class="hash">sha256:</span><span class="arrow">{hex_digest}</span>
       </div>
-      <p class="note">Example: provider=<em>Discord</em>, bot_id=<em>123456789</em><br>
-        &rarr; sha256 of <code>"Discord:123456789"</code></p>
+      <p class="note">Example: provider=<em>Discord</em>, bot_token=<em>MTIz...xxxx</em><br>
+        &rarr; sha256 of <code>"Discord:MTIz...xxxx"</code></p>
     </div>
   </div>
 
@@ -166,7 +167,8 @@
     <div class="field"><span class="fname">last_timestamp</span><span class="ftype">TIMESTAMPTZ</span></div>
     <div class="field"><span class="fname">status</span><span class="ftype">TEXT NOT NULL</span></div>
     <div class="field"><span class="fname">job_id</span><span class="ftype">TEXT</span></div>
-    <div class="field"><span class="fname ref">ref_table</span><span class="ftype">TEXT <span class="index-badge">&rarr; Models | Connectors</span></span></div>
+    <div class="field"><span class="fname">result</span><span class="ftype">JSONB</span></div>
+    <div class="field"><span class="fname ref">ref_table</span><span class="ftype">TEXT <span class="index-badge">&rarr; Connectors</span></span></div>
     <div class="field"><span class="fname ref">ref_rid</span><span class="ftype">INTEGER <span class="index-badge">&rarr; target .id</span></span></div>
     <div class="field"><span class="fname">key</span><span class="ftype">TEXT <span class="unique-badge">UNIQUE (key)</span></span></div>
     <div class="field"><span class="fname">profile_id</span><span class="ftype">TEXT NOT NULL</span></div>
@@ -181,12 +183,12 @@
         <code>INSERT ... ON CONFLICT (key) DO NOTHING</code> in the same transaction.
         A key still held by another sandbox or by a profile outside the request is rejected.
         A conflict fails the job before contacting the manager, and the console
-        shows its error code in the job toast.
+        shows the message for its error code in the job toast.
         <br><br>
         <span style="color:#f0883e">Note:</span> The <code>key</code> format determines the lock's scope:
         <ul style="margin-top:4px; padding-left:20px;">
           <li><strong>Connectors:</strong> <code>user_uid:exclusive_key</code> prevents bot conflicts across that user's profiles and sandboxes.</li>
-          <li style="margin-top:4px;"><strong>Models:</strong> the agent-update flow records model references without claiming connector locks.</li>
+          <li style="margin-top:4px;"><strong>Models and Passwords:</strong> never claim a key; only their <code>SandboxReload</code> rows are recorded.</li>
         </ul>
       </p>
       <h3 style="margin-top:12px;">Indexes</h3>
@@ -199,10 +201,9 @@
   <!-- SANDBOX RELOAD -->
   <div class="table-card reload">
     <h2>"SandboxReload"</h2>
-    <div class="field"><span class="fname">profile_id</span><span class="ftype">TEXT; NULL for model references</span></div>
-    <div class="field"><span class="fname">result</span><span class="ftype">JSONB</span></div>
+    <div class="field"><span class="fname">profile_id</span><span class="ftype">TEXT; NULL for model references and job rows</span></div>
     <div class="formula">UNIQUE (user_uid, provision_id, profile_id, ref_table, ref_rid)</div>
-    <p class="note">ONLY one connector binding per user, sandbox, profile, and connector ID.
+    <p class="note">ONLY one binding per user, sandbox, profile, and connector or password-manager ID.
       Duplicate inserts fail. NULL profile IDs do not receive this uniqueness protection.</p>
     <div class="field"><span class="fname pk">id</span><span class="ftype">SERIAL PRIMARY KEY</span></div>
     <div class="field"><span class="fname">user_uid</span><span class="ftype">INTEGER NOT NULL</span></div>
@@ -211,18 +212,20 @@
     <div class="field"><span class="fname">last_timestamp</span><span class="ftype">TIMESTAMPTZ</span></div>
     <div class="field"><span class="fname">status</span><span class="ftype">TEXT NOT NULL</span></div>
     <div class="field"><span class="fname">job_id</span><span class="ftype">TEXT</span></div>
-    <div class="field"><span class="fname ref">ref_table</span><span class="ftype">TEXT <span class="index-badge">&rarr; Models | Connectors</span></span></div>
+    <div class="field"><span class="fname">result</span><span class="ftype">JSONB</span></div>
+    <div class="field"><span class="fname ref">ref_table</span><span class="ftype">TEXT <span class="index-badge">&rarr; Models | Connectors | Passwords</span></span></div>
     <div class="field"><span class="fname ref">ref_rid</span><span class="ftype">INTEGER <span class="index-badge">&rarr; target .id</span></span></div>
 
     <div class="key-section">
       <h3>Indexes</h3>
       <div class="formula" style="font-size:0.75rem;">
-        <span class="arrow">user_provision_profile</span> &rarr; <code>(user_uid, provision_id, profile_id)</code> &mdash; profile-scoped cleanup<br>
-        <span class="arrow">user_ref</span> &rarr; <code>(user_uid, ref_table, ref_rid)</code> &mdash; UsedBy lookup
+        <span class="arrow">user_ref</span> &rarr; <code>(user_uid, ref_table, ref_rid)</code> &mdash; UsedBy lookup<br>
+        <span class="arrow">ref</span> &rarr; <code>(ref_table, ref_rid)</code> &mdash; user count across all users
       </div>
       <h3 style="margin-top:12px;">Purpose</h3>
       <p class="note" style="line-height:1.7">
-        Records confirmed connector bindings per profile and model references per sandbox.
+        Records confirmed connector and password-manager bindings per profile, and model
+        references per sandbox. Persona and timezone reload jobs also add rows here.
         Connector jobs are tracked by RQ; no first-connector tracking-row special case is needed.
         <br><br>
         The frontend queries this table via the <code>used_by</code> subquery to show which sandboxes are using a given config.
@@ -236,20 +239,20 @@
 
 <!-- ─── RELATIONSHIP DIAGRAM ─── -->
 <div class="rel-diagram">
-  <h2>Connector update: one request, one job, one gateway restart</h2>
-  <div class="formula">POST /api/v1/sandbox/connectors/{provision_id}<br>
+  <h2>Connector update: one request, one job, no gateway restart</h2>
+  <div class="formula">PUT /api/v1/sandbox/connectors/{provision_id}<br>
     [{"profile_id":"profile-A","rids":[12]}, {"profile_id":"profile-B","rids":[]}]</div>
   <ol class="note" style="padding-left:20px; line-height:1.9;">
-    <li>Provisioning checks connector ownership and existing exclusive-key assignments.</li>
+    <li>Provisioning checks that each connector belongs to the user or the admin.</li>
     <li>The worker acquires the same per-user advisory lock as agent updates.
       Deleting profile-A cannot interrupt connecting conn-A and saving its binding.</li>
     <li>One database transaction releases the requested profiles' keys,
       then reserves the requested keys.</li>
-    <li>One POST to <code>/mgr/api/v1/reload/connectors</code> sends
+    <li>One PUT to <code>/mgr/api/v1/reload/connectors</code> sends
       <code>[{"profile_id":"profile-A","rows":[full connector records]}, ...]</code>.</li>
     <li>The manager clears and replaces connectors for each requested profile,
-      then restarts ONLY the Hermes gateway supervisor program, once.
-      Agent, connector, persona, and timezone updates share its profile-update lock.</li>
+      and the running Hermes gateway applies them without a restart.
+      It shares a lock with agent, password, persona, and timezone updates.</li>
     <li>After success, the same transaction replaces bindings.
       Failure or timeout rolls it back, keeping old bindings and reservations.</li>
   </ol>
@@ -257,6 +260,11 @@
     <code>rids: []</code> clears ONLY the specified profile. Omitted profiles are unchanged.
     A top-level empty array is rejected. There is no separate reset request.
     Moves and swaps between requested profiles work in one request.
+  </p>
+  <p class="note" style="margin-top:12px;">
+    <code>/api/v1/sandbox/passwords/{provision_id}</code> follows the same flow without
+    exclusive keys, so one password manager may serve many profiles and sandboxes.
+    Each profile takes at most one per provider, and the agent's next turn reads it.
   </p>
 </div>
 <div class="rel-diagram">
@@ -272,27 +280,30 @@
 graph LR
   subgraph SOURCE ["User Configs"]
     M["Models\nLLM provider + credential"]
-    C["Connectors\nDiscord bot + channel"]
+    C["Connectors\nchat app credential"]
+    P["Passwords\npassword manager credential"]
   end
 
   subgraph RELAY ["Reload State"]
-    SR["SandboxReload\nconfirmed connector bindings per profile\nmodel references per sandbox"]
+    SR["SandboxReload\nconfirmed bindings per profile\nmodel references per sandbox"]
     SEK["SandboxExclusiveKey\nuser-scoped connector reservation\nowned by one sandbox and profile"]
   end
 
   SR -- "ref_table = Models\nref_rid = Models.id" --> M
   SR -- "ref_table = Connectors\nref_rid = Connectors.id" --> C
+  SR -- "ref_table = Passwords\nref_rid = Passwords.id" --> P
 
    M -- "model references; no connector lock" --> SR
-   C -- "exclusive_key = sha256\n(provider, credential)" --> SEK
+   C -- "exclusive_key = sha256\n(provider, identity fields)" --> SEK
 
-   SM["sandbox_mgr\nwrites all requested profiles\nrestarts gateway once"] -- "success: worker records bindings" --> SR
+   SM["sandbox_mgr\nwrites all requested profiles\ngateway applies them live"] -- "success: worker records bindings" --> SR
   SEK -- "prevents duplicate use\nof same credential" --> SM
 
   style SOURCE fill:#0d1117,stroke:#58a6ff,color:#58a6ff
   style RELAY fill:#0d1117,stroke:#d2a8ff,color:#d2a8ff
   style M fill:#161b22,stroke:#58a6ff,color:#58a6ff
   style C fill:#161b22,stroke:#58a6ff,color:#58a6ff
+  style P fill:#161b22,stroke:#58a6ff,color:#58a6ff
   style SEK fill:#161b22,stroke:#d2a8ff,color:#d2a8ff
   style SR fill:#161b22,stroke:#f0883e,color:#f0883e
   style SM fill:#161b22,stroke:#7ee787,color:#7ee787

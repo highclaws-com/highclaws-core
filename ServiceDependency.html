@@ -27,26 +27,30 @@
     <div class="diagram-wrap">
         <div class="mermaid">
 graph TD
-    collabora_wopi
     db
     web_browser --> devtool_proxy
     etcd
     sandbox_event --> event_frontend
     webdav --> file_api
     webdav_bkup --> file_api_bkup
-    collabora_wopi --> file_browser_frontend
     file_api --> file_browser_frontend
     etcd --> gateway
+    db --> guacamole
+    guacd --> guacamole
+    guacd
     jfs_redis --> jfs_format_or_recover
     proxy --> jfs_format_or_recover
     jfs_format_or_recover --> jfs_init
     jfs_init --> jfs_mount
     jfs_init --> jfs_mount_bkup
     jfs_redis
+    node_exporter
     wireguard-server --> proxy
     jfs_mount --> rsync
     jfs_mount --> sandbox_bkup
     jfs_mount_bkup --> sandbox_bkup
+    sandbox_mgr --> sandbox_bkup
+    proxy --> sandbox_egress_proxy
     file_api --> sandbox_env
     sandbox_event --> sandbox_env
     sandbox_model_proxy --> sandbox_env
@@ -54,6 +58,7 @@ graph TD
     db --> sandbox_event
     sandbox_env --> sandbox_mgr
     sandbox_model_proxy
+    sandbox_env --> sandbox_root
     db --> search_engine
     jfs_mount --> search_engine
     tantivy --> search_engine
