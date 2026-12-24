@@ -138,10 +138,21 @@ See `./scripts/bootstrap.sh --help` for other actions.
 
 ### Host in Production
 
-> Software is cheap now. Compute and hosting aren't.\
-> Affordable to host. Cheaper for users.
-
 See [docs/Bootstrap.md](docs/Bootstrap.md).
+
+Software is cheap now, compute and hosting are not. Not being tied to any
+provider lets you and me choose the most cost-effective ones. That keeps it
+affordable to host and scale as needed, and cheaper for users.
+
+[![DeepSeek Flash input price][badge-flash-input]](https://api-docs.deepseek.com/quick_start/pricing)
+[![DeepSeek Flash output price][badge-flash-output]](https://api-docs.deepseek.com/quick_start/pricing)
+
+[![Lowest Hetzner bare metal price][badge-hetzner]](https://servermarket.dev)
+[![R2 Standard storage price][badge-r2]](https://developers.cloudflare.com/r2/pricing/)
+
+## Acknowledgments
+
+Built with gratitude on [the open-source projects and people](ACKNOWLEDGMENTS.md).
 
 ## Links
 
@@ -150,6 +161,7 @@ See [docs/Bootstrap.md](docs/Bootstrap.md).
 - 🤝 [Contributing](CONTRIBUTING.md)
 - 🔧 [Developer Docs](docs/)
 
-## Acknowledgments
-
-Built with gratitude on [the open-source projects and people](ACKNOWLEDGMENTS.md).
+[badge-flash-input]: https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fanomalyco%2Fmodels.dev%2Fdev%2Fproviders%2Fdeepseek%2Fmodels%2Fdeepseek-flash.toml&query=%24.cost.text.input.price&prefix=%24&suffix=%2F1M%20tokens&label=DeepSeek%20Flash%20input&cacheSeconds=86400
+[badge-flash-output]: https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fanomalyco%2Fmodels.dev%2Fdev%2Fproviders%2Fdeepseek%2Fmodels%2Fdeepseek-flash.toml&query=%24.cost.text.output.price&prefix=%24&suffix=%2F1M%20tokens&label=DeepSeek%20Flash%20output&cacheSeconds=86400
+[badge-hetzner]: https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fservermarket.dev%2Fapi%2Ftools%2Fsummarize_servers%3FgroupBy%3Dprovider%26providers%3Dhetzner%26serverTypes%3Ddedicated%2Cauction%26minRamGb%3D256%26currency%3DUSD&query=%24.groups%5B0%5D.min&prefix=from%20%24&suffix=%2Fmo&label=Hetzner%20bare%20metal%2C%20256%20GiB&cacheSeconds=86400
+[badge-r2]: https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fdevelopers.cloudflare.com%2Fr2%2Fpricing%2Findex.md&search=%5C%7C%5Cs%2AStorage%5Cs%2A%5C%7C%5Cs%2A%28%5C%24%5B0-9.%5D%2B%29%20%2F%20GB-month&replace=%241%2FGB-month&label=R2%20Standard%20storage&cacheSeconds=86400
