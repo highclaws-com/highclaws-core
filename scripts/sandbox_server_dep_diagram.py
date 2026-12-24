@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate ServiceDependency.html from sandbox_server.yml and a Mermaid HTML template."""
+"""Generate docs/ServiceDependency.html from sandbox_server.yml and a Mermaid HTML template."""
 
 import argparse
 import sys
@@ -60,9 +60,9 @@ def main() -> None:
     )
     parser.add_argument(
         "-o", "--output",
-        default=Path("ServiceDependency.html"),
+        default=Path("docs/ServiceDependency.html"),
         type=Path,
-        help="Output HTML file (default: ServiceDependency.html)",
+        help="Output HTML file (default: docs/ServiceDependency.html)",
     )
     args = parser.parse_args()
 
