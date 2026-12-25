@@ -9,7 +9,14 @@ Boot the server into the rescue system, SSH in, and install:
 ```sh
 installimage
 # Select "Others" -> "Proxmox VE"
-# In the editor, click "10 Quit"
+# In the editor, keep only the SSDs and number them from DRIVE1, e.g. for
+# two HDDs (sda, sdc) and two SSDs (sdb, sdd):
+#   #DRIVE1 /dev/sda
+#   DRIVE1 /dev/sdb
+#   #DRIVE3 /dev/sdc
+#   DRIVE2 /dev/sdd
+# Mirror the two SSDs: SWRAIDLEVEL 1
+# Click "10 Quit"
 # Install... (~15 min)
 reboot
 ```
