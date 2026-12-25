@@ -282,12 +282,12 @@ function EnableOAuth2Routes(app, providers) {
         callbackURL: getCallbackURL(req)
 
       }, async (err, user, info) => {
-          const nextUrl = req.query.state || '/';
-          const encNextUrl = encodeURIComponent(nextUrl);
+          const nextUrl = req.cookies[`__Host-${req.query.state}`];
+          const encNextUrl = encodeURIComponent(nextUrl || '/');
           const originUrl = `${REDIRECT_URL}?${REDIRECT_URL_ARGKEY}=${encNextUrl}`;
           const failureUrl = `${originUrl}&oauth2failure=`;
 
-          if (err || !user) {
+          if (err || !user || !nextUrl) {
             console.error(`OAuth2 ${provider} failure:`, err);
             return res.redirect(failureUrl + 'provider');
           }
