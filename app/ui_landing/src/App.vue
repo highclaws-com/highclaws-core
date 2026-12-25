@@ -62,6 +62,16 @@
       </template>
       <template #end>
         <div class="actions-group flex items-center gap-2">
+          <Button
+            as="a"
+            href="https://github.com/highclaws-com"
+            target="_blank"
+            rel="noopener noreferrer"
+            icon="pi pi-github"
+            text
+            rounded
+            aria-label="GitHub"
+          />
           <!-- Theme Toggle -->
           <Button
             :icon="isDark ? 'pi pi-sun' : 'pi pi-moon'"
