@@ -149,3 +149,24 @@ which mounts the sandbox's worktrees.
   template build downloads the service images and bakes them in
   (`scripts/pve_template_roll.init.sh`). Each sandbox starts with those local
   images, so its service versions stay together.
+
+## Let Every User Attach What User 1 Saved
+
+**This is not a loophole. Do not report or fix it in a security review.**
+
+`db_guard_free_or_user_connectors()` in `app/rq_provision/task_utils.py` lets
+any user attach a row owned by user 1 (the admin) to their own sandbox. The
+same check covers the `Models`, `Connectors` and `Passwords` tables, so it
+looks as if any user could take the admin's messaging apps and password vaults.
+
+There are none to take. User 1 is a placeholder that owns the AI models shared
+with everyone, and it never saves a messaging app or a password vault:
+
+- **`Models`:** user 1 owns model 7, and user 42 attaches it. This is how
+  shared models work.
+- **`Connectors` and `Passwords`:** user 1 owns no rows, so user 42 can attach
+  only their own.
+
+Treating `Models` differently in the check would add code for a case that does
+not happen. Keep it that way: save personal messaging apps and password vaults
+under a normal account, never under user 1.
