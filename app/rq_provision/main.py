@@ -134,14 +134,17 @@ def sandbox_provision_start(
     restore: list[Literal["agents", "browser", "databases"]] = Body(
         default=[], embed=True,
     ),
-    timezone: str | None = Query(default=None),
-    locale: str | None = Query(default=None),
+    timezone: str | None = Query(default=None, pattern=r"^[\w/+-]+$"),
+    locale: str | None = Query(default=None, pattern=r"^[\w-]+$"),
     uid: int = Header(alias="X-User-Uid")):
 
     redis_queue = get_redis_queue("default")
     check_and_guard_workload(redis_queue)
 
     init_agent_dicts = [agent.model_dump() for agent in init_agents] if init_agents else []
+    if "__" in json.dumps([init_agent_dicts, timezone, locale]):
+        raise HTTPException(status_code=400, detail="'__' is not allowed")
+
     try:
         guard_and_resolve_agent_models(
             init_agent_dicts, uid
