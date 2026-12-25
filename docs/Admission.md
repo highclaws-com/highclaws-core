@@ -317,7 +317,7 @@ hosts, filtered by the VM's own memory and disk GiB rather than by units, so
 tiers of different sizes route correctly. If Admission cannot be reached, the
 provisioning request fails and the user retries later.
 Provisioning still checks live provider capacity before creating the VM.
-Candidate selection spreads requests across capable hosts. A short PostgreSQL
+The capable host with the least used memory is tried first. A short PostgreSQL
 transaction reserves the VM's memory and disk GiB against live capacity before
 parallel provisioning begins; the transaction lock is not held during VM
 creation.

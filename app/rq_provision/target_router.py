@@ -1,6 +1,5 @@
 import json
 import os
-import random
 from contextlib import contextmanager
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -146,7 +145,7 @@ def target_route(
         targets = [target for target in discovered if target not in attempted]
         if not targets:
             break
-        target = random.choice(targets)
+        target = targets[0]
         attempted.add(target)
         try:
             with _reserve(provider, target, required, get_free_fn):

@@ -12,7 +12,7 @@ LIKELY_ACTIVE_STATUSES = ["active", "trialing", "past_due"]
 
 def get_host_candidates(hosts, provider, memory_gib, disk_gib):
     """
-    Online hosts with room for one VM of this size,
+    Online hosts with room for one VM of this size, least used memory first,
     e.g. 9 GiB memory: 20 GiB free -> kept, 5 GiB free -> skipped.
     """
     candidates = []
@@ -31,7 +31,7 @@ def get_host_candidates(hosts, provider, memory_gib, disk_gib):
             and capacity["disk"] - usage["disk"] >= disk_gib
         ):
             candidates.append(host)
-    return candidates
+    return sorted(candidates, key=lambda host: hosts["usage"][host]["ram"])
 
 
 def reconcile_hosts(cur, pve_token_dir: str, provider_vps: str):
