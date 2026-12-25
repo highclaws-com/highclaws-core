@@ -41,6 +41,9 @@
   review, before the commit. AI produces a lot of code at high speed, so its
   comments are likely to become stale descriptions or cross references that make
   maintenance harder and pollute new contexts.
+- When the reviewer asks for comments on complex cases, prefer breaking the
+  cases down and commenting at each one, in plain words, over one general
+  comment block that explains them all.
 - Other agents may be working on different tasks in this same tree and its
   submodules. Never touch changes you did not make: do not run
   `git reset --hard`, `git checkout -- .`, `git restore`, `git clean`,
