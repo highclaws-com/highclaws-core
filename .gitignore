@@ -14,3 +14,8 @@ gha-creds-*.json
 
 # Agent Rules
 .agents/
+
+# e2e tests
+tests/node_modules/
+tests/.browsers/
+.e2e/

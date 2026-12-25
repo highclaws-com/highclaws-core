@@ -1,0 +1,86 @@
+# Values for the end-to-end tests. Copy this file to secrets/tests.yml and fill in the ones you have.
+# Tests whose values are missing are skipped. See docs/End2EndTests.md.
+
+online:
+  login_code: <code shown at /u/code after signing in as the account to test>
+
+new_account:
+  mail_domain: <domain whose mail all arrives in the mailbox below>
+  imap_host: <IMAP server of that mailbox>
+  imap_user: <mailbox user name>
+  imap_password: <mailbox password>
+
+# Every model needs tool support and a context of at least 64K tokens.
+models:
+  openrouter:
+    api_key: <OpenRouter key>
+    model_id: <model ID, such as openai/gpt-4o-mini>
+  opencode-go:
+    api_key: <OpenCode Go key>
+    model_id: <model ID>
+  opencode-zen:
+    api_key: <OpenCode Zen key>
+    model_id: <model ID>
+  commandcode:
+    api_key: <Command Code key>
+    model_id: <model ID>
+  nous:
+    api_key: <Nous Research key>
+    model_id: <model ID>
+  mimo-tokenplan:
+    api_key: <Mimo token plan key of the Singapore region>
+    model_id: <model ID>
+  highclaws:
+    api_key: <HighClaws model key>
+    model_id: <model ID>
+  custom-openai:
+    base_url: <public HTTPS address of an OpenAI-compatible API>
+    api_key: <key for that address>
+    model_id: <model ID>
+  # Tests do not renew the tokens below. Log in again once they have expired.
+  openai-codex:
+    refresh_token: <refresh_token of a Codex auth.json that only these tests use>
+    id_token: <id_token of that file>
+    access_token: <access_token of that file>
+    model_id: <model that account can use, such as openai/gpt-5.4-mini>
+  xai-oauth:
+    refresh_token: <refresh_token of a Grok login that only these tests use>
+    access_token: <access_token of that login>
+    model_id: <model that account can use, starting with grok->
+
+# Both bots need the Message Content Intent, a setting in Discord's developer portal.
+discord:
+  bot_token: <token of the assistant's bot>
+  sender_token: <token of a second bot in the same server>
+  channel_id: <channel both bots can read and write>
+
+slack:
+  bot_token: <xoxb token of the assistant's app>
+  app_token: <xapp token of the assistant's app>
+  sender_token: <xoxp token of a member of the channel, with chat:write and channels:history>
+  channel_id: <channel the app and the member are in>
+
+# Besides the permissions in the tutorial, the app needs im:message.group_msg.
+lark:
+  domain: <feishu or lark>
+  app_id: <app ID of the assistant's app>
+  app_secret: <app secret of the assistant's app>
+  # From the same app, with im:message and im:message.send_as_user. It lasts 2 hours.
+  sender_token: <user access token of a member of the chat>
+  chat_id: <chat the app and the member are in>
+
+buzz:
+  invite_url: <invite to the community, which expires after 30 days at most>
+  private_key: <nsec1 key of the assistant's identity, used only for tests>
+  sender_private_key: <nsec1 key of a second identity in the community>
+  channel_id: <channel both identities have joined>
+
+cloudflare:
+  tunnel_token: <token of a tunnel used only for tests>
+  hostname: <hostname that tunnel routes to localhost:8078>
+
+# Not needed for now, because the test that links a GitHub account is skipped.
+github:
+  username: <user name of a throwaway account that uses an authenticator app>
+  password: <password of that account>
+  totp_secret: <setup key of the authenticator app>
