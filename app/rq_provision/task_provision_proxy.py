@@ -121,6 +121,13 @@ def task_provision_mtls_proxy(**_vars):
                     "    return\n"
                     "  end\n"
                     "  if uri == '/webdav' or string.match(uri, '^/webdav/') then\n"
+                    # Make browsers download the file instead of opening it as a page.
+                    # Otherwise Bob can save evil.html in his sandbox and send Alice
+                    # https://bob:<token>@<bob-node>.<domain>/webdav/evil.html
+                    # The login cookie covers every subdomain, so the page's script
+                    # could read Alice's sandbox as Alice.
+                    # Sync clients, e.g. rclone, save the file either way.
+                    "    ngx.header['Content-Disposition'] = 'attachment'\n"
                     "    return\n"
                     "  end\n"
                     "  local jwt = ctx.jwt_auth_payload\n"
