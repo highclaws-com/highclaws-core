@@ -264,11 +264,15 @@ function EnableOAuth2Routes(app, providers) {
     };
 
     app.get(`/oauth2/${provider}`, (req, res, next) => {
+      const state = crypto.randomUUID();
+      res.cookie(`__Host-${state}`, req.query[REDIRECT_URL_ARGKEY] || '/', {
+        httpOnly: true, secure: true, sameSite: 'Lax', maxAge: 10 * 60 * 1000
+      });
       passport.authenticate(provider, {
         ...config.authenticateOptions,
         session: false,
         callbackURL: getCallbackURL(req),
-        state: req.query[REDIRECT_URL_ARGKEY] /* save next URL to OAuth2 state */
+        state
       })(req, res, next);
     });
 
