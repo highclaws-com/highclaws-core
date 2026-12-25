@@ -57,12 +57,13 @@ worker and cached in memory, not stored here.
 | `provider` | TEXT | e.g. `selfhost` |
 | `status` | TEXT | `online` or `draining` |
 
-At API startup, token-backed hosts from `PVE_TOKEN_DIR` are inserted or updated
-as `online`. Hosts not present in the token directory are left unchanged. The
-token/IP files are the startup configuration of usable hosts, so an
-administrator must only keep usable hosts there. Restarting Admission therefore
-intentionally restores every configured host to `online`, including a host that
-was temporarily marked `draining` at runtime.
+At API startup, new token-backed hosts from `PVE_TOKEN_DIR` are inserted as
+`online`. Hosts already in the table keep their status, e.g. a `draining` host
+stays `draining` after Admission restarts, until an administrator toggles it.
+
+To retire a host, mark it `draining` so it gets no new sandboxes. Keep its token
+file until its last sandbox is gone, because restarting or deleting a sandbox
+needs the token. Then remove the token file and delete the host through the API.
 
 With `CLOUD_INIT_SPEC_PROVIDER_VPS=localhost` (local tests), these hosts get
 provider `localhost`, whose capacity is the fake `LOCALHOST_CAPACITY_RAM_GIB`

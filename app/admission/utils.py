@@ -46,8 +46,7 @@ def reconcile_hosts(cur, pve_token_dir: str, provider_vps: str):
             INSERT INTO "AdmissionHost" (host, provider, status)
             VALUES (%s, %s, 'online')
             ON CONFLICT (host) DO UPDATE
-                SET provider = EXCLUDED.provider,
-                    status = 'online'
+                SET provider = EXCLUDED.provider
         ''', (host_ip, provider_vps))
 
 
