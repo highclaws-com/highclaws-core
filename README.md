@@ -117,6 +117,25 @@ customers, with billing included.
   - **Free from system cleanup**: easily delete, recreate, and scale up
     sandboxes, securely isolated from your local host
 
+## Privacy and Data Retention
+
+Running an agent on your own PC feels private, but it can reach all your files.
+An open-source harness does not change that: the model provider, or any layer in
+between, can still collect data or inject prompts. Local containers help, but
+take effort. A cloud sandbox sees only what you share. Counterintuitively, that
+makes the cloud a tighter privacy boundary.
+
+Each sandbox is its own VM. Only your host can see inside, so pick someone you
+trust, or self-host.
+
+In this project's backup workflow, what you see in the file browser is what gets
+backed up, straight from your VM to Cloudflare R2. That includes snapshots of
+your assistants and databases, but not browser logins unless you choose to.
+Deleting a sandbox wipes all its data from the host machine. Without an active
+plan, the code deletes the R2 backup entirely after 30 days.
+
+The R2 account belongs to the host; HighClaws retains nothing hosted by others.
+
 ## Setup
 ```sh
 git submodule update --init --recursive
