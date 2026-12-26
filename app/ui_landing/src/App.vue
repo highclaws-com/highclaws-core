@@ -64,7 +64,7 @@
         <div class="actions-group flex items-center gap-2">
           <Button
             as="a"
-            href="https://github.com/highclaws-com"
+            :href="githubOrgUrl"
             target="_blank"
             rel="noopener noreferrer"
             icon="pi pi-github"
@@ -615,11 +615,7 @@
           <div class="card">
             <Accordion multiple :value="[]">
               <AccordionPanel
-                v-for="(item, index) in Array.isArray(
-                  t('qa_items', { returnObjects: true }),
-                )
-                  ? t('qa_items', { returnObjects: true })
-                  : []"
+                v-for="(item, index) in qaItems"
                 :key="index"
                 :value="index.toString()"
               >
@@ -800,6 +796,12 @@ import supportingImImg from "@/assets/picture-supporting-many-im.jpg";
 import clawImg from "@/assets/claw-in-sandbox-tiny.png";
 
 const { t, i18next: reactiveI18next } = useTranslation();
+
+const githubOrgUrl = "https://github.com/highclaws-com";
+const qaItems = computed(() => {
+  const items = t("qa_items", { returnObjects: true, githubOrgUrl });
+  return Array.isArray(items) ? items : [];
+});
 
 const appleSupportUrl = computed(() => {
   const locale = reactiveI18next.resolvedLanguage.toLowerCase();
