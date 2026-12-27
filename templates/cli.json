@@ -11,7 +11,11 @@
     },
     "models": {
       "url": "https://model-pool.example.com/management.html",
-      "memo": "gateway admin key"
+      "memo": "gateway viewer key"
+    },
+    "models-oauth-1": {
+      "url": "https://model-oauth-1.example.com/",
+      "memo": "gateway viewer key"
     },
     "gcp": {
       "url": "https://console.cloud.google.com",
@@ -27,6 +31,10 @@
     },
     "cloudflare": {
       "url": "https://dash.cloudflare.com/",
+      "memo": "changeme"
+    },
+    "namecheap": {
+      "url": "https://www.namecheap.com/",
       "memo": "changeme"
     },
     "hetzner": {
@@ -77,10 +85,10 @@
     "ssh_key": "secrets/provision/id_rsa",
     "ssh_usr": "changeme"
   },
-  "model_pools": ["model_pool"],
   "pve_base_image": {
     "url_prefix": "https://cloud.debian.org/images/cloud",
     "url_path": "trixie/20261021-2638",
     "url_img": "debian-13-genericcloud-amd64-20261021-2638.qcow2"
-  }
+  },
+  "model_pools": ["model_pool"]
 }
