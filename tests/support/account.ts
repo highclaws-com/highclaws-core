@@ -1,16 +1,23 @@
-import { apiFor } from "./api.ts"
 import { central } from "./containers.ts"
 
 export const LOCAL_USER = { email: "test@test.local", password: "test" }
 
+export async function asAdmin(
+  service: string, method: string, path: string, body?: unknown
+): Promise<any> {
+  const answer = await central(
+    service, "curl", "-sSf", "-X", method, "-H", "X-User-Uid: 1",
+    ...(body === undefined ? [] : ["-H", "Content-Type: application/json", "-d", JSON.stringify(body)]),
+    `http://localhost:8000${path}`
+  )
+  return JSON.parse(answer)
+}
+
 export async function tokenOf(uid: number): Promise<string> {
-  const url = `http://localhost:8000/internal/jwt/${uid}`
-  const answer = await central("rq_api", "curl", "-sSf", "-H", "X-User-Uid: 1", url)
-  return JSON.parse(answer).token
+  return (await asAdmin("rq_api", "GET", `/internal/jwt/${uid}`)).token
 }
 
 export async function createInviteCode(): Promise<string> {
-  const admin = apiFor(await tokenOf(1))
   const bonus = { trial_hours_addition: 2, model_quota_dollars_addition: 3 }
-  return (await admin("POST", "/admission/api/v1/code/generate", bonus)).code
+  return (await asAdmin("admission", "POST", "/internal/code/generate", bonus)).code
 }

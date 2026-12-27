@@ -370,9 +370,9 @@ export GENERAL_ADMISSION_RESERVE_UNITS=1
 ```sh
 docker exec $(docker ps -q --filter "name=admission[^_]") \
     curl -X POST -H 'X-User-Uid: 1' \
-    http://localhost:8000/api/v1/host/toggle-status/$PVE_IP | jq
+    http://localhost:8000/internal/host/toggle-status/$PVE_IP | jq
 docker exec $(docker ps -q --filter "name=admission[^_]") \
-    curl -H 'X-User-Uid: 1' http://localhost:8000/api/v1/host/state | jq
+    curl -H 'X-User-Uid: 1' http://localhost:8000/internal/host/state | jq
 docker exec $(docker ps -q --filter "name=admission[^_]") \
     curl -H 'X-User-Uid: 1' http://localhost:8000/api/v1/general_availability | jq
 ```
@@ -385,8 +385,9 @@ curl -s -X POST https://$GATEWAY_DOMAIN/auth/login \
     -H 'Content-Type: application/json' \
     -d '{"method": "email_and_password", "email": "admin", "password": "pass"}' \
     -c secrets/cookies.txt
-curl -s -X POST https://$GATEWAY_DOMAIN/admission/api/v1/code/generate \
-    -b secrets/cookies.txt -H 'Content-Type: application/json' \
+docker exec $(docker ps -q --filter "name=admission[^_]") \
+    curl -s -X POST http://localhost:8000/internal/code/generate \
+    -H 'X-User-Uid: 1' -H 'Content-Type: application/json' \
     -d '{"max_uses": 1, "expiry_hours": 42, "trial_hours_addition": 300, "model_quota_dollars_addition": 10}'
 curl -s -X GET https://$GATEWAY_DOMAIN/admission/api/v1/code/validate/42F2C636 \
     -b secrets/cookies.txt

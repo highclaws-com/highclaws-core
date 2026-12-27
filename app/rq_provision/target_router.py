@@ -35,7 +35,7 @@ def _discover_targets(provider: str, required):
         "disk_gib": required["disk"],
     })
     req = Request(
-        f"{ADMISSION_URL}/api/v1/host/state?{query}",
+        f"{ADMISSION_URL}/internal/host/state?{query}",
         headers={"X-User-Uid": "1"},
     )
     with urlopen(req, timeout=5) as response:

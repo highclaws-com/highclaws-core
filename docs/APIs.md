@@ -162,10 +162,6 @@ Exposed on the central server. The gateway enforces JWT validation on all paths 
 | **GET** | `/admission/api/v1/waitlist/emails` | **JWT** | Lists user's verified waitlist destinations. |
 | **PUT** | `/admission/api/v1/waitlist` | **JWT** | Joins waitlist queue with priority boost options. |
 | **DELETE**| `/admission/api/v1/waitlist` | **JWT** | Removes user from waitlist. |
-| **POST** | `/admission/api/v1/host/toggle-status/{host}` | **JWT (Admin)** | Toggle host status (Admin only). |
-| **DELETE**| `/admission/api/v1/host/{host}` | **JWT (Admin)** | Deletes host (Admin only). |
-| **GET** | `/admission/api/v1/host/state` | **JWT (Admin)** | Gets host resource allocation/usage state (Admin only). |
-| **POST** | `/admission/api/v1/code/generate` | **JWT (Admin)** | Generates an invite code (Admin only). |
 | **GET** | `/admission/api/v1/general_availability` | **JWT** | Gets general availability and the current user's waitlist status. Supports `quick_check`. |
 
 ---

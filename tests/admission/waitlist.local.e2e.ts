@@ -1,15 +1,13 @@
 import { expect } from "e2e"
-import { LOCAL_USER, tokenOf } from "../support/account.ts"
-import { apiFor } from "../support/api.ts"
+import { asAdmin, LOCAL_USER } from "../support/account.ts"
 import { test } from "../support/test.ts"
 
 test("Join and leave the waitlist when all servers are full", { timeout: 180_000 }, async ({ api, app, screen }) => {
   const availability = () => api("GET", "/admission/api/v1/general_availability")
-  const admin = apiFor(await tokenOf(1))
-  const { status } = await admin("GET", "/admission/api/v1/host/state")
+  const { status } = await asAdmin("admission", "GET", "/internal/host/state")
   const hosts = Object.keys(status).filter((host) => status[host] === "online")
   const toggle = async () => {
-    for (const host of hosts) await admin("POST", `/admission/api/v1/host/toggle-status/${host}`)
+    for (const host of hosts) await asAdmin("admission", "POST", `/internal/host/toggle-status/${host}`)
   }
 
   await toggle()

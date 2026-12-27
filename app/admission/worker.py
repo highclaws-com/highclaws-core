@@ -103,7 +103,7 @@ def _poll_localhost(host_ip):
 
 def fetch_host_state():
     req = urllib.request.Request(
-        f"{ADMISSION_URL}/api/v1/host/state",
+        f"{ADMISSION_URL}/internal/host/state",
         headers={"X-User-Uid": "1"},
         method="GET"
     )

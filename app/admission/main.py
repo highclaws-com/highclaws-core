@@ -151,7 +151,7 @@ def metrics():
     return Response(content, media_type=CONTENT_TYPE_LATEST)
 
 
-@app.post("/api/v1/host/toggle-status/{host}")
+@app.post("/internal/host/toggle-status/{host}")
 def toggle_host_status(host: str, uid: int = Header(alias="X-User-Uid")):
     if uid != 1:
         raise HTTPException(status_code=403, detail="Admin only")
@@ -177,7 +177,7 @@ def toggle_host_status(host: str, uid: int = Header(alias="X-User-Uid")):
             return {"host": host, "status": new_status}
 
 
-@app.delete("/api/v1/host/{host}")
+@app.delete("/internal/host/{host}")
 def delete_host(host: str, uid: int = Header(alias="X-User-Uid")):
     if uid != 1:
         raise HTTPException(status_code=403, detail="Admin only")
@@ -195,7 +195,7 @@ def delete_host(host: str, uid: int = Header(alias="X-User-Uid")):
     return {"status": "ok"}
 
 
-@app.get("/api/v1/host/state")
+@app.get("/internal/host/state")
 def get_host_state(
     provider: str | None = None,
     memory_gib: float | None = Query(default=None, gt=0),
@@ -232,7 +232,7 @@ class AdmissionCodeGenerateRequest(BaseModel):
     priority_boost: int = Field(default=1, ge=0)
 
 
-@app.post("/api/v1/code/generate")
+@app.post("/internal/code/generate")
 def generate_admission_code(
     payload: AdmissionCodeGenerateRequest,
     uid: int = Header(alias="X-User-Uid")
