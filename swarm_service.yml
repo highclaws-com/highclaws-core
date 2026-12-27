@@ -119,6 +119,9 @@ services:
       - GF_SECURITY_ADMIN_PASSWORD=${GATEWAY_VIEWER_KEY}
     volumes:
       - grafana_data:/data
+      - ./app/gateway/grafana/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+      - ./app/gateway/grafana/dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml:ro
+      - ./app/gateway/grafana/dashboard.json:/etc/grafana/dashboards/dashboard.json:ro
     deploy:
       replicas: 1
       resources:
