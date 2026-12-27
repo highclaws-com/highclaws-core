@@ -9,7 +9,6 @@ import Nora from '@primeuix/themes/nora'
 import { initCookieConsent } from './cookieConsent.js'
 import 'primeicons/primeicons.css'
 import './style.css'
-import './christmas/christmas.css'
 
 import enTranslation from './locales/en-US/translation.json'
 import deTranslation from './locales/de-DE/translation.json'
