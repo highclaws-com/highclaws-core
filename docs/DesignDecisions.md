@@ -170,3 +170,29 @@ with everyone, and it never saves a messaging app or a password vault:
 Treating `Models` differently in the check would add code for a case that does
 not happen. Keep it that way: save personal messaging apps and password vaults
 under a normal account, never under user 1.
+
+## Do Not Offer Backup Models
+
+Each assistant has one model. The console does not let users pick a second or
+third model that takes over when the first one fails, although Hermes supports
+this with `fallback_providers` in its `config.yaml`.
+
+Switching models by rule is left to an orchestrator agent. It runs
+`hc sandbox bind` to change another agent's model, following whatever the user
+asked for, e.g. "Move the researcher to DeepSeek when OpenRouter is down, and
+back to Claude on Monday".
+
+- **Users want different rules.** They may switch by error, price, time or
+  task. A list of backups covers only one rule: use the next model when this
+  one fails.
+- **Fallback rules belong to the harness.** Hermes decides when to switch, which
+  backups to skip and when to go back, and another harness would decide
+  differently or not support backups at all. Setting an agent's model works
+  with any harness.
+- **The model picker cannot express it.** A shared model is one choice, because
+  its model ID is fixed. A user's own connection takes two: the connection and
+  the model ID. A multi-select holds only the first, so a backup could not have
+  its own model ID.
+- **The cost is no rescue in the middle of a reply.** The orchestrator can
+  switch other agents only while its own model works. If that model fails, the
+  user picks another one in the console.
