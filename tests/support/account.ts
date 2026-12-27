@@ -4,7 +4,7 @@ import { central } from "./containers.ts"
 export const LOCAL_USER = { email: "test@test.local", password: "test" }
 
 export async function tokenOf(uid: number): Promise<string> {
-  const url = `http://localhost:8000/api/v1/jwt/${uid}`
+  const url = `http://localhost:8000/internal/jwt/${uid}`
   const answer = await central("rq_api", "curl", "-sSf", "-H", "X-User-Uid: 1", url)
   return JSON.parse(answer).token
 }

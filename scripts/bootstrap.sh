@@ -447,7 +447,7 @@ provision_local_sandbox() {
     gateway=$(wait_for_container swarm-1_gateway)
     token=$(docker exec "$rq_api_container" \
         curl -sS -H 'X-User-Uid: 1' \
-        'http://localhost:8000/api/v1/jwt/2' | jq -r '.token')
+        'http://localhost:8000/internal/jwt/2' | jq -r '.token')
 
     deadline=$((SECONDS + 180))
     while (( SECONDS < deadline )); do

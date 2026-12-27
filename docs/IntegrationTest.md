@@ -295,7 +295,7 @@ Check the authenticated `/mgr` route through the central gateway:
 ```bash
 gateway=$(docker ps -q --filter 'label=com.docker.swarm.service.name=swarm-1_gateway')
 token=$(docker exec "$(docker ps -q --filter 'label=com.docker.swarm.service.name=swarm-1_rq_api')" \
-    curl -sS -H 'X-User-Uid: 1' 'http://localhost:8000/api/v1/jwt/2' | jq -r '.token')
+    curl -sS -H 'X-User-Uid: 1' 'http://localhost:8000/internal/jwt/2' | jq -r '.token')
 
 docker exec "$gateway" curl -sS \
   -b "JWT_Token=$token" \

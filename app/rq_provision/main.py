@@ -897,7 +897,7 @@ def get_provision_progress(
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@app.get("/api/v1/jwt/{user_uid}")
+@app.get("/internal/jwt/{user_uid}")
 def get_jwt(user_uid: int, uid: int = Header(alias="X-User-Uid")):
     if uid != 1:
         raise HTTPException(status_code=403, detail="Admin access required.")
