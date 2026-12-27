@@ -4,8 +4,6 @@
 
 <h1 align="center">HighClaws</h1>
 
-<p align="center">🎄 🎁 🦌 🎅 ⛄ 🎁 🎄</p>
-
 <p align="center">
   <strong>
     Lean, open-source AI sandboxes on bare metal or a spare PC. Host for
