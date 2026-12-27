@@ -457,9 +457,9 @@ def request_model_provider(payload: ModelIdsPayload, path: str, body: dict | Non
             return json.load(response)
     except urllib.error.HTTPError as e:
         detail = e.read().decode("utf-8", errors="replace")
-        raise HTTPException(status_code=502, detail=f"HTTP {e.code}: {detail}")
+        raise HTTPException(status_code=424, detail=f"HTTP {e.code}: {detail}")
     except (urllib.error.URLError, ValueError) as e:
-        raise HTTPException(status_code=502, detail=str(e))
+        raise HTTPException(status_code=424, detail=str(e))
 
 
 @app.post("/api/v1/models/ids")

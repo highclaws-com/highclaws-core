@@ -125,9 +125,9 @@ def _request(
         detail = e.read().decode("utf-8", errors="replace")
         if _upstream_error(detail) in ("authorization_pending", "slow_down"):
             return None
-        raise HTTPException(status_code=502, detail=f"{url} returned {e.code}: {detail}")
+        raise HTTPException(status_code=424, detail=f"{url} returned {e.code}: {detail}")
     except (urllib.error.URLError, TimeoutError) as e:
-        raise HTTPException(status_code=502, detail=f"{url} failed: {e}")
+        raise HTTPException(status_code=424, detail=f"{url} failed: {e}")
 
 
 def _request_json(url: str, form: dict[str, str] | None = None, **kwargs) -> Any:
@@ -143,7 +143,7 @@ def _codex_headers(access_token: str) -> dict[str, str]:
 
 def _key(tokens: dict[str, Any]) -> dict[str, str]:
     if not tokens.get("access_token") or not tokens.get("refresh_token"):
-        raise HTTPException(status_code=502, detail="OAuth token response is missing tokens")
+        raise HTTPException(status_code=424, detail="OAuth token response is missing tokens")
     key = {"access_token": tokens["access_token"], "refresh_token": tokens["refresh_token"]}
     if tokens.get("id_token"):
         key["id_token"] = tokens["id_token"]
@@ -263,7 +263,7 @@ def test_model(payload: ModelTestPayload) -> dict[str, str]:
             extra_headers=_codex_headers(payload.access_token),
         )
         if "response.completed" not in events:
-            raise HTTPException(status_code=502, detail=events[-500:])
+            raise HTTPException(status_code=424, detail=events[-500:])
     elif payload.provider == "xai-oauth":
         _request_json(
             f"{XAI_API_URL}/chat/completions",

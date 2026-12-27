@@ -60,7 +60,7 @@ def _ilink_get(base_url: str, endpoint: str) -> dict[str, Any]:
         with urllib.request.urlopen(request, timeout=QR_TIMEOUT_SECONDS) as response:
             return json.loads(response.read().decode("utf-8"))
     except Exception as e:
-        raise HTTPException(status_code=502, detail=f"iLink request failed: {e}")
+        raise HTTPException(status_code=424, detail=f"iLink request failed: {e}")
 
 
 @router.post("/start")
@@ -70,7 +70,7 @@ def start_qr() -> dict[str, str]:
     qrcode_value = str(qr_resp.get("qrcode") or "")
     qrcode_url = str(qr_resp.get("qrcode_img_content") or "")
     if not qrcode_value:
-        raise HTTPException(status_code=502, detail="iLink QR response did not include qrcode")
+        raise HTTPException(status_code=424, detail="iLink QR response did not include qrcode")
 
     session_id = uuid.uuid4().hex
     _sessions[session_id] = QRSession(
@@ -116,7 +116,7 @@ def qr_status(session_id: str) -> dict[str, Any]:
         account_id = str(status_resp.get("ilink_bot_id") or "")
         token = str(status_resp.get("bot_token") or "")
         if not account_id or not token:
-            raise HTTPException(status_code=502, detail="iLink confirmed but returned incomplete credentials")
+            raise HTTPException(status_code=424, detail="iLink confirmed but returned incomplete credentials")
         sess.key = {
             "account_id": account_id,
             "token": token,
