@@ -289,8 +289,10 @@ refer to the requested browser tab, not to opening the browser itself.
 > - `app/web_browser/entrypoint.py` starts the browser at
 >   `about:blank`, making a user-triggered first tab observable.
 > - `https://www.google.com/?gl=us&pws=0` avoids showing the sandbox server's
->   inferred location. `app/sandbox_env_default/hermes/AGENTS.md` instructs
->   the agent to use this canonical URL when the user asks to open Google.
+>   inferred location.
+>   `app/sandbox_env_default/hermes/skills/sandbox/sandbox-browser/SKILL.md`
+>   instructs the agent to use this canonical URL when the user asks to open
+>   Google.
 
 No new connector or browser-state backend endpoint is required.
 

@@ -519,7 +519,7 @@ services: force update the affected service when its mounted files change.
 `docker stack deploy` may leave unchanged services running.
 
 For image-baked, rebuild required: `hermes/fork`, `hermes/hooks`, `hermes/plugins`,
-`browser-cli`, `search-cli`, `supervisor/`, `sandbox-entrypoint.sh`.
+`hermes/skills`, `browser-cli`, `search-cli`, `supervisor/`, `sandbox-entrypoint.sh`.
 
 ### Update sandbox service
 To log in to a sandbox:
