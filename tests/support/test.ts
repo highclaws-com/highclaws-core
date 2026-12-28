@@ -4,7 +4,7 @@ import { apiFor, type Api } from "./api.ts"
 import { assistantsOf, type Assistants } from "./assistants.ts"
 import { removeChats } from "./chats.ts"
 import { restoringConnections, type Connections } from "./connections.ts"
-import { inSandbox, networkSettled } from "./containers.ts"
+import { asAgent, inSandbox, networkSettled } from "./containers.ts"
 import { domain, sandboxUrl, token } from "./environment.ts"
 import { filesOf, type Files } from "./files.ts"
 import type { Ai } from "./mocks/ai.ts"
@@ -88,11 +88,16 @@ export const test = signedIn.extend<{
   files: async ({ api }, use) => {
     await use(filesOf(api))
   },
-  homePage: async ({ id }, use) => {
-    const dist = "/home/agent/home-ui-default/dist"
-    await inSandbox("sandbox_env", "cp", "-a", dist, `/tmp/${id}`)
-    await use(dist)
-    await inSandbox("sandbox_env", "sh", "-c", `rm -r ${dist} && mv /tmp/${id} ${dist}`)
+  homePage: async ({ id, worktree }, use) => {
+    const copy = `/worktrees/${worktree}/home-ui-default`
+    const service = "/home/agent/.supervisor/conf.d/home-ui-default.conf"
+    const update = "supervisorctl -c /etc/supervisor/user-supervisord.conf update home-ui-default" +
+      " && curl -s -o /dev/null --retry 5 --retry-connrefused http://127.0.0.1:8089/"
+    await asAgent("cp", "-r", "/home/agent/home-ui-default", copy)
+    await asAgent("cp", service, `/tmp/${id}`)
+    await asAgent("sh", "-c", `sed -i 's|^directory=.*|directory=${copy}|' ${service} && ${update}`)
+    await use(`${copy}/dist`)
+    await asAgent("sh", "-c", `mv /tmp/${id} ${service} && ${update}`)
   },
   ownBackups: async ({ id }, use) => {
     const links = `/worktrees/.${id}`
