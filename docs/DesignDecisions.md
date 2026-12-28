@@ -196,3 +196,21 @@ back to Claude on Monday".
 - **The cost is no rescue in the middle of a reply.** The orchestrator can
   switch other agents only while its own model works. If that model fails, the
   user picks another one in the console.
+
+## Open Google With `hl` And `gl`
+
+With the UI in English, a new tab opens `google.com/?hl=en-US&gl=us`:
+
+- **`hl=en-US`:** `Accept-Language` alone is not enough. Every tab sends it, but
+  Google can ignore it for English. Other languages work without `hl`.
+- **`gl=us`:** keeps the server's location, e.g. "Germany", off the homepage.
+  Set for every language.
+
+This tab does not follow a later switch, e.g. to Japanese. The switch changes
+`Accept-Language` to `ja-JP` and reloads the tab, but its URL still says
+`hl=en-US`, which Google puts first. Rewriting `hl` is code for one website, not
+general code, so we do not do it.
+
+A new tab does follow, because the UI builds its URL from the current language.
+In Japanese it opens `google.com/?gl=us`, and without `hl` Google goes by
+`Accept-Language: ja-JP`.
