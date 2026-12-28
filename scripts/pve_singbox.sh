@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -eu
-version=1.14.4
+version=1.14.11
 server=$1
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
