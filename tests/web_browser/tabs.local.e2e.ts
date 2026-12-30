@@ -19,10 +19,8 @@ test("Open, switch and close browser tabs", { tags: ["alone"] }, async ({
     await expectPicture({ browser }, "blue")
   })
 
-  await test.step("refresh the list to see tabs opened elsewhere", async () => {
+  await test.step("see tabs opened elsewhere", async () => {
     for (const color of ["gold", "pink", "teal"]) await tabs.open(`${website.url}/${id}/${color}`)
-    await expect(tab(`/${id}/teal`)).toBeHidden()
-    await header.getByRole("button", "↻").tap()
     await expect(tab(`/${id}/teal`)).toBeVisible()
   })
 
