@@ -66,11 +66,19 @@ test("Send a lesson to the assistant", async ({ ai, app, browser, files, id, scr
     expect((await drawer.getByText(/word word/).textContent())!.split(" ").length).toBeLessThan(100)
   })
 
-  await test.step("close the chat and reopen it with Sessions", async () => {
+  await test.step("close the chat and reopen it over the open lesson", async () => {
+    await drawer.getByRole("button", "Close").tap()
+    await expect(drawer).toBeHidden()
+    await browser.locator(".chat-drawer-edge-btn").tap()
+    await expect(drawer.getByText("Hello, I read your lesson.")).toBeVisible()
+    await expect(viewer).toBeVisible()
+  })
+
+  await test.step("close the chat and the lesson, then reopen the chat with Sessions", async () => {
     await drawer.getByRole("button", "Close").tap()
     await expect(drawer).toBeHidden()
     await viewer.getByRole("button", "Close").tap()
-    await screen.getByRole("button", "Sessions").tap()
+    await browser.locator(".app-container").getByRole("button", "Sessions").tap()
     await expect(drawer.getByText("Hello, I read your lesson.")).toBeVisible()
   })
 
