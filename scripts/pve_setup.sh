@@ -32,6 +32,15 @@ ssh $SSH_OPTS $SSH_ADDR "echo net.ipv4.ip_forward=1 > $sysctl_cfg"
 ssh $SSH_OPTS $SSH_ADDR "sysctl -p $sysctl_cfg > /dev/null"
 
 ssh $SSH_OPTS $SSH_ADDR << 'EOF'
+    set -e
+    # pve_firewall.sh only filters IPv4, so IPv6 bypasses the Proxmox API
+    # allowlist on port 8006 even on patched kernels. Binding to IPv4 also
+    # protects the API from the IPv6 firewall bypass in CVE-2026-157642.
+    if ! grep -Fxq 'LISTEN_IP="0.0.0.0"' /etc/default/pveproxy 2>/dev/null; then
+        echo 'LISTEN_IP="0.0.0.0"' >> /etc/default/pveproxy
+        systemctl restart pveproxy spiceproxy
+    fi
+
     if ip link show vmbr1 > /dev/null 2>&1; then
         ifdown vmbr1 && ifup vmbr1
     else

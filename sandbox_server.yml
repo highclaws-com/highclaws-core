@@ -713,6 +713,8 @@ services:
   db:
     image: pgvector/pgvector:0.8.7-pg18-trixie
     restart: always
+    security_opt:
+      - no-new-privileges:true
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${SANDBOX_DB_PASSWORD}

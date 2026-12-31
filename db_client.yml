@@ -48,6 +48,8 @@ services:
     #  - "5432:5432"
     shm_size: 256mb
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
       - POSTGRES_USER=${DB_USER}
       - POSTGRES_PASSWORD=${DB_PASS}
