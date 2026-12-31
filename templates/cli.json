@@ -87,8 +87,8 @@
   },
   "pve_base_image": {
     "url_prefix": "https://cloud.debian.org/images/cloud",
-    "url_path": "trixie/20261021-2638",
-    "url_img": "debian-13-genericcloud-amd64-20261021-2638.qcow2"
+    "url_path": "trixie/20261231-2709",
+    "url_img": "debian-13-genericcloud-amd64-20261231-2709.qcow2"
   },
   "model_pools": ["model_pool"]
 }
