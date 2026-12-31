@@ -31,7 +31,7 @@
       <br />
       <b>Powerful 24/7 sandbox for agents and services</b>
     </td>
-    <td width="55%" colspan="2" align="center" valign="top">
+    <td width="55%" align="center" valign="top">
       <img
         src="assets/readme-files.png"
         alt="File browser listing Word, PowerPoint, Excel, PDF, and video files"
@@ -41,21 +41,17 @@
     </td>
   </tr>
   <tr>
-    <td width="65%" colspan="2" align="center" valign="top">
+    <td colspan="2" align="center" valign="top">
       <img
         src="assets/readme-home.webp"
-        alt="Home Page chat where the assistant replies with a packing list"
+        alt="Home Page chat beside the shared browser playing a YouTube live stream"
+        width="52%"
       />
       <br />
-      <b>Ask your assistant to redesign your sandbox home page, live</b>
-    </td>
-    <td width="35%" align="center" valign="top">
-      <img
-        src="assets/readme-browser.webp"
-        alt="Home Page browser panel showing a Wikipedia article on sundials"
-      />
-      <br />
-      <b>Live WebRTC stealth browser shared with agents</b>
+      <b>
+        Customize your home page to your style, talk live and delegate to
+        sandbox agents,<br />and a shared WebRTC stealth browser
+      </b>
     </td>
   </tr>
 </table>
@@ -86,7 +82,7 @@ customers, with billing included.
   backups of browser logins
 - Control local devices from your sandboxes over a
   [private tunnel](https://github.com/highclaws-com/cli), with remote desktop in
-  your web browser
+  any web browser anywhere
 
 ## What does it mean for you?
 
