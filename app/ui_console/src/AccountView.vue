@@ -20,7 +20,6 @@
                   size="xlarge"
                   class="account-avatar"
                   :pt="{ image: { loading: 'lazy' } }"
-                  @error="onAvatarError"
                 />
               </a>
               <div class="identity-copy">
@@ -392,9 +391,6 @@
 </template>
 
 <script setup>
-import SHA256 from 'crypto-js/sha256'
-import { createAvatar } from '@dicebear/core'
-import * as pixelArt from '@dicebear/pixel-art'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import localizedFormat from 'dayjs/plugin/localizedFormat'
@@ -441,7 +437,7 @@ const billingApiPrefix = import.meta.env.VITE_BILLING_API_PREFIX
 
 const mockAccount = {
   email: 'ada@example.com',
-  avatarUrl: '',
+  avatarUrl: 'https://www.gravatar.com/avatar/0?default=mp&size=200',
   joinedAt: 'June 2026',
   plan: 'Free Trial',
   subscriptionStatus: 'active',
@@ -683,29 +679,13 @@ const avatarEditorUrl = computed(() => 'https://gravatar.com/profile?' + new URL
   is_quick_editor: true
 }))
 
-const getAvatarSeed = () => SHA256((account.email || '').trim().toLowerCase()).toString()
-
-const updateAvatar = () => {
-  if (!account.email) {
-    account.avatarUrl = 'https://www.gravatar.com/avatar/0?default=mp&size=200'
-  } else {
-    // random=<timestamp> makes every load a new URL, so a cached copy
-    // never hides a recent Gravatar change.
-    account.avatarUrl = 'https://www.gravatar.com/avatar/' + getAvatarSeed()
-      + `?default=404&size=200&random=${Date.now()}`
-  }
-}
-
-const onAvatarError = () => {
-  if (!account.email) return
-  account.avatarUrl = createAvatar(pixelArt, { seed: getAvatarSeed() }).toDataUri()
-}
-
 const loadProfile = async () => {
   const profile = await fetchJson('/auth/profile')
   account.email = profile.email || ''
   account.joinedAt = profile.created_at ? formatJoinedAt(profile.created_at) : '-'
-  updateAvatar()
+  // random=<timestamp> makes every load a new URL, so a cached copy
+  // never hides a recent Gravatar change.
+  account.avatarUrl = `/auth/avatar?random=${Date.now()}`
 }
 
 const loadSubscription = async () => {
@@ -820,10 +800,7 @@ const onInvoicePageChange = async (event) => {
 }
 
 const loadAccount = async () => {
-  if (isLayoutDebug) {
-    updateAvatar()
-    return
-  }
+  if (isLayoutDebug) return
 
   await Promise.all([
     loadProfile(),

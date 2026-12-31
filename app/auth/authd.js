@@ -1,3 +1,6 @@
+const { createHash } = require('crypto');
+const { createAvatar } = require('@dicebear/core');
+const pixelArt = require('@dicebear/pixel-art');
 const jwt = require('jsonwebtoken');
 const express = require('express');
 const cookieParser = require('cookie-parser');
@@ -431,6 +434,24 @@ app.get('/profile', requireAuth, async (req, res) => {
     last_active: user.last_active,
     oauth2: oauth2_accounts
   });
+});
+
+app.get('/avatar', requireAuth, async (req, res) => {
+  const { uid, email } = await database.getUserBy('AuthUser.uid', req.user.uid);
+  const seed = createHash('sha256')
+    .update((email || String(uid)).trim().toLowerCase())
+    .digest('hex');
+  const gravatar = await fetch(
+    `https://www.gravatar.com/avatar/${seed}`
+      + `?default=404&size=200&random=${Date.now()}`
+  );
+  res.set('Cache-Control', 'private, max-age=300');
+  if (gravatar.ok) {
+    res.type(gravatar.headers.get('content-type'));
+    res.send(Buffer.from(await gravatar.arrayBuffer()));
+  } else {
+    res.type('svg').send(createAvatar(pixelArt, { seed }).toString());
+  }
 });
 
 app.get('/challenge', async (req, res) => {
