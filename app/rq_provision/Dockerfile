@@ -1,6 +1,6 @@
 FROM smallstep/step-cli:0.31.0 AS step-cli
 FROM docker:29.9.2-cli AS docker-cli
-FROM python:3.14.9-slim-trixie
+FROM python:3.14.11-slim-trixie
 COPY --from=step-cli /usr/local/bin/step /usr/local/bin/step
 # Localhost integration tests use these clients with the mounted host Docker socket.
 COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
