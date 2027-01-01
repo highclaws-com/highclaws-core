@@ -67,6 +67,10 @@ such as `-- --grep Search`.
   `you+e2e-1b9222@gmail.com`. All aliases share one free trial, so the test
   resets its hours with `hc admin invite generate`, which needs
   `secrets/cli.json`.
+- Linking Google and GitHub accounts needs your browser at
+  `test_browser.cdp_url`, signed in to `new_account.gmail_address` and to a
+  GitHub account. Neither may have an account on the tested domain. Only the
+  provider's page opens there, in a tab that closes again.
 - With `--uid`, the default assistant uses an included model for a few minutes
   and then gets its own model back.
 - Tests of the `hc` command use the one in `cli/dist`. They are skipped while it
@@ -113,7 +117,6 @@ such as `-- --grep Search`.
   really stealthy.
 - **Imitated sign-in pages.** No code may imitate a sign-in page, neither that
   of another company nor a made-up one. Tests that need one are skipped with a
-  short reason, and so is linking a GitHub account, which signs in on GitHub's
-  own page.
+  short reason.
 - **Mobile tests**, for now: anything that needs a phone or a simulated
   smartphone environment.

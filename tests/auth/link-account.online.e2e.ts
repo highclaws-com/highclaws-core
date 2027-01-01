@@ -1,43 +1,58 @@
-import { expect, secrets } from "e2e"
-import { credential, needs } from "../support/credentials.ts"
-import { account } from "../support/environment.ts"
-import { oneTimeCode } from "../support/one-time-code.ts"
+import { expect } from "e2e"
+import { apiFor } from "../support/api.ts"
+import { needs } from "../support/credentials.ts"
+import { domain, token } from "../support/environment.ts"
 import { needsNewAccount, test } from "../support/online.ts"
+import { answerProviders, approve } from "../support/providers.ts"
 
-test("Link a GitHub account", {
-  tags: ["alone"],
-  timeout: 240_000,
-  ...needs("github.username", "github.password", "github.totp_secret"),
-  ...needsNewAccount(),
-  skip: "left out: signs in on GitHub's page"
-}, async ({ api, app, browser, screen }) => {
-  await test.step("sign in to GitHub", async () => {
-    await app.open("/console/account")
-    await screen.getByRole("button", "More actions").tap()
-    await screen.getByRole("menuitem", "Link Account").tap()
-    await screen.getByRole("button", "Continue with GitHub").tap()
-    await screen.getByLabel("Username or email address").fill(credential("github.username"))
-    await screen.getByLabel("Password").fill(secrets.get("github.password"))
-    await browser.locator("input[name=commit]").tap()
-    await browser.locator("#app_totp").fill(oneTimeCode(credential("github.totp_secret")))
-  })
+for (const provider of ["Google", "GitHub"]) {
+  test(`Link a ${provider} account`, {
+    tags: ["alone"], timeout: 400_000, ...needs("test_browser.cdp_url"), ...needsNewAccount(),
+    ...(provider === "GitHub" && { skip: "left out: needs a spare GitHub account" })
+  }, async ({ api, app, browser, screen }) => {
+    const enter = async () => {
+      await browser.clearCookies()
+      await app.open("/u/login")
+      await screen.getByRole("button", `Continue with ${provider}`).tap()
+      await expect(browser).toHaveURL(/\/console/, { timeout: 90_000 })
+      return (await browser.cookies()).find(({ name }) => name === "JWT_Token")!.value
+    }
+    const link = async () => {
+      await browser.clearCookies()
+      await browser.setCookies([{ name: "JWT_Token", value: token, domain: `.${domain}`, path: "/", secure: true }])
+      await app.open("/console/account")
+      await screen.getByRole("button", "More actions").tap()
+      await screen.getByRole("menuitem", "Link Account").tap()
+      await screen.getByRole("button", `Continue with ${provider}`).tap()
+    }
+    await answerProviders({ browser }, approve)
 
-  await test.step("approve and come back", async () => {
-    const approve = browser.locator("button[name=authorize][value='1']")
-    await expect(async () => {
-      if (await approve.isVisible()) await approve.tap()
-      await expect(browser).toHaveURL(/\/console\/account/, { timeout: 5_000 })
-    }).toPass({ timeout: 60_000 })
-    const { oauth2 } = await api("GET", "/auth/profile")
-    expect(oauth2.map(({ provider }: { provider: string }) => provider)).toContain("github")
-  })
+    const other = await test.step("create an account with the first sign-in", async () => {
+      const other = apiFor(await enter())
+      expect((await other("GET", "/auth/session")).newlyCreated).toBe(true)
+      return other
+    })
 
-  await test.step("log out and sign in to the same account with GitHub", async () => {
-    await screen.getByRole("button", "Log Out").tap()
-    await expect(browser).toHaveURL(/\/u\/login/)
-    await screen.getByRole("button", "Continue with GitHub").tap()
-    await expect(browser).toHaveURL(/\/console/, { timeout: 60_000 })
-    await app.open("/console/account")
-    await expect(screen.getByText(account!.email)).toBeVisible()
+    try {
+      await test.step("see it refused for a second account", async () => {
+        await link()
+        await expect(screen.getByText("This account or email is already bound to another user."))
+          .toBeVisible({ timeout: 90_000 })
+      })
+    } finally {
+      await other("POST", "/billing/api/v1/delete_account")
+    }
+
+    await test.step("link it once the first account is gone", async () => {
+      await link()
+      await expect(browser).toHaveURL(/\/console\/account/, { timeout: 90_000 })
+      const { oauth2 } = await api("GET", "/auth/profile")
+      expect(oauth2.map((one: { provider: string }) => one.provider)).toContain(provider.toLowerCase())
+    })
+
+    await test.step("sign in to the linked account with it", async () => {
+      const { uid } = await api("GET", "/auth/profile")
+      expect((await apiFor(await enter())("GET", "/auth/profile")).uid).toBe(uid)
+    })
   })
-})
+}

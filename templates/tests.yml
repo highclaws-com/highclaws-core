@@ -80,9 +80,3 @@ buzz:
 cloudflare:
   tunnel_token: <token of a tunnel used only for tests>
   hostname: <hostname that tunnel routes to localhost:8078>
-
-# Not needed for now, because the test that links a GitHub account is skipped.
-github:
-  username: <user name of a throwaway account that uses an authenticator app>
-  password: <password of that account>
-  totp_secret: <setup key of the authenticator app>
