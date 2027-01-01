@@ -11,7 +11,7 @@ const dirs: string[] = []
 process.on("exit", () => dirs.forEach((dir) => rmSync(dir, { recursive: true, force: true })))
 
 export function temporaryDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "selftest-"))
+  const dir = mkdtempSync(join(tmpdir(), "metatest-"))
   dirs.push(dir)
   return dir
 }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
 import { join } from "node:path"
 import { describe, test } from "node:test"
-import { credentialsFile, TEMPLATE, TESTS } from "./files.ts"
+import { credentialsFile, TESTS } from "./files.ts"
 
 function node(args: string[], env: Record<string, string>) {
   return spawnSync("node", args, { cwd: TESTS, encoding: "utf8", env: { ...process.env, ...env } })
@@ -20,19 +20,6 @@ function loginCode(uid: number): string {
 }
 
 describe("secrets/tests.yml", () => {
-  test("lists entries without their values", () => {
-    const file = credentialsFile("discord:\n  bot_token: very-secret\n  sender_token: <a placeholder>\n")
-    const { stdout } = node(["support/credentials.ts"], { TEST_CREDENTIALS_FILE: file })
-    assert.match(stdout, /^discord\.bot_token +set$/m)
-    assert.match(stdout, /^discord\.sender_token +missing$/m)
-    assert.match(stdout, /^slack\.bot_token +missing$/m)
-    assert.doesNotMatch(stdout, /very-secret/)
-  })
-
-  test("counts the template's placeholders as missing", () => {
-    assert.doesNotMatch(node(["support/credentials.ts"], { TEST_CREDENTIALS_FILE: TEMPLATE }).stdout, / set$/m)
-  })
-
   test("names what a skipped test needs", () => {
     const { value } = evaluate("credentials.ts", `needs("discord.bot_token", "discord.channel_id")`, {
       TEST_CREDENTIALS_FILE: credentialsFile("discord:\n  bot_token: x\n")

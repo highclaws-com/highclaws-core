@@ -29,7 +29,7 @@ describe("a run with three workers", () => {
     const [output, [status]] = await Promise.all([text(child.stdout), once(child, "exit")])
     return { output, status }
   }
-  const options = ["run", "--config", "selftest/sample/e2e.config.ts", "--output", ".e2e"]
+  const options = ["run", "--config", "metatest/sample/e2e.config.ts", "--output", ".e2e"]
 
   test("prints readable lines when its output goes to a file", async () => {
     const { output, status } = await run(E2E, options)

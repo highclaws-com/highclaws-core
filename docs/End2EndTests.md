@@ -13,7 +13,7 @@ see [ManualTest.md](ManualTest.md). For how the local environment works, see
     component.
   - `tests/support/`: code the tests share, such as page helpers, the API
     client and the mock services.
-  - `tests/selftest/`: tests of the test program itself.
+  - `tests/metatest/`: tests of the test program itself.
 
 ## Coverage
 
@@ -44,8 +44,8 @@ see [ManualTest.md](ManualTest.md). For how the local environment works, see
 | `./tests/run.sh local --billing` | Tests plans and payments through Stripe sandbox checkout |
 | `./tests/run.sh online --domain D --uid N` | Tests a deployed domain with an existing account; removes what it adds |
 | `./tests/run.sh online --domain D --new-account` | Signs up, runs every online test, then deletes the account |
-| `./tests/run.sh credentials` | Copies `templates/tests.yml` to `secrets/tests.yml` if it is missing, and lists which entries are set |
-| `./tests/run.sh selftest` | Tests the test program, without any environment |
+| `./tests/run.sh logins` | Opens the sign-in pages of Google and GitHub in your browser, for you to sign in |
+| `./tests/run.sh metatest` | Tests the test program, without any environment |
 
 `./tests/run.sh --help` lists all options. Options after `--` go to `e2e run`,
 such as `-- --grep Search`.

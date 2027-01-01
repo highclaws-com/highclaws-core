@@ -21,10 +21,9 @@ usage() {
     printf '  online --domain DOMAIN (--uid UID | --new-account [--create-sandbox])\n'
     printf '    Test a deployed domain with an existing or a new account.\n'
     printf '    --create-sandbox: let the new account create a sandbox there\n'
-    printf '  credentials\n'
-    printf '    Copy templates/tests.yml to secrets/tests.yml if it is missing, and list\n'
-    printf '    which entries are set.\n'
-    printf '  selftest\n'
+    printf '  logins\n'
+    printf '    Open the sign-in pages of Google and GitHub in your browser.\n'
+    printf '  metatest\n'
     printf '    Test this test program, without any environment.\n\n'
     printf 'E2E_OPTIONS are passed to e2e run, e.g. -- --grep Search --workers 1\n'
     printf 'Creating and deleting a new account takes none of them and always runs.\n'
@@ -194,18 +193,9 @@ online_tests() {
     run_group 'online alone' --tag alone --workers 1 "$@"
 }
 
-list_credentials() {
-    if [ ! -d "$tests_dir/node_modules" ]; then install_packages; fi
-    if [ ! -e secrets/tests.yml ]; then
-        install -D -m 600 templates/tests.yml secrets/tests.yml
-        printf 'Copied templates/tests.yml to secrets/tests.yml.\n'
-    fi
-    node "$tests_dir/support/credentials.ts"
-}
-
-selftest() {
+metatest() {
     install_packages
-    node --test "$@" "$tests_dir/selftest/*.test.ts"
+    node --test "$@" "$tests_dir/metatest/*.test.ts"
 }
 
 command=${1:---help}
@@ -213,8 +203,8 @@ if [ $# -gt 0 ]; then shift; fi
 case "$command" in
     local) local_tests "$@" ;;
     online) online_tests "$@" ;;
-    credentials) list_credentials ;;
-    selftest) selftest "$@" ;;
+    logins) install_packages; node "$tests_dir/support/logins.ts" ;;
+    metatest) metatest "$@" ;;
     --help|-h) usage ;;
     *) usage >&2; exit 2 ;;
 esac

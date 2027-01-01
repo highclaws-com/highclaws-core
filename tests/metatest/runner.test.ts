@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, test } from "node:test"
 import { temporaryDir, TESTS } from "./files.ts"
@@ -24,8 +24,6 @@ const STUBS = {
       *generate_jwt*) echo local-token ;;
       *) echo container ;;
     esac`,
-  "templates/tests.yml": "",
-  "tests/support/credentials.ts": "",
   "tests/node_modules/.bin/e2e-web": "",
   "tests/node_modules/.bin/e2e": `
     group=$5; shift 6
@@ -85,19 +83,6 @@ describe("arguments", () => {
     const { status, stdout } = machine()()
     assert.equal(status, 0)
     assert.match(stdout, /^Usage: /)
-  })
-})
-
-describe("credentials", () => {
-  test("copies the template once, readable only by its owner", () => {
-    const run = machine()
-    const { status, repo } = run("credentials")
-    const values = join(repo, "secrets/tests.yml")
-    assert.equal(status, 0)
-    assert.equal(statSync(values).mode & 0o777, 0o600)
-    writeFileSync(values, "filled in")
-    run("credentials")
-    assert.equal(readFileSync(values, "utf8"), "filled in")
   })
 })
 

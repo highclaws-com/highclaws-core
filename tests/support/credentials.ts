@@ -53,10 +53,3 @@ export function needs(...wanted: string[]): { skip?: string } {
     return {}
   }
 }
-
-if (import.meta.main) {
-  const width = Math.max(...names.map((name) => name.length))
-  for (const name of names) {
-    console.log(`${name.padEnd(width)}  ${credentials.has(name) ? "set" : "missing"}`)
-  }
-}

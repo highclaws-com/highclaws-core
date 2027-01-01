@@ -8,6 +8,10 @@ new_account:
   gmail_address: <Gmail address that receives the verification codes>
   gmail_app_password: <app password from https://myaccount.google.com/apppasswords>
 
+# Your own Chromium, signed in to Google and GitHub. Allow it in chrome://inspect/#remote-debugging.
+test_browser:
+  cdp_url: ws://127.0.0.1:9222/devtools/browser
+
 # Every model needs tool support and a context of at least 64K tokens.
 models:
   openrouter:
