@@ -6,8 +6,8 @@ import { credentialsFile } from "./files.ts"
 
 const PASSWORD = 'pa"ss\\word 1'
 const mails = [
-  { to: "other@mail.test", subject: "111111 is your verification code" },
-  { to: "e2e-1@mail.test", subject: "Welcome" }
+  { to: "tester+other@mail.test", subject: "111111 is your verification code" },
+  { to: "tester+e2e-1@mail.test", subject: "Welcome" }
 ]
 
 const mailbox = createServer((socket) => {
@@ -17,7 +17,9 @@ const mailbox = createServer((socket) => {
       const [tag, command, ...rest] = request.split(" ")
       const argument = rest.join(" ")
       let result = "OK done"
-      if (command === "LOGIN" && argument !== `tester ${JSON.stringify(PASSWORD)}`) result = "NO wrong password"
+      if (command === "LOGIN" && argument !== `tester@mail.test ${JSON.stringify(PASSWORD)}`) {
+        result = "NO wrong password"
+      }
       if (command === "SEARCH") {
         const found = mails.flatMap(({ to }, index) => argument === `TO "${to}"` ? [index + 1] : [])
         socket.write(`* SEARCH ${found.join(" ")}\r\n`)
@@ -37,14 +39,11 @@ test("waits for the code of the right address", async () => {
   mailbox.listen(0, "127.0.0.1")
   await once(mailbox, "listening")
   process.env.TEST_CREDENTIALS_FILE = credentialsFile(JSON.stringify({
-    new_account: {
-      mail_domain: "mail.test",
-      imap_host: `imap://127.0.0.1:${(mailbox.address() as AddressInfo).port}`,
-      imap_user: "tester",
-      imap_password: PASSWORD
-    }
+    new_account: { gmail_address: "tester@mail.test", gmail_app_password: PASSWORD }
   }))
-  const { verificationCode } = await import("../support/mail.ts")
-  setTimeout(() => mails.push({ to: "e2e-1@mail.test", subject: "222222 is your verification code" }), 1_000)
-  assert.equal(await verificationCode("e2e-1@mail.test"), "222222")
+  const { newAddress, verificationCode } = await import("../support/mail.ts")
+  const address = newAddress("e2e-1")
+  const server = `imap://127.0.0.1:${(mailbox.address() as AddressInfo).port}`
+  setTimeout(() => mails.push({ to: "tester+e2e-1@mail.test", subject: "222222 is your verification code" }), 1_000)
+  assert.equal(await verificationCode(address, server), "222222")
 })

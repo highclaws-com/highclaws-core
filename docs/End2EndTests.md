@@ -63,6 +63,10 @@ such as `-- --grep Search`.
 - If a local run is killed, for example because the memory runs out, the default
   assistant keeps the mock model. Give it its model and name again in the
   console.
+- `--new-account` signs up as an alias of your Gmail address, such as
+  `you+e2e-1b9222@gmail.com`. All aliases share one free trial, so the test
+  resets its hours with `hc admin invite generate`, which needs
+  `secrets/cli.json`.
 - With `--uid`, the default assistant uses an included model for a few minutes
   and then gets its own model back.
 - Tests of the `hc` command use the one in `cli/dist`. They are skipped while it

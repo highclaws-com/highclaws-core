@@ -5,10 +5,8 @@ online:
   login_code: <code shown at /u/code after signing in as the account to test>
 
 new_account:
-  mail_domain: <domain whose mail all arrives in the mailbox below>
-  imap_host: <IMAP server of that mailbox>
-  imap_user: <mailbox user name>
-  imap_password: <mailbox password>
+  gmail_address: <Gmail address that receives the verification codes>
+  gmail_app_password: <app password from https://myaccount.google.com/apppasswords>
 
 # Every model needs tool support and a context of at least 64K tokens.
 models:

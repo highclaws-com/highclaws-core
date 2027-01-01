@@ -1,21 +1,21 @@
 import { writeFile } from "node:fs/promises"
 import { expect } from "e2e"
-import { credential } from "../support/credentials.ts"
 import { account } from "../support/environment.ts"
+import { newAddress } from "../support/mail.ts"
 import { needsNewAccount, test } from "../support/online.ts"
 import { confirmEmail, sendCode } from "../support/pages/login.ts"
 
 test("Change the email address", { tags: ["alone"], timeout: 240_000, ...needsNewAccount() }, async ({
   api, app, browser, id, screen
 }) => {
-  const email = `e2e-${id.slice(2)}@${credential("new_account.mail_domain")}`
+  const email = newAddress(`e2e-${id.slice(2)}`)
   await app.open("/console/account")
   await expect(screen.getByText(account!.email)).toBeVisible()
   await screen.getByRole("button", "More actions").tap()
   await screen.getByRole("menuitem", "Change Email").tap()
 
   await test.step("send the code to a mistyped address, and correct it", async () => {
-    await sendCode({ screen }, `typo-${email}`)
+    await sendCode({ screen }, newAddress(`typo-${id.slice(2)}`))
     await expect(screen.getByPlaceholder("Email")).toBeDisabled()
     await screen.getByRole("link", "use another email").tap()
   })
