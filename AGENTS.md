@@ -86,6 +86,9 @@
   (versions, installed packages, file lists, what a script does) into docs,
   comments, or other files; point to the owning file instead. Every copy is one
   more place to find and fix on the next change.
+- Keep Docker base images few and consistent across this repository and its
+  submodules. When bumping one, bump it everywhere it is used. Fewer images are
+  easier to keep up to date and secure, and none is left behind unpatched.
 - Fix the direct cause in its owning layer with the smallest clean change;
   broaden the change only when it simplifies architecture and reduces total
   complexity, never to add workarounds or fallbacks.
