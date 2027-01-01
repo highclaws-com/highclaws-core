@@ -23,6 +23,7 @@ test("Sign up and start a free trial", { tags: ["sign-up"], timeout: 400_000, ..
   })
 
   const token = await test.step("choose a password", async () => {
+    await expect(screen.getByPlaceholder("Email")).toHaveValue(email)
     await screen.getByPlaceholder("Password").fill(password)
     await screen.getByPlaceholder("Confirm Password").fill(password)
     await screen.getByRole("button", "Sign Up").tap()
