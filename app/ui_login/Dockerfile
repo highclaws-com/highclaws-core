@@ -1,4 +1,4 @@
-FROM node:24.22.1-alpine3.24 AS builder
+FROM node:24.24.0-alpine3.24 AS builder
 
 WORKDIR /app
 
@@ -21,7 +21,7 @@ ARG VITE_REDIRECT_URL_FALLBACK=/
 COPY . .
 RUN npm run build
 
-FROM node:24.22.1-alpine3.24
+FROM node:24.24.0-alpine3.24
 
 WORKDIR /app
 

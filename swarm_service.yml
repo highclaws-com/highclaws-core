@@ -322,7 +322,7 @@ services:
   service_discovery:
     # Singleton: this process continuously reconciles shared APISIX routes;
     # multiple reconcilers could race and overwrite each other's route updates.
-    image: node:24.22.1-trixie-slim
+    image: node:24.24.0-trixie-slim
     working_dir: /app
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
@@ -361,7 +361,7 @@ services:
 
   # GET /v1/models, /v1/models/<id>, /v1beta/models, /v1beta/models/<id>
   model_list:
-    image: python:3.14.9-slim-trixie
+    image: python:3.14.11-slim-trixie
     working_dir: /app
     volumes:
       - ./app/model_pool/list_models.py:/app/list_models.py:ro
@@ -1042,7 +1042,7 @@ services:
       - proxy_net
 
   rq_dashboard:
-    image: python:3.11.17-alpine3.24
+    image: python:3.14.11-slim-trixie
     command:
       - sh
       - -c
