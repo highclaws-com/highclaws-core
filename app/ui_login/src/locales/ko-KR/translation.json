@@ -19,7 +19,7 @@
   "errors": {
     "invalid_email": "유효한 이메일 주소를 입력해 주세요.",
     "required_field": "이 필드는 필수입니다.",
-    "username_too_long": "이메일은 32자 이하여야 합니다.",
+    "username_too_long": "이메일은 64자 이하여야 합니다.",
     "password_too_short": "비밀번호는 8자 이상이어야 합니다.",
     "password_too_long": "비밀번호는 128자 이하여야 합니다.",
     "password_needs_lowercase": "비밀번호에는 소문자가 하나 이상 포함되어야 합니다.",

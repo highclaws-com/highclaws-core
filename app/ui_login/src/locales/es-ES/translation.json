@@ -19,7 +19,7 @@
   "errors": {
     "invalid_email": "Introduzca una dirección de correo electrónico válida.",
     "required_field": "Este campo es obligatorio.",
-    "username_too_long": "El correo electrónico debe tener 32 caracteres o menos.",
+    "username_too_long": "El correo electrónico debe tener 64 caracteres o menos.",
     "password_too_short": "La contraseña debe tener al menos 8 caracteres.",
     "password_too_long": "La contraseña debe tener 128 caracteres o menos.",
     "password_needs_lowercase": "La contraseña debe contener al menos una letra minúscula.",

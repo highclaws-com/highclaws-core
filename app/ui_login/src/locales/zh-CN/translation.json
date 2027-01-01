@@ -19,7 +19,7 @@
   "errors": {
     "invalid_email": "请输入有效的邮箱地址。",
     "required_field": "此字段为必填项。",
-    "username_too_long": "邮箱不能超过 32 个字符。",
+    "username_too_long": "邮箱不能超过 64 个字符。",
     "password_too_short": "密码至少需要 8 位。",
     "password_too_long": "密码不能超过 128 位。",
     "password_needs_lowercase": "密码必须包含至少一个小写字母。",

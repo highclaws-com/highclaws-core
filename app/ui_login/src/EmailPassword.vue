@@ -139,7 +139,7 @@ const resolver = ({ values }) => {
       .string()
       .min(1, 'errors.email_required')
       .email('errors.invalid_email')
-      .max(32, 'errors.username_too_long'),
+      .max(64, 'errors.username_too_long'),
     password: z
       .string()
       .min(1, 'errors.password_required')

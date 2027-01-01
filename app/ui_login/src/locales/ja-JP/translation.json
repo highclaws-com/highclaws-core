@@ -19,7 +19,7 @@
   "errors": {
     "invalid_email": "有効なメールアドレスを入力してください。",
     "required_field": "このフィールドは必須です。",
-    "username_too_long": "メールアドレスは32文字以内にしてください。",
+    "username_too_long": "メールアドレスは64文字以内にしてください。",
     "password_too_short": "パスワードは8文字以上にしてください。",
     "password_too_long": "パスワードは128文字以内にしてください。",
     "password_needs_lowercase": "パスワードには少なくとも1つの小文字を含めてください。",
