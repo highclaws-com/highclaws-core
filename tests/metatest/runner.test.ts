@@ -29,6 +29,14 @@ const STUBS = {
     group=$5; shift 6
     echo "$group: $* | $TEST_MODE\${TEST_DOMAIN:+ $TEST_DOMAIN} \${TEST_SANDBOX:-no sandbox}" >> "$STATE/calls"
     [ -z "$TEST_ACCOUNT_FILE" ] || stat -c 'account file: mode %a' "$TEST_ACCOUNT_FILE" >> "$STATE/calls"
+    if [ -n "$TEST_SANDBOX_FILE" ]; then
+      if [ "$group" = .e2e/online-create-sandbox ]; then
+        [ ! -s "$TEST_SANDBOX_FILE" ] || exit 2
+        echo new-sandbox > "$TEST_SANDBOX_FILE"
+      else
+        cat "$TEST_SANDBOX_FILE" >> "$STATE/calls"
+      fi
+    fi
     if [ "$group" = "$INTERRUPTED" ]; then kill -INT $PPID; exit 130; fi
     [ "$group" != "$FAILING" ]`
 }
@@ -66,9 +74,7 @@ describe("arguments", () => {
   for (const [args, message] of [
     [["deploy"], /^Usage: /],
     [["local", "--fast"], /Unknown option of local: --fast/],
-    [["online"], /online needs --uid or --new-account/],
-    [["online", "--uid", "5", "--new-account"], /Use either --uid or --new-account/],
-    [["online", "--uid", "5", "--create-sandbox"], /only works with --new-account/]
+    [["online", "--uid", "5"], /Unknown option of online: --uid/]
   ] as [string[], RegExp][]) {
     test(`refuses "${args.join(" ")}"`, () => {
       const { status, stderr, calls } = machine(RUNNING)(...args)
@@ -86,23 +92,18 @@ describe("arguments", () => {
 })
 
 describe("local", () => {
-  test("uses a running environment as it is and keeps its sandbox", () => {
-    const { status, stdout, calls } = machine(RUNNING)("local", "--", "--grep", "Search")
+  test("runs every group with the selected filter on an existing sandbox", () => {
+    const { status, calls } = machine(RUNNING)("local", "--", "--grep", "Search")
     assert.equal(status, 0)
     assert.deepEqual(calls, [
       "bootstrap.sh --set-local-trial-remaining",
       ".e2e/shared: --exclude-tag alone,last,billing --grep Search | local local.example old-sandbox",
-      ".e2e/alone: --tag alone --workers 1 --grep Search | local local.example old-sandbox"
+      ".e2e/alone: --tag alone --workers 1 --grep Search | local local.example old-sandbox",
+      ".e2e/last: --tag last --workers 1 --grep Search | local local.example old-sandbox"
     ])
-    assert.match(stdout, /these tests delete the sandbox old-sandbox/)
   })
 
-  test("runs the last tests when it may delete the sandbox", () => {
-    const { calls } = machine(RUNNING)("local", "--delete-sandbox")
-    assert.equal(calls.at(-1), ".e2e/last: --tag last --workers 1 | local local.example old-sandbox")
-  })
-
-  test("sets up what is missing, and then may delete its own sandbox", () => {
+  test("sets up what is missing before running every group", () => {
     const { calls } = machine()("local")
     assert.deepEqual(calls.map((call) => call.split(" --")[0]), [
       "bootstrap.sh setup", "bootstrap.sh", "bootstrap.sh", "bootstrap.sh", ".e2e/shared:", ".e2e/alone:", ".e2e/last:"
@@ -112,15 +113,8 @@ describe("local", () => {
     ])
   })
 
-  test("asks before it replaces a sandbox", () => {
-    const { status, stderr, calls } = machine(RUNNING)("local", "--rebuild")
-    assert.equal(status, 2)
-    assert.match(stderr, /Kept old-sandbox/)
-    assert.deepEqual(calls.filter((call) => /reset|provision|e2e/.test(call)), [])
-  })
-
-  test("rebuilds everything when it may", () => {
-    const { calls } = machine(RUNNING)("local", "--rebuild", "--delete-sandbox")
+  test("replaces the existing sandbox on rebuild", () => {
+    const { calls } = machine(RUNNING)("local", "--rebuild")
     assert.deepEqual(calls.slice(0, 6), [
       "bootstrap.sh setup --force-update",
       "bootstrap.sh --reset-local-sandbox",
@@ -131,8 +125,8 @@ describe("local", () => {
     ])
   })
 
-  test("tests billing without a sandbox and gives the mock plan back", () => {
-    const { calls } = machine(["services"])("local", "--billing")
+  test("runs billing even with an existing sandbox and gives the mock plan back", () => {
+    const { calls } = machine(RUNNING)("local", "--billing")
     assert.deepEqual(calls, [
       "bootstrap.sh setup --billing-test",
       ".e2e/billing: --tag billing --workers 1 | local local.example no sandbox",
@@ -140,20 +134,14 @@ describe("local", () => {
     ])
   })
 
-  test("asks before billing tests cost the sandbox", () => {
-    const { status, calls } = machine(RUNNING)("local", "--billing")
-    assert.equal(status, 2)
-    assert.deepEqual(calls, [])
-  })
-
   test("runs every group and fails when one of them fails", () => {
     const { status, calls } = machine(RUNNING, { FAILING: ".e2e/shared" })("local")
     assert.equal(status, 1)
-    assert.deepEqual(groups(calls), [".e2e/shared", ".e2e/alone"])
+    assert.deepEqual(groups(calls), [".e2e/shared", ".e2e/alone", ".e2e/last"])
   })
 
   test("starts nothing more after Ctrl+C", () => {
-    const { status, calls } = machine(RUNNING, { INTERRUPTED: ".e2e/shared" })("local", "--delete-sandbox")
+    const { status, calls } = machine(RUNNING, { INTERRUPTED: ".e2e/shared" })("local")
     assert.equal(status, 130)
     assert.deepEqual(groups(calls), [".e2e/shared"])
   })
@@ -166,17 +154,39 @@ describe("local", () => {
 })
 
 describe("online", () => {
-  test("never runs tests that change the account of --uid", () => {
-    const { status, calls } = machine()("online", "--uid", "5")
+  test("shares one temporary sandbox across the selected tests and cleanup", () => {
+    const { status, calls, left } = machine()("online", "--", "--grep", "Safe Connect")
     assert.equal(status, 0)
     assert.deepEqual(calls, [
-      ".e2e/online-shared: --exclude-tag sign-up,create-sandbox,alone,providers,last | online no sandbox",
-      ".e2e/online-alone: --tag alone --workers 1 | online no sandbox"
+      ".e2e/online-create-sandbox: --tag create-sandbox | online no sandbox",
+      ".e2e/online-shared: --exclude-tag sign-up,create-sandbox,alone,providers,last --grep Safe Connect | online no sandbox",
+      "new-sandbox",
+      ".e2e/online-alone: --tag alone --workers 1 --grep Safe Connect | online no sandbox",
+      "new-sandbox",
+      ".e2e/online-last: --tag last --workers 1 | online no sandbox",
+      "new-sandbox"
     ])
+    assert.deepEqual(left, [])
+  })
+
+  test("only runs cleanup if sandbox setup fails", () => {
+    const { status, calls, left } = machine([], { FAILING: ".e2e/online-create-sandbox" })("online")
+    assert.equal(status, 1)
+    assert.deepEqual(groups(calls), [".e2e/online-create-sandbox", ".e2e/online-last"])
+    assert.equal(calls.at(-1), "new-sandbox")
+    assert.deepEqual(left, [])
+  })
+
+  test("cleans up the temporary sandbox after Ctrl+C", () => {
+    const { status, calls, left } = machine([], { INTERRUPTED: ".e2e/online-shared" })("online")
+    assert.equal(status, 130)
+    assert.deepEqual(groups(calls), [".e2e/online-create-sandbox", ".e2e/online-shared", ".e2e/online-last"])
+    assert.equal(calls.at(-1), "new-sandbox")
+    assert.deepEqual(left, [])
   })
 
   test("creates an account first, deletes it last, and leaves no file of it", () => {
-    const { calls, left } = machine()("online", "--new-account", "--create-sandbox")
+    const { calls, left } = machine()("online", "--new-account")
     assert.deepEqual(groups(calls), [
       ".e2e/online-sign-up", ".e2e/online-create-sandbox", ".e2e/online-shared", ".e2e/online-alone",
       ".e2e/online-providers", ".e2e/online-last"
@@ -186,19 +196,19 @@ describe("online", () => {
   })
 
   test("creates and deletes the account whatever tests are chosen", () => {
-    const { calls } = machine()("online", "--new-account", "--", "--grep", "Safe Connect")
+    const { calls } = machine()("online", "--new-account", "--no-sandbox", "--", "--grep", "email")
     assert.deepEqual(calls.filter((call) => call.startsWith(".e2e/")).map((call) => call.split(" | ")[0]), [
       ".e2e/online-sign-up: --tag sign-up",
-      ".e2e/online-shared: --exclude-tag sign-up,create-sandbox,alone,providers,last --grep Safe Connect",
-      ".e2e/online-alone: --tag alone --workers 1 --grep Safe Connect",
-      ".e2e/online-providers: --tag providers --workers 1 --grep Safe Connect",
+      ".e2e/online-shared: --exclude-tag sign-up,create-sandbox,alone,providers,last --grep email",
+      ".e2e/online-alone: --tag alone --workers 1 --grep email",
+      ".e2e/online-providers: --tag providers --workers 1 --grep email",
       ".e2e/online-last: --tag last --workers 1"
     ])
   })
 
   test("deletes the account after Ctrl+C", () => {
     const { status, calls, left } =
-      machine([], { INTERRUPTED: ".e2e/online-shared" })("online", "--new-account")
+      machine([], { INTERRUPTED: ".e2e/online-shared" })("online", "--new-account", "--no-sandbox")
     assert.equal(status, 130)
     assert.deepEqual(groups(calls), [".e2e/online-sign-up", ".e2e/online-shared", ".e2e/online-last"])
     assert.deepEqual(left, [])
@@ -206,13 +216,15 @@ describe("online", () => {
 
   test("a second Ctrl+C stops that too, and leaves no file of the account", () => {
     const { status, left } =
-      machine([], { INTERRUPTED: ".e2e/online-last" })("online", "--new-account")
+      machine([], { INTERRUPTED: ".e2e/online-last" })("online", "--new-account", "--no-sandbox")
     assert.equal(status, 130)
     assert.deepEqual(left, [])
   })
 
-  test("creates no sandbox unless told to", () => {
-    const { calls } = machine()("online", "--new-account")
-    assert.ok(!calls.some((call) => call.startsWith(".e2e/online-create-sandbox")))
+  test("skips setup and cleanup with an existing account and --no-sandbox", () => {
+    const { status, calls, left } = machine()("online", "--no-sandbox")
+    assert.equal(status, 0)
+    assert.deepEqual(groups(calls), [".e2e/online-shared", ".e2e/online-alone"])
+    assert.deepEqual(left, [])
   })
 })

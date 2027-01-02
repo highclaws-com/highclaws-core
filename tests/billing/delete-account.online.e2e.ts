@@ -1,5 +1,5 @@
 import { expect } from "e2e"
-import { account } from "../support/environment.ts"
+import { account, sandboxId } from "../support/environment.ts"
 import { isNewAddress } from "../support/mail.ts"
 import { needsNewAccount, test } from "../support/online.ts"
 import { pick, sandboxRow } from "../support/pages/console.ts"
@@ -11,8 +11,6 @@ test("Delete the account", { tags: ["last"], timeout: 900_000, ...needsNewAccoun
 }) => {
   const { email } = await api("GET", "/auth/profile")
   if (!isNewAddress(email)) throw new Error(`${email} is not an account that these tests created`)
-  const sandboxes = async () =>
-    (await api("GET", "/provision/api/v1/provisions?show_deleted=false&limit=100&page=0")).items
   const deleteAccount = async () => {
     await app.open("/console/account")
     await screen.getByRole("button", "More actions").tap()
@@ -26,8 +24,10 @@ test("Delete the account", { tags: ["last"], timeout: 900_000, ...needsNewAccoun
       .toBeVisible()
   })
 
-  if ((await sandboxes()).length > 0) {
+  if (sandboxId) {
     await test.step("delete the sandbox and its backup", async () => {
+      const sandboxes = async () =>
+        (await api("GET", "/provision/api/v1/provisions?show_deleted=false&limit=100&page=0")).items
       const dialog = screen.getByRole("dialog", "Back Up and Delete")
       await app.open("/console/sandbox")
       await pick({ screen }, sandboxRow({ browser }), "Back Up and Delete")

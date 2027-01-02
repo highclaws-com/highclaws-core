@@ -4,7 +4,8 @@ import { expect, type Locator, type Screen } from "e2e"
 type OnBrowser = Pick<WebFixtures, "browser">
 type OnScreen = { screen: Screen }
 
-const sandboxSelector = (name: string) => `tr[aria-level='1']:has-text('Ready'):has-text("${name}")`
+const sandboxSelector = (url: string) =>
+  `tr[aria-level='1']:has-text('Ready')` + (url ? `:has(a[href^="${url}/"])` : "")
 
 export async function openConsole(
   { app, browser }: Pick<WebFixtures, "app" | "browser">, sandbox = ""

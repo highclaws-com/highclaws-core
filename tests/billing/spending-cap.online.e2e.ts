@@ -1,14 +1,14 @@
 import { expect } from "e2e"
-import { needsNewAccount, test } from "../support/online.ts"
+import { needsSandbox, test } from "../support/online.ts"
 import { itemRow, openConsole, pick } from "../support/pages/console.ts"
 import { openHome, sendFromHome } from "../support/pages/home.ts"
 
-test("Cap the spending of a sandbox", { tags: ["alone"], timeout: 600_000, ...needsNewAccount() }, async ({
+test("Cap the spending of a sandbox", { tags: ["alone"], timeout: 600_000, ...needsSandbox() }, async ({
   api, app, browser, chats, id, sandbox, screen
 }) => {
   const setCap = async (dollars: string) => {
     const dialog = screen.getByRole("dialog", "Sandbox Usage This Period")
-    await openConsole({ app, browser }, sandbox.name)
+    await openConsole({ app, browser }, sandbox.url)
     await pick({ screen }, itemRow({ browser }, "AI Assistant"), "Sandbox Usage")
     await dialog.getByLabel(/^Custom sandbox quota/).fill(dollars)
     await dialog.getByRole("button", "Set").tap()

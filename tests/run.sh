@@ -11,36 +11,27 @@ export E2E_TELEMETRY_DISABLED=1
 usage() {
     printf 'Usage: %s COMMAND [OPTIONS] [-- E2E_OPTIONS]\n\n' "$0"
     printf 'Commands:\n'
-    printf '  local [--rebuild] [--delete-sandbox] [--billing]\n'
+    printf '  local [--rebuild] [--billing]\n'
     printf '    Test the environment of scripts/bootstrap.sh, set up first if needed.\n'
     printf '    --rebuild: build all images from the current source first\n'
-    printf '    --delete-sandbox: do not ask before deleting an existing sandbox\n'
     printf '    --billing: only the tests that pay through Stripe sandbox checkout;\n'
     printf '      they delete the sandbox and need the Stripe values of bootstrap.sh\n'
-    printf '  online (--uid UID | --new-account [--create-sandbox])\n'
-    printf '    Test the online.domain of secrets/tests.yml with an existing or a new account.\n'
-    printf '    --create-sandbox: let the new account create a sandbox there\n'
+    printf '  online [--new-account] [--no-sandbox]\n'
+    printf '    Use online.login_code from secrets/tests.yml and create a temporary sandbox.\n'
+    printf '    --new-account: sign up for a temporary account and delete it after the run\n'
+    printf '    --no-sandbox: skip sandbox creation and all tests that need a sandbox\n'
     printf '  logins\n'
     printf '    Sign in to Google and GitHub in the test browser, which stays signed in.\n'
     printf '  metatest\n'
     printf '    Test this test program, without any environment.\n\n'
     printf 'E2E_OPTIONS are passed to e2e run, e.g. -- --grep Search --workers 1\n'
-    printf 'Creating and deleting a new account takes none of them and always runs.\n'
+    printf 'Setup and cleanup run independently of E2E_OPTIONS.\n'
     printf 'TEST_HEADED=1 in front of any command shows the browser window.\n'
 }
 
 fail() {
     printf '%s\n' "$1" >&2
     exit 2
-}
-
-confirm() {
-    local answer
-    if [ ! -t 0 ]; then
-        return 1
-    fi
-    read -r -p "$1 [y/N] " answer
-    [ "$answer" = y ]
 }
 
 install_packages() {
@@ -82,11 +73,10 @@ local_environment() {
 }
 
 local_tests() {
-    local rebuild=false delete_sandbox=false billing=false
+    local rebuild=false billing=false
     while [ $# -gt 0 ]; do
         case "$1" in
             --rebuild) rebuild=true ;;
-            --delete-sandbox) delete_sandbox=true ;;
             --billing) billing=true ;;
             --) shift; break ;;
             *) fail "Unknown option of local: $1" ;;
@@ -94,14 +84,10 @@ local_tests() {
         shift
     done
 
-    local sandbox setup=()
-    sandbox=$(ready_sandbox)
+    install_packages
+    local setup=()
     if "$rebuild"; then setup+=(--force-update); fi
     if "$billing"; then
-        if [ -n "$sandbox" ]; then
-            "$delete_sandbox" || confirm "Delete the sandbox $sandbox?" || fail "Kept $sandbox."
-        fi
-        install_packages
         trap 'exit_code=$?; ./scripts/bootstrap.sh setup; exit "$exit_code"' EXIT
         ./scripts/bootstrap.sh setup --billing-test "${setup[@]}"
         local_environment ''
@@ -110,13 +96,13 @@ local_tests() {
         return
     fi
 
-    install_packages
+    local sandbox
+    sandbox=$(ready_sandbox)
     if [ -z "$(central_container gateway)" ] || "$rebuild"; then
         ./scripts/bootstrap.sh setup "${setup[@]}"
     fi
     if "$rebuild"; then
         if [ -n "$sandbox" ]; then
-            "$delete_sandbox" || confirm "Replace the sandbox $sandbox?" || fail "Kept $sandbox."
             ./scripts/bootstrap.sh --reset-local-sandbox
         fi
         ./scripts/bootstrap.sh --prebuild-local-sandbox
@@ -128,7 +114,6 @@ local_tests() {
         fi
         ./scripts/bootstrap.sh --provision-local-sandbox
         sandbox=$(ready_sandbox)
-        delete_sandbox=true
     fi
 
     local_environment "$sandbox"
@@ -141,55 +126,48 @@ local_tests() {
 
     run_group shared --exclude-tag alone,last,billing "$@"
     run_group alone --tag alone --workers 1 "$@"
-    if "$delete_sandbox" || confirm "Run the last tests? They delete the sandbox $sandbox."; then
-        run_group last --tag last --workers 1 "$@"
-    else
-        printf '\nlast\nSkipped: these tests delete the sandbox %s. Allow it with --delete-sandbox.\n' \
-            "$sandbox"
-    fi
+    run_group last --tag last --workers 1 "$@"
 }
 
-delete_account() {
+cleanup_online() {
     exit_code=$?
-    trap 'rm -f "$TEST_ACCOUNT_FILE"; exit 130' INT
+    trap 'rm -f "$TEST_ACCOUNT_FILE" "$TEST_SANDBOX_FILE"; exit 130' INT
     run_group 'online last' --tag last --workers 1
-    rm -f "$TEST_ACCOUNT_FILE"
+    rm -f "$TEST_ACCOUNT_FILE" "$TEST_SANDBOX_FILE"
     exit "$exit_code"
 }
 
 online_tests() {
-    local uid='' new_account='' create_sandbox=''
+    local new_account=false sandbox=true
     while [ $# -gt 0 ]; do
         case "$1" in
-            --uid) uid=${2:?--uid needs a uid}; shift ;;
-            --new-account) new_account=1 ;;
-            --create-sandbox) create_sandbox=1 ;;
+            --new-account) new_account=true ;;
+            --no-sandbox) sandbox=false ;;
             --) shift; break ;;
             *) fail "Unknown option of online: $1" ;;
         esac
         shift
     done
-    [ -n "$uid" ] || [ -n "$new_account" ] || fail 'online needs --uid or --new-account'
-    [ -z "$uid" ] || [ -z "$new_account" ] || fail 'Use either --uid or --new-account'
-    [ -z "$create_sandbox" ] || [ -n "$new_account" ] ||
-        fail '--create-sandbox only works with --new-account'
 
     install_packages
 
-    export TEST_MODE=online TEST_UID=$uid TEST_NEW_ACCOUNT=$new_account
-    printf 'Online tests with %s\n' "${uid:+uid $uid}${new_account:+a new account}"
-    if [ -n "$new_account" ]; then
+    export TEST_MODE=online TEST_ACCOUNT_FILE='' TEST_SANDBOX_FILE=''
+    if "$new_account" || "$sandbox"; then trap cleanup_online EXIT; fi
+    if "$new_account"; then
+        printf 'Online tests with a new account\n'
         TEST_ACCOUNT_FILE=$(mktemp)
-        export TEST_ACCOUNT_FILE
-        trap delete_account EXIT
         run_group 'online sign-up' --tag sign-up
-        if [ -n "$create_sandbox" ]; then
-            run_group 'online create-sandbox' --tag create-sandbox
-        fi
+    else
+        printf 'Online tests with online.login_code\n'
+    fi
+    if "$sandbox"; then
+        TEST_SANDBOX_FILE=$(mktemp)
+        run_group 'online create-sandbox' --tag create-sandbox
+        if [ "$exit_code" -ne 0 ]; then exit "$exit_code"; fi
     fi
     run_group 'online shared' --exclude-tag sign-up,create-sandbox,alone,providers,last "$@"
     run_group 'online alone' --tag alone --workers 1 "$@"
-    if [ -n "$new_account" ]; then
+    if "$new_account"; then
         TEST_SIGNED_IN=1 run_group 'online providers' --tag providers --workers 1 "$@"
     fi
 }

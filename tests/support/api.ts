@@ -58,12 +58,12 @@ export function apiFor(token: string, extra: Record<string, string> = {}) {
 
 export type Api = ReturnType<typeof apiFor>
 
-export async function finished(api: Api, jobId: string): Promise<void> {
-  for (let seconds = 0; seconds < 120; seconds++) {
+export async function finished(api: Api, jobId: string, timeout = 120): Promise<void> {
+  for (let seconds = 0; seconds < timeout; seconds++) {
     const { status, error_message, error } = await api("GET", `/provision/api/v1/job/${jobId}`)
     if (status === "finished") return
     if (status === "failed") throw new Error(`Job ${jobId} failed: ${error_message ?? error}`)
     await setTimeout(1_000)
   }
-  throw new Error(`Job ${jobId} did not finish in 120 seconds`)
+  throw new Error(`Job ${jobId} did not finish in ${timeout} seconds`)
 }

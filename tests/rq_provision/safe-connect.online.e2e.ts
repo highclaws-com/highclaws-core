@@ -1,9 +1,9 @@
 import { expect } from "e2e"
 import { needsCli, withHc } from "../support/cli.ts"
-import { needsAccount, test } from "../support/online.ts"
+import { needsSandbox, test } from "../support/online.ts"
 import { openConsole, pick, sandboxRow } from "../support/pages/console.ts"
 
-test("Connect a computer with Safe Connect", { timeout: 300_000, ...needsCli(), ...needsAccount() }, async ({
+test("Connect a computer with Safe Connect", { timeout: 300_000, ...needsCli(), ...needsSandbox() }, async ({
   api, app, browser, id, sandbox, screen
 }) => {
   const clients = `${sandbox.url}/mgr/api/v1/ssh/clients`
@@ -20,8 +20,8 @@ test("Connect a computer with Safe Connect", { timeout: 300_000, ...needsCli(), 
     await test.step("see invalid labels refused, then add two computers", async () => {
       const label = screen.getByPlaceholder("my-laptop")
       const add = screen.getByRole("button", "Add")
-      await openConsole({ app, browser }, sandbox.name)
-      await pick({ screen }, sandboxRow({ browser }, sandbox.name), "Connect Computer", "Safe Connect")
+      await openConsole({ app, browser }, sandbox.url)
+      await pick({ screen }, sandboxRow({ browser }, sandbox.url), "Connect Computer", "Safe Connect")
       for (const invalid of ["My Laptop", "a".repeat(33)]) {
         await label.fill(invalid)
         await expect(screen.getByText(/^Use 1-32 lowercase letters, digits or "-"/)).toBeVisible()
@@ -72,7 +72,7 @@ test("Connect a computer with Safe Connect", { timeout: 300_000, ...needsCli(), 
   }
 })
 
-test("Stay connected after a key rotation", { timeout: 300_000, ...needsCli(), ...needsAccount() }, async ({
+test("Stay connected after a key rotation", { timeout: 300_000, ...needsCli(), ...needsSandbox() }, async ({
   api, app, browser, id, sandbox, screen
 }) => {
   const clients = `${sandbox.url}/mgr/api/v1/ssh/clients`
@@ -92,8 +92,8 @@ test("Stay connected after a key rotation", { timeout: 300_000, ...needsCli(), .
 
       const tunnel = await test.step("connect by sandbox and see the dot turn green", async () => {
         const started = hc.start(["safe-expose", "--id", sandbox.id, id])
-        await openConsole({ app, browser }, sandbox.name)
-        await pick({ screen }, sandboxRow({ browser }, sandbox.name), "Connect Computer", "Safe Connect")
+        await openConsole({ app, browser }, sandbox.url)
+        await pick({ screen }, sandboxRow({ browser }, sandbox.url), "Connect Computer", "Safe Connect")
         await expect(connected).toBeVisible({ timeout: 90_000 })
         return started
       })

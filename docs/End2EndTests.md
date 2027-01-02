@@ -36,7 +36,7 @@ see [ManualTest.md](ManualTest.md). For how the local environment works, see
 | Type | Runs against | Account |
 | --- | --- | --- |
 | Local | The environment set up by the existing `scripts/bootstrap.sh` | Its local test user |
-| Online | The deployed domain set as `online.domain` in `secrets/tests.yml` | A new account, whose creation can be part of the test, or the user's own account given by uid |
+| Online | The deployed domain set as `online.domain` in `secrets/tests.yml` | The account identified by `online.login_code` or a new account |
 
 ## Running Tests
 
@@ -44,9 +44,10 @@ see [ManualTest.md](ManualTest.md). For how the local environment works, see
 | --- | --- |
 | `./tests/run.sh local` | Tests the environment of `scripts/bootstrap.sh`, set up first if needed |
 | `./tests/run.sh local --billing` | Tests plans and payments through Stripe sandbox checkout |
-| `./tests/run.sh online --uid N` | Tests the deployed domain with an existing account; removes what it adds |
-| `./tests/run.sh online --new-account` | Signs up, skips tests that need a sandbox, then deletes the account |
-| `./tests/run.sh online --new-account --create-sandbox` | Also creates a sandbox. Requires [admin access](#admin-access-in-online-tests) for setup. |
+| `./tests/run.sh online` | Creates a temporary sandbox on the existing account and deletes it with its storage after the run |
+| `./tests/run.sh online --no-sandbox` | Uses the existing account and skips sandbox tests |
+| `./tests/run.sh online --new-account` | Runs the full suite with a temporary account and sandbox. Requires [admin access](#admin-access-in-online-tests) for setup. |
+| `./tests/run.sh online --new-account --no-sandbox` | Signs up, skips sandbox tests, then deletes the account |
 | `./tests/run.sh logins` | Opens the test browser for you to sign in to Google and GitHub, once |
 | `./tests/run.sh metatest` | Tests the test program, without any environment |
 
@@ -54,9 +55,8 @@ see [ManualTest.md](ManualTest.md). For how the local environment works, see
 such as `-- --grep Search`.
 
 - Run tests only by an explicit command.
-- Ctrl+C stops a run. The tests that are running clean up first, and a new
-  account is still deleted.
-- Tests remove only what they added. Most of it is named after the test's ID,
+- Ctrl+C stops a run. The runner still cleans up the temporary sandbox or new account.
+- Online tests remove only what they added. Most of it is named after the test's ID,
   such as `t-1b9222`.
 - A local run uses the sandbox that is there. Meanwhile, its default assistant
   has a mock model, no name of its own, no messaging app and no vault. At the
@@ -66,7 +66,7 @@ such as `-- --grep Search`.
 - If a local run is killed, for example because the memory runs out, the default
   assistant keeps the mock model. Give it its model and name again in the
   console.
-- `--new-account` signs up as an alias of your Gmail address, such as
+- `--new-account` signs up with an alias of your Gmail address, such as
   `you+e2e9222@gmail.com`. Gmail ignores everything from the `+` to the `@`, so
   the code arrives in your normal inbox, while the site sees a new address.
 - Linking Google and GitHub accounts uses a test browser of its own, kept in
@@ -77,8 +77,9 @@ such as `-- --grep Search`.
 - **Warning:** the linking tests delete any account on the tested domain that
   this Google or GitHub account opens. They stop instead at one that has ever
   had a plan, unless the tests signed it up.
-- With `--uid`, the default assistant uses an included model for a few minutes
-  and then gets its own model back.
+- For an existing account, the runner reads the UID from the login code. Sandbox tests
+  need spare compute units and included model quota. Tests can read existing sandbox statuses.
+  All sandbox writes and chats target the sandbox created by this run.
 - Tests of the `hc` command use the one in `cli/dist`. They are skipped while it
   is missing or older than its source.
 - The tests of `--billing` need the Stripe values that
@@ -87,8 +88,8 @@ such as `-- --grep Search`.
   such a file, no server has room for a sandbox.
 - Tests that share a resource, such as the shared browser's active tab, have
   the tag `alone` and run one at a time after the others.
-- Tests that delete the sandbox have the tag `last`. They run at the end, and
-  only after a confirmation or with `--delete-sandbox`.
+- Local tests can replace or delete the sandbox without confirmation. Tests
+  tagged `last` run after the other local tests.
 - Do not add a CI/CD or GitHub Actions pipeline that triggers tests
   automatically. That is left for the future.
 
@@ -104,7 +105,7 @@ Use only the test user's credentials and dedicated accounts for external
 services such as Gmail, Google and GitHub. The test user never needs admin
 privileges.
 
-The runner needs admin access only for `--new-account --create-sandbox`.
+The runner needs admin access only when creating a sandbox with `--new-account`.
 Gmail aliases share one free trial even after earlier test accounts are
 deleted. Once those hours run out, a new alias can sign up but cannot create
 a sandbox.
@@ -115,9 +116,9 @@ and model credits.
 
 | Call site | Call |
 | --- | --- |
-| `tests/run.sh:187` | `run_group 'online create-sandbox' --tag create-sandbox` |
-| `tests/rq_provision/create-sandbox.online.e2e.ts:17` | `resetTrial(api)` |
-| `tests/support/account.ts:35` | `hc admin invite generate --trial_hours_addition 0` |
+| `tests/run.sh` | `run_group 'online create-sandbox' --tag create-sandbox` |
+| `tests/rq_provision/create-sandbox.online.e2e.ts` | `resetTrial(api)` for a new account only |
+| `tests/support/account.ts` | `hc admin invite generate --trial_hours_addition 0` |
 
 The test user redeems the single-use code with ordinary account permissions.
 This resets the trial clock for all accounts linked to the same mailbox

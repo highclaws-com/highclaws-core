@@ -10,7 +10,7 @@ test_agent:
 # Some tests need real in-production services.
 online:
   domain: highclaws.com
-  login_code: <code shown at /u/code after signing in as the account to test>
+  login_code: <code from /u/code for the account that will create a temporary sandbox>
   new_account:
     gmail_address: <Gmail address that receives the verification codes>
     gmail_app_password: <app password from https://myaccount.google.com/apppasswords>

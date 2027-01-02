@@ -3,11 +3,11 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { expect } from "e2e"
 import { needsCli, withHc } from "../support/cli.ts"
-import { address } from "../support/environment.ts"
-import { needsAccount, test } from "../support/online.ts"
+import { address, token } from "../support/environment.ts"
+import { needsAccount, needsSandbox, test } from "../support/online.ts"
 
-test("Use the account and the sandbox with hc", { timeout: 300_000, ...needsCli(), ...needsAccount() }, async ({
-  api, app, browser, chats, files, id, sandbox, screen, worktree
+test("Use the account with hc", { timeout: 300_000, ...needsCli(), ...needsAccount() }, async ({
+  api, app, browser, id, screen
 }) => {
   await withHc(async (hc) => {
     await test.step("log in through the browser", async () => {
@@ -24,6 +24,32 @@ test("Use the account and the sandbox with hc", { timeout: 300_000, ...needsCli(
       expect(JSON.parse(await hc.run(["account", "quota", "--json"]))).toBeTruthy()
     })
 
+    await test.step("save and delete a messaging app", async () => {
+      const list = () => hc.run(["connector", "ls", "ims"])
+      const { id: connector } = JSON.parse(await hc.run([
+        "connector", "new", "ims", "--provider", "Telegram", "--name", id, "--key", "bot_token", "--json"
+      ], `123456789:${id}`))
+      try {
+        expect(await list()).toContain(id)
+      } finally {
+        await hc.run(["connector", "rm", "ims", String(connector)])
+      }
+      expect(await list()).not.toContain(id)
+    })
+
+    await test.step("log out", async () => {
+      await hc.run(["auth", "logout"])
+      const refused = await hc.run(["account", "plan"]).catch(({ message }) => message)
+      expect(refused).toContain("not logged in")
+    })
+  })
+})
+
+test("Use the sandbox with hc", { timeout: 300_000, ...needsCli(), ...needsSandbox() }, async ({
+  api, chats, files, id, sandbox, worktree
+}) => {
+  await withHc(async (hc) => {
+    await hc.run(["auth", "login"], token)
     await test.step("find the sandbox", async () => {
       expect(await hc.run(["sandbox", "ls"])).toContain(sandbox.name)
       expect(await hc.run(["sandbox", "get-id", sandbox.name])).toBe(sandbox.id)
@@ -32,28 +58,11 @@ test("Use the account and the sandbox with hc", { timeout: 300_000, ...needsCli(
       expect(await hc.run(["sandbox", "ls-agents", sandbox.id])).toContain("default")
     })
 
-    await test.step("save and delete a messaging app", async () => {
-      const list = () => hc.run(["connector", "ls", "ims"])
-      try {
-        await hc.run(
-          ["connector", "new", "ims", "--provider", "Telegram", "--name", id, "--key", "bot_token"], `123456789:${id}`
-        )
-        const row = (await list()).split("\n").find((line) => line.includes(id))!
-        await hc.run(["connector", "rm", "ims", row.trim().split(/\s+/)[0]!])
-        expect(await list()).not.toContain(id)
-      } finally {
-        for (const { id: left, name } of (await api("GET", "/connectors/api/v1/connectors")).items) {
-          if (name === id) await api("DELETE", `/connectors/api/v1/connectors/${left}`)
-        }
-      }
-    })
-
     await test.step("copy a file with rsync", async () => {
       const folder = await mkdtemp(join(tmpdir(), "hc-files-"))
       try {
         const { mapped_ports, ProvisionProxy_result: { upstream_ip } } =
-          (await api("GET", "/provision/api/v1/provisions?limit=100")).items
-            .find(({ provision_id }: { provision_id: string }) => provision_id === sandbox.id)
+          await api("GET", `/provision/api/v1/provision/${sandbox.id}`)
         await writeFile(join(folder, "note.txt"), id)
         const { token } = JSON.parse(await hc.run(["sandbox", "get-sync-token", sandbox.host]))
         await hc.run([
@@ -69,12 +78,6 @@ test("Use the account and the sandbox with hc", { timeout: 300_000, ...needsCli(
     await test.step("message the assistant", async () => {
       const answer = await hc.run(["sandbox", "msg", sandbox.host, `[${id}] Reply with only the word ready.`])
       expect(answer).toMatch(/ready/i)
-    })
-
-    await test.step("log out", async () => {
-      await hc.run(["auth", "logout"])
-      const refused = await hc.run(["account", "plan"]).catch(({ message }) => message)
-      expect(refused).toContain("not logged in")
     })
   })
 })

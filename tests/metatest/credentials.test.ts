@@ -56,20 +56,15 @@ describe("the account of online tests", () => {
   const online = { TEST_MODE: "online" }
   const TEST_CREDENTIALS_FILE = credentialsFile(`online:\n  domain: example.com\n  login_code: ${loginCode(5)}\n`)
 
-  test("uses the login code of the given uid", () => {
-    const { value } = evaluate("environment.ts", "token", { ...online, TEST_UID: "5", TEST_CREDENTIALS_FILE })
-    assert.equal(JSON.parse(value), loginCode(5))
-  })
-
-  test("refuses the login code of another uid", () => {
-    const { status, stderr } = evaluate("environment.ts", "token", { ...online, TEST_UID: "6", TEST_CREDENTIALS_FILE })
-    assert.notEqual(status, 0)
-    assert.match(stderr, /belongs to uid 5, not to uid 6/)
+  test("takes the uid from the login code", () => {
+    const env = { ...online, TEST_CREDENTIALS_FILE }
+    assert.equal(JSON.parse(evaluate("environment.ts", "token", env).value), loginCode(5))
+    assert.equal(evaluate("environment.ts", "uid", env).value, "5")
   })
 
   test("never takes the login code for a new account", () => {
     const empty = {
-      ...online, TEST_UID: "", TEST_NEW_ACCOUNT: "1", TEST_ACCOUNT_FILE: credentialsFile(""), TEST_CREDENTIALS_FILE
+      ...online, TEST_ACCOUNT_FILE: credentialsFile(""), TEST_CREDENTIALS_FILE
     }
     assert.equal(evaluate("environment.ts", "token", empty).value, "undefined")
     const TEST_ACCOUNT_FILE = credentialsFile(JSON.stringify({ email: "a@b.c", password: "p", token: "new" }))

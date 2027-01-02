@@ -39,7 +39,7 @@ const local = {
   TEST_SANDBOX: "sandbox",
   TEST_TOKEN: "local-token"
 }
-const uid = { TEST_MODE: "online", TEST_UID: "5" }
+const online = { TEST_MODE: "online", TEST_ACCOUNT_FILE: "", TEST_SANDBOX_FILE: "" }
 const running = (tests: Listed[]) => tests.filter(({ disposition }) => disposition === "run")
 const skipped = (tests: Listed[]) => tests.filter(({ disposition }) => disposition === "skip")
 const names = (tests: Listed[]) => [...new Set(tests.map(({ file }) => file.split(".")[0]!))].sort()
@@ -59,23 +59,41 @@ describe("local tests", () => {
 
 describe("online tests", () => {
   test("without values, only pages that need no account run", () => {
-    assert.deepEqual(names(running(list(uid))), ["auth/sign-in-providers", "ui_landing/public-pages"])
+    assert.deepEqual(names(running(list(online))), ["auth/sign-in-providers", "ui_landing/public-pages"])
   })
 
-  test("with --uid, nothing that changes the account runs", () => {
-    const forNewAccounts = ({ tags }: Listed) =>
-      tags.some((tag) => ["sign-up", "create-sandbox", "last"].includes(tag))
-    const tests = running(list({ ...uid, TEST_CREDENTIALS_FILE: everyValue() }))
-    const withoutHc = names(tests.filter((test) => !forNewAccounts(test)))
-      .filter((name) => !["cli/commands", "rq_provision/safe-connect"].includes(name))
-    assert.deepEqual(withoutHc, ["auth/sign-in-providers", "connectors/included-model", "ui_landing/public-pages"])
-    assert.deepEqual(names(tests.filter(forNewAccounts)), ["auth/sign-up"])
+  test("cleanup skips deletion when sandbox creation returns no ID", () => {
+    const setup = running(list({ ...online, TEST_CREDENTIALS_FILE: everyValue(), TEST_SANDBOX_FILE: credentialsFile("") }))
+    assert.deepEqual(names(setup.filter(({ tags }) => tags.includes("last"))), [])
   })
+
+  for (const newAccount of [false, true]) {
+    for (const sandbox of [false, true]) {
+      test(`online${newAccount ? " --new-account" : ""}${sandbox ? "" : " --no-sandbox"}`, () => {
+        const tests = list({
+          ...online,
+          TEST_CREDENTIALS_FILE: everyValue(),
+          TEST_ACCOUNT_FILE: newAccount ? credentialsFile(JSON.stringify({ token: "new" })) : "",
+          TEST_SANDBOX_FILE: sandbox ? credentialsFile("new-sandbox") : ""
+        })
+        const files = names(running(tests))
+        for (const file of ["auth/sign-up", "auth/change-email", "billing/delete-account"]) {
+          assert.equal(files.includes(file), newAccount, file)
+        }
+        for (const file of ["rq_provision/create-sandbox", "connectors/included-model", "billing/spending-cap"]) {
+          assert.equal(files.includes(file), sandbox, file)
+        }
+        assert.equal(files.includes("rq_provision/delete-sandbox"), !newAccount && sandbox)
+        const cli = tests.filter(({ file }) => file.startsWith("cli/commands"))
+        const enabled = (title: string) => cli.find((entry) => entry.title === title)?.disposition === "run"
+        assert.equal(enabled("Use the sandbox with hc"), sandbox && enabled("Use the account with hc"))
+      })
+    }
+  }
 
   test("with a new account, tests wait for the sign-up", () => {
     const tests = list({
-      TEST_MODE: "online",
-      TEST_NEW_ACCOUNT: "1",
+      ...online,
       TEST_ACCOUNT_FILE: credentialsFile(""),
       TEST_CREDENTIALS_FILE: everyValue()
     })
