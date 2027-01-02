@@ -53,8 +53,8 @@ describe("secrets/tests.yml", () => {
 })
 
 describe("the account of online tests", () => {
-  const online = { TEST_MODE: "online", TEST_DOMAIN: "example.com" }
-  const TEST_CREDENTIALS_FILE = credentialsFile(`online:\n  login_code: ${loginCode(5)}\n`)
+  const online = { TEST_MODE: "online" }
+  const TEST_CREDENTIALS_FILE = credentialsFile(`online:\n  domain: example.com\n  login_code: ${loginCode(5)}\n`)
 
   test("uses the login code of the given uid", () => {
     const { value } = evaluate("environment.ts", "token", { ...online, TEST_UID: "5", TEST_CREDENTIALS_FILE })

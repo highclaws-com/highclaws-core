@@ -13,6 +13,11 @@ export function newAddress(tag: string): string {
   return `${name}+${tag}@${host}`
 }
 
+export function isNewAddress(email: string): boolean {
+  const [prefix, host] = newAddress("e2e").split("@")
+  return email.startsWith(prefix!) && email.endsWith(`@${host}`)
+}
+
 async function imap(server: string, request: string): Promise<string> {
   const address = credential("online.new_account.gmail_address")
   const password = credential("online.new_account.gmail_app_password")

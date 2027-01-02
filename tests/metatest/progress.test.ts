@@ -1,7 +1,6 @@
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { once } from "node:events"
-import { join } from "node:path"
 import { text } from "node:stream/consumers"
 import { after, before, describe, test } from "node:test"
 import { credentialsFile, E2E, TESTS } from "./files.ts"
@@ -21,7 +20,6 @@ describe("a run with three workers", () => {
       env: {
         ...process.env,
         E2E_TELEMETRY_DISABLED: "1",
-        PLAYWRIGHT_BROWSERS_PATH: join(TESTS, ".browsers"),
         TEST_CREDENTIALS_FILE: credentialsFile(`ims:\n  discord:\n    bot_token: ${TOKEN}\n`),
         TEST_SAMPLE_SITE: `sample.test:${site.port}`
       }

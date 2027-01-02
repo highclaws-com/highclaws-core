@@ -22,6 +22,8 @@ see [ManualTest.md](ManualTest.md). For how the local environment works, see
 - **End to end first.** Avoid low-granularity tests that may not show whether
   the subject actually works. An integration test may be split into pieces
   where that makes sense.
+- **Only what a user can reach.** Do not test `hc admin` or other admin
+  operations. A test may use one only to set up what it tests.
 - **Model responses with real credentials.** A real model answers through our
   pipeline: a connected provider, an included model, and an assistant's reply
   with a follow-up and a tool call.
@@ -34,7 +36,7 @@ see [ManualTest.md](ManualTest.md). For how the local environment works, see
 | Type | Runs against | Account |
 | --- | --- | --- |
 | Local | The environment set up by the existing `scripts/bootstrap.sh` | Its local test user |
-| Online | A given deployed domain, e.g. `highclaws.com` | A new account, whose creation can be part of the test, or the user's own account given by uid |
+| Online | The deployed domain set as `online.domain` in `secrets/tests.yml` | A new account, whose creation can be part of the test, or the user's own account given by uid |
 
 ## Running Tests
 
@@ -42,9 +44,10 @@ see [ManualTest.md](ManualTest.md). For how the local environment works, see
 | --- | --- |
 | `./tests/run.sh local` | Tests the environment of `scripts/bootstrap.sh`, set up first if needed |
 | `./tests/run.sh local --billing` | Tests plans and payments through Stripe sandbox checkout |
-| `./tests/run.sh online --domain D --uid N` | Tests a deployed domain with an existing account; removes what it adds |
-| `./tests/run.sh online --domain D --new-account` | Signs up, runs every online test, then deletes the account |
-| `./tests/run.sh logins` | Opens the sign-in pages of Google and GitHub in your browser, for you to sign in |
+| `./tests/run.sh online --uid N` | Tests the deployed domain with an existing account; removes what it adds |
+| `./tests/run.sh online --new-account` | Signs up, skips tests that need a sandbox, then deletes the account |
+| `./tests/run.sh online --new-account --create-sandbox` | Also creates a sandbox. Requires [admin access](#admin-access-in-online-tests) for setup. |
+| `./tests/run.sh logins` | Opens the test browser for you to sign in to Google and GitHub, once |
 | `./tests/run.sh metatest` | Tests the test program, without any environment |
 
 `./tests/run.sh --help` lists all options. Options after `--` go to `e2e run`,
@@ -64,13 +67,16 @@ such as `-- --grep Search`.
   assistant keeps the mock model. Give it its model and name again in the
   console.
 - `--new-account` signs up as an alias of your Gmail address, such as
-  `you+e2e-1b9222@gmail.com`. All aliases share one free trial, so the test
-  resets its hours with `hc admin invite generate`, which needs
-  `secrets/cli.json`.
-- Linking Google and GitHub accounts needs your browser at
-  `test_browser.cdp_url`, signed in to `test_browser.google_account` and
-  `test_browser.github_account`. Neither may have an account on the tested
-  domain. Only the provider's pages open there, in a tab that closes again.
+  `you+e2e9222@gmail.com`. Gmail ignores everything from the `+` to the `@`, so
+  the code arrives in your normal inbox, while the site sees a new address.
+- Linking Google and GitHub accounts uses a test browser of its own, kept in
+  `tests/.e2e/profile/`. Sign in there once with `./tests/run.sh logins`.
+- The AI model of `test_agent` handles the pages of Google and GitHub, which can
+  change at any time. Our own pages are clicked by script, so that a button that
+  does nothing fails the test.
+- **Warning:** the linking tests delete any account on the tested domain that
+  this Google or GitHub account opens. They stop instead at one that has ever
+  had a plan, unless the tests signed it up.
 - With `--uid`, the default assistant uses an included model for a few minutes
   and then gets its own model back.
 - Tests of the `hc` command use the one in `cli/dist`. They are skipped while it
@@ -85,6 +91,40 @@ such as `-- --grep Search`.
   only after a confirmation or with `--delete-sandbox`.
 - Do not add a CI/CD or GitHub Actions pipeline that triggers tests
   automatically. That is left for the future.
+
+### Admin Access in Online Tests
+
+Online tests share a deployment with real users. A test must never read or
+change another user's data. Keep admin access to the minimum needed for setup.
+With admin privileges, a wrong account ID could let cleanup delete a real
+user's data. Running the test as an admin could also hide permission errors
+that would block an ordinary user.
+
+Use only the test user's credentials and dedicated accounts for external
+services such as Gmail, Google and GitHub. The test user never needs admin
+privileges.
+
+The runner needs admin access only for `--new-account --create-sandbox`.
+Gmail aliases share one free trial even after earlier test accounts are
+deleted. Once those hours run out, a new alias can sign up but cannot create
+a sandbox.
+
+The table shows the complete call chain. Only invite code generation requires
+admin credentials from `secrets/cli.json` because codes can grant trial hours
+and model credits.
+
+| Call site | Call |
+| --- | --- |
+| `tests/run.sh:187` | `run_group 'online create-sandbox' --tag create-sandbox` |
+| `tests/rq_provision/create-sandbox.online.e2e.ts:17` | `resetTrial(api)` |
+| `tests/support/account.ts:35` | `hc admin invite generate --trial_hours_addition 0` |
+
+The test user redeems the single-use code with ordinary account permissions.
+This resets the trial clock for all accounts linked to the same mailbox
+without granting extra hours. Use a dedicated test mailbox for this reason.
+
+Keep this list current. For each new admin call, explain why ordinary account
+permissions are insufficient.
 
 ## Mock Data And Credentials
 

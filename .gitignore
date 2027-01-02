@@ -17,5 +17,4 @@ gha-creds-*.json
 
 # e2e tests
 tests/node_modules/
-tests/.browsers/
 .e2e/

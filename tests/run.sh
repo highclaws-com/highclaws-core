@@ -7,7 +7,6 @@ cd "$tests_dir/.."
 trap 'exit 130' INT
 
 export E2E_TELEMETRY_DISABLED=1
-export PLAYWRIGHT_BROWSERS_PATH="$tests_dir/.browsers"
 
 usage() {
     printf 'Usage: %s COMMAND [OPTIONS] [-- E2E_OPTIONS]\n\n' "$0"
@@ -18,15 +17,16 @@ usage() {
     printf '    --delete-sandbox: do not ask before deleting an existing sandbox\n'
     printf '    --billing: only the tests that pay through Stripe sandbox checkout;\n'
     printf '      they delete the sandbox and need the Stripe values of bootstrap.sh\n'
-    printf '  online --domain DOMAIN (--uid UID | --new-account [--create-sandbox])\n'
-    printf '    Test a deployed domain with an existing or a new account.\n'
+    printf '  online (--uid UID | --new-account [--create-sandbox])\n'
+    printf '    Test the online.domain of secrets/tests.yml with an existing or a new account.\n'
     printf '    --create-sandbox: let the new account create a sandbox there\n'
     printf '  logins\n'
-    printf '    Open the sign-in pages of Google and GitHub in your browser.\n'
+    printf '    Sign in to Google and GitHub in the test browser, which stays signed in.\n'
     printf '  metatest\n'
     printf '    Test this test program, without any environment.\n\n'
     printf 'E2E_OPTIONS are passed to e2e run, e.g. -- --grep Search --workers 1\n'
     printf 'Creating and deleting a new account takes none of them and always runs.\n'
+    printf 'TEST_HEADED=1 in front of any command shows the browser window.\n'
 }
 
 fail() {
@@ -47,7 +47,7 @@ install_packages() {
     if [ ! -d "$tests_dir/node_modules" ]; then
         npm ci --ignore-scripts --no-audit --no-fund --prefix "$tests_dir"
     fi
-    "$tests_dir/node_modules/.bin/e2e-web" install chromium > >(grep -v '^BEWARE: ') 2>&1
+    "$tests_dir/node_modules/.bin/playwright-core" install --no-shell chromium > >(grep -v '^BEWARE: ') 2>&1
 }
 
 central_container() {
@@ -158,10 +158,9 @@ delete_account() {
 }
 
 online_tests() {
-    local domain='' uid='' new_account='' create_sandbox=''
+    local uid='' new_account='' create_sandbox=''
     while [ $# -gt 0 ]; do
         case "$1" in
-            --domain) domain=${2:?--domain needs a domain}; shift ;;
             --uid) uid=${2:?--uid needs a uid}; shift ;;
             --new-account) new_account=1 ;;
             --create-sandbox) create_sandbox=1 ;;
@@ -170,7 +169,6 @@ online_tests() {
         esac
         shift
     done
-    [ -n "$domain" ] || fail 'online needs --domain'
     [ -n "$uid" ] || [ -n "$new_account" ] || fail 'online needs --uid or --new-account'
     [ -z "$uid" ] || [ -z "$new_account" ] || fail 'Use either --uid or --new-account'
     [ -z "$create_sandbox" ] || [ -n "$new_account" ] ||
@@ -178,8 +176,8 @@ online_tests() {
 
     install_packages
 
-    export TEST_MODE=online TEST_DOMAIN=$domain TEST_UID=$uid TEST_NEW_ACCOUNT=$new_account
-    printf 'Online tests of https://%s with %s\n' "$domain" "${uid:+uid $uid}${new_account:+a new account}"
+    export TEST_MODE=online TEST_UID=$uid TEST_NEW_ACCOUNT=$new_account
+    printf 'Online tests with %s\n' "${uid:+uid $uid}${new_account:+a new account}"
     if [ -n "$new_account" ]; then
         TEST_ACCOUNT_FILE=$(mktemp)
         export TEST_ACCOUNT_FILE
@@ -189,8 +187,11 @@ online_tests() {
             run_group 'online create-sandbox' --tag create-sandbox
         fi
     fi
-    run_group 'online shared' --exclude-tag sign-up,create-sandbox,alone,last "$@"
+    run_group 'online shared' --exclude-tag sign-up,create-sandbox,alone,providers,last "$@"
     run_group 'online alone' --tag alone --workers 1 "$@"
+    if [ -n "$new_account" ]; then
+        TEST_SIGNED_IN=1 run_group 'online providers' --tag providers --workers 1 "$@"
+    fi
 }
 
 metatest() {

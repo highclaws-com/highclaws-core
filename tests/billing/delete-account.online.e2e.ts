@@ -1,6 +1,6 @@
 import { expect } from "e2e"
 import { account } from "../support/environment.ts"
-import { newAddress } from "../support/mail.ts"
+import { isNewAddress } from "../support/mail.ts"
 import { needsNewAccount, test } from "../support/online.ts"
 import { pick, sandboxRow } from "../support/pages/console.ts"
 import { signIn } from "../support/pages/login.ts"
@@ -10,10 +10,7 @@ test("Delete the account", { tags: ["last"], timeout: 900_000, ...needsNewAccoun
   api, app, browser, screen
 }) => {
   const { email } = await api("GET", "/auth/profile")
-  const [prefix, host] = newAddress("e2e-").split("@")
-  if (!email.startsWith(prefix) || !email.endsWith(`@${host}`)) {
-    throw new Error(`${email} is not an account that these tests created`)
-  }
+  if (!isNewAddress(email)) throw new Error(`${email} is not an account that these tests created`)
   const sandboxes = async () =>
     (await api("GET", "/provision/api/v1/provisions?show_deleted=false&limit=100&page=0")).items
   const deleteAccount = async () => {

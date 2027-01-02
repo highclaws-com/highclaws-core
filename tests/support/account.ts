@@ -3,8 +3,10 @@ import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
 import type { Api } from "./api.ts"
 import { central } from "./containers.ts"
+import { isNewAddress } from "./mail.ts"
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url))
+const ACTIVE = ["active", "trialing", "past_due"]
 const execute = promisify(execFile)
 
 export const LOCAL_USER = { email: "test@test.local", password: "test" }
@@ -32,4 +34,16 @@ export async function createInviteCode(): Promise<string> {
 export async function resetTrial(api: Api): Promise<void> {
   const { stdout } = await execute("hc", ["admin", "invite", "generate", "--trial_hours_addition", "0"], { cwd: ROOT })
   await api("POST", "/admission/api/v1/code/redeem", { invite_code: JSON.parse(stdout).code })
+}
+
+export async function deleteAccount(api: Api): Promise<void> {
+  const { subscription, verified_email: email } = await api("GET", "/billing/api/v1/subscription")
+  if (subscription && !isNewAddress(email)) {
+    throw new Error(`${email} has had a plan, so it is not an account that these tests created`)
+  }
+  if (ACTIVE.includes(subscription?.paygate_status)) {
+    await api("DELETE", "/billing/api/v1/subscription", { immediate: true })
+  }
+  const { pass, errcode } = await api("POST", "/billing/api/v1/delete_account")
+  if (!pass) throw new Error(`Could not delete the account of ${email}: ${errcode}`)
 }

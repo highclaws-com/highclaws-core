@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs"
-import { credentials } from "./credentials.ts"
+import { credential, credentials } from "./credentials.ts"
 
 export interface Account {
   email: string
@@ -25,7 +25,7 @@ function tokenForUid(uid: string): string | undefined {
 }
 
 export const local = process.env.TEST_MODE !== "online"
-export const domain = process.env.TEST_DOMAIN!
+export const domain = local ? process.env.TEST_DOMAIN! : credential("online.domain")
 export const address = process.env.TEST_ADDRESS!
 export const nodeId = process.env.TEST_SANDBOX!
 export const siteUrl = `https://${domain}`

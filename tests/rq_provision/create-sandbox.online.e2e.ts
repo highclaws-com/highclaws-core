@@ -1,4 +1,5 @@
 import { expect } from "e2e"
+import { resetTrial } from "../support/account.ts"
 import { needsNewAccount, test } from "../support/online.ts"
 import { itemRow } from "../support/pages/console.ts"
 
@@ -13,6 +14,7 @@ test("Create a sandbox", { tags: ["create-sandbox"], timeout: 1_500_000, ...need
   const { total_vps_units } = await api("GET", "/billing/api/v1/quota/vps")
   const sizes = await api("GET", "/provision/public/tiers")
 
+  await test.step("reset the trial hours that earlier runs used", () => resetTrial(api))
   await app.open("/console/sandbox")
   await screen.getByRole("button", "Create").tap()
   await dialog.getByLabel("Name").fill(id)

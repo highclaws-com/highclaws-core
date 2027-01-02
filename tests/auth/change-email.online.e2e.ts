@@ -8,7 +8,7 @@ import { confirmEmail, sendCode } from "../support/pages/login.ts"
 test("Change the email address", { tags: ["alone"], timeout: 240_000, ...needsNewAccount() }, async ({
   api, app, browser, id, screen
 }) => {
-  const email = newAddress(`e2e-${id.slice(2)}`)
+  const email = newAddress(`e2e${id.slice(-4)}`)
   await app.open("/console/account")
   await expect(screen.getByText(account!.email)).toBeVisible()
   await screen.getByRole("button", "More actions").tap()

@@ -1,8 +1,8 @@
-import { chromium } from "playwright-core"
+import { signInByHand } from "./browser.ts"
 import { credential } from "./credentials.ts"
 
-const browser = await chromium.connectOverCDP(credential("test_browser.cdp_url"))
-for (const url of ["https://accounts.google.com", "https://github.com/login"]) {
-  await (await browser.contexts()[0]!.newPage()).goto(url)
-}
-await browser.close()
+console.log(
+  `Sign in to Google as ${credential("test_browser.google_account")}` +
+  ` and to GitHub as ${credential("test_browser.github_account")}, then close the window.`
+)
+await signInByHand("https://accounts.google.com", "https://github.com/login")

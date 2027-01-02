@@ -13,5 +13,5 @@
     "forceConsistentCasingInFileNames": true
   },
   "include": ["**/*.ts"],
-  "exclude": ["node_modules", ".e2e", ".browsers"]
+  "exclude": ["node_modules", ".e2e"]
 }

@@ -17,9 +17,7 @@ interface Listed {
 function list(env: Record<string, string>): Listed[] {
   const { stdout, stderr } = spawnSync(E2E, ["list", "--config", "e2e.config.ts", "--reporter", "json"], {
     cwd: TESTS, encoding: "utf8", maxBuffer: 1e8,
-    env: {
-      ...process.env, E2E_TELEMETRY_DISABLED: "1", TEST_DOMAIN: "example.com", TEST_CREDENTIALS_FILE: TEMPLATE, ...env
-    }
+    env: { ...process.env, E2E_TELEMETRY_DISABLED: "1", TEST_CREDENTIALS_FILE: TEMPLATE, ...env }
   })
   assert.ok(stdout, stderr)
   return JSON.parse(stdout).pairs
@@ -34,7 +32,13 @@ function everyValue(): string {
   return credentialsFile(JSON.stringify(filled))
 }
 
-const local = { TEST_MODE: "local", TEST_ADDRESS: "192.0.2.1", TEST_SANDBOX: "sandbox", TEST_TOKEN: "local-token" }
+const local = {
+  TEST_MODE: "local",
+  TEST_DOMAIN: "example.com",
+  TEST_ADDRESS: "192.0.2.1",
+  TEST_SANDBOX: "sandbox",
+  TEST_TOKEN: "local-token"
+}
 const uid = { TEST_MODE: "online", TEST_UID: "5" }
 const running = (tests: Listed[]) => tests.filter(({ disposition }) => disposition === "run")
 const skipped = (tests: Listed[]) => tests.filter(({ disposition }) => disposition === "skip")
