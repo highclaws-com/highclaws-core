@@ -73,7 +73,7 @@ describe("online tests", () => {
         const tests = list({
           ...online,
           TEST_CREDENTIALS_FILE: everyValue(),
-          TEST_ACCOUNT_FILE: newAccount ? credentialsFile(JSON.stringify({ token: "new" })) : "",
+          TEST_ACCOUNT_FILE: newAccount ? credentialsFile(JSON.stringify({ token: "new-account-token" })) : "",
           TEST_SANDBOX_FILE: sandbox ? credentialsFile("new-sandbox") : ""
         })
         const files = names(running(tests))

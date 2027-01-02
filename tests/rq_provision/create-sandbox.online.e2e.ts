@@ -16,7 +16,7 @@ test("Create a sandbox", { tags: ["create-sandbox"], timeout: 1_500_000, ...need
     await test.step("reset the trial hours that earlier runs used", () => resetTrial(api))
   } else {
     await test.step(`check the login code for uid ${uid}`, async () => {
-      expect(Number((await api("GET", "/auth/profile")).uid)).toBe(uid)
+      expect(uid).toBe(Number((await api("GET", "/auth/profile")).uid))
     })
   }
   await app.open("/console/sandbox")
