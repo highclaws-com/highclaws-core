@@ -27,6 +27,7 @@
 - When explaining, use concrete step-by-step examples with specific file paths
   and names; avoid using abstract descriptions.
 - When explaining a concept, use a standalone, minimal toy example.
+- Do not use metaphors when explaining things.
 
 # Pet Peeve Examples
 - over-defensive: to protect corner cases like `Thanks @gpt-x!`, you added `at_word.strip('.,:;!?()[]'`
