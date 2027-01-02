@@ -1,15 +1,35 @@
 import type { WebFixtures } from "@e2e-dev/web"
-import { chromium } from "playwright-core"
+import { chromium, type Page } from "playwright-core"
 import { credential } from "./credentials.ts"
 
-export async function approve(address: string): Promise<string> {
-  const url = new URL(address)
-  url.searchParams.set("login_hint", credential("new_account.gmail_address"))
-  url.searchParams.set("hl", "en")
-
+async function inYourBrowser<Result>(use: (page: Page) => Promise<Result>): Promise<Result> {
   const yours = await chromium.connectOverCDP(credential("test_browser.cdp_url"))
   const page = await yours.contexts()[0]!.newPage()
   try {
+    return await use(page)
+  } finally {
+    await page.close()
+    await yours.close()
+  }
+}
+
+async function chooseAccount(page: Page, url: URL): Promise<void> {
+  if (url.hostname === "github.com") {
+    const wanted = credential("test_browser.github_account")
+    await page.goto("https://github.com")
+    const found = await page.locator("meta[name=user-login]").first().getAttribute("content")
+    if (found !== wanted) throw new Error(`Your browser is signed in to GitHub as "${found}", not as "${wanted}"`)
+  } else {
+    url.searchParams.set("login_hint", credential("test_browser.google_account"))
+    url.searchParams.set("hl", "en")
+  }
+}
+
+export async function approve(address: string): Promise<string> {
+  const url = new URL(address)
+
+  return await inYourBrowser(async (page) => {
+    await chooseAccount(page, url)
     const agree = page.getByRole("button", { name: "Continue", exact: true })
       .or(page.locator("button[name=authorize][value='1']"))
     const session = await page.context().newCDPSession(page)
@@ -20,10 +40,7 @@ export async function approve(address: string): Promise<string> {
     page.goto(url.href).catch(() => {})
     const agreed = agree.click({ noWaitAfter: true, timeout: 60_000 }).then(() => callback)
     return await Promise.race([callback, agreed])
-  } finally {
-    await page.close()
-    await yours.close()
-  }
+  })
 }
 
 export async function cancel(address: string): Promise<string> {

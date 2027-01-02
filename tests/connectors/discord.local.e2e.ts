@@ -20,18 +20,18 @@ test("Refuse a malformed Discord user ID", async ({ app, screen }) => {
 test("Connect Discord", {
   tags: ["alone"],
   timeout: 300_000,
-  ...needs("discord.bot_token", "discord.sender_token", "discord.channel_id")
+  ...needs("ims.discord.bot_token", "ims.discord.sender_token", "ims.discord.channel_id")
 }, async ({ ai, app, browser, connections, id, screen }) => {
-  const messages = `${API}/channels/${credential("discord.channel_id")}/messages`
-  const sender = `Bot ${credential("discord.sender_token")}`
+  const messages = `${API}/channels/${credential("ims.discord.channel_id")}/messages`
+  const sender = `Bot ${credential("ims.discord.sender_token")}`
   await ai.script(id, [{ text: `Yes, I can see it. ${id}` }])
 
   await test.step("save the bot and assign it", async () => {
     const dialog = await startConnection({ app, screen }, "Connectors", "Discord")
-    await dialog.getByLabel("Bot Token").fill(secrets.get("discord.bot_token"))
+    await dialog.getByLabel("Bot Token").fill(secrets.get("ims.discord.bot_token"))
     await dialog.getByRole("button", "Advanced options").tap()
-    await dialog.getByLabel(/Allowed Channels/).fill(credential("discord.channel_id"))
-    await dialog.getByLabel("Home Channel (optional)").fill(credential("discord.channel_id"))
+    await dialog.getByLabel(/Allowed Channels/).fill(credential("ims.discord.channel_id"))
+    await dialog.getByLabel("Home Channel (optional)").fill(credential("ims.discord.channel_id"))
     await dialog.getByRole("button", "Connect").tap()
     await expect(dialog).toBeHidden()
     await connections.nameNewest("connectors", id)
@@ -40,7 +40,7 @@ test("Connect Discord", {
   })
 
   await test.step("mention it in the channel and get a reply", async () => {
-    const bot = await call("GET", `${API}/users/@me`, `Bot ${credential("discord.bot_token")}`)
+    const bot = await call("GET", `${API}/users/@me`, `Bot ${credential("ims.discord.bot_token")}`)
     const question = await call("POST", messages, sender, { content: `<@${bot.id}> Can you see this message? [${id}]` })
     await expect.poll(async () => {
       const later = await call("GET", `${messages}?after=${question.id}`, sender)

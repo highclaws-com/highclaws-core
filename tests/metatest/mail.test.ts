@@ -39,7 +39,7 @@ test("waits for the code of the right address", async () => {
   mailbox.listen(0, "127.0.0.1")
   await once(mailbox, "listening")
   process.env.TEST_CREDENTIALS_FILE = credentialsFile(JSON.stringify({
-    new_account: { gmail_address: "tester@mail.test", gmail_app_password: PASSWORD }
+    online: { new_account: { gmail_address: "tester@mail.test", gmail_app_password: PASSWORD } }
   }))
   const { newAddress, verificationCode } = await import("../support/mail.ts")
   const address = newAddress("e2e-1")

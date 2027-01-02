@@ -28,8 +28,8 @@ function list(env: Record<string, string>): Listed[] {
 function everyValue(): string {
   const fill = (node: object): object => Object.fromEntries(Object.entries(node).map(([name, child]) =>
     [name, typeof child === "object" ? fill(child) : `value-of-${name}`]))
-  const filled = fill(parse(readFileSync(TEMPLATE, "utf8"))) as Record<string, Record<string, string>>
-  filled.lark!.domain = "lark"
+  const filled = fill(parse(readFileSync(TEMPLATE, "utf8"))) as Record<string, Record<string, any>>
+  filled.ims!.lark.domain = "lark"
   filled.online!.login_code = `x.${Buffer.from(JSON.stringify({ uid: 5 })).toString("base64url")}.y`
   return credentialsFile(JSON.stringify(filled))
 }

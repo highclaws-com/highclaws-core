@@ -22,7 +22,7 @@ describe("a run with three workers", () => {
         ...process.env,
         E2E_TELEMETRY_DISABLED: "1",
         PLAYWRIGHT_BROWSERS_PATH: join(TESTS, ".browsers"),
-        TEST_CREDENTIALS_FILE: credentialsFile(`discord:\n  bot_token: ${TOKEN}\n`),
+        TEST_CREDENTIALS_FILE: credentialsFile(`ims:\n  discord:\n    bot_token: ${TOKEN}\n`),
         TEST_SAMPLE_SITE: `sample.test:${site.port}`
       }
     })
@@ -45,20 +45,22 @@ describe("a run with three workers", () => {
     const otherStep = at("beta                  Page on another host: open the sandbox address")
     assert.ok(slowStep < at("beta                  Page on another host: PASS"))
     assert.ok(otherStep < at("alpha                 Slow page: PASS"))
-    at("Reply without a credential: SKIP  needs slack.bot_token, slack.channel_id in secrets/tests.yml")
+    at("Reply without a credential: SKIP  needs ims.slack.bot_token, ims.slack.channel_id in secrets/tests.yml")
     at("Missing heading: FAIL")
     at("3 passed, 1 failed, 1 skipped")
     assert.match(
       output,
       /^FAIL {2}beta\/other-host\.e2e\.ts:\d+ {2}Missing heading\n.*toBeVisible failed\n[\s\S]*^trace: .*trace\.md$/m
     )
-    assert.match(output, /Skipped tests need these entries in .*tests\.yml:\nslack\.bot_token\nslack\.channel_id/)
+    assert.match(
+      output, /Skipped tests need these entries in .*tests\.yml:\nims\.slack\.bot_token\nims\.slack\.channel_id/
+    )
   })
 
   test("never prints a secret", async () => {
     const { output } = await run(E2E, options)
     assert.ok(!output.includes(TOKEN))
-    assert.match(output, /sent <secret:discord\.bot_token>/)
+    assert.match(output, /sent <secret:ims\.discord\.bot_token>/)
   })
 
   test("shows every worker in a terminal", async () => {

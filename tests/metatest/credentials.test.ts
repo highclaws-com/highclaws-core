@@ -21,24 +21,24 @@ function loginCode(uid: number): string {
 
 describe("secrets/tests.yml", () => {
   test("names what a skipped test needs", () => {
-    const { value } = evaluate("credentials.ts", `needs("discord.bot_token", "discord.channel_id")`, {
-      TEST_CREDENTIALS_FILE: credentialsFile("discord:\n  bot_token: x\n")
+    const { value } = evaluate("credentials.ts", `needs("ims.discord.bot_token", "ims.discord.channel_id")`, {
+      TEST_CREDENTIALS_FILE: credentialsFile("ims:\n  discord:\n    bot_token: x\n")
     })
-    assert.deepEqual(JSON.parse(value), { skip: "needs discord.channel_id in secrets/tests.yml" })
+    assert.deepEqual(JSON.parse(value), { skip: "needs ims.discord.channel_id in secrets/tests.yml" })
   })
 
   test("keeps every digit of a long number", () => {
-    const { value } = evaluate("credentials.ts", `credential("discord.channel_id")`, {
-      TEST_CREDENTIALS_FILE: credentialsFile("discord:\n  channel_id: 1234567890123456789\n")
+    const { value } = evaluate("credentials.ts", `credential("ims.discord.channel_id")`, {
+      TEST_CREDENTIALS_FILE: credentialsFile("ims:\n  discord:\n    channel_id: 1234567890123456789\n")
     })
     assert.equal(value, '"1234567890123456789"')
   })
 
   test("hides secrets in reports, but not other values", () => {
     const { value } = evaluate("credentials.ts", "secretValues", {
-      TEST_CREDENTIALS_FILE: credentialsFile("lark:\n  domain: lark\n  app_secret: very-secret\n")
+      TEST_CREDENTIALS_FILE: credentialsFile("ims:\n  lark:\n    domain: lark\n    app_secret: very-secret\n")
     })
-    assert.deepEqual(JSON.parse(value), { "lark.app_secret": "very-secret" })
+    assert.deepEqual(JSON.parse(value), { "ims.lark.app_secret": "very-secret" })
   })
 
   test("refuses a value for an entry it does not know", () => {

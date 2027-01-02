@@ -34,19 +34,19 @@ test("Refuse a made-up Lark app", { tags: ["alone"] }, async ({ app, browser, co
 test("Connect Lark or Feishu", {
   tags: ["alone"],
   timeout: 300_000,
-  ...needs("lark.domain", "lark.app_id", "lark.app_secret", "lark.sender_token", "lark.chat_id")
+  ...needs("ims.lark.domain", "ims.lark.app_id", "ims.lark.app_secret", "ims.lark.sender_token", "ims.lark.chat_id")
 }, async ({ ai, app, browser, connections, id, screen }) => {
-  const { label, url } = SITES[credential("lark.domain")]!
-  const chat = credential("lark.chat_id")
-  const sender = `Bearer ${credential("lark.sender_token")}`
+  const { label, url } = SITES[credential("ims.lark.domain")]!
+  const chat = credential("ims.lark.chat_id")
+  const sender = `Bearer ${credential("ims.lark.sender_token")}`
   const { data: { open_id } } = await call("GET", `${url}/authen/v1/user_info`, sender)
   await ai.script(id, [{ text: `Hello from the assistant ${id}` }])
 
   await test.step("save the app and assign it", async () => {
     const dialog = await startConnection({ app, screen }, "Connectors", "飞书/Lark")
     await dialog.getByRole("button", label).tap()
-    await dialog.getByLabel("App ID").fill(credential("lark.app_id"))
-    await dialog.getByLabel("App Secret").fill(secrets.get("lark.app_secret"))
+    await dialog.getByLabel("App ID").fill(credential("ims.lark.app_id"))
+    await dialog.getByLabel("App Secret").fill(secrets.get("ims.lark.app_secret"))
     await dialog.getByRole("button", "Advanced options").tap()
     await dialog.getByLabel("Let anyone use this bot").uncheck()
     await dialog.getByLabel(/Allowed Users/).fill(open_id)
@@ -59,7 +59,7 @@ test("Connect Lark or Feishu", {
 
   await test.step("mention it in the chat and get a reply", async () => {
     const { tenant_access_token } = await call("POST", `${url}/auth/v3/tenant_access_token/internal`, "", {
-      app_id: credential("lark.app_id"), app_secret: credential("lark.app_secret")
+      app_id: credential("ims.lark.app_id"), app_secret: credential("ims.lark.app_secret")
     })
     const { bot } = await call("GET", `${url}/bot/v3/info`, `Bearer ${tenant_access_token}`)
     const text = `<at user_id="${bot.open_id}"></at> Hello [${id}]`

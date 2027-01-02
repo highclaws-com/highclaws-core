@@ -68,9 +68,9 @@ such as `-- --grep Search`.
   resets its hours with `hc admin invite generate`, which needs
   `secrets/cli.json`.
 - Linking Google and GitHub accounts needs your browser at
-  `test_browser.cdp_url`, signed in to `new_account.gmail_address` and to a
-  GitHub account. Neither may have an account on the tested domain. Only the
-  provider's page opens there, in a tab that closes again.
+  `test_browser.cdp_url`, signed in to `test_browser.google_account` and
+  `test_browser.github_account`. Neither may have an account on the tested
+  domain. Only the provider's pages open there, in a tab that closes again.
 - With `--uid`, the default assistant uses an included model for a few minutes
   and then gets its own model back.
 - Tests of the `hc` command use the one in `cli/dist`. They are skipped while it

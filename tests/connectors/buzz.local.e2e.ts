@@ -21,10 +21,10 @@ test("Refuse a malformed Buzz invite", async ({ app, screen }) => {
 test("Connect Buzz", {
   tags: ["alone"],
   timeout: 300_000,
-  ...needs("buzz.invite_url", "buzz.private_key", "buzz.sender_private_key", "buzz.channel_id")
+  ...needs("ims.buzz.invite_url", "ims.buzz.private_key", "ims.buzz.sender_private_key", "ims.buzz.channel_id")
 }, async ({ ai, app, browser, connections, id, screen }) => {
-  const channel = credential("buzz.channel_id")
-  const relay = new URL(credential("buzz.invite_url")).origin
+  const channel = credential("ims.buzz.channel_id")
+  const relay = new URL(credential("ims.buzz.invite_url")).origin
   await ai.script(id, [{ text: `Yes, I can see it. ${id}` }])
 
   const buzz = async (key: string, ...command: string[]) => {
@@ -34,8 +34,8 @@ test("Connect Buzz", {
     ], { env: { ...process.env, BUZZ_RELAY_URL: relay, BUZZ_PRIVATE_KEY: key } })
     return JSON.parse(stdout)
   }
-  const [{ pubkey: bot }] = await buzz(credential("buzz.private_key"), "users", "get")
-  const sender = credential("buzz.sender_private_key")
+  const [{ pubkey: bot }] = await buzz(credential("ims.buzz.private_key"), "users", "get")
+  const sender = credential("ims.buzz.sender_private_key")
   const [{ pubkey: friend }] = await buzz(sender, "users", "get")
   const written = async () => {
     const messages = await buzz(sender, "messages", "get", "--channel", channel, "--limit", "20", "--kinds", "9,40003")
@@ -44,9 +44,9 @@ test("Connect Buzz", {
 
   await test.step("save the invite and assign it", async () => {
     const dialog = await startConnection({ app, screen }, "Connectors", "Buzz")
-    await dialog.getByLabel("Invite URL").fill(secrets.get("buzz.invite_url"))
+    await dialog.getByLabel("Invite URL").fill(secrets.get("ims.buzz.invite_url"))
     await dialog.getByRole("button", "Advanced options").tap()
-    await dialog.getByLabel(/Nostr Private Key/).fill(secrets.get("buzz.private_key"))
+    await dialog.getByLabel(/Nostr Private Key/).fill(secrets.get("ims.buzz.private_key"))
     await dialog.getByLabel("Let anyone use this bot").uncheck()
     await dialog.getByLabel(/Allowed Users/).fill(friend)
     await dialog.getByLabel(/Watched Channels/).fill(channel)

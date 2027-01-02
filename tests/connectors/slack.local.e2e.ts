@@ -24,11 +24,11 @@ test("Refuse swapped Slack tokens", async ({ app, screen }) => {
 test("Connect Slack", {
   tags: ["alone"],
   timeout: 300_000,
-  ...needs("slack.bot_token", "slack.app_token", "slack.sender_token", "slack.channel_id")
+  ...needs("ims.slack.bot_token", "ims.slack.app_token", "ims.slack.sender_token", "ims.slack.channel_id")
 }, async ({ ai, app, browser, connections, id, screen }) => {
-  const channel = credential("slack.channel_id")
-  const sender = `Bearer ${credential("slack.sender_token")}`
-  const { user_id: bot } = await call("POST", `${API}/auth.test`, `Bearer ${credential("slack.bot_token")}`)
+  const channel = credential("ims.slack.channel_id")
+  const sender = `Bearer ${credential("ims.slack.sender_token")}`
+  const { user_id: bot } = await call("POST", `${API}/auth.test`, `Bearer ${credential("ims.slack.bot_token")}`)
   const { user_id: member } = await call("POST", `${API}/auth.test`, sender)
   await ai.script(id, [{ text: `Two plus two is four ${id}` }])
   await asAgent("hermes", "config", "set", ANSWER_APPS, "mentions")
@@ -36,8 +36,8 @@ test("Connect Slack", {
   try {
     await test.step("save the app and assign it", async () => {
       const dialog = await startConnection({ app, screen }, "Connectors", "Slack")
-      await dialog.getByLabel("Bot Token").fill(secrets.get("slack.bot_token"))
-      await dialog.getByLabel("App Token").fill(secrets.get("slack.app_token"))
+      await dialog.getByLabel("Bot Token").fill(secrets.get("ims.slack.bot_token"))
+      await dialog.getByLabel("App Token").fill(secrets.get("ims.slack.app_token"))
       await dialog.getByRole("button", "Advanced options").tap()
       await dialog.getByLabel("Let anyone use this bot").uncheck()
       await dialog.getByLabel(/Allowed Users/).fill(member)

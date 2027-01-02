@@ -32,7 +32,8 @@ export const credentials = new Map(
 )
 
 const PUBLIC = [
-  "base_url", "channel_id", "chat_id", "domain", "gmail_address", "hostname", "model_id", "username"
+  "base_url", "channel_id", "chat_id", "domain", "github_account", "gmail_address", "google_account", "hostname",
+  "model_id"
 ]
 
 export const secretValues = Object.fromEntries(

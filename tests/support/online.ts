@@ -14,7 +14,7 @@ export interface Sandbox {
 }
 
 export function needsMailbox(): { skip?: string } {
-  return needs("new_account.gmail_address", "new_account.gmail_app_password")
+  return needs("online.new_account.gmail_address", "online.new_account.gmail_app_password")
 }
 
 export function needsAccount(): { skip?: string } {
